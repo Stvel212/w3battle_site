@@ -56,7 +56,8 @@ export async function syncCanaryHistory(db, receiver, token, {
       phase = "fetch";
       const response = await fetcher(url.toString(), {
         headers: { Accept: "application/json", "User-Agent": "w3ladder-canary-experiment/1.0" },
-        redirect: "error", signal: AbortSignal.timeout(Math.max(1, Math.min(4000, Math.floor(deadline - now())))),
+        // Return redirects without following them; historyBody rejects all 3xx.
+        redirect: "manual", signal: AbortSignal.timeout(Math.max(1, Math.min(4000, Math.floor(deadline - now())))),
       });
       httpStatus = response.status;
       phase = "body";

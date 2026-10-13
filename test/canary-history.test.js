@@ -47,7 +47,7 @@ test("a late DNS payload is retrieved exactly, labeled as history and isolated f
   assert.equal(url.origin, "https://canarytokens.org");
   assert.equal(url.searchParams.get("token"), token);
   assert.equal(url.searchParams.get("auth"), auth);
-  assert.equal(calls[0].options.redirect, "error");
+  assert.equal(calls[0].options.redirect, "manual");
   assert.ok(calls[0].options.signal instanceof AbortSignal);
   const receipts = rows(e);
   assert.equal(receipts.length, 1);
@@ -94,6 +94,7 @@ test("provider failures and invalid envelopes fail closed without leaking secret
     () => new Response("x".repeat(262145)),
     () => new Response("invalid json"),
     () => new Response("private-provider-error", { status: 403 }),
+    () => new Response(JSON.stringify(body([hit()])), { status: 302, headers: { Location: "https://example.invalid/" } }),
     () => { throw new Error("private-fetch-error"); },
   ]) {
     resetCooldown(e);

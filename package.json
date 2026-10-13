@@ -1,0 +1,12 @@
+{
+  "name": "w3ladder-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "npm test && wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "engines": { "node": ">=24" },
+  "devDependencies": { "wrangler": "4.150.0" }
+}

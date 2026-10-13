@@ -1,0 +1,18 @@
+{
+  "name": "w3rank-api",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-13",
+  "account_id": "34a2a960bfafe20bbe05f5fc8cb6d694",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "w3ladder.net", "custom_domain": true },
+    { "pattern": "api.w3ladder.net", "custom_domain": true },
+    { "pattern": "www.w3ladder.net", "custom_domain": true }
+  ],
+  "observability": { "enabled": true },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "w3rank-production",
+    "database_id": "d6b327a5-a2bf-4d57-854c-c0e13b2a4c7c"
+  }]
+}

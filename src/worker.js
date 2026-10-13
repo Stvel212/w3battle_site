@@ -35,6 +35,15 @@ export async function handle(request, env, ctx) {
     url.hostname = "w3ladder.net";
     return Response.redirect(url.toString(), 308);
   }
+  if (url.pathname.startsWith("/assets/") && ["GET", "HEAD"].includes(request.method)) {
+    if (!env.ASSETS) return json({ error: "not_found" }, 404);
+    const asset = await env.ASSETS.fetch(request);
+    const response = new Response(asset.body, asset);
+    for (const [name, value] of Object.entries(security)) response.headers.set(name, value);
+    if (asset.status === 200)
+      response.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    return response;
+  }
   // Reads after a mutation must observe the primary's committed state.
   const db = env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
   const canaryResponse = await canaryRoute(request, db, url, ctx);
@@ -152,7 +161,7 @@ export async function handle(request, env, ctx) {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "public, max-age=60",
         "Content-Security-Policy":
-          "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+          "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       },
     });
   if (url.pathname === "/")

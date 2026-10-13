@@ -5,6 +5,13 @@
   "account_id": "34a2a960bfafe20bbe05f5fc8cb6d694",
   "workers_dev": true,
   "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
   "routes": [
     { "pattern": "w3ladder.net", "custom_domain": true },
     { "pattern": "api.w3ladder.net", "custom_domain": true },

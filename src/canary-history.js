@@ -48,20 +48,25 @@ export async function syncCanaryHistory(db, receiver, token, {
   // 20 seconds, leaving headroom within waitUntil's 30-second lifetime for an
   // in-flight D1 operation and the final status write. D1 itself is not abortable.
   for (const delay of [1000, 7000]) {
-    let status = "ok";
+    let status = "ok", phase = "delay", httpStatus = 0;
     try {
       if (now() + delay >= deadline) throw exhausted;
       await sleep(delay);
       checkBudget();
+      phase = "fetch";
       const response = await fetcher(url.toString(), {
         headers: { Accept: "application/json", "User-Agent": "w3ladder-canary-experiment/1.0" },
         redirect: "error", signal: AbortSignal.timeout(Math.max(1, Math.min(4000, Math.floor(deadline - now())))),
       });
+      httpStatus = response.status;
+      phase = "body";
       const data = await historyBody(response);
       checkBudget();
+      phase = "validate";
       if (data.canarydrop?.canarytoken?._value !== token || data.history?.token_type !== "dns" ||
           !Array.isArray(data.history.hits) || data.history.hits.length > 1000)
         throw new Error("invalid_history");
+      phase = "persist";
       const stored = await db.prepare(
         "SELECT event_hash FROM canary_receipts WHERE receiver_id=? AND token=? AND receipt_source='canary_history'",
       ).bind(receiver, token).all();
@@ -91,6 +96,10 @@ export async function syncCanaryHistory(db, receiver, token, {
     } catch (error) {
       status = error === exhausted ? "partial" : "error";
       // Never log URLs, authentication keys or provider bodies.
+      if (status === "error") console.warn(JSON.stringify({
+        event: "canary_history_error", phase, http_status: httpStatus,
+        timeout: error?.name === "TimeoutError",
+      }));
     }
     await db.batch([db.prepare(
       `UPDATE canary_tokens SET history_status=?,history_synced_at=CASE WHEN ?='ok'

@@ -1,14 +1,17 @@
 # Supply the existing collector key as a base64 UTF-8 line on standard input.
-# Keep credentials out of command arguments, logs and the scheduled task XML.
+# Keep credentials out of command arguments, logs and the service XML.
 # The Python ZIP must come from python.org; provide its published SHA-256.
+# WinSW must be the official v2.12.0 WinSW.NET461.exe release asset.
 param(
     [Parameter(Mandatory=$true)][string]$PythonZip,
     [Parameter(Mandatory=$true)][string]$PythonSha256,
+    [Parameter(Mandatory=$true)][string]$WinSW,
     [string]$Root = 'C:\ProgramData\W3Ladder'
 )
 $ErrorActionPreference = 'Stop'
 $taskName = 'W3Ladder DNS Receiver'
-if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
+if ((Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) -or
+    (Get-Service -Name W3LadderDNS -ErrorAction SilentlyContinue)) {
     throw 'Receiver already installed; preserve its queue and use a deliberate update.'
 }
 if ((Test-Path -LiteralPath $Root) -or
@@ -18,6 +21,10 @@ if ((Test-Path -LiteralPath $Root) -or
 }
 if ((Get-FileHash -LiteralPath $PythonZip -Algorithm SHA256).Hash -ne $PythonSha256) {
     throw 'Python download checksum mismatch.'
+}
+if ((Get-FileHash -LiteralPath $WinSW -Algorithm SHA256).Hash -ne
+    'B5066B7BBDFBA1293E5D15CDA3CAAEA88FBEAB35BD5B38C41C913D492AADFC4F') {
+    throw 'WinSW v2.12.0 download checksum mismatch.'
 }
 $keyBytes = [Convert]::FromBase64String([Console]::ReadLine())
 try {
@@ -55,7 +62,7 @@ try {
     if ($pth.Count -ne 1) { throw 'Unexpected Python package layout.' }
     Add-Content -LiteralPath $pth[0].FullName -Value "`n..\receiver" -Encoding ASCII
     foreach ($file in @('serve.py', 'dnswire.py', 'outbox.py', 'test_receiver.py',
-                       'run-windows.py', 'test_windows.py', 'test-windows-task.ps1')) {
+                       'run-windows.py', 'test_windows.py', 'test-windows-service.ps1')) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $Root 'receiver')
     }
     $python = Join-Path $Root 'runtime\python.exe'
@@ -68,24 +75,15 @@ try {
             -Direction Inbound -Action Allow -Protocol $protocol -LocalPort 53 `
             -Program $python -Profile Any | Out-Null
     }
-    # The task directly owns the DNS process, so stopping it cannot orphan a child.
-    $arguments = '"' + (Join-Path $Root 'receiver\run-windows.py') + '" --root "' + $Root + '"'
-    $action = New-ScheduledTaskAction -Execute $python -Argument $arguments
-    $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-19' -LogonType ServiceAccount
-    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
-        -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 `
-        -RestartInterval (New-TimeSpan -Minutes 1) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-    Register-ScheduledTask -TaskName $taskName -Action $action -Principal $principal `
-        -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $settings | Out-Null
-    Start-ScheduledTask -TaskName $taskName
+    & (Join-Path $PSScriptRoot 'register-windows-service.ps1') -Root $Root -WinSW $WinSW
     $deadline = [DateTime]::UtcNow.AddSeconds(20)
     do {
         Start-Sleep -Milliseconds 500
         $udp = Get-NetUDPEndpoint -LocalPort 53 -ErrorAction SilentlyContinue
         $tcp = Get-NetTCPConnection -LocalPort 53 -State Listen -ErrorAction SilentlyContinue
     } until (($udp -and $tcp) -or [DateTime]::UtcNow -ge $deadline)
-    if (!$udp -or !$tcp) { throw 'Receiver did not bind both DNS ports; inspect its task/logs.' }
-    Write-Output 'Receiver installed: startup task, restricted account, UDP/TCP 53 listening.'
+    if (!$udp -or !$tcp) { throw 'Receiver did not bind both DNS ports; inspect its service/logs.' }
+    Write-Output 'Receiver installed: automatic service, restricted account, UDP/TCP 53 listening.'
 } finally {
     if ($keyBytes) { [Array]::Clear($keyBytes, 0, $keyBytes.Length) }
 }

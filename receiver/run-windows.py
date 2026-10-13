@@ -1,4 +1,4 @@
-"""Task Scheduler entry point: run the receiver in this process, never a child."""
+"""Windows service entry point: protected credential and bounded persistent logs."""
 import argparse
 import ctypes
 from ctypes import wintypes

@@ -1,0 +1,23 @@
+<service>
+  <id>W3LadderDNS</id>
+  <name>W3Ladder DNS Receiver</name>
+  <description>Receives match results through authoritative DNS and forwards durable receipts to the ladder API.</description>
+  <executable>%BASE%\runtime\python.exe</executable>
+  <arguments>"%BASE%\receiver\run-windows.py" --root "%BASE%"</arguments>
+  <workingdirectory>%BASE%\receiver</workingdirectory>
+  <startmode>Automatic</startmode>
+  <stoptimeout>10 sec</stoptimeout>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="15 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <serviceaccount>
+    <domain>NT AUTHORITY</domain>
+    <user>LocalService</user>
+  </serviceaccount>
+  <logpath>%BASE%\data</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>2</keepFiles>
+  </log>
+</service>

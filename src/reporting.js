@@ -271,13 +271,13 @@ export const reportingContract = {
     required_reports: 4,
     ranking: "wins / (wins + losses), descending; equal ratios share a rank",
     minimum_games: 3,
-    incomplete: "pending; no record changes",
-    conflicting: "disputed before finalization; no record changes",
+    incomplete: "pending; only confirmed departure losses are counted",
+    conflicting: "disputed before finalization; existing departure losses are retained",
     finalized:
       "immutable; identical retry accepted, changed report rejected and recorded",
-    remake: "void; no record changes",
+    remake: "void; existing departure losses are retained, other players are not scored",
     early_exit:
-      "send own loser flag before exiting; remaining players confirm final result",
+      "r1 sends own loser flag; r2 peers report departures, counted once immediately per match/player",
     identity:
       "registered BattleTag roster supplied by trusted host; MMD names alone are not authentication",
     dns_identity:

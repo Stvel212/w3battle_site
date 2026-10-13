@@ -48,9 +48,16 @@ class Authority:
         # Upper/lowercase DNS is equivalent. Retry suffixes are not report identity.
         prefix = host[:-(len(self.zone)+1)] if host != self.zone else ""
         match = re.fullmatch(r"r1-([0-3])-(s|l|w[0-3]|v)-([0-2])\.([0-9a-f]{15})", prefix)
+        departure = re.fullmatch(r"r2-([0-3])-(l[0-3])-([0-2])\.([0-9a-f]{15})", prefix)
+        if departure and departure[1] == departure[2][1]:
+            departure = None
+        match = match or departure
         if match and kind in (1, 28):
             try:
-                accept({"ticket": match[4], "slot": int(match[1]), "event": match[2]})
+                receipt = {"ticket": match[4], "slot": int(match[1]), "event": match[2]}
+                if departure:
+                    receipt["version"] = 2
+                accept(receipt)
             except (OSError, RuntimeError):
                 # Never acknowledge a receipt that could not be durably queued.
                 return struct.pack("!6H", ident, 0x8402 | (flags & 0x100), 1, 0, 0, 0) + query

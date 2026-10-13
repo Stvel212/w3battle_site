@@ -1,6 +1,7 @@
 import { ApiError, isSlot } from "./http.js";
 import { profiles } from "./queries.js";
 import { registration, registerMatch, submitReport, matchView } from "./reporting.js";
+import { applyDepartures } from "./ladder-departures.js";
 
 const mapName = "Survival Chaos Reforged Rank";
 const events = new Set(["s", "l", "w0", "w1", "w2", "w3", "v"]);
@@ -54,8 +55,11 @@ function sessionView(row, duplicate) {
 // This is a shared match capability, not cryptographic proof of player identity.
 // Only the server-side receiver holds the collector credential.
 export async function receiveReceipt(db, collector, data) {
+  const departure = data.version === 2 && /^l[0-3]$/.test(data.event);
+  const legacy = (data.version === undefined || data.version === 1) && events.has(data.event);
   if (typeof data.ticket !== "string" || !/^[0-9a-f]{15}$/.test(data.ticket) ||
-      !isSlot(data.slot) || !events.has(data.event))
+      !isSlot(data.slot) || (!legacy && !departure) ||
+      (departure && +data.event[1] === data.slot))
     throw new ApiError(400, "invalid_ladder_receipt");
   const session = await db.prepare(`SELECT s.*,m.collector_id FROM ladder_sessions s
     JOIN matches m ON m.id=s.match_id WHERE ticket=?`).bind(data.ticket).first();
@@ -63,8 +67,11 @@ export async function receiveReceipt(db, collector, data) {
     throw new ApiError(404, "session_not_found");
   if (session.expires_at <= Math.floor(Date.now() / 1000))
     throw new ApiError(410, "session_expired");
-  const inserted = await db.batch([db.prepare(`INSERT INTO ladder_receipts(ticket,slot,event)
-    VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind(data.ticket, data.slot, data.event)]);
+  const inserted = await db.batch([departure ?
+    db.prepare(`INSERT INTO ladder_departures(ticket,sender_slot,leaver_slot)
+      VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind(data.ticket, data.slot, +data.event[1]) :
+    db.prepare(`INSERT INTO ladder_receipts(ticket,slot,event)
+      VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind(data.ticket, data.slot, data.event)]);
   const { results } = await db.prepare("SELECT event FROM ladder_receipts WHERE ticket=? AND slot=?")
     .bind(data.ticket, data.slot).all();
   const received = new Set(results.map((r) => r.event));
@@ -73,7 +80,9 @@ export async function receiveReceipt(db, collector, data) {
     if (received.has("v")) {
       await db.batch([db.prepare(`UPDATE matches SET status='void',finalized_at=CURRENT_TIMESTAMP
         WHERE id=? AND status='pending'`).bind(session.match_id)]);
-    } else {
+    }
+    await applyDepartures(db, session, data.slot);
+    if (!received.has("v") && !departure) {
       for (const event of [...received].filter((e) => e !== "s").sort()) {
         const messages = event === "l" ? [`FlagP ${data.slot} loser`] :
           [0, 1, 2, 3].map((slot) => `FlagP ${slot} ${slot === +event[1] ? "winner" : "loser"}`);

@@ -23,6 +23,26 @@ def query(host, kind=1):
 
 
 class ReceiverTest(unittest.TestCase):
+    def test_peer_departures_have_a_separate_version_and_target(self):
+        a, events = Authority(ZONE, "ns1.w3ladder.net"), []
+        with tempfile.TemporaryDirectory() as tmp:
+            q = Outbox(str(Path(tmp) / "departures.sqlite"))
+            try:
+                for kind in (1, 28):
+                    for attempt in range(3):
+                        a.reply(query(f"r2-0-l1-{attempt}.{TICKET}.{ZONE}", kind), q.add)
+                self.assertEqual(q.db.execute("SELECT count(*) FROM queue").fetchone()[0], 1)
+                self.assertIn('"version":2', q.take()[1])
+                a.reply(query(f"r2-0-l2-0.{TICKET}.{ZONE}"), q.add)
+                a.reply(query(f"r1-0-l-0.{TICKET}.{ZONE}"), q.add)
+                self.assertEqual(q.db.execute("SELECT count(*) FROM queue").fetchone()[0], 3)
+            finally:
+                q.close()
+        for prefix in ("r1-0-l1-0", "r2-0-l0-0", "r2-4-l1-0", "r2-0-w1-0", "r2-0-l1-3"):
+            a.reply(query(f"{prefix}.{TICKET}.{ZONE}"), events.append)
+        a.reply(query(f"r2-0-l1-0.{TICKET}.{ZONE}", 2), events.append)
+        self.assertEqual(events, [])
+
     @unittest.skipUnless(os.name == "posix", "systemd notification and POSIX signals require Linux")
     def test_service_notifies_after_binding_and_stops_cleanly_on_sigterm(self):
         with tempfile.TemporaryDirectory() as tmp:

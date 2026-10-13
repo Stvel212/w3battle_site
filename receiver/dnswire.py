@@ -1,0 +1,68 @@
+"""Small authoritative DNS protocol surface; no recursion or remote lookups."""
+import re
+import struct
+
+
+def name(value):
+    return b"".join(bytes([len(p)]) + p.encode("ascii") for p in value.split(".")) + b"\0"
+
+
+def question(packet):
+    if len(packet) < 12 or len(packet) > 4096:
+        raise ValueError("invalid DNS length")
+    ident, flags, count, answers, authority, _ = struct.unpack("!6H", packet[:12])
+    if flags & 0xf800 or count != 1 or answers or authority:
+        raise ValueError("only one ordinary DNS question is accepted")
+    labels, cursor = [], 12
+    while True:
+        if cursor >= len(packet):
+            raise ValueError("truncated name")
+        size = packet[cursor]
+        cursor += 1
+        if not size:
+            break
+        if size > 63 or cursor + size > len(packet):
+            raise ValueError("compressed or invalid question")
+        labels.append(packet[cursor:cursor + size].decode("ascii").lower())
+        cursor += size
+        if cursor - 12 > 254:
+            raise ValueError("name too long")
+    if cursor + 4 > len(packet):
+        raise ValueError("truncated question")
+    kind, cls = struct.unpack("!HH", packet[cursor:cursor+4])
+    return ident, flags, ".".join(labels), kind, cls, packet[12:cursor+4]
+
+
+class Authority:
+    def __init__(self, zone, nameserver):
+        for host in (zone, nameserver):
+            if len(host) > 200 or not re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", host):
+                raise ValueError("invalid DNS configuration")
+        self.zone, self.nameserver = zone, nameserver
+
+    def reply(self, packet, accept):
+        ident, flags, host, kind, cls, query = question(packet)
+        in_zone = host == self.zone or host.endswith("." + self.zone)
+        if not in_zone or cls != 1:
+            return struct.pack("!6H", ident, 0x8005 | (flags & 0x100), 1, 0, 0, 0) + query
+        # Upper/lowercase DNS is equivalent. Retry suffixes are not report identity.
+        prefix = host[:-(len(self.zone)+1)] if host != self.zone else ""
+        match = re.fullmatch(r"r1-([0-3])-(s|l|w[0-3]|v)-([0-2])\.([0-9a-f]{15})", prefix)
+        if match and kind in (1, 28):
+            try:
+                accept({"ticket": match[4], "slot": int(match[1]), "event": match[2]})
+            except (OSError, RuntimeError):
+                # Never acknowledge a receipt that could not be durably queued.
+                return struct.pack("!6H", ident, 0x8402 | (flags & 0x100), 1, 0, 0, 0) + query
+        soa = name(self.nameserver) + name("hostmaster." + self.zone) + struct.pack("!5I", 1, 3600, 600, 86400, 0)
+        if host == self.zone and kind in (2, 6):
+            data = name(self.nameserver) if kind == 2 else soa
+            rr = name(self.zone) + struct.pack("!HHIH", kind, 1, 60, len(data)) + data
+            return struct.pack("!6H", ident, 0x8400 | (flags & 0x100), 1, 1, 0, 0) + query + rr
+        # TTL and SOA minimum are zero. No file, address or SMB server is returned.
+        authority = name(self.zone) + struct.pack("!HHIH", 6, 1, 0, len(soa)) + soa
+        # QNAME-minimizing resolvers first ask about ticket.<zone>. That empty
+        # nonterminal must exist, or they may never send the complete report name.
+        parent = re.fullmatch(r"[0-9a-f]{15}", prefix)
+        rcode = 0 if host == self.zone or parent or (match and kind not in (1, 28)) else 3
+        return struct.pack("!6H", ident, 0x8400 | (flags & 0x100) | rcode, 1, 0, 1, 0) + query + authority

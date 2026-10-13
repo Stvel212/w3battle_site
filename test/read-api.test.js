@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { Script } from "node:vm";
 import worker from "../src/worker.js";
 import { client } from "../src/site-client.js";
+import { VERSION } from "../src/http.js";
 import { environment, request, send, registration, ballot } from "./helpers.js";
 
 test("health requires current schema and distinguishes server readiness from map transport", async (t) => {
   const e = await environment(t);
   const data = await (await worker.fetch(request("/health"), e)).json();
-  assert.equal(data.schema, 4);
+  assert.equal(data.schema, 5);
   assert.equal(data.bot_reporting, "collector_ready");
   assert.equal(data.ranked_reporting, "collector_ready");
   assert.equal(data.map_transport, "not_connected");
@@ -82,7 +83,7 @@ test("public reads, redirects, HEAD, limits and content types remain bounded", a
     page.headers.get("Content-Security-Policy"),
     /script-src 'self'/,
   );
-  assert.match(await page.text(), /v0\.4\.0/);
+  assert.ok((await page.text()).includes(`v${VERSION}`));
   new Script(client);
   assert.match(
     (await worker.fetch(request("/app.js"), e)).headers.get("Content-Type"),

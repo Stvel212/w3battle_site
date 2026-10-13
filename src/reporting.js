@@ -41,7 +41,7 @@ export async function matchView(db, id) {
   };
 }
 
-function registration(data) {
+export function registration(data) {
   if (!isMatchId(data.match_id)) throw new ApiError(400, "invalid_match_id");
   if (
     typeof data.map_version !== "string" ||
@@ -280,6 +280,8 @@ export const reportingContract = {
       "send own loser flag before exiting; remaining players confirm final result",
     identity:
       "registered BattleTag roster supplied by trusted host; MMD names alone are not authentication",
+    dns_identity:
+      "a shared 60-bit match ticket rejects unrelated traffic but does not authenticate individual players or prevent modified-client cheating",
     retries:
       "retry identical terminal ballot on network/5xx errors; never retry 4xx with altered results",
     test_mode:

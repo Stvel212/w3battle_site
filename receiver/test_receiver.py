@@ -1,7 +1,11 @@
 import contextlib
+import os
 from pathlib import Path
+import signal
 import socket
 import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -19,6 +23,29 @@ def query(host, kind=1):
 
 
 class ReceiverTest(unittest.TestCase):
+    @unittest.skipUnless(os.name == "posix", "systemd notification and POSIX signals require Linux")
+    def test_service_notifies_after_binding_and_stops_cleanly_on_sigterm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            address = str(Path(tmp) / "notify.sock")
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notification:
+                notification.bind(address)
+                notification.settimeout(5)
+                child = subprocess.Popen([sys.executable, str(Path(__file__).with_name("serve.py")),
+                    "--listen", "127.0.0.1", "--port", "0"], env={**os.environ,
+                        "W3LADDER_COLLECTOR_KEY": "synthetic_local_test_key_" + "x" * 30,
+                        "W3LADDER_OUTBOX": str(Path(tmp) / "queue.sqlite"), "NOTIFY_SOCKET": address},
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                try:
+                    self.assertEqual(notification.recv(128), b"READY=1")
+                    child.send_signal(signal.SIGTERM)
+                    stdout, stderr = child.communicate(timeout=5)
+                    self.assertEqual(child.returncode, 0, stderr.decode())
+                    self.assertEqual(stdout, b"", "an empty queue sends no HTTP request")
+                finally:
+                    if child.poll() is None:
+                        child.kill()
+                        child.communicate()
+
     def test_protocol_and_dns_case_folding(self):
         a, events = Authority(ZONE, "ns1.w3ladder.net"), []
         for kind in (1, 28):

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import socket
 import socketserver
 import sqlite3
 import struct
@@ -135,6 +136,11 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     service.start()
     try:
+        # systemd waits until both DNS sockets are bound before declaring success.
+        notify = os.environ.get("NOTIFY_SOCKET")
+        if notify:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notification:
+                notification.sendto(b"READY=1", "\0" + notify[1:] if notify.startswith("@") else notify)
         deliver(queue, "https://api.w3ladder.net/v1/ladder/receipts", key, stop)
     except KeyboardInterrupt:
         stop.set()

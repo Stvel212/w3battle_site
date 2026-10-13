@@ -1,0 +1,3 @@
+receiver/*.py text eol=lf
+receiver/*.sh text eol=lf
+receiver/*.service text eol=lf

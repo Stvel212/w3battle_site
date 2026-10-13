@@ -4,7 +4,8 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-Type=simple
+Type=notify
+TimeoutStartSec=20
 DynamicUser=yes
 StateDirectory=w3ladder
 WorkingDirectory=/opt/w3ladder-receiver

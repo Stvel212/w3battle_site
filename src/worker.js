@@ -19,6 +19,7 @@ import { client } from "./site-client.js";
 import { recordBotGame } from "./bot-ingest.js";
 import { botGame, botPlayer, botPlayers } from "./bot-queries.js";
 import { botContract } from "./bot-contract.js";
+import { canaryRoute } from "./canarytokens.js";
 
 export async function handle(request, env) {
   const url = new URL(request.url);
@@ -35,6 +36,8 @@ export async function handle(request, env) {
   }
   // Reads after a mutation must observe the primary's committed state.
   const db = env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
+  const canaryResponse = await canaryRoute(request, db, url);
+  if (canaryResponse) return canaryResponse;
   if (request.method === "POST" && url.pathname === "/v1/bot/games") {
     const collector = await authenticate(request, db);
     const result = await recordBotGame(db, collector, await readJson(request));

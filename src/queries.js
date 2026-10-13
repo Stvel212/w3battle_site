@@ -1,18 +1,37 @@
 import { ApiError, boundedLimit, isBattleTag } from "./http.js";
+import { regionView } from "./bot-input.js";
 export const columns = `id,battletag,wins,losses,wins+losses AS games,
   CASE WHEN wins+losses=0 THEN NULL ELSE ROUND(100.0*wins/(wins+losses),1) END AS winrate`;
 // Rank uses the full ratio. Rounding is only for display, never for sorting.
 const standings = `SELECT id,RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank
   FROM players WHERE wins+losses>=3`;
 export async function leaderboard(db, url) {
+  const region = url.searchParams.get("region");
+  const filters = {
+    eu: "battle_net_region='eu'",
+    americas: "battle_net_region IN ('us','use','usw')",
+    asia: "battle_net_region='kr'",
+    cn: "battle_net_region='cn'",
+    unknown: "battle_net_region IS NULL",
+  };
+  if (region !== null && !Object.hasOwn(filters, region))
+    throw new ApiError(400, "invalid_region");
   const { results } = await db
     .prepare(
-      `SELECT ${columns},RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank
-    FROM players WHERE wins+losses>=3 ORDER BY 1.0*wins/(wins+losses) DESC,id LIMIT ?`,
+      `WITH ranked AS (
+        SELECT ${columns},RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank,
+          (SELECT gp.battle_net_region FROM bot_game_players gp
+           JOIN bot_games g ON g.id=gp.game_id
+           WHERE gp.player_id=players.id AND gp.role='player' AND g.is_test=0
+             AND gp.battle_net_region IS NOT NULL
+           ORDER BY g.started_at DESC,g.id DESC LIMIT 1) AS battle_net_region
+        FROM players WHERE wins+losses>=3
+      ) SELECT * FROM ranked ${region === null ? "" : "WHERE " + filters[region]}
+      ORDER BY 1.0*wins/(wins+losses) DESC,id LIMIT ?`,
     )
     .bind(boundedLimit(url, 100))
     .all();
-  return { players: results };
+  return { players: results.map((player) => ({ ...player, ...regionView(player.battle_net_region) })) };
 }
 export async function profile(db, url) {
   const tag = url.searchParams.get("battletag");

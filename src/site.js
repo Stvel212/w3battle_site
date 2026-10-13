@@ -1,20 +1,78 @@
 import { VERSION } from "./http.js";
+
+const chevron = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>';
+const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg>';
+
 export const page = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="The Survival Chaos Reborn ladder. Verified match results, player records and community rankings.">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Warcraft III community rankings, verified results and player records. Survival Chaos Reborn on W3 Ladder.">
+<meta name="theme-color" content="#e5eef6">
 <title>W3 Ladder — Survival Chaos Reborn</title>
-<style>
-:root{color-scheme:dark;font:15px/1.6 system-ui,sans-serif;background:#101411;color:#e7eddf;--muted:#a2af9a;--green:#ceeaa0;--border:#34422e}
-*{box-sizing:border-box}body{max-width:1160px;margin:auto;padding:32px}a{color:var(--green);text-decoration:none}nav{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:25px;border-bottom:1px solid var(--border)}.brand{font-weight:850;letter-spacing:.18em;font-size:17px}.navlinks{display:flex;gap:24px;font-size:13px;flex-wrap:wrap}header{padding:65px 0 35px;max-width:800px}.eyebrow{color:var(--green);font-size:12px;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(42px,7vw,76px);line-height:1.04;letter-spacing:-.05em;margin:20px 0}header p{max-width:600px;font-size:18px;color:var(--muted)}h2{font-size:24px;letter-spacing:-.03em;margin:0}h3{margin:0 0 15px}.muted,small{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-radius:10px;background:#182016;margin-bottom:42px}.stat{padding:22px 28px}.stat+.stat{border-left:1px solid var(--border)}.stat strong{display:block;font-size:30px;font-weight:600;line-height:1.2}.stat span{color:var(--muted);font-size:12px;letter-spacing:.05em}.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}form{display:flex;gap:8px;flex-wrap:wrap}input,button{font:inherit;border:1px solid #465b3a;border-radius:5px;padding:9px 12px}input{background:#171e15;color:#fff;min-width:210px}button{background:var(--green);color:#172011;cursor:pointer;font-weight:650}.linkbutton{border:0;background:none;color:var(--green);padding:0;font:inherit;text-align:left;cursor:pointer}.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:16px;border-bottom:1px solid #293526}th{color:var(--muted);font-size:11px;letter-spacing:.09em;text-transform:uppercase;background:#182016}tbody tr:last-child td{border-bottom:0}td:first-child{font-variant-numeric:tabular-nums}.empty{white-space:normal;text-align:center;padding:48px 20px;color:var(--muted)}.empty strong{display:block;color:#e7eddf;font-weight:550;margin-bottom:5px}.columns{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:26px;margin-top:40px}.panel{padding:25px;border:1px solid var(--border);border-radius:8px}.rules p{color:var(--muted);font-size:14px}.rule-score{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #293526}.positive{color:var(--green)}.negative{color:#e3b4a0}.match{padding:17px 0;border-bottom:1px solid #293526}.match:last-child{border-bottom:0}.match-top{display:flex;justify-content:space-between;gap:14px;align-items:center}.badge{font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border:1px solid #566348;border-radius:12px;color:var(--green);white-space:nowrap}.badge.pending{color:#ddca8a;border-color:#695f3f}.badge.disputed{color:#e3b4a0;border-color:#725142}.badge.void{color:var(--muted)}.profile{padding:24px;border:1px solid #60764a;border-radius:8px;margin:18px 0;background:#1a2316}.profile[hidden]{display:none}.profile-header{display:flex;gap:16px;justify-content:space-between;align-items:flex-start}.profile-header h3,.match-top strong{min-width:0;overflow-wrap:anywhere}.profile-header button{flex-shrink:0}.profile p{margin:8px 0}.profile ul{padding:0;list-style:none}.profile li{padding:8px 0;border-top:1px solid #34422e}.statusline{font-size:12px;color:var(--muted);margin:12px 0}.statusline.error{color:#e3b4a0}footer{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--border);padding:24px 0;margin-top:55px;color:var(--muted);font-size:12px}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:4px}section{scroll-margin-top:24px}
-@media(max-width:800px){.columns{grid-template-columns:1fr}.rules{max-width:none}.stat{padding:20px}.navlinks{gap:14px}body{padding:24px}}@media(max-width:520px){body{padding:20px 14px}header{padding-top:45px}.navlinks{font-size:11px}.stats{margin-bottom:30px}.stat{padding:15px 10px}.stat strong{font-size:25px}.stat span{font-size:10px}.section-head form{width:100%}input{min-width:0;flex:1;width:130px}th,td{padding:13px}.panel{padding:19px}.match-top{align-items:flex-start}.brand{font-size:14px}}
-</style><script src="/app.js" defer></script></head><body>
-<nav><a class="brand" href="/">W3 LADDER</a><div class="navlinks"><a href="#ladder">Leaderboard</a><a href="#matches">Matches</a><a href="#rules">How it works</a></div></nav>
-<header><span class="eyebrow">Warcraft III · Survival Chaos Reborn</span><h1>Every win<br>earns its place.</h1><p>Four players. One survivor. Follow your record, find your rivals, and climb the community ladder.</p></header>
-<div class="stats" aria-label="Ladder statistics"><div class="stat"><strong id="ranked-players">—</strong><span>RANKED PLAYERS</span></div><div class="stat"><strong id="validated-matches">—</strong><span>VERIFIED MATCHES</span></div><div class="stat"><strong id="pending-matches">—</strong><span>AWAITING RESULTS</span></div></div>
-<main><section id="ladder"><div class="section-head"><h2>Leaderboard</h2><form id="search"><input id="tag" aria-label="Full BattleTag" placeholder="BattleTag#1234" maxlength="64" required><button type="submit">Find player</button></form></div>
-<p id="search-status" role="status" class="statusline"></p><div id="profile" class="profile" hidden></div>
-<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Games</th><th>Win</th><th>Loss</th><th>Win rate</th></tr></thead><tbody id="players"><tr><td class="empty" colspan="6">Loading leaderboard…</td></tr></tbody></table></div>
-<p id="refresh-status" class="statusline" role="status">Results refresh automatically every 30 seconds.</p></section>
-<div class="columns"><section id="matches" class="panel"><h2>Recent matches</h2><div id="match-list"><p class="muted">Loading matches…</p></div></section>
-<aside id="rules" class="panel rules"><span class="eyebrow">The rules</span><h3>Win. Survive. Climb.</h3><div class="rule-score"><span>Ranking</span><strong>Win rate</strong></div><div class="rule-score"><span>Minimum games</span><strong>3 verified</strong></div><p>Win rate is wins divided by games played. Equal win rates share the same rank.</p><p>A ranked match needs four player reports that agree on one winner. Your record changes only after verification.</p><p>Remakes and draws do not affect your record. Missing or conflicting reports stay outside the standings.</p><small>Community ladder · Not affiliated with Blizzard Entertainment.</small></aside></div></main>
-<footer><span>W3 Ladder · Survival Chaos Reborn</span><a href="/health">Service status</a><span>v${VERSION}</span></footer></body></html>`;
+<link rel="icon" href="/assets/crest-v1.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/assets/citadel-v1.webp" fetchpriority="high">
+<link rel="stylesheet" href="/assets/site-v1.css?v=${VERSION}-2">
+<script src="/app.js?v=ice-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to results</a>
+<div class="site-shell">
+<header class="hero">
+  <div class="snow" aria-hidden="true"></div>
+  <a class="brand" href="/" aria-label="W3 Ladder home"><span class="sr-only">W3 Ladder</span></a>
+  <details class="map-selector" id="map-selector">
+    <summary aria-label="Select map: Survival Chaos Reborn">
+      <span class="minimap-frame"><img src="/assets/survival-chaos-v1.png" width="256" height="256" alt="Survival Chaos Reborn terrain minimap"></span>
+      <span class="map-name">Survival Chaos<br>Reborn</span>${chevron}
+    </summary>
+    <div class="map-menu"><button id="select-map" type="button" aria-current="true">Survival Chaos Reborn<span aria-hidden="true">✓</span></button></div>
+  </details>
+  <nav class="tabs" aria-label="Main navigation">
+    <a href="#ladder" id="ladder-tab" aria-current="page">Ladder</a>
+    <a href="#matches" id="matches-tab">Matches</a>
+  </nav>
+  <div class="toolbar">
+    <form id="search" role="search">
+      <button type="submit" aria-label="Find player">${searchIcon}</button>
+      <input id="tag" type="search" aria-label="Full BattleTag" placeholder="Search BattleTag" maxlength="64" autocomplete="off" spellcheck="false" required>
+    </form>
+    <label class="region-control"><span class="sr-only">Battle.net region</span>
+      <select id="region"><option value="">All regions</option><option value="eu">Europe</option><option value="americas">Americas</option><option value="asia">Asia</option><option value="cn">China</option><option value="unknown">Unknown</option></select>${chevron}
+    </label>
+  </div>
+</header>
+<main id="content">
+  <p id="search-status" role="status" class="search-status"></p>
+  <div class="ice-panel">
+    <section id="ladder" aria-labelledby="ladder-heading">
+      <div class="section-heading"><h1 id="ladder-heading">Leaderboard</h1><span class="heading-rule" aria-hidden="true"></span></div>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="Player standings">
+        <table><colgroup><col class="rank-column"><col class="player-column"><col class="region-column"><col class="score-column"><col class="score-column"><col class="rate-column"></colgroup>
+          <thead><tr><th scope="col"><span aria-hidden="true">#</span><span class="sr-only">Rank</span></th><th scope="col">Player</th><th scope="col">Region</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th><th scope="col">Win rate</th></tr></thead>
+          <tbody id="players"><tr><td class="empty" colspan="6">Loading leaderboard…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="matches" aria-labelledby="matches-heading" hidden>
+      <div class="section-heading"><h1 id="matches-heading">Matches</h1><span class="heading-rule" aria-hidden="true"></span></div>
+      <div id="match-list"><p class="empty">Loading matches…</p></div>
+    </section>
+    <p id="refresh-status" class="statusline" role="status"></p>
+  </div>
+</main>
+<footer><a class="footer-domain" href="/">w3ladder.net</a>
+  <div class="footer-links"><button id="open-rules" class="text-button" type="button">Rules</button><a href="/health">Service status</a><span>v${VERSION}</span></div>
+</footer>
+</div>
+<dialog id="profile" class="ice-dialog" aria-labelledby="profile-title"></dialog>
+<dialog id="rules" class="ice-dialog" aria-labelledby="rules-title">
+  <div class="dialog-heading"><h2 id="rules-title">Ladder rules</h2><button class="close-dialog" type="button" aria-label="Close rules">×</button></div>
+  <p>Ranking uses win rate. Three verified games are required; equal win rates share the same rank.</p>
+  <p>A ranked match needs four player reports that agree on one winner. Remakes, draws and unverified results do not change the standings.</p>
+  <p>Region is the player’s last known Battle.net region, as reported by the bot. It is not their geographical location. Regional filters keep the global rank.</p>
+  <small>Community project. Not affiliated with Blizzard Entertainment.</small>
+</dialog>
+<noscript><p class="noscript">Enable JavaScript to load current rankings and match results.</p></noscript>
+</body></html>`;

@@ -16,6 +16,9 @@ import {
 import { leaderboard, profile, recentMatches, summary } from "./queries.js";
 import { page } from "./site.js";
 import { client } from "./site-client.js";
+import { recordBotGame } from "./bot-ingest.js";
+import { botGame, botPlayer, botPlayers } from "./bot-queries.js";
+import { botContract } from "./bot-contract.js";
 
 export async function handle(request, env) {
   const url = new URL(request.url);
@@ -32,6 +35,11 @@ export async function handle(request, env) {
   }
   // Reads after a mutation must observe the primary's committed state.
   const db = env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
+  if (request.method === "POST" && url.pathname === "/v1/bot/games") {
+    const collector = await authenticate(request, db);
+    const result = await recordBotGame(db, collector, await readJson(request));
+    return json(result, result.duplicate ? 200 : 201);
+  }
   if (
     request.method === "POST" &&
     ["/v1/reports", "/v1/matches"].includes(url.pathname)
@@ -45,18 +53,41 @@ export async function handle(request, env) {
   }
   if (!["GET", "HEAD"].includes(request.method))
     return json({ error: "method_not_allowed" }, 405, { Allow: "GET, HEAD" });
+  if (url.pathname === "/v1/bot") return json(botContract);
+  if (
+    ["/v1/bot/player", "/v1/bot/players"].includes(url.pathname) ||
+    url.pathname.startsWith("/v1/bot/games/")
+  ) {
+    const collector =
+      url.searchParams.get("mode") === "test"
+        ? await authenticate(request, db)
+        : null;
+    if (url.pathname === "/v1/bot/player")
+      return json(await botPlayer(db, url, collector));
+    if (url.pathname === "/v1/bot/players")
+      return json(await botPlayers(db, url, collector));
+    return json(
+      await botGame(
+        db,
+        url,
+        collector,
+        url.pathname.slice("/v1/bot/games/".length),
+      ),
+    );
+  }
   if (url.pathname === "/health") {
     try {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 2) throw new Error("schema");
+      if (row?.version !== 3) throw new Error("schema");
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 2,
+        schema: 3,
+        bot_reporting: "collector_ready",
         ranked_reporting: "collector_ready",
         map_transport: "not_connected",
       });
@@ -123,6 +154,7 @@ export async function handle(request, env) {
         "/v1/matches",
         "/v1/summary",
         "/v1/reporting",
+        "/v1/bot",
       ],
     });
   return json({ error: "not_found" }, 404);

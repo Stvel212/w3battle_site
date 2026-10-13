@@ -8,7 +8,8 @@ import { environment, request, send, registration, ballot } from "./helpers.js";
 test("health requires current schema and distinguishes server readiness from map transport", async (t) => {
   const e = await environment(t);
   const data = await (await worker.fetch(request("/health"), e)).json();
-  assert.equal(data.schema, 2);
+  assert.equal(data.schema, 3);
+  assert.equal(data.bot_reporting, "collector_ready");
   assert.equal(data.ranked_reporting, "collector_ready");
   assert.equal(data.map_transport, "not_connected");
   assert.equal((await worker.fetch(request("/health"), {})).status, 503);
@@ -70,7 +71,7 @@ test("public reads, redirects, HEAD, limits and content types remain bounded", a
     page.headers.get("Content-Security-Policy"),
     /script-src 'self'/,
   );
-  assert.match(await page.text(), /v0.2.0/);
+  assert.match(await page.text(), /v0\.3\.0/);
   new Script(client);
   assert.match(
     (await worker.fetch(request("/app.js"), e)).headers.get("Content-Type"),

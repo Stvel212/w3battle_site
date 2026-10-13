@@ -22,7 +22,7 @@ import { botContract } from "./bot-contract.js";
 import { canaryRoute } from "./canarytokens.js";
 import { createSession, receiveReceipt } from "./ladder-sessions.js";
 
-export async function handle(request, env) {
+export async function handle(request, env, ctx) {
   const url = new URL(request.url);
   if (
     url.protocol !== "https:" &&
@@ -37,7 +37,7 @@ export async function handle(request, env) {
   }
   // Reads after a mutation must observe the primary's committed state.
   const db = env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
-  const canaryResponse = await canaryRoute(request, db, url);
+  const canaryResponse = await canaryRoute(request, db, url, ctx);
   if (canaryResponse) return canaryResponse;
   if (request.method === "POST" &&
       ["/v1/ladder/sessions", "/v1/ladder/receipts"].includes(url.pathname)) {
@@ -173,10 +173,10 @@ export async function handle(request, env) {
   return json({ error: "not_found" }, 404);
 }
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     let response;
     try {
-      response = await handle(request, env);
+      response = await handle(request, env, ctx);
     } catch (error) {
       if (error instanceof ApiError)
         response = json({ error: error.message }, error.status);

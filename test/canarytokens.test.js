@@ -8,15 +8,16 @@ const hook = "a".repeat(64), reader = "b".repeat(64);
 const native = "n".repeat(25), control = "c".repeat(25);
 const root = "/v1/canarytokens";
 const payload = "1-7794211-0-0-4-640051";
-const notification = (token = control) => ({
+// Canarytokens channel.py:gather_alert_details puts hit metadata in additional_data.
+const notification = (token = control, value = payload) => ({
   channel: "DNS", token_type: "dns", token,
   time: "2026-10-13 13:00:00 (UTC)",
-  src_data: { generic_data: payload },
+  src_data: null,
   memo: "synthetic test", src_ip: "192.0.2.1",
   manage_url: "https://example.invalid/private-management-link",
-  additional_data: { src_data: { generic_data: payload }, time_hm: "13:00" },
+  additional_data: { src_data: { generic_data: value }, time_hm: "13:00" },
 });
-const validation = () => ({ ...notification("a+test+token"), channel: "HTTP", src_data: null });
+const validation = () => ({ ...notification("a+test+token"), channel: "HTTP", additional_data: {} });
 async function setup(t) {
   const env = await environment(t);
   env.db.prepare("INSERT INTO canary_receivers VALUES(?,?,?,?)")
@@ -43,7 +44,7 @@ test("Canary validation and DNS receipts preserve exact payload and separate lan
   assert.equal((await post(e, notification())).status, 200);
   assert.equal((await post(e, notification(native))).status, 200);
   const data = await read(e);
-  assert.equal(data.evidence, "webhook_receipt_only");
+  assert.equal(data.evidence, "receiver_observation_only");
   assert.deepEqual(data.events.map((x) => [x.kind, x.lane, x.generic_data]), [
     ["validation", "validation", null], ["dns", "control", payload], ["dns", "native", payload],
   ]);
@@ -99,11 +100,9 @@ test("unexpected channels, non-synthetic data and malformed timestamps do not en
     { channel: "HTTP" }, { token_type: "web" },
     { token: [control] },
     { time: "2026-02-31 13:00:00 (UTC)" }, { time: "yesterday" },
-    { src_data: null }, { src_data: { generic_data: "private information" } },
-    { src_data: { generic_data: "1-7794211-0-0-86401-640051" } },
-    { src_data: { generic_data: "1-7794211-0-0-04-640051" } },
-    { src_data: { generic_data: payload + "\n" } },
   ]) assert.equal((await post(e, { ...notification(), ...patch })).status, 422);
+  for (const value of ["private information", "1-7794211-0-0-86401-640051", "1-7794211-0-0-04-640051", payload + "\n"])
+    assert.equal((await post(e, notification(control, value))).status, 422);
   assert.equal((await read(e)).events.length, 0);
 });
 
@@ -111,9 +110,33 @@ test("the numeric laboratory format admits the minimum match id and maximum dura
   const e = await setup(t);
   await register(e, "control", control);
   const value = "1-1-1-0-86400-100000";
-  const result = await post(e, { ...notification(), src_data: { generic_data: value } });
+  const result = await post(e, notification(control, value));
   assert.equal(result.status, 200);
   assert.equal((await result.json()).generic_data, value);
+});
+
+test("DNS observations without generic data are acknowledged and never represented as results", async (t) => {
+  const e = await setup(t);
+  await register(e, "control", control);
+  const response = await post(e, { ...notification(), additional_data: { src_data: null } });
+  assert.equal(response.status, 200);
+  const receipt = await response.json();
+  assert.equal(receipt.generic_data, null);
+  assert.equal(receipt.payload_status, "absent");
+  await post(e, notification());
+  const data = await read(e);
+  assert.deepEqual(data.events.map((x) => x.payload_status), ["absent", "synthetic"]);
+  assert.equal(data.events[1].generic_data, payload);
+});
+
+test("direct generic data remains supported while conflicting representations are rejected", async (t) => {
+  const e = await setup(t);
+  await register(e, "control", control);
+  const direct = { ...notification(), additional_data: {}, src_data: { generic_data: payload } };
+  assert.equal((await post(e, direct)).status, 200);
+  const conflicting = { ...notification(), src_data: { generic_data: "1-1-0-1-7-123456" } };
+  assert.equal((await post(e, conflicting)).status, 422);
+  assert.equal((await read(e)).events.length, 1);
 });
 
 test("body size, media type, methods and private pagination are bounded", async (t) => {

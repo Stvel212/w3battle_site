@@ -44,7 +44,7 @@ test("Canary validation and DNS receipts preserve exact payload and separate lan
   assert.equal((await post(e, notification())).status, 200);
   assert.equal((await post(e, notification(native))).status, 200);
   const data = await read(e);
-  assert.equal(data.evidence, "webhook_receipt_only");
+  assert.equal(data.evidence, "receiver_observation_only");
   assert.deepEqual(data.events.map((x) => [x.kind, x.lane, x.generic_data]), [
     ["validation", "validation", null], ["dns", "control", payload], ["dns", "native", payload],
   ]);

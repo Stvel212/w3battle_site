@@ -23,6 +23,22 @@ function syntheticPayload(value) {
   return value;
 }
 
+function decodedPayload(data) {
+  // The generic webhook carries hit.src_data inside additional_data. Older
+  // integrations may populate the top-level field; conflicting values fail closed.
+  const values = [data.additional_data?.src_data?.generic_data, data.src_data?.generic_data]
+    .filter((value) => value !== undefined && value !== null);
+  if (!values.length) return null; // A DNS observation can contain no custom data.
+  if (values.length === 2 && values[0] !== values[1])
+    throw new ApiError(422, "conflicting_generic_data");
+  return syntheticPayload(values[0]);
+}
+
+const withPayloadStatus = (receipt) => ({
+  ...receipt,
+  payload_status: receipt.kind === "validation" ? "validation" : receipt.generic_data === null ? "absent" : "synthetic",
+});
+
 function reportedTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(UTC\)$/.test(value))
     throw new ApiError(422, "invalid_reported_time");
@@ -45,7 +61,7 @@ async function receive(db, receiver, data) {
     ).bind(data.token, receiver.id).first();
     if (!token) throw new ApiError(403, "unregistered_token");
     lane = token.lane;
-    payload = syntheticPayload(data.src_data?.generic_data);
+    payload = decodedPayload(data);
   }
   // Do not retain manage_url, resolver addresses, memo, or arbitrary metadata.
   // This is a webhook receipt, never proof of a game execution or ranked result.
@@ -61,7 +77,7 @@ async function receive(db, receiver, data) {
     "SELECT id,kind,lane,generic_data,received_at FROM canary_receipts WHERE receiver_id=? AND event_hash=?",
   ).bind(receiver.id, eventHash).first();
   if (!receipt) throw new ApiError(429, "experiment_capacity_reached");
-  return json({ ...receipt, duplicate: insert.meta.changes === 0 }, 200);
+  return json({ ...withPayloadStatus(receipt), duplicate: insert.meta.changes === 0 }, 200);
 }
 
 async function registerToken(db, receiver, data) {
@@ -97,7 +113,7 @@ export async function canaryRoute(request, db, url) {
       `SELECT id,kind,lane,token,reported_at,generic_data,received_at,body_hash
        FROM canary_receipts WHERE receiver_id=? AND id>? ORDER BY id LIMIT 100`,
     ).bind(receiver.id, Number(after)).all();
-    return json({ receiver: receiver.id, expires_at: receiver.expires_at, evidence: "webhook_receipt_only", events: result.results });
+    return json({ receiver: receiver.id, expires_at: receiver.expires_at, evidence: "webhook_receipt_only", events: result.results.map(withPayloadStatus) });
   }
   return json({ error: "method_not_allowed" }, 405, {
     Allow: url.pathname.endsWith("/tokens") ? "POST" : "GET, HEAD",

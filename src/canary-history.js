@@ -99,6 +99,11 @@ export async function syncCanaryHistory(db, receiver, token, {
       if (status === "error") console.warn(JSON.stringify({
         event: "canary_history_error", phase, http_status: httpStatus,
         timeout: error?.name === "TimeoutError",
+        error_type: ["TypeError", "ReferenceError", "Error", "DOMException"].includes(error?.name) ? error.name : "other",
+        failure: /illegal invocation/i.test(error?.message ?? "") ? "illegal_invocation" :
+          /redirect/i.test(error?.message ?? "") ? "redirect" :
+          /AbortSignal|timeout is not a function/i.test(error?.message ?? "") ? "abort_api" :
+          /certificate|TLS|SSL/i.test(error?.message ?? "") ? "tls" : "unclassified",
       }));
     }
     await db.batch([db.prepare(

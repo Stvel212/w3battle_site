@@ -16,7 +16,7 @@ async function receiverFor(db, key, purpose) {
 }
 
 function syntheticPayload(value) {
-  if (typeof value !== "string" || !/^1-[1-9]\d{6}-[01]-[01]-(0|[1-9]\d{0,4})-[1-9]\d{5}$/.test(value))
+  if (typeof value !== "string" || !/^1-[1-9]\d{0,6}-[01]-[01]-(0|[1-9]\d{0,4})-[1-9]\d{5}$/.test(value))
     throw new ApiError(422, "invalid_synthetic_payload");
   if (+value.split("-")[4] > 86400)
     throw new ApiError(422, "invalid_synthetic_payload");

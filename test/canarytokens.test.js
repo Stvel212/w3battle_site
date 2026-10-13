@@ -107,6 +107,15 @@ test("unexpected channels, non-synthetic data and malformed timestamps do not en
   assert.equal((await read(e)).events.length, 0);
 });
 
+test("the numeric laboratory format admits the minimum match id and maximum duration", async (t) => {
+  const e = await setup(t);
+  await register(e, "control", control);
+  const value = "1-1-1-0-86400-100000";
+  const result = await post(e, { ...notification(), src_data: { generic_data: value } });
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).generic_data, value);
+});
+
 test("body size, media type, methods and private pagination are bounded", async (t) => {
   const e = await setup(t);
   assert.equal((await post(e, { ...validation(), memo: "x".repeat(16384) })).status, 413);

@@ -4,6 +4,7 @@
   "compatibility_date": "2026-10-13",
   "account_id": "34a2a960bfafe20bbe05f5fc8cb6d694",
   "workers_dev": true,
+  "preview_urls": false,
   "routes": [
     { "pattern": "w3ladder.net", "custom_domain": true },
     { "pattern": "api.w3ladder.net", "custom_domain": true },

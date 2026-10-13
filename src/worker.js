@@ -13,7 +13,7 @@ import {
   reportingContract,
   submitReport,
 } from "./reporting.js";
-import { leaderboard, profile, recentMatches, summary } from "./queries.js";
+import { leaderboard, profile, profiles, recentMatches, summary } from "./queries.js";
 import { page } from "./site.js";
 import { client } from "./site-client.js";
 import { recordBotGame } from "./bot-ingest.js";
@@ -80,13 +80,13 @@ export async function handle(request, env) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 3) throw new Error("schema");
+      if (row?.version !== 4) throw new Error("schema");
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 3,
+        schema: 4,
         bot_reporting: "collector_ready",
         ranked_reporting: "collector_ready",
         map_transport: "not_connected",
@@ -104,6 +104,7 @@ export async function handle(request, env) {
       "Cache-Control": "public, max-age=15",
     });
   if (url.pathname === "/v1/players") return json(await profile(db, url));
+  if (url.pathname === "/v1/profiles") return json(await profiles(db, url));
   if (url.pathname === "/v1/matches") return json(await recentMatches(db, url));
   if (url.pathname === "/v1/summary") return json(await summary(db));
   if (url.pathname.startsWith("/v1/matches/")) {
@@ -151,6 +152,7 @@ export async function handle(request, env) {
         "/health",
         "/v1/leaderboard",
         "/v1/players",
+        "/v1/profiles",
         "/v1/matches",
         "/v1/summary",
         "/v1/reporting",

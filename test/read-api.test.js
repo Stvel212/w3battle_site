@@ -8,7 +8,7 @@ import { environment, request, send, registration, ballot } from "./helpers.js";
 test("health requires current schema and distinguishes server readiness from map transport", async (t) => {
   const e = await environment(t);
   const data = await (await worker.fetch(request("/health"), e)).json();
-  assert.equal(data.schema, 3);
+  assert.equal(data.schema, 4);
   assert.equal(data.bot_reporting, "collector_ready");
   assert.equal(data.ranked_reporting, "collector_ready");
   assert.equal(data.map_transport, "not_connected");
@@ -16,9 +16,18 @@ test("health requires current schema and distinguishes server readiness from map
 });
 test("leaderboard ties, full BattleTag lookup and history use actual ranked results", async (t) => {
   const e = await environment(t);
-  await send(e, "/v1/matches", registration());
-  for (let slot = 0; slot < 4; slot++)
-    await send(e, "/v1/reports", ballot(slot));
+  for (let game = 0; game < 3; game++) {
+    const id = "match-ranked-000" + game;
+    await send(e, "/v1/matches", registration(id));
+    for (let slot = 0; slot < 4; slot++)
+      await send(e, "/v1/reports", ballot(slot, id));
+    if (game < 2) {
+      const before = await (await worker.fetch(request("/v1/leaderboard"), e)).json();
+      assert.deepEqual(before.players, []);
+      const unranked = await (await worker.fetch(request("/v1/players?battletag=Alpha%231234"), e)).json();
+      assert.equal(unranked.rank, null);
+    }
+  }
   const data = await (await worker.fetch(request("/v1/leaderboard"), e)).json();
   assert.deepEqual(
     data.players.map((p) => p.rank),
@@ -29,7 +38,9 @@ test("leaderboard ties, full BattleTag lookup and history use actual ranked resu
   ).json();
   assert.equal(p.battletag, "Alpha#1234");
   assert.equal(p.winrate, 100);
-  assert.equal(p.matches[0].rating_change, 24);
+  assert.equal(p.games, 3);
+  assert.equal(p.rank, 1);
+  assert.equal(p.matches[0].result, "WIN");
   const matches = await (await worker.fetch(request("/v1/matches"), e)).json();
   assert.equal(matches.matches[0].winner, "Alpha#1234");
 });
@@ -71,7 +82,7 @@ test("public reads, redirects, HEAD, limits and content types remain bounded", a
     page.headers.get("Content-Security-Policy"),
     /script-src 'self'/,
   );
-  assert.match(await page.text(), /v0\.3\.0/);
+  assert.match(await page.text(), /v0\.4\.0/);
   new Script(client);
   assert.match(
     (await worker.fetch(request("/app.js"), e)).headers.get("Content-Type"),

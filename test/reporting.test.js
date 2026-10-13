@@ -11,7 +11,7 @@ import {
   token,
 } from "./helpers.js";
 
-test("four concordant MMD reports produce one atomic ranked result; retries never add points", async (t) => {
+test("four concordant MMD reports update records atomically; retries never count twice", async (t) => {
   const e = await environment(t);
   assert.equal((await send(e, "/v1/matches", registration())).status, 201);
   assert.equal((await send(e, "/v1/matches", registration())).status, 200);
@@ -27,24 +27,24 @@ test("four concordant MMD reports produce one atomic ranked result; retries neve
   assert.deepEqual(
     scores(e).map((p) => [p.rating, p.wins, p.losses]),
     [
-      [1024, 1, 0],
-      [992, 0, 1],
-      [992, 0, 1],
-      [992, 0, 1],
+      [1000, 1, 0],
+      [1000, 0, 1],
+      [1000, 0, 1],
+      [1000, 0, 1],
     ],
   );
   const retries = await Promise.all(
     Array.from({ length: 16 }, (_, i) => send(e, "/v1/reports", ballot(i % 4))),
   );
   assert.ok(retries.every((r) => r.status === 200));
-  assert.equal(e.db.prepare("SELECT COUNT(*) n FROM rating_events").get().n, 4);
+  assert.equal(e.db.prepare("SELECT COUNT(*) n FROM rating_events").get().n, 0);
   assert.equal(
     scores(e).reduce((total, p) => total + p.rating, 0),
     4000,
   );
   assert.deepEqual(
     await (await worker.fetch(request("/v1/summary"), e)).json(),
-    { ranked_players: 4, validated_matches: 1, pending_matches: 0 },
+    { ranked_players: 0, validated_matches: 1, pending_matches: 0 },
   );
 });
 test("simultaneous registration and submissions deduplicate at the database boundary", async (t) => {

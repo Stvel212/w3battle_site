@@ -1,11 +1,14 @@
 import { ApiError, boundedLimit, isBattleTag } from "./http.js";
-export const columns = `id,battletag,rating,wins,losses,
+export const columns = `id,battletag,wins,losses,wins+losses AS games,
   CASE WHEN wins+losses=0 THEN NULL ELSE ROUND(100.0*wins/(wins+losses),1) END AS winrate`;
+// Rank uses the full ratio. Rounding is only for display, never for sorting.
+const standings = `SELECT id,RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank
+  FROM players WHERE wins+losses>=3`;
 export async function leaderboard(db, url) {
   const { results } = await db
     .prepare(
-      `SELECT ${columns},RANK() OVER(ORDER BY rating DESC) AS rank
-    FROM players WHERE wins+losses>0 ORDER BY rating DESC,id LIMIT ?`,
+      `SELECT ${columns},RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank
+    FROM players WHERE wins+losses>=3 ORDER BY 1.0*wins/(wins+losses) DESC,id LIMIT ?`,
     )
     .bind(boundedLimit(url, 100))
     .all();
@@ -24,27 +27,40 @@ export async function profile(db, url) {
     .first();
   if (!player) throw new ApiError(404, "player_not_found");
   player.rank = null;
-  if (player.wins + player.losses > 0)
+  if (player.games >= 3)
     player.rank = (
       await db
         .prepare(
-          "SELECT COUNT(*)+1 AS rank FROM players WHERE wins+losses>0 AND rating>?",
+          `WITH standings AS (${standings}) SELECT rank FROM standings WHERE id=?`,
         )
-        .bind(player.rating)
+        .bind(player.id)
         .first()
     ).rank;
   const { results } = await db
     .prepare(
       `SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,
-    r.result,e.rating_after-e.rating_before AS rating_change
+    r.result
     FROM match_players mp JOIN matches m ON m.id=mp.match_id
     LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
-    LEFT JOIN rating_events e ON e.match_id=mp.match_id AND e.player_id=mp.player_id
     WHERE mp.player_id=? AND m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT 10`,
     )
     .bind(player.id)
     .all();
   return { ...player, matches: results };
+}
+// One SQL statement gives the host a consistent snapshot of the whole roster.
+export async function profiles(db, url) {
+  const tags = url.searchParams.getAll("battletag");
+  if (tags.length !== 4 || tags.some((tag) => !isBattleTag(tag)) ||
+      new Set(tags.map((tag) => tag.toLowerCase())).size !== 4)
+    throw new ApiError(400, "four_unique_battletags_required");
+  const { results } = await db.prepare(`WITH standings AS (${standings}),
+    roster(slot,battletag) AS (VALUES(0,?),(1,?),(2,?),(3,?))
+    SELECT r.slot,r.battletag,COALESCE(p.wins,0) AS wins,
+      COALESCE(p.losses,0) AS losses,s.rank
+    FROM roster r LEFT JOIN players p ON p.battletag=r.battletag COLLATE NOCASE
+      LEFT JOIN standings s ON s.id=p.id ORDER BY r.slot`).bind(...tags).all();
+  return { version: 1, minimum_games: 3, players: results };
 }
 export async function recentMatches(db, url) {
   const { results } = await db
@@ -62,7 +78,7 @@ export async function summary(db) {
   return db
     .prepare(
       `SELECT
-    (SELECT COUNT(*) FROM players WHERE wins+losses>0) AS ranked_players,
+    (SELECT COUNT(*) FROM players WHERE wins+losses>=3) AS ranked_players,
     (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='validated') AS validated_matches,
     (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='pending') AS pending_matches`,
     )

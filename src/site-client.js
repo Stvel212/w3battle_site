@@ -51,7 +51,7 @@ function renderLadder(data) {
       cell = element("td", undefined, "empty");
     cell.colSpan = 6;
     cell.append(
-      element("strong", "The ladder starts with the first verified match."),
+      element("strong", "Play three verified matches to enter the ladder."),
       element(
         "span",
         "Player records will appear here as results are confirmed.",
@@ -70,7 +70,7 @@ function renderLadder(data) {
     button.addEventListener("click", () => findPlayer(p.battletag));
     name.append(button);
     row.append(name);
-    for (const value of [p.rating, p.wins, p.losses, p.winrate + "%"])
+    for (const value of [p.games, p.wins, p.losses, p.winrate + "%"])
       row.append(element("td", value));
     body.append(row);
   }
@@ -124,10 +124,9 @@ async function findPlayer(tag) {
       top,
       element(
         "p",
-        (p.rank ? "Rank #" + p.rank : "Not ranked yet") +
-          " · " +
-          p.rating +
-          " rating",
+        (p.rank ? "Rank #" + p.rank : "Rank ???") +
+          " · " + p.games + " games" +
+          (p.games < 3 ? " · 3 verified games required" : ""),
       ),
       element(
         "p",
@@ -142,10 +141,6 @@ async function findPlayer(tag) {
     if (p.matches.length) {
       const list = element("ul");
       for (const m of p.matches) {
-        const delta =
-          m.rating_change === null
-            ? ""
-            : (m.rating_change > 0 ? " +" : " ") + m.rating_change;
         list.append(
           element(
             "li",
@@ -156,7 +151,6 @@ async function findPlayer(tag) {
                 disputed: "Conflicting reports",
               }[m.status] ||
               m.status) +
-              delta +
               " · " +
               date(m.finalized_at || m.created_at),
           ),

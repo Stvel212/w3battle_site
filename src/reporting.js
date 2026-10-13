@@ -269,14 +269,13 @@ export const reportingContract = {
   policy: {
     players: 4,
     required_reports: 4,
-    initial_rating: 1000,
-    winner_delta: 24,
-    loser_delta: -8,
-    incomplete: "pending; no rating changes",
-    conflicting: "disputed before finalization; no rating changes",
+    ranking: "wins / (wins + losses), descending; equal ratios share a rank",
+    minimum_games: 3,
+    incomplete: "pending; no record changes",
+    conflicting: "disputed before finalization; no record changes",
     finalized:
       "immutable; identical retry accepted, changed report rejected and recorded",
-    remake: "void; no rating changes",
+    remake: "void; no record changes",
     early_exit:
       "send own loser flag before exiting; remaining players confirm final result",
     identity:

@@ -1,8 +1,10 @@
 import { ApiError, digest } from "./http.js";
 import { botGameInput } from "./bot-input.js";
+import { validateMatchLink } from "./bot-match-link.js";
 
 export async function recordBotGame(db, collector, data) {
   const game = botGameInput(data);
+  await validateMatchLink(db, collector, game);
   const hash = await digest(JSON.stringify(game));
   const batch = [
     db
@@ -13,8 +15,9 @@ export async function recordBotGame(db, collector, data) {
       .bind(game.bot_id, game.bot_name, collector, game.id),
     db
       .prepare(
-        `INSERT INTO bot_games(id,bot_id,game_name,map_name,map_version,started_at,is_test,payload_hash)
-      SELECT ?,id,?,?,?,?,?,? FROM bots WHERE id=? AND collector_id=? AND name=?
+        `INSERT INTO bot_games(id,bot_id,game_name,map_name,map_version,started_at,is_test,payload_hash,ladder_match_id,game_number)
+      SELECT ?,id,?,?,?,?,?,?,?,? FROM bots WHERE id=? AND collector_id=? AND name=?
+      AND NOT EXISTS(SELECT 1 FROM bot_games WHERE ladder_match_id=? AND id<>?)
       ON CONFLICT(id) DO NOTHING`,
       )
       .bind(
@@ -25,9 +28,13 @@ export async function recordBotGame(db, collector, data) {
         game.started_at,
         game.is_test,
         hash,
+        game.ladder_match_id ?? null,
+        game.game_number ?? null,
         game.bot_id,
         collector,
         game.bot_name,
+        game.ladder_match_id ?? null,
+        game.id,
       ),
   ];
   // Every dependent insert uses the winning immutable registration, including its owner.

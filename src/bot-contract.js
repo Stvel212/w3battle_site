@@ -1,5 +1,9 @@
 export const botContract = {
   version: 1,
+  event_versions: {
+    1: "Existing ISO 8601 started_at events remain supported without changing their hashes.",
+    2: "Use started_at_ms (UTC Unix milliseconds), game_number and nullable ladder_match_id. A linked session must belong to this collector and match the exact map, mode and four-player roster. The original game_name is displayed verbatim.",
+  },
   authentication:
     "Authorization: Bearer <collector key>; keep this key on the bot, never inside a map",
   endpoints: {

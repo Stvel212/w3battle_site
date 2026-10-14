@@ -1,5 +1,7 @@
 import { ApiError, boundedLimit, isBattleTag } from "./http.js";
 import { regionView } from "./bot-input.js";
+import { visibleMatches } from "./match-history.js";
+export { recentMatches } from "./match-history.js";
 export const columns = `id,battletag,wins,losses,wins+losses AS games,
   CASE WHEN wins+losses=0 THEN NULL ELSE ROUND(100.0*wins/(wins+losses),1) END AS winrate`;
 // Rank uses the full ratio. Rounding is only for display, never for sorting.
@@ -81,25 +83,13 @@ export async function profiles(db, url) {
       LEFT JOIN standings s ON s.id=p.id ORDER BY r.slot`).bind(...tags).all();
   return { version: 1, minimum_games: 3, players: results };
 }
-export async function recentMatches(db, url) {
-  const { results } = await db
-    .prepare(
-      `SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,
-    (SELECT COUNT(*) FROM mmd_ballots b WHERE b.match_id=m.id) AS reports_received,
-    (SELECT p.battletag FROM reports r JOIN players p ON p.id=r.player_id WHERE r.match_id=m.id AND r.result='WIN') AS winner
-    FROM matches m WHERE m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT ?`,
-    )
-    .bind(boundedLimit(url))
-    .all();
-  return { matches: results };
-}
 export async function summary(db) {
   return db
     .prepare(
-      `SELECT
+      `${visibleMatches} SELECT
     (SELECT COUNT(*) FROM players WHERE wins+losses>=3) AS ranked_players,
     (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='validated') AS validated_matches,
-    (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='pending') AS pending_matches`,
+    (SELECT COUNT(*) FROM history WHERE status='pending') AS pending_matches`,
     )
     .first();
 }

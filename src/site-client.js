@@ -1,3 +1,4 @@
+import { matchClient } from "./match-client.js";
 export const client = String.raw`
 "use strict";
 const byId = (id) => document.getElementById(id);
@@ -70,26 +71,7 @@ function renderLadder(data, region) {
     setTimeout(() => body.classList.remove("reveal"), 700);
   }
 }
-function badge(match) {
-  const names = { validated: "Verified", pending: "Awaiting " + match.reports_received + "/4",
-    void: "Unranked", disputed: "Conflicting reports" };
-  return element("span", names[match.status] || match.status, "badge " + match.status);
-}
-function renderMatches(data) {
-  const list = byId("match-list");
-  if (!data.matches.length) {
-    list.replaceChildren(element("p", "No matches reported yet.", "empty"));
-    return;
-  }
-  list.replaceChildren(...data.matches.map((match) => {
-    const row = element("article", undefined, "match");
-    const top = element("div", undefined, "match-top");
-    top.append(element("strong", match.winner ? match.winner + " won" : match.map_name), badge(match));
-    row.append(top, element("small", match.map_version + " — " +
-      date(match.finalized_at || match.created_at)));
-    return row;
-  }));
-}
+${matchClient}
 let searchRequest = 0;
 function closeProfile() {
   searchRequest++;

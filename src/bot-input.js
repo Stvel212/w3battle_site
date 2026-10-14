@@ -1,4 +1,5 @@
 import { ApiError, isBattleTag, isMatchId } from "./http.js";
+import { startMetadata } from "./bot-match-link.js";
 
 export const regionLabels = Object.freeze({
   eu: "Europe",
@@ -23,6 +24,13 @@ function name(value, field, limit = 128) {
 }
 
 export function botGameInput(data) {
+  const metadata = startMetadata(data);
+  if (metadata.version === 2) {
+    if (!Number.isSafeInteger(data.started_at_ms) || data.started_at_ms < 0 ||
+        data.started_at_ms > Date.now() + 300000)
+      throw new ApiError(400, "invalid_started_at");
+    data = { ...data, started_at: new Date(data.started_at_ms).toISOString() };
+  }
   if (data.event !== "game_started")
     throw new ApiError(400, "game_started_event_required");
   if (!isMatchId(data.game_id)) throw new ApiError(400, "invalid_game_id");
@@ -101,6 +109,7 @@ export function botGameInput(data) {
     started_at: startedAt,
     is_test: data.mode === "test" ? 1 : 0,
     players,
+    ...metadata,
   };
 }
 

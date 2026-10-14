@@ -14,7 +14,7 @@ export const page = `<!doctype html>
 <link rel="icon" href="/assets/crest-v1.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="/assets/citadel-v1.webp" fetchpriority="high">
 <link rel="stylesheet" href="/assets/site-v1.css?v=${VERSION}-2">
-<script src="/app.js?v=ice-1" defer></script>
+<script src="/app.js?v=${VERSION}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to results</a>

@@ -10,6 +10,17 @@ def host(attempt=0):
     return f"r5-0-{attempt}.{'0'*14}.{'a'*55}.{'b'*55}.{'c'*55}.{TICKET}.{ZONE}"
 
 class TimelineTest(unittest.TestCase):
+    def test_r6_printable_rawcode_wire_and_minimization(self):
+        authority=Authority(ZONE,'ns1.w3ladder.net')
+        full=f"r6-0-0.{'0'*14}.{'a'*52}.{'b'*52}.{'c'*52}.{TICKET}.{ZONE}"
+        events=[]
+        authority.reply(query(full),events.append)
+        self.assertEqual(events[0]['version'],6)
+        self.assertEqual(len(events[0]['payload']),156)
+        for offset in range(6):
+            self.assertEqual(authority.reply(query('.'.join(full.split('.')[offset:]),2),events.append)[3]&15,0)
+        self.assertEqual(len(events),1)
+
     def test_dns_parents_case_retry_and_durable_deduplication(self):
         authority=Authority(ZONE,'ns1.w3ladder.net')
         with tempfile.TemporaryDirectory() as folder:

@@ -19,28 +19,41 @@ export function checksum(text) {
 
 // r5 is independent of r4. Header: part(2), parts(2), count(3), checksum(6), flags(1).
 // Fifteen 55-bit records: slot(2), type(5), rawcode base62(24), centiseconds(24).
-export function decodeFragment(header, payload) {
+// r6: thirteen 60-bit records: slot(2), type(5), rawcode ASCII7(28), time(24), zero(1).
+export function decodeFragment(header, payload, version = 5) {
+  const perPart = version === 6 ? 13 : 15, width = version === 6 ? 12 : 11;
+  const size = perPart * width;
+  if (![5, 6].includes(version)) invalid();
   if (typeof header !== "string" || !/^[0-9a-v]{14}$/.test(header) ||
-      typeof payload !== "string" || !/^[0-9a-v]{165}$/.test(payload)) invalid();
+      typeof payload !== "string" || !(new RegExp(`^[0-9a-v]{${size}}$`)).test(payload)) invalid();
   const part = number(header.slice(0, 2)), parts = number(header.slice(2, 4)),
     count = number(header.slice(4, 7)), hash = number(header.slice(7, 13)), flags = number(header.slice(13));
   if (count > maxEvents || parts !== Math.max(1, Math.ceil(count / perPart)) || part >= parts || flags > 1) invalid();
   const length = Math.min(perPart, count - part * perPart);
-  if (!/^0*$/.test(payload.slice(length * 11))) invalid();
+  if (!/^0*$/.test(payload.slice(length * width))) invalid();
   const events = [];
   for (let i = 0; i < length; i++) {
-    const record = payload.slice(i * 11, (i + 1) * 11);
+    const record = payload.slice(i * width, (i + 1) * width);
     let bits = 0n;
-    for (let j = 10; j >= 0; j--) bits = bits * 32n + BigInt(alphabet.indexOf(record[j]));
+    for (let j = width - 1; j >= 0; j--) bits = bits * 32n + BigInt(alphabet.indexOf(record[j]));
     const take = (n) => { const value = Number(bits & ((1n << BigInt(n)) - 1n)); bits >>= BigInt(n); return value; };
     const slot = take(2), type = eventTypes[take(5)];
-    let raw = take(24);
+    let raw = take(version === 6 ? 28 : 24);
     const time = take(24) * 10;
-    if (!type || raw < 1 || raw > 62 ** 4 || time > 86400000) invalid();
-    raw--;
+    if (!type || time > 86400000 || bits !== 0n) invalid();
     let id = "";
-    for (let j = 0; j < 4; j++) { id = rawAlphabet[raw % 62] + id; raw = Math.floor(raw / 62); }
+    if (version === 6) {
+      for (let j = 0; j < 4; j++) {
+        const code = raw % 128;
+        if (code < 33 || code > 126) invalid();
+        id = String.fromCharCode(code) + id; raw = Math.floor(raw / 128);
+      }
+    } else {
+      if (raw < 1 || raw > 62 ** 4) invalid();
+      raw--;
+      for (let j = 0; j < 4; j++) { id = rawAlphabet[raw % 62] + id; raw = Math.floor(raw / 62); }
+    }
     events.push({ sequence: part * perPart + i, slot, id, type, time });
   }
-  return { part, parts, count, hash, flags, manifest: header.slice(2), events };
+  return { part, parts, count, hash, flags, width, version, manifest: version + ":" + header.slice(2), events };
 }

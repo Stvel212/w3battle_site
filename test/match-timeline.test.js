@@ -106,3 +106,26 @@ test("private tests never enter the public daily export", async(t) => {
   await eligible(e,s); await part(e,s,timelinePackets(events(2))[0]);
   assert.equal((await get(e,day())).total_matches,0);
 });
+
+test("r6 preserves generated IDs with punctuation and merges multiple senders", async(t) => {
+  const input=events(491).map((e,i)=>({...e,id:["AM0{","x1!~","A19C","!!!!"][i%4]}));
+  const packets=timelinePackets(input,0,6);
+  assert.equal(packets.length,38);
+  for(const p of packets) {
+    const decoded=decodeFragment(p.header,p.payload,6);
+    assert.equal(p.payload.length,156);
+    const host=`r6-0-0.${p.header}.${p.payload.slice(0,52)}.${p.payload.slice(52,104)}.${p.payload.slice(104)}.0123456789abcde.results.w3ladder.net`;
+    assert.ok(("\\\\"+host+"\\ladder\\history.wav").length<260);
+    for(const e of decoded.events) assert.equal(e.id,input[e.sequence].id);
+  }
+  const e=await environment(t),s=await session(e);
+  await eligible(e,s,0);await eligible(e,s,1);
+  for(let i=packets.length-1;i>=0;i--) assert.equal((await part(e,s,{...packets[i],version:6},i%2)).status,201);
+  const m=(await get(e,day())).matches[0];
+  assert.equal(m.timeline.source,'dns_r6');assert.equal(m.timeline.status,'complete');
+  assert.deepEqual(m.timeline.events.map(e=>e.id),input.map(e=>e.id));
+  const max=timelinePackets(events(4095),0,6).map(p=>({...p,version:6,sender_slot:0}));
+  assert.equal(timelineView(max).events.length,4095);
+  const bad={...packets[0],payload:packets[0].payload.slice(0,11)+'v'+packets[0].payload.slice(12)};
+  assert.throws(()=>decodeFragment(bad.header,bad.payload,6));
+});

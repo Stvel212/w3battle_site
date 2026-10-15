@@ -58,7 +58,7 @@ function sessionView(row, duplicate) {
 // This is a shared match capability, not cryptographic proof of player identity.
 // Only the server-side receiver holds the collector credential.
 export async function receiveReceipt(db, collector, data) {
-  if (data.version === 5) return receiveTimeline(db, collector, data);
+  if (data.version === 5 || data.version === 6) return receiveTimeline(db, collector, data);
   if (data.version === 4) {
     const final = await persistFinalStatistics(db, collector, data);
     const result = await receiveReceipt(db, collector, { ticket: data.ticket, slot: data.slot, event: final.event });

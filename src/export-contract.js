@@ -25,7 +25,7 @@ export const exportContract = {
     compatibility: "SurvivalChaos.uk still needs to add this API as a source and map platform/player IDs. Publishing the JSON does not automatically import it into their site.",
   },
   timeline: {
-    transport: "r5 fragments start after the unchanged immediate r4 WIN/card packet. No timeline network calls during gameplay. Two passes, one fragment per timer callback, starting at different quarters for each sender.",
+    transport: "r6 fragments start after the unchanged immediate r4 WIN/card packet. No timeline network calls during gameplay. Two passes, one fragment per timer callback, starting at different quarters for each sender. Legacy r5 remains readable; r6 also preserves punctuation in generated object IDs.",
     coverage: "Player race selections, rerolls and race bans; bonus, aura and ultimate selections; unit/hero purchases; research starts/cancellations; completed fort/barracks/bonus-building upgrades; ultimate casts. Automatic bans and automatic ally grants are not player purchases.",
     integrity: "Numbered fragments, immutable per sender, merged only with identical manifests. Full stream checksum is checked. Status is missing, partial, truncated, conflicting or complete. Checksum is error detection, not authentication.",
     capacity: "4095 events maximum; overflow or unsupported rawcodes mark the stream truncated, never complete. The primary WIN/card is unaffected.",
@@ -42,6 +42,6 @@ export const exportContract = {
       derived_result: "Earlier or peer-derived ballot; original MMD messages are unavailable.",
     },
     outcome: "reported_result is a ballot, result is the recorded score. Pending/disputed/void matches must not be treated as validated wins.",
-    limitation: "Legacy r1/r2 DNS carries starts, departures, wins/losses and voids. r4 adds the match card; r5 adds a separately verified event timeline. These compact streams are not raw MMD messages. Missing values are not reconstructed.",
+    limitation: "Legacy r1/r2 DNS carries starts, departures, wins/losses and voids. r4 adds the match card; r5/r6 add a separately verified event timeline. These compact streams are not raw MMD messages. Missing values are not reconstructed.",
   },
 };

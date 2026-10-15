@@ -29,7 +29,7 @@ export const exportContract = {
     coverage: "Player race selections, rerolls and race bans; bonus, aura and ultimate selections; unit/hero purchases; research starts/cancellations; completed fort/barracks/bonus-building upgrades; ultimate casts. Automatic bans and automatic ally grants are not player purchases.",
     integrity: "Numbered fragments, immutable per sender, merged only with identical manifests. Full stream checksum is checked. Status is missing, partial, truncated, conflicting or complete. Checksum is error detection, not authentication.",
     capacity: "4095 events maximum; overflow or unsupported rawcodes mark the stream truncated, never complete. The primary WIN/card is unaffected.",
-    units: "Event time is elapsed milliseconds since the game clock began, rounded down to 10 ms; pregame picks are at zero. Research purchases are recorded at start and reversed by CANCEL_UPGRADE; building upgrades are recorded at completion.",
+    units: "Event time is elapsed milliseconds on the same clock as the match card, started at map initialization and rounded down to 10 ms; it includes the selection phase. Research purchases are recorded at start and reversed by CANCEL_UPGRADE; building upgrades are recorded at completion.",
     incomplete: "Partial timeline.events contains received events with global sequence numbers and missing_parts. It must not be treated as a complete progression. Complete events also appear in survivalchaos.players[].events.",
   },
   mmd: {

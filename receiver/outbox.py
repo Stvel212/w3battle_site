@@ -23,6 +23,8 @@ class Outbox:
             # Preserve conflicting fragments for the API to reject, and dedupe
             # ordinary A/AAAA/retry requests without dropping sibling parts.
             key += f"/{data['part']}/{data['payload']}"
+        elif data.get("version") == 4:
+            key += f"/{data['payload']}"
         now = time.time()
         with self.lock:
             # Keep delivered IDs for the ticket's lifetime, bounding disk usage too.

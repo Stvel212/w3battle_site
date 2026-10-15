@@ -183,7 +183,7 @@ test("public discovery, CORS, HEAD, date validation and limits work without coll
   const e = await environment(t);
   const contract = await body(e, root);
   assert.equal(contract.schema_version, 1);
-  assert.match(contract.statistics.transport, /r3 DNS/);
+  assert.match(contract.statistics.transport, /r4 DNS/);
   for (const path of [root, root + "index.json", root + "2026-01-01.json"]) {
     const response = await get(e, path, { Origin: "https://survivalchaos.uk" });
     assert.equal(response.status, 200);

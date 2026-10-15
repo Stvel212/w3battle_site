@@ -60,12 +60,15 @@ export async function receiveStatistics(db, collector, data) {
 
 export function statisticsView(reports, players) {
   if (!reports.length) return { status: "missing" };
-  const snapshots = new Set(reports.map((r) => JSON.stringify(r.payload)));
-  const stats = reports[0].payload;
+  const values = reports.map(({ payload: { wire_version, ...stats } }) => stats);
+  const snapshots = new Set(values.map((s) => JSON.stringify(s)));
+  const stats = values[0];
   const scoredWinner = players.find((p) => p.result === "WIN");
   if (snapshots.size !== 1 || (scoredWinner && scoredWinner.slot !== stats.winner_slot))
     return { status: "conflicting", reporters: reports.map((r) => r.sender_slot) };
-  return { status: reports.length > 1 ? "corroborated" : "reported", source: "dns_r3",
+  const versions = new Set(reports.map((r) => r.payload.wire_version ?? 3));
+  const source = versions.size === 1 ? `dns_r${[...versions][0]}` : "mixed_dns";
+  return { status: reports.length > 1 ? "corroborated" : "reported", source,
     reporters: reports.map((r) => r.sender_slot), ...stats };
 }
 

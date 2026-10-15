@@ -19,6 +19,31 @@ def host(part, attempt=0, payload=None):
 
 
 class StatisticsTest(unittest.TestCase):
+    def test_single_final_bundle_and_its_dns_parents(self):
+        a, events = Authority(ZONE, "ns1.w3ladder.net"), []
+        payload = "a" * 59 + "b" * 58 + "c" * 58
+        full = f"r4-0-0.{payload[:59]}.{payload[59:117]}.{payload[117:]}.{TICKET}.{ZONE}"
+        self.assertLessEqual(len(full), 253)
+        with tempfile.TemporaryDirectory() as tmp:
+            q = Outbox(Path(tmp) / "final.sqlite")
+            try:
+                for kind in (1, 28):
+                    for attempt in range(3):
+                        a.reply(query(full.replace('r4-0-0', f'r4-0-{attempt}').upper(), kind), q.add)
+                self.assertEqual(q.db.execute("SELECT count(*) FROM queue").fetchone()[0], 1)
+                self.assertEqual(json.loads(q.take()[1]), {"ticket": TICKET, "slot": 0,
+                    "event": "final", "version": 4, "payload": payload})
+                a.reply(query(full.replace('c' * 58, 'd' * 58)), q.add)
+                self.assertEqual(q.db.execute("SELECT count(*) FROM queue").fetchone()[0], 2)
+            finally:
+                q.close()
+        for start in range(5):
+            response = a.reply(query('.'.join(full.split('.')[start:]), 2), events.append)
+            self.assertEqual(response[3] & 15, 0)
+        for bad in (full.replace('r4-0-0','r4-4-0'), full.replace('r4-0-0','r4-0-3'), full.replace('c'*58,'c'*57)):
+            a.reply(query(bad), events.append)
+        self.assertEqual(events, [])
+
     def test_parts_retries_case_and_minimization(self):
         a, events = Authority(ZONE, "ns1.w3ladder.net"), []
         with tempfile.TemporaryDirectory() as tmp:
@@ -56,8 +81,8 @@ class StatisticsTest(unittest.TestCase):
             service.start()
             try:
                 address = service.udp.server_address
-                for part in range(3):
-                    packet = query(host(part))
+                bundle = f"r4-0-0.{'a'*59}.{'b'*58}.{'c'*58}.{TICKET}.{ZONE}"
+                for packet in [*(query(host(part)) for part in range(3)), query(bundle)]:
                     with contextlib.closing(socket.socket(socket.AF_INET, socket.SOCK_DGRAM)) as udp:
                         udp.settimeout(2)
                         udp.sendto(packet, address)
@@ -70,7 +95,7 @@ class StatisticsTest(unittest.TestCase):
                         while len(received) < len(expected) + 2:
                             received += tcp.recv(4096)
                         self.assertEqual(received, struct.pack("!H", len(expected)) + expected)
-                self.assertEqual(q.db.execute("SELECT count(*) FROM queue").fetchone()[0], 3)
+                self.assertEqual(q.db.execute("SELECT count(*) FROM queue").fetchone()[0], 4)
             finally:
                 service.close()
                 q.close()

@@ -17,7 +17,7 @@ export const exportContract = {
   ],
   scope: "Started public Survival Chaos games and public ranked matches with start/results evidence. Test games and prepared lobbies are excluded.",
   statistics: {
-    transport: "r3 DNS: three numbered fragments, retried independently. They may arrive before or after WIN. Incomplete snapshots are not exported as complete statistics.",
+    transport: "r4 DNS: WIN and the complete card in one question, sent immediately at victory. The receiver stores it durably and retries API delivery even after the player leaves. Legacy r3 fragments remain supported.",
     fields: "race, two bonuses, aura, ultimate, place, time alive, rerolls, initial race and rerolled races; match duration and winner slot.",
     source: "Map-reported data; a shared match ticket is not cryptographic player authentication. Conflicting full reports suppress the card.",
     units: "JSON duration and timeAlive are milliseconds with one-second measurement precision. endAt is the server's receipt time for WIN.",
@@ -34,6 +34,6 @@ export const exportContract = {
       derived_result: "Earlier or peer-derived ballot; original MMD messages are unavailable.",
     },
     outcome: "reported_result is a ballot, result is the recorded score. Pending/disputed/void matches must not be treated as validated wins.",
-    limitation: "Legacy r1/r2 DNS carries starts, departures, wins/losses and voids. Updated maps additionally send the r3 match card in statistics; economy and the complete event stream are not transmitted. Missing values are not reconstructed.",
+    limitation: "Legacy r1/r2 DNS carries starts, departures, wins/losses and voids. Updated maps additionally send the complete match card in statistics; economy and the complete event stream are not transmitted. Missing values are not reconstructed.",
   },
 };

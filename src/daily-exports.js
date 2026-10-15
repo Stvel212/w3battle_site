@@ -40,8 +40,8 @@ async function daily(db, day) {
   const { results } = await db.prepare(`${history}, selected AS (
     SELECT * FROM export_history WHERE day=? ORDER BY id
   ) SELECT h.*,
-    (SELECT json_group_array(json_object('sender_slot',sender_slot,'payload',json(payload)))
-      FROM (SELECT st.sender_slot,st.payload FROM match_statistics st
+    (SELECT json_group_array(json_object('sender_slot',sender_slot,'payload',json(payload),'received_at',received_at))
+      FROM (SELECT st.sender_slot,st.payload,st.received_at FROM match_statistics st
         JOIN ladder_sessions s ON s.match_id=st.match_id WHERE st.match_id=h.match_id
         AND EXISTS(SELECT 1 FROM ladder_receipts r WHERE r.ticket=s.ticket AND r.slot=st.sender_slot AND r.event='s')
         AND EXISTS(SELECT 1 FROM ladder_receipts r WHERE r.ticket=s.ticket AND r.slot=st.sender_slot AND r.event IN ('l','w0','w1','w2','w3'))
@@ -79,13 +79,13 @@ async function daily(db, day) {
       day: ignoredDay, ...match }) => {
       const ballots = decode(ballots_json).map((b) => ({ ...b, received_at: iso(b.received_at) }));
       const receipts = decode(receipts_json).map((r) => ({ ...r, received_at: iso(r.received_at) }));
-      const players = decode(players_json), statistics = statisticsView(decode(statistics_json), players);
+      const reports = decode(statistics_json), players = decode(players_json), statistics = statisticsView(reports, players);
       const complete = ["reported", "corroborated"].includes(statistics.status);
       const terminal = receipts.find((r) => r.event === "w" + statistics.winner_slot);
       const card = complete ? {
         id: match.id, platform: "W3Ladder", platformId: match.id,
         type: "oz", version: match.map_version, duration: statistics.duration_ms,
-        endAt: terminal?.received_at ?? iso(match.finalized_at), quantile: null,
+        endAt: terminal?.received_at ?? iso(reports.map((r) => r.received_at).sort()[0] ?? match.finalized_at), quantile: null,
         players: players.map((p) => {
           const s = statistics.players.find((row) => row.slot === p.slot);
           return { id: p.battletag, name: p.battletag, place: s?.place ?? null, quantile: null,

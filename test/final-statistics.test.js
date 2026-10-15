@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { decodeFinalStatistics } from "../src/final-statistics.js";
 import { environment, registration, send, request, scores } from "./helpers.js";
+import { timelinePackets, events } from "./timeline-fixture.js";
 
 // Independent whole-integer encoder; the map streams one bit at a time.
 function packet(duration = 120, race = "A19C") {
@@ -90,4 +91,31 @@ test("invalid and conflicting bundles cannot replace a stored card or forge a ne
   assert.equal((await final(e, { ...s, ticket: "000000000000000" })).status, 404);
   e.db.prepare("UPDATE ladder_sessions SET expires_at=0").run();
   assert.equal((await final(e, s)).status, 410);
+});
+
+test("second-phase timeline enriches the exported card without altering the immediate WIN", async (t) => {
+  const e = await environment(t), s = await session(e);
+  await event(e,s,0,"s");
+  await final(e,s);
+  const before = e.db.prepare("SELECT * FROM ladder_receipts ORDER BY event").all();
+  const exportPath = `/exports/daily/${new Date().toISOString().slice(0,10)}.json`;
+  const first = await worker.fetch(request(exportPath), e), etag = first.headers.get("ETag");
+  const original = (await first.json()).matches[0];
+  assert.equal(original.timeline.status,"missing");
+  assert.ok(!("events" in original.survivalchaos.players[0]));
+  const packets = timelinePackets(events(31));
+  for (let i=0;i<packets.length;i++) {
+    assert.equal((await send(e,"/v1/ladder/receipts",{ticket:s.ticket,slot:0,version:5,event:"timeline",...packets[i]})).status,201);
+    const m = (await (await worker.fetch(request(exportPath),e)).json()).matches[0];
+    assert.deepEqual(m.statistics,original.statistics);
+    assert.deepEqual(e.db.prepare("SELECT * FROM ladder_receipts ORDER BY event").all(),before);
+    if(i<packets.length-1) assert.ok(!("events" in m.survivalchaos.players[0]));
+    else assert.equal(m.survivalchaos.players.reduce((n,p)=>n+p.events.length,0),31);
+  }
+  const refreshed = await worker.fetch(new Request('https://w3ladder.net'+exportPath,{headers:{'If-None-Match':etag}}),e);
+  assert.equal(refreshed.status,200);
+  const bad = timelinePackets([{slot:0,type:3,id:'hfoo',time:130000}])[0];
+  await event(e,s,1,'s'); await final(e,s,1);
+  await send(e,'/v1/ladder/receipts',{ticket:s.ticket,slot:1,version:5,event:'timeline',...bad});
+  assert.equal((await (await worker.fetch(request(exportPath),e)).json()).matches[0].timeline.status,'conflicting');
 });

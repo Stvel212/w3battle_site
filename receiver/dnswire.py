@@ -51,14 +51,18 @@ class Authority:
         departure = re.fullmatch(r"r2-([0-3])-(l[0-3])-([0-2])\.([0-9a-f]{15})", prefix)
         statistics = re.fullmatch(r"r3-([0-3])-([0-2])-([0-2])\.([0-9a-f]{50})\.([0-9a-f]{45,50})\.([0-9a-f]{15})", prefix)
         final = re.fullmatch(r"r4-([0-3])-([0-2])\.([0-9a-v]{59})\.([0-9a-v]{58})\.([0-9a-v]{58})\.([0-9a-f]{15})", prefix)
+        timeline = re.fullmatch(r"r5-([0-3])-([0-1])\.([0-9a-v]{14})\.([0-9a-v]{55})\.([0-9a-v]{55})\.([0-9a-v]{55})\.([0-9a-f]{15})", prefix)
         if statistics and len(statistics[5]) != (45 if statistics[2] == "2" else 50):
             statistics = None
         if departure and departure[1] == departure[2][1]:
             departure = None
         match = match or departure
-        if (match or statistics or final) and kind in (1, 28):
+        if (match or statistics or final or timeline) and kind in (1, 28):
             try:
-                if final:
+                if timeline:
+                    receipt = {"ticket": timeline[7], "slot": int(timeline[1]), "event": "timeline",
+                               "version": 5, "header": timeline[3], "payload": timeline[4] + timeline[5] + timeline[6]}
+                elif final:
                     receipt = {"ticket": final[6], "slot": int(final[1]), "event": "final",
                                "version": 4, "payload": final[3] + final[4] + final[5]}
                 elif statistics:
@@ -83,6 +87,7 @@ class Authority:
         # nonterminal must exist, or they may never send the complete report name.
         parent = re.fullmatch(r"[0-9a-f]{15}", prefix) or re.fullmatch(
             r"(?:[0-9a-f]{50}\.)?[0-9a-f]{45,50}\.[0-9a-f]{15}", prefix) or re.fullmatch(
-            r"(?:[0-9a-v]{59}\.)?(?:[0-9a-v]{58}\.)?[0-9a-v]{58}\.[0-9a-f]{15}", prefix)
-        rcode = 0 if host == self.zone or parent or ((match or statistics or final) and kind not in (1, 28)) else 3
+            r"(?:[0-9a-v]{59}\.)?(?:[0-9a-v]{58}\.)?[0-9a-v]{58}\.[0-9a-f]{15}", prefix) or re.fullmatch(
+            r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{55}\.){1,3}[0-9a-f]{15}", prefix)
+        rcode = 0 if host == self.zone or parent or ((match or statistics or final or timeline) and kind not in (1, 28)) else 3
         return struct.pack("!6H", ident, 0x8400 | (flags & 0x100) | rcode, 1, 0, 1, 0) + query + authority

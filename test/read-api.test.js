@@ -9,7 +9,7 @@ import { environment, request, send, registration, ballot } from "./helpers.js";
 test("health requires current schema and distinguishes server readiness from map transport", async (t) => {
   const e = await environment(t);
   const data = await (await worker.fetch(request("/health"), e)).json();
-  assert.equal(data.schema, 9);
+  assert.equal(data.schema, 10);
   assert.equal(data.bot_reporting, "collector_ready");
   assert.equal(data.ranked_reporting, "collector_ready");
   assert.equal(data.map_transport, "not_connected");

@@ -21,8 +21,16 @@ export const exportContract = {
     fields: "race, two bonuses, aura, ultimate, place, time alive, rerolls, initial race and rerolled races; match duration and winner slot.",
     source: "Map-reported data; a shared match ticket is not cryptographic player authentication. Conflicting full reports suppress the card.",
     units: "JSON duration and timeAlive are milliseconds with one-second measurement precision. endAt is the server's receipt time for WIN.",
-    survivalchaos: "The survivalchaos object mirrors the public match-card field names. Platform is W3Ladder; ids are local match IDs and BattleTags. Quantile is null because W3Champions quantiles are not available here. Timeline events are not collected in this version.",
+    survivalchaos: "The survivalchaos object mirrors the public match-card field names. Platform is W3Ladder; ids are local match IDs and BattleTags. Quantile is null because W3Champions quantiles are not available here. Player events are included only when timeline.complete is true.",
     compatibility: "SurvivalChaos.uk still needs to add this API as a source and map platform/player IDs. Publishing the JSON does not automatically import it into their site.",
+  },
+  timeline: {
+    transport: "r5 fragments start after the unchanged immediate r4 WIN/card packet. No timeline network calls during gameplay. Two passes, one fragment per timer callback, starting at different quarters for each sender.",
+    coverage: "Player race selections, rerolls and race bans; bonus, aura and ultimate selections; unit/hero purchases; research starts/cancellations; completed fort/barracks/bonus-building upgrades; ultimate casts. Automatic bans and automatic ally grants are not player purchases.",
+    integrity: "Numbered fragments, immutable per sender, merged only with identical manifests. Full stream checksum is checked. Status is missing, partial, truncated, conflicting or complete. Checksum is error detection, not authentication.",
+    capacity: "4095 events maximum; overflow or unsupported rawcodes mark the stream truncated, never complete. The primary WIN/card is unaffected.",
+    units: "Event time is elapsed milliseconds since the game clock began, rounded down to 10 ms; pregame picks are at zero. Research purchases are recorded at start and reversed by CANCEL_UPGRADE; building upgrades are recorded at completion.",
+    incomplete: "Partial timeline.events contains received events with global sequence numbers and missing_parts. It must not be treated as a complete progression. Complete events also appear in survivalchaos.players[].events.",
   },
   mmd: {
     format: "w3mmd",
@@ -34,6 +42,6 @@ export const exportContract = {
       derived_result: "Earlier or peer-derived ballot; original MMD messages are unavailable.",
     },
     outcome: "reported_result is a ballot, result is the recorded score. Pending/disputed/void matches must not be treated as validated wins.",
-    limitation: "Legacy r1/r2 DNS carries starts, departures, wins/losses and voids. Updated maps additionally send the complete match card in statistics; economy and the complete event stream are not transmitted. Missing values are not reconstructed.",
+    limitation: "Legacy r1/r2 DNS carries starts, departures, wins/losses and voids. r4 adds the match card; r5 adds a separately verified event timeline. These compact streams are not raw MMD messages. Missing values are not reconstructed.",
   },
 };

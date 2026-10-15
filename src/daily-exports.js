@@ -2,6 +2,7 @@ import { ApiError, digest, json, security } from "./http.js";
 import { visibleMatches } from "./match-history.js";
 import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
+import { timelineRows, timelineView } from "./match-timeline.js";
 
 const history = `${visibleMatches}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
@@ -40,6 +41,8 @@ async function daily(db, day) {
   const { results } = await db.prepare(`${history}, selected AS (
     SELECT * FROM export_history WHERE day=? ORDER BY id
   ) SELECT h.*,
+    (SELECT json_group_array(json_object('sender_slot',sender_slot,'part',part,'header',header,'payload',payload,'conflicted',conflicted))
+      FROM (${timelineRows.replace('f.match_id=?', 'f.match_id=h.match_id')})) AS timeline_json,
     (SELECT json_group_array(json_object('sender_slot',sender_slot,'payload',json(payload),'received_at',received_at))
       FROM (SELECT st.sender_slot,st.payload,st.received_at FROM match_statistics st
         JOIN ladder_sessions s ON s.match_id=st.match_id WHERE st.match_id=h.match_id
@@ -75,11 +78,12 @@ async function daily(db, day) {
         WHERE s.match_id=h.match_id ORDER BY d.received_at,d.sender_slot,d.leaver_slot)) AS departures_json
     FROM selected h ORDER BY h.id`).bind(day).all();
   return { schema_version: 1, date: day, timezone: "UTC", total_matches: results.length,
-    matches: results.map(({ players_json, ballots_json, receipts_json, departures_json, statistics_json,
+    matches: results.map(({ players_json, ballots_json, receipts_json, departures_json, statistics_json, timeline_json,
       day: ignoredDay, ...match }) => {
       const ballots = decode(ballots_json).map((b) => ({ ...b, received_at: iso(b.received_at) }));
       const receipts = decode(receipts_json).map((r) => ({ ...r, received_at: iso(r.received_at) }));
       const reports = decode(statistics_json), players = decode(players_json), statistics = statisticsView(reports, players);
+      const timeline = timelineView(decode(timeline_json), statistics);
       const complete = ["reported", "corroborated"].includes(statistics.status);
       const terminal = receipts.find((r) => r.event === "w" + statistics.winner_slot);
       const card = complete ? {
@@ -92,12 +96,14 @@ async function daily(db, day) {
             race: s?.race ?? null, bonus: s?.bonus ?? [], aura: s?.aura ?? null,
             ultimate: s?.ultimate ?? null, timeAlive: s?.time_alive_ms ?? null,
             rerolls: s?.rerolls ?? null, initialRace: s?.initial_race ?? null,
-            rerollRaces: s?.reroll_races ?? [] };
+            rerollRaces: s?.reroll_races ?? [],
+            ...(timeline.complete ? { events: timeline.events.filter((e) => e.slot === p.slot)
+              .map(({ id, type, time }) => ({ id, type, time })) } : {}) };
         }),
       } : null;
       return { ...match, started_at: iso(match.started_at), created_at: iso(match.created_at),
         finalized_at: iso(match.finalized_at), date_source: match.started_at ? match.time_source : "registration",
-        players, statistics, survivalchaos: card,
+        players, statistics, timeline, survivalchaos: card,
         drawn: receipts.some((r) => r.event === "v") || ballots.some((b) => b.void_reason === "draw"),
         mmd: { format: "w3mmd", version: 1, reports: ballots },
         receipts, departures: decode(departures_json).map((r) => ({ ...r, received_at: iso(r.received_at) })) };

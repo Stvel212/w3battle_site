@@ -4,6 +4,7 @@ import { registration, registerMatch, submitReport, matchView } from "./reportin
 import { applyDepartures } from "./ladder-departures.js";
 import { receiveStatistics } from "./match-statistics.js";
 import { persistFinalStatistics } from "./final-statistics.js";
+import { receiveTimeline } from "./match-timeline.js";
 
 const mapName = "Survival Chaos Reforged Rank";
 const events = new Set(["s", "l", "w0", "w1", "w2", "w3", "v"]);
@@ -57,6 +58,7 @@ function sessionView(row, duplicate) {
 // This is a shared match capability, not cryptographic proof of player identity.
 // Only the server-side receiver holds the collector credential.
 export async function receiveReceipt(db, collector, data) {
+  if (data.version === 5) return receiveTimeline(db, collector, data);
   if (data.version === 4) {
     const final = await persistFinalStatistics(db, collector, data);
     const result = await receiveReceipt(db, collector, { ticket: data.ticket, slot: data.slot, event: final.event });

@@ -25,13 +25,17 @@ class Outbox:
             key += f"/{data['part']}/{data['payload']}"
         elif data.get("version") == 4:
             key += f"/{data['payload']}"
+        elif data.get("version") == 5:
+            key += f"/{data['header']}/{data['payload']}"
         now = time.time()
         with self.lock:
             # Keep delivered IDs for the ticket's lifetime, bounding disk usage too.
             self.db.execute("DELETE FROM queue WHERE created<?", (now - 90000,))
             if self.db.execute("SELECT 1 FROM queue WHERE id=?", (key,)).fetchone():
                 return
-            if self.db.execute("SELECT count(*) FROM queue").fetchone()[0] >= self.capacity:
+            # Reserve capacity for start/WIN/loss receipts even during a history burst.
+            limit = int(self.capacity * 0.9) if data.get("version") == 5 else self.capacity
+            if self.db.execute("SELECT count(*) FROM queue").fetchone()[0] >= limit:
                 raise RuntimeError("receiver queue full")
             self.db.execute("INSERT INTO queue(id,body,created,next) VALUES(?,?,?,?)",
                             (key, json.dumps(data, separators=(",", ":")), now, now))
@@ -39,7 +43,7 @@ class Outbox:
     def take(self):
         with self.lock:
             self.db.execute("DELETE FROM queue WHERE created<?", (time.time() - 90000,))
-            return self.db.execute("SELECT id,body,attempts FROM queue WHERE done=0 AND next<=? ORDER BY next LIMIT 1",
+            return self.db.execute("SELECT id,body,attempts FROM queue WHERE done=0 AND next<=? ORDER BY CASE WHEN json_extract(body,'$.version')=5 THEN 1 ELSE 0 END,next,created,id LIMIT 1",
                                    (time.time(),)).fetchone()
 
     def finish(self, key, attempts, status):

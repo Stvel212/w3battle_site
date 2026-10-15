@@ -1,6 +1,7 @@
 import { ApiError, digest, isBattleTag, isMatchId, isSlot } from "./http.js";
 import { parseMmd } from "./mmd.js";
 import { matchStatistics } from "./match-statistics.js";
+import { matchTimeline } from "./match-timeline.js";
 
 export async function authenticate(request, db) {
   const header = request.headers.get("Authorization") ?? "";
@@ -34,12 +35,14 @@ export async function matchView(db, id) {
     )
     .bind(id)
     .all();
+  const statistics = await matchStatistics(db, id, results);
   return {
     ...match,
     reports_received: results.filter((p) => p.received_at).length,
     reports_required: 4,
     players: results,
-    statistics: await matchStatistics(db, id, results),
+    statistics,
+    timeline: await matchTimeline(db, id, statistics),
   };
 }
 

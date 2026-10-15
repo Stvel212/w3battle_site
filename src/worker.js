@@ -21,6 +21,7 @@ import { botGame, botPlayer, botPlayers } from "./bot-queries.js";
 import { botContract } from "./bot-contract.js";
 import { canaryRoute } from "./canarytokens.js";
 import { createSession, receiveReceipt } from "./ladder-sessions.js";
+import { exportRoute } from "./daily-exports.js";
 
 export async function handle(request, env, ctx) {
   const url = new URL(request.url);
@@ -46,6 +47,8 @@ export async function handle(request, env, ctx) {
   }
   // Reads after a mutation must observe the primary's committed state.
   const db = env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
+  const exported = await exportRoute(request, db, url);
+  if (exported) return exported;
   const canaryResponse = await canaryRoute(request, db, url, ctx);
   if (canaryResponse) return canaryResponse;
   if (request.method === "POST" &&
@@ -100,13 +103,13 @@ export async function handle(request, env, ctx) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 7) throw new Error("schema");
+      if (row?.version !== 9) throw new Error("schema");
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 7,
+        schema: 9,
         bot_reporting: "collector_ready",
         ranked_reporting: "collector_ready",
         map_transport: "not_connected",
@@ -177,6 +180,8 @@ export async function handle(request, env, ctx) {
         "/v1/summary",
         "/v1/reporting",
         "/v1/bot",
+        "/exports/daily/",
+        "/exports/daily/index.json",
       ],
     });
   return json({ error: "not_found" }, 404);

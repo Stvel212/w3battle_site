@@ -1,0 +1,138 @@
+import { ApiError, digest, json, security } from "./http.js";
+import { visibleMatches } from "./match-history.js";
+import { exportContract, exportRoot } from "./export-contract.js";
+import { statisticsView } from "./match-statistics.js";
+
+const history = `${visibleMatches}, export_history AS (
+  SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
+  FROM history h WHERE h.match_id IS NULL OR EXISTS(
+    SELECT 1 FROM matches m WHERE m.id=h.match_id AND m.ranked=1)
+)`;
+
+function validDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") &&
+    Number.isFinite(Date.parse(value + "T00:00:00Z")) &&
+    new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
+}
+
+// SQLite's CURRENT_TIMESTAMP is UTC but omits its timezone suffix.
+const iso = (value) => value == null ? null :
+  new Date(value.endsWith("Z") ? value : value.replace(" ", "T") + "Z").toISOString();
+const decode = (value) => JSON.parse(value);
+
+async function index(db) {
+  const state = await db.prepare(`${history}, days AS (
+    SELECT day,COUNT(*) AS matches FROM export_history
+    GROUP BY day ORDER BY day DESC
+  ) SELECT revision,(SELECT json_group_array(json_object('day',day,'matches',matches))
+      FROM (SELECT * FROM days ORDER BY day DESC)) AS days_json
+    FROM export_revision WHERE id=1`)
+    .first();
+  const results = decode(state.days_json);
+  return { schema_version: 1, timezone: "UTC", revision: state.revision,
+    documentation: exportRoot,
+    days: results.map((r) => ({ date: r.day, matches: r.matches, url: exportRoot + r.day + ".json" })) };
+}
+
+async function daily(db, day) {
+  if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
+  // A single SQL statement exports the entire day from one consistent snapshot.
+  const { results } = await db.prepare(`${history}, selected AS (
+    SELECT * FROM export_history WHERE day=? ORDER BY id
+  ) SELECT h.*,
+    (SELECT json_group_array(json_object('sender_slot',sender_slot,'payload',json(payload)))
+      FROM (SELECT st.sender_slot,st.payload FROM match_statistics st
+        JOIN ladder_sessions s ON s.match_id=st.match_id WHERE st.match_id=h.match_id
+        AND EXISTS(SELECT 1 FROM ladder_receipts r WHERE r.ticket=s.ticket AND r.slot=st.sender_slot AND r.event='s')
+        AND EXISTS(SELECT 1 FROM ladder_receipts r WHERE r.ticket=s.ticket AND r.slot=st.sender_slot AND r.event IN ('l','w0','w1','w2','w3'))
+        ORDER BY st.sender_slot)) AS statistics_json,
+    CASE WHEN h.game_id IS NOT NULL THEN (
+      SELECT json_group_array(json_object('slot',slot,'battletag',battletag,
+        'game_name',display_name,'battle_net_region',battle_net_region,'result',result))
+      FROM (SELECT gp.slot,p.battletag,gp.display_name,gp.battle_net_region,r.result
+        FROM bot_game_players gp JOIN players p ON p.id=gp.player_id
+        LEFT JOIN reports r ON r.match_id=h.match_id AND r.player_id=gp.player_id
+        WHERE gp.game_id=h.game_id AND gp.role='player' ORDER BY gp.slot)
+    ) ELSE (
+      SELECT json_group_array(json_object('slot',slot,'battletag',battletag,
+        'game_name',game_name,'battle_net_region',NULL,'result',result))
+      FROM (SELECT mp.slot,p.battletag,mp.game_name,r.result FROM match_players mp
+        JOIN players p ON p.id=mp.player_id
+        LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
+        WHERE mp.match_id=h.match_id ORDER BY mp.slot)
+    ) END AS players_json,
+    (SELECT json_group_array(json_object('sender_slot',sender_slot,'outcome',outcome,
+      'observations',json(observations),'void_reason',void_reason,'received_at',received_at,
+      'source',source,'messages',json(messages)))
+      FROM (SELECT * FROM mmd_ballots WHERE match_id=h.match_id ORDER BY sender_slot)) AS ballots_json,
+    (SELECT json_group_array(json_object('slot',slot,'event',event,'received_at',received_at))
+      FROM (SELECT r.slot,r.event,r.received_at FROM ladder_receipts r
+        JOIN ladder_sessions s ON s.ticket=r.ticket WHERE s.match_id=h.match_id
+        ORDER BY r.received_at,r.slot,r.event)) AS receipts_json,
+    (SELECT json_group_array(json_object('sender_slot',sender_slot,'leaver_slot',leaver_slot,
+      'received_at',received_at)) FROM (SELECT d.sender_slot,d.leaver_slot,d.received_at
+        FROM ladder_departures d JOIN ladder_sessions s ON s.ticket=d.ticket
+        WHERE s.match_id=h.match_id ORDER BY d.received_at,d.sender_slot,d.leaver_slot)) AS departures_json
+    FROM selected h ORDER BY h.id`).bind(day).all();
+  return { schema_version: 1, date: day, timezone: "UTC", total_matches: results.length,
+    matches: results.map(({ players_json, ballots_json, receipts_json, departures_json, statistics_json,
+      day: ignoredDay, ...match }) => {
+      const ballots = decode(ballots_json).map((b) => ({ ...b, received_at: iso(b.received_at) }));
+      const receipts = decode(receipts_json).map((r) => ({ ...r, received_at: iso(r.received_at) }));
+      const players = decode(players_json), statistics = statisticsView(decode(statistics_json), players);
+      const complete = ["reported", "corroborated"].includes(statistics.status);
+      const terminal = receipts.find((r) => r.event === "w" + statistics.winner_slot);
+      const card = complete ? {
+        id: match.id, platform: "W3Ladder", platformId: match.id,
+        type: "oz", version: match.map_version, duration: statistics.duration_ms,
+        endAt: terminal?.received_at ?? iso(match.finalized_at), quantile: null,
+        players: players.map((p) => {
+          const s = statistics.players.find((row) => row.slot === p.slot);
+          return { id: p.battletag, name: p.battletag, place: s?.place ?? null, quantile: null,
+            race: s?.race ?? null, bonus: s?.bonus ?? [], aura: s?.aura ?? null,
+            ultimate: s?.ultimate ?? null, timeAlive: s?.time_alive_ms ?? null,
+            rerolls: s?.rerolls ?? null, initialRace: s?.initial_race ?? null,
+            rerollRaces: s?.reroll_races ?? [] };
+        }),
+      } : null;
+      return { ...match, started_at: iso(match.started_at), created_at: iso(match.created_at),
+        finalized_at: iso(match.finalized_at), date_source: match.started_at ? match.time_source : "registration",
+        players, statistics, survivalchaos: card,
+        drawn: receipts.some((r) => r.event === "v") || ballots.some((b) => b.void_reason === "draw"),
+        mmd: { format: "w3mmd", version: 1, reports: ballots },
+        receipts, departures: decode(departures_json).map((r) => ({ ...r, received_at: iso(r.received_at) })) };
+    }) };
+}
+
+export async function exportRoute(request, db, url) {
+  if (!url.pathname.startsWith("/exports/daily")) return null;
+  const headers = { ...security, "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+    "Access-Control-Allow-Headers": "If-None-Match",
+    "Access-Control-Expose-Headers": "ETag",
+    "Cache-Control": "public, max-age=60, must-revalidate" };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  if (!["GET", "HEAD"].includes(request.method))
+    return json({ error: "method_not_allowed" }, 405, { ...headers, Allow: "GET, HEAD, OPTIONS" });
+  try {
+    if (["limit", "after", "before", "page", "offset"].some((key) => url.searchParams.has(key)))
+      throw new ApiError(400, "exports_are_not_paginated");
+    let data;
+    if (["/exports/daily", "/exports/daily/"].includes(url.pathname)) data = exportContract;
+    else if (url.pathname === "/exports/daily/index.json") data = await index(db);
+    else {
+      const day = /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
+      if (!day) throw new ApiError(404, "not_found");
+      data = await daily(db, day);
+    }
+    const body = JSON.stringify(data), etag = '"' + await digest(body) + '"';
+    headers.ETag = etag;
+    const validators = request.headers.get("If-None-Match")?.split(",").map((s) => s.trim().replace(/^W\//, "")) ?? [];
+    if (validators.includes("*") || validators.includes(etag))
+      return new Response(null, { status: 304, headers });
+    return new Response(body, { headers: { ...headers, "Content-Type": "application/json; charset=utf-8" } });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return json({ error: error.message }, error.status, { ...headers, "Cache-Control": "no-store" });
+  }
+}

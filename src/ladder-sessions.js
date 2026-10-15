@@ -2,6 +2,7 @@ import { ApiError, isSlot } from "./http.js";
 import { profiles } from "./queries.js";
 import { registration, registerMatch, submitReport, matchView } from "./reporting.js";
 import { applyDepartures } from "./ladder-departures.js";
+import { receiveStatistics } from "./match-statistics.js";
 
 const mapName = "Survival Chaos Reforged Rank";
 const events = new Set(["s", "l", "w0", "w1", "w2", "w3", "v"]);
@@ -55,6 +56,7 @@ function sessionView(row, duplicate) {
 // This is a shared match capability, not cryptographic proof of player identity.
 // Only the server-side receiver holds the collector credential.
 export async function receiveReceipt(db, collector, data) {
+  if (data.version === 3) return receiveStatistics(db, collector, data);
   const departure = data.version === 2 && /^l[0-3]$/.test(data.event);
   const legacy = (data.version === undefined || data.version === 1) && events.has(data.event);
   if (typeof data.ticket !== "string" || !/^[0-9a-f]{15}$/.test(data.ticket) ||
@@ -87,7 +89,7 @@ export async function receiveReceipt(db, collector, data) {
         const messages = event === "l" ? [`FlagP ${data.slot} loser`] :
           [0, 1, 2, 3].map((slot) => `FlagP ${slot} ${slot === +event[1] ? "winner" : "loser"}`);
         await submitReport(db, collector, { match_id: session.match_id,
-          sender_slot: data.slot, version: 1, format: "w3mmd", messages });
+          sender_slot: data.slot, version: 1, format: "w3mmd", messages }, "dns_result");
       }
     }
   }

@@ -1,5 +1,6 @@
 import { ApiError, digest, isBattleTag, isMatchId, isSlot } from "./http.js";
 import { parseMmd } from "./mmd.js";
+import { matchStatistics } from "./match-statistics.js";
 
 export async function authenticate(request, db) {
   const header = request.headers.get("Authorization") ?? "";
@@ -38,6 +39,7 @@ export async function matchView(db, id) {
     reports_received: results.filter((p) => p.received_at).length,
     reports_required: 4,
     players: results,
+    statistics: await matchStatistics(db, id, results),
   };
 }
 
@@ -155,7 +157,7 @@ export async function registerMatch(db, collector, data) {
   };
 }
 
-export async function submitReport(db, collector, data) {
+export async function submitReport(db, collector, data, source = "collector_mmd") {
   if (!isMatchId(data.match_id) || !isSlot(data.sender_slot))
     throw new ApiError(400, "invalid_report_identity");
   if (data.format !== "w3mmd" || data.version !== 1)
@@ -176,8 +178,8 @@ export async function submitReport(db, collector, data) {
   const result = await db.batch([
     db
       .prepare(
-        `INSERT INTO mmd_ballots(match_id,sender_slot,outcome,observations,void_reason,payload_hash)
-      SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM matches WHERE id=? AND status='pending')
+        `INSERT INTO mmd_ballots(match_id,sender_slot,outcome,observations,void_reason,payload_hash,messages,source)
+      SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM matches WHERE id=? AND status='pending')
       ON CONFLICT(match_id,sender_slot) DO NOTHING`,
       )
       .bind(
@@ -187,6 +189,8 @@ export async function submitReport(db, collector, data) {
         JSON.stringify(ballot.observations),
         ballot.voidReason,
         hash,
+        JSON.stringify(data.messages),
+        source,
         data.match_id,
       ),
     db

@@ -1,0 +1,39 @@
+export const exportRoot = "https://w3ladder.net/exports/daily/";
+
+export const exportContract = {
+  schema_version: 1,
+  index: exportRoot + "index.json",
+  daily: exportRoot + "YYYY-MM-DD.json",
+  timezone: "UTC",
+  date_basis: "Confirmed game start, falling back to registration when the start time is unknown.",
+  authentication: "None. Public GET and HEAD; cross-origin reads are allowed.",
+  response: "One complete JSON document per UTC day, with every game. No pagination. An empty day returns matches: [].",
+  crawling: [
+    "Store games by id and upsert them: pending results can arrive on an earlier day.",
+    "Re-read the index periodically. Its revision changes when source data changes, including late results.",
+    "After a revision change, revalidate daily JSON documents with their ETag in If-None-Match; unchanged documents return 304.",
+    "A late bot start may correct a game's date. Replace each day's complete set and reconcile by id across days.",
+    "Each daily document is a consistent database snapshot. If the index revision changes while fetching several days, refresh the index.",
+  ],
+  scope: "Started public Survival Chaos games and public ranked matches with start/results evidence. Test games and prepared lobbies are excluded.",
+  statistics: {
+    transport: "r3 DNS: three numbered fragments, retried independently. They may arrive before or after WIN. Incomplete snapshots are not exported as complete statistics.",
+    fields: "race, two bonuses, aura, ultimate, place, time alive, rerolls, initial race and rerolled races; match duration and winner slot.",
+    source: "Map-reported data; a shared match ticket is not cryptographic player authentication. Conflicting full reports suppress the card.",
+    units: "JSON duration and timeAlive are milliseconds with one-second measurement precision. endAt is the server's receipt time for WIN.",
+    survivalchaos: "The survivalchaos object mirrors the public match-card field names. Platform is W3Ladder; ids are local match IDs and BattleTags. Quantile is null because W3Champions quantiles are not available here. Timeline events are not collected in this version.",
+    compatibility: "SurvivalChaos.uk still needs to add this API as a source and map platform/player IDs. Publishing the JSON does not automatically import it into their site.",
+  },
+  mmd: {
+    format: "w3mmd",
+    version: 1,
+    messages: "Exact ordered strings from the first accepted terminal ballot for each sender; use MMD escaping, not whitespace splitting. NULL means the original messages were not retained.",
+    sources: {
+      collector_mmd: "Messages submitted by the authenticated collector; variables, settings and events are retained verbatim when supplied.",
+      dns_result: "FlagP messages constructed from compact DNS results, not a full MMD stream.",
+      derived_result: "Earlier or peer-derived ballot; original MMD messages are unavailable.",
+    },
+    outcome: "reported_result is a ballot, result is the recorded score. Pending/disputed/void matches must not be treated as validated wins.",
+    limitation: "Legacy r1/r2 DNS carries starts, departures, wins/losses and voids. Updated maps additionally send the r3 match card in statistics; economy and the complete event stream are not transmitted. Missing values are not reconstructed.",
+  },
+};

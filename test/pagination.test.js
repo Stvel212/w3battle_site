@@ -13,7 +13,7 @@ test("standings paginate tied ranks in deterministic order and count the filtere
   const e = await environment(t);
   for (let n = 0; n < 43; n++) {
     const id = String(n).padStart(3, "0");
-    e.db.prepare("INSERT INTO players(id,battletag,wins,losses) VALUES(?,?,3,3)")
+    e.db.prepare("INSERT INTO players(id,battletag,wins,losses,mmr_games) VALUES(?,?,3,3,10)")
       .run("page-player-" + id, "Player" + id + "#1234");
   }
   const all = [];

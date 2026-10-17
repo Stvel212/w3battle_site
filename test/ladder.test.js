@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { environment, request } from "./helpers.js";
 
-test("ranking uses winrate, excludes placement games and preserves exact-ratio ties", async (t) => {
+test("ranking uses exact MMR, excludes provisional games, and preserves legacy profile responses", async (t) => {
   const e = await environment(t);
-  for (const [id, wins, losses, rating] of [
-    ["Leader", 2, 1, 800], ["Tied", 4, 2, 700],
-    ["Veteran", 30, 30, 2000], ["New", 2, 0, 9999],
-    ["Low", 666, 334, 9999],
-  ]) e.db.prepare("INSERT INTO players(id,battletag,wins,losses,rating) VALUES(?,?,?,?,?)")
-      .run(id, id + "#1234", wins, losses, rating);
+  for (const [id, wins, losses, mmr, games] of [
+    ["Leader", 2, 1, 1500.2, 10], ["Tied", 4, 2, 1500.2, 10],
+    ["Veteran", 30, 30, 900, 100], ["New", 2, 0, 9999, 9],
+    ["Low", 666, 334, 1500.1, 200],
+  ]) e.db.prepare("INSERT INTO players(id,battletag,wins,losses,mmr,mmr_games) VALUES(?,?,?,?,?,?)")
+      .run(id, id + "#1234", wins, losses, mmr, games);
   const get = async (path) => (await worker.fetch(request(path), e)).json();
   const list = await get("/v1/leaderboard");
   assert.deepEqual(list.players.map((p) => [p.battletag, p.rank]), [

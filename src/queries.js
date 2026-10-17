@@ -4,10 +4,11 @@ import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { visibleMatches } from "./match-history.js";
 export { recentMatches } from "./match-history.js";
 export const columns = `id,battletag,wins,losses,wins+losses AS games,
+  CAST(ROUND(mmr) AS INTEGER) AS mmr,mmr AS mmr_exact,mmr_games,mmr_games<10 AS provisional,
   CASE WHEN wins+losses=0 THEN NULL ELSE ROUND(100.0*wins/(wins+losses),1) END AS winrate`;
-// Rank uses the full ratio. Rounding is only for display, never for sorting.
-const standings = `SELECT id,RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank
-  FROM players WHERE wins+losses>=3`;
+// Rank uses the full MMR. Rounding is only for display, never for sorting.
+const standings = `SELECT id,RANK() OVER(ORDER BY mmr DESC) AS rank
+  FROM players WHERE mmr_games>=10`;
 export async function leaderboard(db, url) {
   const requested = pageRequest(url, 100);
   const region = url.searchParams.get("region");
@@ -21,19 +22,19 @@ export async function leaderboard(db, url) {
   if (region !== null && !Object.hasOwn(filters, region))
     throw new ApiError(400, "invalid_region");
   const ranked = `WITH ranked AS (
-        SELECT ${columns},RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank,
+        SELECT ${columns},RANK() OVER(ORDER BY mmr DESC) AS rank,
           (SELECT gp.battle_net_region FROM bot_game_players gp
            JOIN bot_games g ON g.id=gp.game_id
            WHERE gp.player_id=players.id AND gp.role='player' AND g.is_test=0
              AND gp.battle_net_region IS NOT NULL
            ORDER BY g.started_at DESC,g.id DESC LIMIT 1) AS battle_net_region
-        FROM players WHERE wins+losses>=3
+        FROM players WHERE mmr_games>=10
       )`;
   const filter = region === null ? "" : "WHERE " + filters[region];
   const { total } = await db.prepare(`${ranked} SELECT COUNT(*) AS total FROM ranked ${filter}`).first();
   const pagination = pageWindow(requested, total);
   const { results } = await db.prepare(`${ranked} SELECT * FROM ranked ${filter}
-      ORDER BY 1.0*wins/(wins+losses) DESC,id LIMIT ? OFFSET ?`)
+      ORDER BY mmr_exact DESC,id LIMIT ? OFFSET ?`)
     .bind(pagination.limit, pageOffset(pagination)).all();
   return { players: results.map((player) => ({ ...player, ...regionView(player.battle_net_region) })), pagination };
 }
@@ -51,7 +52,7 @@ export async function profile(db, url) {
     .first();
   if (!player) throw new ApiError(404, "player_not_found");
   player.rank = null;
-  if (player.games >= 3)
+  if (player.mmr_games >= 10)
     player.rank = (
       await db
         .prepare(
@@ -78,23 +79,27 @@ export async function profile(db, url) {
 }
 // One SQL statement gives the host a consistent snapshot of the whole roster.
 export async function profiles(db, url) {
+  const mmr = url.searchParams.get("rating") === "mmr";
+  const ranking = mmr ? standings : `SELECT id,RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank
+    FROM players WHERE wins+losses>=3`;
   const tags = url.searchParams.getAll("battletag");
   if (tags.length !== 4 || tags.some((tag) => !isBattleTag(tag)) ||
       new Set(tags.map((tag) => tag.toLowerCase())).size !== 4)
     throw new ApiError(400, "four_unique_battletags_required");
-  const { results } = await db.prepare(`WITH standings AS (${standings}),
+  const { results } = await db.prepare(`WITH standings AS (${ranking}),
     roster(slot,battletag) AS (VALUES(0,?),(1,?),(2,?),(3,?))
     SELECT r.slot,r.battletag,COALESCE(p.wins,0) AS wins,
       COALESCE(p.losses,0) AS losses,s.rank
+      ${mmr ? ",CAST(ROUND(COALESCE(p.mmr,1000)) AS INTEGER) AS mmr,COALESCE(p.mmr_games,0) AS mmr_games" : ""}
     FROM roster r LEFT JOIN players p ON p.battletag=r.battletag COLLATE NOCASE
       LEFT JOIN standings s ON s.id=p.id ORDER BY r.slot`).bind(...tags).all();
-  return { version: 1, minimum_games: 3, players: results };
+  return { version: mmr ? 2 : 1, minimum_games: mmr ? 10 : 3, players: results };
 }
 export async function summary(db) {
   return db
     .prepare(
       `${visibleMatches} SELECT
-    (SELECT COUNT(*) FROM players WHERE wins+losses>=3) AS ranked_players,
+    (SELECT COUNT(*) FROM players WHERE mmr_games>=10) AS ranked_players,
     (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='validated') AS validated_matches,
     (SELECT COUNT(*) FROM history WHERE status='pending') AS pending_matches`,
     )

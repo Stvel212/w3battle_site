@@ -7,8 +7,8 @@ test("regional standings filter before limiting and retain global ranks", async 
   const e = await environment(t);
   const tags = ["Alpha#1234", "Beta#1234", "Gamma#1234", "Delta#1234", "Echo#1234"];
   for (let n = 0; n < tags.length; n++)
-    e.db.prepare("INSERT INTO players(id,battletag,wins,losses) VALUES(?,?,?,?)")
-      .run("player-" + n, tags[n], 10 - n, n);
+    e.db.prepare("INSERT INTO players(id,battletag,wins,losses,mmr,mmr_games) VALUES(?,?,?,?,?,10)")
+      .run("player-" + n, tags[n], 10 - n, n, 1500 - n);
   const observe = async (id, time, players, mode) => {
     const response = await send(e, "/v1/bot/games", {
       event: "game_started", game_id: id, bot_id: "test-site-bot", bot_name: "Test bot",

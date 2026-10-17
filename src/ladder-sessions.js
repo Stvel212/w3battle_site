@@ -7,6 +7,7 @@ import { persistFinalStatistics } from "./final-statistics.js";
 import { receiveTimeline } from "./match-timeline.js";
 
 const mapName = "Survival Chaos Reforged Rank";
+const mmrMapName = "Survival Chaos Reforged 1.59a Ranked";
 const events = new Set(["s", "l", "w0", "w1", "w2", "w3", "v"]);
 const bits = (n) => n === 0 ? 0 : Math.floor(Math.log2(n)) + 1;
 
@@ -19,8 +20,20 @@ export function packetFits(players) {
     72 + 4 * widths.reduce((a, b) => a + b, 0) <= 168;
 }
 
+// V4: two 5-bit widths + 60-bit ticket, then rank, signed MMR and
+// provisional flag for each player. The original v1/v2/v3 wire is unchanged.
+export function mmrPacketFits(players) {
+  const widths = [Math.max(...players.map(p => bits(p.rank ?? 0))),
+    Math.max(...players.map(p => bits(p.mmr >= 0 ? p.mmr * 2 : -p.mmr * 2 - 1)))];
+  return players.length === 4 && players.every(p => Number.isSafeInteger(p.mmr) &&
+    Number.isSafeInteger(p.mmr_games) && p.mmr_games >= 0 &&
+    (p.rank === null || (Number.isSafeInteger(p.rank) && p.rank > 0 && p.mmr_games >= 10))) &&
+    widths[0] <= 23 && widths[1] <= 23 && 74 + 4 * (widths[0] + widths[1]) <= 168;
+}
+
 export async function createSession(db, collector, data) {
-  if (data.map_name !== mapName || data.map_version !== "1.59")
+  const mmr = data.map_name === mmrMapName && data.map_version === "1.59a" && data.packet_version === 4;
+  if (!mmr && (data.map_name !== mapName || data.map_version !== "1.59" || data.packet_version !== undefined))
     throw new ApiError(400, "unsupported_ranked_map");
   const roster = registration(data);
   const existing = await db.prepare("SELECT * FROM ladder_sessions WHERE match_id=?")
@@ -31,12 +44,25 @@ export async function createSession(db, collector, data) {
     return sessionView(existing, true);
   }
   const url = new URL("https://w3ladder.net/v1/profiles");
+  if (mmr) url.searchParams.set("rating", "mmr");
   for (const p of roster.players)
     url.searchParams.append("battletag", p.battletag);
-  const snapshot = await profiles(db, url);
-  if (!packetFits(snapshot.players)) throw new ApiError(422, "lobby_packet_capacity");
+  let snapshot = await profiles(db, url);
+  if (!(mmr ? mmrPacketFits : packetFits)(snapshot.players)) throw new ApiError(422, "lobby_packet_capacity");
   const registered = await registerMatch(db, collector, data);
   if (registered.match.status !== "pending") throw new ApiError(409, "match_closed");
+  if (mmr) {
+    // Registration froze these fields atomically with the scoring roster. A
+    // concurrent result may have changed live profiles since the preflight.
+    const { results } = await db.prepare(`SELECT mp.slot,p.battletag,r.wins,r.losses,r.rank,
+      CAST(ROUND(r.mmr) AS INTEGER) AS mmr,r.games AS mmr_games
+      FROM mmr_rosters r JOIN match_players mp ON mp.match_id=r.match_id AND mp.player_id=r.player_id
+      JOIN players p ON p.id=r.player_id WHERE r.match_id=? ORDER BY mp.slot`)
+      .bind(data.match_id).all();
+    if (results.length !== 4) throw new ApiError(503, "missing_rating_snapshot");
+    snapshot = { version: 2, minimum_games: 10, players: results };
+    if (!mmrPacketFits(results)) throw new ApiError(422, "lobby_packet_capacity");
+  }
   const random = crypto.getRandomValues(new Uint8Array(8));
   const ticket = [...random].map((v) => v.toString(16).padStart(2, "0")).join("").slice(1);
   const expires = Math.floor(Date.now() / 1000) + 86400;
@@ -51,7 +77,8 @@ export async function createSession(db, collector, data) {
 function sessionView(row, duplicate) {
   if (row.expires_at <= Math.floor(Date.now() / 1000))
     throw new ApiError(410, "session_expired");
-  return { ...JSON.parse(row.snapshot), version: 2, match_id: row.match_id,
+  const snapshot = JSON.parse(row.snapshot);
+  return { ...snapshot, version: snapshot.version === 2 ? 3 : 2, match_id: row.match_id,
     ticket: row.ticket, expires_at: row.expires_at, duplicate };
 }
 

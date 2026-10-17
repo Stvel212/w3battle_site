@@ -22,6 +22,7 @@ import { botContract } from "./bot-contract.js";
 import { canaryRoute } from "./canarytokens.js";
 import { createSession, receiveReceipt } from "./ladder-sessions.js";
 import { exportRoute } from "./daily-exports.js";
+import { settleMmr } from "./mmr.js";
 
 export async function handle(request, env, ctx) {
   const url = new URL(request.url);
@@ -47,6 +48,8 @@ export async function handle(request, env, ctx) {
   }
   // Reads after a mutation must observe the primary's committed state.
   const db = env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
+  if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/exports/"))
+    await settleMmr(db);
   const exported = await exportRoute(request, db, url);
   if (exported) return exported;
   const canaryResponse = await canaryRoute(request, db, url, ctx);
@@ -103,13 +106,13 @@ export async function handle(request, env, ctx) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 11) throw new Error("schema");
+      if (row?.version !== 12) throw new Error("schema");
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 11,
+        schema: 12,
         bot_reporting: "collector_ready",
         ranked_reporting: "collector_ready",
         map_transport: "not_connected",

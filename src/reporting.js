@@ -2,6 +2,8 @@ import { ApiError, digest, isBattleTag, isMatchId, isSlot } from "./http.js";
 import { parseMmd } from "./mmd.js";
 import { matchStatistics } from "./match-statistics.js";
 import { matchTimeline } from "./match-timeline.js";
+import { settleMmr } from "./mmr.js";
+import { model } from "./mmr-model.js";
 
 export async function authenticate(request, db) {
   const header = request.headers.get("Authorization") ?? "";
@@ -16,6 +18,7 @@ export async function authenticate(request, db) {
 }
 
 export async function matchView(db, id) {
+  await settleMmr(db);
   const match = await db
     .prepare(
       "SELECT id,map_name,map_version,status,ranked,created_at,finalized_at FROM matches WHERE id=?",
@@ -26,11 +29,12 @@ export async function matchView(db, id) {
   const { results } = await db
     .prepare(
       `SELECT m.slot,p.battletag,b.outcome AS reported_result,
-    b.received_at,r.result,e.rating_after-e.rating_before AS rating_change
+    b.received_at,r.result,e.mmr_after-e.mmr_before AS rating_change,
+    e.mmr_before,e.mmr_after,e.mmr_after-e.mmr_before AS mmr_change
     FROM match_players m JOIN players p ON p.id=m.player_id
     LEFT JOIN mmd_ballots b ON b.match_id=m.match_id AND b.sender_slot=m.slot
     LEFT JOIN reports r ON r.match_id=m.match_id AND r.player_id=m.player_id
-    LEFT JOIN rating_events e ON e.match_id=m.match_id AND e.player_id=m.player_id
+    LEFT JOIN mmr_events e ON e.match_id=m.match_id AND e.player_id=m.player_id
     WHERE m.match_id=? ORDER BY m.slot`,
     )
     .bind(id)
@@ -95,6 +99,7 @@ export function registration(data) {
 }
 
 export async function registerMatch(db, collector, data) {
+  await settleMmr(db);
   const r = registration(data),
     hash = await digest(JSON.stringify(r));
   const existing = await db
@@ -276,8 +281,9 @@ export const reportingContract = {
   policy: {
     players: 4,
     required_reports: 4,
-    ranking: "wins / (wins + losses), descending; equal ratios share a rank",
-    minimum_games: 3,
+    ranking: "winner-only Plackett-Luce MMR, descending; equal exact MMR shares a rank",
+    minimum_games: 10,
+    mmr: model,
     incomplete: "pending; only confirmed departure losses are counted",
     conflicting: "disputed before finalization; existing departure losses are retained",
     finalized:

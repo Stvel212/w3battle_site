@@ -8,9 +8,9 @@ export const page = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Warcraft III community rankings, verified results and player records. Survival Chaos Reborn on W3 Ladder.">
+<meta name="description" content="Warcraft III community rankings, verified results and player records. Survival Chaos on W3 Ladder.">
 <meta name="theme-color" content="#e5eef6">
-<title>W3 Ladder — Survival Chaos Reborn</title>
+<title>W3 Ladder — Survival Chaos</title>
 <link rel="icon" href="/assets/crest-v1.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="/assets/citadel-v1.webp" fetchpriority="high">
 <link rel="stylesheet" href="/assets/site-v1.css?v=${VERSION}-2">
@@ -23,11 +23,11 @@ export const page = `<!doctype html>
   <div class="snow" aria-hidden="true"></div>
   <a class="brand" href="/" aria-label="W3 Ladder home"><span class="sr-only">W3 Ladder</span></a>
   <details class="map-selector" id="map-selector">
-    <summary aria-label="Select map: Survival Chaos Reborn">
-      <span class="minimap-frame"><img src="/assets/survival-chaos-v1.png" width="256" height="256" alt="Survival Chaos Reborn terrain minimap"></span>
-      <span class="map-name">Survival Chaos<br>Reborn</span>${chevron}
+    <summary aria-label="Select map: Survival Chaos">
+      <span class="minimap-frame"><img src="/assets/survival-chaos-v1.png" width="256" height="256" alt="Survival Chaos terrain minimap"></span>
+      <span class="map-name">Survival Chaos</span>${chevron}
     </summary>
-    <div class="map-menu"><button id="select-map" type="button" aria-current="true">Survival Chaos Reborn<span aria-hidden="true">✓</span></button></div>
+    <div class="map-menu"><button id="select-map" type="button" aria-current="true">Survival Chaos<span aria-hidden="true">✓</span></button></div>
   </details>
   <nav class="tabs" aria-label="Main navigation">
     <a href="#ladder" id="ladder-tab" aria-current="page">Ladder</a>
@@ -50,7 +50,7 @@ export const page = `<!doctype html>
       <div class="section-heading"><h1 id="ladder-heading">Leaderboard</h1><span class="heading-rule" aria-hidden="true"></span></div>
       <div class="tablewrap" tabindex="0" role="region" aria-label="Player standings">
         <table><colgroup><col class="rank-column"><col class="player-column"><col class="region-column"><col class="score-column"><col class="score-column"><col class="rate-column"></colgroup>
-          <thead><tr><th scope="col"><span aria-hidden="true">#</span><span class="sr-only">Rank</span></th><th scope="col">Player</th><th scope="col">Region</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th><th scope="col">Win rate</th></tr></thead>
+          <thead><tr><th scope="col"><span aria-hidden="true">#</span><span class="sr-only">Rank</span></th><th scope="col">Player</th><th scope="col">Region</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th><th scope="col">MMR</th></tr></thead>
           <tbody id="players"><tr><td class="empty" colspan="6">Loading leaderboard…</td></tr></tbody>
         </table>
       </div>
@@ -72,8 +72,8 @@ export const page = `<!doctype html>
 <dialog id="profile" class="ice-dialog" aria-labelledby="profile-title"></dialog>
 <dialog id="rules" class="ice-dialog" aria-labelledby="rules-title">
   <div class="dialog-heading"><h2 id="rules-title">Ladder rules</h2><button class="close-dialog" type="button" aria-label="Close rules">×</button></div>
-  <p>Ranking uses win rate. Three verified games are required; equal win rates share the same rank.</p>
-  <p>A ranked match needs four player reports that agree on one winner. Remakes, draws and unverified results do not change the standings.</p>
+  <p>Players start at 1,000 MMR. Ten validated games establish a rank. Only the winner gains points; the three other players lose points regardless of finishing order. Equal exact MMR shares the same rank.</p>
+  <p>A ranked match needs four player reports that agree on one winner. Remakes, draws and unverified results do not change MMR. Departure losses remain in the Win/Loss record.</p>
   <p>Region is the player’s last known Battle.net region, as reported by the bot. It is not their geographical location. Regional filters keep the global rank.</p>
   <small>Community project. Not affiliated with Blizzard Entertainment.</small>
 </dialog>

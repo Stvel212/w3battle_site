@@ -101,3 +101,31 @@ test("start links reject changed identities, map, mode, duplicate sessions and i
   assert.equal((await send(e, "/v1/bot/games", start(s, { game_name: "Changed" }))).status, 409);
   assert.equal((await history(e)).length, 1);
 });
+
+
+test("new MMR map stays visible when a late bot start links its result", async (t) => {
+  const e = await environment(t);
+  const map_name = "Survival Chaos Reforged 1.59a Ranked";
+  const data = { ...registration("mmr-history-map-001"), map_name,
+    map_version: "1.59a", packet_version: 4 };
+  const response = await send(e, "/v1/ladder/sessions", data);
+  assert.equal(response.status, 201);
+  const s = { ...data, ...(await response.json()) };
+  for (let slot = 0; slot < 4; slot++) {
+    await receipt(e, s, slot, "s");
+    await receipt(e, s, slot, "w0");
+  }
+  assert.equal((await history(e)).length, 1);
+  const body = start(s, { map_name, map_version: "1.59a" });
+  assert.equal((await send(e, "/v1/bot/games", body)).status, 201);
+  const rows = await history(e);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].game_name, body.game_name);
+  assert.equal(rows[0].winner, "Alpha#1234");
+  assert.equal(rows[0].status, "validated");
+  assert.equal(rows[0].map_name, map_name);
+  assert.equal(rows[0].players.length, 4);
+  assert.equal((await send(e, "/v1/bot/games", { ...body,
+    game_id: "mmr-unseeded-game-001", ladder_match_id: null })).status, 201);
+  assert.equal((await history(e)).length, 2);
+});

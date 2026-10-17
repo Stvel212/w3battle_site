@@ -8,7 +8,7 @@ export const visibleMatches = `WITH history AS (
     'bot' AS time_source,COALESCE(m.status,'untracked') AS status,
     m.created_at,m.finalized_at
   FROM bot_games g LEFT JOIN matches m ON m.id=g.ladder_match_id
-  WHERE g.is_test=0 AND g.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn')
+  WHERE g.is_test=0 AND g.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')
   UNION ALL
   SELECT m.id,NULL,m.id,NULL,NULL,m.map_name,m.map_version,
     (SELECT MIN(r.received_at) FROM ladder_receipts r JOIN ladder_sessions s

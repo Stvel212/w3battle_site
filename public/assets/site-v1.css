@@ -114,6 +114,15 @@ td .unknown-region { color: #718194; }
 .statusline { margin: 9px 16px 0; font: 12px/1.5 system-ui,sans-serif; text-align: right; color: #526a81; }
 .statusline:empty { display: none; }
 .statusline.error, .search-status { color: #743429; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 20px 8px; font: 14px/1.5 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.pagination-summary { color: var(--muted); white-space: nowrap; }
+.pagination-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pagination button { min-width: 40px; min-height: 44px; padding: 8px 12px; border: 1px solid #91aacc; border-radius: 5px; background: #edf3f9; }
+.pagination button:hover:not(:disabled) { background: #d5e5f2; }
+.pagination button[aria-current] { background: var(--navy); color: white; border-color: var(--navy); }
+.pagination button:disabled { opacity: .45; cursor: default; }
+.pagination-gap { align-self: center; padding: 0 2px; }
+.ice-dialog .pagination { padding: 12px 0 0; }
 .search-status:empty { display: none; }
 .search-status { margin: 0 6% 12px; padding: 10px 16px; background: #f9eeeae8; font-size: 16px; border: 1px solid #ceaca2; }
 footer { text-align: center; padding: 12px 20px 22px; color: #38546d; }
@@ -190,6 +199,10 @@ footer { text-align: center; padding: 12px 20px 22px; color: #38546d; }
   .match-winner { max-width: 100%; text-align: left; font-size: 17px; }.match-players { font-size: 14px; }.match-losses { margin-left: 37px; margin-right: 12px; }.match small { font-size: 13px; }
   .footer-domain { font-size: 18px; }.footer-links { font-size: 10px; }
   .ice-dialog { padding: 22px; }
+  .pagination { justify-content: center; padding: 18px 4px 6px; font-size: 12px; }
+  .pagination-summary { width: 100%; text-align: center; }
+  .pagination-controls { gap: 4px; }
+  .pagination button { min-width: 32px; padding: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

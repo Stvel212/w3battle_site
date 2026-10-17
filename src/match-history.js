@@ -1,4 +1,4 @@
-import { boundedLimit } from "./http.js";
+import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 
 // A prepared ticket is not a started game. Old games remain visible only when
 // the map supplied start/results evidence; their exact lobby metadata may be unknown.
@@ -22,6 +22,9 @@ export const visibleMatches = `WITH history AS (
 )`;
 
 export async function recentMatches(db, url) {
+  const requested = pageRequest(url);
+  const { total } = await db.prepare(`${visibleMatches} SELECT COUNT(*) AS total FROM history`).first();
+  const pagination = pageWindow(requested, total);
   const { results } = await db.prepare(`${visibleMatches}
     SELECT h.*,
       (SELECT COUNT(*) FROM mmd_ballots b WHERE b.match_id=h.match_id) AS reports_received,
@@ -42,9 +45,9 @@ export async function recentMatches(db, url) {
           LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
           WHERE mp.match_id=h.match_id ORDER BY mp.slot)
       ) END AS players_json
-    FROM history h ORDER BY julianday(COALESCE(h.started_at,h.created_at)) DESC,h.id DESC LIMIT ?`)
-    .bind(boundedLimit(url)).all();
+    FROM history h ORDER BY julianday(COALESCE(h.started_at,h.created_at)) DESC,h.id DESC LIMIT ? OFFSET ?`)
+    .bind(pagination.limit, pageOffset(pagination)).all();
   return { matches: results.map(({ players_json, ...match }) => ({
     ...match, players: JSON.parse(players_json), drawn: !!match.drawn,
-  })) };
+  })), pagination };
 }

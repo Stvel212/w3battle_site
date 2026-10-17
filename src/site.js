@@ -54,10 +54,13 @@ export const page = `<!doctype html>
           <tbody id="players"><tr><td class="empty" colspan="6">Loading leaderboard…</td></tr></tbody>
         </table>
       </div>
+      <div id="ladder-pagination"></div>
     </section>
     <section id="matches" aria-labelledby="matches-heading" hidden>
       <div class="section-heading"><h1 id="matches-heading">Matches</h1><span class="heading-rule" aria-hidden="true"></span></div>
       <div id="match-list"><p class="empty">Loading matches…</p></div>
+      <div id="matches-pagination"></div>
+      <p id="matches-status" class="statusline error" role="status"></p>
     </section>
     <p id="refresh-status" class="statusline" role="status"></p>
   </div>

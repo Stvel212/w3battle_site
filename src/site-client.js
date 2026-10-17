@@ -1,4 +1,5 @@
 import { matchClient } from "./match-client.js";
+import { paginationClient } from "./pagination-client.js";
 export const client = String.raw`
 "use strict";
 const byId = (id) => document.getElementById(id);
@@ -72,7 +73,8 @@ function renderLadder(data, region) {
   }
 }
 ${matchClient}
-let searchRequest = 0;
+${paginationClient}
+let searchRequest = 0, profilePager = null;
 function closeProfile() {
   searchRequest++;
   byId("profile").close();
@@ -83,15 +85,17 @@ function record(label, value) {
   group.append(element("dt", label), element("dd", value));
   return group;
 }
-async function findPlayer(tag) {
+async function findPlayer(tag, page = 1) {
   const own = ++searchRequest;
   const panel = byId("profile");
   const status = byId("search-status");
   byId("tag").value = tag;
   status.textContent = "Finding player…";
-  panel.close();
+  const keepOpen = panel.open && byId("profile-title")?.textContent === tag;
+  if (keepOpen) profilePager?.setLoading(true);
+  else panel.close();
   try {
-    const player = await get("/v1/players?battletag=" + encodeURIComponent(tag));
+    const player = await get("/v1/players?battletag=" + encodeURIComponent(tag) + "&limit=10&page=" + page);
     if (own !== searchRequest) return;
     const heading = element("div", undefined, "dialog-heading");
     const title = element("h2", player.battletag);
@@ -120,13 +124,23 @@ async function findPlayer(tag) {
       }
       panel.append(list);
     }
+    profilePager = createPagination(panel, "Player history", next => findPlayer(player.battletag, next));
+    profilePager.render(player.pagination);
+    const profileStatus = element("p", "", "statusline error");
+    profileStatus.id = "profile-status";
+    profileStatus.setAttribute("role", "status");
+    panel.append(profileStatus);
     status.textContent = "";
-    panel.showModal();
+    if (!panel.open) panel.showModal();
+    if (keepOpen) panel.querySelector('.pagination [aria-current="page"]').focus({ preventScroll: true });
   } catch (error) {
     if (own !== searchRequest) return;
     status.textContent = error.status === 404 ? "No record for this player yet." :
       error.status === 400 ? "Enter a full BattleTag, including # and its digits." :
       "Player records are temporarily unavailable. Please try again.";
+    if (keepOpen) byId("profile-status").textContent = status.textContent;
+  } finally {
+    if (own === searchRequest) profilePager?.setLoading(false);
   }
 }
 byId("search").addEventListener("submit", (event) => {
@@ -175,17 +189,26 @@ for (const id of ["ladder", "matches"]) {
 window.addEventListener("hashchange", selectView);
 window.addEventListener("popstate", selectView);
 selectView();
-let ladderRequest = 0, loadedRegion = null, matchesLoading = false;
-async function refreshLadder() {
+const ladderPager = createPagination(byId("ladder-pagination"), "Leaderboard", page => refreshLadder(page));
+const matchesPager = createPagination(byId("matches-pagination"), "Matches", page => refreshMatches(page));
+let ladderRequest = 0, loadedRegion = null, ladderLoading = false, matchesLoading = false;
+async function refreshLadder(page = ladderPager.page, regionChanged = false) {
+  if (ladderLoading && !regionChanged) return;
+  const changedPage = page !== ladderPager.page;
   const region = byId("region").value;
   const own = ++ladderRequest;
   const body = byId("players"), status = byId("refresh-status");
+  ladderLoading = true;
+  ladderPager.setLoading(true);
   body.setAttribute("aria-busy", "true");
   if (region !== loadedRegion) emptyLadder("Loading leaderboard…");
   try {
-    const data = await get("/v1/leaderboard" + (region ? "?region=" + encodeURIComponent(region) : ""));
+    const data = await get("/v1/leaderboard?limit=20&page=" + page + (region ? "&region=" + encodeURIComponent(region) : ""));
     if (own !== ladderRequest) return;
     renderLadder(data, region);
+    ladderPager.setLoading(false);
+    ladderPager.render(data.pagination);
+    if (changedPage) focusHeading("ladder-heading");
     loadedRegion = region;
     status.classList.remove("error");
     status.textContent = "";
@@ -195,25 +218,51 @@ async function refreshLadder() {
     status.classList.add("error");
     status.textContent = "Could not refresh standings. Retrying automatically.";
   } finally {
-    if (own === ladderRequest) body.removeAttribute("aria-busy");
+    if (own === ladderRequest) {
+      body.removeAttribute("aria-busy");
+      ladderLoading = false;
+      ladderPager.setLoading(false);
+    }
   }
 }
-async function refreshMatches() {
+async function refreshMatches(page = matchesPager.page) {
   if (matchesLoading) return;
+  const changedPage = page !== matchesPager.page;
   matchesLoading = true;
+  matchesPager.setLoading(true);
+  byId("match-list").setAttribute("aria-busy", "true");
   try {
-    renderMatches(await get("/v1/matches?limit=20"));
+    const data = await get("/v1/matches?limit=20&page=" + page);
+    renderMatches(data);
+    matchesPager.setLoading(false);
+    matchesPager.render(data.pagination);
+    if (changedPage) focusHeading("matches-heading");
     byId("match-list").dataset.loaded = "true";
+    byId("matches-status").textContent = "";
   } catch {
+    byId("matches-status").textContent = "Could not load match history. Please try again.";
     if (!byId("match-list").dataset.loaded)
       byId("match-list").replaceChildren(element("p", "Match history is temporarily unavailable. Retrying automatically.", "empty"));
-  } finally { matchesLoading = false; }
+  } finally {
+    matchesLoading = false;
+    matchesPager.setLoading(false);
+    byId("match-list").removeAttribute("aria-busy");
+  }
+}
+function focusHeading(id) {
+  const heading = byId(id);
+  heading.tabIndex = -1;
+  heading.scrollIntoView({ block: "start" });
+  heading.focus({ preventScroll: true });
 }
 function refresh() {
   refreshLadder();
   refreshMatches();
 }
-byId("region").addEventListener("change", refreshLadder);
+byId("region").addEventListener("change", () => {
+  ladderPager.reset();
+  refreshLadder(1, true);
+});
 refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });

@@ -1,5 +1,6 @@
-import { ApiError, boundedLimit, isBattleTag } from "./http.js";
+import { ApiError, isBattleTag } from "./http.js";
 import { regionView } from "./bot-input.js";
+import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { visibleMatches } from "./match-history.js";
 export { recentMatches } from "./match-history.js";
 export const columns = `id,battletag,wins,losses,wins+losses AS games,
@@ -8,6 +9,7 @@ export const columns = `id,battletag,wins,losses,wins+losses AS games,
 const standings = `SELECT id,RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank
   FROM players WHERE wins+losses>=3`;
 export async function leaderboard(db, url) {
+  const requested = pageRequest(url, 100);
   const region = url.searchParams.get("region");
   const filters = {
     eu: "battle_net_region='eu'",
@@ -18,9 +20,7 @@ export async function leaderboard(db, url) {
   };
   if (region !== null && !Object.hasOwn(filters, region))
     throw new ApiError(400, "invalid_region");
-  const { results } = await db
-    .prepare(
-      `WITH ranked AS (
+  const ranked = `WITH ranked AS (
         SELECT ${columns},RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank,
           (SELECT gp.battle_net_region FROM bot_game_players gp
            JOIN bot_games g ON g.id=gp.game_id
@@ -28,14 +28,17 @@ export async function leaderboard(db, url) {
              AND gp.battle_net_region IS NOT NULL
            ORDER BY g.started_at DESC,g.id DESC LIMIT 1) AS battle_net_region
         FROM players WHERE wins+losses>=3
-      ) SELECT * FROM ranked ${region === null ? "" : "WHERE " + filters[region]}
-      ORDER BY 1.0*wins/(wins+losses) DESC,id LIMIT ?`,
-    )
-    .bind(boundedLimit(url, 100))
-    .all();
-  return { players: results.map((player) => ({ ...player, ...regionView(player.battle_net_region) })) };
+      )`;
+  const filter = region === null ? "" : "WHERE " + filters[region];
+  const { total } = await db.prepare(`${ranked} SELECT COUNT(*) AS total FROM ranked ${filter}`).first();
+  const pagination = pageWindow(requested, total);
+  const { results } = await db.prepare(`${ranked} SELECT * FROM ranked ${filter}
+      ORDER BY 1.0*wins/(wins+losses) DESC,id LIMIT ? OFFSET ?`)
+    .bind(pagination.limit, pageOffset(pagination)).all();
+  return { players: results.map((player) => ({ ...player, ...regionView(player.battle_net_region) })), pagination };
 }
 export async function profile(db, url) {
+  const requested = pageRequest(url, 10);
   const tag = url.searchParams.get("battletag");
   if (!isBattleTag(tag)) throw new ApiError(400, "full_battletag_required");
   const player = await db
@@ -57,17 +60,21 @@ export async function profile(db, url) {
         .bind(player.id)
         .first()
     ).rank;
+  const { total } = await db.prepare(`SELECT COUNT(*) AS total
+    FROM match_players mp JOIN matches m ON m.id=mp.match_id
+    WHERE mp.player_id=? AND m.ranked=1`).bind(player.id).first();
+  const pagination = pageWindow(requested, total);
   const { results } = await db
     .prepare(
       `SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,
     r.result
     FROM match_players mp JOIN matches m ON m.id=mp.match_id
     LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
-    WHERE mp.player_id=? AND m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT 10`,
+    WHERE mp.player_id=? AND m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT ? OFFSET ?`,
     )
-    .bind(player.id)
+    .bind(player.id, pagination.limit, pageOffset(pagination))
     .all();
-  return { ...player, matches: results };
+  return { ...player, matches: results, pagination };
 }
 // One SQL statement gives the host a consistent snapshot of the whole roster.
 export async function profiles(db, url) {

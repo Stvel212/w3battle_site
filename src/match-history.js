@@ -27,6 +27,7 @@ export async function recentMatches(db, url) {
   const pagination = pageWindow(requested, total);
   const { results } = await db.prepare(`${visibleMatches}
     SELECT h.*,
+      (SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id) AS recovery_method,
       (SELECT COUNT(*) FROM mmd_ballots b WHERE b.match_id=h.match_id) AS reports_received,
       (SELECT p.battletag FROM reports r JOIN players p ON p.id=r.player_id
         WHERE r.match_id=h.match_id AND r.result='WIN') AS winner,

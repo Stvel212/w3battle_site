@@ -106,13 +106,13 @@ export async function handle(request, env, ctx) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 12) throw new Error("schema");
+      if (row?.version !== 14) throw new Error("schema");
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 12,
+        schema: 14,
         bot_reporting: "collector_ready",
         ranked_reporting: "collector_ready",
         map_transport: "not_connected",

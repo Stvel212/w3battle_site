@@ -67,7 +67,7 @@ test("new session freezes MMR, is idempotent, and rejects a wrong wire version",
   assert.equal(response.status, 201);
   const result = await response.json();
   assert.equal(result.version, 3);
-  assert.equal(result.minimum_games, 10);
+  assert.equal(result.minimum_games, 3);
   assert.ok(result.players.every(p => p.mmr === 1000 && p.mmr_games === 0 && p.rank === null));
   assert.ok(mmrPacketFits(result.players));
   assert.equal((await (await send(env, "/v1/ladder/sessions", data)).json()).ticket, result.ticket);
@@ -119,7 +119,7 @@ for (const timing of ["before registration", "after registration"]) {
     const previous = "mmr-race-previous-0001";
     await send(env, "/v1/matches", registration(previous));
     for (let i=0; i<3; i++) await send(env, "/v1/reports", ballot(i, previous));
-    env.db.exec("UPDATE players SET mmr_games=9");
+    env.db.exec("UPDATE players SET mmr_games=2");
     let injected = false;
     const finish = async () => {
       if (injected) return;

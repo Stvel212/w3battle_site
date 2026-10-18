@@ -14,9 +14,9 @@ export async function settleMmr(db) {
     if (!next) return;
     const { results } = await db.prepare(`SELECT mp.slot,p.id,
       COALESCE(r.mmr,p.mmr) AS mmr,COALESCE(r.sigma,p.mmr_sigma) AS sigma,
-      p.mmr_games AS revision,r.games AS snapshot_games,b.outcome
+      p.mmr_games AS revision,r.games AS snapshot_games,b.result AS outcome
       FROM match_players mp JOIN players p ON p.id=mp.player_id
-      JOIN mmd_ballots b ON b.match_id=mp.match_id AND b.sender_slot=mp.slot
+      JOIN reports b ON b.match_id=mp.match_id AND b.player_id=mp.player_id
       LEFT JOIN mmr_rosters r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
       WHERE mp.match_id=? ORDER BY mp.slot`).bind(next.id).all();
     if (results.length !== 4 || results.some((p, i) => p.slot !== i) ||

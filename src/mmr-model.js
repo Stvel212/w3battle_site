@@ -2,7 +2,7 @@
 // Calibration v1: 1000 / sigma 80 / beta 60; gamma=sigma/c; sigma floor 40.
 // https://jmlr.csail.mit.edu/papers/volume12/weng11a/weng11a.pdf §4.3, §6.
 export const model = Object.freeze({ id: "winner-pl-v1", initial: 1000,
-  sigma: 80, beta: 60, sigma_floor: 40, provisional_games: 10 });
+  sigma: 80, beta: 60, sigma_floor: 40, provisional_games: 3 });
 
 export function calculate(players, winner) {
   if (players.length !== 4 || !Number.isInteger(winner) || winner < 0 || winner > 3 ||

@@ -37,7 +37,7 @@ function emptyLadder(title, detail) {
 function renderLadder(data, region) {
   if (!data.players.length) {
     emptyLadder(region ? "No ranked players in this region yet." : "No ranked players yet.",
-      "Ten validated games are required to enter the ladder.");
+      "Three validated games are required to enter the ladder.");
     return;
   }
   const body = byId("players");
@@ -109,7 +109,7 @@ async function findPlayer(tag, page = 1) {
     stats.append(record("Wins", player.wins), record("Losses", player.losses),
       record("MMR", player.mmr + (player.provisional ? " (provisional)" : "")));
     const rank = player.rank ? "Rank #" + player.rank :
-      "Unranked. Ten validated games required.";
+      "Unranked. Three validated games required.";
     panel.replaceChildren(heading, element("p", rank), stats);
     if (player.matches.length) {
       const list = element("ul", undefined, "profile-games");

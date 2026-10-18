@@ -41,6 +41,7 @@ async function daily(db, day) {
   const { results } = await db.prepare(`${history}, selected AS (
     SELECT * FROM export_history WHERE day=? ORDER BY id
   ) SELECT h.*,
+    (SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id) AS recovery_method,
     (SELECT json_group_array(json_object('sender_slot',sender_slot,'part',part,'header',header,'payload',payload,'conflicted',conflicted,'version',version))
       FROM (${timelineRows.replace('f.match_id=?', 'f.match_id=h.match_id')})) AS timeline_json,
     (SELECT json_group_array(json_object('sender_slot',sender_slot,'payload',json(payload),'received_at',received_at))

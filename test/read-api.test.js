@@ -9,7 +9,7 @@ import { environment, request, send, registration, ballot } from "./helpers.js";
 test("health requires current schema and distinguishes server readiness from map transport", async (t) => {
   const e = await environment(t);
   const data = await (await worker.fetch(request("/health"), e)).json();
-  assert.equal(data.schema, 12);
+  assert.equal(data.schema, 14);
   assert.equal(data.bot_reporting, "collector_ready");
   assert.equal(data.ranked_reporting, "collector_ready");
   assert.equal(data.map_transport, "not_connected");
@@ -22,7 +22,7 @@ test("leaderboard ties, full BattleTag lookup and history use actual ranked resu
     await send(e, "/v1/matches", registration(id));
     for (let slot = 0; slot < 4; slot++)
       await send(e, "/v1/reports", ballot(slot, id));
-    if (game < 9) {
+    if (game < 2) {
       const before = await (await worker.fetch(request("/v1/leaderboard"), e)).json();
       assert.deepEqual(before.players, []);
       const unranked = await (await worker.fetch(request("/v1/players?battletag=Alpha%231234"), e)).json();

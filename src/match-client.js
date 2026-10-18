@@ -61,6 +61,8 @@ function renderMatches(data) {
     } else body.append(element("p", "No losses recorded.", "match-no-losses"));
     if (!match.winner && !match.drawn) body.append(element("small", "No winner recorded.", "match-note"));
     if (match.drawn && losses.length) body.append(element("small", "Losses recorded before the draw are retained.", "match-note"));
+    if (match.recovery_method === "three_confirmed_losses")
+      body.append(element("small", "Historical result recovered from three confirmed losses.", "match-note"));
     row.append(summary, body);
     return row;
   }));

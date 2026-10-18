@@ -1,14 +1,15 @@
+import { model } from "./mmr-model.js";
 import { ApiError, isBattleTag } from "./http.js";
 import { regionView } from "./bot-input.js";
 import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { visibleMatches } from "./match-history.js";
 export { recentMatches } from "./match-history.js";
 export const columns = `id,battletag,wins,losses,wins+losses AS games,
-  CAST(ROUND(mmr) AS INTEGER) AS mmr,mmr AS mmr_exact,mmr_games,mmr_games<10 AS provisional,
+  CAST(ROUND(mmr) AS INTEGER) AS mmr,mmr AS mmr_exact,mmr_games,mmr_games<${model.provisional_games} AS provisional,
   CASE WHEN wins+losses=0 THEN NULL ELSE ROUND(100.0*wins/(wins+losses),1) END AS winrate`;
 // Rank uses the full MMR. Rounding is only for display, never for sorting.
 const standings = `SELECT id,RANK() OVER(ORDER BY mmr DESC) AS rank
-  FROM players WHERE mmr_games>=10`;
+  FROM players WHERE mmr_games>=${model.provisional_games}`;
 export async function leaderboard(db, url) {
   const requested = pageRequest(url, 100);
   const region = url.searchParams.get("region");
@@ -28,7 +29,7 @@ export async function leaderboard(db, url) {
            WHERE gp.player_id=players.id AND gp.role='player' AND g.is_test=0
              AND gp.battle_net_region IS NOT NULL
            ORDER BY g.started_at DESC,g.id DESC LIMIT 1) AS battle_net_region
-        FROM players WHERE mmr_games>=10
+        FROM players WHERE mmr_games>=${model.provisional_games}
       )`;
   const filter = region === null ? "" : "WHERE " + filters[region];
   const { total } = await db.prepare(`${ranked} SELECT COUNT(*) AS total FROM ranked ${filter}`).first();
@@ -52,7 +53,7 @@ export async function profile(db, url) {
     .first();
   if (!player) throw new ApiError(404, "player_not_found");
   player.rank = null;
-  if (player.mmr_games >= 10)
+  if (player.mmr_games >= model.provisional_games)
     player.rank = (
       await db
         .prepare(
@@ -93,13 +94,13 @@ export async function profiles(db, url) {
       ${mmr ? ",CAST(ROUND(COALESCE(p.mmr,1000)) AS INTEGER) AS mmr,COALESCE(p.mmr_games,0) AS mmr_games" : ""}
     FROM roster r LEFT JOIN players p ON p.battletag=r.battletag COLLATE NOCASE
       LEFT JOIN standings s ON s.id=p.id ORDER BY r.slot`).bind(...tags).all();
-  return { version: mmr ? 2 : 1, minimum_games: mmr ? 10 : 3, players: results };
+  return { version: mmr ? 2 : 1, minimum_games: mmr ? model.provisional_games : 3, players: results };
 }
 export async function summary(db) {
   return db
     .prepare(
       `${visibleMatches} SELECT
-    (SELECT COUNT(*) FROM players WHERE mmr_games>=10) AS ranked_players,
+    (SELECT COUNT(*) FROM players WHERE mmr_games>=${model.provisional_games}) AS ranked_players,
     (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='validated') AS validated_matches,
     (SELECT COUNT(*) FROM history WHERE status='pending') AS pending_matches`,
     )

@@ -72,8 +72,8 @@ export const page = `<!doctype html>
 <dialog id="profile" class="ice-dialog" aria-labelledby="profile-title"></dialog>
 <dialog id="rules" class="ice-dialog" aria-labelledby="rules-title">
   <div class="dialog-heading"><h2 id="rules-title">Ladder rules</h2><button class="close-dialog" type="button" aria-label="Close rules">×</button></div>
-  <p>Players start at 1,000 MMR. Ten validated games establish a rank. Only the winner gains points; the three other players lose points regardless of finishing order. Equal exact MMR shares the same rank.</p>
-  <p>A ranked match needs four player reports that agree on one winner. Remakes, draws and unverified results do not change MMR. Departure losses remain in the Win/Loss record.</p>
+  <p>Players start at 1,000 MMR. Three validated games establish a rank. Only the winner gains points; the three other players lose points regardless of finishing order. Equal exact MMR shares the same rank.</p>
+  <p>A ranked match needs four player reports that agree on one winner. Audited historical recoveries from three confirmed losses are marked in match history. Remakes, draws and unverified results do not change MMR. Departure losses remain in the Win/Loss record.</p>
   <p>Region is the player’s last known Battle.net region, as reported by the bot. It is not their geographical location. Regional filters keep the global rank.</p>
   <small>Community project. Not affiliated with Blizzard Entertainment.</small>
 </dialog>

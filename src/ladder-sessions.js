@@ -1,3 +1,4 @@
+import { model } from "./mmr-model.js";
 import { ApiError, isSlot } from "./http.js";
 import { profiles } from "./queries.js";
 import { registration, registerMatch, submitReport, matchView } from "./reporting.js";
@@ -27,7 +28,7 @@ export function mmrPacketFits(players) {
     Math.max(...players.map(p => bits(p.mmr >= 0 ? p.mmr * 2 : -p.mmr * 2 - 1)))];
   return players.length === 4 && players.every(p => Number.isSafeInteger(p.mmr) &&
     Number.isSafeInteger(p.mmr_games) && p.mmr_games >= 0 &&
-    (p.rank === null || (Number.isSafeInteger(p.rank) && p.rank > 0 && p.mmr_games >= 10))) &&
+    (p.rank === null || (Number.isSafeInteger(p.rank) && p.rank > 0 && p.mmr_games >= model.provisional_games))) &&
     widths[0] <= 23 && widths[1] <= 23 && 74 + 4 * (widths[0] + widths[1]) <= 168;
 }
 
@@ -60,7 +61,7 @@ export async function createSession(db, collector, data) {
       JOIN players p ON p.id=r.player_id WHERE r.match_id=? ORDER BY mp.slot`)
       .bind(data.match_id).all();
     if (results.length !== 4) throw new ApiError(503, "missing_rating_snapshot");
-    snapshot = { version: 2, minimum_games: 10, players: results };
+    snapshot = { version: 2, minimum_games: model.provisional_games, players: results };
     if (!mmrPacketFits(results)) throw new ApiError(422, "lobby_packet_capacity");
   }
   const random = crypto.getRandomValues(new Uint8Array(8));

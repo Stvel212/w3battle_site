@@ -40,11 +40,14 @@ export async function matchView(db, id) {
     .bind(id)
     .all();
   const statistics = await matchStatistics(db, id, results);
+  const recovery = await db.prepare(`SELECT method,winner_slot,recovered_at
+    FROM historical_result_recoveries WHERE match_id=?`).bind(id).first();
   return {
     ...match,
     reports_received: results.filter((p) => p.received_at).length,
     reports_required: 4,
     players: results,
+    recovery,
     statistics,
     timeline: await matchTimeline(db, id, statistics),
   };
@@ -282,7 +285,7 @@ export const reportingContract = {
     players: 4,
     required_reports: 4,
     ranking: "winner-only Plackett-Luce MMR, descending; equal exact MMR shares a rank",
-    minimum_games: 10,
+    minimum_games: model.provisional_games,
     mmr: model,
     incomplete: "pending; only confirmed departure losses are counted",
     conflicting: "disputed before finalization; existing departure losses are retained",

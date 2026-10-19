@@ -6,19 +6,19 @@ import { createSession, mmrPacketFits } from "../src/ladder-sessions.js";
 import { environment, send, registration, ballot, request } from "./helpers.js";
 import worker from "../src/worker.js";
 
-const initial = () => Array.from({ length: 4 }, () => ({ mmr: 1000, sigma: 80 }));
+const initial = () => Array.from({ length: 4 }, () => ({ mmr: 1500, sigma: 80 }));
 test("equal first game is +24/-8; loser finishing order never enters model", () => {
   for (let winner = 0; winner < 4; winner++) {
     const result = calculate(initial(), winner);
     assert.deepEqual(result.map(p => p.delta), [0, 1, 2, 3].map(i => i === winner ? 24 : -8));
-    assert.ok(result.every(p => p.factor < 1 && p.factor > 0));
+    assert.ok(result.every(p => p.factor === 1 && p.probability === null));
   }
-  const roster = initial(); roster[0].mmr = 1500;
+  const roster = initial(); roster[0].mmr = 2000;
   assert.ok(calculate(roster, 0)[0].delta < 24);
   assert.ok(calculate(roster, 1)[1].delta > 24);
   assert.ok(calculate(roster, 1).every((p, i) => i === 1 ? p.delta > 0 : p.delta < 0));
   const experienced = initial().map(p => ({ ...p, sigma: 40 }));
-  assert.ok(calculate(experienced, 0)[0].delta < 24);
+  assert.equal(calculate(experienced, 0)[0].delta, 24);
 });
 
 const states = env => env.db.prepare("SELECT mmr,mmr_sigma,mmr_games FROM players ORDER BY battletag").all();
@@ -29,7 +29,7 @@ async function complete(env, id, winner = 0, mode = "ranked") {
 test("validated match settles exactly once and records all four deltas atomically", async t => {
   const env = await environment(t);
   await complete(env, "mmr-first-game-0001");
-  assert.deepEqual(states(env).map(p => p.mmr).sort((a,b) => b-a), [1024, 992, 992, 992]);
+  assert.deepEqual(states(env).map(p => p.mmr).sort((a,b) => b-a), [1524, 1492, 1492, 1492]);
   assert.ok(states(env).every(p => p.mmr_games === 1));
   const before = states(env);
   await Promise.all(Array.from({ length: 12 }, () => send(env, "/v1/reports", ballot(0, "mmr-first-game-0001"))));
@@ -47,7 +47,7 @@ test("test, pending, void and disputed matches cannot move MMR", async t => {
     env.db.prepare("UPDATE matches SET status=? WHERE id=?").run(status, id);
   }
   await settleMmr(env.DB);
-  assert.ok(states(env).every(p => p.mmr === 1000 && p.mmr_games === 0));
+  assert.ok(states(env).every(p => p.mmr === 1500 && p.mmr_games === 0));
 });
 test("pregame values survive overlapping matches, deltas add without lost updates", async t => {
   const env = await environment(t);
@@ -57,7 +57,7 @@ test("pregame values survive overlapping matches, deltas add without lost update
     for (let i = 0; i < 4; i++) await send(env, "/v1/reports", ballot(i, id));
   }));
   await settleMmr(env.DB);
-  assert.deepEqual(states(env).map(p => p.mmr).sort((a,b) => b-a), [1048, 984, 984, 984]);
+  assert.deepEqual(states(env).map(p => p.mmr).sort((a,b) => b-a), [1548, 1484, 1484, 1484]);
   assert.ok(states(env).every(p => p.mmr_games === 2));
 });
 test("new session freezes MMR, is idempotent, and rejects a wrong wire version", async t => {
@@ -68,7 +68,7 @@ test("new session freezes MMR, is idempotent, and rejects a wrong wire version",
   const result = await response.json();
   assert.equal(result.version, 3);
   assert.equal(result.minimum_games, 3);
-  assert.ok(result.players.every(p => p.mmr === 1000 && p.mmr_games === 0 && p.rank === null));
+  assert.ok(result.players.every(p => p.mmr === 1500 && p.mmr_games === 0 && p.rank === null));
   assert.ok(mmrPacketFits(result.players));
   assert.equal((await (await send(env, "/v1/ladder/sessions", data)).json()).ticket, result.ticket);
   assert.equal((await send(env, "/v1/ladder/sessions", { ...data, packet_version: 3 })).status, 400);
@@ -93,10 +93,10 @@ test("a storage fault cannot leave a partial settlement; next receipt repairs it
   assert.equal(env.db.prepare("SELECT status FROM matches WHERE id=?").get(id).status, "validated");
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM mmr_events").get().n, 0);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM mmr_settlements").get().n, 0);
-  assert.ok(states(env).every(p => p.mmr === 1000 && p.mmr_games === 0));
+  assert.ok(states(env).every(p => p.mmr === 1500 && p.mmr_games === 0));
   env.db.exec("DROP TRIGGER mmr_test_fault");
   assert.equal((await send(env, "/v1/reports", ballot(3, id))).status, 200);
-  assert.deepEqual(states(env).map(p => p.mmr).sort((a,b) => b-a), [1024,992,992,992]);
+  assert.deepEqual(states(env).map(p => p.mmr).sort((a,b) => b-a), [1524,1492,1492,1492]);
 });
 
 test("pre-migration matches replay in completion order without fabricated winners", async t => {
@@ -107,10 +107,11 @@ test("pre-migration matches replay in completion order without fabricated winner
   for (let i = 0; i < 4; i++) await send(env, "/v1/reports", ballot(i, id));
   assert.equal(env.db.prepare("SELECT source FROM mmr_settlements").get().source, "historical_replay");
   await complete(env, "mmr-new-after-replay");
-  const probability = env.db.prepare(`SELECT probability FROM mmr_events e JOIN match_players mp
+  const event = env.db.prepare(`SELECT probability,delta_milli FROM mmr_events e JOIN match_players mp
     ON mp.match_id=e.match_id AND mp.player_id=e.player_id WHERE e.match_id=? AND mp.slot=0`)
-    .get("mmr-new-after-replay").probability;
-  assert.ok(probability > 0.25);
+    .get("mmr-new-after-replay");
+  assert.equal(event.probability, null);
+  assert.ok(event.delta_milli > 0 && event.delta_milli < 24000);
 });
 
 for (const timing of ["before registration", "after registration"]) {
@@ -147,7 +148,7 @@ for (const timing of ["before registration", "after registration"]) {
       ON mp.match_id=r.match_id AND mp.player_id=r.player_id WHERE r.match_id=? ORDER BY mp.slot`).all(data.match_id);
     assert.deepEqual(result.players.map(p => [p.mmr,p.mmr_games,p.rank]),
       rows.map(p => [Math.round(p.mmr),p.games,p.rank]));
-    assert.equal(result.players[0].mmr, timing === "before registration" ? 1024 : 1000);
+    assert.equal(result.players[0].mmr, timing === "before registration" ? 1524 : 1500);
     assert.equal(result.players[0].rank, timing === "before registration" ? 1 : null);
     env.db.exec("UPDATE players SET mmr=2000,mmr_games=30");
     assert.deepEqual((await createSession(env.DB,"test",data)).players,result.players);

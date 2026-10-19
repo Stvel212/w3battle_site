@@ -3,7 +3,7 @@ import { parseMmd } from "./mmd.js";
 import { matchStatistics } from "./match-statistics.js";
 import { matchTimeline } from "./match-timeline.js";
 import { settleMmr } from "./mmr.js";
-import { model } from "./mmr-model.js";
+import { modelFor } from "./mmr-model.js";
 
 export async function authenticate(request, db) {
   const header = request.headers.get("Authorization") ?? "";
@@ -29,8 +29,8 @@ export async function matchView(db, id) {
   const { results } = await db
     .prepare(
       `SELECT m.slot,p.battletag,b.outcome AS reported_result,
-    b.received_at,r.result,e.mmr_after-e.mmr_before AS rating_change,
-    e.mmr_before,e.mmr_after,e.mmr_after-e.mmr_before AS mmr_change
+    b.received_at,r.result,COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before) AS rating_change,
+    e.mmr_before,e.mmr_after,COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before) AS mmr_change
     FROM match_players m JOIN players p ON p.id=m.player_id
     LEFT JOIN mmd_ballots b ON b.match_id=m.match_id AND b.sender_slot=m.slot
     LEFT JOIN reports r ON r.match_id=m.match_id AND r.player_id=m.player_id
@@ -240,7 +240,9 @@ export async function submitReport(db, collector, data, source = "collector_mmd"
   };
 }
 
-export const reportingContract = {
+export function reportingContract(modelId) {
+  const model = modelFor(modelId);
+  return {
   format: "w3mmd",
   version: 1,
   authentication:
@@ -284,7 +286,9 @@ export const reportingContract = {
   policy: {
     players: 4,
     required_reports: 4,
-    ranking: "winner-only Plackett-Luce MMR, descending; equal exact MMR shares a rank",
+    ranking: model.id === "winner-pool-v2"
+      ? "winner-only pooled MMR, descending; three identical losses fund the winner; equal exact MMR shares a rank"
+      : "winner-only Plackett-Luce MMR, descending; equal exact MMR shares a rank",
     minimum_games: model.provisional_games,
     mmr: model,
     incomplete: "pending; only confirmed departure losses are counted",
@@ -303,4 +307,5 @@ export const reportingContract = {
     test_mode:
       "mode=test validates the pipeline without affecting public rankings",
   },
-};
+  };
+}

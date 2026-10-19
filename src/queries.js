@@ -91,7 +91,7 @@ export async function profiles(db, url) {
     roster(slot,battletag) AS (VALUES(0,?),(1,?),(2,?),(3,?))
     SELECT r.slot,r.battletag,COALESCE(p.wins,0) AS wins,
       COALESCE(p.losses,0) AS losses,s.rank
-      ${mmr ? ",CAST(ROUND(COALESCE(p.mmr,1000)) AS INTEGER) AS mmr,COALESCE(p.mmr_games,0) AS mmr_games" : ""}
+      ${mmr ? ",CAST(ROUND(COALESCE(p.mmr,(SELECT initial FROM mmr_policy WHERE id=1))) AS INTEGER) AS mmr,COALESCE(p.mmr_games,0) AS mmr_games" : ""}
     FROM roster r LEFT JOIN players p ON p.battletag=r.battletag COLLATE NOCASE
       LEFT JOIN standings s ON s.id=p.id ORDER BY r.slot`).bind(...tags).all();
   return { version: mmr ? 2 : 1, minimum_games: mmr ? model.provisional_games : 3, players: results };

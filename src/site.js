@@ -3,7 +3,11 @@ import { VERSION } from "./http.js";
 const chevron = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>';
 const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg>';
 
-export const page = `<!doctype html>
+const pooledRules = `<p>Players start at 1,500 MMR. Three validated games establish a rank. All three losing players lose the same number of points, regardless of finishing order. The winner receives their combined loss. Equal exact MMR shares the same rank.</p>
+  <p>The stake compares the winner’s MMR with the four-player lobby average, frozen before the game. At equal MMR: +24 for the winner, −8 for each other player. An underdog win transfers more points; a favourite win transfers fewer. Transfers are rounded once to 0.001 MMR before being shared.</p>`;
+const legacyRules = `<p>Players start at 1,000 MMR. Three validated games establish a rank. Only the winner gains points; the three other players lose points regardless of finishing order. Equal exact MMR shares the same rank.</p>`;
+
+export const page = modelId => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -72,7 +76,7 @@ export const page = `<!doctype html>
 <dialog id="profile" class="ice-dialog" aria-labelledby="profile-title"></dialog>
 <dialog id="rules" class="ice-dialog" aria-labelledby="rules-title">
   <div class="dialog-heading"><h2 id="rules-title">Ladder rules</h2><button class="close-dialog" type="button" aria-label="Close rules">×</button></div>
-  <p>Players start at 1,000 MMR. Three validated games establish a rank. Only the winner gains points; the three other players lose points regardless of finishing order. Equal exact MMR shares the same rank.</p>
+  ${modelId === "winner-pool-v2" ? pooledRules : legacyRules}
   <p>A ranked match needs four player reports that agree on one winner. Audited historical recoveries from three confirmed losses are marked in match history. Remakes, draws and unverified results do not change MMR. Departure losses remain in the Win/Loss record.</p>
   <p>Region is the player’s last known Battle.net region, as reported by the bot. It is not their geographical location. Regional filters keep the global rank.</p>
   <small>Community project. Not affiliated with Blizzard Entertainment.</small>

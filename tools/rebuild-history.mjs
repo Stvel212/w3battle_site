@@ -2,12 +2,17 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { calculate, model } from "../src/mmr-model.js";
+import { calculateFor, modelFor } from "../src/mmr-model.js";
 
 // Input is an exported production database. This tool never connects to D1.
-export function planRebuild(db, { inferThreeLosses = false, cutoff } = {}) {
+export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel } = {}) {
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(cutoff ?? ""))
     throw new Error("explicit_utc_cutoff_required");
+  const current = db.prepare("SELECT model FROM mmr_policy WHERE id=1").get().model;
+  const model = modelFor(targetModel ?? current);
+  const change = model.id !== current;
+  if (change && (inferThreeLosses || current !== "winner-pl-v1" || model.id !== "winner-pool-v2"))
+    throw new Error("invalid_model_rebuild");
   const recoveries = [], games = [], skipped = [];
   const matches = db.prepare("SELECT * FROM matches WHERE ranked=1 ORDER BY created_at,id").all();
   for (const match of matches) {
@@ -61,18 +66,32 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff } = {}) {
   for (const game of games) {
     const roster = game.players.map(p => ({id:p.id,...(states.get(p.id) ??
       {mmr:model.initial,sigma:model.sigma,games:0})}));
-    const updates = calculate(roster,game.winner);
-    settlements.push([game.id,updates.map(p => [p.id,p.delta,p.factor,p.probability])]);
-    for (const p of updates) states.set(p.id,{mmr:p.mmr+p.delta,
+    const updates = calculateFor(model.id,roster,game.winner);
+    settlements.push([game.id,updates.map(p => [p.id,p.delta,p.factor,p.probability,p.delta_milli ?? null])]);
+    for (const p of updates) states.set(p.id,{mmr:model.precision ?
+      (Math.round(p.mmr*model.precision)+p.delta_milli)/model.precision : p.mmr+p.delta,
       sigma:Math.max(model.sigma_floor,p.sigma*p.factor),games:p.games+1});
   }
-  const plan = {cutoff,previous_settlements:db.prepare("SELECT COUNT(*) n FROM mmr_settlements").get().n,
+  const plan = {model:model.id,cutoff,previous_settlements:db.prepare("SELECT COUNT(*) n FROM mmr_settlements").get().n,
     recoveries,settlements};
   const baseline = db.prepare("SELECT revision FROM export_revision WHERE id=1").get().revision;
   const id = createHash("sha256").update(JSON.stringify({baseline,plan})).digest("hex");
   const quote = s => "'" + s.replaceAll("'","''") + "'";
-  const sql = `INSERT INTO ranking_rebuilds(id,baseline_revision,plan) VALUES(${quote(id)},${baseline},${quote(JSON.stringify(plan))}) ON CONFLICT(id) DO NOTHING;\n`;
-  return {id,sql,plan,summary:{validated_before:games.length-recoveries.length,
+  const table = change ? "mmr_model_changes" : "ranking_rebuilds";
+  const payload = JSON.stringify(plan);
+  // D1 limits each SQL statement to 100,000 bytes and each row to 2 MB.
+  // Staging chunks are inert; only the final guarded insert mutates ratings.
+  if (Buffer.byteLength(payload) > 1_900_000) throw new Error("rebuild_plan_exceeds_d1_row_limit");
+  let sql = `INSERT INTO ${table}(id,baseline_revision,plan) VALUES(${quote(id)},${baseline},${quote(payload)}) ON CONFLICT(id) DO NOTHING;\n`;
+  if (Buffer.byteLength(sql) > 90_000) {
+    const statements = [`DELETE FROM ranking_rebuild_chunks WHERE id=${quote(id)};`];
+    for (let offset=0; offset<payload.length; offset+=10_000)
+      statements.push(`INSERT INTO ranking_rebuild_chunks(id,ordinal,payload) VALUES(${quote(id)},${offset/10_000},${quote(payload.slice(offset,offset+10_000))});`);
+    statements.push(`INSERT INTO ${table}(id,baseline_revision,plan) SELECT ${quote(id)},${baseline},group_concat(payload,'') FROM (SELECT payload FROM ranking_rebuild_chunks WHERE id=${quote(id)} ORDER BY ordinal) WHERE true ON CONFLICT(id) DO NOTHING;`);
+    statements.push(`DELETE FROM ranking_rebuild_chunks WHERE id=${quote(id)};`);
+    sql = statements.join("\n") + "\n";
+  }
+  return {id,sql,plan,summary:{model:model.id,validated_before:games.length-recoveries.length,
     repaired:recoveries.length,validated_after:games.length,players:states.size,
     ranked_players:[...states.values()].filter(p=>p.games>=model.provisional_games).length,
     skipped:skipped.length,statement_bytes:Buffer.byteLength(sql)},states,skipped};
@@ -80,10 +99,11 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [database,output,cutoff,flag] = process.argv.slice(2);
-  if (!database || !output || (flag && flag!=="--infer-three-losses"))
-    throw new Error("Usage: node tools/rebuild-history.mjs database.sqlite output.sql 'UTC cutoff' [--infer-three-losses]");
+  if (!database || !output || (flag && !["--infer-three-losses","--pooled"].includes(flag)))
+    throw new Error("Usage: node tools/rebuild-history.mjs database.sqlite output.sql 'UTC cutoff' [--infer-three-losses|--pooled]");
   const db = new DatabaseSync(database,{readOnly:true});
-  const result = planRebuild(db,{cutoff,inferThreeLosses:flag==="--infer-three-losses"});
+  const result = planRebuild(db,{cutoff,inferThreeLosses:flag==="--infer-three-losses",
+    targetModel:flag==="--pooled"?"winner-pool-v2":undefined});
   writeFileSync(output,result.sql);
   writeFileSync(output+".json",JSON.stringify({id:result.id,...result.summary,
     recoveries:result.plan.recoveries,skipped:result.skipped},null,2));

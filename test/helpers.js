@@ -4,11 +4,11 @@ import { digest } from "../src/http.js";
 import worker from "../src/worker.js";
 
 export const token = "test_collector_key_abcdefghijklmnopqrstuvwxyz0123456789";
-export async function environment(t) {
+export async function environment(t, { through } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys=ON");
   for (const file of readdirSync(new URL("../migrations/", import.meta.url))
-    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.endsWith(".sql") && (!through || f <= through))
     .sort())
     db.exec(
       readFileSync(new URL("../migrations/" + file, import.meta.url), "utf8"),

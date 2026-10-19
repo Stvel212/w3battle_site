@@ -106,13 +106,16 @@ export async function handle(request, env, ctx) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 14) throw new Error("schema");
+      if (row?.version !== 15) throw new Error("schema");
+      const policy = await db.prepare("SELECT model,initial FROM mmr_policy WHERE id=1").first();
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 14,
+        schema: 15,
+        mmr_model: policy.model,
+        initial_mmr: policy.initial,
         bot_reporting: "collector_ready",
         ranked_reporting: "collector_ready",
         map_transport: "not_connected",
@@ -124,7 +127,10 @@ export async function handle(request, env, ctx) {
       );
     }
   }
-  if (url.pathname === "/v1/reporting") return json(reportingContract);
+  if (url.pathname === "/v1/reporting") {
+    const policy = await db.prepare("SELECT model FROM mmr_policy WHERE id=1").first();
+    return json(reportingContract(policy.model));
+  }
   if (url.pathname === "/v1/leaderboard")
     return json(await leaderboard(db, url), 200, {
       "Cache-Control": "public, max-age=15",
@@ -160,16 +166,18 @@ export async function handle(request, env, ctx) {
         "Cache-Control": "public, max-age=60",
       },
     });
-  if (url.pathname === "/" && !url.hostname.startsWith("api."))
-    return new Response(page, {
+  if (url.pathname === "/" && !url.hostname.startsWith("api.")) {
+    const policy = await db.prepare("SELECT model FROM mmr_policy WHERE id=1").first();
+    return new Response(page(policy.model), {
       headers: {
         ...security,
         "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, max-age=60",
+        "Cache-Control": "no-cache",
         "Content-Security-Policy":
           "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       },
     });
+  }
   if (url.pathname === "/")
     return json({
       service: "w3ladder",

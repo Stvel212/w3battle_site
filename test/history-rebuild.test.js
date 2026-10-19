@@ -27,7 +27,7 @@ test("recovery is explicit, preserves real ballots, replays once and exposes pro
   e.db.exec(plan.sql);
   assert.equal(e.db.prepare("SELECT COUNT(*) n FROM mmd_ballots").get().n,3);
   assert.equal(e.db.prepare("SELECT COUNT(*) n FROM reports").get().n,4);
-  assert.deepEqual(states(e).map(p=>p.mmr).sort((a,b)=>b-a),[1024,992,992,992]);
+  assert.deepEqual(states(e).map(p=>p.mmr).sort((a,b)=>b-a),[1524,1492,1492,1492]);
   const before=states(e);
   e.db.exec(plan.sql);
   assert.deepEqual(states(e),before);

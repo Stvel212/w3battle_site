@@ -29,10 +29,23 @@ async function session(e) {
   assert.equal(r.status, 201);
   return r.json();
 }
-const final = (e, s, slot = 0, payload = packet()) => send(e, "/v1/ladder/receipts", {
-  version: 4, event: "final", ticket: s.ticket, slot, payload,
+const final = (e, s, slot = 0, payload = packet(), country) => send(e, "/v1/ladder/receipts", {
+  version: 4, event: "final", ticket: s.ticket, slot, payload, country,
 });
 const event = (e, s, slot, event) => send(e, "/v1/ladder/receipts", { ticket: s.ticket, slot, event });
+
+test("r4 attaches a country only to its sender while persisting all four final statistics", async t => {
+  const e = await environment(t), s = await session(e);
+  const response = await final(e, s, 2, packet(), {
+    code: "FR", source: "dns_ecs", observed_at: Math.floor(Date.now() / 1000),
+  });
+  assert.equal(response.status, 201);
+  const rows = e.db.prepare("SELECT p.battletag,c.country_code FROM player_countries c JOIN players p ON p.id=c.player_id").all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].battletag, "Gamma#1234");
+  assert.equal(rows[0].country_code, "FR");
+  assert.equal(e.db.prepare("SELECT count(*) AS n FROM match_statistics").get().n, 1);
+});
 
 test("one r4 question encodes the complete card losslessly within DNS limits", () => {
   for (const race of ["A19C", "zzzz", "0000", "ZZZZ", "aB9z"]) {

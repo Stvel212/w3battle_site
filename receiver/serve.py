@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from dnswire import Authority
 from outbox import Outbox
+from country_refresh import watch_countries
 
 
 class Service:
@@ -53,9 +54,20 @@ class Service:
                     pass
 
         # One short TCP read at a time avoids unbounded connection threads.
-        self.udp = socketserver.UDPServer((address, port), UDP)
+        class QuietErrors:
+            def handle_error(self, request, client_address):
+                # socketserver's default handler prints the peer IP and traceback.
+                print('{"receiver_request":"failed"}', flush=True)
+
+        class UDPServer(QuietErrors, socketserver.UDPServer):
+            pass
+
+        class TCPServer(QuietErrors, socketserver.TCPServer):
+            pass
+
+        self.udp = UDPServer((address, port), UDP)
         try:
-            self.tcp = socketserver.TCPServer((address, self.udp.server_address[1]), TCP)
+            self.tcp = TCPServer((address, self.udp.server_address[1]), TCP)
         except BaseException:
             self.udp.server_close()
             raise
@@ -116,7 +128,7 @@ def deliver(queue, endpoint, key, stop):
             pass
         finally:
             connection.close()
-        queue.finish(ident, attempts, status)
+        queue.finish(ident, attempts, status, body)
         # No ticket, player identity, credential or DNS resolver address in logs.
         print(json.dumps({"delivery_status": status, "attempt": attempts+1}), flush=True)
 
@@ -135,6 +147,9 @@ if __name__ == "__main__":
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     service.start()
+    threading.Thread(target=watch_countries,
+                     args=(os.environ.get("W3LADDER_COUNTRY_DB"), authority, stop),
+                     daemon=True).start()
     try:
         # systemd waits until both DNS sockets are bound before declaring success.
         notify = os.environ.get("NOTIFY_SOCKET")

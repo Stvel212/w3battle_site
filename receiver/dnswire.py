@@ -1,6 +1,9 @@
 """Small authoritative DNS protocol surface; no recursion or remote lookups."""
 import re
 import struct
+import time
+
+from ecs import read_ecs, with_ecs
 
 
 def name(value):
@@ -34,14 +37,28 @@ def question(packet):
 
 
 class Authority:
-    def __init__(self, zone, nameserver):
+    def __init__(self, zone, nameserver, countries=None):
         for host in (zone, nameserver):
             if len(host) > 200 or not re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", host):
                 raise ValueError("invalid DNS configuration")
         self.zone, self.nameserver = zone, nameserver
+        self.countries = countries
 
     def reply(self, packet, accept):
         ident, flags, host, kind, cls, query = question(packet)
+        ecs = read_ecs(packet, 12 + len(query))
+
+        def store(receipt):
+            # Lookup only accepted report names; discard ECS bytes before queuing.
+            country = self.countries.lookup(ecs[0]) if ecs and self.countries else None
+            if country:
+                receipt["country"] = {"code": country, "source": "dns_ecs",
+                                      "observed_at": int(time.time())}
+            accept(receipt)
+
+        return with_ecs(self._reply(ident, flags, host, kind, cls, query, store), ecs)
+
+    def _reply(self, ident, flags, host, kind, cls, query, accept):
         in_zone = host == self.zone or host.endswith("." + self.zone)
         if not in_zone or cls != 1:
             return struct.pack("!6H", ident, 0x8005 | (flags & 0x100), 1, 0, 0, 0) + query

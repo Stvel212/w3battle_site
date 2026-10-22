@@ -62,6 +62,7 @@ if __name__ == "__main__":
     sys.stderr = LogStream(args.root / "data/stderr.log")
     os.environ["W3LADDER_COLLECTOR_KEY"] = read_key(args.root / "collector.dpapi")
     os.environ["W3LADDER_OUTBOX"] = str(args.root / "data/outbox.sqlite")
+    os.environ["W3LADDER_COUNTRY_DB"] = str(args.root / "data/country.csv.gz")
     sys.dont_write_bytecode = True
     sys.argv = [str(Path(__file__).with_name("serve.py"))]
     runpy.run_path(sys.argv[0], run_name="__main__")

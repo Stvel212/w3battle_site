@@ -156,7 +156,9 @@ footer { text-align: center; padding: 12px 20px 22px; color: #38546d; }
 .ice-dialog[open] { animation: appear .2s ease-out; }
 .ice-dialog::backdrop { background: #0c2a426b; backdrop-filter: blur(5px); }
 .dialog-heading { display: flex; gap: 15px; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #afc2d2; padding-bottom: 15px; }
-.dialog-heading h2 { margin: 0; font-size: 28px; overflow-wrap: anywhere; }
+.dialog-heading h2 { margin: 0; font-size: 28px; overflow-wrap: anywhere; flex: 1; }
+.country-flag { display: inline-block; width: 20px; height: 15px; object-fit: contain; margin-right: 8px; vertical-align: -1px; flex: none; border-radius: 2px; box-shadow: 0 0 0 1px #18395822; }
+.dialog-heading > .country-flag { margin-top: 8px; margin-right: 0; }
 .close-dialog { background: none; padding: 0 8px; font-size: 28px; line-height: 1; }
 .profile-record { display: grid; grid-template-columns: repeat(3,1fr); gap: 15px; padding: 5px 0; }
 .profile-record dt { font-size: 14px; color: var(--muted); }.profile-record dd { margin: 3px 0 0; font-size: 27px; }

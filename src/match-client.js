@@ -13,6 +13,7 @@ function matchTime(match) {
 function matchResult(match) {
   if (match.winner) {
     const winner = element("span", "🏆 " + match.winner, "match-winner");
+    addCountry(winner, (match.players || []).find(p => p.battletag === match.winner) || {});
     winner.setAttribute("aria-label", "Winner: " + match.winner);
     return winner;
   }
@@ -49,14 +50,19 @@ function renderMatches(data) {
     content.append(time, top);
     if (!match.game_name) content.append(element("small", "Original lobby name unavailable", "match-legacy"));
     const players = match.players || [];
-    content.append(element("div", "Players: " + players.map((p) => p.battletag).join(" / "), "match-players"));
+    const roster = element("div", "Players: ", "match-players");
+    players.forEach((player, index) => {
+      if (index) roster.append(" / ");
+      roster.append(addCountry(element("span", player.battletag), player));
+    });
+    content.append(roster);
     summary.append(arrow, content);
     const losses = players.filter((p) => p.result === "LOSS");
     const body = element("div", undefined, "match-losses");
     body.append(element("div", match.winner ? "Losses" : "Recorded losses", "match-losses-label"));
     if (losses.length) {
       const names = element("ul");
-      for (const player of losses) names.append(element("li", player.battletag));
+      for (const player of losses) names.append(addCountry(element("li", player.battletag), player));
       body.append(names);
     } else body.append(element("p", "No losses recorded.", "match-no-losses"));
     if (!match.winner && !match.drawn) body.append(element("small", "No winner recorded.", "match-note"));

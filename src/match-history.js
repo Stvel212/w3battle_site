@@ -1,4 +1,5 @@
 import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
+import { countryColumns } from "./player-country.js";
 
 // A prepared ticket is not a started game. Old games remain visible only when
 // the map supplied start/results evidence; their exact lobby metadata may be unknown.
@@ -34,14 +35,16 @@ export async function recentMatches(db, url) {
       EXISTS(SELECT 1 FROM ladder_receipts r JOIN ladder_sessions s ON s.ticket=r.ticket
         WHERE s.match_id=h.match_id AND r.event='v') AS drawn,
       CASE WHEN h.game_id IS NOT NULL THEN (
-        SELECT json_group_array(json_object('slot',slot,'battletag',battletag,'result',result))
-        FROM (SELECT gp.slot,p.battletag,r.result FROM bot_game_players gp
+        SELECT json_group_array(json_object('slot',slot,'battletag',battletag,'result',result,
+          'country_code',country_code,'country_source',country_source,'country_observed_at',country_observed_at))
+        FROM (SELECT gp.slot,p.battletag,r.result,${countryColumns("p.id")} FROM bot_game_players gp
           JOIN players p ON p.id=gp.player_id
           LEFT JOIN reports r ON r.match_id=h.match_id AND r.player_id=gp.player_id
           WHERE gp.game_id=h.game_id AND gp.role='player' ORDER BY gp.slot)
       ) ELSE (
-        SELECT json_group_array(json_object('slot',slot,'battletag',battletag,'result',result))
-        FROM (SELECT mp.slot,p.battletag,r.result FROM match_players mp
+        SELECT json_group_array(json_object('slot',slot,'battletag',battletag,'result',result,
+          'country_code',country_code,'country_source',country_source,'country_observed_at',country_observed_at))
+        FROM (SELECT mp.slot,p.battletag,r.result,${countryColumns("p.id")} FROM match_players mp
           JOIN players p ON p.id=mp.player_id
           LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
           WHERE mp.match_id=h.match_id ORDER BY mp.slot)

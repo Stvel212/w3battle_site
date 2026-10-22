@@ -1,5 +1,6 @@
 import { matchClient } from "./match-client.js";
 import { paginationClient } from "./pagination-client.js";
+import { countryClient } from "./country-client.js";
 export const client = String.raw`
 "use strict";
 const byId = (id) => document.getElementById(id);
@@ -9,6 +10,7 @@ function element(tag, text, className) {
   if (className) node.className = className;
   return node;
 }
+${countryClient}
 async function get(path) {
   const response = await fetch(path, { signal: AbortSignal.timeout(15000) });
   if (!response.ok) {
@@ -54,7 +56,7 @@ function renderLadder(data, region) {
     button.append(element("span", player.battletag.slice(0, split), "battletag-name"),
       element("span", player.battletag.slice(split), "battletag-suffix"));
     button.addEventListener("click", () => findPlayer(player.battletag));
-    name.append(button);
+    name.append(addCountry(button, player));
     const location = element("td");
     location.append(element("span", player.region_label || "—",
       player.region_label ? "" : "unknown-region"));
@@ -105,6 +107,8 @@ async function findPlayer(tag, page = 1) {
     close.setAttribute("aria-label", "Close player profile");
     close.addEventListener("click", closeProfile);
     heading.append(title, close);
+    const flag = countryFlag(player);
+    if (flag) heading.insertBefore(flag, title);
     const stats = element("dl", undefined, "profile-record");
     stats.append(record("Wins", player.wins), record("Losses", player.losses),
       record("MMR", player.mmr + (player.provisional ? " (provisional)" : "")));

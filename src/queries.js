@@ -3,8 +3,9 @@ import { ApiError, isBattleTag } from "./http.js";
 import { regionView } from "./bot-input.js";
 import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { visibleMatches } from "./match-history.js";
+import { countryColumns } from "./player-country.js";
 export { recentMatches } from "./match-history.js";
-export const columns = `id,battletag,wins,losses,wins+losses AS games,
+export const columns = `id,battletag,wins,losses,wins+losses AS games,${countryColumns("players.id")},
   CAST(ROUND(mmr) AS INTEGER) AS mmr,mmr AS mmr_exact,mmr_games,mmr_games<${model.provisional_games} AS provisional,
   CASE WHEN wins+losses=0 THEN NULL ELSE ROUND(100.0*wins/(wins+losses),1) END AS winrate`;
 // Rank uses the full MMR. Rounding is only for display, never for sorting.

@@ -6,6 +6,7 @@ import { applyDepartures } from "./ladder-departures.js";
 import { receiveStatistics } from "./match-statistics.js";
 import { persistFinalStatistics } from "./final-statistics.js";
 import { receiveTimeline } from "./match-timeline.js";
+import { countryObservation, recordCountry } from "./player-country.js";
 
 const mapName = "Survival Chaos Reforged Rank";
 const mmrMapName = "Survival Chaos Reforged 1.59a Ranked";
@@ -86,10 +87,17 @@ function sessionView(row, duplicate) {
 // This is a shared match capability, not cryptographic proof of player identity.
 // Only the server-side receiver holds the collector credential.
 export async function receiveReceipt(db, collector, data) {
+  const country = countryObservation(data.country);
+  const result = await receiveResult(db, collector, data);
+  await recordCountry(db, collector, data, country);
+  return result;
+}
+
+async function receiveResult(db, collector, data) {
   if (data.version === 5 || data.version === 6) return receiveTimeline(db, collector, data);
   if (data.version === 4) {
     const final = await persistFinalStatistics(db, collector, data);
-    const result = await receiveReceipt(db, collector, { ticket: data.ticket, slot: data.slot, event: final.event });
+    const result = await receiveResult(db, collector, { ticket: data.ticket, slot: data.slot, event: final.event });
     return { ...result, duplicate: final.duplicate };
   }
   if (data.version === 3) return receiveStatistics(db, collector, data);

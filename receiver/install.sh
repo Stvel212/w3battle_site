@@ -10,7 +10,7 @@ cd "$(dirname "$0")"
 test -s /etc/w3ladder-receiver.env
 chmod 600 /etc/w3ladder-receiver.env
 install -d -m 755 /opt/w3ladder-receiver
-install -m 644 serve.py dnswire.py outbox.py /opt/w3ladder-receiver/
+install -m 644 serve.py dnswire.py outbox.py ecs.py country.py country_refresh.py /opt/w3ladder-receiver/
 install -m 644 w3ladder-dns.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now w3ladder-dns.service

@@ -4,6 +4,7 @@ import { matchStatistics } from "./match-statistics.js";
 import { matchTimeline } from "./match-timeline.js";
 import { settleMmr } from "./mmr.js";
 import { modelFor } from "./mmr-model.js";
+import { countryColumns } from "./player-country.js";
 
 export async function authenticate(request, db) {
   const header = request.headers.get("Authorization") ?? "";
@@ -28,7 +29,7 @@ export async function matchView(db, id) {
   if (!match) throw new ApiError(404, "match_not_found");
   const { results } = await db
     .prepare(
-      `SELECT m.slot,p.battletag,b.outcome AS reported_result,
+      `SELECT m.slot,p.battletag,${countryColumns("p.id")},b.outcome AS reported_result,
     b.received_at,r.result,COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before) AS rating_change,
     e.mmr_before,e.mmr_after,COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before) AS mmr_change
     FROM match_players m JOIN players p ON p.id=m.player_id

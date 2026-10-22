@@ -62,6 +62,7 @@ try {
     if ($pth.Count -ne 1) { throw 'Unexpected Python package layout.' }
     Add-Content -LiteralPath $pth[0].FullName -Value "`n..\receiver" -Encoding ASCII
     foreach ($file in @('serve.py', 'dnswire.py', 'outbox.py', 'test_receiver.py',
+                       'ecs.py', 'country.py', 'country_refresh.py',
                        'run-windows.py', 'test_windows.py', 'test-windows-service.ps1')) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $Root 'receiver')
     }

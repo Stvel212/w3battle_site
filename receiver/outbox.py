@@ -36,6 +36,9 @@ class Outbox:
             key += f"/{data['payload']}"
         elif data.get("version") in (5, 6):
             key += f"/{data['version']}/{data['header']}/{data['payload']}"
+        elif data.get("version") == 7:
+            # Keep a sender's conflicting declaration parts so the API can veto the game.
+            key += f"/{data['part']}/{data['header']}/{data['payload']}"
         if "country" in data:
             # A retry may be the first ECS-capable request after a non-ECS A/AAAA.
             # Deliver that enrichment even when the result itself is already sent.
@@ -55,7 +58,10 @@ class Outbox:
                 return
             # Reserve capacity for start/WIN/loss receipts even during a history burst.
             limit = int(self.capacity * 0.9) if data.get("version") in (5, 6) else self.capacity
-            if self.db.execute("SELECT count(*) FROM queue").fetchone()[0] >= limit:
+            # Game ids ("g" + 15 hex) get their own budget, so custom games never crowd
+            # out bot receipts. Every bot ticket is 15 hex digits and sorts before "g".
+            scope = "id>='g'" if data["ticket"].startswith("g") else "id<'g'"
+            if self.db.execute(f"SELECT count(*) FROM queue WHERE {scope}").fetchone()[0] >= limit:
                 raise RuntimeError("receiver queue full")
             self.db.execute("INSERT INTO queue(id,body,created,next) VALUES(?,?,?,?)",
                             (key, json.dumps(data, separators=(",", ":")), now, now))

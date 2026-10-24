@@ -63,22 +63,34 @@ class Authority:
         if not in_zone or cls != 1:
             return struct.pack("!6H", ident, 0x8005 | (flags & 0x100), 1, 0, 0, 0) + query
         # Upper/lowercase DNS is equivalent. Retry suffixes are not report identity.
+        # A bot ticket is 15 hex digits; a game id drawn by the map is "g" + 15 hex.
         prefix = host[:-(len(self.zone)+1)] if host != self.zone else ""
-        match = re.fullmatch(r"r1-([0-3])-(s|l|w[0-3]|v)-([0-2])\.([0-9a-f]{15})", prefix)
-        departure = re.fullmatch(r"r2-([0-3])-(l[0-3])-([0-2])\.([0-9a-f]{15})", prefix)
-        statistics = re.fullmatch(r"r3-([0-3])-([0-2])-([0-2])\.([0-9a-f]{50})\.([0-9a-f]{45,50})\.([0-9a-f]{15})", prefix)
-        final = re.fullmatch(r"r4-([0-3])-([0-2])\.([0-9a-v]{59})\.([0-9a-v]{58})\.([0-9a-v]{58})\.([0-9a-f]{15})", prefix)
-        timeline = re.fullmatch(r"r5-([0-3])-([0-1])\.([0-9a-v]{14})\.([0-9a-v]{55})\.([0-9a-v]{55})\.([0-9a-v]{55})\.([0-9a-f]{15})", prefix)
-        timeline6 = re.fullmatch(r"r6-([0-3])-([0-1])\.([0-9a-v]{14})\.([0-9a-v]{52})\.([0-9a-v]{52})\.([0-9a-v]{52})\.([0-9a-f]{15})", prefix)
+        match = re.fullmatch(r"r1-([0-3])-(s|l|w[0-3]|v)-([0-2])\.(g?[0-9a-f]{15})", prefix)
+        departure = re.fullmatch(r"r2-([0-3])-(l[0-3])-([0-2])\.(g?[0-9a-f]{15})", prefix)
+        statistics = re.fullmatch(r"r3-([0-3])-([0-2])-([0-2])\.([0-9a-f]{50})\.([0-9a-f]{45,50})\.(g?[0-9a-f]{15})", prefix)
+        final = re.fullmatch(r"r4-([0-3])-([0-2])\.([0-9a-v]{59})\.([0-9a-v]{58})\.([0-9a-v]{58})\.(g?[0-9a-f]{15})", prefix)
+        timeline = re.fullmatch(r"r5-([0-3])-([0-1])\.([0-9a-v]{14})\.([0-9a-v]{55})\.([0-9a-v]{55})\.([0-9a-v]{55})\.(g?[0-9a-f]{15})", prefix)
+        timeline6 = re.fullmatch(r"r6-([0-3])-([0-1])\.([0-9a-v]{14})\.([0-9a-v]{52})\.([0-9a-v]{52})\.([0-9a-v]{52})\.(g?[0-9a-f]{15})", prefix)
+        # A declaration needs a game id: sender, part, part count, attempt, 1-3 labels.
+        declaration = re.fullmatch(r"r7-([0-3])-([0-3])-([1-4])-([0-2])\.((?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60})\.(g[0-9a-f]{15})", prefix)
         timeline = timeline6 or timeline
         if statistics and len(statistics[5]) != (45 if statistics[2] == "2" else 50):
             statistics = None
         if departure and departure[1] == departure[2][1]:
             departure = None
+        if declaration:
+            # Canonical split: only the last label of a part may be short, and only
+            # the last part (part == count-1) may carry fewer than 180 characters.
+            part, count, payload = int(declaration[2]), int(declaration[3]), declaration[5].replace(".", "")
+            if part >= count or (part < count - 1 and len(payload) != 180):
+                declaration = None
         match = match or departure
-        if (match or statistics or final or timeline) and kind in (1, 28):
+        if (match or statistics or final or timeline or declaration) and kind in (1, 28):
             try:
-                if timeline:
+                if declaration:
+                    receipt = {"ticket": declaration[6], "slot": int(declaration[1]), "event": "declaration",
+                               "version": 7, "part": part, "header": declaration[3], "payload": payload}
+                elif timeline:
                     receipt = {"ticket": timeline[7], "slot": int(timeline[1]), "event": "timeline",
                                "version": 6 if timeline6 else 5, "header": timeline[3], "payload": timeline[4] + timeline[5] + timeline[6]}
                 elif final:
@@ -104,10 +116,12 @@ class Authority:
         authority = name(self.zone) + struct.pack("!HHIH", 6, 1, 0, len(soa)) + soa
         # QNAME-minimizing resolvers first ask about ticket.<zone>. That empty
         # nonterminal must exist, or they may never send the complete report name.
-        parent = re.fullmatch(r"[0-9a-f]{15}", prefix) or re.fullmatch(
-            r"(?:[0-9a-f]{50}\.)?[0-9a-f]{45,50}\.[0-9a-f]{15}", prefix) or re.fullmatch(
-            r"(?:[0-9a-v]{59}\.)?(?:[0-9a-v]{58}\.)?[0-9a-v]{58}\.[0-9a-f]{15}", prefix) or re.fullmatch(
-            r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{55}\.){1,3}[0-9a-f]{15}", prefix) or re.fullmatch(
-            r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{52}\.){1,3}[0-9a-f]{15}", prefix)
-        rcode = 0 if host == self.zone or parent or ((match or statistics or final or timeline) and kind not in (1, 28)) else 3
+        # Declaration parents exist only below a game id, never below a bot ticket.
+        parent = re.fullmatch(r"g?[0-9a-f]{15}", prefix) or re.fullmatch(
+            r"(?:[0-9a-f]{50}\.)?[0-9a-f]{45,50}\.g?[0-9a-f]{15}", prefix) or re.fullmatch(
+            r"(?:[0-9a-v]{59}\.)?(?:[0-9a-v]{58}\.)?[0-9a-v]{58}\.g?[0-9a-f]{15}", prefix) or re.fullmatch(
+            r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{55}\.){1,3}g?[0-9a-f]{15}", prefix) or re.fullmatch(
+            r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{52}\.){1,3}g?[0-9a-f]{15}", prefix) or re.fullmatch(
+            r"(?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60}\.g[0-9a-f]{15}", prefix)
+        rcode = 0 if host == self.zone or parent or ((match or statistics or final or timeline or declaration) and kind not in (1, 28)) else 3
         return struct.pack("!6H", ident, 0x8400 | (flags & 0x100) | rcode, 1, 0, 1, 0) + query + authority

@@ -24,8 +24,30 @@ test('provider failures report only stage, reason and HTTP status without creden
     });
     const response = await finish(env, await begin(env));
     assert.equal(response.status, 502);
-    assert.deepEqual(await response.json(), { error: 'bnet_unavailable', provider: expected });
+    const code = expected.reason === 'network_error' ? 'network'
+      : expected.reason === 'invalid_json' ? 'invalid_json' : null;
+    assert.deepEqual(await response.json(), { error: 'bnet_unavailable', provider: expected,
+      stage: expected.stage, status: expected.status ?? 0, ...(code ? { code } : {}) });
     assert.deepEqual(logs, [['bnet_oauth_failure', expected]]);
     mock.mock.restore();
   }
+});
+
+test('upstream OAuth codes use an allowlist and timeout errors expose no exception text', async t => {
+  const env = await fixture(t), logs = [];
+  t.mock.method(console, 'warn', (...args) => logs.push(args));
+  for (const code of ['invalid_client', 'private_secret', '<script>private</script>', 42]) {
+    const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({
+      error: code, error_description: 'private-detail', access_token: 'private-token',
+    }, { status: 401 }));
+    const body = await (await finish(env, await begin(env))).json();
+    assert.equal(body.code, code === 'invalid_client' ? code : undefined);
+    assert.doesNotMatch(JSON.stringify([body, logs]), /private/);
+    mock.mock.restore();
+  }
+  t.mock.method(globalThis, 'fetch', async () => { throw new DOMException('private-timeout', 'TimeoutError'); });
+  const body = await (await finish(env, await begin(env))).json();
+  assert.deepEqual(body, { error: 'bnet_unavailable', stage: 'token', status: 0, code: 'timeout',
+    provider: { stage: 'token', reason: 'network_error', status: null } });
+  assert.doesNotMatch(JSON.stringify([body, logs]), /private/);
 });

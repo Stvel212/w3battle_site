@@ -160,8 +160,27 @@ test('invalid access tokens and failed upstream responses are rejected', async t
   }
   t.mock.method(globalThis, 'fetch', async () => new Response('upstream internals', { status: 401 }));
   assert.deepEqual(await (await finish(env, await begin(env))).json(), {
-    error: 'bnet_unavailable', provider: { stage: 'token', reason: 'http_error', status: 401 },
+    error: 'bnet_unavailable', stage: 'token', status: 401,
+    provider: { stage: 'token', reason: 'http_error', status: 401 },
   });
+  t.mock.restoreAll();
+  // Battle.net's standard OAuth code is passed through so a wrong secret is visible; other body text never is.
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'invalid_client', error_description: 'secret internals' }, { status: 401 }));
+  const body = await (await finish(env, await begin(env))).json();
+  assert.deepEqual(body, { error: 'bnet_unavailable', stage: 'token', status: 401, code: 'invalid_client',
+    provider: { stage: 'token', reason: 'http_error', status: 401 } });
+  assert.ok(!JSON.stringify(body).includes('internals'));
+  t.mock.restoreAll();
+  t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('fetch failed'); });
+  assert.deepEqual(await (await finish(env, await begin(env))).json(), {
+    error: 'bnet_unavailable', stage: 'token', status: 0, code: 'network',
+    provider: { stage: 'token', reason: 'network_error', status: null } });
+  t.mock.restoreAll();
+  t.mock.method(globalThis, 'fetch', async url => url.endsWith('/token')
+    ? Response.json({ access_token: 'provider-token', token_type: 'bearer' }) : new Response('nope', { status: 403 }));
+  assert.deepEqual(await (await finish(env, await begin(env))).json(), {
+    error: 'bnet_unavailable', stage: 'userinfo', status: 403,
+    provider: { stage: 'userinfo', reason: 'http_error', status: 403 } });
 });
 
 test('matching an existing BattleTag with a different verified ID cannot take over that account', async t => {

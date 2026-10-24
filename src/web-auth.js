@@ -77,37 +77,48 @@ async function login(request, db, url, cfg) {
   return redirectResponse(auth.href, [cookie(STATE_COOKIE, browser, STATE_SECONDS)]);
 }
 
-async function providerJson(stage, url, options) {
-  let status = null, reason = 'network_error';
-  try {
-    // Workers supports manual redirects; non-2xx responses below are rejected.
-    const response = await fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(10000) });
-    status = response.status;
-    if (!response.ok) { reason = 'http_error'; throw new Error(); }
-    reason = 'invalid_json';
-    return await response.json();
-  } catch {
-    // Never log the request, response body, authorization code or provider token.
-    const failure = { stage, reason, status };
-    console.warn('bnet_oauth_failure', failure);
-    const error = new ApiError(502, 'bnet_unavailable');
-    error.provider = failure;
-    throw error;
+const OAUTH_ERRORS = new Set(['invalid_request', 'invalid_client', 'invalid_grant', 'unauthorized_client',
+  'unsupported_grant_type', 'invalid_scope', 'access_denied', 'server_error', 'temporarily_unavailable']);
+
+class ProviderError extends ApiError {
+  constructor(stage, reason, status, code = null) {
+    super(502, 'bnet_unavailable');
+    this.provider = { stage, reason, status };
+    this.code = code;
+    // Never log request data, response bodies, authorization codes or provider tokens.
+    console.warn('bnet_oauth_failure', this.provider);
   }
+}
+async function providerJson(url, options, stage) {
+  let response;
+  // Workers supports manual redirects; every non-2xx response is rejected below.
+  try { response = await fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(10000) }); }
+  catch (error) {
+    throw new ProviderError(stage, 'network_error', null, error?.name === 'TimeoutError' ? 'timeout' : 'network');
+  }
+  if (!response.ok) {
+    let code = null;
+    // Only recognized OAuth codes may be exposed, never arbitrary upstream text.
+    try { const body = await response.json(); if (OAUTH_ERRORS.has(body?.error)) code = body.error; }
+    catch { /* not JSON */ }
+    throw new ProviderError(stage, 'http_error', response.status, code);
+  }
+  try { return await response.json(); }
+  catch { throw new ProviderError(stage, 'invalid_json', response.status, 'invalid_json'); }
 }
 
 async function exchange(code, verifier, cfg) {
   const auth = btoa(`${encodeURIComponent(cfg.id)}:${encodeURIComponent(cfg.secret)}`);
-  const token = await providerJson('token', `${OAUTH}/token`, { method: 'POST',
+  const token = await providerJson(`${OAUTH}/token`, { method: 'POST',
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
     body: new URLSearchParams({ grant_type: 'authorization_code', code,
-      redirect_uri: cfg.redirect.href, code_verifier: verifier }) });
+      redirect_uri: cfg.redirect.href, code_verifier: verifier }) }, 'token');
   if (typeof token?.access_token !== 'string' || token.access_token.length < 1 ||
       token.access_token.length > 8192 || /[\x00-\x20\x7f]/.test(token.access_token) ||
       String(token.token_type).toLowerCase() !== 'bearer') throw new ApiError(502, 'invalid_bnet_token');
   // Only the authenticated HTTPS userinfo response supplies identity; never query parameters or an unverified JWT.
-  return verifiedProfile(await providerJson('userinfo', `${OAUTH}/userinfo`, {
-    headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } }));
+  return verifiedProfile(await providerJson(`${OAUTH}/userinfo`, {
+    headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } }, 'userinfo'));
 }
 
 async function callback(request, env, db, url, cfg) {
@@ -144,8 +155,11 @@ async function callback(request, env, db, url, cfg) {
     return redirectResponse(safeReturnPath(saved.return_path), [clear, cookie(SESSION_COOKIE, token, SESSION_SECONDS)]);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    return json({ error: error.message, ...(error.provider ? { provider: error.provider } : {}) },
-      error.status, { 'Set-Cookie': clear });
+    const body = error instanceof ProviderError
+      ? { error: error.message, provider: error.provider, stage: error.provider.stage,
+        status: error.provider.status ?? 0, ...(error.code ? { code: error.code } : {}) }
+      : { error: error.message };
+    return json(body, error.status, { 'Set-Cookie': clear });
   }
 }
 

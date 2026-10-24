@@ -67,7 +67,8 @@ test('Cloudflare runtime completes OAuth and rejects token/profile redirects wit
     const failed = await login();
     assert.equal(failed.status, 502);
     assert.deepEqual(await failed.json(), {
-      error: 'bnet_unavailable', provider: { stage, reason: 'http_error', status: 302 },
+      error: 'bnet_unavailable', stage, status: 302,
+      provider: { stage, reason: 'http_error', status: 302 },
     });
     assert.equal(requests.length, stage === 'token' ? 1 : 2);
     assert.ok(requests.every(r => new URL(r.url).origin === 'https://oauth.battle.net'));

@@ -77,12 +77,28 @@ async function login(request, db, url, cfg) {
   return redirectResponse(auth.href, [cookie(STATE_COOKIE, browser, STATE_SECONDS)]);
 }
 
-async function providerJson(url, options) {
-  try {
-    const response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error();
-    return await response.json();
-  } catch { throw new ApiError(502, 'bnet_unavailable'); }
+// Provider failures stay generic for the browser, but name the failing step, the HTTP status and Battle.net's
+// standard OAuth error code (invalid_client, invalid_grant…) so the owner can tell a wrong secret from a network block.
+// Response bodies are never echoed: only a short lowercase code from the JSON `error` field passes through.
+class ProviderError extends ApiError {
+  constructor(stage, status, code) { super(502, 'bnet_unavailable'); Object.assign(this, { stage, upstream: status, code }); }
+}
+async function providerJson(url, options, stage) {
+  let response;
+  try { response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(10000) }); }
+  catch (error) {
+    console.error(`bnet ${stage}: network`, error?.name || 'Error');
+    throw new ProviderError(stage, 0, error?.name === 'TimeoutError' ? 'timeout' : 'network');
+  }
+  if (!response.ok) {
+    let code = null;
+    try { const body = await response.json(); if (typeof body?.error === 'string' && /^[a-z_]{1,40}$/.test(body.error)) code = body.error; }
+    catch { /* not JSON */ }
+    console.error(`bnet ${stage}: HTTP ${response.status}${code ? ' ' + code : ''}`);
+    throw new ProviderError(stage, response.status, code);
+  }
+  try { return await response.json(); }
+  catch { console.error(`bnet ${stage}: invalid JSON`); throw new ProviderError(stage, response.status, 'invalid_json'); }
 }
 
 async function exchange(code, verifier, cfg) {
@@ -90,13 +106,13 @@ async function exchange(code, verifier, cfg) {
   const token = await providerJson(`${OAUTH}/token`, { method: 'POST',
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
     body: new URLSearchParams({ grant_type: 'authorization_code', code,
-      redirect_uri: cfg.redirect.href, code_verifier: verifier }) });
+      redirect_uri: cfg.redirect.href, code_verifier: verifier }) }, 'token');
   if (typeof token?.access_token !== 'string' || token.access_token.length < 1 ||
       token.access_token.length > 8192 || /[\x00-\x20\x7f]/.test(token.access_token) ||
       String(token.token_type).toLowerCase() !== 'bearer') throw new ApiError(502, 'invalid_bnet_token');
   // Only the authenticated HTTPS userinfo response supplies identity; never query parameters or an unverified JWT.
   return verifiedProfile(await providerJson(`${OAUTH}/userinfo`, {
-    headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } }));
+    headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } }, 'userinfo'));
 }
 
 async function callback(request, env, db, url, cfg) {
@@ -133,7 +149,10 @@ async function callback(request, env, db, url, cfg) {
     return redirectResponse(safeReturnPath(saved.return_path), [clear, cookie(SESSION_COOKIE, token, SESSION_SECONDS)]);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    return json({ error: error.message }, error.status, { 'Set-Cookie': clear });
+    const body = error instanceof ProviderError
+      ? { error: error.message, stage: error.stage, status: error.upstream, ...(error.code ? { code: error.code } : {}) }
+      : { error: error.message };
+    return json(body, error.status, { 'Set-Cookie': clear });
   }
 }
 

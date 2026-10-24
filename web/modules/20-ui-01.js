@@ -21,7 +21,7 @@ function matchCard(m, opts = {}) {
       ${opts.loadout !== !1 && m.hasStats ? loadout(p, 22) + loadoutText(p) : ""}
     </div>`).join(""), mmr = lobbyMmr(m);
   return `<a class="panel match" href="${href("match", m.id)}" data-mid="${esc(m.id)}">
-    <div class="mh"><b>#${esc(m.num)}</b>
+    <div class="mh"><b>${esc(gameRef(m))}</b>
       <span class="meta"><span>${timeAgo(m.start)}</span><span class="dur"><span class="num">${fmtDur(m.dur, m.durApprox)}</span>${m.dur ? `<i class="durbar"><i style="width:${Math.min(100, m.dur / 36e5 * 100)}%"></i></i>` : ""}</span>
       ${mmr ? `<span title="${esc(t("matches.lobbyHint"))}">MMR <span class="num">${mmr}</span></span>` : ""}<span>v${esc(m.ver)}</span>${m.hasStats ? "" : `<span>${t("matches.noStats")}</span>`}</span>
       ${statusPill(m.status)}</div>

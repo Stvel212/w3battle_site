@@ -71,7 +71,7 @@ pages.matches = async function() {
     });
   }
   function filtered() {
-    const s = MF.q.trim().toLowerCase(), want = MF.races.filter(Boolean), rows = MS.list.filter((m) => {
+    const s = MF.q.trim().toLowerCase(), ref = gameRefOf(s), want = MF.races.filter(Boolean), rows = MS.list.filter((m) => {
       if (MF.status && m.status !== MF.status || MF.ver && m.ver !== MF.ver || MF.stats && !m.hasStats) return !1;
       if (want.length) {
         const pool = m.races.slice();
@@ -85,7 +85,7 @@ pages.matches = async function() {
         const v = lobbyMmr(m);
         if (!v || MF.lo != null && v < MF.lo || MF.hi != null && v > MF.hi) return !1;
       }
-      return !(s && !(String(m.num) === s.replace("#", "") || m.players.some((p) => p.tag.toLowerCase().includes(s))));
+      return !(s && !(isGame(m, ref) || m.players.some((p) => p.tag.toLowerCase().includes(s))));
     }), by = { new: (a, b) => b.t - a.t, old: (a, b) => a.t - b.t, long: (a, b) => (b.dur || 0) - (a.dur || 0), short: (a, b) => (a.dur || 9e9) - (b.dur || 9e9), mmr: (a, b) => (lobbyMmr(b) || 0) - (lobbyMmr(a) || 0) }[MF.sort];
     return rows.sort(by);
   }
@@ -95,7 +95,7 @@ pages.matches = async function() {
       ${rows.map((m) => {
       const mmr = lobbyMmr(m);
       return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}">
-        <td class="num">${esc(m.num)}</td>
+        <td class="num">${esc(gameNo(m))}</td>
         <td class="num nowrap">${fmtDateNum(m.start)}</td>
         <td><div class="hgrid${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => x.slot - y.slot).map((x) => histCell(m, x, me() || "", !0)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td>
         <td class="hide-sm"><div class="gcell"><span>${esc(m.name ? m.name.replace(/^\[RANKED\]\s*/, "") : "#" + m.num)}</span><span class="muted small">v${esc(m.ver)}${mmr ? ` · <b class="lobby">MMR ${mmr}</b>` : ""}</span></div></td>

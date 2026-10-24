@@ -3,7 +3,7 @@ function histTable(list, tag) {
     ${list.map((m) => {
     const meP = m.players.find((x) => sameTag(x.tag, tag)), mmr = lobbyMmr(m);
     return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}">
-      <td class="num">${esc(m.num)}<div class="muted small show-sm">${fmtDateNum(m.start)}</div>${m.status !== "validated" ? `<div class="stmini ${m.status}">${esc(t("status." + m.status))}</div>` : ""}</td><td class="num nowrap hide-sm">${fmtDateNum(m.start)}</td>
+      <td class="num">${esc(gameNo(m))}<div class="muted small show-sm">${fmtDateNum(m.start)}</div>${m.status !== "validated" ? `<div class="stmini ${m.status}">${esc(t("status." + m.status))}</div>` : ""}</td><td class="num nowrap hide-sm">${fmtDateNum(m.start)}</td>
       <td><div class="hgrid${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => x.slot - y.slot).map((x) => histCell(m, x, tag)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td>
       <td class="n elo">${m.status === "validated" && meP ? `<span class="dm-slot" data-s="${meP.slot}">…</span>` : `<span class="muted small">${m.status === "pending" ? "⏳" : "—"}</span>`}</td>
       <td class="n"><div class="tcell"><span class="num">${fmtDur(m.dur, m.durApprox)}</span>${mmr ? `<b class="lobby small">MMR ${mmr}</b>` : ""}</div></td>
@@ -71,7 +71,7 @@ pages.player = async function(tag) {
     !p && $("#pmmr") && ($("#pmmr").textContent = Math.round(last.after)), $("#pprev") && ($("#pprev").innerHTML = `${Math.round(last.before)} ${deltaBadge([last.before, last.change])}`), $("#ppeak") && ($("#ppeak").textContent = Math.round(Math.max(...h.map((x) => x.after))));
   });
   function historyTab() {
-    const box = $("#ptab"), s = PF.q.trim().toLowerCase(), rows = a.mine.filter((m) => !s || String(m.num) === s.replace("#", "") || m.players.some((x) => !sameTag(x.tag, realTag) && x.tag.toLowerCase().includes(s)) || m.races.some((r) => codeName(r).toLowerCase().includes(s))), n = Math.max(1, Math.ceil(rows.length / PF.per));
+    const box = $("#ptab"), s = PF.q.trim().toLowerCase(), ref = gameRefOf(s), rows = a.mine.filter((m) => !s || isGame(m, ref) || m.players.some((x) => !sameTag(x.tag, realTag) && x.tag.toLowerCase().includes(s)) || m.races.some((r) => codeName(r).toLowerCase().includes(s))), n = Math.max(1, Math.ceil(rows.length / PF.per));
     PF.page > n && (PF.page = n);
     const pageRows = rows.slice((PF.page - 1) * PF.per, PF.page * PF.per);
     box.innerHTML = `<div class="filters">

@@ -2,6 +2,7 @@ import { ApiError, digest, isBattleTag, isMatchId, isSlot } from "./http.js";
 import { parseMmd } from "./mmd.js";
 import { matchStatistics } from "./match-statistics.js";
 import { matchTimeline } from "./match-timeline.js";
+import { gameColumns } from "./match-history.js";
 import { settleMmr } from "./mmr.js";
 import { modelFor } from "./mmr-model.js";
 import { countryColumns } from "./player-country.js";
@@ -22,7 +23,8 @@ export async function matchView(db, id) {
   await settleMmr(db);
   const match = await db
     .prepare(
-      "SELECT id,map_name,map_version,status,ranked,created_at,finalized_at FROM matches WHERE id=?",
+      `SELECT m.id,m.map_name,m.map_version,m.status,m.ranked,m.created_at,m.finalized_at,${gameColumns("m")}
+    FROM matches m WHERE m.id=?`,
     )
     .bind(id)
     .first();
@@ -125,7 +127,24 @@ export async function registerMatch(db, collector, data) {
     VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`,
       )
       .bind(r.id, r.map_version, r.map_name, hash, collector, r.ranked),
+    ...rosterStatements(db, collector, r, hash),
   ];
+  const result = await db.batch(statements);
+  const stored = await db
+    .prepare("SELECT registration_hash,collector_id FROM matches WHERE id=?")
+    .bind(r.id)
+    .first();
+  if (stored.collector_id !== collector || stored.registration_hash !== hash)
+    throw new ApiError(409, "match_registration_conflict");
+  return {
+    duplicate: result[0].meta.changes === 0,
+    match: await matchView(db, r.id),
+  };
+}
+
+// Shared with custom-game admission: the roster of a registered match.
+export function rosterStatements(db, collector, r, hash) {
+  const statements = [];
   for (const player of r.players) {
     // Conditional inserts keep a competing registration from altering the winning roster.
     statements.push(
@@ -156,17 +175,7 @@ export async function registerMatch(db, collector, data) {
         ),
     );
   }
-  const result = await db.batch(statements);
-  const stored = await db
-    .prepare("SELECT registration_hash,collector_id FROM matches WHERE id=?")
-    .bind(r.id)
-    .first();
-  if (stored.collector_id !== collector || stored.registration_hash !== hash)
-    throw new ApiError(409, "match_registration_conflict");
-  return {
-    duplicate: result[0].meta.changes === 0,
-    match: await matchView(db, r.id),
-  };
+  return statements;
 }
 
 export async function submitReport(db, collector, data, source = "collector_mmd") {
@@ -303,6 +312,8 @@ export function reportingContract(modelId) {
       "registered BattleTag roster supplied by trusted host; MMD names alone are not authentication",
     dns_identity:
       "a shared 60-bit match ticket rejects unrelated traffic but does not authenticate individual players or prevent modified-client cheating",
+    custom_games:
+      "W3Champions and Battle.net custom games without a bot ticket send an r7 roster declaration; two or more identical valid declarations within 60 s admit the game, any differing one refuses it, a later one disputes a pending match; admitted games use these result and MMR rules",
     retries:
       "retry identical terminal ballot on network/5xx errors; never retry 4xx with altered results",
     test_mode:

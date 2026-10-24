@@ -43,7 +43,9 @@ function renderMatches(data) {
     const arrow = element("span", "›", "match-chevron");
     arrow.setAttribute("aria-hidden", "true");
     const content = element("div", undefined, "match-content");
-    const metadata = (match.game_number ? "#" + match.game_number + " · " : "") + matchTime(match);
+    // Only bot lobbies use the bare #number; other titles carry their own numbering.
+    const bot = !match.source || match.source === "bot";
+    const metadata = (match.game_number && bot ? "#" + match.game_number + " · " : "") + matchTime(match);
     const time = element("small", metadata, "match-time");
     const top = element("div", undefined, "match-top");
     top.append(element("strong", match.game_name || match.map_name, "match-name"), matchResult(match));

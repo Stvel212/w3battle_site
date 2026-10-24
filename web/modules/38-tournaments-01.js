@@ -34,8 +34,9 @@ const planText = (p) => {
   return `<i class="tdot" style="--h:${h}"></i>`;
 }, tgame = (g) => {
   if (!g) return "";
-  const n = String(g).replace(/^#/, ""), m = MS.list && MS.list.find((x) => String(x.num) === n);
-  return m ? `<a class="tgame" href="${href("match", m.id)}">#${esc(n)}</a>` : `<span class="tgame">${esc(g)}</span>`;
+  // The server stores "#n" for a bot lobby and the match id for any other game.
+  const ref = gameRefOf(g), m = MS.list && MS.list.find((x) => ref ? isGame(x, ref) : x.id === String(g));
+  return m ? `<a class="tgame" href="${href("match", m.id)}">${esc(m.num == null ? g : gameRef(m))}</a>` : `<span class="tgame">${esc(g)}</span>`;
 }, tgo = (id, tab) => {
   const h = `#/tournament/${id}/${tab}`;
   location.hash === h ? pages.tournament(String(id), tab) : location.hash = h;

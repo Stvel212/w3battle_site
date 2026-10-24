@@ -21,9 +21,12 @@ import { recordBotGame } from "./bot-ingest.js";
 import { botGame, botPlayer, botPlayers } from "./bot-queries.js";
 import { botContract } from "./bot-contract.js";
 import { canaryRoute } from "./canarytokens.js";
-import { createSession, receiveReceipt } from "./ladder-sessions.js";
+import { createSession } from "./ladder-sessions.js";
+import { routeReceipt, settleCustomGames } from "./custom-games.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
+
+const primary = (env) => env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
 
 export async function handle(request, env, ctx) {
   const url = new URL(request.url);
@@ -50,11 +53,13 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/" && !url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method))
     return webPage(request, env);
   // Reads after a mutation must observe the primary's committed state.
-  const db = env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
+  const db = primary(env);
   const community = await webRoute(request, env, db, url);
   if (community) return community;
-  if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/exports/"))
+  if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/exports/")) {
+    await settleCustomGames(db);
     await settleMmr(db);
+  }
   const exported = await exportRoute(request, db, url);
   if (exported) return exported;
   const canaryResponse = await canaryRoute(request, db, url, ctx);
@@ -62,9 +67,9 @@ export async function handle(request, env, ctx) {
   if (request.method === "POST" &&
       ["/v1/ladder/sessions", "/v1/ladder/receipts"].includes(url.pathname)) {
     const collector = await authenticate(request, db);
-    const result = await (url.pathname.endsWith("/sessions") ? createSession : receiveReceipt)(
+    const result = await (url.pathname.endsWith("/sessions") ? createSession : routeReceipt)(
       db, collector, await readJson(request));
-    return json(result, result.duplicate ? 200 : 201);
+    return json(result, result.duplicate || result.dropped ? 200 : result.staged ? 202 : 201);
   }
   if (request.method === "POST" && url.pathname === "/v1/bot/games") {
     const collector = await authenticate(request, db);
@@ -111,14 +116,14 @@ export async function handle(request, env, ctx) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 16) throw new Error("schema");
+      if (row?.version !== 17) throw new Error("schema");
       const policy = await db.prepare("SELECT model,initial FROM mmr_policy WHERE id=1").first();
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 16,
+        schema: 17,
         mmr_model: policy.model,
         initial_mmr: policy.initial,
         bot_reporting: "collector_ready",
@@ -204,5 +209,9 @@ export default {
       }
     }
     return request.method === "HEAD" ? new Response(null, response) : response;
+  },
+  // Decides due custom games at T0 + 60 s even when no request arrives.
+  async scheduled(controller, env) {
+    await settleCustomGames(primary(env));
   },
 };

@@ -2,7 +2,7 @@ import { model } from "./mmr-model.js";
 import { ApiError, isBattleTag } from "./http.js";
 import { regionView } from "./bot-input.js";
 import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
-import { visibleMatches } from "./match-history.js";
+import { gameColumns, visibleMatches } from "./match-history.js";
 import { countryColumns } from "./player-country.js";
 export { recentMatches } from "./match-history.js";
 export const columns = `id,battletag,wins,losses,wins+losses AS games,${countryColumns("players.id")},
@@ -70,7 +70,7 @@ export async function profile(db, url) {
   const { results } = await db
     .prepare(
       `SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,
-    r.result
+    r.result,${gameColumns("m")}
     FROM match_players mp JOIN matches m ON m.id=mp.match_id
     LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
     WHERE mp.player_id=? AND m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT ? OFFSET ?`,

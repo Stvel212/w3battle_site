@@ -21,6 +21,8 @@
     { "pattern": "www.w3ladder.net", "custom_domain": true }
   ],
   "observability": { "enabled": true },
+  // Decides map-declared custom games at T0 + 60 s without waiting for traffic.
+  "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [{
     "binding": "DB",
     "database_name": "w3rank-production",

@@ -1,6 +1,15 @@
 function parseTime(s) {
   return s ? Date.parse(s.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z")) : NaN;
 }
+// Bot lobbies keep their own numbers; W3Champion and Custom games are numbered
+// separately, so every game label and lookup key carries its source.
+const GAME_LABELS = { w3c: "W3C ", custom: "Custom " };
+const gameRef = (m) => (GAME_LABELS[m.src] || "") + "#" + (m.num ?? ""), gameNo = (m) => GAME_LABELS[m.src] ? gameRef(m) : m.num;
+function gameRefOf(text) {
+  const r = /^(?:(w3c|w3champions?|custom)(?:\s+game)?\s*:?\s*)?#?\s*(\d+)$/i.exec(String(text ?? "").trim());
+  return r && { src: !r[1] ? "bot" : /^w3c/i.test(r[1]) ? "w3c" : "custom", num: r[2] };
+}
+const isGame = (m, ref) => !!ref && (m.src || "bot") === ref.src && String(m.num) === ref.num;
 function normFull(m) {
   const st = m.statistics && m.statistics.status !== "missing" && m.statistics.players ? m.statistics : null, bySlot = {};
   st && st.players.forEach((p) => bySlot[p.slot] = p);
@@ -26,6 +35,7 @@ function normFull(m) {
   return finish({
     id: m.id,
     num: m.game_number,
+    src: m.source || "bot",
     name: m.game_name,
     ver: m.map_version,
     status: m.status,

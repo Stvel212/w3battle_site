@@ -1,0 +1,88 @@
+import { ApiError, isBattleTag, isSlot } from "./http.js";
+
+const alphabet = "0123456789abcdefghijklmnopqrstuv";
+// Build codes the map may declare. Unknown builds are never admitted.
+export const builds = new Map([
+  [1591, { map_name: "Survival Chaos Reforged 1.59a Ranked", map_version: "1.59a" }],
+]);
+const checkBytes = 3;
+
+// r7 part: <count> parts of the base32hex record, 180 characters except the last.
+export function declarationPart(data) {
+  const count = typeof data.header === "string" && /^[1-4]$/.test(data.header) ? +data.header : 0;
+  if (data.event !== "declaration" || !isSlot(data.slot) || typeof data.ticket !== "string" ||
+      !/^g[0-9a-f]{15}$/.test(data.ticket) || !Number.isInteger(data.part) || data.part < 0 ||
+      data.part >= count || typeof data.payload !== "string" || !/^[0-9a-v]{1,180}$/.test(data.payload) ||
+      (data.part < count - 1 && data.payload.length !== 180))
+    throw new ApiError(400, "invalid_declaration_receipt");
+  return { id: data.ticket, sender: data.slot, part: data.part, count, payload: data.payload };
+}
+
+// Base32hex, most significant bit first. The character count must be exactly
+// ceil(bytes * 8 / 5) and the unused low bits of the last character zero.
+function decodeBase32(text) {
+  const bytes = [];
+  let value = 0, bits = 0;
+  for (const character of text) {
+    const digit = alphabet.indexOf(character);
+    if (digit < 0) return null;
+    value = value << 5 | digit;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push(value >> bits);
+      value &= (1 << bits) - 1;
+    }
+  }
+  return bits < 5 && value === 0 && Math.ceil(bytes.length * 8 / 5) === text.length ? bytes : null;
+}
+
+// h = (h * 257 + byte + 1) mod 1048573 over the ASCII id, then the record.
+function check(id, bytes) {
+  let h = 0;
+  for (const byte of [...new TextEncoder().encode(id), ...bytes]) h = (h * 257 + byte + 1) % 1048573;
+  return h;
+}
+
+// A corrupt record (decoding or check failure) is no declaration at all. Once
+// the check matches, the record is the sender's statement, however short: it
+// either is an admissible format-1 roster (valid) or it is invalid and can only veto.
+export function decodeDeclaration(id, payload) {
+  const bytes = decodeBase32(payload);
+  if (!bytes || bytes.length < checkBytes) return { status: "corrupt" };
+  const body = bytes.slice(0, -checkBytes), [a, b, c] = bytes.slice(-checkBytes);
+  if ((a << 16 | b << 8 | c) !== check(id, body)) return { status: "corrupt" };
+  const fingerprint = bytes.map((n) => n.toString(16).padStart(2, "0")).join("");
+  return { fingerprint, ...parseRecord(body) };
+}
+
+export function parseRecord(body) {
+  const invalid = (reason) => ({ status: "invalid", reason });
+  if (body[0] !== 1) return invalid("unsupported_declaration_format");
+  if (!(body[1] & 1) || body[1] & ~3) return invalid("invalid_declaration_flags");
+  const build = builds.get(body[2] << 8 | body[3]);
+  if (!build) return invalid("unknown_map_build");
+  const names = [];
+  let offset = 4;
+  for (let slot = 0; slot < 4; slot++) {
+    const length = body[offset];
+    if (!(length >= 1 && length <= 64) || offset + 1 + length > body.length)
+      return invalid("invalid_declaration_entry");
+    try {
+      // Keep a leading BOM so the stored name is exactly the declared bytes.
+      names.push(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
+        .decode(Uint8Array.from(body.slice(offset + 1, offset + 1 + length))));
+    } catch {
+      return invalid("invalid_declaration_name");
+    }
+    offset += 1 + length;
+  }
+  if (offset !== body.length) return invalid("invalid_declaration_entry");
+  if (!names.every(isBattleTag)) return invalid("invalid_battletag");
+  if (new Set(names.map((name) => name.toLowerCase())).size !== 4) return invalid("duplicate_battletag");
+  return { status: "valid", source: body[1] & 2 ? "w3c" : "custom", ...build, names };
+}
+
+export function recordBytes(fingerprint) {
+  return fingerprint.match(/../g).map((pair) => parseInt(pair, 16));
+}

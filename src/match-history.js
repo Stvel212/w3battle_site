@@ -1,23 +1,40 @@
 import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { countryColumns } from "./player-country.js";
 
+// Bot lobby names stay verbatim; W3Champion and Custom games are numbered per source.
+export const customTitle = (c) => `CASE ${c}.source WHEN 'w3c' THEN 'W3Champion game #'||${c}.number
+  WHEN 'custom' THEN 'Custom Game #'||${c}.number END`;
+
+// The same title for a single match: a linked bot game wins over its custom admission.
+export const gameColumns = (m) => `COALESCE((SELECT g.game_name FROM bot_games g WHERE g.ladder_match_id=${m}.id),
+    (SELECT ${customTitle("c")} FROM custom_games c WHERE c.id=${m}.id AND c.status='admitted')) AS game_name,
+  COALESCE((SELECT g.game_number FROM bot_games g WHERE g.ladder_match_id=${m}.id),
+    (SELECT c.number FROM custom_games c WHERE c.id=${m}.id AND c.status='admitted')) AS game_number,
+  CASE WHEN EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=${m}.id) THEN 'bot'
+    ELSE COALESCE((SELECT c.source FROM custom_games c WHERE c.id=${m}.id AND c.status='admitted'
+      AND c.number IS NOT NULL),'bot') END AS source`;
+
 // A prepared ticket is not a started game. Old games remain visible only when
 // the map supplied start/results evidence; their exact lobby metadata may be unknown.
+// Admitted custom games were declared from inside the running game: they are
+// visible at once and start at their first valid declaration, not at the
+// later replay of their staged start receipts.
 export const visibleMatches = `WITH history AS (
   SELECT COALESCE(m.id,g.id) AS id,g.id AS game_id,m.id AS match_id,
     g.game_name,g.game_number,g.map_name,g.map_version,g.started_at,
     'bot' AS time_source,COALESCE(m.status,'untracked') AS status,
-    m.created_at,m.finalized_at
+    m.created_at,m.finalized_at,'bot' AS source
   FROM bot_games g LEFT JOIN matches m ON m.id=g.ladder_match_id
   WHERE g.is_test=0 AND g.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')
   UNION ALL
-  SELECT m.id,NULL,m.id,NULL,NULL,m.map_name,m.map_version,
-    (SELECT MIN(r.received_at) FROM ladder_receipts r JOIN ladder_sessions s
-      ON s.ticket=r.ticket WHERE s.match_id=m.id AND r.event='s'),
-    'map',m.status,m.created_at,m.finalized_at
-  FROM matches m WHERE m.ranked=1
+  SELECT m.id,NULL,m.id,${customTitle("c")},c.number,m.map_name,m.map_version,
+    COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ',c.first_valid_at/1000.0,'unixepoch'),
+      (SELECT MIN(r.received_at) FROM ladder_receipts r JOIN ladder_sessions s
+      ON s.ticket=r.ticket WHERE s.match_id=m.id AND r.event='s')),
+    'map',m.status,m.created_at,m.finalized_at,COALESCE(c.source,'bot')
+  FROM matches m LEFT JOIN custom_games c ON c.id=m.id AND c.status='admitted' WHERE m.ranked=1
     AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=m.id)
-    AND (m.status='validated' OR EXISTS(SELECT 1 FROM reports WHERE match_id=m.id)
+    AND (c.id IS NOT NULL OR m.status='validated' OR EXISTS(SELECT 1 FROM reports WHERE match_id=m.id)
       OR EXISTS(SELECT 1 FROM ladder_receipts r JOIN ladder_sessions s ON s.ticket=r.ticket
         WHERE s.match_id=m.id AND r.event='s'))
 )`;

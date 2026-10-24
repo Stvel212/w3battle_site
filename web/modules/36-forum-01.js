@@ -8,8 +8,10 @@ function bb(src) {
     const before = s;
     if (s = s.replace(/\[quote(?:=([^\]\n]{1,40}))?\]((?:(?!\[quote)[\s\S])*?)\[\/quote\]/gi, (_, who, body) => `<blockquote class="fq">${who ? `<cite>${who} ${t("forum.wrote")}</cite>` : ""}${body.replace(/^\n+|\n+$/g, "")}</blockquote>`).replace(/\[spoiler(?:=([^\]\n]{1,60}))?\]((?:(?!\[spoiler)[\s\S])*?)\[\/spoiler\]/gi, (_, ttl, body) => `<details class="fsp"><summary>${ttl || t("forum.spoiler")}</summary><div>${body.replace(/^\n+|\n+$/g, "")}</div></details>`), s === before) break;
   }
-  return s = s.replace(/(^|[\s(>])#(\d{1,6})\b/g, (m, pre, n) => {
-    const g = MS.list && MS.list.find((x) => String(x.num) === n);
-    return g ? `${pre}<a href="${href("match", g.id)}" class="fgame">#${n}</a>` : m;
+  return s = s.replace(/(^|[\s(>])((?:(?:w3c|w3champions?|custom)(?:\s+game)?\s*:?\s*)?#\d{1,6})\b/gi, (m, pre, label, at, all) => {
+    // A bare #N right after a source word ("Custom game (#12)") is never a bot lobby.
+    const ref = gameRefOf(label), named = ref?.src === "bot" && /\b(?:w3c|w3champions?|custom)(?:\s+game)?\W*$/i.test(all.slice(0, at) + pre);
+    const g = !named && MS.list && MS.list.find((x) => isGame(x, ref));
+    return g ? `${pre}<a href="${href("match", g.id)}" class="fgame">${label}</a>` : m;
   }), s = s.replace(/\n/g, "<br>").replace(/(<\/(?:blockquote|details)>)(?:<br>){1,2}/g, "$1"), s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<pre class="fcode">${codes[+i]}</pre>`);
 }

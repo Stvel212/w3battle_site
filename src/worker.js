@@ -14,8 +14,9 @@ import {
   submitReport,
 } from "./reporting.js";
 import { leaderboard, profile, profiles, recentMatches, summary } from "./queries.js";
-import { page } from "./site.js";
 import { client } from "./site-client.js";
+import { webPage } from "./web-page.js";
+import { webRoute } from "./web-router.js";
 import { recordBotGame } from "./bot-ingest.js";
 import { botGame, botPlayer, botPlayers } from "./bot-queries.js";
 import { botContract } from "./bot-contract.js";
@@ -46,8 +47,12 @@ export async function handle(request, env, ctx) {
       response.headers.set("Cache-Control", "public, max-age=31536000, immutable");
     return response;
   }
+  if (url.pathname === "/" && !url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method))
+    return webPage(request, env);
   // Reads after a mutation must observe the primary's committed state.
   const db = env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
+  const community = await webRoute(request, env, db, url);
+  if (community) return community;
   if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/exports/"))
     await settleMmr(db);
   const exported = await exportRoute(request, db, url);
@@ -166,18 +171,6 @@ export async function handle(request, env, ctx) {
         "Cache-Control": "public, max-age=60",
       },
     });
-  if (url.pathname === "/" && !url.hostname.startsWith("api.")) {
-    const policy = await db.prepare("SELECT model FROM mmr_policy WHERE id=1").first();
-    return new Response(page(policy.model), {
-      headers: {
-        ...security,
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-cache",
-        "Content-Security-Policy":
-          "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
-      },
-    });
-  }
   if (url.pathname === "/")
     return json({
       service: "w3ladder",

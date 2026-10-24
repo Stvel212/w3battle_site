@@ -1,0 +1,500 @@
+{
+  "edot": {
+    "k": "unit",
+    "n": "Druid of the Talon",
+    "i": 452
+  },
+  "edry": {
+    "k": "unit",
+    "n": "Dryad",
+    "i": 447
+  },
+  "ehpr": {
+    "k": "unit",
+    "n": "Hippogryph Rider",
+    "i": 453
+  },
+  "eilw": {
+    "k": "unit",
+    "n": "Slingshot",
+    "i": 454
+  },
+  "enec": {
+    "k": "unit",
+    "n": "Blood Knight",
+    "i": 455
+  },
+  "esen": {
+    "k": "unit",
+    "n": "Huntress",
+    "i": 456
+  },
+  "etoa": {
+    "k": "bonus",
+    "n": "Naga-Witch",
+    "i": 457,
+    "d": "Unlocked upgrades: \n+1 level of Purple Makrura \n\nNaga-Witch replaces Gorgon \nSpellcaster \n+5% attack rate \n+50 HP \n+75 MP \nAbilities: \nPower Surge (Support Spell) \n (+10/15/20/25% damage) \n (affects organic units only)\n (affects non-Hero units only)\nConcussion (Disable Spell) \n (Gives enemy 25% chance to miss) \n (affec"
+  },
+  "etoe": {
+    "k": "bonus",
+    "n": "Nazjatar Gate",
+    "i": 458,
+    "d": "Our Queen Azshara, in pursuit of power has gone too far. However, she managed to make a deal with the Old Gods, saving us. Or perhaps, dooming us? \n\nType: Unique Bonus"
+  },
+  "etol": {
+    "k": "bonus",
+    "n": "Fountain of Life",
+    "i": 459,
+    "d": "Icreases Tree of Life and Druid mana by 10%. Unlocks upgrades for them inside this building. Reduces cooldowns of defensive Tree of Life spells by 30%. \n\nType: Magic Power / Base Defence"
+  },
+  "h00C": {
+    "k": "other",
+    "n": "Barracks (Lv3)",
+    "i": 460
+  },
+  "h00D": {
+    "k": "other",
+    "n": "Barracks (Lv2)",
+    "i": 460
+  },
+  "h00E": {
+    "k": "other",
+    "n": "Barracks (Lv2)",
+    "i": 461
+  },
+  "h00F": {
+    "k": "other",
+    "n": "Hall of Warriors (Lv2)",
+    "i": 462
+  },
+  "h00G": {
+    "k": "other",
+    "n": "Hall of Warriors (Lv3)",
+    "i": 462
+  },
+  "h00H": {
+    "k": "other",
+    "n": "Barracks (Lv3)",
+    "i": 461
+  },
+  "h00I": {
+    "k": "other",
+    "n": "Tribal Totem (Lv2)",
+    "i": 463
+  },
+  "h00J": {
+    "k": "other",
+    "n": "Armory (Lv2)",
+    "i": 464
+  },
+  "h00K": {
+    "k": "other",
+    "n": "Armory (Lv3)",
+    "i": 464
+  },
+  "h00L": {
+    "k": "other",
+    "n": "Tribal Totem (Lv3)",
+    "i": 463
+  },
+  "h00M": {
+    "k": "other",
+    "n": "Voodoo Hut (Lv2)",
+    "i": 465
+  },
+  "h00N": {
+    "k": "other",
+    "n": "Voodoo Hut (Lv3)",
+    "i": 465
+  },
+  "h00O": {
+    "k": "other",
+    "n": "Chaos Spire (Lv3)",
+    "i": 466
+  },
+  "h00P": {
+    "k": "other",
+    "n": "Chaos Spire (Lv2)",
+    "i": 466
+  },
+  "h00Q": {
+    "k": "other",
+    "n": "Graveyard (Lv2)"
+  },
+  "h00R": {
+    "k": "other",
+    "n": "Graveyard (Lv3)"
+  },
+  "h00S": {
+    "k": "other",
+    "n": "Portal (Lv3)",
+    "i": 467
+  },
+  "h00T": {
+    "k": "other",
+    "n": "Portal (Lv2)",
+    "i": 467
+  },
+  "h00U": {
+    "k": "other",
+    "n": "Ancient of War (Lv3)",
+    "i": 468
+  },
+  "h00V": {
+    "k": "other",
+    "n": "Ancient of War (Lv2)",
+    "i": 468
+  },
+  "h00W": {
+    "k": "other",
+    "n": "Temple of Tides (Lv2)",
+    "i": 469
+  },
+  "h00X": {
+    "k": "other",
+    "n": "Temple of Tides (Lv3)",
+    "i": 469
+  },
+  "h00Y": {
+    "k": "other",
+    "n": "Barracks (Lv3)",
+    "i": 470
+  },
+  "h00Z": {
+    "k": "other",
+    "n": "Barracks (Lv2)",
+    "i": 470
+  },
+  "h010": {
+    "k": "other",
+    "n": "Barracks (Lv4)",
+    "i": 460
+  },
+  "h011": {
+    "k": "other",
+    "n": "Hall of Warriors (Lv4)",
+    "i": 462
+  },
+  "h012": {
+    "k": "other",
+    "n": "Armory (Lv4)",
+    "i": 464
+  },
+  "h013": {
+    "k": "other",
+    "n": "Barracks (Lv4)",
+    "i": 461
+  },
+  "h014": {
+    "k": "other",
+    "n": "Tribal Totem (Lv4)",
+    "i": 463
+  },
+  "h016": {
+    "k": "other",
+    "n": "Chaos Spire (Lv4)",
+    "i": 466
+  },
+  "h017": {
+    "k": "other",
+    "n": "Graveyard (Lv4)"
+  },
+  "h018": {
+    "k": "other",
+    "n": "Portal (Lv4)",
+    "i": 467
+  },
+  "h019": {
+    "k": "other",
+    "n": "Ancient of War (Lv4)",
+    "i": 468
+  },
+  "h01A": {
+    "k": "other",
+    "n": "Temple of Tides (Lv4)",
+    "i": 469
+  },
+  "h01B": {
+    "k": "other",
+    "n": "Barracks (Lv4)",
+    "i": 470
+  },
+  "h01K": {
+    "k": "other",
+    "n": "Vulpera Town (Lv2)",
+    "i": 471
+  },
+  "h01L": {
+    "k": "other",
+    "n": "Vulpera Town (Lv3)",
+    "i": 472
+  },
+  "h01O": {
+    "k": "other",
+    "n": "Vulpera Village (Lv2)",
+    "i": 473
+  },
+  "h01P": {
+    "k": "other",
+    "n": "Vulpera Village (Lv3)",
+    "i": 473
+  },
+  "h01Q": {
+    "k": "other",
+    "n": "Vulpera Village (Lv4)",
+    "i": 473
+  },
+  "h01R": {
+    "k": "bonus",
+    "n": "Vulpera Asassins",
+    "i": 474,
+    "d": "Unlocked upgrades: \n+1 level of Tricky \n\nVulpera Asassins replaces Scavenger \nMelee Unit \n+10% attack rate \n+125 HP \nAbilities: \nVampirism (Passive Spell) \n (steals life equal to 20% of damage dealt)\nPoisoned Daggers (Orb Effect) \n (deals 6 dmg/s for 10 sec)\nUpgrades used: \nVulper Knifes \nVulpera Armor \nFinders Keepers"
+  },
+  "h01S": {
+    "k": "unit",
+    "n": "Vulpera Asassins",
+    "i": 474
+  },
+  "h01U": {
+    "k": "bonus",
+    "n": "Hide in the Sands!",
+    "i": 475,
+    "d": "Unlocked upgrades: \n+1 level of Spare Potion \n\nReduces spell damage to Scavenger, Ranger, Fury Сhemist, Rider and Hyena Rider by 20% and increases HP by 25 and 2 armor. Your units become invisible. \n\nType: Anti Magic Damage / Unit Power"
+  },
+  "h01W": {
+    "k": "bonus",
+    "n": "Eudora",
+    "i": 124,
+    "d": "Eudora replaces Nisha \n\nHero Unit (Melee) \n-10% buy cooldown \nGets special items at Lv4/8/14/20\nRole: Assassin \n\nCan learn: \nFeed the Fish (Economy Boost) \n  kills an enemy, gains 20-110 extra Gold\n  (affects non-Hero units only)\n  (30 second cooldown) \n\nHeave Ho! (Self Spell) \n   100% chance to dodge an attack for 6-1"
+  },
+  "h01Y": {
+    "k": "other",
+    "n": "Corrupted Tree of War (Lv2)",
+    "i": 476
+  },
+  "h025": {
+    "k": "unit",
+    "n": "Phoenix Archer",
+    "i": 477
+  },
+  "h026": {
+    "k": "unit",
+    "n": "Lordaeron Knight",
+    "i": 478
+  },
+  "h029": {
+    "k": "unit",
+    "n": "Widowmaker",
+    "i": 479
+  },
+  "h02A": {
+    "k": "bonus",
+    "n": "Worg Riders",
+    "i": 480,
+    "d": "Unlocked upgrades: \n+1 level of Pounce \n+1 level of Finders Keepers \n\nWorg Riders replaces Hyena Rider \nSiege Unit \n+3 armor \n+150 HP \nAbilities: \nSpell Resistance (Passive Skill) \n (20% spell damage reduction) \nHealing Potion (Healing Spell) \n (Heals 100 HP over 10s)\nUpgrades used: \nVulper Knifes \nVulpera Armor \nFinde"
+  },
+  "h02E": {
+    "k": "bonus",
+    "n": "Pandaren Sage",
+    "i": 481,
+    "d": "Unlocked upgrades: \n+1 level of Ying and Yang \n\nPandaren Sage replaces Owl Rider \nSupport Unit (Ground/Range) \n+15% attack rate \n+300 HP\nAbilities: \nChi Power (Support Spell) \n (+10% dmg, +2 HP reg in 600 AoE for 20 sec)\nSpell Shield (Support Spell) \n (blocks 150 spell damage)\n (affects organic units only) \n (doesn't a"
+  },
+  "h02F": {
+    "k": "bonus",
+    "n": "Turtlerider",
+    "i": 482,
+    "d": "Unlocked upgrades: \n+1 level of Homing Missiles \n\nTurtlerider replaces Firework Team \nSiege Unit (Melee) \n+60% attack rate \n+1200 HP \n+3 armor \nAbilities: \nSpiked Carapace (Passive Skill) \n (60 damage to melee attacker) \nSpell Resistance (Passive Skill) \n (60% spell damage reduction) \n (25% to block an attack) \nUpgrade"
+  },
+  "h02Q": {
+    "k": "unit",
+    "n": "Goblin Demolisher",
+    "i": 483
+  },
+  "h02S": {
+    "k": "bonus",
+    "n": "Goblin Laboratory",
+    "i": 483,
+    "d": "Unlocked upgrades: \n+1 level of Spere Parts \n\nGoblin Demolisher replaces Zeppelin \nSupport Unit (Ground/Range) \n+15% attack rate \n+300 HP \nAbilities: \n It Just Works (Support Aura) \n (+3 HP/sec regeneration aura) \n (affects mechanical units only)\n Field Modernization (Support Spell) \n (give Pointy Rounds ability on tar"
+  },
+  "h02U": {
+    "k": "other",
+    "n": "Murloc Barrack (Lv2)",
+    "i": 484
+  },
+  "h02V": {
+    "k": "other",
+    "n": "Murloc Barrack (Lv3)",
+    "i": 484
+  },
+  "h02W": {
+    "k": "other",
+    "n": "Murloc Barrack (Lv4)",
+    "i": 484
+  },
+  "h030": {
+    "k": "bonus",
+    "n": "Goblin Laboratory",
+    "i": 85,
+    "d": "X0-Z9 replaces Attack Bot 2000 \n\nSpecial Unit (Melee/Mechanical) \nGets special items at Lv4/8/14/20 \nRole: Pusher \n\nCan learn: \nFlamethrower (Damage Spell) \n  325-475 damage in an area\n  (30 second cooldown) \n\nPocket Factory (Summoning Spell) \n  summons Goblin reinforcement every 15s\n  (60-90 second cooldown) \n\nHeavy B"
+  },
+  "h033": {
+    "k": "bonus",
+    "n": "Mercenary Camp",
+    "i": 485,
+    "d": "Unlocked upgrades: \n+1 level of Bandit \n\nSorcerer replaces Wizard \nSpellcaster\n+5% attack rate \n+50 HP \n+75 MP \nAbilities: \nDivine Shield (Support Spell) \n (+200 armor to friendly unit for 3/4/5/6 sec)\n (affects non-Hero units only) \nUpgrades used: \nBlack Magic (Upgrades Abilities) \nLeather Armor \nShield Training \nFiel"
+  },
+  "h034": {
+    "k": "bonus",
+    "n": "Mercenary Camp",
+    "i": 486,
+    "d": "Unlocked upgrades: \n+1 level of Inspiration Aura \n\nBlack Knight replaces Marauder \nSiege Unit \n+3 armor \n+150 HP \nAbilities: \nRallying Cry (Support Spell) \n (+4 armor in 500 AoE) \n (affects organic units only) \n (does not affect Special unit)\nSpell Resistance (Passive Skill) \n (30% spell damage reduction) \nUpgrades use"
+  },
+  "h036": {
+    "k": "bonus",
+    "n": "Barrow Den",
+    "i": 487,
+    "d": "Ysera replaces Kepereter \n\nHero Unit (Ranged) \n-10% buy cooldown \nGets special items at Lv4/8/14/20 \nRole: Disabler \n\nCan learn: \nGreater Hex (Disable Spell) \n  disables unit for 3-9s \n  (doesn't affect Special unit)\n  (23-29 second cooldown) \n\nNightmare (Damage Spell) \n  250-400 damage \n  (900 area of effect)\n  (30 se"
+  },
+  "h037": {
+    "k": "bonus",
+    "n": "Hunter's Hall",
+    "i": 488,
+    "d": "Iglarion replaces Eleret \n\nHero Unit (Melee) \n-10% buy cooldown \nGets special items at Lv4/8/14/20 \nRole: Assassin \n\nCan learn: \nBattle Cry (Support Spell) \n  12-30% damage bonus \n  (400-700 area of effect) \n  (affects organic units only)\n  (80 second cooldown) \n\nBerserk (Self Spell) \n  10-70% attack rate bonus\n  (60 s"
+  },
+  "h038": {
+    "k": "bonus",
+    "n": "Sacrificial Altar",
+    "i": 489,
+    "d": "Unlocked upgrades: \n+1 level of Shadow Armor \n\nDemon Worshipper replaces Defiler \nSpellcaster \n+5% attack rate \n+50 HP \n+75 MP \nAbilities: \nAcid Spitball (Damage Spell) \n (400 damage to Air unit) \nHealing Ward (Summoning Spell) \n (8 HP/sec for 6/8/10/12 seconds)\nUpgrades used: \nCursed Magic (Upgrades Abilities)\nCorrupt"
+  },
+  "h039": {
+    "k": "bonus",
+    "n": "Dimensional Portal",
+    "i": 490,
+    "d": "Unlocked upgrades: \n+1 level of Toxic Fire\n\nObscure Dragon replaces Nightmare Dragon \nAir Unit \n+200 HP \nAbilities: \nVoid Boulders (Damage Spell) \n (deals 100 damage in 200 AoE) \nDevour Magic (Disable Spell) \n (dispels buffs in 150 AoE) \n (restores 50 HP per buff) \nUpgrades used: \nCursed Magic \nCorrupted Armor \nToxic F"
+  },
+  "h03C": {
+    "k": "bonus",
+    "n": "Beastiary",
+    "i": 491,
+    "d": "Unlocked upgrades: \n+1 level of Feral Roar \n\nTroll Turtle replaces Beastrider \nSiege Unit \n+150 HP \n+3 armor \nAbilities: \nSpiked Carapace (Passive Skill) \n (20 dmg to melee attacker) \nUpgrades used: \nFeral Roar (also gives +0.75/1.5/2.25/3 HP/sec) \nArcanite Blades \nArcanite Armor \nMighty Blow  \nImpenetrable Hide \n\nType"
+  },
+  "h03D": {
+    "k": "bonus",
+    "n": "Crypt",
+    "i": 492,
+    "d": "Unlocked upgrades: \n+1 level of Life Steal \n\nZombie replaces Ghoul \nMelee Unit \n+10% attack rate \n2x unit spawn \n-50% HP\nAbilities: \nInfectious Bite (Orb Power) \n (10% to infect an enemy) \n (affects organic units only) \n (summons Zombie on death) \nNeurotic Toxins (Passive Spell) \n (deals 15 dmg on death in 175 AoE) \nUp"
+  },
+  "h03E": {
+    "k": "bonus",
+    "n": "Blood Mage",
+    "i": 86,
+    "d": "Talnos replaces Kel'Thuzad \n\nHero Unit (Ranged) \n-10% buy cooldown \nGets special items at Lv4/8/14/20 \nRole: Nuker \n\nTalnos does not have abilities, but you can cast 12 different spells from bonus building. When Talnos gets 4/8/14 level, you get additional spells unlocked. The spells can be cast even if Talnos is stunn"
+  },
+  "h03G": {
+    "k": "bonus",
+    "n": "The Hut Rising!",
+    "i": 493,
+    "d": "Unlocked upgrades: \n+1 level of High Population \n\nAfter 180 seconds you can spawn Murloc Hut which pereodically spawn murlocs, after 15 seconds spawn huge wave of murlocs and disappears. \n(can be upgraded inside this building) \n\nType: Unit Power / Unique Bonus"
+  },
+  "h03J": {
+    "k": "bonus",
+    "n": "Ancient Tombstone",
+    "i": 436,
+    "d": "Thebis'Ahn replaces Bonelord \n\nSpecial Unit (Melee) \nGets special items at Lv4/8/14/20 \nRole: Pusher \nCan learn: \nScorpion infection (Summoning/Passive Skill) \n  summons 2 Scorpions for 60-90 sec\n  (10-16% for summon 1 on kill)  \n\nScreech (Disable Spell) \n  22-40% damage reduction \n  (affects organic units only)\n  (30 "
+  },
+  "h03L": {
+    "k": "bonus",
+    "n": "Lordaeron Barracks",
+    "i": 478,
+    "d": "Unlocked upgrades: \n+1 level of Critical Strike \n\nLordaeron Knight replaces Knight \nSiege Unit \n+6 damage \n+50 HP \nAbilities: \nCleaving Attack (Passive Skill) \n (15% area damage)\nDalaran Armor (Passive Skill) \n (20% spell resistance) \nUpgrades used: \nSteel Swords \nSteel Armor \nCritical Strike \nAnimal War Training \nDevo"
+  },
+  "h03N": {
+    "k": "bonus",
+    "n": "Howling Banshees",
+    "i": 494,
+    "d": "Unlocked upgrades: \n+1 level of Crippling Frost \n+1 level of Dead Animation \n\nBanshee replaces Necromancer \nSpellcaster \n+5% attack rate \n+50 HP \n+75 MP \nAbilities: \nDark Spirit (Sumonning Spell) \n (1/2/3/4 spirits for 25 sec) \nUpgrades used: \nNecromancy (Upgrades Abilities) \nUnholy Armor \nCrippling Frost \nDead Animati"
+  },
+  "h03P": {
+    "k": "bonus",
+    "n": "Boneyard",
+    "i": 495,
+    "d": "Unlocked upgrades: \n+1 level of Soul Rip \n\nFrost Wyrm replaces Gargoyle \nAir Unit \n+5% attack rate \n+100 range \n+8 damage \nAbilities: \nDragon Heritage (Passive Skill) \n (has Chaos attack type)  \nFreezing Aura (Disable Spell) \n (-15% attack speed in 700 AoE) \n (affects buildings as well) \nUpgrades used: \nUnholy Strength"
+  },
+  "h03R": {
+    "k": "bonus",
+    "n": "Sphinx",
+    "i": 496,
+    "d": "Unlocked upgrades: \n+1 level of Light Weight \n\nSphinx replaces Gargoyle \nAir Unit \n+150 HP \n+10% attack rate \nAbilities: \nMagic Surge (Orb Effect) \n (deals 35 dmg in 200 AoE on attack) \n (costs 50 mana)\nGory Kill (Passive Skill) \n (scare units on kill in 200 AoE)  \nDevour Magic (Disable Spell) \n (dispels any buffs in A"
+  },
+  "h03S": {
+    "k": "bonus",
+    "n": "Heap of Flesh",
+    "i": 497,
+    "d": "Unlocked upgrades: \n+1 level of Disease Cloud \n\nFlesh Giant replaces Meat Wagon \nSiege Unit (Melee) \n+60% attack rate \n+1200 HP \n+3 armor \nAbilities: \nCarrion Swarm (Damage Spell) \n (125 damage in a line)\nSpell Resistance (Passive Skill) \n (60% spell damage reduction) \n (25% to block an attack) \nUpgrades used: \nUnholy "
+  },
+  "h0BQ": {
+    "k": "bonus",
+    "n": "Corrupted Rangers",
+    "i": 498,
+    "d": "Unlocked upgrades: \n+1 level of Vorpal Daggers \n\nDemon Archer replaces Succubus \nRanged Unit \n+75 range \n+8 damage \nAbilities: \nSoulrender (Disable Spell) \n (-6 armor to target for 30 sec)\n (affects Heroes only) \nMultishot (Orb Effect) \n (can hit 3 targets)\nUpgrades used: \nCorrupted Strength \nCorrupted Armor \nVorpal Da"
+  },
+  "harm": {
+    "k": "bonus",
+    "n": "Siege Engines",
+    "i": 499,
+    "d": "Unlocked upgrades: \n+1 level of Composite Armor \n\nSiege Engine replaces Steam Tank \nSiege Unit \n+125 HP \nAbilities: \nHand Job (Passive Skill) \n (45 dmg in 300 AoE on death) \nSelf Destruct (Passive Skill) \n (blocks 30 damage) \n (20% Spell Resistanse) \n (has 20 charges) \nUpgrades used: \nGunpowder \nMithril Armor \nMissile "
+  },
+  "hbar": {
+    "k": "bonus",
+    "n": "Elite Barracks",
+    "i": 500,
+    "d": "Unlocked upgrades: \n+1 level of Devotion Aura \n\nGives 30/50/70% chance that Knight will dismount when his horse is killed. Unmounted Knight has the same damage and health but reduced evasion. It can use Critical Strike and Devotion Aura upgrades. \n(can be upgraded inside this building) \n\nType: Mid Game Push / Unit Powe"
+  },
+  "hbew": {
+    "k": "unit",
+    "n": "Mortar Buggy",
+    "i": 501
+  },
+  "hbot": {
+    "k": "unit",
+    "n": "Siege Engine",
+    "i": 499
+  },
+  "hcas": {
+    "k": "bonus",
+    "n": "Goblin Laboratory",
+    "i": 502,
+    "d": "Unlocked upgrades: \n+1 level of KABOOM \n\nTech Geek replaces Brawler \nMelee Unit \n+10% attack rate \n+125 HP \nAbilities: \nSi-Fi Blades (Passive Skill) \n (10% to do 25 damage) \nSi-Fi Shield (Passive Skill) \n (20% to block an attack)\nGold Disappearance (Passive Skill) \n (waste 3/6/9/12 gold from kill) \nUpgrades used: \nScra"
+  },
+  "hcth": {
+    "k": "unit",
+    "n": "Battle Priest",
+    "i": 503
+  },
+  "hfoo": {
+    "k": "unit",
+    "n": "Footman",
+    "i": 504
+  },
+  "hgry": {
+    "k": "unit",
+    "n": "Gryphon Rider",
+    "i": 505
+  },
+  "hgyr": {
+    "k": "unit",
+    "n": "Gyrocopter",
+    "i": 506
+  },
+  "hhes": {
+    "k": "unit",
+    "n": "Zealot",
+    "i": 507
+  },
+  "hkni": {
+    "k": "unit",
+    "n": "Knight",
+    "i": 500
+  }
+}

@@ -1,0 +1,473 @@
+{
+  "A190": {
+    "en": "Pandaren",
+    "ru": "Пандарены",
+    "f": "Neutral",
+    "diff": "Advanced",
+    "hk": "Q",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Strength in beer. All around strong race on all stages of the game. The more pandarens drink, the stronger they get.",
+      "ru": "Сила в пиве. Крепкая раса на любой стадии игры: чем больше пандарены пьют, тем сильнее становятся."
+    },
+    "sec": {
+      "Units": [
+        "All units except Artillery Units have a 5% chance to deal 1.75x damage",
+        "Drunkmaster(Upgrades Abilities)"
+      ],
+      "Buildings": [
+        "+10% attack rate"
+      ],
+      "Upgrades": [
+        "+1Lv Bamboo Stick",
+        "+1Lv Elemental Mix",
+        "+1Lv Pandarian Armor"
+      ],
+      "Magic": [
+        "Healing Wave (Heals 60 HP for 2 units)",
+        "Blessed Lands (Random buff to an ally)",
+        "Nature Blast (Deals 150 damage in 200 AoE)"
+      ]
+    }
+  },
+  "A191": {
+    "en": "Arakkoa",
+    "ru": "Араккоа",
+    "f": "Neutral",
+    "diff": "Expert",
+    "hk": "W",
+    "by": "Ksay",
+    "rw": null,
+    "tr": {
+      "en": "Arakkoa are humanoid avians ready to defend their territory no matter what. Few have remained faithful to the light, most have harnessed the darkness and use it on the battlefield. While their initital weakness is a big flaw, it is compensated with strong magic and tough units in the late game",
+      "ru": "Птицелюди, готовые защищать свою землю любой ценой. Немногие остались верны Свету, большинство обратили тьму в оружие. Слабое начало компенсируется сильной магией и стойкими юнитами в поздней игре."
+    },
+    "sec": {
+      "Units": [
+        "-10% HP",
+        "+5% evasion",
+        "+2 MP regeneration"
+      ],
+      "Buildings": [
+        "-5% HP for Barracks",
+        "Barracks have mana shield, instead of Repair"
+      ],
+      "Upgrades": [
+        "+1Lv Magic"
+      ],
+      "Magic": [
+        "Concussion (Gives enemy 25% chance to miss)",
+        "Slow Poison (Deals 12 damage/sec for 15 seconds)",
+        "Shadow Strike (Deals 125 damage in 200 AoE)",
+        "Final Sacrifice (Kills an enemy non-mechanical unit, gives 0.5 mana to main building)"
+      ]
+    }
+  },
+  "A192": {
+    "en": "Draconid",
+    "ru": "Драконоиды",
+    "f": "Neutral",
+    "diff": "Advanced",
+    "hk": "E",
+    "by": "Ksay",
+    "rw": "Yoba",
+    "tr": {
+      "en": "Draconid are mortals empowered by the dragons they serve. This faction is great in the early game but due to the lack of magic, it starts to lose heavily later on. Strong heroes that constantly increase their power are the key to dominating the map.",
+      "ru": "Смертные, наделённые силой драконов, которым служат. Отлично играют в начале, но из-за нехватки магии сильно сдают позже. Ключ к победе — сильные герои, которые постоянно растут в силе."
+    },
+    "sec": {
+      "Units": [
+        "+5% attack rate"
+      ],
+      "Buildings": [
+        "+20% damage",
+        "-5% cost",
+        "-12.5% mana"
+      ],
+      "Upgrades": [
+        "-1Lv Magic",
+        "+10% research speed"
+      ],
+      "Magic": [
+        "Fire Bolt (Stuns the target for 3 seconds)",
+        "Reinforcements (Summons Lizardman Warrior for 20 seconds)"
+      ]
+    }
+  },
+  "A193": {
+    "en": "Rogue",
+    "ru": "Разбойники",
+    "f": "Alliance",
+    "diff": "Advanced",
+    "hk": "E",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Cheap and abundant units with significant battle experience. Trained to fight without any honour and show no mercy. But there is a limit what skill can do and the lack of high quality gear has its toll.",
+      "ru": "Дешёвые и многочисленные бойцы с серьёзным боевым опытом. Сражаются без чести и пощады, но умение не заменит хорошего снаряжения — и это сказывается."
+    },
+    "sec": {
+      "Units": [
+        "-30% buy cost",
+        "-2 armor"
+      ],
+      "Buildings": [
+        "+100 attack range"
+      ],
+      "Upgrades": [
+        "+3Lv Unit Damage"
+      ],
+      "Magic": [
+        "Curse (Gives 1 enemy 25% chance to miss)",
+        "Rage (+15% attack rate for 60s)",
+        "Shockwave (Deals 125 dmg in a line)"
+      ]
+    }
+  },
+  "A194": {
+    "en": "Vulpera",
+    "ru": "Вульпера",
+    "f": "Horde",
+    "diff": "Advanced",
+    "hk": "E",
+    "by": "Ksay",
+    "rw": null,
+    "tr": {
+      "en": "Vulpera are a race based on pace, if they can overtake opponents in strength and amount of gold, they will become a very serious opponent. Vulpera love to hoard gold and have plenty to spend it on. The troops, although not very strong, have many tricks to gain an advantage, especially defending the base and crushing the sidelines.",
+      "ru": "Раса темпа: если обогнать соперников по силе и золоту, вульпера становятся очень опасны. Обожают копить золото, и им есть на что его тратить. Войска не самые сильные, но полны хитростей — особенно в обороне базы и давлении на фланги."
+    },
+    "sec": {
+      "Units": [
+        "+5% damage",
+        "+5% evasion"
+      ],
+      "Buildings": [
+        "+10% attack speed"
+      ],
+      "Upgrades": [
+        "+3 Lv Ranged Weapons",
+        "Mana Stone's cost and MP given is halved"
+      ],
+      "Magic": [
+        "Living Flames Potion (15 dmg/s for 20s to 1 unit)",
+        "Weird Stuff (Random buff to an ally)",
+        "Fire Wave (Deals 125 dmg in a line)"
+      ]
+    }
+  },
+  "A195": {
+    "en": "Satyr",
+    "ru": "Сатиры",
+    "f": "Chaos",
+    "diff": "Expert",
+    "hk": "Q",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "The power of demons has increased their resistance to magic, and the flesh of their enemies will fertilize the cursed forests in which they habit. Their strength is growing every minute, be afraid!",
+      "ru": "Демоническая сила дала им сопротивление магии, а плоть врагов удобряет их проклятые леса. Сила сатиров растёт с каждой минутой — бойтесь!"
+    },
+    "sec": {
+      "Units": [
+        "+10% spell resist",
+        "-10% hit points"
+      ],
+      "Buildings": [
+        "+5% attack rate",
+        "+2 armor",
+        "No Repair"
+      ],
+      "Upgrades": [
+        "+3Lv Unit Damage",
+        "+1 start Legendary Root System level"
+      ],
+      "Magic": [
+        "Cursed Power (25% to do 1.5x damage)",
+        "Void Rain (Deals 100 damage in 200 AoE)",
+        "Shadow Word DEATH (Kills an enemy unit)"
+      ]
+    }
+  },
+  "A196": {
+    "en": "Human",
+    "ru": "Люди",
+    "f": "Alliance",
+    "diff": "Beginner",
+    "hk": "Q",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Jacks of all trades but masters of none. Very basic and simple, but versatile and adaptive. Good in every situation, foolproof and idiotfriendly. Easy to play and very boring. Recomended for total Noobs.",
+      "ru": "Мастера на все руки, но ни в чём не лучшие. Простая и универсальная раса, подходит для любой ситуации, её трудно испортить. Легко играть и немного скучно. Рекомендуется совсем новичкам."
+    },
+    "sec": {
+      "Units": [
+        "+5% attack rate"
+      ],
+      "Buildings": [
+        "+1 armor",
+        "+5% attack rate"
+      ],
+      "Upgrades": [
+        "+3Lv Unit Armor"
+      ],
+      "Magic": [
+        "Holy Light (Instantly heals unit for 100 HP)",
+        "Blizzard (Deals 100 damage in 200 AoE)",
+        "Resurrection (Revives one unit)"
+      ]
+    }
+  },
+  "A197": {
+    "en": "Orc",
+    "ru": "Орки",
+    "f": "Horde",
+    "diff": "Skilled",
+    "hk": "Q",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Basic at a first glance, but actually far more tricky to play. Easy to learn, but difficult to master. Very buff and aura dependent race. Augments troop damage output with blind rage and frenzy.",
+      "ru": "На первый взгляд простые, но на деле куда хитрее. Легко освоить, трудно стать мастером. Сильно зависят от баффов и аур, усиливают урон войск слепой яростью."
+    },
+    "sec": {
+      "Units": [
+        "+12% damage"
+      ],
+      "Buildings": [
+        "+20% damage"
+      ],
+      "Upgrades": [
+        "+2Lv Building Armor"
+      ],
+      "Magic": [
+        "Bloodlust (+13% attack rate for 60s)",
+        "Purge (Slows and removes buffs)",
+        "Chain Lightning (Deals 150 damage to 8 units)"
+      ]
+    }
+  },
+  "A198": {
+    "en": "Dwarf",
+    "ru": "Дворфы",
+    "f": "Alliance",
+    "diff": "Nightmare",
+    "hk": "W",
+    "by": "Balkron",
+    "rw": null,
+    "tr": {
+      "en": "What they lack in magic and spells, Dwarves make it up in their ingenuity. Weak starting units, but powerful late game mechanical contraptions that are resistant to almost all magic effects.",
+      "ru": "Недостаток магии дворфы восполняют изобретательностью. Слабые юниты в начале, но мощные механизмы в поздней игре, устойчивые почти ко всей магии."
+    },
+    "sec": {
+      "Units": [
+        "+2 armor",
+        "+10% hit points",
+        "-10% attack speed"
+      ],
+      "Buildings": [
+        "+10% hit points",
+        "Barracks attacks bounce once (35% dmg loss)"
+      ],
+      "Upgrades": [
+        "+2Lv Building Armor"
+      ],
+      "Magic": [
+        "Rune Engraving (casts a random unlocked rune, up to 3 charges)",
+        "Rune #1 Heals one organic unit for 90-150 HP",
+        "Rune #2 Shield on friendly unit, blocks 90-150 magic damage",
+        "Rune #3 +20% AS to friendly unit for 60-120 sec",
+        "Rune #4 Deals 30 dmg and stuns 3-5 times in 250 AoE",
+        "Rune #5 Summons Spirit with aura for 15 sec",
+        "(+3 HP/sec / +20% damage / +15% AS)"
+      ]
+    }
+  },
+  "A199": {
+    "en": "Night Elf",
+    "ru": "Ночные эльфы",
+    "f": "Ancients",
+    "diff": "Skilled",
+    "hk": "Q",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Dedicated and specialized units, trained to fulfil their role to the max. Balanced and strong race without apparent weaknesses. Its full potential is impresive but it rises slowly and can be hard to reach.",
+      "ru": "Узкоспециализированные юниты, каждый выполняет свою роль на максимум. Сбалансированная и сильная раса без явных слабостей. Полный потенциал впечатляет, но раскрывается медленно."
+    },
+    "sec": {
+      "Units": [
+        "+1.5 HP/sec regeneration"
+      ],
+      "Buildings": [
+        "+0.5 HP/sec regeneration"
+      ],
+      "Upgrades": [
+        "+3Lv Building Damage"
+      ],
+      "Magic": [
+        "Rejuvenation (Heals 125 HP over 5s)",
+        "Entangling Roots (Deals 25 dmg/sec for 4s)",
+        "Lesser Starfall (Deals 150 damage in 200 AoE)"
+      ]
+    }
+  },
+  "A19A": {
+    "en": "Tauren",
+    "ru": "Таурены",
+    "f": "Horde",
+    "diff": "Advanced",
+    "hk": "W",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Slow and steady wins the race! It is not about dealing damage, its about outliving enemy. Damage output rises slowly and peaks in late game. It depends on brute force and so cannot be denied or dispelled.",
+      "ru": "Медленно, но верно! Главное не нанести урон, а пережить врага. Урон растёт постепенно и достигает пика в поздней игре. Опирается на грубую силу, которую нельзя развеять."
+    },
+    "sec": {
+      "Units": [
+        "+15% hit points",
+        "-10% attack rate"
+      ],
+      "Buildings": [
+        "+20% damage",
+        "-5% cost"
+      ],
+      "Upgrades": [
+        "+3Lv Melee Weapons"
+      ],
+      "Magic": [
+        "Spirit Protection (20% physical dmg reduction in 200 AoE)",
+        "Impale (Deals 100 dmg and stuns for 1s)",
+        "Ancestral Spirit (Revives one unit)"
+      ]
+    }
+  },
+  "A19B": {
+    "en": "Blood Elf",
+    "ru": "Кровавые эльфы",
+    "f": "Ancients",
+    "diff": "Expert",
+    "hk": "W",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Glass cannons. Extremely weak starting units. Very fragile even in late game. Heavily relies on special upgrades inside towers. Delivers short outbursts of damage. Strong against buff dependent races.",
+      "ru": "Стеклянные пушки. Очень слабые юниты в начале и хрупкие даже в конце. Сильно зависят от особых улучшений в башнях, наносят короткие всплески урона. Сильны против рас, зависящих от баффов."
+    },
+    "sec": {
+      "Units": [
+        "+5% evasion",
+        "-20% spell cooldown",
+        "-12% damage",
+        "-10% hit points"
+      ],
+      "Buildings": [
+        "+12.5% mana"
+      ],
+      "Upgrades": [
+        "+1Lv Magic"
+      ],
+      "Magic": [
+        "Slow (Slows enemy unit by 15%)",
+        "Incinerate (Deals 100 damage to unit)",
+        "Polymorph (Disables enemy unit for 4s)",
+        "Phoenix Spirit (Deals 150 damage in a line)"
+      ]
+    }
+  },
+  "A19C": {
+    "en": "Goblin",
+    "ru": "Гоблины",
+    "f": "Horde",
+    "diff": "Advanced",
+    "hk": "R",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Goblins have frail little bodies so they have to relay on their wits and more or less powerful mechanical contraptions. And, of course, explosions. Lots and lots and lots of EXPLOSIONS.",
+      "ru": "Хрупкие гоблины полагаются на смекалку и более-менее мощные механизмы. И, конечно, на взрывы. Очень много ВЗРЫВОВ."
+    },
+    "sec": {
+      "Units": [
+        "-30% buy cost"
+      ],
+      "Buildings": [
+        "+10% attack rate"
+      ],
+      "Upgrades": [
+        "+3Lv Ranged Weapons"
+      ],
+      "Magic": [
+        "Concussion (Gives enemy 25% chance to miss)",
+        "Rage Potion (+15% attack rate for 60s)",
+        "Grenade (Deals 150 damage in 200 AoE)"
+      ]
+    }
+  },
+  "A19D": {
+    "en": "Troll",
+    "ru": "Тролли",
+    "f": "Horde",
+    "diff": "Skilled",
+    "hk": "A",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Why so serious? Come and have a smoke with us! Fragile in early game, unpredictable in late game. Debilitates and confuses enemy. You won't win all games, but you will have fun in every single one.",
+      "ru": "Чего такой серьёзный? Садись, покурим! Хрупкие в начале, непредсказуемые в конце. Ослабляют и путают врага. Победишь не всегда, но веселье гарантировано."
+    },
+    "sec": {
+      "Units": [
+        "+5% evasion",
+        "-5% hit points"
+      ],
+      "Buildings": [
+        "+10% attack rate",
+        "+10% hit points"
+      ],
+      "Upgrades": [
+        "+3Lv Ranged Weapons",
+        "-5% costs in Main building"
+      ],
+      "Magic": [
+        "Healing Wave (Heals 60 HP for 2 units)",
+        "Hex (Reduces target's dmg by -15%, AS by -8%)",
+        "Forked Lightning (Deals 200 damage to 6 units)"
+      ]
+    }
+  },
+  "A19E": {
+    "en": "Demon",
+    "ru": "Демоны",
+    "f": "Chaos",
+    "diff": "Beginner",
+    "hk": "W",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Extremely powerful with no real weaknesses. Demons reign in their realm virtually unchalanged. Luckily this is not their realm and keeping dimensional portals open for the supplylines is very expensive.",
+      "ru": "Чрезвычайно сильны и почти без слабостей. В своём мире демоны правят безраздельно, но это не их мир — держать порталы для снабжения открытыми очень дорого."
+    },
+    "sec": {
+      "Units": [
+        "+12% damage",
+        "-10% attack rate",
+        "+30% buy cost"
+      ],
+      "Buildings": [
+        "+2 armor"
+      ],
+      "Upgrades": [
+        "+3Lv Building Damage",
+        "+10% cost"
+      ],
+      "Magic": [
+        "Death Coil (Instantly heals unit for 125 HP)",
+        "Rain of Fel (Deals 100 damage in 200 AoE)",
+        "Animate Dead (Raises 1 dead unit for 30s)"
+      ]
+    }
+  }
+}

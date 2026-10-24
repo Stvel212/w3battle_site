@@ -1,0 +1,71 @@
+
+<h2 id="g-about">Об игре</h2>
+<p>Survival Chaos — карта на четырёх игроков, каждый сам за себя. У каждого игрока есть крепость, башни и казармы. Армии появляются и идут в бой автоматически, а вы управляете экономикой: нанимаете героев и особых юнитов, покупаете улучшения, выбираете бонусы и ауры. Побеждает тот, чья крепость простоит дольше всех.</p>
+<p>Reborn — версия карты от <b>Stvel</b> с собственным балансом и новыми расами. Сейчас в ней 22 расы в пяти фракциях: Альянс, Орда, Хаос, Древние и Нейтралы.</p>
+
+<h2 id="g-start">Как начать играть</h2>
+<ol class="steps">
+  <li><div>Запустите <b>Warcraft III Reforged</b> и откройте список пользовательских игр (Custom Games).</div></li>
+  <li><div>Найдите лобби <b>[RANKED] Survival Chaos #…</b>. Его создаёт наш бот, номер растёт с каждой игрой. Карта скачается автоматически при входе.</div></li>
+  <li><div>Дождитесь четырёх игроков и сыграйте матч до конца. Выход до конца игры засчитывается как поражение.</div></li>
+  <li><div>Через пару минут после игры матч появится в разделе «Матчи», а ваш MMR — в рейтинге. Найти себя можно по полному BattleTag.</div></li>
+</ol>
+
+<h2 id="g-modes">Режимы выбора рас</h2>
+<dl class="dl">
+  <dt>All Random</dt><dd>Случайная раса с возможностью переброса.</dd>
+  <dt>All Pick</dt><dd>Каждый сам выбирает расу и бонус.</dd>
+  <dt>Three Race Pick</dt><dd>Выбор из трёх случайных рас.</dd>
+  <dt>Tournament Mode</dt><dd>Игроки по очереди банят и выбирают расы и бонусы.</dd>
+</dl>
+<h3>Модификации</h3>
+<dl class="dl">
+  <dt>More Gold</dt><dd>Нет штрафа к золоту в центре, больше дохода из разных источников.</dd>
+  <dt>Double Bonuses</dt><dd>Можно взять второй бонус.</dd>
+  <dt>Random Bonuses</dt><dd>Все бонусы выбираются случайно.</dd>
+  <dt>Random Bans</dt><dd>Три случайных бонуса запрещены.</dd>
+</dl>
+
+<h2 id="g-gold">Золото и нейтральные здания</h2>
+<p>Немного золота приходит само. Крепость приносит золото за счёт улучшения её здоровья. Главный источник силы — нейтральные здания: их захватывает <b>герой</b> или <b>осадный юнит</b>, если рядом нет врагов. Первый захват даёт бонусное золото. Если ближайшие к зданию игроки уничтожены, доход с него падает, а особые бонусы растут.</p>
+<dl class="dl">
+  <dt>Gold Mine, Metal Mine</dt><dd>Приносят больше золота со временем.</dd>
+  <dt>Lumber Mill</dt><dd>Ускоряет регенерацию здоровья зданий.</dd>
+  <dt>War Mill</dt><dd>Увеличивает урон юнитов.</dd>
+  <dt>Forge</dt><dd>Увеличивает броню юнитов.</dd>
+  <dt>Stone Quarry</dt><dd>Увеличивает броню зданий.</dd>
+  <dt>Marketplace</dt><dd>Увеличивает урон и броню героев.</dd>
+  <dt>Tavern</dt><dd>Ускоряет атаку юнитов.</dd>
+  <dt>Goblin Laboratory</dt><dd>Снижает броню врагов.</dd>
+  <dt>Fountain of Mana</dt><dd>Ускоряет регенерацию маны зданий.</dd>
+  <dt>Sacrificial Altar</dt><dd>Снижает урон врагов.</dd>
+  <dt>Workshop</dt><dd>Увеличивает урон зданий.</dd>
+</dl>
+
+<h2 id="g-cmd">Команды в чате</h2>
+<dl class="dl">
+  <dt><code>-end</code></dt><dd>Сдаться и потерять базу. Работает после 30-й минуты или после потери главного здания.</dd>
+  <dt><code>-random</code></dt><dd>Случайный бонус и 200 золота сверху.</dd>
+  <dt><code>-clearItem</code></dt><dd>Убрать предметы с земли по всей карте.</dd>
+  <dt><code>-stats</code></dt><dd>Золото с исследований и центра за последние минуты.</dd>
+  <dt><code>-ng</code></dt><dd>Всё заработанное золото за вычетом купленных юнитов.</dd>
+  <dt><code>-gm</code></dt><dd>Золото в минуту.</dd>
+  <dt><code>-gf / -gfm / -gn / -gs / -gh</code></dt><dd>Золото с крепости, центра, нейтральных зданий, утилизации и героев.</dd>
+  <dt><code>-re</code></dt><dd>Список исследований.</dd>
+  <dt><code>-hk / -sk</code></dt><dd>Убитые герои и особые юниты.</dd>
+  <dt><code>-rank</code></dt><dd>Рейтинг игроков прямо в игре.</dd>
+  <dt><code>-snoff / -snon</code></dt><dd>Выключить или включить текст святилищ.</dd>
+</dl>
+
+<h2 id="g-rating">Как считается рейтинг</h2>
+<p>После игры каждый участник присылает результат матча. Когда отчёты сходятся, матч получает статус «Подтверждён», и MMR всех четырёх игроков пересчитывается. Пока отчёты собираются, матч в статусе «Ожидает». Спорные и тестовые игры в рейтинг не идут.</p>
+<p>Ranked MMR starts at 1500. Three completed ranked games qualify a player for the ladder. In the current winner-pool model, the winner receives three equal stakes; each losing player pays one identical stake. Finishing order among the losing players does not change their MMR loss. Equal exact ratings share a rank. Published API settlements are authoritative.</p>
+<dl class="dl">
+  <dt>Подтверждён</dt><dd>Результат проверен и учтён в рейтинге.</dd>
+  <dt>Ожидает</dt><dd>Бот ещё собирает отчёты игроков.</dd>
+  <dt>Аннулирован</dt><dd>Результат не удалось подтвердить, игра не учтена.</dd>
+  <dt>Вне рейтинга</dt><dd>Игра записана, но не влияет на MMR.</dd>
+</dl>
+
+<h2 id="g-credits">Авторы</h2>
+<p>Карта Survival Chaos Reborn — <b>Stvel</b>. Оригинальная Survival Chaos — Sur5al. Отдельные расы созданы и переработаны участниками сообщества: Ksay, Yoba, Snupi, Artimenius1307, Crow, Balkron. Благодарности из карты: UselessLORD, SirCattus, Snupi, regint, ANIMON, vadym2006, Krabster123, Artimenius1307, Crow, Footman, Yoba_Drake, Captain_Pozorich, Arteamy, Kirian, Vordik.</p>

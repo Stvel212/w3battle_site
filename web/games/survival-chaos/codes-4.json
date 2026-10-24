@@ -1,0 +1,497 @@
+{
+  "Remk": {
+    "k": "upgrade",
+    "n": "Critical Hit",
+    "i": 366
+  },
+  "Renb": {
+    "k": "upgrade",
+    "n": "Living Armor",
+    "i": 367
+  },
+  "Repb": {
+    "k": "upgrade",
+    "n": "Mighty Blow",
+    "i": 368
+  },
+  "Repm": {
+    "k": "upgrade",
+    "n": "Silverite Armor",
+    "i": 369
+  },
+  "Rerh": {
+    "k": "upgrade",
+    "n": "Solid Boulders",
+    "i": 370
+  },
+  "Rers": {
+    "k": "upgrade",
+    "n": "Mana Torrent",
+    "i": 371
+  },
+  "Resc": {
+    "k": "upgrade",
+    "n": "Silverite Weapons",
+    "i": 372
+  },
+  "Resi": {
+    "k": "upgrade",
+    "n": "Elven Masonry",
+    "i": 269
+  },
+  "Resm": {
+    "k": "upgrade",
+    "n": "Moon's Wrath",
+    "i": 373
+  },
+  "Resw": {
+    "k": "upgrade",
+    "n": "Natures's Wrath",
+    "i": 374
+  },
+  "Reuv": {
+    "k": "upgrade",
+    "n": "High Preasure Glands",
+    "i": 375
+  },
+  "Rews": {
+    "k": "upgrade",
+    "n": "Highborne Blood",
+    "i": 376
+  },
+  "Rgfo": {
+    "k": "upgrade",
+    "n": "Vengeance",
+    "i": 377
+  },
+  "Rhac": {
+    "k": "upgrade",
+    "n": "Human Masonry",
+    "i": 378
+  },
+  "Rhan": {
+    "k": "upgrade",
+    "n": "Research Animal War Training (Lv1)",
+    "i": 379
+  },
+  "Rhar": {
+    "k": "upgrade",
+    "n": "Steel Armor",
+    "i": 380
+  },
+  "Rhcd": {
+    "k": "upgrade",
+    "n": "Rune Engraving",
+    "i": 381
+  },
+  "Rhde": {
+    "k": "upgrade",
+    "n": "Defend",
+    "i": 382
+  },
+  "Rhfc": {
+    "k": "upgrade",
+    "n": "Alchemy",
+    "i": 383
+  },
+  "Rhfl": {
+    "k": "upgrade",
+    "n": "Explosive Shot",
+    "i": 384
+  },
+  "Rhfs": {
+    "k": "upgrade",
+    "n": "Missile Launchers",
+    "i": 385
+  },
+  "Rhgb": {
+    "k": "upgrade",
+    "n": "Advanced Guns",
+    "i": 386
+  },
+  "Rhhb": {
+    "k": "upgrade",
+    "n": "Mylee Wypons",
+    "i": 387
+  },
+  "Rhla": {
+    "k": "upgrade",
+    "n": "Leather Armor",
+    "i": 388
+  },
+  "Rhlh": {
+    "k": "upgrade",
+    "n": "Steel Arrowheads",
+    "i": 389
+  },
+  "Rhme": {
+    "k": "upgrade",
+    "n": "Steel Swords",
+    "i": 390
+  },
+  "Rhpm": {
+    "k": "upgrade",
+    "n": "Iron Armor",
+    "i": 391
+  },
+  "Rhpt": {
+    "k": "upgrade",
+    "n": "White Magic",
+    "i": 392
+  },
+  "Rhra": {
+    "k": "upgrade",
+    "n": "Crude Gunpowder",
+    "i": 393
+  },
+  "Rhri": {
+    "k": "upgrade",
+    "n": "Fortifications",
+    "i": 235
+  },
+  "Rhrt": {
+    "k": "upgrade",
+    "n": "Iron Hammers",
+    "i": 394
+  },
+  "Rhse": {
+    "k": "upgrade",
+    "n": "Stone Craftsmanship",
+    "i": 235
+  },
+  "Rhst": {
+    "k": "other",
+    "n": "BOOMpowder",
+    "i": 393
+  },
+  "Rnam": {
+    "k": "upgrade",
+    "n": "Razorspine Scales",
+    "i": 395
+  },
+  "Rnat": {
+    "k": "upgrade",
+    "n": "Razorspine Blades",
+    "i": 396
+  },
+  "Rnsw": {
+    "k": "upgrade",
+    "n": "Arcane Magic",
+    "i": 397
+  },
+  "Roar": {
+    "k": "upgrade",
+    "n": "Arcanite Armor",
+    "i": 398
+  },
+  "Robf": {
+    "k": "upgrade",
+    "n": "Feral Instincts",
+    "i": 399
+  },
+  "Robk": {
+    "k": "upgrade",
+    "n": "Barricades",
+    "i": 400
+  },
+  "Robs": {
+    "k": "upgrade",
+    "n": "Ranged Weapons",
+    "i": 401
+  },
+  "Roen": {
+    "k": "upgrade",
+    "n": "Seasoned Troops",
+    "i": 402
+  },
+  "Rolf": {
+    "k": "upgrade",
+    "n": "Arcanite Blades",
+    "i": 403
+  },
+  "Rome": {
+    "k": "upgrade",
+    "n": "Melee Weapons",
+    "i": 404
+  },
+  "Ropg": {
+    "k": "upgrade",
+    "n": "Arcanite Blades",
+    "i": 405
+  },
+  "Ropm": {
+    "k": "upgrade",
+    "n": "Barricades",
+    "i": 406
+  },
+  "Rora": {
+    "k": "upgrade",
+    "n": "Ranged Weapons"
+  },
+  "Rorb": {
+    "k": "upgrade",
+    "n": "Taste for Blood",
+    "i": 407
+  },
+  "Rosp": {
+    "k": "upgrade",
+    "n": "Barricades",
+    "i": 408
+  },
+  "Rotr": {
+    "k": "upgrade",
+    "n": "Arcanite Armor",
+    "i": 409
+  },
+  "Rovs": {
+    "k": "upgrade",
+    "n": "Slow Poison",
+    "i": 363
+  },
+  "Rowd": {
+    "k": "upgrade",
+    "n": "Voodoo",
+    "i": 410
+  },
+  "Rows": {
+    "k": "upgrade",
+    "n": "Arcanite Spears",
+    "i": 411
+  },
+  "Rowt": {
+    "k": "upgrade",
+    "n": "Spiritism",
+    "i": 412
+  },
+  "Ruac": {
+    "k": "upgrade",
+    "n": "Plague",
+    "i": 413
+  },
+  "Ruar": {
+    "k": "upgrade",
+    "n": "Demonic Armor",
+    "i": 414
+  },
+  "Ruba": {
+    "k": "upgrade",
+    "n": "Fel Magic",
+    "i": 415
+  },
+  "Rubu": {
+    "k": "upgrade",
+    "n": "Nether Portal",
+    "i": 416
+  },
+  "Rucr": {
+    "k": "upgrade",
+    "n": "Soul Harvest",
+    "i": 417
+  },
+  "Ruex": {
+    "k": "upgrade",
+    "n": "Cursed Stones",
+    "i": 418
+  },
+  "Rufb": {
+    "k": "upgrade",
+    "n": "Cursed Stones",
+    "i": 419
+  },
+  "Rugf": {
+    "k": "upgrade",
+    "n": "Cursed Stones",
+    "i": 420
+  },
+  "Rume": {
+    "k": "upgrade",
+    "n": "Demonic Strength",
+    "i": 421
+  },
+  "Rune": {
+    "k": "upgrade",
+    "n": "Necromancy",
+    "i": 422
+  },
+  "Rupc": {
+    "k": "upgrade",
+    "n": "Research Disease Cloud (Lv1)",
+    "i": 423
+  },
+  "Rupm": {
+    "k": "upgrade",
+    "n": "Fel Magic",
+    "i": 415
+  },
+  "Rura": {
+    "k": "upgrade",
+    "n": "Nether Portal",
+    "i": 416
+  },
+  "Rusf": {
+    "k": "upgrade",
+    "n": "Unholy Armor",
+    "i": 424
+  },
+  "Rusl": {
+    "k": "upgrade",
+    "n": "Chaos Weapons",
+    "i": 425
+  },
+  "Rusm": {
+    "k": "upgrade",
+    "n": "Chaos Armor",
+    "i": 426
+  },
+  "Rusp": {
+    "k": "upgrade",
+    "n": "Abyssal Guards",
+    "i": 427
+  },
+  "Ruwb": {
+    "k": "upgrade",
+    "n": "Unholy Strength",
+    "i": 428
+  },
+  "Rwdm": {
+    "k": "upgrade",
+    "n": "Arcanite Armor",
+    "i": 398
+  },
+  "U00A": {
+    "k": "hero",
+    "n": "The Steelbender",
+    "i": 429
+  },
+  "U00B": {
+    "k": "hero",
+    "n": "Matriarch",
+    "i": 430
+  },
+  "U00C": {
+    "k": "hero",
+    "n": "Ashmaw",
+    "i": 431
+  },
+  "U00E": {
+    "k": "hero",
+    "n": "Prince of Dragons",
+    "i": 432
+  },
+  "U00H": {
+    "k": "hero",
+    "n": "The Tempest",
+    "i": 433
+  },
+  "Ucrl": {
+    "k": "hero",
+    "n": "Doom Lord",
+    "i": 434
+  },
+  "Udea": {
+    "k": "hero",
+    "n": "Death Knight",
+    "i": 435
+  },
+  "Udth": {
+    "k": "hero",
+    "n": "Arachnathid King",
+    "i": 436
+  },
+  "Uktl": {
+    "k": "hero",
+    "n": "The Skeleton Lord",
+    "i": 437
+  },
+  "Ulic": {
+    "k": "hero",
+    "n": "Prime Lich",
+    "i": 438
+  },
+  "Uwar": {
+    "k": "hero",
+    "n": "Archdemon",
+    "i": 439
+  },
+  "e000": {
+    "k": "other",
+    "n": "Tree of Life (Lv3)",
+    "i": 440
+  },
+  "e002": {
+    "k": "other",
+    "n": "Tree of Life (Lv2)",
+    "i": 440
+  },
+  "e006": {
+    "k": "unit",
+    "n": "Darkbreed Assassin",
+    "i": 441
+  },
+  "e00F": {
+    "k": "other",
+    "n": "Murloc Hall (Lv2)",
+    "i": 442
+  },
+  "e00G": {
+    "k": "other",
+    "n": "Murloc Hall (Lv3)",
+    "i": 443
+  },
+  "e00Q": {
+    "k": "bonus",
+    "n": "Alpha Leaders",
+    "i": 444,
+    "d": "Unlocked upgrades: \n+1 level of Open Wounds \n\nMurloc Alpha replaces Murloc Fighter \nMelee Unit \n+10% attack rate \n+125 HP \nAbilities: \nAlpha Aura (Support Aura) \n (bonus +8 attack in 700 AoE)\nUpgrades used: \nFinmade Weapons \nMurloc Scale \nWater Synergy\nOpen Wounds\nMRLGRL Dance \n\nType: Early Push / Unit Power"
+  },
+  "e00R": {
+    "k": "unit",
+    "n": "Murloc Alpha",
+    "i": 444
+  },
+  "e00Y": {
+    "k": "bonus",
+    "n": "Experienced Veterans",
+    "i": 445,
+    "d": "Unlocked upgrades: \n+1 level of Water Synergy \n(+1 start level) \n\nMurloc Veteran replaces Murloc Tiderunner \nSiege Unit \n+150 HP \n+3 armor \nAbilities: \nAdaptation (Passive Skill) \n (20% chance to restore 16 hp and deal 16 dmg)\n (150 area of effect)\n (when taking damage) \nUpgrades used: \nFinmade Weapons \nMurloc Scale \nM"
+  },
+  "e010": {
+    "k": "bonus",
+    "n": "Coral Rebellion",
+    "i": 446,
+    "d": "Unlocked upgrades: \n+1 level of MRLGRL Dance \n\nCoral Golem replaces Murloc Catapult \nSiege Unit (Melee) \n+40% attack rate \n+400 HP \nAbilities: \nSecond Breath (Self Spell) \n (when hp drops below 20% restores to full HP) \nDeep Fisting (Passive Skill) \n (20% chance to deal 300 dmg, stun for 3 sec) \nUpgrades used: \nFinmade"
+  },
+  "e011": {
+    "k": "unit",
+    "n": "Coral Golem",
+    "i": 446
+  },
+  "eaoe": {
+    "k": "bonus",
+    "n": "Dryad Allies",
+    "i": 447,
+    "d": "Unlocked upgrades: \n+1 level of Critical Hit \n\nDryad replaces Archer \nRanged Unit \n+10% attack rate \n+4 damage \n+75 HP \nAbilities: \nAbolish Magic (Disable Spell) \n (dispels buffs from units) \nSpell Resistance (Passive Skill) \n (20% spell damage reduction) \nUpgrades used: \nMoon's Wrath \nMoon Armor \nCritical Hit \nSlow Po"
+  },
+  "earc": {
+    "k": "unit",
+    "n": "Archer",
+    "i": 448
+  },
+  "eden": {
+    "k": "bonus",
+    "n": "Mounted Huntress",
+    "i": 449,
+    "d": "Unlocked upgrades: \n+1 level of Ricochet\n\nMounted Huntress replaces Huntress \nSiege Unit \n+6 damage \n+100 HP \nAbilities: \nOn the Hunt (Self Spell)  \n(+25% AS after a kill)\nElune's Blessing (Passive Skill) \n(20% spell resistance) \nUpgrades used: \nMoon's Wrath \nMoon Armor \nRicochet (15% damage loss per bounce) \nAnimal Sy"
+  },
+  "edob": {
+    "k": "bonus",
+    "n": "Teldrassil, The World Tree",
+    "i": 450,
+    "d": "Unlocked upgrades: \n+1 level of Vengeance \n(+1 start level) \n\nBy Elune, may the Teldrassil protect us from our enemies. The World Tree will be our key to getting the upper hand, it's influence, though small is present at the start. However, it needs some time before we could use the Tree's full powers to our advantage."
+  },
+  "edoc": {
+    "k": "unit",
+    "n": "Transmorph",
+    "i": 451
+  }
+}

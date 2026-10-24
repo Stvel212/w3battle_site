@@ -1,0 +1,34 @@
+import { ApiError } from './http.js';
+
+const ranks = new Map([['moderator', 1], ['admin', 2], ['owner', 3]]);
+export const roleRank = role => ranks.get(role) || 0;
+
+export function ownerIds(env) {
+  return [...new Set(String(env.WEB_OWNER_BNET_IDS || '').split(/[\s,;]+/)
+    .filter(id => /^[1-9]\d{0,19}$/.test(id)))];
+}
+
+export function webIdentity(row, env) {
+  if (!row) return null;
+  const role = ownerIds(env).includes(row.id) ? 'owner'
+    : ['admin', 'moderator'].includes(row.role) ? row.role : null;
+  return { ...row, bt: row.battletag, role };
+}
+
+// Re-read authority for direct feature calls and sessions issued before a role change.
+export async function refreshIdentity(ctx) {
+  ctx.user = ctx.user ? webIdentity(await ctx.db.prepare('SELECT * FROM web_users WHERE id=?')
+    .bind(ctx.user.id).first(), ctx.env) : null;
+  return ctx.user;
+}
+
+export function verifiedProfile(info) {
+  const accountId = value => typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value)
+    ? value : Number.isSafeInteger(value) && value > 0 ? String(value) : null;
+  const id = accountId(info?.id ?? info?.sub);
+  if (!id || (info?.sub !== undefined && accountId(info.sub) !== id) ||
+      typeof info?.battletag !== 'string' || info.battletag.length > 64 ||
+      !/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(info.battletag))
+    throw new ApiError(502, 'invalid_bnet_profile');
+  return { id, battletag: info.battletag };
+}

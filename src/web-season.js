@@ -1,0 +1,97 @@
+import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson, requirePosting,
+  requireStaff, textField } from './web-common.js';
+import { visibleMatches } from './match-history.js';
+import { refreshIdentity } from './web-auth-identity.js';
+import { expectedRevision, readEventSettings, saveEventSettings } from './web-tournament-store.js';
+
+export const SEASON_POLICY = Object.freeze({ minGames: 3, tzOffsetHours: 0 });
+export function seasonRange(year, quarter) {
+  integer(year, 2020, 2100, 'bad_season');
+  integer(quarter, 1, 4, 'bad_season');
+  const offset = SEASON_POLICY.tzOffsetHours * 3600000;
+  return { from: Date.UTC(year, (quarter - 1) * 3, 1) - offset,
+    to: Date.UTC(year, quarter * 3, 1) - offset };
+}
+
+async function seasonStandings(ctx) {
+  const year = Number(ctx.url.searchParams.get('year')), quarter = Number(ctx.url.searchParams.get('quarter'));
+  const { from, to } = seasonRange(year, quarter);
+  // One SQL snapshot includes the policy, complete settlements and match counts.
+  // The existing history query supplies actual start time and excludes test games.
+  const row = await ctx.db.prepare(`${visibleMatches}, eligible AS (
+    SELECT m.id,COALESCE(h.started_at,m.created_at) AS played_at
+    FROM matches m JOIN history h ON h.match_id=m.id
+    WHERE m.status='validated' AND m.ranked=1
+      AND m.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')
+      AND julianday(COALESCE(h.started_at,m.created_at))>=julianday(?)
+      AND julianday(COALESCE(h.started_at,m.created_at))<julianday(?)
+  ), settled AS (
+    SELECT e.* FROM eligible e JOIN mmr_settlements s ON s.match_id=e.id
+    WHERE s.model=(SELECT model FROM mmr_policy WHERE id=1)
+      AND (SELECT COUNT(*) FROM mmr_events WHERE match_id=e.id)=4
+      AND (SELECT COUNT(*) FROM reports WHERE match_id=e.id)=4
+  ), totals AS (
+    SELECT p.id,p.battletag AS tag,c.country_code,
+      ROUND((SELECT initial FROM mmr_policy WHERE id=1)+SUM(COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before)),1) AS pts,
+      COUNT(*) AS games,SUM(r.result='WIN') AS wins,SUM(r.result='LOSS') AS losses,
+      ROUND((MAX(julianday(s.played_at))-2440587.5)*86400000) AS last
+    FROM settled s JOIN mmr_events e ON e.match_id=s.id
+    JOIN players p ON p.id=e.player_id JOIN reports r ON r.match_id=s.id AND r.player_id=p.id
+    LEFT JOIN player_countries c ON c.player_id=p.id GROUP BY p.id
+  ) SELECT initial,model,(SELECT COUNT(*) FROM settled) AS matches,
+    (SELECT COUNT(*) FROM eligible)-(SELECT COUNT(*) FROM settled) AS pendingMatches,
+    (SELECT json_group_array(json_object('tag',tag,'pts',pts,'games',games,'wins',wins,
+      'losses',losses,'last',last,'country_code',country_code)) FROM totals) AS players
+    FROM mmr_policy WHERE id=1`).bind(new Date(from).toISOString(), new Date(to).toISOString()).first();
+  if (!row) throw new ApiError(503, 'mmr_policy_unavailable');
+  const players = JSON.parse(row.players).sort((a, b) =>
+    Number(b.games >= SEASON_POLICY.minGames) - Number(a.games >= SEASON_POLICY.minGames) ||
+    b.pts - a.pts || b.wins - a.wins || a.tag.localeCompare(b.tag));
+  let rank = 0;
+  for (const p of players) p.rank = p.games >= SEASON_POLICY.minGames ? ++rank : null;
+  return json({ year, quarter, from, to, game: ctx.game, matches: row.matches,
+    pendingMatches: row.pendingMatches, computedAt: ctx.now, players,
+    policy: { ...SEASON_POLICY, start: row.initial, model: row.model } });
+}
+
+function prizePlaces(places) {
+  if (!Array.isArray(places) || places.length > 3) throw new ApiError(400, 'bad_prizes');
+  const result = places.map(p => {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) throw new ApiError(400, 'bad_prizes');
+    if (p.skin) throw new ApiError(400, 'shop_disabled');
+    return { text: textField(p.text ?? '', 80, 'bad_prizes', 0), skin: '',
+      note: textField(p.note ?? '', 160, 'bad_prizes', 0) };
+  });
+  while (result.length < 3) result.push({ text: '', skin: '', note: '' });
+  return result;
+}
+
+export async function seasonRoute(context) {
+  const { request, url } = context;
+  if (!['/season/standings', '/season/prizes', '/admin/season-prizes'].includes(url.pathname)) return null;
+  const ctx = { ...context, game: gameFrom(url) };
+  await refreshIdentity(ctx);
+  const admin = url.pathname === '/admin/season-prizes';
+  if (admin) requireStaff(ctx);
+  if (request.method === 'GET') {
+    if (url.pathname === '/season/standings') return seasonStandings(ctx);
+    const row = await readEventSettings(ctx, 'web_season_prizes', {});
+    return json({ prizes: row.data, revision: row.revision });
+  }
+  assertMutation(request);
+  if (!admin) throw new ApiError(405, 'method_not_allowed');
+  requirePosting(ctx);
+  const body = await readJson(request);
+  const revision = expectedRevision(body);
+  const key = body.key;
+  if (typeof key !== 'string' || (key !== 'default' && !/^(20[2-9]\d|2100)-Q[1-4]$/.test(key)))
+    throw new ApiError(400, 'bad_season');
+  if (body.reset !== undefined && typeof body.reset !== 'boolean') throw new ApiError(400, 'bad_reset');
+  await rateLimit(ctx, 'season-prizes');
+  const current = await readEventSettings(ctx, 'web_season_prizes', {});
+  expectedRevision(body, current.revision);
+  if (body.reset) delete current.data[key];
+  else current.data[key] = prizePlaces(body.places);
+  const next = await saveEventSettings(ctx, 'web_season_prizes', current.data, revision, 'season.prizes');
+  return json({ ok: true, prizes: current.data, revision: next });
+}

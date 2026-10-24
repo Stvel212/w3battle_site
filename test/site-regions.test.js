@@ -77,17 +77,19 @@ test("site assets retain safe types, caching and HEAD without a database", async
   assert.equal((await worker.fetch(request("/assets/site-v1.css"), {})).status, 404);
 });
 
-test("new page loads only same-origin assets and keeps the API host contract", async (t) => {
+test("community page protects scripts and keeps the API host contract", async (t) => {
   const e = await environment(t);
   const response = await worker.fetch(request("/"), e);
   const policy = response.headers.get("Content-Security-Policy");
   assert.match(policy, /style-src 'self'/);
   assert.match(policy, /img-src 'self'/);
-  assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/);
+  assert.match(policy, /script-src 'self';/);
+  assert.doesNotMatch(policy, /unsafe-eval/);
   const html = await response.text();
-  assert.match(html, /survival-chaos-v1\.png/);
-  assert.match(html, /id="matches"/);
-  assert.doesNotMatch(html, /avatar|Shideneyu|EmberClaw/);
+  assert.match(html, /\/assets\/site-v1\/app-[a-f0-9]+\.js/);
+  assert.match(html, /id="app"/);
+  assert.match(html, /id="game-selector"/);
+  assert.doesNotMatch(html, /Shideneyu|EmberClaw|#\/shop/);
   const api = await worker.fetch(new Request("https://api.w3ladder.net/"), e);
   assert.equal((await api.json()).service, "w3ladder");
 });

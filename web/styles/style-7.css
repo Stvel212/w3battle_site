@@ -1,0 +1,576 @@
+.fresults {
+  display: grid;
+  gap: 10px;
+}
+.fres {
+  display: grid;
+  gap: 4px;
+  padding: 14px 18px;
+  text-decoration: none;
+  color: inherit;
+}
+.fres:hover {
+  border-color: var(--ember);
+}
+.fres b {
+  color: var(--ember);
+}
+@media (max-width: 760px) {
+  .fpost {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fauth {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    text-align: left;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 14px;
+    column-gap: 12px;
+    row-gap: 2px;
+  }
+  .fauth .ava {
+    grid-row: span 3;
+    width: 48px;
+    height: 48px;
+  }
+  .fauth .ava .ic.s96 {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+  }
+  .fauth .ava.ini span {
+    font-size: 1.1rem;
+  }
+  .fauth dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 0;
+  }
+  .fauth dl div {
+    gap: 4px;
+  }
+  .fmain {
+    padding: 12px 14px;
+  }
+  .ftable .fic {
+    width: 44px;
+  }
+  .fico {
+    width: 34px;
+    height: 34px;
+  }
+  .fico svg {
+    width: 19px;
+    height: 19px;
+  }
+  .ftable td {
+    padding: 12px 8px;
+  }
+  .fstats b {
+    font-size: 1.15rem;
+  }
+}
+.fauth dt::first-letter {
+  text-transform: uppercase;
+}
+.fcat + .fcat {
+  margin-top: 0;
+}
+.forum .fcat {
+  margin-bottom: 4px;
+}
+.forum input[type=search],
+.forum input.ftitle,
+.forum textarea,
+.forum select {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  color: var(--fg);
+}
+.forum input:focus,
+.forum textarea:focus,
+.forum select:focus {
+  border-color: var(--ember);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ember-soft);
+}
+.forum textarea::placeholder,
+.forum input::placeholder {
+  color: var(--muted);
+  opacity: .8;
+}
+.adminbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adminbtn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.adminbtn[aria-current] {
+  border-color: var(--ember);
+  color: var(--ember);
+}
+.pill.rp-owner {
+  background: rgba(233, 182, 84, .16);
+  color: var(--gold);
+  border-color: transparent;
+}
+.pill.rp-admin {
+  background: rgba(238, 106, 85, .15);
+  color: var(--bad);
+  border-color: transparent;
+}
+.pill.rp-moderator {
+  background: rgba(20, 142, 255, .14);
+  color: #3ea2ff;
+  border-color: transparent;
+}
+.adhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.adhead h1 {
+  margin: 4px 0 0;
+}
+.adme {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.adtabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.adtabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.adtabs a:hover {
+  color: var(--fg);
+}
+.adtabs a[aria-selected=true] {
+  color: var(--ember);
+  border-bottom-color: var(--ember);
+}
+.adtabs svg,
+.adsi svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.adstats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+.adstat {
+  display: grid;
+  gap: 2px;
+  padding: 16px 18px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .15s;
+}
+.adstat:hover {
+  border-color: var(--ember);
+}
+.adstat b {
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+.adstat small {
+  font-size: .8rem;
+}
+.adsi {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--ember-soft);
+  color: var(--ember);
+  margin-bottom: 6px;
+}
+.adbox {
+  padding: 18px 20px;
+}
+.adbox h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.adbox .sec-h {
+  margin-bottom: 12px;
+}
+.adteam,
+.adfeed,
+.adposts,
+.adchat {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.adteam li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+  flex-wrap: wrap;
+}
+.adteam li > .muted {
+  margin-left: auto;
+}
+.adfeed li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.adteam li:last-child,
+.adfeed li:last-child,
+.adposts li:last-child,
+.adchat li:last-child {
+  border-bottom: 0;
+}
+.fwho + .muted.small {
+  margin-left: 2px;
+}
+.adact {
+  font-weight: 600;
+}
+.adact.a-ban,
+.adact.a-mute,
+.adact.a-chat {
+  color: var(--bad);
+}
+.adact.a-role {
+  color: var(--gold);
+}
+.adact.a-forum {
+  color: var(--ember);
+}
+.adact.a-unmute {
+  color: var(--good);
+}
+.adroles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.adrole {
+  padding: 14px 16px;
+}
+.adrole p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.adadd {
+  padding: 18px 20px;
+  display: grid;
+  gap: 8px;
+}
+.adadd h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.adrow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.adrow input {
+  flex: 1 1 240px;
+}
+.admin input,
+.admin select {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 12px;
+  color: var(--fg);
+  min-width: 0;
+}
+.admin input:focus,
+.admin select:focus {
+  border-color: var(--ember);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ember-soft);
+}
+.aderr {
+  color: var(--bad);
+  font-size: .9rem;
+  margin: 0;
+}
+.aderr:empty {
+  display: none;
+}
+.adt {
+  width: 100%;
+  border-collapse: collapse;
+}
+.adt th {
+  text-align: left;
+  padding: 10px 12px;
+  font: 700 .72rem/1 var(--f-body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.adt td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.adt tr:last-child td {
+  border-bottom: 0;
+}
+.adt .n {
+  text-align: right;
+}
+.adwrap {
+  max-width: 360px;
+  overflow-wrap: anywhere;
+}
+.adacts {
+  text-align: right;
+  white-space: nowrap;
+}
+.adacts > * + * {
+  margin-left: 6px;
+}
+.adacts select {
+  padding: 6px 8px;
+}
+.pill.st-mute {
+  background: rgba(233, 182, 84, .14);
+  color: var(--gold);
+  border-color: transparent;
+}
+.pill.st-ban {
+  background: rgba(238, 106, 85, .15);
+  color: var(--bad);
+  border-color: transparent;
+}
+.adfilters {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.adfilters input {
+  flex: 1 1 220px;
+}
+.admute td {
+  background: var(--surface-2);
+}
+.admuteform {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.admuteform .seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.admuteform label.chipbtn {
+  cursor: pointer;
+}
+.admuteform label.chipbtn:has(input:checked) {
+  border-color: var(--ember);
+  color: var(--ember);
+}
+.admuteform input[type=radio] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.admuteform #mreason {
+  flex: 1 1 200px;
+}
+.admute p {
+  margin: 6px 0 0;
+}
+.adsplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.adsec {
+  display: grid;
+  gap: 12px;
+}
+.adcat {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.adcath {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.adcath input[data-f=cru] {
+  flex: 1;
+  font-weight: 700;
+}
+.adcath .aden {
+  width: 140px;
+}
+.adsrow {
+  display: grid;
+  grid-template-columns: 0 40px minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: start;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  position: relative;
+}
+.adsrow.err {
+  box-shadow: 0 0 0 2px var(--bad);
+}
+.adsrow .adico {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.adsrow .fico {
+  grid-column: 2;
+}
+.adsf {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.adsf input {
+  width: 100%;
+}
+.adsf details summary {
+  cursor: pointer;
+}
+.adsf details[open] {
+  display: grid;
+  gap: 6px;
+}
+.adro {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding-top: 10px;
+}
+.admove {
+  display: inline-flex;
+  gap: 2px;
+}
+.admove button {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+}
+.admove button:hover:not(:disabled) {
+  border-color: var(--ember);
+  color: var(--ember);
+}
+.admove button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+.adsrow .admove {
+  padding-top: 5px;
+}
+.admoves {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px dashed var(--bad);
+  border-radius: 10px;
+}
+.adsave {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.adsave .aderr {
+  margin-right: auto;
+}
+#apq {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.adposts li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--line);
+  min-width: 0;
+}
+.adph {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.adph a {
+  color: var(--fg);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adph a:hover {
+  color: var(--ember);
+}
+.adsnip {
+  margin: 0;
+  color: var(--muted);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}

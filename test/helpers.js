@@ -22,7 +22,14 @@ export async function environment(t, { through } = {}) {
     first: async () => db.prepare(sql).get(...values) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...values) }),
     execute: () => {
-      const value = db.prepare(sql).run(...values);
+      const statement = db.prepare(sql);
+      if (statement.columns().length) {
+        const results = statement.all(...values);
+        const changes = /^\s*(SELECT|PRAGMA|EXPLAIN)\b/i.test(sql) ? 0
+          : db.prepare('SELECT changes() AS count').get().count;
+        return { success: true, results, meta: { changes: Number(changes) } };
+      }
+      const value = statement.run(...values);
       return {
         success: true,
         results: [],
@@ -32,6 +39,18 @@ export async function environment(t, { through } = {}) {
   });
   const env = {
     db,
+    ASSETS: {
+      fetch: async (req) => {
+        const path = new URL(req.url).pathname;
+        try {
+          const content = readFileSync(new URL('../public' + path, import.meta.url));
+          const ext = path.split('.').pop();
+          const type = { html: 'text/html', js: 'text/javascript', css: 'text/css',
+            svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png' }[ext] || 'application/octet-stream';
+          return new Response(req.method === 'HEAD' ? null : content, { headers: { 'Content-Type': type } });
+        } catch { return new Response('Not found', { status: 404 }); }
+      },
+    },
     DB: {
       prepare: (sql) => wrap(sql),
       batch: async (statements) => {

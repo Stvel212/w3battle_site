@@ -5,6 +5,9 @@
   "account_id": "34a2a960bfafe20bbe05f5fc8cb6d694",
   "workers_dev": true,
   "preview_urls": false,
+  "vars": {
+    "BNET_REDIRECT_URI": "https://w3ladder.net/auth/callback"
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

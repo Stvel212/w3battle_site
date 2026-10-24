@@ -1,0 +1,4 @@
+function tourLog(x, box) {
+  const icon = { create: "✚", edit: "✎", join: "＋", leave: "－", add: "＋", remove: "－", open: "🔓", close: "🔒", start: "▶", unstart: "↶", result: "✓", clear: "↺", finish: "🏆", cancel: "✕", reopen: "↻" };
+  box.innerHTML = `<section class="panel tbox">${x.log.length ? `<ul class="tlog">${x.log.map((e) => `<li><span class="tli">${icon[e.type] || "•"}</span><div><b>${t("tour.ev." + e.type)}</b>${e.by ? ` <span class="muted">· ${playerLabel(e.by)}</span>` : ""}${e.text ? `<div class="small">${e.type === "finish" ? esc(t("tour.champion")) + ": " + playerLabel(e.text) : e.type === "add" || e.type === "remove" ? playerLabel(e.text) : esc(e.type === "start" ? t("tour.nPlayers", {n:e.text}) : e.text)}</div>` : ""}</div><span class="small muted nowrap">${tdate(e.at)}</span></li>`).join("")}</ul>` : `<p class="muted">${t("adm.logEmpty")}</p>`}</section>`;
+}

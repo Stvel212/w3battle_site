@@ -1,0 +1,231 @@
+{
+  "x003": {
+    "k": "other",
+    "n": "Arakkoa Sanctuary (Lv3)",
+    "i": 665
+  },
+  "x009": {
+    "k": "other",
+    "n": "Pandarian Sanctuary (Lv3)",
+    "i": 664
+  },
+  "x00e": {
+    "k": "unit",
+    "n": "Archdruid",
+    "i": 551
+  },
+  "x00m": {
+    "k": "other",
+    "n": "Fort (Lv3)",
+    "i": 663
+  },
+  "x00q": {
+    "k": "unit",
+    "n": "Exalted Oracles",
+    "i": 515
+  },
+  "x00s": {
+    "k": "unit",
+    "n": "Veilweaver",
+    "i": 514
+  },
+  "x00t": {
+    "k": "unit",
+    "n": "Initiate",
+    "i": 709
+  },
+  "x00u": {
+    "k": "unit",
+    "n": "Ravenguard",
+    "i": 710
+  },
+  "x00v": {
+    "k": "unit",
+    "n": "Scout",
+    "i": 711
+  },
+  "x00x": {
+    "k": "unit",
+    "n": "x00x"
+  },
+  "x00z": {
+    "k": "unit",
+    "n": "Dark Spirit",
+    "i": 712
+  },
+  "x00{": {
+    "k": "unit",
+    "n": "Guild War Banner",
+    "i": 713
+  },
+  "x00|": {
+    "k": "bonus",
+    "n": "Lavablood Hurler",
+    "i": 714,
+    "d": "Unlocked upgrades:\n+1 level of Dragon Hide \n\nLavablood Hurler replaces Draconid Champion \nSiege Unit \n+200 range \n-150 HP \nAbilities: \nRicochet (Passive Skill) \n (attacks bounce to 1 extra enemy unit) \n (50% damage loss per bounce) \nUpgrades used: \nDraconid Lance \nDraconid Scale \nDevour \nDragon Scale Shield\nDragon Hide"
+  },
+  "x00}": {
+    "k": "unit",
+    "n": "Lavablood Hurler",
+    "i": 714
+  },
+  "x012": {
+    "k": "bonus",
+    "n": "Large Golem",
+    "i": 715,
+    "d": "Forged Unit \nStrong Vs Melee Unit \nWeak Vs Spellcaster"
+  },
+  "x01p": {
+    "k": "unit",
+    "n": "Polo",
+    "i": 716
+  },
+  "x01t": {
+    "k": "unit",
+    "n": "Earth Panda"
+  },
+  "x01v": {
+    "k": "unit",
+    "n": "Shui",
+    "i": 717
+  },
+  "x01w": {
+    "k": "unit",
+    "n": "Brewmaster"
+  },
+  "x01z": {
+    "k": "unit",
+    "n": "Catapult",
+    "i": 519
+  },
+  "x01{": {
+    "k": "unit",
+    "n": "Pegasus Rider",
+    "i": 718
+  },
+  "x01|": {
+    "k": "unit",
+    "n": "Mortar",
+    "i": 719
+  },
+  "x01~": {
+    "k": "unit",
+    "n": "Satyr Leader",
+    "i": 720
+  },
+  "x02!": {
+    "k": "unit",
+    "n": "Plague Treant",
+    "i": 721
+  },
+  "x026": {
+    "k": "other",
+    "n": "Pandarian Hall (Lv2)",
+    "i": 722
+  },
+  "x027": {
+    "k": "other",
+    "n": "Pandarian Hall (Lv3)",
+    "i": 722
+  },
+  "x028": {
+    "k": "other",
+    "n": "Pandarian Hall (Lv4)",
+    "i": 722
+  },
+  "x02a": {
+    "k": "other",
+    "n": "Foundation",
+    "i": 235
+  },
+  "x02b": {
+    "k": "other",
+    "n": "Arakkoa Tower",
+    "i": 723
+  },
+  "x02c": {
+    "k": "other",
+    "n": "Flames Totem",
+    "i": 724
+  },
+  "x02n": {
+    "k": "other",
+    "n": "Arakkoa Hall (Lv2)",
+    "i": 725
+  },
+  "x02o": {
+    "k": "other",
+    "n": "Arakkoa Hall (Lv3)",
+    "i": 725
+  },
+  "x02p": {
+    "k": "other",
+    "n": "Arakkoa Hall (Lv4)",
+    "i": 725
+  },
+  "x02r": {
+    "k": "other",
+    "n": "Voron",
+    "i": 726
+  },
+  "x02s": {
+    "k": "other",
+    "n": "Featherstrike",
+    "i": 727
+  },
+  "x02t": {
+    "k": "other",
+    "n": "Mercenary Camp (Lv1)",
+    "i": 728
+  },
+  "x02u": {
+    "k": "other",
+    "n": "Mercenary Camp (Lv2)",
+    "i": 728
+  },
+  "x02v": {
+    "k": "unit",
+    "n": "Mercenary Camp (Lv3)",
+    "i": 728
+  },
+  "x02w": {
+    "k": "unit",
+    "n": "Mercenary Camp (Lv4)",
+    "i": 728
+  },
+  "x02y": {
+    "k": "other",
+    "n": "Mortar Tower",
+    "i": 729
+  },
+  "x02z": {
+    "k": "other",
+    "n": "Voidwraith",
+    "i": 730
+  },
+  "x02{": {
+    "k": "other",
+    "n": "Voidwalker",
+    "i": 712
+  },
+  "x031": {
+    "k": "unit",
+    "n": "Soul Stealer",
+    "i": 731
+  },
+  "x032": {
+    "k": "unit",
+    "n": "Trickster",
+    "i": 732
+  },
+  "x033": {
+    "k": "unit",
+    "n": "Defiler",
+    "i": 733
+  },
+  "x034": {
+    "k": "unit",
+    "n": "Knight Of Nightmares",
+    "i": 734
+  }
+}

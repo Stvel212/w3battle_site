@@ -1,0 +1,139 @@
+const pages = {};
+pages.home = async function() {
+  app.innerHTML = D2.on ? d2HomeShell() : `
+  <section class="hero"><div class="wrap">
+    <div class="eyebrow">${t("hero.eyebrow")}</div>
+    <h1>${t("hero.title")}</h1>
+    <p class="lead">${t("hero.lead")}</p>
+    <div class="cta"><a class="btn primary" href="#/guide">${t("hero.play")}</a><a class="btn ghost" href="#/ladder">${t("hero.ladder")}</a></div>
+    <div class="facts" id="facts">
+      <div><b>—</b><span>${t("hero.f.matches")}</span></div><div><b>—</b><span>${t("hero.f.players")}</span></div>
+      <div><b>—</b><span>${t("hero.f.today")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div>
+    </div>
+    <p class="credit">${t("credits", { v: "1.59a" })}</p>
+  </div></section>
+  <div class="wrap"><main class="page">
+    ${snapNote()}
+    <div id="h-me"></div>
+    <div class="grid2">
+      <section><div class="sec-h"><h2>${t("home.top")}</h2><a href="#/ladder">${t("home.all")} →</a></div>
+        <div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>
+      ${chatPanel()}
+    </div>
+    <div class="grid2">
+      <section><div class="sec-h"><h2>${t("home.recent")}</h2><span class="seg" id="hrt"></span><a href="#/matches">${t("home.allm")} →</a></div>
+        <div class="matches c2" id="h-recent">${loadingBox()}</div></section>
+      <div class="stack" style="gap:28px">
+        <section><div class="sec-h"><h2>${t("home.meta")}</h2><a href="#/stats">${t("nav.stats")} →</a></div>
+          <div class="panel" id="h-meta">${loadingBox()}</div><p class="muted small">${t("home.metaNote", { n: 3 })}</p></section>
+        <section><div class="sec-h"><h2>${t("home.start")}</h2><a href="#/guide">${t("home.startAll")} →</a></div>
+          <ol class="steps panel pad">${L().steps.map((s) => `<li><div>${s}</div></li>`).join("")}</ol></section>
+      </div>
+    </div>
+  </main></div>`, chatStart(), D2.on && d2HomeExtras();
+  try {
+    const [lb, ms] = await Promise.all([loadLadder(), loadMatches(true)]), ref = Date.now(), todayN = ms.filter((m) => ref - m.t < DAY).length, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
+    f && (f.innerHTML = `
+      <div><b>${fmtInt(ms.length)}</b><span>${t("hero.f.matches")}</span></div><div><b>${fmtInt(lb.length)}</b><span>${t("hero.f.players")}</span></div>
+      <div><b>${fmtInt(todayN)}</b><span>${t("hero.f.today")}</span></div><div><b>${avg ? Math.round(avg / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
+    const top = $("#h-top"), drawTop = () => {
+      top && top.isConnected && (top.innerHTML = `<table class="lt lt-c">${ladderHead(!0)}<tbody>${ladderRows(lb.slice(0, 10), !0)}</tbody></table>`);
+    };
+    drawTop(), loadMatches(!0).then((all) => {
+      favRaces(all), drawTop();
+    }).catch(() => {
+    });
+    let mode = store.get("hrec") || "stats";
+    const recent = () => {
+      const rec = $("#h-recent");
+      if (!rec) return;
+      const list = (mode === "stats" ? ms.filter((m) => m.hasStats) : ms).slice(0, 4);
+      $("#hrt").innerHTML = ["stats", "all"].map((k) => `<button type="button" data-r="${k}" aria-pressed="${mode === k}">${t("home.rec." + k)}</button>`).join(""), $("#hrt").querySelectorAll("[data-r]").forEach((b) => b.onclick = () => {
+        mode = b.dataset.r, store.set("hrec", mode), recent();
+      }), rec.innerHTML = list.map((m) => matchCard(m)).join("") || '<div class="panel empty">—</div>';
+    };
+    recent();
+    const { R } = raceStats(ms), meta = Object.entries(R).filter(([, r]) => r.picks >= 3).sort((a, b) => b[1].wr - a[1].wr || b[1].picks - a[1].picks).slice(0, 6), mt = $("#h-meta");
+    mt && (mt.innerHTML = meta.length ? `<div class="bars">${meta.map(([c, r]) => `
+      <a class="bar" href="${href("race", c)}">${icon(c, 24)}<div class="name"><span>${esc(codeName(c))}</span><span class="track"><i style="width:${r.wr}%"></i></span></div><span class="v">${fmtPct(r.wr)}</span></a>`).join("")}</div>` : `<div class="empty">${t("races.fewData")}</div>`);
+    const hm = $("#h-me"), mine = me() && lb.find((p) => sameTag(p.tag, me()));
+    if (hm && mine) {
+      const above = lb.filter(p => p.rank < mine.rank).at(-1);
+      hm.innerHTML = `<a class="panel mebar" href="${href("player", mine.tag)}"><span class="mebar-n">${rankBadge(mine.rank) || "#" + mine.rank}</span>
+        <span><b>${playerLabel(mine.tag)}</b> · MMR <span class="num">${mine.mmr}</span>${above ? ` · ${t("cab.toNext", { n: above.mmr - mine.mmr + 1, r: above.rank })}` : ` · ${t("cab.top1")}`}</span><span class="go">${t("cab.myProfile")} →</span></a>`;
+    }
+  } catch (e) {
+    console.error(e);
+    const top = $("#h-top");
+    top && (top.innerHTML = errorBox());
+  }
+};
+let LTAB = "season";
+pages.ladder = async function() {
+  app.innerHTML = `<div class="wrap"><main class="page">
+    <header><h1>${t("ladder.title")}</h1><p>${t("ladder.sub")}</p></header>
+    ${snapNote()}
+    <div class="ptabs" role="tablist"><button type="button" role="tab" data-lt="season" aria-selected="${LTAB === "season"}">${t("season.tab")}</button><button type="button" role="tab" data-lt="all" aria-selected="${LTAB === "all"}">${t("season.allTime")}</button></div>
+    <div id="lseason" ${LTAB === "season" ? "" : "hidden"}></div>
+    <div id="lall" ${LTAB === "all" ? "" : "hidden"}><div class="filters">
+      <label class="sr" for="lq">${t("ladder.search")}</label><input id="lq" type="search" placeholder="${t("ladder.search")}" autocomplete="off" spellcheck="false">
+      <label class="sr" for="lr">${t("ladder.region")}</label>
+      <select id="lr"><option value="">${t("ladder.allRegions")}</option>${["eu", "us", "kr", "cn", "unknown"].map((r) => `<option value="${r}">${t("regions." + r)}</option>`).join("")}</select>
+      ${me() ? `<button class="chipbtn" id="lme" type="button">${t("cab.findMe")}</button>` : ""}
+    </div>
+    <div id="lvb"></div><div class="panel"><div class="tablewrap" id="lt">${loadingBox()}</div><div class="pager" id="lp"></div></div></div>
+  </main></div>`, app.querySelectorAll("[data-lt]").forEach((b) => b.onclick = () => {
+    LTAB = b.dataset.lt, app.querySelectorAll("[data-lt]").forEach((x) => x.setAttribute("aria-selected", x === b)), $("#lseason").hidden = LTAB !== "season", $("#lall").hidden = LTAB !== "all", LTAB === "season" && !$("#lseason").innerHTML && seasonView($("#lseason"));
+  }), LTAB === "season" && loadLadder().catch(() => null).then(() => {
+    loadMatches(!0).then(favRaces).catch(() => {
+    }), seasonView($("#lseason"));
+  });
+  let lb;
+  try {
+    lb = await loadLadder();
+  } catch {
+    $("#lt").innerHTML = errorBox();
+    return;
+  }
+  loadMatches(!0).then((ms) => {
+    favRaces(ms), route.current === "ladder" && render();
+  }).catch(() => {
+  });
+  const per = 25;
+  let page = 1;
+  const q = $("#lq"), reg = $("#lr"), saved = store.get("ladderRegion");
+  saved && (reg.value = saved);
+  const filtered = () => {
+    const s = q.value.trim().toLowerCase(), r = reg.value;
+    return lb.filter((p) => (!s || p.tag.toLowerCase().includes(s)) && (!r || regionKey(p.region) === r) && vPass(p.tag));
+  };
+  function render() {
+    const vb = $("#lvb");
+    vb && (vb.innerHTML = verifyBar(lb), bindVerify(vb, () => {
+      page = 1, render();
+    }));
+    const rows = filtered(), pages_ = Math.max(1, Math.ceil(rows.length / per));
+    page > pages_ && (page = pages_), $("#lt").innerHTML = rows.length ? `<table class="lt">${ladderHead()}<tbody>${ladderRows(rows.slice((page - 1) * per, page * per))}</tbody></table>` : `<div class="empty">${t("ladder.none")}</div>`, $("#lp").innerHTML = pages_ > 1 ? `<button id="pp" ${page <= 1 ? "disabled" : ""}>${t("ladder.prev")}</button><span class="muted">${t("ladder.page", { p: page, n: pages_ })}</span><button id="pn" ${page >= pages_ ? "disabled" : ""}>${t("ladder.next")}</button>` : "";
+    const pp = $("#pp"), pn = $("#pn");
+    pp && (pp.onclick = () => {
+      page--, render();
+    }), pn && (pn.onclick = () => {
+      page++, render();
+    });
+  }
+  q.oninput = () => {
+    page = 1, render();
+  }, q.onkeydown = (e) => {
+    e.key === "Enter" && q.value.includes("#") && (location.hash = href("player", q.value.trim()));
+  }, reg.onchange = () => {
+    store.set("ladderRegion", reg.value), page = 1, render();
+  };
+  const lme = $("#lme");
+  lme && (lme.onclick = () => {
+    q.value = "", reg.value = "";
+    const i = lb.findIndex((p) => sameTag(p.tag, me()));
+    page = i >= 0 ? Math.floor(i / per) + 1 : 1, render();
+    const tr = $("#lt tr.mine");
+    tr && tr.scrollIntoView({ block: "center" });
+  }), render();
+};

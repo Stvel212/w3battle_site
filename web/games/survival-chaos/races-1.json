@@ -1,0 +1,216 @@
+{
+  "A19F": {
+    "en": "Fel Orc",
+    "ru": "Орки Скверны",
+    "f": "Chaos",
+    "diff": "Skilled",
+    "hk": "E",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Its more about making your enemies weaker than increasing your own strength. Lots of debilitating effects susceptible to buff dispels. Overfocused on offence and thus lacking in defence.",
+      "ru": "Скорее ослабляют врагов, чем усиливаются сами. Много ослабляющих эффектов, уязвимых к развеиванию. Заточены под атаку, поэтому слабы в обороне."
+    },
+    "sec": {
+      "Units": [
+        "+10% attack rate"
+      ],
+      "Buildings": [
+        "+100 attack range"
+      ],
+      "Upgrades": [
+        "+10% research speed"
+      ],
+      "Magic": [
+        "Cripple (Reduces unit's damage by 25%)",
+        "Searing Flame (Reduces unit's armor by 6)",
+        "Fel Boulders (Deals 150 damage in 200 AoE)"
+      ]
+    }
+  },
+  "A19G": {
+    "en": "Undead",
+    "ru": "Нежить",
+    "f": "Chaos",
+    "diff": "Expert",
+    "hk": "R",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Quantity over quality. With the exception of a few dedicated damage sponges, most units are very weak and depend on high numbers rather than strength. Try to spawn them often.",
+      "ru": "Количество важнее качества. Кроме нескольких «губок» для урона, юниты очень слабые и берут числом. Призывайте их почаще."
+    },
+    "sec": {
+      "Units": [
+        "-30% buy cost",
+        "-30% buy cooldown",
+        "-12% damage",
+        "-2 armor"
+      ],
+      "Buildings": [
+        "+12.5% mana"
+      ],
+      "Upgrades": [
+        "-5% cost"
+      ],
+      "Magic": [
+        "Raise Dead (Raises Skeleton Warrior for 20s)",
+        "Frost Armor (+4 cold armor to friendly unit)",
+        "Frost Nova (Deals 90 damage and slows for 5s)"
+      ]
+    }
+  },
+  "A19H": {
+    "en": "Naga",
+    "ru": "Наги",
+    "f": "Ancients",
+    "diff": "Skilled",
+    "hk": "E",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Strong race, proficient in ancient arcane arts and magic neutralization. Yet it struggles to establish foothold on surface world. Unit supply is limited and buildings lack solid foundations.",
+      "ru": "Сильная раса, мастера древней тайной магии и её подавления. Но им трудно закрепиться на суше: юнитов мало, а постройки не слишком прочные."
+    },
+    "sec": {
+      "Units": [
+        "+2 armor",
+        "+15% buy cooldown"
+      ],
+      "Buildings": [
+        "+1 armor"
+      ],
+      "Upgrades": [
+        "+3Lv Unit Armor"
+      ],
+      "Magic": [
+        "Abolish Magic (Dispels buffs from units)",
+        "Mana Burn (Burns 100 mana to 1 units)",
+        "Water Splash (Deals 125 damage in line)"
+      ]
+    }
+  },
+  "A19I": {
+    "en": "Gnoll",
+    "ru": "Гноллы",
+    "f": "Neutral",
+    "diff": "Beginner",
+    "hk": "R",
+    "by": "Artimenius1307",
+    "rw": null,
+    "tr": {
+      "en": "A very primitive and brutal race, Gnolls thrive in causing as much havoc as possible, while avoiding the big fight. Due to the lack of intelligence among Gnolls, their magic is rather weak, however they compensate for it with their physical power.",
+      "ru": "Примитивная и жестокая раса. Гноллы обожают сеять хаос, избегая большого сражения. Магия у них слабая, зато физической силы с избытком."
+    },
+    "sec": {
+      "Units": [
+        "+10% attack rate",
+        "-30% buy cooldown"
+      ],
+      "Buildings": [
+        "+20% damage",
+        "-5% cost"
+      ],
+      "Upgrades": [
+        "+3Lv Melee Weapons"
+      ],
+      "Magic": [
+        "Fear (Reduces unit's damage by 25%)",
+        "Golem Summon (Summons 1 Mud Golem for 30s)",
+        "Electroshock (Deals 150 damage in 200 AoE)"
+      ]
+    }
+  },
+  "A19J": {
+    "en": "Admiralty of Kul'Tiras",
+    "ru": "Адмиралтейство Кул-Тираса",
+    "f": "Alliance",
+    "diff": "Advanced",
+    "hk": "R",
+    "by": "Snupi",
+    "rw": null,
+    "tr": {
+      "en": "Kul'Tiras is deeply connected with the sea, so even in ground battles they rely on their knowledge of sea power. Admiralty is akin to a wave, the more power they gain against their foes, the higher they will rise",
+      "ru": "Кул-Тирас тесно связан с морем и даже на суше полагается на морскую мощь. Адмиралтейство как волна: чем больше силы набирает против врагов, тем выше поднимается."
+    },
+    "sec": {
+      "Units": [
+        "+2 armor"
+      ],
+      "Buildings": [
+        "Improved main building Auras"
+      ],
+      "Upgrades": [
+        "-5% cost",
+        "+1 start Amulet of Vitality level"
+      ],
+      "Magic": [
+        "Tidal Weight (Slows enemy unit by 15%)",
+        "Water Bomb (Deals 150 dmg to a unit after 5s)",
+        "Tidal Burst (Deals 150 damage in 200 AoE)"
+      ]
+    }
+  },
+  "A19K": {
+    "en": "Murloc",
+    "ru": "Мурлоки",
+    "f": "Ancients",
+    "diff": "Advanced",
+    "hk": "R",
+    "by": "Crow",
+    "rw": null,
+    "tr": {
+      "en": "Murlocs are a very ancient race of Azeroth which evolved to survive in Azeroth's dangerous aquatic environment.Ancient murlocs lived in the ocean's depths and therefore were never known to the world's early land-dwelling races. Though they are not very strong individually, they compensate it with their huge numbers and powerful sea sorcery",
+      "ru": "Древнейшая раса Азерота, приспособившаяся к опасным водам. Поодиночке мурлоки слабы, но берут огромной численностью и мощной морской магией."
+    },
+    "sec": {
+      "Units": [
+        "+5% damage",
+        "-30% buy cooldown",
+        "-3 hp regeneration"
+      ],
+      "Buildings": [
+        "+10% attack rate"
+      ],
+      "Upgrades": [
+        "+10% research speed"
+      ],
+      "Magic": [
+        "Water Shackles (Slows enemy unit by 15%)",
+        "Rage (+15% attack rate for 60s)",
+        "Tidal Wave (Deals 100 damage in line)"
+      ]
+    }
+  },
+  "A19L": {
+    "en": "Venthyr",
+    "ru": "Вентиры",
+    "f": "Chaos",
+    "diff": "Skilled",
+    "hk": "A",
+    "by": null,
+    "rw": null,
+    "tr": {
+      "en": "Venhtyr from Revendreth are one of the four covenants in Shadowlands. They feast upon the souls of prideful and vain in their gothic kingdom of wealth and suffering. The race is hard to understand at first, while being rather weak at the start of the game. With the help of researches, slaves and cheap defensive abilities perform efficiently at withstanding enemy's offensives. Become more powerful in the late game once they have access to more slaves, souls and blood to satiate their thirst. Main bulk of units is small in numbers but great in strength.",
+      "ru": "Вентиры из Ревендрета — один из четырёх ковенантов Тёмных Земель. В начале слабы и сложны в освоении, но благодаря исследованиям, рабам и дешёвым защитным способностям хорошо держат натиск. В поздней игре, получив больше рабов, душ и крови, становятся очень сильны. Юнитов немного, но каждый силён."
+    },
+    "sec": {
+      "Units": [
+        "+10% life steal (affects organic units only)",
+        "-10% attack rate"
+      ],
+      "Buildings": [
+        "+0.5 HP/sec regeneration"
+      ],
+      "Upgrades": [
+        "+2Lv Building Armors",
+        "-10% research speed"
+      ],
+      "Magic": [
+        "False Life (Resurrects 1 friendly unit for 20s)  (doesn't affect Venthyr Warrior and Acolyte)",
+        "Fire Rain (Deals 100 damage in AoE)",
+        "Anima Infusion (dispels upgrades penalty from 1 Venthyr Warrior)  (transforms Acolyte into Blood Knight)"
+      ]
+    }
+  }
+}

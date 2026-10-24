@@ -1,0 +1,14 @@
+.player-label { display: inline-flex; align-items: center; gap: .35em; max-width: 100%; vertical-align: baseline; }
+.player-label [data-country-flag] { display: inline-flex; flex: 0 0 auto; }
+.player-label [data-country-flag]:empty { display: none; }
+.player-label .player-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.player-label .cflag { flex: 0 0 auto; margin: 0; }
+.game-context { display: flex; flex-direction: column; gap: 5px; padding: 10px 14px; color: var(--muted); font-size: 12px; }
+.game-context select { width: 100%; min-width: 0; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
+.cflag[hidden] { display: none; }
+@media (max-width: 760px) {
+  .game-context { max-width: 190px; padding: 4px 8px; }
+  .game-context > span { display: none; }
+  .game-context select { padding: 4px; font-size: 12px; }
+}

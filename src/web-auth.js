@@ -1,0 +1,172 @@
+import { ApiError, digest, json, security } from './http.js';
+import { assertMutation } from './web-common.js';
+import { verifiedProfile, webIdentity } from './web-auth-identity.js';
+
+const SESSION_COOKIE = '__Host-w3l_session';
+const STATE_COOKIE = '__Host-w3l_oauth';
+const STATE_SECONDS = 600;
+const SESSION_SECONDS = 30 * 86400;
+const OAUTH = 'https://oauth.battle.net';
+const opaque = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+const b64url = bytes => btoa(String.fromCharCode(...bytes))
+  .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const randomToken = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
+const cookie = (name, value, seconds) =>
+  `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${seconds}`;
+
+function readCookie(request, name) {
+  const values = (request.headers.get('Cookie') || '').split(';').map(part => part.trim())
+    .filter(part => part.startsWith(`${name}=`)).map(part => part.slice(name.length + 1));
+  return values.length === 1 && opaque(values[0]) ? values[0] : null;
+}
+
+export function safeReturnPath(value) {
+  if (typeof value !== 'string' || value.length > 2048 || !value.startsWith('/')) return '/#/me';
+  let decoded = value;
+  for (let i = 0; i < 5; i++) {
+    if (/^\/\//.test(decoded) || /[\\\x00-\x20\x7f]/.test(decoded)) return '/#/me';
+    let next;
+    try { next = decodeURIComponent(decoded); } catch { return '/#/me'; }
+    if (next === decoded) return value;
+    decoded = next;
+  }
+  return '/#/me';
+}
+
+function config(env) {
+  const missing = ['BNET_CLIENT_ID', 'BNET_CLIENT_SECRET', 'BNET_REDIRECT_URI']
+    .filter(key => typeof env[key] !== 'string' || !env[key].trim());
+  if (missing.length) return { error: json({ error: 'oauth_not_configured',
+    message: 'Configure Battle.net client credentials and register BNET_REDIRECT_URI as the exact HTTPS callback.',
+    required: missing }, 503) };
+  let redirect;
+  try { redirect = new URL(env.BNET_REDIRECT_URI); } catch { /* Invalid configuration. */ }
+  if (!redirect || redirect.protocol !== 'https:' || redirect.username || redirect.password ||
+      redirect.pathname !== '/auth/callback' || redirect.search || redirect.hash ||
+      redirect.href !== env.BNET_REDIRECT_URI)
+    return { error: json({ error: 'invalid_oauth_callback',
+      message: 'Set BNET_REDIRECT_URI to the exact registered https://your-host/auth/callback URL.' }, 503) };
+  return { redirect, id: env.BNET_CLIENT_ID, secret: env.BNET_CLIENT_SECRET };
+}
+
+function redirectResponse(location, cookies) {
+  const headers = new Headers({ ...security, 'Cache-Control': 'no-store', Location: location });
+  for (const value of cookies) headers.append('Set-Cookie', value);
+  return new Response(null, { status: 302, headers });
+}
+
+async function login(request, db, url, cfg) {
+  if (url.origin !== cfg.redirect.origin) throw new ApiError(400, 'invalid_oauth_origin');
+  if ((request.headers.has('Origin') && request.headers.get('Origin') !== url.origin) ||
+      request.headers.get('Sec-Fetch-Site') === 'cross-site') throw new ApiError(403, 'bad_origin');
+  const state = randomToken(), browser = randomToken(), verifier = randomToken(), now = Date.now();
+  const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+  const oldBrowser = readCookie(request, STATE_COOKIE);
+  await db.batch([
+    db.prepare('DELETE FROM web_oauth_states WHERE expires_at<=? OR browser_hash=?')
+      .bind(now, oldBrowser ? await digest(oldBrowser) : ''),
+    db.prepare('DELETE FROM web_sessions WHERE expires_at<=?').bind(now),
+    db.prepare(`INSERT INTO web_oauth_states(state_hash,browser_hash,code_verifier,redirect_uri,return_path,expires_at)
+      VALUES(?,?,?,?,?,?)`).bind(await digest(state), await digest(browser), verifier, cfg.redirect.href,
+      safeReturnPath(url.searchParams.get('return')), now + STATE_SECONDS * 1000),
+  ]);
+  const auth = new URL(`${OAUTH}/authorize`);
+  auth.search = new URLSearchParams({ response_type: 'code', client_id: cfg.id,
+    redirect_uri: cfg.redirect.href, scope: 'openid', state,
+    code_challenge: challenge, code_challenge_method: 'S256' }).toString();
+  return redirectResponse(auth.href, [cookie(STATE_COOKIE, browser, STATE_SECONDS)]);
+}
+
+async function providerJson(url, options) {
+  try {
+    const response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error();
+    return await response.json();
+  } catch { throw new ApiError(502, 'bnet_unavailable'); }
+}
+
+async function exchange(code, verifier, cfg) {
+  const auth = btoa(`${encodeURIComponent(cfg.id)}:${encodeURIComponent(cfg.secret)}`);
+  const token = await providerJson(`${OAUTH}/token`, { method: 'POST',
+    headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code,
+      redirect_uri: cfg.redirect.href, code_verifier: verifier }) });
+  if (typeof token?.access_token !== 'string' || token.access_token.length < 1 ||
+      token.access_token.length > 8192 || /[\x00-\x20\x7f]/.test(token.access_token) ||
+      String(token.token_type).toLowerCase() !== 'bearer') throw new ApiError(502, 'invalid_bnet_token');
+  // Only the authenticated HTTPS userinfo response supplies identity; never query parameters or an unverified JWT.
+  return verifiedProfile(await providerJson(`${OAUTH}/userinfo`, {
+    headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } }));
+}
+
+async function callback(request, env, db, url, cfg) {
+  const clear = cookie(STATE_COOKIE, '', 0);
+  try {
+    if (url.origin + url.pathname !== cfg.redirect.href) throw new ApiError(400, 'invalid_oauth_callback');
+    const state = url.searchParams.get('state'), browser = readCookie(request, STATE_COOKIE);
+    if (!opaque(state) || !browser || url.searchParams.getAll('state').length !== 1)
+      throw new ApiError(400, 'invalid_oauth_state');
+    // Atomic consumption precedes network I/O: concurrent callbacks cannot exchange the same state.
+    const saved = await db.prepare(`DELETE FROM web_oauth_states
+      WHERE state_hash=? AND browser_hash=? AND redirect_uri=? AND expires_at>? RETURNING *`)
+      .bind(await digest(state), await digest(browser), cfg.redirect.href, Date.now()).first();
+    if (!saved) throw new ApiError(400, 'invalid_oauth_state');
+    if (url.searchParams.has('error')) throw new ApiError(400, 'oauth_denied');
+    const code = url.searchParams.get('code');
+    if (!code || code.length > 4096 || /[\x00-\x20\x7f]/.test(code) || url.searchParams.getAll('code').length !== 1)
+      throw new ApiError(400, 'invalid_oauth_code');
+    const user = await exchange(code, saved.code_verifier, cfg), now = Date.now();
+    const token = randomToken(), tokenHash = await digest(token), previous = readCookie(request, SESSION_COOKIE);
+    const results = await db.batch([
+      db.prepare(`INSERT INTO web_users(id,battletag,created_at,seen_at)
+        SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_users WHERE battletag=? AND id<>?)
+        ON CONFLICT(id) DO UPDATE SET battletag=excluded.battletag,seen_at=excluded.seen_at`)
+        .bind(user.id, user.battletag, now, now, user.battletag, user.id),
+      db.prepare(`INSERT INTO web_sessions(token_hash,user_id,expires_at)
+        SELECT ?,id,? FROM web_users WHERE id=? AND battletag=?`)
+        .bind(tokenHash, now + SESSION_SECONDS * 1000, user.id, user.battletag),
+      db.prepare(`DELETE FROM web_sessions WHERE token_hash=?
+        AND EXISTS(SELECT 1 FROM web_sessions WHERE token_hash=?)`)
+        .bind(previous ? await digest(previous) : '', tokenHash),
+    ]);
+    if (!results[1].meta.changes) throw new ApiError(409, 'account_identity_conflict');
+    return redirectResponse(safeReturnPath(saved.return_path), [clear, cookie(SESSION_COOKIE, token, SESSION_SECONDS)]);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return json({ error: error.message }, error.status, { 'Set-Cookie': clear });
+  }
+}
+
+export async function getWebUser(request, env, db) {
+  if (new URL(request.url).protocol !== 'https:') return null;
+  const token = readCookie(request, SESSION_COOKIE);
+  if (!token) return null;
+  return webIdentity(await db.prepare(`SELECT u.* FROM web_sessions s JOIN web_users u ON u.id=s.user_id
+    WHERE s.token_hash=? AND s.expires_at>?`).bind(await digest(token), Date.now()).first(), env);
+}
+
+export async function authRoute(request, env, db, url) {
+  const path = url.pathname;
+  if (!['/auth/me', '/auth/login', '/auth/callback', '/auth/logout'].includes(path)) return null;
+  if (path === '/auth/logout') {
+    assertMutation(request);
+    const token = readCookie(request, SESSION_COOKIE), browser = readCookie(request, STATE_COOKIE);
+    await db.batch([
+      db.prepare('DELETE FROM web_sessions WHERE token_hash=?').bind(token ? await digest(token) : ''),
+      db.prepare('DELETE FROM web_oauth_states WHERE browser_hash=?').bind(browser ? await digest(browser) : ''),
+    ]);
+    const response = json({ ok: true });
+    response.headers.append('Set-Cookie', cookie(SESSION_COOKIE, '', 0));
+    response.headers.append('Set-Cookie', cookie(STATE_COOKIE, '', 0));
+    return response;
+  }
+  if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
+  if (path === '/auth/me') {
+    const user = await getWebUser(request, env, db);
+    return user ? json({ battletag: user.bt, id: user.id, role: user.role })
+      : json({ error: 'not_signed_in' }, 401);
+  }
+  const cfg = config(env);
+  if (cfg.error) return cfg.error;
+  return path === '/auth/login' ? login(request, db, url, cfg) : callback(request, env, db, url, cfg);
+}

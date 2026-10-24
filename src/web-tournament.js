@@ -1,0 +1,198 @@
+import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson,
+  requirePosting, requireStaff, requireUser, textField } from './web-common.js';
+import { advanceIfDone, standings, startRounds } from './web-tournament-core.js';
+import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision, getTournament, saveTournament } from './web-tournament-store.js';
+import { canManage, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
+import { tournamentMatch } from './web-tournament-match.js';
+import { refreshIdentity } from './web-auth-identity.js';
+
+function log(t, ctx, type, text = '') {
+  t.log.push({ at: ctx.now, by: ctx.user.bt, type, text: String(text).slice(0, 300) });
+  t.log = t.log.slice(-500);
+}
+
+const editableRoster = t => {
+  if (!['registration', 'upcoming'].includes(t.status)) throw new ApiError(400, 'bad_state');
+};
+const hasResults = rounds => rounds.some(r => r.lobbies.some(l => l.places && !l.bye));
+
+async function countries(ctx, t) {
+  const { results } = await ctx.db.prepare(`SELECT p.battletag,c.country_code FROM players p
+    JOIN player_countries c ON c.player_id=p.id
+    WHERE p.battletag IN (SELECT value FROM json_each(?))`)
+    .bind(JSON.stringify(t.players.map(p => p.bt))).all();
+  return new Map(results.map(p => [p.battletag.toLowerCase(), p.country_code]));
+}
+
+async function seedOrder(ctx, t) {
+  const tags = t.players.map(p => p.bt);
+  if (t.seeding === 'order') return tags;
+  if (t.seeding === 'mmr') {
+    const { results } = await ctx.db.prepare(`SELECT battletag,mmr FROM players
+      WHERE battletag IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(tags)).all();
+    const mmr = new Map(results.map(p => [p.battletag.toLowerCase(), p.mmr]));
+    return tags.sort((a, b) => (mmr.get(b.toLowerCase()) ?? 0) - (mmr.get(a.toLowerCase()) ?? 0));
+  }
+  for (let i = tags.length - 1; i > 0; i--) {
+    // Rejection sampling avoids bias for bracket sizes that do not divide 2^32.
+    const ceiling = Math.floor(2 ** 32 / (i + 1)) * (i + 1);
+    let value;
+    do { value = crypto.getRandomValues(new Uint32Array(1))[0]; } while (value >= ceiling);
+    const j = value % (i + 1);
+    [tags[i], tags[j]] = [tags[j], tags[i]];
+  }
+  return tags;
+}
+
+async function registration(ctx, body, joining) {
+  const user = requireUser(ctx);
+  if (joining) requirePosting(ctx);
+  // Only self-service membership commands are safe to replay on a newer revision.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const t = await getTournament(ctx, body.id);
+    if (body.revision !== undefined) expectedRevision(body, t.revision);
+    if (t.status !== 'registration') throw new ApiError(403, 'closed');
+    const existing = member(t, user);
+    if ((joining && existing?.uid === user.id) || (!joining && !existing))
+      return json({ ok: true, count: t.players.length, revision: t.revision });
+    if (joining) {
+      if (existing) existing.uid = user.id;
+      else {
+        if (t.players.length >= t.size) throw new ApiError(403, 'full');
+        if (t.players.some(p => p.bt.toLowerCase() === user.bt.toLowerCase())) throw new ApiError(409, 'already');
+        t.players.push({ uid: user.id, bt: user.bt, at: ctx.now });
+      }
+    } else t.players = t.players.filter(p => p !== existing);
+    log(t, ctx, joining ? 'join' : 'leave');
+    try {
+      await saveTournament(ctx, t, joining ? 'tour.join' : 'tour.leave');
+      return json({ ok: true, count: t.players.length, revision: t.revision });
+    } catch (error) {
+      if (error.message !== 'revision_conflict' || body.revision !== undefined || attempt === 7) throw error;
+    }
+  }
+}
+
+async function action(ctx, t, body) {
+  const name = body.action;
+  if (name === 'open') {
+    if (!['upcoming', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
+    t.status = t.status === 'cancelled' && t.cancelledFrom === 'running' ? 'running' : 'registration';
+    delete t.cancelledFrom;
+  } else if (name === 'close') {
+    if (t.status !== 'registration') throw new ApiError(400, 'bad_state');
+    t.status = 'upcoming';
+  } else if (name === 'add' || name === 'remove') {
+    editableRoster(t);
+    const bt = textField(body.battletag, 64, 'bad_battletag');
+    if (!/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(bt)) throw new ApiError(400, 'bad_battletag');
+    const user = await ctx.db.prepare('SELECT id,battletag,mute_until FROM web_users WHERE battletag=?').bind(bt).first();
+    const found = t.players.find(p => p.bt.toLowerCase() === bt.toLowerCase() || (user && p.uid === user.id));
+    if (name === 'add') {
+      if (found) throw new ApiError(400, 'already');
+      if (user?.mute_until > ctx.now) throw new ApiError(403, 'muted');
+      if (t.players.length >= t.size) throw new ApiError(403, 'full');
+      t.players.push({ uid: user?.id || null, bt: user?.battletag || bt, at: ctx.now });
+    } else t.players = t.players.filter(p => p !== found);
+    log(t, ctx, name, bt);
+    return;
+  } else if (name === 'start') {
+    editableRoster(t);
+    if (t.players.length < 2) throw new ApiError(400, 'few_players');
+    t.seeds = await seedOrder(ctx, t);
+    t.rounds = startRounds(t, ctx.now); t.status = 'running';
+    t.startedAt = ctx.now; t.finishedAt = null;
+    advanceIfDone(t, ctx.now);
+  } else if (name === 'unstart') {
+    if (t.status !== 'running' || hasResults(t.rounds)) throw new ApiError(400, 'has_results');
+    t.status = 'registration'; t.rounds = []; t.seeds = []; t.startedAt = null; t.finishedAt = null;
+  } else if (name === 'cancel') {
+    if (['finished', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
+    t.cancelledFrom = t.status; t.status = 'cancelled';
+  } else if (name === 'reopen') {
+    if (t.status !== 'finished') throw new ApiError(400, 'bad_state');
+    t.status = 'running'; t.finishedAt = null;
+  } else throw new ApiError(400, 'bad_action');
+  log(t, ctx, name, name === 'start' ? t.players.length : '');
+}
+
+async function result(ctx, t, body) {
+  if (t.status !== 'running') throw new ApiError(400, 'bad_state');
+  const lobbyId = eventId(body.lobby);
+  const index = t.rounds.findIndex(r => r.lobbies.some(l => l.id === lobbyId));
+  if (index < 0) throw new ApiError(404, 'not_found');
+  if (hasResults(t.rounds.slice(index + 1))) throw new ApiError(400, 'next_has_results');
+  const lobby = t.rounds[index].lobbies.find(l => l.id === lobbyId);
+  if (lobby.bye) throw new ApiError(400, 'bye');
+  if (body.clear !== undefined && typeof body.clear !== 'boolean') throw new ApiError(400, 'bad_clear');
+  if (body.clear) {
+    Object.assign(lobby, { places: null, game: '', matchId: null, at: null, by: '' });
+    t.rounds.length = index + 1;
+    log(t, ctx, 'clear', `#${lobby.id}`);
+    return;
+  }
+  const places = body.places;
+  if (!places || Array.isArray(places) || typeof places !== 'object' ||
+    Object.keys(places).length !== lobby.players.length ||
+    lobby.players.some(bt => !Object.hasOwn(places, bt))) throw new ApiError(400, 'bad_places');
+  const values = lobby.players.map(bt => integer(places[bt], 1, lobby.players.length, 'bad_places'));
+  if (new Set(values).size !== values.length) throw new ApiError(400, 'bad_places');
+  const link = await tournamentMatch(ctx, t, lobby, body.game, places);
+  Object.assign(lobby, { ...link, places: Object.fromEntries(lobby.players.map(bt => [bt, places[bt]])), at: ctx.now, by: ctx.user.bt });
+  t.rounds.length = index + 1;
+  log(t, ctx, 'result', `#${lobby.id}: ${lobby.players.slice().sort((a, b) => places[a] - places[b]).join(', ')}`);
+  advanceIfDone(t, ctx.now);
+  if (t.status === 'finished') log(t, ctx, 'finish', standings(t)[0]?.bt || '');
+}
+
+const paths = new Set(['list', 'get', 'save', 'action', 'result', 'register', 'unregister']);
+export async function tournamentRoute(context) {
+  const { request, url } = context;
+  if (!url.pathname.startsWith('/tournaments/')) return null;
+  const route = url.pathname.slice('/tournaments/'.length);
+  if (!paths.has(route)) return null;
+  const ctx = { ...context, game: gameFrom(url) };
+  await refreshIdentity(ctx);
+  if (request.method === 'GET') {
+    if (route === 'list') {
+      const { results } = await ctx.db.prepare('SELECT id,revision,data FROM web_tournaments WHERE game_id=? ORDER BY id DESC')
+        .bind(ctx.game).all();
+      const tournaments = results.map(r => tournamentBrief({ ...JSON.parse(r.data), id: r.id, revision: r.revision }))
+        .sort((a, b) => (b.startAt || 0) - (a.startAt || 0) || b.id - a.id);
+      return json({ tournaments, me: ctx.user ? { battletag: ctx.user.bt, canManage: canManage(ctx.user) } : null });
+    }
+    if (route === 'get') {
+      const t = await getTournament(ctx, url.searchParams.get('id'));
+      return json(tournamentFull(t, ctx.user, await countries(ctx, t)));
+    }
+    throw new ApiError(405, 'method_not_allowed');
+  }
+  assertMutation(request);
+  requireUser(ctx);
+  if (['list', 'get'].includes(route)) throw new ApiError(405, 'method_not_allowed');
+  if (!['register', 'unregister'].includes(route)) { requireStaff(ctx); requirePosting(ctx); }
+  const body = await readJson(request);
+  await rateLimit(ctx, 'tournaments', 60);
+  if (route === 'register' || route === 'unregister') return registration(ctx, body, route === 'register');
+  if (route === 'save' && body.id === undefined) {
+    const fields = tournamentFields(body.fields);
+    const t = { ...fields, organizer: fields.organizer || ctx.user.bt, status: 'registration',
+      createdAt: ctx.now, createdBy: ctx.user.bt, players: [], seeds: [], rounds: [], lobbySeq: 0, log: [] };
+    log(t, ctx, 'create', t.title);
+    const created = await createTournament(ctx, t);
+    return json({ ok: true, id: created.id, revision: created.revision });
+  }
+  const t = await getTournament(ctx, body.id);
+  expectedRevision(body, t.revision);
+  if (route === 'save') { Object.assign(t, tournamentFields(body.fields, t)); log(t, ctx, 'edit'); }
+  else if (route === 'action' && body.action === 'delete') {
+    requireStaff(ctx, 'admin');
+    const guard = eventAuthority(ctx, 'tour.delete');
+    await eventWrite(ctx, ctx.db.prepare(`DELETE FROM web_tournaments WHERE game_id=? AND id=? AND revision=? AND ${guard.sql}`)
+      .bind(ctx.game, t.id, t.revision, ...guard.values), 'tour.delete', t.id);
+    return json({ ok: true, deleted: true });
+  } else if (route === 'action') await action(ctx, t, body);
+  else await result(ctx, t, body);
+  await saveTournament(ctx, t, `tour.${route === 'save' ? 'edit' : route === 'result' ? (body.clear ? 'clear' : 'result') : body.action}`);
+  return json({ ok: true, id: t.id, status: t.status, revision: t.revision });
+}

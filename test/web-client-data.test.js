@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { client, modules, plain } from './web-client-helpers.js';
+
+test('lobby MMR requires every roster member; zero is a real rating', async () => {
+  const c = await client(), lobby = {players:[0,1,2,3].map(i => ({tag:'P#'+i}))};
+  c.run('LB = [0,1,2].map(i => ({tag:"P#"+i, mmr:1500}))');
+  assert.equal(c.get('lobbyMmr')(lobby), null);
+  c.run('LB.push({tag:"P#3", mmr:0})');
+  assert.equal(c.get('lobbyMmr')(lobby), 1125);
+  c.run('LB[3].mmr = 1500');
+  assert.equal(c.get('lobbyMmr')(lobby), 1500, 'no permanent average on the match object');
+  assert.equal(c.get('lobbyMmr')({players:lobby.players.slice(0,3)}), null);
+});
+
+test('race and item means exclude missing places, including all-unknown input', async () => {
+  const c = await client(), race = Object.keys(c.get('G').races)[0];
+  const player = place => ({race, place, bonus:['bonus'], aura:'aura', ult:'ult', alive:null});
+  const matches = [{hasStats:true, players:[player(2), player(null), player(4)]}];
+  const stats = c.get('raceStats')(matches).R[race];
+  assert.equal(stats.picks, 3);
+  assert.equal(stats.place, 3);
+  for (const kind of ['bonus', 'aura', 'ult']) assert.equal(c.get('itemStats')(matches, kind)[0].place, 3);
+  const unknown = [{hasStats:true, players:[player(null)]}];
+  assert.equal(c.get('raceStats')(unknown).R[race].place, null);
+  assert.equal(c.get('itemStats')(unknown,'bonus')[0].place, null);
+});
+
+test('normalization preserves actual ties and unknown loser placements', async () => {
+  const c = await client();
+  const raw = {id:'match', status:'validated', created_at:'2026-10-01 12:00:00',
+    players:[0,1,2,3].map(slot => ({slot,battletag:'P#'+slot,result:slot===0?'WIN':'LOSS'}))};
+  const absent = c.get('normFull')(raw);
+  assert.equal(absent.winner, 0);
+  assert.deepEqual(plain(absent.players.map(p=>p.place)), [1,null,null,null]);
+  raw.statistics = {status:'corroborated', winner_slot:0, duration_ms:600000,
+    players:[{slot:0,place:1},{slot:1,place:2},{slot:2,place:2},{slot:3,place:4}]};
+  assert.deepEqual(plain(c.get('normFull')(raw).players.map(p=>p.place)), [1,2,2,4]);
+  raw.status = 'void';
+  assert.equal(c.get('normFull')(raw).winner, null);
+  raw.status = 'validated'; raw.statistics.winner_slot = 3;
+  assert.equal(c.get('normFull')(raw).winner, 0, 'recorded winner remains authoritative');
+});
+
+test('ratings refresh after TTL and revision changes; three equal loss stakes remain exact', async () => {
+  let now = 1000, requests = 0, amount = -8.123, status = 'validated';
+  const storage = new Map();
+  const c = await modules(['10-data-09.js'], {
+    MS:{revision:'r1'}, Date:class extends Date {static now(){return now;}},
+    idb:{get:async k=>storage.get(k),set:async(k,v)=>storage.set(k,v)},
+    fetch:async () => {requests++; return {ok:true,json:async()=>({status,
+      players:[0,1,2,3].map(slot=>({slot,mmr_before:1500,mmr_change:slot===0?-3*amount:amount}))})};}
+  });
+  const load = c.get('loadRating');
+  const first = await load('id');
+  assert.deepEqual(plain([first[1][1],first[2][1],first[3][1]]), [-8.123,-8.123,-8.123]);
+  assert.equal((await load('id'))[0][1], 24.369);
+  assert.equal(requests,1);
+  now += 60001; amount = -7.125;
+  assert.equal((await load('id'))[1][1],-7.125);
+  assert.equal(requests,2);
+  c.context.MS.revision = 'r2'; amount = -6;
+  assert.equal((await load('id'))[1][1],-6);
+  assert.equal(requests,3);
+  now += 60001; status = 'void';
+  assert.equal(await load('id'),null);
+});
+
+test('failed rating fetch is retriable and does not manufacture a rating', async () => {
+  let ok = false;
+  const c = await modules(['10-data-09.js'], {MS:{}, idb:{get:async()=>null,set:async()=>{}},
+    fetch:async()=>({ok, status:404, json:async()=>({status:'validated',players:[{slot:0,mmr_before:1500,mmr_change:1}]})})});
+  assert.equal(await c.get('loadRating')('id'), null);
+  ok = true;
+  assert.equal((await c.get('loadRating')('id'))[0][1],1);
+});
+
+test('season boundaries are UTC, minimum is three, and server ranks survive', async () => {
+  const c = await client();
+  assert.equal(c.get('SEASON.MIN_GAMES'),3);
+  assert.deepEqual(plain(c.get('seasonOf')(Date.parse('2026-09-30T23:59:59Z'))),{y:2026,q:3});
+  assert.deepEqual(plain(c.get('seasonRange')(2026,4)),{from:Date.parse('2026-10-01Z'),to:Date.parse('2027-01-01Z')});
+  const players = [{tag:'A#1',pts:1600,games:3,rank:1},{tag:'B#2',pts:1600,games:3,rank:1},{tag:'C#3',pts:1550,games:2}];
+  const ranked = c.get('rankSeason')(players);
+  assert.deepEqual(plain(ranked.q.map(p=>p.rank)),[1,1]);
+  assert.equal(ranked.nq.length,1);
+  assert.equal(players[2].rank,undefined,'input is not mutated');
+});
+
+test('season API failure is an error, never a browser reconstruction', async () => {
+  let calls=0, now=1000, available=false;
+  const c=await modules(['34-seasons-00.js','34-seasons-00-api.js'], {
+    SEASON:{TZ_OFFSET_HOURS:0}, Date:class extends Date {static now(){return now;}},
+    getJSON:async()=>{ calls++; if(!available) throw Error('offline'); return {json:async()=>({players:[{tag:'A#1',pts:1500.123}],matches:1,computedAt:42,policy:{start:1000,minGames:3,tzOffsetHours:0}})}; },
+    loadMatches:()=>{throw Error('must not reconstruct');}
+  });
+  await assert.rejects(c.get('seasonStandings')(2026,4),/offline/);
+  available=true;
+  assert.equal((await c.get('seasonStandings')(2026,4)).players[0].pts,1500.123);
+  assert.equal((await c.get('seasonStandings')(2026,4)).start,1000);
+  await c.get('seasonStandings')(2026,4); assert.equal(calls,2);
+  now+=60001; await c.get('seasonStandings')(2026,4); assert.equal(calls,3);
+});
+
+test('rating labels keep thousandth precision', async () => {
+  const c=await client();
+  assert.equal(c.get('fmtDelta')(-0.001),'−0.001');
+  assert.match(c.get('deltaBadge')([1500,-8.123]),/−8\.123/);
+});
+
+test('failed daily revalidation does not certify old days under the new revision', async () => {
+  const initial = {revision:'old',days:[{date:'2026-10-01'}]};
+  const stored = new Map([['idx',initial],['day:2026-10-01',{data:{matches:[{id:'m'}]},etag:'old'}]]);
+  const c=await modules(['10-data-03.js'],{normFull:m=>({...m,t:1}),
+    idb:{get:async key=>stored.get(key),set:async(key,value)=>stored.set(key,value)},
+    getJSON:async url=>{if(url.endsWith('index.json')) return {json:async()=>({revision:'new',days:[{date:'2026-10-01',url:'/day'}]})}; throw Error('offline');}});
+  const records=await c.get('loadMatches')(true);
+  assert.equal(records.length,1);
+  assert.equal(stored.get('idx').revision,'old');
+  assert.equal(c.get('MS.stale'),true);
+});
+test('unavailable uncached daily data produces an error instead of an empty history',async()=>{
+  const c=await modules(['10-data-03.js'],{normFull:m=>m,idb:{get:async()=>undefined,set:async()=>{}},
+    getJSON:async url=>{if(url.endsWith('index.json'))return {json:async()=>({revision:'r',days:[{date:'2026-10-01',url:'/day'}]})};throw Error('offline');}});
+  await assert.rejects(c.get('loadMatches')(true),/match_data_unavailable/);
+});
+
+test('homepage totals and last battle wait for complete history, not the first arriving day',async()=>{
+  const c=await client();
+  c.context.window.matchLoadModes=[];
+  c.run('loadMatches=async full=>{window.matchLoadModes.push(full);return []}; loadLadder=async()=>[]; chatStart=()=>{}; D2.on=false;');
+  await c.get('pages.home')();
+  assert.ok(c.context.window.matchLoadModes.length>0);
+  assert.ok(c.context.window.matchLoadModes.every(full=>full===true));
+  c.context.window.matchLoadModes.length=0;
+  c.run('streamsPanel=async()=>{}; route.current="elsewhere";');
+  await c.get('d2HomeExtras')();
+  assert.deepEqual(plain(c.context.window.matchLoadModes),[true]);
+});

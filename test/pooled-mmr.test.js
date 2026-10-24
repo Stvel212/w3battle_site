@@ -172,7 +172,7 @@ test("the ledger rejects unequal losses and non-zero-sum pooled settlements atom
   }
 });
 
-test("API contract, page and health advertise the active policy throughout rollout", async t => {
+test("API contract and health advertise the active policy while the shell loads dynamic data", async t => {
   const e = await legacy(t);
   for (const initial of [1000,1500]) {
     const health = await (await worker.fetch(request("/health"), e)).json();
@@ -183,7 +183,8 @@ test("API contract, page and health advertise the active policy throughout rollo
     assert.equal(contract.policy.mmr.id, health.mmr_model);
     assert.equal(contract.policy.mmr.initial, initial);
     assert.ok(contract.policy.ranking.includes(initial === 1000 ? "Plackett-Luce" : "pooled"));
-    assert.ok(html.includes(initial === 1000 ? "1,000 MMR" : "1,500 MMR"));
+    assert.match(html, /id="app"/);
+    assert.doesNotMatch(html, /1,000 MMR|1,500 MMR/);
     assert.equal(response.headers.get("Cache-Control"), "no-cache");
     if (initial === 1000) e.db.exec(plan(e).sql);
   }

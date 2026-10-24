@@ -1,0 +1,25 @@
+function fmtDelta(c) {
+  if (!Number.isFinite(c)) return '—';
+  const value = new Intl.NumberFormat(loc(), { maximumFractionDigits: 3 }).format(Math.abs(c));
+  return c > 0 ? '+' + value : c < 0 ? '−' + value : '±0';
+}
+function deltaBadge(v) {
+  if (!v) return "";
+  const c = v[1];
+  const number = n => new Intl.NumberFormat(loc(), { maximumFractionDigits: 3 }).format(n);
+  return `<span class="dm ${c > 0 ? "up" : c < 0 ? "down" : ""}" title="MMR ${number(v[0])} → ${number(v[0] + c)} (${fmtDelta(c)})">${fmtDelta(c)}</span>`;
+}
+let hydObs = null;
+function hydrate(root) {
+  const cards = [...(root || document).querySelectorAll("[data-mid]:not([data-hyd])")];
+  if (!cards.length) return;
+  const fill = (el) => {
+    el.setAttribute("data-hyd", "1"), loadRating(el.dataset.mid).then((r) => {
+      !r || !el.isConnected || el.querySelectorAll("[data-s]").forEach((s) => s.outerHTML = deltaBadge(r[s.dataset.s]));
+    });
+  };
+  if (!("IntersectionObserver" in window)) return cards.forEach(fill);
+  hydObs || (hydObs = new IntersectionObserver((es) => es.forEach((e) => {
+    e.isIntersecting && (hydObs.unobserve(e.target), fill(e.target));
+  }), { rootMargin: "300px" })), cards.forEach((c) => hydObs.observe(c));
+}

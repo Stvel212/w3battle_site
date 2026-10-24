@@ -1,0 +1,26 @@
+import { authRoute, getWebUser } from './web-auth.js';
+import { chatRoute } from './web-chat.js';
+import { adminRoute } from './web-admin.js';
+import { forumRoute } from './web-forum.js';
+import { tournamentRoute } from './web-tournament.js';
+import { seasonRoute } from './web-season.js';
+import { streamsRoute } from './web-streams.js';
+import { assertMutation, gameFrom, json } from './web-common.js';
+import { publicWebRoute } from './web-public.js';
+
+export async function webRoute(request, env, db, url) {
+  const publicResponse = await publicWebRoute(request, env, db, url);
+  if (publicResponse) return publicResponse;
+  if (url.pathname.startsWith('/auth/')) return authRoute(request, env, db, url);
+  const area = url.pathname.split('/')[1];
+  if (!['chat', 'forum', 'admin', 'tournaments', 'season', 'streams'].includes(area)) return null;
+  if (!['GET', 'HEAD'].includes(request.method)) assertMutation(request);
+  const game = gameFrom(url, { global: ['chat', 'forum', 'admin'].includes(area) });
+  const ctx = { request, env, db, url, game, now: Date.now(), user: await getWebUser(request, env, db) };
+  // The feature owners handle their administrative routes before the general admin router.
+  for (const route of [streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, adminRoute]) {
+    const response = await route(ctx);
+    if (response) return response;
+  }
+  return json({ error: 'not_found' }, 404);
+}

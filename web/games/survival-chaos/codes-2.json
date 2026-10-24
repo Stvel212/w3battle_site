@@ -1,0 +1,496 @@
+{
+  "R00Z": {
+    "k": "upgrade",
+    "n": "Fear Aura",
+    "i": 176
+  },
+  "R010": {
+    "k": "upgrade",
+    "n": "Spiked Skin",
+    "i": 177
+  },
+  "R011": {
+    "k": "upgrade",
+    "n": "Hysteria",
+    "i": 178
+  },
+  "R012": {
+    "k": "upgrade",
+    "n": "Life Steal",
+    "i": 179
+  },
+  "R013": {
+    "k": "upgrade",
+    "n": "Light Weight",
+    "i": 180
+  },
+  "R014": {
+    "k": "upgrade",
+    "n": "Web",
+    "i": 181
+  },
+  "R015": {
+    "k": "upgrade",
+    "n": "Corruption Aura",
+    "i": 10
+  },
+  "R016": {
+    "k": "upgrade",
+    "n": "Impenetrable Flesh",
+    "i": 182
+  },
+  "R017": {
+    "k": "upgrade",
+    "n": "Crippling Frost",
+    "i": 183
+  },
+  "R018": {
+    "k": "upgrade",
+    "n": "Fel Blades",
+    "i": 184
+  },
+  "R019": {
+    "k": "upgrade",
+    "n": "Demon Blood",
+    "i": 185
+  },
+  "R01A": {
+    "k": "upgrade",
+    "n": "Burning Arrows",
+    "i": 186
+  },
+  "R01B": {
+    "k": "upgrade",
+    "n": "Power from Pain",
+    "i": 187
+  },
+  "R01C": {
+    "k": "upgrade",
+    "n": "Chaotic Attack",
+    "i": 188
+  },
+  "R01D": {
+    "k": "upgrade",
+    "n": "Ogre Magic Bonk",
+    "i": 189
+  },
+  "R01E": {
+    "k": "upgrade",
+    "n": "Hardened Scales",
+    "i": 190
+  },
+  "R01F": {
+    "k": "upgrade",
+    "n": "Cleaving Attack",
+    "i": 191
+  },
+  "R01G": {
+    "k": "upgrade",
+    "n": "Mild Acid",
+    "i": 192
+  },
+  "R01H": {
+    "k": "upgrade",
+    "n": "Corrosive Spit",
+    "i": 193
+  },
+  "R01J": {
+    "k": "upgrade",
+    "n": "Mana Shield",
+    "i": 194
+  },
+  "R01K": {
+    "k": "upgrade",
+    "n": "Vorpal Missiles",
+    "i": 195
+  },
+  "R01L": {
+    "k": "upgrade",
+    "n": "Charged Glaives",
+    "i": 196
+  },
+  "R01M": {
+    "k": "upgrade",
+    "n": "Battle Mage",
+    "i": 197
+  },
+  "R01N": {
+    "k": "upgrade",
+    "n": "Arcane Aura",
+    "i": 4
+  },
+  "R01O": {
+    "k": "upgrade",
+    "n": "Energy Absorption",
+    "i": 198
+  },
+  "R01P": {
+    "k": "upgrade",
+    "n": "Incinerating Arrows",
+    "i": 199
+  },
+  "R01Q": {
+    "k": "upgrade",
+    "n": "Inner Fire",
+    "i": 200
+  },
+  "R01R": {
+    "k": "upgrade",
+    "n": "Rune Mastery",
+    "i": 201
+  },
+  "R01S": {
+    "k": "other",
+    "n": "Flamable Stuff",
+    "i": 202
+  },
+  "R01T": {
+    "k": "upgrade",
+    "n": "Lightning Bolt",
+    "i": 203
+  },
+  "R01U": {
+    "k": "upgrade",
+    "n": "Voodoo Wardbearer",
+    "i": 204
+  },
+  "R01V": {
+    "k": "upgrade",
+    "n": "Fire Shatter",
+    "i": 205
+  },
+  "R01W": {
+    "k": "upgrade",
+    "n": "Soul Collapse",
+    "i": 206
+  },
+  "R01X": {
+    "k": "upgrade",
+    "n": "Dead Animation",
+    "i": 207
+  },
+  "R01Y": {
+    "k": "upgrade",
+    "n": "Liquid Fire",
+    "i": 208
+  },
+  "R01Z": {
+    "k": "upgrade",
+    "n": "Force of Nature",
+    "i": 209
+  },
+  "R021": {
+    "k": "upgrade",
+    "n": "Persistent Missiles",
+    "i": 210
+  },
+  "R026": {
+    "k": "upgrade",
+    "n": "Magic Rune",
+    "i": 211
+  },
+  "R027": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "i": 212
+  },
+  "R02H": {
+    "k": "upgrade",
+    "n": "Finmade Weapons",
+    "i": 213
+  },
+  "R02L": {
+    "k": "upgrade",
+    "n": "Mind Control",
+    "i": 214
+  },
+  "R02W": {
+    "k": "upgrade",
+    "n": "Fel Mark",
+    "i": 215
+  },
+  "R030": {
+    "k": "upgrade",
+    "n": "Storage Stone",
+    "i": 216
+  },
+  "R031": {
+    "k": "upgrade",
+    "n": "Fire Breath",
+    "i": 217
+  },
+  "R03F": {
+    "k": "upgrade",
+    "n": "Spare Parts",
+    "i": 218
+  },
+  "R03Y": {
+    "k": "upgrade",
+    "n": "Purple Makrura",
+    "i": 219
+  },
+  "R03Z": {
+    "k": "upgrade",
+    "n": "Indomitable Will",
+    "i": 220
+  },
+  "R045": {
+    "k": "upgrade",
+    "n": "Empowerment",
+    "i": 221
+  },
+  "R046": {
+    "k": "upgrade",
+    "n": "Root Energizing"
+  },
+  "R04H": {
+    "k": "upgrade",
+    "n": "Soul Rip",
+    "i": 222
+  },
+  "R04J": {
+    "k": "upgrade",
+    "n": "Soul Echo",
+    "i": 223
+  },
+  "R04K": {
+    "k": "upgrade",
+    "n": "Demolition Egspert",
+    "i": 224
+  },
+  "R04L": {
+    "k": "upgrade",
+    "n": "Call to Arms",
+    "i": 225
+  },
+  "R04N": {
+    "k": "upgrade",
+    "n": "Pillage",
+    "i": 226
+  },
+  "R04Q": {
+    "k": "upgrade",
+    "n": "Proof of Strength",
+    "i": 227
+  },
+  "R04W": {
+    "k": "upgrade",
+    "n": "Adaptation",
+    "i": 228
+  },
+  "R04Z": {
+    "k": "upgrade",
+    "n": "Dragon Blade",
+    "i": 229
+  },
+  "R054": {
+    "k": "upgrade",
+    "n": "Dragon Lance",
+    "i": 230
+  },
+  "R055": {
+    "k": "upgrade",
+    "n": "Critical Hit",
+    "i": 231
+  },
+  "R056": {
+    "k": "upgrade",
+    "n": "Shield Training",
+    "i": 232
+  },
+  "R057": {
+    "k": "upgrade",
+    "n": "Dragon Scale",
+    "i": 233
+  },
+  "R058": {
+    "k": "upgrade",
+    "n": "Research Animal War Training (Lv1)",
+    "i": 234
+  },
+  "R059": {
+    "k": "upgrade",
+    "n": "Dragon Masonry",
+    "i": 235
+  },
+  "R05A": {
+    "k": "upgrade",
+    "n": "HE Rounds",
+    "i": 159
+  },
+  "R05B": {
+    "k": "upgrade",
+    "n": "Bandit",
+    "i": 236
+  },
+  "R05C": {
+    "k": "upgrade",
+    "n": "Field Upgrade",
+    "i": 237
+  },
+  "R05E": {
+    "k": "upgrade",
+    "n": "Corrupted Dragon",
+    "i": 238
+  },
+  "R05F": {
+    "k": "upgrade",
+    "n": "Enkindling",
+    "i": 239
+  },
+  "R05G": {
+    "k": "upgrade",
+    "n": "Melting Armour",
+    "i": 240
+  },
+  "R05H": {
+    "k": "upgrade",
+    "n": "Devour",
+    "i": 241
+  },
+  "R05I": {
+    "k": "upgrade",
+    "n": "Dragon's Blood",
+    "i": 242
+  },
+  "R05J": {
+    "k": "upgrade",
+    "n": "Dancing Fire",
+    "i": 243
+  },
+  "R05L": {
+    "k": "upgrade",
+    "n": "Lurking Stalker",
+    "i": 244
+  },
+  "R05P": {
+    "k": "upgrade",
+    "n": "Vulpera Knives",
+    "i": 245
+  },
+  "R05R": {
+    "k": "upgrade",
+    "n": "Vulpera Bow",
+    "i": 246
+  },
+  "R05S": {
+    "k": "upgrade",
+    "n": "Vulpera Armor",
+    "i": 247
+  },
+  "R05U": {
+    "k": "upgrade",
+    "n": "Vulpera Masonry",
+    "i": 248
+  },
+  "R05V": {
+    "k": "upgrade",
+    "n": "Potion Mastery",
+    "i": 249
+  },
+  "R05Y": {
+    "k": "upgrade",
+    "n": "Out in the Wilds",
+    "i": 250
+  },
+  "R05Z": {
+    "k": "upgrade",
+    "n": "Pounce",
+    "i": 251
+  },
+  "R061": {
+    "k": "upgrade",
+    "n": "Careful Investments",
+    "i": 252
+  },
+  "R062": {
+    "k": "upgrade",
+    "n": "Mana Stone",
+    "i": 253
+  },
+  "R068": {
+    "k": "upgrade",
+    "n": "Spare Potion",
+    "i": 254
+  },
+  "R069": {
+    "k": "upgrade",
+    "n": "Cleaving Attack",
+    "i": 255
+  },
+  "R06A": {
+    "k": "upgrade",
+    "n": "Tricky",
+    "i": 256
+  },
+  "R06B": {
+    "k": "upgrade",
+    "n": "Fast Paws",
+    "i": 257
+  },
+  "R06C": {
+    "k": "upgrade",
+    "n": "Finders Keepers",
+    "i": 258
+  },
+  "R06D": {
+    "k": "upgrade",
+    "n": "Cunning Plans",
+    "i": 259
+  },
+  "R06J": {
+    "k": "upgrade",
+    "n": "Water Spear",
+    "i": 260
+  },
+  "R071": {
+    "k": "upgrade",
+    "n": "Shamanism",
+    "i": 261
+  },
+  "R076": {
+    "k": "upgrade",
+    "n": "Murloc Scale",
+    "i": 262
+  },
+  "R077": {
+    "k": "upgrade",
+    "n": "Hut Masonry",
+    "i": 263
+  },
+  "R078": {
+    "k": "upgrade",
+    "n": "Ocean Shamanism",
+    "i": 264
+  },
+  "R079": {
+    "k": "upgrade",
+    "n": "High Population",
+    "i": 265
+  },
+  "R07A": {
+    "k": "upgrade",
+    "n": "Arcanite Blades",
+    "i": 266
+  },
+  "R07B": {
+    "k": "upgrade",
+    "n": "Ranged Weapons",
+    "i": 267
+  },
+  "R07C": {
+    "k": "upgrade",
+    "n": "Scavenged Armor",
+    "i": 268
+  },
+  "R07D": {
+    "k": "upgrade",
+    "n": "Fortifications",
+    "i": 269
+  },
+  "R07E": {
+    "k": "upgrade",
+    "n": "Shamanism",
+    "i": 270
+  }
+}

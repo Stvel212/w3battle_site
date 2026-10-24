@@ -1,0 +1,496 @@
+{
+  "R07F": {
+    "k": "upgrade",
+    "n": "Hunting Instinct",
+    "i": 271
+  },
+  "R07G": {
+    "k": "upgrade",
+    "n": "Bestial Agility",
+    "i": 272
+  },
+  "R07H": {
+    "k": "upgrade",
+    "n": "Ground Slam",
+    "i": 273
+  },
+  "R07I": {
+    "k": "upgrade",
+    "n": "Earth Shield",
+    "i": 274
+  },
+  "R07J": {
+    "k": "upgrade",
+    "n": "Feeding Frenzy",
+    "i": 275
+  },
+  "R07K": {
+    "k": "upgrade",
+    "n": "Heavy Ammunition",
+    "i": 276
+  },
+  "R07L": {
+    "k": "upgrade",
+    "n": "Mockery",
+    "i": 277
+  },
+  "R07M": {
+    "k": "upgrade",
+    "n": "Shield Shatter",
+    "i": 278
+  },
+  "R07N": {
+    "k": "upgrade",
+    "n": "Horrendous Bite",
+    "i": 279
+  },
+  "R07O": {
+    "k": "upgrade",
+    "n": "Toy goes BOOM",
+    "i": 280
+  },
+  "R07P": {
+    "k": "upgrade",
+    "n": "MRLGRL Dance",
+    "i": 281
+  },
+  "R07R": {
+    "k": "upgrade",
+    "n": "Ocean Spill",
+    "i": 282
+  },
+  "R07S": {
+    "k": "upgrade",
+    "n": "Melee Drills",
+    "i": 283
+  },
+  "R07T": {
+    "k": "upgrade",
+    "n": "Deeper Tunnels",
+    "i": 284
+  },
+  "R07V": {
+    "k": "upgrade",
+    "n": "Kobold Tribe",
+    "i": 285
+  },
+  "R07X": {
+    "k": "upgrade",
+    "n": "Open Wounds",
+    "i": 286
+  },
+  "R07Y": {
+    "k": "upgrade",
+    "n": "Kobold Tactics",
+    "i": 66
+  },
+  "R07Z": {
+    "k": "upgrade",
+    "n": "Poisoned Weapons",
+    "i": 287
+  },
+  "R080": {
+    "k": "upgrade",
+    "n": "Water Dome",
+    "i": 288
+  },
+  "R081": {
+    "k": "upgrade",
+    "n": "Kultiras Sword",
+    "i": 289
+  },
+  "R082": {
+    "k": "upgrade",
+    "n": "Gunpowder",
+    "i": 290
+  },
+  "R083": {
+    "k": "upgrade",
+    "n": "Marine Armor",
+    "i": 291
+  },
+  "R084": {
+    "k": "upgrade",
+    "n": "Kultiras Masonry",
+    "i": 269
+  },
+  "R085": {
+    "k": "upgrade",
+    "n": "Sea Magic",
+    "i": 292
+  },
+  "R087": {
+    "k": "upgrade",
+    "n": "Stunning Powder",
+    "i": 293
+  },
+  "R088": {
+    "k": "upgrade",
+    "n": "Power Stone",
+    "i": 294
+  },
+  "R089": {
+    "k": "upgrade",
+    "n": "Amulet of Vitality",
+    "i": 295
+  },
+  "R08B": {
+    "k": "upgrade",
+    "n": "Healing Hand",
+    "i": 296
+  },
+  "R08C": {
+    "k": "upgrade",
+    "n": "Heavy Armor",
+    "i": 297
+  },
+  "R08D": {
+    "k": "upgrade",
+    "n": "Piercing Cartridge",
+    "i": 298
+  },
+  "R08E": {
+    "k": "upgrade",
+    "n": "Reinforced Blade",
+    "i": 299
+  },
+  "R08F": {
+    "k": "upgrade",
+    "n": "Steel Linings",
+    "i": 300
+  },
+  "R08G": {
+    "k": "upgrade",
+    "n": "Experimental Rounds",
+    "i": 301
+  },
+  "R08M": {
+    "k": "upgrade",
+    "n": "Water Synergy",
+    "i": 302
+  },
+  "R08O": {
+    "k": "upgrade",
+    "n": "Build new docks",
+    "i": 303
+  },
+  "R090": {
+    "k": "upgrade",
+    "n": "Ancient Knowledge",
+    "i": 304
+  },
+  "R092": {
+    "k": "upgrade",
+    "n": "Spread the Worshipping",
+    "i": 305
+  },
+  "R099": {
+    "k": "upgrade",
+    "n": "Impress the Entities",
+    "i": 306
+  },
+  "R09O": {
+    "k": "upgrade",
+    "n": "Magic Adept",
+    "i": 307
+  },
+  "R0AA": {
+    "k": "upgrade",
+    "n": "Venthyr Blade",
+    "i": 308
+  },
+  "R0AE": {
+    "k": "upgrade",
+    "n": "Venthyr Spear",
+    "i": 309
+  },
+  "R0AF": {
+    "k": "upgrade",
+    "n": "Venthyr Armor",
+    "i": 310
+  },
+  "R0AG": {
+    "k": "upgrade",
+    "n": "Venthyr Masonry",
+    "i": 311
+  },
+  "R0AH": {
+    "k": "upgrade",
+    "n": "Crimson Blood Magic",
+    "i": 312
+  },
+  "R0AJ": {
+    "k": "upgrade",
+    "n": "Blood Throne",
+    "i": 313
+  },
+  "R0AK": {
+    "k": "upgrade",
+    "n": "Infused Stones",
+    "i": 314
+  },
+  "R0AL": {
+    "k": "upgrade",
+    "n": "Crimson Madness",
+    "i": 315
+  },
+  "R0AM": {
+    "k": "upgrade",
+    "n": "Royal Cohort",
+    "i": 316
+  },
+  "R0AN": {
+    "k": "upgrade",
+    "n": "Loyal Servant",
+    "i": 317
+  },
+  "R0AO": {
+    "k": "upgrade",
+    "n": "Slaves for Eternity",
+    "i": 318
+  },
+  "R0AP": {
+    "k": "upgrade",
+    "n": "Dark Terror",
+    "i": 319
+  },
+  "R0AQ": {
+    "k": "upgrade",
+    "n": "Deafening Shriek",
+    "i": 320
+  },
+  "R0AS": {
+    "k": "upgrade",
+    "n": "Unchained Soul",
+    "i": 321
+  },
+  "RGPW": {
+    "k": "upgrade",
+    "n": "Grenade Kit",
+    "i": 322
+  },
+  "RM01": {
+    "k": "upgrade",
+    "n": "Void Sword",
+    "i": 323
+  },
+  "RM02": {
+    "k": "upgrade",
+    "n": "Void Arrows",
+    "i": 324
+  },
+  "RM03": {
+    "k": "upgrade",
+    "n": "Arakkoa Armor",
+    "i": 325
+  },
+  "RM04": {
+    "k": "upgrade",
+    "n": "Arakkoa Masonry",
+    "i": 326
+  },
+  "RM06": {
+    "k": "upgrade",
+    "n": "Void Magic",
+    "i": 327
+  },
+  "RM0c": {
+    "k": "upgrade",
+    "n": "Adaptation",
+    "i": 328
+  },
+  "RM0d": {
+    "k": "upgrade",
+    "n": "Bamboo Stick",
+    "i": 329
+  },
+  "RM0e": {
+    "k": "upgrade",
+    "n": "Elemental Mix",
+    "i": 330
+  },
+  "RM0f": {
+    "k": "upgrade",
+    "n": "Pandarian Armor",
+    "i": 331
+  },
+  "RM0g": {
+    "k": "upgrade",
+    "n": "Pandarian Masonry",
+    "i": 332
+  },
+  "RM0h": {
+    "k": "upgrade",
+    "n": "Ancient Knowledge",
+    "i": 333
+  },
+  "RM0q": {
+    "k": "upgrade",
+    "n": "Tempest Sorcery",
+    "i": 334
+  },
+  "RM0u": {
+    "k": "upgrade",
+    "n": "Dragon Scale Shield",
+    "i": 335
+  },
+  "RM0v": {
+    "k": "upgrade",
+    "n": "Dragon Hide",
+    "i": 336
+  },
+  "RM0w": {
+    "k": "upgrade",
+    "n": "Blade",
+    "i": 337
+  },
+  "RM0x": {
+    "k": "upgrade",
+    "n": "Corrupted Armor",
+    "i": 338
+  },
+  "RM18": {
+    "k": "upgrade",
+    "n": "Steel Knives",
+    "i": 339
+  },
+  "RM19": {
+    "k": "upgrade",
+    "n": "Leather Armor",
+    "i": 340
+  },
+  "RM1a": {
+    "k": "upgrade",
+    "n": "Gunpowder",
+    "i": 341
+  },
+  "RM1b": {
+    "k": "upgrade",
+    "n": "Fortifications"
+  },
+  "RM1c": {
+    "k": "upgrade",
+    "n": "Spell Resistance",
+    "i": 342
+  },
+  "RM1d": {
+    "k": "upgrade",
+    "n": "Winged Arrows",
+    "i": 343
+  },
+  "RM1e": {
+    "k": "upgrade",
+    "n": "Throwing Knives",
+    "i": 344
+  },
+  "RM1g": {
+    "k": "upgrade",
+    "n": "Empowerment",
+    "i": 345
+  },
+  "RM1i": {
+    "k": "upgrade",
+    "n": "Void Wisp",
+    "i": 346
+  },
+  "RM1k": {
+    "k": "upgrade",
+    "n": "Critical Strike",
+    "i": 347
+  },
+  "RM1l": {
+    "k": "upgrade",
+    "n": "Empowerment",
+    "i": 348
+  },
+  "RM1x": {
+    "k": "upgrade",
+    "n": "Ying and Yang",
+    "i": 349
+  },
+  "RM22": {
+    "k": "upgrade",
+    "n": "Battle Trophies",
+    "i": 350
+  },
+  "RM23": {
+    "k": "upgrade",
+    "n": "Darkness Enthroned",
+    "i": 351
+  },
+  "RM24": {
+    "k": "upgrade",
+    "n": "Night's Embrace",
+    "i": 352
+  },
+  "RM25": {
+    "k": "upgrade",
+    "n": "Darkness Mastery",
+    "i": 353
+  },
+  "RM26": {
+    "k": "upgrade",
+    "n": "Battle Wisdom",
+    "i": 354
+  },
+  "RM27": {
+    "k": "upgrade",
+    "n": "Inspiration Aura",
+    "i": 12
+  },
+  "RM28": {
+    "k": "upgrade",
+    "n": "Battle Rage",
+    "i": 355
+  },
+  "Recb": {
+    "k": "upgrade",
+    "n": "Venom Glands",
+    "i": 356
+  },
+  "Redc": {
+    "k": "upgrade",
+    "n": "Blood Magic",
+    "i": 357
+  },
+  "Redt": {
+    "k": "upgrade",
+    "n": "Druidism",
+    "i": 358
+  },
+  "Reeb": {
+    "k": "upgrade",
+    "n": "Strength of the Wild",
+    "i": 359
+  },
+  "Reec": {
+    "k": "upgrade",
+    "n": "Animal Synergy",
+    "i": 360
+  },
+  "Rehs": {
+    "k": "upgrade",
+    "n": "Shapeshift",
+    "i": 361
+  },
+  "Reht": {
+    "k": "upgrade",
+    "n": "Ancient Masonry",
+    "i": 362
+  },
+  "Reib": {
+    "k": "upgrade",
+    "n": "Slow Poison",
+    "i": 363
+  },
+  "Rema": {
+    "k": "upgrade",
+    "n": "Earth Armor (Lv1)",
+    "i": 364
+  },
+  "Remg": {
+    "k": "upgrade",
+    "n": "Ricochet",
+    "i": 365
+  }
+}

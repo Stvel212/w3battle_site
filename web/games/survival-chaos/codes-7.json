@@ -1,0 +1,497 @@
+{
+  "ncbc": {
+    "k": "bonus",
+    "n": "Elite Barracks",
+    "i": 580,
+    "d": "Unlocked upgrades: \n+1 level of Indomitable Will \n\nReduces spell damage to Axeman, Pikeslinger, Spirit Medium and Champion by 20%, increases their hit points by 25 and armor by 2. \n\nType: Anti Magic / Unit Power"
+  },
+  "ncbd": {
+    "k": "bonus",
+    "n": "Mighty Fighters",
+    "i": 520,
+    "d": "Unlocked upgrades: \n+1 level of Crucial Hit \n\nThunderhorn Warrior replaces Axeman \nMelee Unit \n+15% attack rate \n+50 HP \nAbilities: \nBattle Rush (Self Spell) \n (+30% damage for 10 sec)\nBash (Passive Skill) \n (15% for 25 dmg, 1 sec stun) \n (has half duration on Heroes) \n (does not affect Special Unit)\nUpgrades used: \nMe"
+  },
+  "nchg": {
+    "k": "unit",
+    "n": "Slasher",
+    "i": 581
+  },
+  "nchr": {
+    "k": "unit",
+    "n": "Raider",
+    "i": 582
+  },
+  "nchw": {
+    "k": "unit",
+    "n": "Warlock",
+    "i": 583
+  },
+  "nct1": {
+    "k": "bonus",
+    "n": "Coral Bed",
+    "i": 584,
+    "d": "Unlocked upgrades: \n+1 level of Mild Acid \n+1 level of High Preasure Glands \n\nHydra replaces Snap Dragon \nRanged Unit \n+10% attack rate \n+12 damage \nAbilities: \nAcid Spitball (Damage Spell) \n (400 damage to Air unit) \nUnstoppable Rage (Passive Skill) \n (+70% attack rate after a kill) \nUpgrades used: \nVenom Glands \nRazo"
+  },
+  "ndh0": {
+    "k": "bonus",
+    "n": "Recycling Factory",
+    "i": 585,
+    "d": "Repurposes your destoryed mechanical units, allowing you to use them again in different ways\n\nType: Unit Utility / Unique Bonus"
+  },
+  "ndh1": {
+    "k": "bonus",
+    "n": "Goblin Laboratory",
+    "i": 586,
+    "d": "Unlocked upgrades: \n+1 level of Inspiration Aura \n+1 level of Scrap Salvage \n\nScrap Bot replaces Blaster \nSiege Unit \n+3 armor \n+150 HP\nAbilities:\nMetal Harvester (Passive Skill) \n (restores 25/50/75/100/125 HP on kill) \nUpgrades used:\nScrap Salvage  (Upgrades Abilities) \nMylee Wypons \nLeather Armor \nInspiration Aura \n"
+  },
+  "ndqn": {
+    "k": "unit",
+    "n": "Succubus",
+    "i": 587
+  },
+  "ndtr": {
+    "k": "unit",
+    "n": "Tech Geek",
+    "i": 502
+  },
+  "nef0": {
+    "k": "bonus",
+    "n": "Goblin Merchant",
+    "i": 588,
+    "d": "Your heroes will receive a random item for hero kill by them or your units and every 4 level. Items can combine into many combinations. You can sell random items to free up inventory slots. \n\nType: Hero Power / Economy Boost"
+  },
+  "nef3": {
+    "k": "bonus",
+    "n": "Deceiver's Gate",
+    "i": 107,
+    "d": "Kil'jaeden replaces Mannoroth \n\nSpecial Unit (Ranged) \nGets special items at Lv4/8/14/20 \nRole: Pusher \n\nCan learn: \nArmageddon (Damage Spell) \n  250-500 damage \n  (700 area of effect) \n  (45 second cooldown) \n\nSoul Destruction (Disable Spell) \n  disarms enemies, 10-30 dmg/s for 6-8s \n  silences enemy Heroes \n  (700 ar"
+  },
+  "nef4": {
+    "k": "bonus",
+    "n": "Dimensional Gate",
+    "i": 521,
+    "d": "Unlocked upgrades: \n+1 level of Burning Arrows \n\nFel Orc Spearthrower replaces Crossbowman \nRanged Unit \n+20% attack rate \n+6 damage \n+75 HP \nAbilities: \nFel Shot (Damage Spell) \n (400 damage to Air unit) \nCritical Strike (Passive Skill) \n (15% to deal 2.5x damage) \nUpgrades used: \nChaos Weapons \nChaos Armor \nBurning A"
+  },
+  "nef6": {
+    "k": "bonus",
+    "n": "Fel Hound Rider",
+    "i": 589,
+    "d": "Unlocked upgrades: \n+1 level of Chaotic Attack \n+1 level of Power from Pain \n\nFel Hound Rider replaces Raider \nSiege Unit \n+3 armor \n+150 HP \n+15% attack rate \n-8 damage \nAbilities: \nSpell Resistance (Passive Skill) \n (30% spell damage reduction)\nGlory Kill (Passive Skill) \n (restores 75 HP on kill) \nUpgrades used: \nCh"
+  },
+  "negm": {
+    "k": "bonus",
+    "n": "Fountain of Blood",
+    "i": 590,
+    "d": "Unlocked upgrades: \n+1 level of Fel Blades \n\nBerserker replaces Slasher \nMelee Unit \n+10% attack rate \n+125 HP \nAbilities: \nBerserk (Self Spell) \n (+20% attack rate for 15 sec) \nCrucial Hit (Pasive Skill) \n (10% for 2x dmg and 0.6s stun) \n (affects organic units only) \n (affects non-Hero units only) \nUpgrades used: \nCh"
+  },
+  "nele": {
+    "k": "unit",
+    "n": "Water Elemental",
+    "i": 578
+  },
+  "nemi": {
+    "k": "unit",
+    "n": "Mage",
+    "i": 591
+  },
+  "nenf": {
+    "k": "unit",
+    "n": "Enforcer",
+    "i": 592
+  },
+  "nerd": {
+    "k": "unit",
+    "n": "Man'ari Diabolist"
+  },
+  "nerw": {
+    "k": "unit",
+    "n": "Eredar Witch",
+    "i": 593
+  },
+  "nfel": {
+    "k": "unit",
+    "n": "Fel Stalker",
+    "i": 594
+  },
+  "nfgl": {
+    "k": "unit",
+    "n": "Flesh Giant",
+    "i": 497
+  },
+  "nfrl": {
+    "k": "unit",
+    "n": "Brawler",
+    "i": 595
+  },
+  "nftb": {
+    "k": "unit",
+    "n": "Veteran Headhunter",
+    "i": 596
+  },
+  "nfv0": {
+    "k": "bonus",
+    "n": "Underground Chambers",
+    "i": 597,
+    "d": "Icreases Shrine of Azshara and Gorgon mana by 10%. Unlocks more upgrades inside this building. Reduces cooldowns of defensive Shrine spells by 30%. \n\nType: Magic Power / Base Defence"
+  },
+  "nfv2": {
+    "k": "bonus",
+    "n": "Arcane Academy",
+    "i": 598,
+    "d": "Unlocked upgrades: \n+1 level of Mana Shield \n\nReduces spell damage to Strider, Archer, Guardian, Sorceress, Bladedancer and Dragonhawk Rider by 20% and increases their hit point regeneration by 1.5 HP/s. \n\nType: Anti Magic / Unit Power"
+  },
+  "nggr": {
+    "k": "unit",
+    "n": "Tauren Veteran",
+    "i": 599
+  },
+  "ngir": {
+    "k": "unit",
+    "n": "Stym Roller",
+    "i": 600
+  },
+  "ngna": {
+    "k": "unit",
+    "n": "Crossbowman",
+    "i": 601
+  },
+  "ngns": {
+    "k": "unit",
+    "n": "Crossbowman",
+    "i": 602
+  },
+  "ngnw": {
+    "k": "unit",
+    "n": "Pikeslinger",
+    "i": 603
+  },
+  "ngwr": {
+    "k": "bonus",
+    "n": "Goblin Laboratory",
+    "i": 600,
+    "d": "Unlocked upgrades: \n+1 level of Demolition Egspert \n\nStym Roller replaces Rocket Buggy \nSiege Unit (Ranged) \n+55% attack rate \n+800 HP \nAbilities: \nFlame Tongue (Damage Spell) \n (200 damage in a line) \nRepair Bots (Self Spell) \n (15 HP/s if not under attack)\nUpgrades used: \nBOOMpowder \nLeather Armor \nBOOM Rounds \nSpere"
+  },
+  "nhef": {
+    "k": "unit",
+    "n": "Swordsman",
+    "i": 604
+  },
+  "nhyc": {
+    "k": "unit",
+    "n": "Sea Turtle",
+    "i": 605
+  },
+  "nhyh": {
+    "k": "unit",
+    "n": "Hydra Hatchling",
+    "i": 584
+  },
+  "ninc": {
+    "k": "unit",
+    "n": "Infernal Contraption",
+    "i": 606
+  },
+  "nitt": {
+    "k": "unit",
+    "n": "Engineer",
+    "i": 607
+  },
+  "nkog": {
+    "k": "unit",
+    "n": "Ragetotem Skirmisher",
+    "i": 608
+  },
+  "nlld": {
+    "k": "unit",
+    "n": "Black Knight",
+    "i": 609
+  },
+  "nmed": {
+    "k": "unit",
+    "n": "Rogue Wizard",
+    "i": 610
+  },
+  "nmpe": {
+    "k": "unit",
+    "n": "Ancient Defender",
+    "i": 611
+  },
+  "nmr0": {
+    "k": "bonus",
+    "n": "Elite Barracks",
+    "i": 608,
+    "d": "Unlocked upgrades: \n+1 level of Power Throw \n\nSkirmisher replaces Pikeslinger \nRanged Unit \n+20% attack rate \n+75 HP \nAbilities: \nBattle Cry (Support Spell) \n (+15% damage in 500 AoE for 20 sec) \n (does not affect Special unit)  \nMassive Spear (Damage Spell) \n (75 dmg, binds for 10s) \n (affects non-Hero units only) \nUp"
+  },
+  "nmr3": {
+    "k": "bonus",
+    "n": "Grenadiers",
+    "i": 571,
+    "d": "Unlocked upgrades: \n+1 level of Grenade Belt \n+1 level of Flaming Rounds \n\nGrenadier replaces Rifleman \nRanged Unit \n-125 range \n+12 damage \n+100 HP \nAbilities: \nGrenade Belt (Passive Skill) \n (has 2 additional Grenades)  \nUpgrades used: \nGunpowder \nMithril Armor \nShiny Treasure \nGrenade Kit \nFlaming Rounds (150 AoE) \n"
+  },
+  "nmr6": {
+    "k": "bonus",
+    "n": "Altar of Elders",
+    "i": 612,
+    "d": "Malorne replaces Cenarius \n\nGets special items at Lv4/8/14/20 \n\nSpecial Unit (Melee) \nStrong Vs All Units \nWeak Vs Heroes \n\nRole: Pusher \n\nCan learn: \nTrample (Damage Spell) \n  325-475 damage, 3-9s stun \n  charges an enemy Hero within 700 range \n  (45 second cooldown) \n\nRekindle (Healing Spell) \n  140-200 HP to 6-12 un"
+  },
+  "nmr7": {
+    "k": "bonus",
+    "n": "Elite Barracks",
+    "i": 604,
+    "d": "Unlocked upgrades: \n+1 level of Defend \n\nSwordsman replaces Footman \nMelee Unit  \n+50 HP \n+2 armor \nAbilities: \nRetaliation (Passive Skill) \n (30 melee / 15 ranged damage return) \nUpgrades used: \nSteel Swords \nSteel Armor \nDefend \nCritical Strike \n\nType: Early Push / Unit Power"
+  },
+  "nmr9": {
+    "k": "bonus",
+    "n": "Tribal Totem",
+    "i": 599,
+    "d": "Unlocked upgrades: \n+1 level of Pulverize \n\nTauren Veteran replaces Champion \nSiege Unit \n+3 armor \n+150 HP \nAbilities: \nRock Solid (Passive Skill)\n (25% for 15 dmg, 2s stun to the attacker)\n (has half duration on Heroes)\n (does not affect Special Unit) \n (when taking damage) \nGravity Pull (Disable Spell)\n (-10% attack"
+  },
+  "nmra": {
+    "k": "bonus",
+    "n": "Demonic Statue",
+    "i": 593,
+    "d": "Unlocked upgrades: \n+1 level of Death Curse \n\nEredar Witch replaces Diabolist \nSpellcaster \n+5% attack rate \n+50 HP \n+75 MP \nAbilities: \nFinger of Death (Damage Spell) \n (100/125/150/175 dmg to 1 unit) \nVoid Rift (Summoning Spell) \n (1 unit for 20/25/30/35s) \nUpgrades used: \nFel Magic (Upgrades Abilities) \nCorrupted Ar"
+  },
+  "nmrf": {
+    "k": "bonus",
+    "n": "Demonic Statue",
+    "i": 613,
+    "d": "Increases Felguard, Diabolist and Fel Stalker attack rate by 7% and allows them to reduce their target's armor by 4/6/8 for 45 seconds. \n(upgrades together with Chaos Citadel) \n(does not affect Special unit) \n\nType: Unit Power"
+  },
+  "nmrk": {
+    "k": "bonus",
+    "n": "Spawning Grounds",
+    "i": 614,
+    "d": "Unlocked upgrades: \n+1 level of Mighty Blow \n\nRoyal Guard replaces Myrmidon \nSiege Unit \n+3 armor \n+150 HP \nAbilities: \nSpell Resistance (Passive Skill) \n (20% spell damage reduction) \nGlory of Battle (Passive Skill) \n (+1 HP/sec, +2 armor after a kill) \n (stacks 4 times)  \nUpgrades used: \nCoral Blades \nRazorspine Scal"
+  },
+  "nmyr": {
+    "k": "unit",
+    "n": "Siren",
+    "i": 615
+  },
+  "nnmg": {
+    "k": "unit",
+    "n": "Rocket Buggy",
+    "i": 616
+  },
+  "nnrg": {
+    "k": "unit",
+    "n": "Myrmidon",
+    "i": 617
+  },
+  "nnrs": {
+    "k": "unit",
+    "n": "Royal Guard",
+    "i": 614
+  },
+  "nnsw": {
+    "k": "unit",
+    "n": "Gorgon",
+    "i": 618
+  },
+  "nntr": {
+    "k": "unit",
+    "n": "Axe Thrower",
+    "i": 535
+  },
+  "nsgg": {
+    "k": "unit",
+    "n": "Scrap Bot",
+    "i": 586
+  },
+  "nshp": {
+    "k": "bonus",
+    "n": "Altar of the Depths",
+    "i": 619,
+    "d": "Illidan \n\nHero Unit (Melee/Ranged) \n-10% buy cooldown \nGets special items at Lv4/8/12/16/20/28 \nRole: Fighter \n\nCan learn: \nNull Field (Disable Spell) \n  silences for 20-32s \n  (doesn't affect Special unit)  \n  (also affects buildings)\n  (60 second cooldown) \n\nDouble Blades (Passive Spell) \n  Chance for double attack 1"
+  },
+  "nskm": {
+    "k": "unit",
+    "n": "Marksman",
+    "i": 577
+  },
+  "nslr": {
+    "k": "unit",
+    "n": "Fel Hound Rider",
+    "i": 589
+  },
+  "nsnp": {
+    "k": "unit",
+    "n": "Snap Dragon",
+    "i": 620
+  },
+  "nsra": {
+    "k": "unit",
+    "n": "Alchemist",
+    "i": 621
+  },
+  "nttt": {
+    "k": "bonus",
+    "n": "Mercenary Camp",
+    "i": 479,
+    "d": "Unlocked upgrades: \n+1 level of Field Upgrade \n\nWidowmaker replaces Mortar \nSiege Unit (Range) \n+800 HP \n-250 range\nAbilities: \nMultishot (Orb Effect) \n (attacks can hit 3 targets)\nBlood and Plunder (Support Spell) \n (gives friendly units in 650 AoE random items)\nUpgrades used: \nGunpowder \nLeather Armor\nHE Rounds\nField"
+  },
+  "nvr1": {
+    "k": "bonus",
+    "n": "Elite Barracks",
+    "i": 477,
+    "d": "Unlocked upgrades: \n+1 level of Incinerating Arrows\n\nPhoenix Archer replaces Archer \nRanged Unit \n+20% attack rate \n+75 HP \nAbilities: \nHeart Strike (Passive Skill) \n (15% to deal 2.5x damage)\nElven Archery (Passive Skill) \n (15% to attack twice)  \nUpgrades used: \nSilverite Weapons \nSilverite Armor \nIncinerating Arrows"
+  },
+  "nwc2": {
+    "k": "bonus",
+    "n": "Voodoo Lounge",
+    "i": 622,
+    "d": "Unlocked upgrades: \n+1 level of Troll Regeneration \n\nTroll Hexer replaces Batrider \nSupport Unit (Ground/Melee) \n+15% attack rate \n+300 HP \n+3 armor \nAbilities: \nSticky Webs (Damage Spell) \n (50 dmg, -15% speed in 250 AoE)  \nFear Aura (Disable Aura) \n (20% dmg reduction in 500 AoE) \n (does not affect Special unit) \nUpg"
+  },
+  "nwgs": {
+    "k": "unit",
+    "n": "Couatl",
+    "i": 623
+  },
+  "nwrg": {
+    "k": "unit",
+    "n": "Blaster",
+    "i": 586
+  },
+  "nyym": {
+    "k": "unit",
+    "n": "Sorcerer",
+    "i": 485
+  },
+  "nzep": {
+    "k": "unit",
+    "n": "Zeppelin",
+    "i": 624
+  },
+  "nzom": {
+    "k": "unit",
+    "n": "Zombie",
+    "i": 492
+  },
+  "o000": {
+    "k": "other",
+    "n": "Grand Hall (Lv3)",
+    "i": 625
+  },
+  "o003": {
+    "k": "other",
+    "n": "Castle (Lv2)",
+    "i": 626
+  },
+  "o004": {
+    "k": "other",
+    "n": "Castle (Lv3)",
+    "i": 626
+  },
+  "o006": {
+    "k": "other",
+    "n": "Grand Hall (Lv2)",
+    "i": 627
+  },
+  "o008": {
+    "k": "other",
+    "n": "Outpost (Lv2)",
+    "i": 628
+  },
+  "o009": {
+    "k": "other",
+    "n": "Outpost (Lv3)",
+    "i": 628
+  },
+  "o00C": {
+    "k": "other",
+    "n": "Fortress (Lv2)",
+    "i": 629
+  },
+  "o00D": {
+    "k": "other",
+    "n": "Fortress (Lv3)",
+    "i": 629
+  },
+  "o00F": {
+    "k": "other",
+    "n": "Stronghold (Lv2)",
+    "i": 630
+  },
+  "o00G": {
+    "k": "other",
+    "n": "Keep (Lv2)",
+    "i": 631
+  },
+  "o00H": {
+    "k": "other",
+    "n": "Chief's Hall (Lv3)",
+    "i": 632
+  },
+  "o00I": {
+    "k": "other",
+    "n": "Chief's Hall (Lv2)",
+    "i": 633
+  },
+  "o00J": {
+    "k": "other",
+    "n": "Stronghold (Lv3)",
+    "i": 634
+  },
+  "o00L": {
+    "k": "other",
+    "n": "Necropolis (Lv2)",
+    "i": 635
+  },
+  "o00M": {
+    "k": "other",
+    "n": "Necropolis (Lv3)",
+    "i": 635
+  },
+  "o00O": {
+    "k": "other",
+    "n": "Chaos Citadel (Lv2)",
+    "i": 636
+  },
+  "o00P": {
+    "k": "other",
+    "n": "Chaos Citadel (Lv3)",
+    "i": 636
+  },
+  "o00R": {
+    "k": "other",
+    "n": "Keep (Lv3)",
+    "i": 631
+  },
+  "o00S": {
+    "k": "other",
+    "n": "Shrine of Azshara (Lv3)",
+    "i": 637
+  },
+  "o00U": {
+    "k": "other",
+    "n": "Shrine of Azshara (Lv2)",
+    "i": 638
+  },
+  "o00V": {
+    "k": "other",
+    "n": "Arcane Sanctum (Lv3)",
+    "i": 639
+  },
+  "o00X": {
+    "k": "other",
+    "n": "Arcane Sanctum (Lv2)",
+    "i": 639
+  },
+  "o02E": {
+    "k": "bonus",
+    "n": "Totemic Catapult",
+    "i": 640,
+    "d": "Unlocked upgrades: \n+1 level of Impaling Force \n\nTotemic Catapult replaces Slingshot \nSiege Unit (Range) \n+55% attack rate \n+800 HP \nAbilities: \nCracked Stones (Orb Effect) \n (20 damage/sec for 10 sec)\n (35% to splash in 175 AoE)\n (does not affect Special unit)\nGrim Omen (Damage Spell) \n (deals 750 damage to Hero unit)"
+  },
+  "o02G": {
+    "k": "other",
+    "n": "Dragon Keep (Lv2)",
+    "i": 641
+  },
+  "o02H": {
+    "k": "other",
+    "n": "Dragon Keep (Lv3)",
+    "i": 642
+  }
+}

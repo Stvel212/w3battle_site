@@ -1,0 +1,22 @@
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]), loc = () => lang === "ru" ? "ru-RU" : "en-GB", fmtInt = (n) => new Intl.NumberFormat(loc()).format(n), pct = (a, b) => b ? Math.round(a / b * 1e3) / 10 : 0, fmtPct = (v) => v == null || isNaN(v) ? "—" : `${String(v).replace(".", lang === "ru" ? "," : ".")}%`;
+function fmtDur(ms, approx) {
+  if (ms == null || !isFinite(ms) || ms <= 0) return "—";
+  const s = Math.round(ms / 1e3), m = Math.floor(s / 60), sec = s % 60;
+  return `${approx ? "~" : ""}${m}:${String(sec).padStart(2, "0")}`;
+}
+const fmtMin = (ms) => ms ? `${Math.round(ms / 6e4)} ${t("common.min")}` : "—";
+function fmtDate(iso, withTime = !0) {
+  if (!iso) return "—";
+  const d = /* @__PURE__ */ new Date(iso.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? "" : "Z"));
+  return isNaN(d) ? "—" : new Intl.DateTimeFormat(loc(), withTime ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" }).format(d);
+}
+function timeAgo(iso) {
+  const d = new Date(iso), s = (Date.now() - d) / 1e3;
+  if (!isFinite(s) || s < 0) return fmtDate(iso);
+  const rtf = new Intl.RelativeTimeFormat(loc(), { numeric: "auto" });
+  return s < 3600 ? rtf.format(-Math.max(1, Math.round(s / 60)), "minute") : s < 86400 ? rtf.format(-Math.round(s / 3600), "hour") : s < 86400 * 7 ? rtf.format(-Math.round(s / 86400), "day") : fmtDate(iso, !1);
+}
+const flag = (cc) => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : "", nameOf = (tag) => esc(String(tag || "").split("#")[0]), tagNum = (tag) => {
+  const i = String(tag || "").indexOf("#");
+  return i > 0 ? esc(tag.slice(i)) : "";
+}, href = (...p) => "#/" + p.map((x) => encodeURIComponent(x)).join("/"), regionKey = (r) => ({ eu: "eu", us: "us", americas: "us", kr: "kr", asia: "kr", cn: "cn" })[r] || "unknown";

@@ -1,0 +1,14 @@
+const NAV_ICO = {
+  home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+  ladder: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  tournaments: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.5A3.5 3.5 0 0 0 8 11M16 6h3v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20h7"/>',
+  matches: '<path d="M4 5h16v14H4zM4 9h16M9 13h6"/>',
+  races: '<path d="M12 3 4 7v6c0 4 3.5 7 8 8 4.5-1 8-4 8-8V7z"/>',
+  stats: '<path d="M4 19h16M7 16v-5M12 16V6M17 16v-8"/>',
+  guide: '<path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM17 7h2v13"/>',
+  forum: '<path d="M4 5h12v9H8l-4 3zM20 9v10l-3-2h-6"/>'
+}, NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "guide"]], ["community", ["forum"]]];
+function navHtml(keys) {
+  const a = (k) => `<a href="#/${k === "home" ? "" : k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;
+  return D2.on ? NAV_GROUPS.map(([g, ks]) => `<div class="ngroup"><span class="nglabel">${t("d2.ng." + g)}</span>${ks.map(a).join("")}</div>`).join("") : keys.map(a).join("");
+}

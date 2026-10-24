@@ -1,0 +1,319 @@
+html.d2 .d2title .nw {
+  white-space: nowrap;
+}
+html.d2 .d2born {
+  position: relative;
+  display: inline-block;
+}
+html.d2 .d2dragon {
+  position: absolute;
+  right: -1.3em;
+  bottom: .6em;
+  width: 4.15em;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  transform-origin: 55% 100%;
+  filter: drop-shadow(0 0 .05em rgba(255, 120, 40, .85)) drop-shadow(0 0 .2em rgba(255, 70, 20, .4));
+  animation: dragonGlow 3.2s ease-in-out infinite;
+}
+html.d2 .d2born::before {
+  content: "";
+  position: absolute;
+  left: -.2em;
+  right: -.4em;
+  bottom: .45em;
+  height: .5em;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      closest-side,
+      rgba(255, 110, 30, .55),
+      rgba(255, 60, 20, .18) 60%,
+      transparent);
+  filter: blur(4px);
+  animation: dragonHeat 3.2s ease-in-out infinite;
+}
+@keyframes dragonGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 .04em rgba(255, 120, 40, .7)) drop-shadow(0 0 .16em rgba(255, 70, 20, .3));
+  }
+  50% {
+    filter: drop-shadow(0 0 .07em rgba(255, 150, 60, .95)) drop-shadow(0 0 .3em rgba(255, 80, 20, .55));
+  }
+}
+@keyframes dragonHeat {
+  0%, 100% {
+    opacity: .6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.d2 .d2dragon,
+  html.d2 .d2born::before {
+    animation: none;
+  }
+}
+html.d2 .d2side {
+  display: grid;
+  gap: 26px;
+  align-content: start;
+  min-width: 0;
+}
+.strpanel {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+.strplayer {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0e0b14;
+  border: 1px solid var(--line);
+}
+.strplayer iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.strcover {
+  aspect-ratio: auto;
+  min-height: 250px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(
+      120% 90% at 85% 0%,
+      rgba(145, 70, 255, .35),
+      transparent 60%),
+    radial-gradient(
+      100% 80% at 0% 100%,
+      rgba(230, 60, 40, .28),
+      transparent 60%),
+    linear-gradient(
+      160deg,
+      #1a1222,
+      #0d0a10) center / cover;
+}
+.strcover.on {
+  background-size: cover;
+  background-position: center;
+}
+.strcover.on::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      0deg,
+      rgba(8, 6, 12, .92),
+      rgba(8, 6, 12, .35));
+}
+.strcov-in {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  max-width: 92%;
+}
+.strcov-t {
+  display: grid;
+  gap: 3px;
+  color: #f2ecff;
+}
+.strcov-t b {
+  font-size: 1.25rem;
+}
+.strtitle {
+  color: #c9bfdc;
+  font-size: .88rem;
+  line-height: 1.4;
+}
+.strlive {
+  color: #ff6b6b;
+  font-weight: 700;
+  font-size: .85rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.strbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.strbtns .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.strbtns svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.strtw {
+  color: #f2ecff;
+  border-color: rgba(190, 160, 255, .45);
+  background: rgba(145, 70, 255, .18);
+}
+.strtw:hover {
+  background: rgba(145, 70, 255, .32);
+  border-color: #a970ff;
+}
+.strava {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  border: 2px solid rgba(145, 70, 255, .7);
+}
+.strava.big {
+  width: 64px;
+  height: 64px;
+  border-width: 3px;
+  box-shadow: 0 0 0 4px rgba(145, 70, 255, .18), 0 0 24px rgba(145, 70, 255, .45);
+}
+.strini {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(
+      140deg,
+      #9146ff,
+      #5c2bb3);
+  color: #fff;
+  font-weight: 700;
+}
+.strava.big.strini {
+  font-size: 1.6rem;
+}
+.strlist {
+  display: grid;
+  gap: 4px;
+}
+.strrow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--fg);
+  border: 1px solid transparent;
+}
+.strrow:hover {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+.strrow.cur {
+  background: var(--surface-2);
+}
+.strn {
+  display: grid;
+  min-width: 0;
+}
+.strn b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strn small {
+  color: var(--muted);
+  font-size: .78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strst {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .82rem;
+  color: #ff6b6b;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.strdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff3b3b;
+  box-shadow: 0 0 0 0 rgba(255, 59, 59, .7);
+  animation: strpulse 1.6s infinite;
+}
+@keyframes strpulse {
+  70% {
+    box-shadow: 0 0 0 7px rgba(255, 59, 59, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 59, 59, 0);
+  }
+}
+.strpf svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  fill: #a970ff;
+}
+.strpf.youtube svg {
+  fill: #ff4e45;
+}
+.strpanel .note,
+.strjoin {
+  margin: 0;
+}
+.adst {
+  display: grid;
+  gap: 12px;
+}
+.strow {
+  display: grid;
+  grid-template-columns: 28px 130px minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.2fr) auto;
+  gap: 10px;
+  align-items: end;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--line);
+}
+.strnum {
+  align-self: center;
+  color: var(--muted);
+  font-weight: 700;
+}
+.stbtn {
+  display: inline-flex;
+  gap: 6px;
+}
+@media (max-width: 900px) {
+  .strow {
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .strow .tf:nth-of-type(n+3) {
+    grid-column: 2 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strdot {
+    animation: none;
+  }
+}
+html.d2.white .d2dragon {
+  animation: none;
+  filter: drop-shadow(0 .08em .12em rgba(60, 20, 0, .35));
+}
+html.d2.white .d2born::before {
+  opacity: .45;
+  animation: none;
+}

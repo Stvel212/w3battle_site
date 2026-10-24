@@ -1,0 +1,497 @@
+{
+  "o02I": {
+    "k": "unit",
+    "n": "Draconid Warrior",
+    "i": 643
+  },
+  "o02J": {
+    "k": "unit",
+    "n": "Draconid Archer",
+    "i": 644
+  },
+  "o02K": {
+    "k": "unit",
+    "n": "Draconid Mage",
+    "i": 645
+  },
+  "o02L": {
+    "k": "unit",
+    "n": "Draconid Champion",
+    "i": 646
+  },
+  "o02M": {
+    "k": "unit",
+    "n": "Black Drake",
+    "i": 647
+  },
+  "o02N": {
+    "k": "unit",
+    "n": "Black Dragon",
+    "i": 648
+  },
+  "o02Q": {
+    "k": "other",
+    "n": "Barracks (Lv2)",
+    "i": 649
+  },
+  "o02R": {
+    "k": "other",
+    "n": "Barracks (Lv3)",
+    "i": 649
+  },
+  "o02S": {
+    "k": "other",
+    "n": "Barracks (Lv4)",
+    "i": 649
+  },
+  "o02Z": {
+    "k": "unit",
+    "n": "Ranger",
+    "i": 650
+  },
+  "o030": {
+    "k": "unit",
+    "n": "Vulpera Сhemist",
+    "i": 651
+  },
+  "o031": {
+    "k": "unit",
+    "n": "Hyena Rider",
+    "i": 652
+  },
+  "o032": {
+    "k": "unit",
+    "n": "Vulture",
+    "i": 653
+  },
+  "o033": {
+    "k": "unit",
+    "n": "Fire Tail",
+    "i": 654
+  },
+  "o03G": {
+    "k": "unit",
+    "n": "Ogre Magi",
+    "i": 655
+  },
+  "o03I": {
+    "k": "unit",
+    "n": "Fighter",
+    "i": 656
+  },
+  "o03J": {
+    "k": "unit",
+    "n": "Poacher",
+    "i": 657
+  },
+  "o03K": {
+    "k": "unit",
+    "n": "Shaman",
+    "i": 658
+  },
+  "o03L": {
+    "k": "unit",
+    "n": "Hog Rider",
+    "i": 659
+  },
+  "o03M": {
+    "k": "unit",
+    "n": "Hawk Rider",
+    "i": 660
+  },
+  "o03N": {
+    "k": "unit",
+    "n": "Stonecrusher",
+    "i": 661
+  },
+  "o03R": {
+    "k": "unit",
+    "n": "Troll Hexer",
+    "i": 622
+  },
+  "o03T": {
+    "k": "unit",
+    "n": "Palemane Ranger",
+    "i": 539
+  },
+  "o03U": {
+    "k": "unit",
+    "n": "Treasure Hunter",
+    "i": 540
+  },
+  "o03X": {
+    "k": "unit",
+    "n": "Dire Gnoll",
+    "i": 543
+  },
+  "o03Y": {
+    "k": "unit",
+    "n": "Scavenger",
+    "i": 662
+  },
+  "o04A": {
+    "k": "unit",
+    "n": "Totemic Catapult",
+    "i": 640
+  },
+  "o04B": {
+    "k": "bonus",
+    "n": "Altar of Heroes",
+    "i": 134,
+    "d": "Guff replaces Bovan \n\nHero Unit (Ranged) \n-10% buy cooldown \nGets special items at Lv4/8/14/20\nRole: Nuker \n\nCan learn: \nVolcano (Damage Spell) \n  225-375 damage in an area\n  (30 second cooldown) \n\nEndurance Aura (Support Aura) \n  8-14% attack, move speed bonus \n\nImpale (Orb Effect) \n  15-27% for 150 damage in line\n  ("
+  },
+  "o04G": {
+    "k": "unit",
+    "n": "Obsidian Dragon",
+    "i": 534
+  },
+  "o04H": {
+    "k": "bonus",
+    "n": "Altar of Heroes",
+    "i": 135,
+    "d": "Gul'dan replaces Gorr \n\nHero Unit (Ranged) \n-10% buy cooldown \nGets special items at Lv4/8/14/20\nRole: Nuker \n\nCan learn: \nFel Wave (Damage Spell) \n  100-250 damage in an line\n  (500-800 wave distance)\n  (15 second cooldown) \n\nHorror (Disable Spell) \n  disorientates units for 2-4 sec\n  (45 second cooldown) \n\nFel Rain ("
+  },
+  "o04P": {
+    "k": "other",
+    "n": "Fort (Lv2)",
+    "i": 663
+  },
+  "o04Q": {
+    "k": "other",
+    "n": "Pandarian Sanctuary (Lv2)",
+    "i": 664
+  },
+  "o04R": {
+    "k": "other",
+    "n": "Arakkoa Sanctuary (Lv2)",
+    "i": 665
+  },
+  "o04T": {
+    "k": "bonus",
+    "n": "Dalaran's Assistance",
+    "i": 666,
+    "d": "Unlocked upgrades:\n+1 level of Call to Arms\n\n Mages of Dalaran hold many secrets of arcane arts, some of which are very powerful to use in the conflict \n\nType: Unique Bonus"
+  },
+  "o04W": {
+    "k": "bonus",
+    "n": "Deep Dark Fantasy",
+    "i": 102,
+    "d": "Mustakrakish replaces Neptulon \n\nSpecial Unit (Melee) \nGets special items at Lv4/8/14/20 \n\nRole: Can learn:\nDeep Call (Summoning Spell) \n  summons 2-8 Crabs, Hydras, Gybka's\n  (90 second cooldown)\n\nGreater Eruption (Damage Spell) \n  250-400 damage, 3-9s stun\n  (45 second cooldown) \n\nWater Spit (Damage Spell) \n  325-475"
+  },
+  "o04X": {
+    "k": "bonus",
+    "n": "Altar of Heroes",
+    "i": 136,
+    "d": "Anzu replaces Apex \n\nSpecial Unit (Melee) \nGets special items at Lv4/8/14/20 \n\nRole: Can learn:\nParalyzing Screech (Damage Spell) \n  250-400 damage, 3-9s stun\n  (300-600 area of effect)\n  (45 second cooldown)\n\nGod's Blood (Passive Skill) \n  10-40 HP/s regeneration bonus \n\nAnzu Followers (Summoning Spell) \n  Summons 3-6"
+  },
+  "o050": {
+    "k": "unit",
+    "n": "Footman",
+    "i": 667
+  },
+  "o051": {
+    "k": "unit",
+    "n": "Rifleman",
+    "i": 668
+  },
+  "o052": {
+    "k": "unit",
+    "n": "Sorcerer",
+    "i": 669
+  },
+  "o053": {
+    "k": "unit",
+    "n": "Guardsman",
+    "i": 670
+  },
+  "o054": {
+    "k": "unit",
+    "n": "Flibuster",
+    "i": 671
+  },
+  "o055": {
+    "k": "unit",
+    "n": "Cannoneer Team",
+    "i": 672
+  },
+  "o058": {
+    "k": "other",
+    "n": "Barracks (Lv2)",
+    "i": 673
+  },
+  "o059": {
+    "k": "other",
+    "n": "Barracks (Lv3)",
+    "i": 673
+  },
+  "o05A": {
+    "k": "other",
+    "n": "Barracks (Lv4)",
+    "i": 673
+  },
+  "o05C": {
+    "k": "other",
+    "n": "Castle (Lv2)",
+    "i": 674
+  },
+  "o05D": {
+    "k": "other",
+    "n": "Castle (Lv3)",
+    "i": 675
+  },
+  "o05F": {
+    "k": "bonus",
+    "n": "Trained Knights",
+    "i": 676,
+    "d": "Unlocked upgrades: \n+1 level of Reinforced Blade \n\nKnight replaces Guardsman \nSiege Unit \n+150 HP \n+3 armor \nAbilities: \nSwift Strikes (Passive Skill) \n (15% chance to attack twice) \nUpgrades used: \nKultiras Sword \nMarine Armor \nHeavy Armor\nMighty Swing\n\nType: Mid Game Push / Unit Power"
+  },
+  "o05G": {
+    "k": "unit",
+    "n": "Knight",
+    "i": 676
+  },
+  "o05J": {
+    "k": "bonus",
+    "n": "Royal Guards",
+    "i": 677,
+    "d": "Unlocked upgrades: \n+1 level of Steel Linings \n\nRoyal Guards replaces Footman \nMelee Unit \n+10% attack rate \n+125 HP \nAbilities: \nIncredible Agility (Passive Skill) \n (10% to dodge an attack)\nMighty Strike (Passive Skill) \n (every 8th attack deals 50 extra dmg)\n (does not affect Special unit)\nUpgrades used: \nKultiras S"
+  },
+  "o05K": {
+    "k": "unit",
+    "n": "Royal Guards",
+    "i": 677
+  },
+  "o05L": {
+    "k": "bonus",
+    "n": "Water Power",
+    "i": 678,
+    "d": "Unlocked upgrades: \n+1 level of Heavy Armor \n+1 level of Healing Hand \n\nReduces spell damage to Footman and Guardsman by 25% and increases HP by 50 and armor by 2 \n\nType: Anti Magic Damage / Unit Power"
+  },
+  "o05M": {
+    "k": "bonus",
+    "n": "Air Support",
+    "i": 679,
+    "d": "Unlocked upgrades: \n+1 level of Amulet of Vitality \n\nSpawn 1 Airship every 2 wave \nAbilities: \nCargo Compartment (Support Aura) \n (Amulet of Vitality restores +1 charge in 500 AoE) \nStart Kit (Support Spell) \n (+2 charges to units in 500 AoE) \n (can be used only once)\n (works even if Innate Skill is not researched yet)"
+  },
+  "o05O": {
+    "k": "bonus",
+    "n": "Dwarven Mechanisms",
+    "i": 680,
+    "d": "Unlocked upgrades: \n+1 level of Experimental Rounds \n\nGround Machine replaces Cannoneer Team \nSiege Unit (Range) \n+55% attack rate \n+200 HP \nAbilities: \nDriver Cleric (Summoning Spell)\n (resurrects 1 friendly units)\n (90 seconds cooldown) \nHoly Aura (Support Aura) \n (+3 HP/sec bonus regeneration) \nUpgrades used: \nGunpo"
+  },
+  "o05P": {
+    "k": "unit",
+    "n": "Ground Machine",
+    "i": 680
+  },
+  "o05S": {
+    "k": "bonus",
+    "n": "Fleet Medics",
+    "i": 681,
+    "d": "Unlocked upgrades: \n+1 level of Power Stone \n(+1 start level) \n\nFleet Medics replaces Sorcerer \nSpellcaster \n+5% attack rate \n+50 HP \n+75 MP \nAbilities: \nWater Missile (Passive Skill) \n (deals 40 dmg to 1/2/3/4 targets) \n (50% chance upon casting any ability)\nDispel Magic (Disable Spell) \n (dispels buffs in 175 AoE) \n "
+  },
+  "o05T": {
+    "k": "unit",
+    "n": "Fleet Medics",
+    "i": 681
+  },
+  "o05V": {
+    "k": "bonus",
+    "n": "Altar of Heroes",
+    "i": 133,
+    "d": "Hero Unit (Melee) \n-10% buy cooldown \nGets special items at Lv4/8/14/20\nRole: Hybrid (Tank/Support) \n\nCan learn: \nHoly Light (Healing Spell) \n  200-500 HP to 3 units\n (25 second cooldown)\n\nHeavy Shield (Passive Skill) \n  16-40% to block an attack\n  (8-20% if attacked by Special Unit) \n\nTo me Guards! (Sumonning Spell) \n"
+  },
+  "o05Y": {
+    "k": "bonus",
+    "n": "Harbor",
+    "i": 682,
+    "d": "The world still holds many dangers, which can be either worth the risk, or be our doom \n\nType: Unique Bonus"
+  },
+  "o1zg": {
+    "k": "unit",
+    "n": "Troll Turtle",
+    "i": 491
+  },
+  "oalt": {
+    "k": "bonus",
+    "n": "Shaman Tent",
+    "i": 532,
+    "d": "Unlocked upgrades: \n+1 level of Seasoned Troops \n\nWarlock replaces Shaman \nSpellcaster \n+2 MP/sec \n+25 HP \n+100 MP \nAbilities: \nFeral Spirit (Summoning Spell) \n (summons Wolf Spirit for 15/20/25/30 sec) \nConcussion (Disable Spell) \n (Gives enemy 25% chance to miss) \n (affects organic units only)\n (affects non-Hero unit"
+  },
+  "obar": {
+    "k": "bonus",
+    "n": "Elite Barracks",
+    "i": 683,
+    "d": "Unlocked upgrades: \n+1 level of Feral Instincts \n+1 level of Taste for Blood \n\nReduces spell damage to Grunt, Scout, Shaman and Raider by 20% and increases their hit points by 50. \n\nType: Anti Magic / Unit Power"
+  },
+  "ocbw": {
+    "k": "bonus",
+    "n": "Elite Barracks",
+    "i": 596,
+    "d": "Unlocked upgrades: \n+1 level of Shredder Spears \n\nVeteran Headhunter replaces Headhunter \nRanged Unit \n+20% attack rate \n+75 HP \nAbilities: \nBleed (Disable Spell) \n (25% to reduce speed by 25%) \n (does not affect Special unit) \nWeak Spot (Passive Skill) \n (20% to do 3x damage) \nUpgrades used: \nArcanite Blades \nArcanite"
+  },
+  "odoc": {
+    "k": "unit",
+    "n": "Witch Doctor",
+    "i": 684
+  },
+  "ofor": {
+    "k": "bonus",
+    "n": "Spirit Realm Portal",
+    "i": 685,
+    "d": "Unlocked upgrades: \n+1 level of Kodo Celebrities \n\nIcreases Chief's Hall and Spirit Medium mana by 10%. Unlocks upgrades for them inside this building. Reduces cooldowns of defensive Chief's Hall spells by 30%. \n\nType: Magic Power / Base Defence"
+  },
+  "ogre": {
+    "k": "bonus",
+    "n": "Beastiary",
+    "i": 609,
+    "d": "Unlocked upgrades: \n+1 level of Proof of Strength \n\nKodo Beast replaces Wyvern \nAir Unit (Melee) \n+15% attack rate \n+300 HP \n+3 armor \nAbilities: \nFear Aura (Disable Aura) \n (20% damage reduction) \nUpgrades used: \nMelee Weapons \nArcanite Armor \nCrucial Hit \nIndomitable Will \nFire Shatter \n\nType: Unit Power"
+  },
+  "ogrk": {
+    "k": "unit",
+    "n": "Skullsplinter",
+    "i": 686
+  },
+  "ogru": {
+    "k": "unit",
+    "n": "Grunt",
+    "i": 687
+  },
+  "ohun": {
+    "k": "unit",
+    "n": "Headhunter",
+    "i": 688
+  },
+  "onzg": {
+    "k": "unit",
+    "n": "Beastrider",
+    "i": 689
+  },
+  "oosc": {
+    "k": "unit",
+    "n": "Kodo Beast",
+    "i": 609
+  },
+  "orai": {
+    "k": "unit",
+    "n": "Raider",
+    "i": 690
+  },
+  "oshm": {
+    "k": "unit",
+    "n": "Shaman",
+    "i": 691
+  },
+  "oshy": {
+    "k": "bonus",
+    "n": "Altar of Bwonsamdi",
+    "i": 692,
+    "d": "Bwonsamdi replaces Zul'Jin \n\nSpecial Unit (Ranged) \nGets special items at Lv4/8/14/20 \nSpecial Unit (Ranged) \nStrong Vs All Units \nWeak Vs Heroes \n\nRole: Pusher \n\nCan learn: \nSpirit Volley (Damage Spell) \n  325-475 damage to 4 targets \n  (each volley bounces 4 times) \n  (45 second cooldown) \n\nShadow Projection (Summoni"
+  },
+  "ospm": {
+    "k": "unit",
+    "n": "Spirit Walker",
+    "i": 693
+  },
+  "ospw": {
+    "k": "unit",
+    "n": "Spirit Medium",
+    "i": 694
+  },
+  "otau": {
+    "k": "unit",
+    "n": "Champion",
+    "i": 695
+  },
+  "otbr": {
+    "k": "unit",
+    "n": "Batrider",
+    "i": 696
+  },
+  "otrb": {
+    "k": "bonus",
+    "n": "Hesper's Toy",
+    "i": 697,
+    "d": "Every 60 seconds summons random positive or negative aura that affects all units on the map. \n\nType: Trolling / Unique Bonus"
+  },
+  "otto": {
+    "k": "bonus",
+    "n": "Tribal Totem",
+    "i": 693,
+    "d": "Unlocked upgrades: \n+1 level of Earth's Shield \n\nSpirit Walker replaces Medium \nSpellcaster \n+5% attack rate \n+50 HP \n+75 MP \nAbilities: \nEarthquakes (Damage Spell) \n (40/60/80/100 dmg in 125 AoE, -20% speed for 3s) \nNature's Wrath (Damage Spell) \n (300-450 damage to Air unit)\nUpgrades used: \nSpiritism (Upgrades Abilit"
+  },
+  "owar": {
+    "k": "unit",
+    "n": "Berserker",
+    "i": 590
+  },
+  "ownr": {
+    "k": "unit",
+    "n": "Wyvern",
+    "i": 698
+  },
+  "owyv": {
+    "k": "unit",
+    "n": "Wind Rider",
+    "i": 699
+  },
+  "uabo": {
+    "k": "unit",
+    "n": "Abomination",
+    "i": 700
+  },
+  "uaod": {
+    "k": "bonus",
+    "n": "Dimensional Portal",
+    "i": 685,
+    "d": "Unlocked upgrades: \n+1 level of Soul Harvest \n\nIcreases Citadel and Diabolist mana by 10%. Unlocks upgrades for them inside this building. Reduces cooldowns of defensive Citadel spells by 30%. \n\nType: Magic Power / Base Defence"
+  },
+  "uban": {
+    "k": "unit",
+    "n": "Banshee",
+    "i": 701
+  },
+  "ucry": {
+    "k": "unit",
+    "n": "Crypt Fiend",
+    "i": 702
+  },
+  "ugar": {
+    "k": "unit",
+    "n": "Gargoyle",
+    "i": 703
+  },
+  "ugho": {
+    "k": "unit",
+    "n": "Ghoul",
+    "i": 704
+  },
+  "umtw": {
+    "k": "unit",
+    "n": "Meat Wagon",
+    "i": 705
+  },
+  "unec": {
+    "k": "unit",
+    "n": "Necromancer",
+    "i": 706
+  },
+  "unp1": {
+    "k": "bonus",
+    "n": "Corrupted Ogre Magi",
+    "i": 707,
+    "d": "Unlocked upgrades: \n+1 level of Ogre Magic Bonk \n\nCorrupted Ogre Magi replaces Ogre Magi \nSupport Unit \n+300 HP\n+3 armor \nAbilities: \nDevour Magic (Disable Spell) \n (dispels buffs in 150 AoE) \n (restores 50 HP per buff) \nUpgrades used: \nFel Magic (use ability) \nChaos Armor \nAbyssal Guards \nDemon Blood\nOgre Magic Bonk \n"
+  },
+  "usap": {
+    "k": "bonus",
+    "n": "Dimensional Portal",
+    "i": 708,
+    "d": "Sargeras replaces Archimonde \n\nSpecial Unit (Melee) \nGets special items at Lv18/22/28/34 \nRole: Pusher \nCan learn:\nDecimation (Damage Spell)\n  325-475 damage in a wide line, 6-12s stun, 5-35 DPS for 10s \n  (1000 range)\n  (30s cooldown)\n\nMass Life Drain (Damage Spell)\n  48-120 DPS to all enemies for 3s, heals by 35% of "
+  },
+  "ushp": {
+    "k": "bonus",
+    "n": "Dimensional Portal",
+    "i": 685,
+    "d": "Your units have a 5/10/15/20% chance of being reborn into Void after death. \n(affects organic units only) \n\nType: Unit Power / Unique Bonus"
+  }
+}

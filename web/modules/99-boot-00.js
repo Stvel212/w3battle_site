@@ -1,0 +1,84 @@
+function shell() {
+  document.documentElement.lang = lang;
+  gameSelector();
+  const m = me();
+  $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "stats", "races", "forum"]), designButtons();
+  const lb = $("#login"), uc = $("#userchip");
+  if (lb) {
+    const show = !AUTH.user && (AUTH.available || !1);
+    lb.hidden = !show, lb.textContent = t("cab.bnetShort"), lb.href = loginUrl();
+  }
+  let ab = $("#adminbtn");
+  !ab && uc && (ab = document.createElement("a"), ab.id = "adminbtn", ab.className = "chipbtn adminbtn", ab.href = "#/admin", uc.parentNode.insertBefore(ab, uc)), ab && (ab.hidden = !isStaff(), ab.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/></svg><span>${t("adm.short")}</span>`, ab.title = t("adm.title")), uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = href("player", AUTH.user.battletag), uc.innerHTML = `<span class="dot-me on"></span>${playerLabel(AUTH.user.battletag)}`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), $("#theme").innerHTML = { system: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>', light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>', dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>' }[theme], $("#theme").title = t("theme." + theme), $("#theme").setAttribute("aria-label", t("theme." + theme)), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
+    <a href="#/guide">${t("nav.guide")}</a>
+    <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>
+    <a href="https://w3ladder.net/exports/daily/" target="_blank" rel="noopener">${t("common.exports")}</a>
+    <a href="https://screborn.uk/" target="_blank" rel="noopener">screborn.uk</a></span>`, markNav();
+}
+function markNav() {
+  const navKey = { match: "matches", player: "ladder", race: "races", tournament: "tournaments" }[route.current] || route.current, ab = $("#adminbtn");
+  ab && (route.current === "admin" ? ab.setAttribute("aria-current", "page") : ab.removeAttribute("aria-current")), document.querySelectorAll("#nav a").forEach((a) => {
+    a.dataset.k === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  });
+}
+function route() {
+  const h = location.hash.replace(/^#\/?/, "");
+  if (/^g-/.test(h)) return;
+  const [name, ...rest] = h.split("/").map((s) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  }), p = { "": "home", ladder: "ladder", matches: "matches", match: "match", player: "player", races: "races", race: "race", stats: "stats", guide: "guide", me: "me", forum: "forum", admin: "admin", tournaments: "tournaments", tournament: "tournament" }[name] || "home";
+  route.current = p, MS.onUpdate = null, markNav();
+  const titles = { ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments") };
+  document.title = p === "home" ? "W3 Ladder — Survival Chaos Reborn" : `${titles[p]} — W3 Ladder`, window.scrollTo(0, 0), Promise.resolve(pages[p](...rest)).catch(() => {
+    if (route.current === p) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';
+  });
+}
+route.current = "home", document.addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-go]");
+  tr && !e.target.closest("a,button") && (location.hash = tr.dataset.go);
+}), document.addEventListener("keydown", (e) => {
+  const tr = e.target.closest && e.target.closest("tr[data-go]");
+  tr && e.key === "Enter" && (location.hash = tr.dataset.go);
+}), $("#lang").onclick = () => {
+  lang = lang === "ru" ? "en" : "ru", store.set("lang", lang), shell(), route();
+}, $("#theme").onclick = () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % 3], store.set("theme", theme), applyTheme(), shell();
+}, window.addEventListener("hashchange", () => {
+  D2.on && document.startViewTransition && !reducedMotion() ? document.startViewTransition(route) : route();
+});
+let hydRaf = 0;
+new MutationObserver(() => {
+  hydRaf || (hydRaf = requestAnimationFrame(() => {
+    hydRaf = 0, hydrate(app), countries.hydrate(document);
+  }));
+}).observe(document.body, { childList: !0, subtree: !0 }), setInterval(() => {
+  if (loadReplays(), !document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
+    if (MS.loading && !MS.done) return;
+    MS.loading = null, LB = null;
+    try {
+      sessionStorage.removeItem("lb");
+    } catch {
+    }
+    loadMatches().then(() => {
+      route.current === "home" && pages.home();
+    }).catch(() => {
+    });
+  }
+}, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes()]).then(() => {
+  shell(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route();
+}), setTimeout(() => {
+  loadLadder().catch(() => {
+  }), loadMatches().catch(() => {
+  });
+}, 300);
+
+document.addEventListener('error', event => {
+  const image = event.target;
+  if (image?.matches?.('img.cflag')) image.hidden = true;
+}, true);
+shell();
+route();

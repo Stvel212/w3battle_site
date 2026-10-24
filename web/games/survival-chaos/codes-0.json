@@ -1,0 +1,499 @@
+{
+  "A04A": {
+    "k": "aura",
+    "n": "Trade Routes Aura",
+    "i": 0,
+    "d": "+30% move speed, x2 income from neutral buildings\n(doesn't affect Shrines) \n(4500 range) \n\nUtility Aura"
+  },
+  "A09T": {
+    "k": "aura",
+    "n": "Devotion Aura",
+    "i": 1,
+    "d": "+6 unit armor \n(3500 range) \n\nLane Push Aura"
+  },
+  "A0A8": {
+    "k": "aura",
+    "n": "Sharpshooter Aura",
+    "i": 2,
+    "d": "+20% building damage and +10% attack rate \n(1500 range) \n\nBase Defence Aura"
+  },
+  "A0A9": {
+    "k": "aura",
+    "n": "Brilliance Aura",
+    "i": 3,
+    "d": "+0.1 MP/s to units and buildings \n(4500 range) \n\nUtility Aura"
+  },
+  "A0AC": {
+    "k": "aura",
+    "n": "Arcane Aura",
+    "i": 4,
+    "d": "+6 HP/s unit regeneration \n(affects organic units only) \n(3500 range) \n\nLane Push Aura"
+  },
+  "A0AE": {
+    "k": "aura",
+    "n": "True Aim Aura",
+    "i": 5,
+    "d": "+20% ranged unit and structure damage \n(2500 range) \n\nLane Push Aura"
+  },
+  "A0AQ": {
+    "k": "aura",
+    "n": "Reconstruction Aura",
+    "i": 6,
+    "d": "+1 HP/s building regeneration \n(4500 range) \n\nUtility Aura"
+  },
+  "A0AR": {
+    "k": "aura",
+    "n": "Restoring Mojo Aura",
+    "i": 7,
+    "d": "+0.05 MP/sec and +0.5 HP/sec to buildings\n(4500 range)\n\nUtility Aura"
+  },
+  "A0AT": {
+    "k": "aura",
+    "n": "Endurance Aura",
+    "i": 8,
+    "d": "+25% unit attack speed \n(1500 range) \n\nBase Defence Aura"
+  },
+  "A0AU": {
+    "k": "aura",
+    "n": "Vampiric Aura",
+    "i": 9,
+    "d": "20% melee lifesteal \n(2500 range) \n\nLane Push Aura"
+  },
+  "A0AW": {
+    "k": "aura",
+    "n": "Corruption Aura",
+    "i": 10,
+    "d": "-8 unit armor, +100 range buldings \n(does not affect Special unit) \n(1500 range) \n\nBase Defence Aura"
+  },
+  "A0AZ": {
+    "k": "aura",
+    "n": "Thorns Aura",
+    "i": 11,
+    "d": "35 damage return shield \n(units and buildings) \n(1500 range) \n\nBase Defence Aura"
+  },
+  "A0IE": {
+    "k": "aura",
+    "n": "Inspiration Aura",
+    "i": 12,
+    "d": "+20% unit damage \n(3500 range) \n\nLane Push Aura"
+  },
+  "A0JY": {
+    "k": "aura",
+    "n": "Cursed Lands",
+    "i": 13,
+    "d": "+750 decay aura range  \n\nBase Defence Aura"
+  },
+  "A0MJ": {
+    "k": "ultimate",
+    "n": "Emergency Repair",
+    "i": 14,
+    "d": "Restores 3250 HP over 10s.\nCooldown: 120 seconds."
+  },
+  "A0MM": {
+    "k": "ultimate",
+    "n": "Global UW",
+    "i": 15,
+    "d": "Damages all buildings of all enemies.\nDeals 2750 damage.\nDamage delay: 3 seconds.\nCooldown: 210 seconds."
+  },
+  "A0OB": {
+    "k": "ultimate",
+    "n": "Precision UW",
+    "i": 16,
+    "d": "Damage: 3750\nTarget: One building\nMana Cost: 300\nDamage delay: 3 seconds.\nCooldown: 60 seconds"
+  },
+  "A0OD": {
+    "k": "ultimate",
+    "n": "Global UW",
+    "i": 15,
+    "d": "Damage: 2750 / 3250\nTarget: All opponents / One Player \nMana Cost: 550 / 500\nDamage delay: 3 seconds\nCooldown: 210 / 180 seconds\n\n(Transforms into Focused Ultimate Weapon when only 2 players remain)"
+  },
+  "A0OL": {
+    "k": "ultimate",
+    "n": "Precision UW",
+    "i": 16,
+    "d": "Violently strikes target building by a power of Odin.\nDeals 3750 damage.\nDamage delay: 3 seconds.\nCooldown: 60 seconds."
+  },
+  "A0PQ": {
+    "k": "ultimate",
+    "n": "No One Escapes Death UW",
+    "i": 17,
+    "d": "Effect: Mass infection of any unit in the area  \nTarget: Every non-Hero unit in 700 AoE \nMana Cost: 225 \nCooldown: 270 seconds"
+  },
+  "A0Q0": {
+    "k": "ultimate",
+    "n": "No One Escapes Death",
+    "i": 17,
+    "d": "Mass infection of any unit in the area \n(doesn't infect units summoned by this) \nCooldown: 270 seconds."
+  },
+  "A0R2": {
+    "k": "ultimate",
+    "n": "Steal Mana UW",
+    "i": 18,
+    "d": "Effect: Drains 2 MP/sec Lasts 45 sec \nTarget: One building \nMana Cost: 10 \nCooldown: 150 seconds\n\nEffect: Summon a wave of units \nTarget: Allied barrack \nMana Cost: 90 \nCooldown: 120 seconds"
+  },
+  "A0R6": {
+    "k": "ultimate",
+    "n": "Mana Shield UW/ Spell Book UW",
+    "i": 19,
+    "d": "Effect: blocks 100 damage per point of mana \nTarget: Your Keep \nMana Cost: 5 \nCooldown: 10 seconds\n\nEffect: Drain and burn mana  \nTarget: Any Hero \nMana Cost:  0 \nCooldown:  300 seconds"
+  },
+  "A0V7": {
+    "k": "aura",
+    "n": "Slow Aura",
+    "i": 20,
+    "d": "-15% unit attack speed \n(3500 range) \n\nLane Push Aura"
+  },
+  "A0V9": {
+    "k": "aura",
+    "n": "Vampiric Aura",
+    "i": 9,
+    "d": "30% melee lifesteal \n(1500 range) \n\nBase Defence Aura"
+  },
+  "A0VV": {
+    "k": "ultimate",
+    "n": "Emergency Repair",
+    "i": 21,
+    "d": "Effect: heals 3250 HP for 10 sec \nTarget: One building \nMana Cost: 200 \nCooldown: 120 seconds\n\nEffect: give +500 armor for 120 sec \nTarget: One building \nMana Cost: 100 \nCooldown: 120 seconds"
+  },
+  "A0YX": {
+    "k": "ultimate",
+    "n": "Absorb Magic",
+    "i": 22,
+    "d": "Drains 100 mana from Hero.\nThen burns 100 additional mana.\nCooldown: 300 seconds."
+  },
+  "A104": {
+    "k": "aura",
+    "n": "Flame Attack",
+    "i": 23,
+    "d": "+100 building range\nTowers and Barracks gain splash \n\nBase Defence Aura"
+  },
+  "A18E": {
+    "k": "aura",
+    "n": "Unholy Aura",
+    "i": 24,
+    "d": "+30% move speed, x2 income from neutral buildings\n(doesn't affect Shrines) \n(4500 range) \n\nLane Push Aura"
+  },
+  "A190": {
+    "k": "race",
+    "n": "Pandaren",
+    "i": 25
+  },
+  "A191": {
+    "k": "race",
+    "n": "Arakkoa",
+    "i": 26
+  },
+  "A192": {
+    "k": "race",
+    "n": "Draconid",
+    "i": 27
+  },
+  "A193": {
+    "k": "race",
+    "n": "Rogue",
+    "i": 28
+  },
+  "A194": {
+    "k": "race",
+    "n": "Vulpera",
+    "i": 29
+  },
+  "A195": {
+    "k": "race",
+    "n": "Satyr",
+    "i": 30
+  },
+  "A196": {
+    "k": "race",
+    "n": "Human",
+    "i": 31
+  },
+  "A197": {
+    "k": "race",
+    "n": "Orc",
+    "i": 32
+  },
+  "A198": {
+    "k": "race",
+    "n": "Dwarf",
+    "i": 33
+  },
+  "A199": {
+    "k": "race",
+    "n": "Night Elf",
+    "i": 34
+  },
+  "A19A": {
+    "k": "race",
+    "n": "Tauren",
+    "i": 35
+  },
+  "A19B": {
+    "k": "race",
+    "n": "Blood Elf",
+    "i": 36
+  },
+  "A19C": {
+    "k": "race",
+    "n": "Goblin",
+    "i": 37
+  },
+  "A19D": {
+    "k": "race",
+    "n": "Troll",
+    "i": 38
+  },
+  "A19E": {
+    "k": "race",
+    "n": "Demon",
+    "i": 39
+  },
+  "A19F": {
+    "k": "race",
+    "n": "Fel Orc",
+    "i": 40
+  },
+  "A19G": {
+    "k": "race",
+    "n": "Undead",
+    "i": 41
+  },
+  "A19H": {
+    "k": "race",
+    "n": "Naga",
+    "i": 42
+  },
+  "A19I": {
+    "k": "race",
+    "n": "Gnoll",
+    "i": 43
+  },
+  "A19J": {
+    "k": "race",
+    "n": "Admiralty of Kul'Tiras",
+    "i": 44
+  },
+  "A19K": {
+    "k": "race",
+    "n": "Murloc",
+    "i": 45
+  },
+  "A19L": {
+    "k": "race",
+    "n": "Venthyr",
+    "i": 46
+  },
+  "A19P": {
+    "k": "aura",
+    "n": "Trade Routes Aura",
+    "i": 47,
+    "d": "+30% move speed, x2 income from neutral buildings \n(1500 range) \n\nBase Defence Aura"
+  },
+  "A19R": {
+    "k": "aura",
+    "n": "Corruption Aura",
+    "i": 48,
+    "d": "-8 unit armor, +100 range buldings \n(does not affect Special unit) \n(1500 range) \n\nBase Defence Aura"
+  },
+  "A19T": {
+    "k": "aura",
+    "n": "Neptulon's Blessing",
+    "i": 49,
+    "d": "Your units have 10% chance to gain a random bonus effect when they spawn from barracks\n\nBase Defence Aura"
+  },
+  "A1BW": {
+    "k": "aura",
+    "n": "Protective Voodoo Aura",
+    "i": 50,
+    "d": "+3 HP/s to allies, -3 HP/s to enemies \n(affects organic units only) \n(3500 range) \n\nLane Push Aura"
+  },
+  "A1C0": {
+    "k": "aura",
+    "n": "Dark Spears Aura",
+    "i": 51,
+    "d": "+100 building range\nTowers and Barracks gain splash \n\nBase Defence Aura"
+  },
+  "A1DW": {
+    "k": "aura",
+    "n": "Desperate Measures Aura",
+    "i": 52,
+    "d": "Changes the Grand Hall T1 spell\n\nCannon Barrage will be replaced by King Golem\n\n(summons a King Golem for 60 seconds) \n\nBase Defence Aura"
+  },
+  "A1DY": {
+    "k": "aura",
+    "n": "Mining Aura",
+    "i": 53,
+    "d": "Gives all organic units 2 random Gems on spawn.\nNow units can have up to 6 Gems.\n\nUnique Aura"
+  },
+  "A211": {
+    "k": "aura",
+    "n": "Fierce Sea Aura",
+    "i": 54,
+    "d": "+2 HP/s unit regeneration, -15% dmg reduction\nx2 income from neutral buildings\n (doesn't affect Shrines) \n(doesn't affect enemy Special unit) \n(4500 range)  \n\nUtility Aura"
+  },
+  "A214": {
+    "k": "aura",
+    "n": "Admiral's Inspiration",
+    "i": 55,
+    "d": "+15% attack rate, +4 armor to units \n(3500 range) \n\nLane Push Aura"
+  },
+  "A215": {
+    "k": "aura",
+    "n": "Cannon Expertise",
+    "i": 56,
+    "d": "-8 armor, +150 range and +20% dmg \n(affects your buildings) \n(1500 range) \n\nBase Defence Aura"
+  },
+  "A24O": {
+    "k": "ultimate",
+    "n": "Masterful Cloning",
+    "i": 57,
+    "d": "Summons a wave of units from chosen barrack \nCooldown: 120 seconds."
+  },
+  "A24P": {
+    "k": "ultimate",
+    "n": "Smite",
+    "i": 58,
+    "d": "Effect: Deals 40000 damage to target \nTarget: Any Hero or Special Unit \nMana Cost: 300 \nCooldown: 300 seconds"
+  },
+  "A24R": {
+    "k": "ultimate",
+    "n": "Smite",
+    "i": 58,
+    "d": "Deals 40000 damage to target\nCooldown: 300 seconds."
+  },
+  "A24X": {
+    "k": "ultimate",
+    "n": "Void?",
+    "i": 59,
+    "d": "Effect: Only good things  \nTarget: Any allied non-Hero unit \nMana Cost: 200 \nCooldown: 300 seconds"
+  },
+  "A24Y": {
+    "k": "ultimate",
+    "n": "Void? [C] - Tier",
+    "i": 59,
+    "d": "Only good things \nCooldown: 300 seconds."
+  },
+  "A299": {
+    "k": "ultimate",
+    "n": "Mass Hysteria",
+    "i": 60,
+    "d": "Takes control over enemy non-hero units in area \n(300 sec cooldown)"
+  },
+  "A34G": {
+    "k": "aura",
+    "n": "Possessing Spirits",
+    "i": 61,
+    "d": "30% to summon Shadow on kill\n(affects Heroes only) \n\nUnique Aura"
+  },
+  "A350": {
+    "k": "upgrade",
+    "n": "Blue Scales (Pick Bonus)",
+    "i": 62
+  },
+  "A351": {
+    "k": "upgrade",
+    "n": "Blind Rage (Pick Bonus)",
+    "i": 63
+  },
+  "ACsm": {
+    "k": "ultimate",
+    "n": "Siphon Mana",
+    "i": 64,
+    "d": "Drains 2 MP/sec. Lasts 45 sec \nCooldown: 150 seconds."
+  },
+  "AM2s": {
+    "k": "upgrade",
+    "n": "Black Magic",
+    "i": 65
+  },
+  "AM2t": {
+    "k": "upgrade",
+    "n": "Pick Aura",
+    "i": 66
+  },
+  "E00J": {
+    "k": "hero",
+    "n": "Murloc Turant",
+    "i": 67
+  },
+  "E00K": {
+    "k": "hero",
+    "n": "Murloc Warlock",
+    "i": 68
+  },
+  "E00M": {
+    "k": "hero",
+    "n": "Sea Witch",
+    "i": 69
+  },
+  "E00O": {
+    "k": "hero",
+    "n": "Water Lord",
+    "i": 70
+  },
+  "E00P": {
+    "k": "hero",
+    "n": "Demon Lord",
+    "i": 71
+  },
+  "Edem": {
+    "k": "hero",
+    "n": "Vashj'ir Champion",
+    "i": 72
+  },
+  "Eevi": {
+    "k": "hero",
+    "n": "Demon Lord",
+    "i": 71
+  },
+  "Efur": {
+    "k": "hero",
+    "n": "Archdruid",
+    "i": 73
+  },
+  "Eill": {
+    "k": "hero",
+    "n": "Blood Knight",
+    "i": 74
+  },
+  "Ekee": {
+    "k": "hero",
+    "n": "Demigod",
+    "i": 75
+  },
+  "Em1s": {
+    "k": "hero",
+    "n": "Last Guardian",
+    "i": 76
+  },
+  "Emoo": {
+    "k": "hero",
+    "n": "Priestess",
+    "i": 77
+  },
+  "Ewar": {
+    "k": "hero",
+    "n": "Phantom Warrior",
+    "i": 78
+  },
+  "Ewrd": {
+    "k": "hero",
+    "n": "Warden",
+    "i": 79
+  },
+  "H028": {
+    "k": "hero",
+    "n": "Blood Mage",
+    "i": 80
+  },
+  "H02G": {
+    "k": "hero",
+    "n": "Talon King",
+    "i": 81
+  },
+  "H02H": {
+    "k": "hero",
+    "n": "High Sage",
+    "i": 82
+  }
+}

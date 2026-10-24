@@ -1,4 +1,4 @@
-export const VERSION = "0.12.0";
+export const VERSION = "0.13.0";
 export const security = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",

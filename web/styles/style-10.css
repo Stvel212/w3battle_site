@@ -1,0 +1,63 @@
+.pskin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .88rem;
+  font-weight: 600;
+  padding: 3px 8px 3px 3px;
+  border-radius: 6px;
+  justify-self: start;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.pskin.legendary {
+  border-color: color-mix(in srgb, var(--gold) 60%, var(--line));
+  color: var(--gold);
+}
+.pskin.epic {
+  border-color: color-mix(in srgb, #b07cff 55%, var(--line));
+  color: #c9a6ff;
+}
+.prize .pbody small {
+  font-size: .8rem;
+}
+.adsp {
+  display: grid;
+  gap: 14px;
+}
+.adsp > .tf {
+  max-width: 360px;
+}
+.sprow {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+  padding: 10px 0;
+  border-top: 1px dashed var(--line);
+}
+.sprow .medal {
+  align-self: center;
+}
+.admin .tf input,
+.admin .tf select {
+  width: 100%;
+}
+.sppreview {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .sprow {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .sprow .tf {
+    grid-column: 2;
+  }
+}
+.prize-pill {
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

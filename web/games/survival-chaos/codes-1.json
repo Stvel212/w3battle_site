@@ -1,0 +1,496 @@
+{
+  "H02I": {
+    "k": "hero",
+    "n": "Scrolkeeper",
+    "i": 83
+  },
+  "H02J": {
+    "k": "hero",
+    "n": "The Skyreach Ancient",
+    "i": 84
+  },
+  "HGXZ": {
+    "k": "hero",
+    "n": "Goblin Reaver",
+    "i": 85
+  },
+  "HM05": {
+    "k": "hero",
+    "n": "Blood Mage",
+    "i": 86
+  },
+  "HM08": {
+    "k": "hero",
+    "n": "Bounty Hunter",
+    "i": 87
+  },
+  "HM09": {
+    "k": "hero",
+    "n": "Dark Knight"
+  },
+  "HM0a": {
+    "k": "hero",
+    "n": "Earthsong",
+    "i": 88
+  },
+  "HM0f": {
+    "k": "hero",
+    "n": "Hong",
+    "i": 89
+  },
+  "HM0g": {
+    "k": "hero",
+    "n": "Brewer",
+    "i": 90
+  },
+  "HM0j": {
+    "k": "hero",
+    "n": "Siege Tower",
+    "i": 91
+  },
+  "HM0m": {
+    "k": "hero",
+    "n": "Queen of the Naga",
+    "i": 92
+  },
+  "HTyr": {
+    "k": "hero",
+    "n": "Titan-Forged Keeper",
+    "i": 93
+  },
+  "Hamg": {
+    "k": "hero",
+    "n": "Archmage",
+    "i": 94
+  },
+  "Hant": {
+    "k": "hero",
+    "n": "Diamond King",
+    "i": 95
+  },
+  "Hapm": {
+    "k": "hero",
+    "n": "Grand King",
+    "i": 96
+  },
+  "Hdgo": {
+    "k": "hero",
+    "n": "Goblin Robot",
+    "i": 97
+  },
+  "Hhkl": {
+    "k": "hero",
+    "n": "Siege Fortress",
+    "i": 98
+  },
+  "Hkal": {
+    "k": "hero",
+    "n": "Adventurer",
+    "i": 99
+  },
+  "Hmkg": {
+    "k": "hero",
+    "n": "Mountain King",
+    "i": 100
+  },
+  "Hpal": {
+    "k": "hero",
+    "n": "Holy Paladin",
+    "i": 101
+  },
+  "InAu": {
+    "k": "aura",
+    "n": "Inspiration Aura",
+    "i": 12,
+    "d": "+20% unit damage \n(1500 range) \n\nBase Defence Aura"
+  },
+  "N04N": {
+    "k": "hero",
+    "n": "Deep Sea Horror",
+    "i": 102
+  },
+  "N05K": {
+    "k": "hero",
+    "n": "The Darkwing General",
+    "i": 103
+  },
+  "N05L": {
+    "k": "hero",
+    "n": "The Accuser",
+    "i": 104
+  },
+  "N05M": {
+    "k": "hero",
+    "n": "The First Blooded",
+    "i": 105
+  },
+  "N05N": {
+    "k": "hero",
+    "n": "The Fallen Prince",
+    "i": 106
+  },
+  "N0KJ": {
+    "k": "hero",
+    "n": "Kil'jaeden the Deceiver",
+    "i": 107
+  },
+  "Nalc": {
+    "k": "hero",
+    "n": "Alchemist",
+    "i": 108
+  },
+  "Nbbc": {
+    "k": "hero",
+    "n": "Blademaster",
+    "i": 109
+  },
+  "Nbrn": {
+    "k": "hero",
+    "n": "Dark Ranger",
+    "i": 110
+  },
+  "Nbst": {
+    "k": "hero",
+    "n": "Beastmaster",
+    "i": 111
+  },
+  "Nfir": {
+    "k": "hero",
+    "n": "Firelord",
+    "i": 112
+  },
+  "Nman": {
+    "k": "hero",
+    "n": "Legion's Champion",
+    "i": 113
+  },
+  "Nngs": {
+    "k": "hero",
+    "n": "Sea Witch",
+    "i": 114
+  },
+  "Nplh": {
+    "k": "hero",
+    "n": "Pit Lord",
+    "i": 115
+  },
+  "Nrob": {
+    "k": "hero",
+    "n": "Goblin Basher",
+    "i": 116
+  },
+  "Nsjs": {
+    "k": "hero",
+    "n": "Ogre Giant",
+    "i": 117
+  },
+  "Ntin": {
+    "k": "hero",
+    "n": "Tinker",
+    "i": 118
+  },
+  "O02X": {
+    "k": "hero",
+    "n": "Snake Charmer",
+    "i": 119
+  },
+  "O037": {
+    "k": "hero",
+    "n": "Freedom Fighter",
+    "i": 120
+  },
+  "O038": {
+    "k": "hero",
+    "n": "Caravan Leader",
+    "i": 121
+  },
+  "O039": {
+    "k": "hero",
+    "n": "Lord of Beasts",
+    "i": 122
+  },
+  "O03D": {
+    "k": "hero",
+    "n": "The Hallowed",
+    "i": 123
+  },
+  "O040": {
+    "k": "hero",
+    "n": "Bilge Rats Captain",
+    "i": 124
+  },
+  "O041": {
+    "k": "hero",
+    "n": "Gnoll Leader",
+    "i": 125
+  },
+  "O042": {
+    "k": "hero",
+    "n": "Scourge of Elwynn",
+    "i": 126
+  },
+  "O043": {
+    "k": "hero",
+    "n": "Shaman Chieftain",
+    "i": 127
+  },
+  "O044": {
+    "k": "hero",
+    "n": "Black Ravager",
+    "i": 128
+  },
+  "O045": {
+    "k": "hero",
+    "n": "Commander",
+    "i": 129
+  },
+  "O046": {
+    "k": "hero",
+    "n": "Grand Admiral",
+    "i": 130
+  },
+  "O047": {
+    "k": "hero",
+    "n": "Lord-Admiral",
+    "i": 131
+  },
+  "O048": {
+    "k": "hero",
+    "n": "Kul'Tiran Flagship",
+    "i": 132
+  },
+  "O049": {
+    "k": "hero",
+    "n": "King of the Alliance",
+    "i": 133
+  },
+  "O04C": {
+    "k": "hero",
+    "n": "High Druid",
+    "i": 134
+  },
+  "O04O": {
+    "k": "hero",
+    "n": "Fel Warlock",
+    "i": 135
+  },
+  "O04U": {
+    "k": "hero",
+    "n": "Raven Queen",
+    "i": 136
+  },
+  "Obla": {
+    "k": "hero",
+    "n": "Battlemasta",
+    "i": 137
+  },
+  "Ocb2": {
+    "k": "hero",
+    "n": "Thunder Lizard",
+    "i": 138
+  },
+  "Odrt": {
+    "k": "hero",
+    "n": "Shadow Priest",
+    "i": 139
+  },
+  "Ofar": {
+    "k": "hero",
+    "n": "Elder Warlock",
+    "i": 140
+  },
+  "Ogld": {
+    "k": "hero",
+    "n": "Earth Keeper",
+    "i": 141
+  },
+  "Ogrh": {
+    "k": "hero",
+    "n": "Blademaster",
+    "i": 142
+  },
+  "Opgh": {
+    "k": "hero",
+    "n": "Axemaster",
+    "i": 143
+  },
+  "Osam": {
+    "k": "hero",
+    "n": "Champion",
+    "i": 144
+  },
+  "Oshd": {
+    "k": "hero",
+    "n": "Shadow Hunter",
+    "i": 145
+  },
+  "Otch": {
+    "k": "hero",
+    "n": "Chieftain",
+    "i": 146
+  },
+  "Othr": {
+    "k": "hero",
+    "n": "Warchief",
+    "i": 147
+  },
+  "R000": {
+    "k": "upgrade",
+    "n": "Critical Strike",
+    "i": 148
+  },
+  "R001": {
+    "k": "upgrade",
+    "n": "Storm Hammers",
+    "i": 149
+  },
+  "R002": {
+    "k": "upgrade",
+    "n": "Advanced Ballistics",
+    "i": 150
+  },
+  "R003": {
+    "k": "upgrade",
+    "n": "Devotion Aura",
+    "i": 151
+  },
+  "R004": {
+    "k": "upgrade",
+    "n": "Shiny Treasure",
+    "i": 152
+  },
+  "R005": {
+    "k": "upgrade",
+    "n": "Flaming Rounds",
+    "i": 153
+  },
+  "R006": {
+    "k": "upgrade",
+    "n": "Composite Armor",
+    "i": 154
+  },
+  "R007": {
+    "k": "upgrade",
+    "n": "Rocket Barrage",
+    "i": 155
+  },
+  "R008": {
+    "k": "upgrade",
+    "n": "Spere Parts",
+    "i": 6
+  },
+  "R009": {
+    "k": "upgrade",
+    "n": "Pointy Rounds",
+    "i": 156
+  },
+  "R00A": {
+    "k": "upgrade",
+    "n": "KABOOM",
+    "i": 157
+  },
+  "R00B": {
+    "k": "upgrade",
+    "n": "Got Wrencz",
+    "i": 158
+  },
+  "R00C": {
+    "k": "upgrade",
+    "n": "BOOM Rounds",
+    "i": 159
+  },
+  "R00D": {
+    "k": "upgrade",
+    "n": "Inspiration Aura",
+    "i": 12
+  },
+  "R00E": {
+    "k": "upgrade",
+    "n": "Scrap Salvage"
+  },
+  "R00F": {
+    "k": "upgrade",
+    "n": "Battle Frenzy",
+    "i": 160
+  },
+  "R00G": {
+    "k": "upgrade",
+    "n": "Endurance Aura",
+    "i": 8
+  },
+  "R00H": {
+    "k": "upgrade",
+    "n": "Flaming Attack",
+    "i": 161
+  },
+  "R00I": {
+    "k": "upgrade",
+    "n": "Feral Roar",
+    "i": 162
+  },
+  "R00J": {
+    "k": "upgrade",
+    "n": "Troll Regeneration",
+    "i": 163
+  },
+  "R00K": {
+    "k": "upgrade",
+    "n": "Shredder Spears",
+    "i": 164
+  },
+  "R00L": {
+    "k": "upgrade",
+    "n": "Berserk",
+    "i": 165
+  },
+  "R00M": {
+    "k": "upgrade",
+    "n": "Mighty Blow",
+    "i": 166
+  },
+  "R00N": {
+    "k": "upgrade",
+    "n": "Impenetrable Hide",
+    "i": 167
+  },
+  "R00P": {
+    "k": "upgrade",
+    "n": "Crucial Hit",
+    "i": 168
+  },
+  "R00R": {
+    "k": "upgrade",
+    "n": "Kodo Celebrities",
+    "i": 169
+  },
+  "R00S": {
+    "k": "upgrade",
+    "n": "Impaling Force",
+    "i": 170
+  },
+  "R00T": {
+    "k": "upgrade",
+    "n": "Pulverize",
+    "i": 171
+  },
+  "R00U": {
+    "k": "upgrade",
+    "n": "Power Throw",
+    "i": 172
+  },
+  "R00V": {
+    "k": "upgrade",
+    "n": "Earth's Shield",
+    "i": 173
+  },
+  "R00W": {
+    "k": "upgrade",
+    "n": "Vile Blood",
+    "i": 174
+  },
+  "R00X": {
+    "k": "upgrade",
+    "n": "Vorpal Daggers",
+    "i": 175
+  }
+}

@@ -1,0 +1,39 @@
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import { GAMES, gameFromSearch, createGameFetch } from '../web/game-context.js';
+import { createCountryHydrator, playerLabelHtml } from '../web/player-countries.js';
+const moduleRoot = new URL('../web/modules/', import.meta.url);
+export async function modules(names, globals = {}) {
+  const context = vm.createContext({ console, URL, URLSearchParams, Intl, ...globals });
+  for (const name of names) vm.runInContext(await fs.readFile(new URL(name, moduleRoot), 'utf8'), context, { filename: name });
+  return { context, get: name => vm.runInContext(name, context), run: code => vm.runInContext(code, context) };
+}
+async function data(directory) {
+  const result = {};
+  for (const name of (await fs.readdir(directory)).filter(name => name.endsWith('.json')).sort()) {
+    const key = name.replace(/-\d+\.json$/, ''), value = JSON.parse(await fs.readFile(new URL(name, directory)));
+    result[key] = value && typeof value === 'object' && !Array.isArray(value) ? { ...result[key], ...value } : value;
+  }
+  return result;
+}
+export async function client(extra = {}) {
+  const node = { innerHTML: '', hidden: false, dataset: {}, style: {}, isConnected: true,
+    setAttribute() {}, removeAttribute() {}, classList: {toggle() {}, add() {}, remove() {}},
+    querySelectorAll: () => [], addEventListener() {} };
+  const document = { querySelector: () => node, querySelectorAll: () => [], addEventListener() {},
+    documentElement: node, body: node, hidden: false };
+  const window = { GAMEDATA: await data(new URL('../web/games/survival-chaos/', import.meta.url)),
+    I18N: await data(new URL('../web/translations/', import.meta.url)),
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({error:'unavailable'}) }),
+    addEventListener() {}, scrollTo() {} };
+  window.GUIDE = {en: await fs.readFile(new URL('../web/games/survival-chaos/guide-en.html', import.meta.url), 'utf8')};
+  if (extra.fetcher) window.fetch = extra.fetcher;
+  const names = (await fs.readdir(moduleRoot)).filter(n => n.endsWith('.js') && !n.startsWith('99-')).sort();
+  return modules(names, { window, document, localStorage: {getItem: () => null, setItem() {}},
+    location: {origin:'https://w3ladder.net', search:'', hostname:'w3ladder.net', hash:'#/', protocol:'https:'},
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    requestAnimationFrame: () => 0, matchMedia: () => ({matches: false}),
+    GAMES, gameFromSearch, createGameFetch, createCountryHydrator, playerLabelHtml,
+    route: Object.assign(() => {}, {current:'home'}), ...extra });
+}
+export const plain = value => JSON.parse(JSON.stringify(value));

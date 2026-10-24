@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { client, modules } from './web-client-helpers.js';
+
+test('original player templates carry explicit escaped player labels in every surface', async () => {
+  const c=await client(), tag='Known<&"#123', p={tag,cc:'FR',rank:1,mmr:1500,wins:1,losses:0,wr:100,games:1,slot:0,place:1,bonus:[]};
+  const m={id:'m',num:1,start:'2026-10-01T00:00:00Z',status:'validated',winner:0,players:[p]};
+  const renderings=[
+    c.get('playerCell')(p), c.get('matchCard')(m), c.get('histCell')(m,p,tag),
+    c.get('rivalTable')([{tag,n:1,up:1,down:0}]), c.get('fwho')(tag),
+    c.get('adWho')(tag), c.get('tname')(tag),
+    c.get('chatMsg')({bt:tag,id:1,at:Date.now(),text:'<script>alert(1)</script>'})
+  ];
+  for(const html of renderings) {
+    assert.match(html,/data-player-tag="Known&lt;&amp;&quot;#123"/);
+    assert.doesNotMatch(html,/<script>/);
+  }
+});
+test('BBCode escapes active content and disallows script links', async () => {
+  const c=await client(), bb=c.get('bb');
+  for(const text of ['<img src=x onerror=alert(1)>','[url=javascript:alert(1)]click[/url]','[url]javascript:alert(1)[/url]']) {
+    const html=bb(text);
+    assert.doesNotMatch(html,/<img|href="javascript:/i);
+  }
+  assert.match(bb('[b]Bold[/b]'),/<strong>Bold<\/strong>/);
+  assert.match(bb('[url=https://example.com]Link[/url]'),/rel="noopener nofollow ugc"/);
+});
+test('admin and tournament mutations carry the version that was viewed', async () => {
+  const c=await client();
+  c.get('rememberRevision')('streamers',{revision:2});
+  assert.equal(c.get('withRevision')('streamers',{list:[]}).revision,2);
+  assert.equal(c.get('withRevision')('streamers',{revision:1}).revision,1);
+  assert.equal(c.get('withRevision')('legacy',{list:[]}).revision,undefined);
+  assert.match(c.get('revisionError')(Error('revision_conflict')),/Reload/);
+});
+test('unconfigured prizes have no fictional fallback', async () => {
+  const c=await client();
+  assert.equal(c.get('prizeInfo')(1,2026,4).text,'');
+  assert.doesNotMatch(c.get('prizeBody')(1,2026,4),/3000|N prize|500/);
+});
+
+test('explicit empty and note-only seasonal prizes override defaults until reset', async () => {
+  const c=await client();
+  c.run('SPZ.data={default:[{text:"Default trophy"}],"2026-Q4":[{text:"",skin:"",note:"No cash prize"}]}');
+  assert.equal(c.get('prizeInfo')(1,2026,4).text,'');
+  assert.match(c.get('prizeBody')(1,2026,4),/No cash prize/);
+  assert.doesNotMatch(c.get('prizeBody')(1,2026,4),/Default trophy/);
+  c.run('delete SPZ.data["2026-Q4"]');
+  assert.equal(c.get('prizeInfo')(1,2026,4).text,'Default trophy');
+});
+
+test('unverified stream platforms remain unknown beside verified Twitch status', async () => {
+  const c=await client();
+  c.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:false,unknown:false},{platform:"youtube",url:"https://www.youtube.com/@two",name:"Two",live:false,unknown:true}]})');
+  const box={innerHTML:'',querySelector:()=>null};
+  await c.get('streamsPanel')(box);
+  assert.ok(box.innerHTML.includes(`>${c.get('t')('str.unknown')}</span></span>`));
+  assert.ok(box.innerHTML.includes(`>${c.get('t')('str.offline')}</span></span>`));
+});
+
+test('the complete guide is bundled and renders with the authoritative MMR rules', async () => {
+  const c = await client();
+  await c.get('pages.guide')();
+  const html = c.context.document.querySelector('#app').innerHTML;
+  for (const id of ['about','start','modes','gold','cmd','rating','credits']) assert.match(html,new RegExp('id="g-'+id+'"'));
+  assert.match(html,/three equal stakes/);
+  assert.doesNotMatch(html,/rating moves faster|onerror=|#\/shop/);
+});
+test('transport preserves original JSON fields and adds only a returned revision', async () => {
+  const calls=[];
+  const c=await client({fetcher:async(input,options)=>{
+    calls.push({input,options});
+    return {ok:true,json:async()=>({id:7,revision:4,list:[],players:[]})};
+  }});
+  await c.get('AAPI')('streamers');
+  await c.get('AAPI')('streamers',{list:[{channel:'actual',platform:'twitch'}]});
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{list:[{channel:'actual',platform:'twitch'}],revision:4});
+  await c.get('TAPI')('get?id=7');
+  await c.get('TAPI')('result',{id:7,lobby:1,places:{'One#1':1},game:'42'});
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{id:7,lobby:1,places:{'One#1':1},game:'42',revision:4});
+  assert.equal(new URL(calls.at(-1).input).searchParams.get('game'),'survival-chaos');
+  assert.match(calls.at(-1).input,/\/tournaments\/result/);
+});
+test('unsafe streamer and replay URL schemes cannot become active links',async()=>{
+  const c=await client();
+  for(const url of ['javascript:alert(1)','data:text/html,test','vbscript:foo']) assert.equal(c.get('safeWebUrl')(url),'');
+  assert.equal(c.get('safeWebUrl')('https://example.com/avatar.png'),'https://example.com/avatar.png');
+});

@@ -53,7 +53,7 @@ test('verified callback creates opaque hashed sessions and ignores all client id
   assert.equal(calls[0].options.body.get('code_verifier'), verifier);
   assert.equal(calls[0].options.body.get('redirect_uri'), env.BNET_REDIRECT_URI);
   assert.equal(calls[0].options.headers.Authorization, 'Basic ' + btoa('test-client:test-secret'));
-  for (const c of calls) assert.equal(c.options.redirect, 'error');
+  for (const c of calls) assert.equal(c.options.redirect, 'manual');
   assert.equal(calls[1].options.headers.Authorization, 'Bearer provider-token');
   const me = await call({ ...env }, '/auth/me', { cookie: session.split(';')[0] });
   assert.deepEqual(await me.json(), { id: '999', battletag: 'Verified#1234', role: null });
@@ -159,7 +159,9 @@ test('invalid access tokens and failed upstream responses are rejected', async t
     t.mock.restoreAll();
   }
   t.mock.method(globalThis, 'fetch', async () => new Response('upstream internals', { status: 401 }));
-  assert.deepEqual(await (await finish(env, await begin(env))).json(), { error: 'bnet_unavailable' });
+  assert.deepEqual(await (await finish(env, await begin(env))).json(), {
+    error: 'bnet_unavailable', provider: { stage: 'token', reason: 'http_error', status: 401 },
+  });
 });
 
 test('matching an existing BattleTag with a different verified ID cannot take over that account', async t => {

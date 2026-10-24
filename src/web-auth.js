@@ -77,17 +77,28 @@ async function login(request, db, url, cfg) {
   return redirectResponse(auth.href, [cookie(STATE_COOKIE, browser, STATE_SECONDS)]);
 }
 
-async function providerJson(url, options) {
+async function providerJson(stage, url, options) {
+  let status = null, reason = 'network_error';
   try {
-    const response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error();
+    // Workers supports manual redirects; non-2xx responses below are rejected.
+    const response = await fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    status = response.status;
+    if (!response.ok) { reason = 'http_error'; throw new Error(); }
+    reason = 'invalid_json';
     return await response.json();
-  } catch { throw new ApiError(502, 'bnet_unavailable'); }
+  } catch {
+    // Never log the request, response body, authorization code or provider token.
+    const failure = { stage, reason, status };
+    console.warn('bnet_oauth_failure', failure);
+    const error = new ApiError(502, 'bnet_unavailable');
+    error.provider = failure;
+    throw error;
+  }
 }
 
 async function exchange(code, verifier, cfg) {
   const auth = btoa(`${encodeURIComponent(cfg.id)}:${encodeURIComponent(cfg.secret)}`);
-  const token = await providerJson(`${OAUTH}/token`, { method: 'POST',
+  const token = await providerJson('token', `${OAUTH}/token`, { method: 'POST',
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
     body: new URLSearchParams({ grant_type: 'authorization_code', code,
       redirect_uri: cfg.redirect.href, code_verifier: verifier }) });
@@ -95,7 +106,7 @@ async function exchange(code, verifier, cfg) {
       token.access_token.length > 8192 || /[\x00-\x20\x7f]/.test(token.access_token) ||
       String(token.token_type).toLowerCase() !== 'bearer') throw new ApiError(502, 'invalid_bnet_token');
   // Only the authenticated HTTPS userinfo response supplies identity; never query parameters or an unverified JWT.
-  return verifiedProfile(await providerJson(`${OAUTH}/userinfo`, {
+  return verifiedProfile(await providerJson('userinfo', `${OAUTH}/userinfo`, {
     headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } }));
 }
 
@@ -133,7 +144,8 @@ async function callback(request, env, db, url, cfg) {
     return redirectResponse(safeReturnPath(saved.return_path), [clear, cookie(SESSION_COOKIE, token, SESSION_SECONDS)]);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    return json({ error: error.message }, error.status, { 'Set-Cookie': clear });
+    return json({ error: error.message, ...(error.provider ? { provider: error.provider } : {}) },
+      error.status, { 'Set-Cookie': clear });
   }
 }
 

@@ -15,7 +15,7 @@ function avatarURL(value) {
 }
 
 async function providerJSON(url, options) {
-  const response = await fetch(url, { ...options, redirect: 'error' });
+  const response = await fetch(url, { ...options, redirect: 'manual' });
   if (!response.ok || Number(response.headers.get('Content-Length')) > 524288) throw new Error('provider_unavailable');
   const reader = response.body.getReader(), chunks = [];
   let length = 0;

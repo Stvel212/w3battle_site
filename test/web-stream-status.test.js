@@ -17,7 +17,7 @@ function upstream(t, options = {}) {
   t.mock.method(globalThis, 'fetch', async (input, init) => {
     const url = new URL(input);
     requests.push({ url, init });
-    assert.equal(init.redirect, 'error');
+    assert.equal(init.redirect, 'manual');
     if (url.hostname === 'id.twitch.tv') {
       assert.equal(url.pathname, '/oauth2/token');
       assert.equal(init.body.get('grant_type'), 'client_credentials');
@@ -88,6 +88,28 @@ test('unavailable providers return unknown status without secrets and back off i
   assert.equal((await call(f.env, '/streams/list')).body.source, 'directory');
   assert.equal(requests.length, 2);
 });
+
+for (const stage of ['token', 'streams']) {
+  test(`Twitch ${stage} redirects are rejected without sending credentials to another host`, async t => {
+    const f = await configured(t), requests = [];
+    t.mock.method(globalThis, 'fetch', async (input, init) => {
+      const url = new URL(input);
+      requests.push(url);
+      assert.equal(init.redirect, 'manual');
+      assert.ok(['id.twitch.tv', 'api.twitch.tv'].includes(url.hostname));
+      if (stage === 'streams' && url.hostname === 'id.twitch.tv')
+        return Response.json({ access_token: 'test-provider-token' });
+      return new Response(null, { status: 302, headers: { Location: 'https://untrusted.test/' } });
+    });
+    const failed = await call(f.env, '/streams/list');
+    assert.equal(failed.status, 200);
+    assert.equal(failed.body.error, 'twitch_unavailable');
+    assert.equal(failed.body.unknown, true);
+    assert.equal(requests.length, stage === 'token' ? 1 : 3);
+    await call(f.env, '/streams/list');
+    assert.equal(requests.length, stage === 'token' ? 1 : 3);
+  });
+}
 
 test('D1 lease coalesces concurrent status requests and expires after an interrupted refresh', async t => {
   const f = await configured(t), requests = upstream(t);

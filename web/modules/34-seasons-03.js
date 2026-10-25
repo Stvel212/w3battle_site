@@ -47,7 +47,7 @@ async function seasonView(box) {
       ${p.rank ? "" : `<div class="muted small">${t("season.needMore", { n: SEASON.MIN_GAMES - p.games })}</div>`}</td>
     <td class="hide-sm">${favCell(p.tag)}</td>
     <td class="n mmr">${Math.round(p.pts)}</td>
-    <td class="n"><span class="dm ${p.pts > start ? "up" : p.pts < start ? "down" : ""}">${fmtDelta(p.pts - start)}</span></td>
+    <td class="n"><span class="dm ${p.pts > start ? "up" : p.pts < start ? "down" : ""}" title="${fmtDelta(p.pts - start)}">${fmtDeltaWhole(p.pts - start)}</span></td>
     <td class="n hide-sm">${p.games}</td>
     <td class="n wl"><span class="w">${p.wins}</span><span class="sep">–</span><span class="l">${p.losses}</span></td>
     <td class="n">${fmtPct(pct(p.wins, p.games))}</td></tr>`;

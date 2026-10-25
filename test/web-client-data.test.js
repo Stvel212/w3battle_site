@@ -108,6 +108,16 @@ test('rating labels keep thousandth precision', async () => {
   assert.match(c.get('deltaBadge')([1500,-8.123]),/−8\.123/);
 });
 
+test('visible rating change is rounded to whole points, tooltip keeps the exact value', async () => {
+  const c=await client();
+  const badge=c.get('deltaBadge')([1500,21.201]);
+  assert.match(badge,/>\+21<\/span>$/);
+  assert.match(badge,/title="[^"]*\+21\.201/);
+  assert.equal(c.get('fmtDeltaWhole')(-7.6),'−8');
+  assert.equal(c.get('fmtDeltaWhole')(0.2),'+0');
+  assert.equal(c.get('fmtDeltaWhole')(0),'±0');
+});
+
 test('failed daily revalidation does not certify old days under the new revision', async () => {
   const initial = {revision:'old',days:[{date:'2026-10-01'}]};
   const stored = new Map([['idx',initial],['day:2026-10-01',{data:{matches:[{id:'m'}]},etag:'old'}]]);

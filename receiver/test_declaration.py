@@ -1,13 +1,22 @@
 import contextlib
+import http.client
+import io
+import collections
 import json
 from pathlib import Path
 import socket
+import random
 import struct
 import tempfile
+import types
 import unittest
+from unittest import mock
 
+import dnswire
 from dnswire import Authority, name
+import outbox
 from outbox import Outbox
+import serve
 from serve import Service
 from test_receiver import query, ZONE, TICKET
 
@@ -48,6 +57,176 @@ def rejected(ticket):
             f"r4-0-0.{B32[:59]}.{B32[:58]}.{B32[:57]}.{ticket}",
             f"r5-0-2.{B32[:14]}.{B32[:55]}.{B32[:55]}.{B32[:55]}.{ticket}",
             f"r6-0-0.{B32[:14]}.{B32[:55]}.{B32[:55]}.{B32[:55]}.{ticket}"]
+
+
+EPOCH = 1793000000.0  # t = 0 is a whole second: dnswire stamps observed_at with int(time.time()).
+
+
+def with_subnet(packet):
+    # One EDNS Client Subnet option (RFC 7871), 81.2.3.0/24, as an ECS resolver sends it.
+    option = struct.pack("!HHHBB", 8, 7, 1, 24, 0) + bytes([81, 2, 3])
+    return packet[:10] + b"\0\1" + packet[12:] + b"\0" + struct.pack("!HHIH", 41, 1232, 0, len(option)) + option
+
+
+class France:
+    # A country database that places every ECS subnet in France.
+    def lookup(self, network):
+        return "FR"
+
+
+def map_traffic(record, ecs=0, game=GAME, start=0):
+    # The map (contract section 4): every sender sends every part on attempts 0, 1
+    # and 2 of the 2 s poll, then its start receipt. Resolvers ask A and AAAA.
+    # Only sender `ecs` (None: nobody) comes through an ECS resolver.
+    questions = []
+    for sender in range(4):
+        for attempt in range(3):
+            hosts = [*declaration(record, sender, attempt, game), f"r1-{sender}-s-{attempt}.{game}.{ZONE}"]
+            for i, host in enumerate(hosts):
+                for kind in (1, 28):
+                    packet = query(host, kind)
+                    questions.append((start + 2 * attempt + 0.03 * sender + 0.005 * i + 0.002 * (kind == 28),
+                                      with_subnet(packet) if sender == ecs else packet))
+    return questions
+
+
+def bot(i, t):
+    # Bot ticket i's start receipt, asked at t.
+    return t, query(f"r1-{i % 4}-s-0.{i:015x}.{ZONE}")
+
+
+def backoff(attempts):
+    # The delay after a row's attempts-th failure (outbox.finish).
+    return min(300, 2 ** min(attempts, 9))
+
+
+class HeadOutbox(Outbox):
+    """take() and finish() as at 50d94e1, before the re-arm: the reference for
+    everything the re-arm must leave alone."""
+    TAKE = ("SELECT id,body,attempts FROM queue WHERE done=0 AND next<=? ORDER BY CASE WHEN "
+            "json_extract(body,'$.version') IN (5,6) THEN 1 ELSE 0 END,next,created,id LIMIT 1")
+
+    def take(self):
+        with self.lock:
+            self.db.execute("DELETE FROM queue WHERE created<?", (outbox.time.time() - 90000,))
+            return self.db.execute(self.TAKE, (outbox.time.time(),)).fetchone()
+
+    def finish(self, key, attempts, status, body=None):
+        terminal = 200 <= status < 300 or (400 <= status < 500 and status not in (401, 403, 408, 429))
+        with self.lock:
+            self.db.execute("UPDATE queue SET attempts=?,next=?,done=?,status=? WHERE id=? AND (? IS NULL OR body=?)",
+                            (attempts + 1, outbox.time.time() + backoff(attempts + 1), int(terminal), status,
+                             key, body, body))
+
+
+class Outage:
+    """The real serve.deliver loop and Outbox on a fake clock; t = 0 is the first
+    declaration attempt and DNS questions reach the real Authority at their time.
+    Each HTTPS request goes to a fake worker that opens no socket and takes 0.15 s.
+    worker(t, receipt, stored) says whether it stores the receipt, and the status
+    the receiver reads or the error it gets instead: TimeoutError once serve.py's
+    socket timeout runs out, or RemoteDisconnected before the status line."""
+
+    def __init__(self, questions, worker, queue=Outbox):
+        self.now, self.questions = EPOCH, sorted(questions, key=lambda question: question[0])
+        self.worker, self.log, self.stored = worker, [], []
+        self.queue = queue(":memory:")
+        self.authority = Authority(ZONE, "ns1.w3ladder.net", France())
+
+    def time(self):
+        return self.now
+
+    def advance(self, seconds):
+        target = self.now + seconds
+        while self.questions and EPOCH + self.questions[0][0] <= target:
+            when, packet = self.questions.pop(0)
+            self.now = max(self.now, EPOCH + when)
+            self.authority.reply(packet, self.queue.add)
+        self.now = target
+
+    def run(self, until):
+        outage = self
+
+        class Connection:
+            def __init__(self, host, port, timeout):
+                self.timeout = timeout
+
+            def request(self, method, path, body, headers):
+                self.receipt = json.loads(body)
+
+            def getresponse(self):
+                stored, status = outage.worker(outage.now - EPOCH, self.receipt, outage.stored)
+                outage.advance(0.15)
+                if stored:
+                    outage.stored.append((outage.now - EPOCH, self.receipt))
+                if status is TimeoutError:
+                    outage.advance(self.timeout - 0.15)
+                outage.log.append((outage.now - EPOCH, self.receipt, status))
+                if not isinstance(status, int):
+                    raise status("no response")
+                return types.SimpleNamespace(status=status, read=lambda size: b"")
+
+            def close(self):
+                pass
+
+        stop = types.SimpleNamespace(is_set=lambda: self.now - EPOCH >= until, wait=self.advance)
+        with mock.patch.object(outbox, "time", self), mock.patch.object(dnswire, "time", self), \
+                mock.patch.object(serve.http.client, "HTTPSConnection", Connection), \
+                contextlib.redirect_stdout(io.StringIO()):
+            try:
+                self.advance(0)
+                serve.deliver(self.queue, "https://worker.invalid/v1/ladder/receipts", "k" * 43, stop)
+            finally:
+                self.queue.close()
+        return self
+
+
+def available(up, refuses=lambda receipt: False):
+    # Down (503) until t = up, then the worker stores every receipt it does not refuse.
+    def worker(t, receipt, stored):
+        ok = t >= up and not refuses(receipt)
+        return ok, 201 if ok else 503
+    return worker
+
+
+def declared(stored):
+    # When each sender's declaration became complete at the worker.
+    parts = {}
+    for t, receipt in stored:
+        if receipt["ticket"] == GAME and receipt.get("version") == 7:
+            parts.setdefault((receipt["slot"], int(receipt["header"])), {}).setdefault(receipt["part"], t)
+    return {slot: max(times.values()) for (slot, count), times in parts.items() if len(times) == count}
+
+
+def window(stored):
+    # The senders the worker counts: complete within 60 s of the first one (T0).
+    done = declared(stored)
+    return sorted(slot for slot, t in done.items() if t < min(done.values()) + 60)
+
+
+def failing_again_after_t0(gap):
+    # Down until 130 s; once a declaration is complete (T0), down again for gap s.
+    def worker(t, receipt, stored):
+        done = declared(stored)
+        down = t < 130 or bool(done) and t < min(done.values()) + gap
+        return not down, 503 if down else 201
+    return worker
+
+
+def losing_first_declaration(loss, gap=0):
+    # Down until 130 s. The worker then stores the game's first declaration, but
+    # the receiver gets `loss` instead of 201. After the next 201 it is down again
+    # for gap s.
+    accepted = []
+
+    def worker(t, receipt, stored):
+        if t < 130 or accepted and t < accepted[0] + gap:
+            return False, 503
+        if receipt.get("version") == 7 and not any(r.get("version") == 7 for _, r in stored):
+            return True, loss
+        accepted.append(t)
+        return True, 201
+    return worker
 
 
 class DeclarationTest(unittest.TestCase):
@@ -229,6 +408,199 @@ class DeclarationTest(unittest.TestCase):
             raise RuntimeError("disk unavailable")
         for host in (f"r1-0-s-0.{GAME}.{ZONE}", *declaration(RECORD)):
             self.assertEqual(self.authority.reply(query(host), fail)[3] & 15, 2)
+
+    def test_after_an_outage_every_senders_declaration_reaches_the_worker_together(self):
+        # The worker counts the declarations it received within 60 s of the first
+        # one. Down for 130 s, each row kept its own backoff (sender 0's ECS
+        # refreshes restart it): sender 0 arrived at 132 s, the others at 256 s,
+        # and the game was decided unconfirmed. One part, like four usual BattleTags.
+        record, other = RECORD[:80], "g" + "f" * 15
+        queued = [(40, query(f"r1-1-s-0.{TICKET}.{ZONE}")), (40, query(declaration(record, 1, game=other)[0]))]
+        outage = Outage(map_traffic(record) + queued, available(130)).run(until=600)
+        done = declared(outage.stored)
+        self.assertEqual(sorted(done), [0, 1, 2, 3])
+        self.assertGreaterEqual(min(done.values()), 130)
+        self.assertLess(max(done.values()) - min(done.values()), 5)
+        # The game's start receipts, a bot receipt and another game's declaration
+        # keep their own backoff (sender 0's rows restart it on each ECS refresh).
+        rows = {}
+        for t, r, status in outage.log:
+            if (r["ticket"], r.get("version")) != (GAME, 7) and "country" not in r:
+                rows.setdefault((r["ticket"], r["slot"], r["event"]), []).append((t, status))
+        self.assertEqual(len(rows), 5)
+        for row, history in rows.items():
+            failed = [t for t, status in history if status != 201]
+            accepted = next(t for t, status in history if status == 201)
+            self.assertGreater(accepted - failed[-1], min(300, 2 ** min(len(failed), 9)), row)
+
+    def test_after_an_outage_a_bot_backlog_keeps_its_place_and_the_game_its_window(self):
+        # take() orders rows as before: behind 300 bot receipts already due, the
+        # re-armed declarations wait for their turn, and still reach the worker
+        # inside its window.
+        record = RECORD[:80]
+        backlog = [(0.5 + i / 100, query(f"r1-{i % 4}-s-0.{i:015x}.{ZONE}")) for i in range(300)]
+        outage = Outage(map_traffic(record) + backlog, available(130)).run(until=600)
+        done = declared(outage.stored)
+        self.assertEqual(window(outage.stored), [0, 1, 2, 3])
+        self.assertLess(max(done.values()) - min(done.values()), 15)
+
+    def test_a_second_outage_right_after_the_first_declaration_is_bridged_by_a_fresh_backoff(self):
+        # Back at 130 s, the worker stores one complete declaration (T0), then fails
+        # again for `gap` s. That acceptance gives the others a fresh backoff, tried
+        # at about T0 + 0.15, 2.3, 6.5, 14.6 and 30.8 s. Their old backoff (attempts
+        # 6 to 8 after the first outage) next tried them 64 to 256 s later.
+        for record in (RECORD[:80], RECORD):
+            for gap in (10, 25):
+                outage = Outage(map_traffic(record), failing_again_after_t0(gap)).run(until=400)
+                t0 = min(declared(outage.stored).values())
+                self.assertTrue(any(status == 503 and r.get("version") == 7 and t > t0
+                                    for t, r, status in outage.log), gap)
+                self.assertEqual(window(outage.stored), [0, 1, 2, 3], (len(record), gap))
+                # Only declarations restart their backoff: the rest keep theirs.
+                tries = {}
+                for t, r, status in outage.log:
+                    if r.get("version") != 7 and t > t0:
+                        tries.setdefault(json.dumps(r, sort_keys=True), []).append(t)
+                self.assertTrue(any(len(history) > 1 for history in tries.values()))
+                for history in tries.values():
+                    self.assertTrue(all(after - before >= 8 for before, after in zip(history, history[1:])), history)
+
+    def test_a_lost_response_to_the_first_declaration_still_brings_the_others_inside_the_window(self):
+        # Back at 130 s, the worker stores the game's first declaration (T0), but
+        # the receiver reads no 2xx: its 8 s timeout fires, the connection closes
+        # before the status line, or a 503 follows the commit. Nothing re-armed
+        # the others, so they arrived at 256 s. The same sender's start receipt is
+        # the game's first accepted receipt: that re-arms them, also across a
+        # second outage of 20 s after it.
+        for loss, gap in ((TimeoutError, 0), (http.client.RemoteDisconnected, 0), (503, 0), (TimeoutError, 20)):
+            outage = Outage(map_traffic(RECORD[:80]), losing_first_declaration(loss, gap)).run(until=400)
+            first = next(r for t, r in outage.stored if r.get("version") == 7)
+            self.assertEqual([status for t, r, status in outage.log if r is first], [loss])
+            self.assertEqual(window(outage.stored), [0, 1, 2, 3], (loss, gap))
+
+    def test_a_declaration_the_worker_keeps_refusing_backs_off_instead_of_looping(self):
+        # The worker refuses sender 1's declaration and another game's forever.
+        other = "g" + "f" * 15
+        queued = [(40, query(declaration(RECORD[:80], 1, game=other)[0]))]
+        outage = Outage(map_traffic(RECORD) + queued, available(130, refuses=lambda r: r.get("version") == 7 and (
+            r["slot"] == 1 or r["ticket"] == other))).run(until=1500)
+        done = declared(outage.stored)
+        self.assertEqual(sorted(done), [0, 2, 3])
+        self.assertLess(max(done.values()) - min(done.values()), 5)
+        # A game with no accepted receipt keeps the plain backoff: 2, 4, 8 ... 300 s.
+        tries = [t for t, r, status in outage.log if r["ticket"] == other]
+        for k, (before, after) in enumerate(zip(tries, tries[1:]), 1):
+            self.assertTrue(backoff(k) <= after - before < backoff(k) + 1.5, (k, before, after))
+        self.assertGreaterEqual(len(tries), 12)
+        # Sender 1's rows restart the plain backoff only when the worker accepts
+        # a declaration of their game, or the game's first receipt.
+        accepted = [(t, r) for t, r, status in outage.log if status == 201 and r["ticket"] == GAME]
+        rearms = {accepted[0][0]} | {t for t, r in accepted if r.get("version") == 7}
+        for part in range(3):
+            tries = [t for t, r, status in outage.log
+                     if (r["ticket"], r.get("version"), r["slot"], r.get("part")) == (GAME, 7, 1, part)]
+            self.assertLess(len(tries), 30)
+            failures = 0
+            for before, after in zip(tries, tries[1:]):
+                failures += 1
+                if any(before < t < after for t in rearms):
+                    failures = 0
+                else:
+                    self.assertGreaterEqual(after - before, backoff(failures), (before, after))
+            # After the last re-arm: 2, 4, 8 ... 300 s again, like the other game.
+            late = [after - before for before, after in zip(tries, tries[1:]) if before > max(rearms)]
+            for k, gap in enumerate(late, 1):
+                self.assertTrue(backoff(k) <= gap < backoff(k) + 1.5, (part, k, gap))
+            self.assertGreaterEqual(len(late), 9)
+
+    def test_bot_receipts_are_ordered_and_backed_off_exactly_as_before(self):
+        # Random statuses (botdiff). take() always picks HEAD's row, and every bot
+        # row gets HEAD's backoff. Without declarations, nothing differs at all.
+        statuses = [201, 200, 503, 500, 429, 408, 401, 400, 409, TimeoutError, 0]
+        checks = []
+
+        class Checked(Outbox):
+            def take(self):
+                expected = self.db.execute(HeadOutbox.TAKE, (outbox.time.time(),)).fetchone()
+                row = super().take()
+                checks.append(row == expected)
+                return row
+
+            def finish(self, key, attempts, status, body=None):
+                super().finish(key, attempts, status, body)
+                if not key.startswith("g"):
+                    row = self.db.execute("SELECT next,attempts FROM queue WHERE id=?", (key,)).fetchone()
+                    checks.append(row == (outbox.time.time() + backoff(attempts + 1), attempts + 1))
+
+        for seed in range(12):
+            rng = random.Random(seed)
+            traffic = [bot(rng.randrange(60), rng.uniform(0, 300)) for _ in range(120)]
+            traffic += [(rng.uniform(0, 300), query(f"r1-{rng.randrange(4)}-s-0.g{rng.randrange(5):015x}.{ZONE}"))
+                        for _ in range(20)]
+            games = [map_traffic(rng.choice((RECORD[:80], RECORD)), None, f"g{i:015x}", rng.uniform(0, 250))
+                     for i in range(4)]
+
+            def worker(seed):
+                answers = random.Random(seed + 1000)
+
+                def answer(t, receipt, stored):
+                    status = answers.choice(statuses)
+                    return status in (200, 201), status
+                return answer
+
+            if seed % 2:
+                logs = [Outage(traffic, worker(seed), queue).run(until=1200).log for queue in (Outbox, HeadOutbox)]
+                self.assertEqual(logs[0], logs[1], seed)
+            else:
+                checks.clear()
+                log = Outage(traffic + sum(games, []), worker(seed), Checked).run(until=1200).log
+                self.assertTrue(any(r.get("version") == 7 and status == 201 for t, r, status in log))
+                self.assertGreater(len(checks), 200)
+                self.assertTrue(all(checks), seed)
+
+    def test_a_declaration_that_keeps_timing_out_delays_bot_receipts_no_more_than_before(self):
+        # hog2: one sender's declaration times out (8 s) forever while the rest of
+        # its game is accepted, and a bot receipt arrives every 2 s.
+        traffic = map_traffic(RECORD, None) + [bot(i, 1 + 2 * i) for i in range(150)]
+        arrived = {f"{i:015x}": 1 + 2 * i for i in range(150)}
+
+        def worker(t, receipt, stored):
+            if (receipt["ticket"], receipt.get("version"), receipt["slot"]) == (GAME, 7, 1):
+                return False, TimeoutError
+            return True, 201
+
+        def bots(queue):
+            log = Outage(traffic, worker, queue).run(until=400).log
+            return {r["ticket"]: t for t, r, status in log if r["ticket"] in arrived and status == 201}
+        now, before = bots(Outbox), bots(HeadOutbox)
+        self.assertEqual(len(now), 150)
+        self.assertLessEqual(min(now.values()), min(before.values()))
+        self.assertLessEqual(max(t - arrived[b] for b, t in now.items()),
+                             max(t - arrived[b] for b, t in before.items()))
+
+    def test_a_refused_declaration_costs_at_most_one_request_more_than_before(self):
+        # The worker refuses every declaration of the game forever, but accepts a
+        # new timeline receipt of it every 20 s for 30 minutes. A 429 backs off
+        # like any other failure, and only the game's first accepted receipt
+        # re-arms the declarations.
+        traffic = map_traffic(RECORD, None) + [bot(i, 3 + 10 * i) for i in range(180)]
+        traffic += [(10 + 20 * k, query(f"r5-{k % 4}-0.{k:014d}.{B32[:55]}.{B32[:55]}.{B32[:55]}.{GAME}.{ZONE}"))
+                    for k in range(90)]
+        for refusal in (503, 429, TimeoutError):
+            def worker(t, receipt, stored, refusal=refusal):
+                refused = (receipt["ticket"], receipt.get("version")) == (GAME, 7)
+                return not refused, refusal if refused else 201
+
+            def tries(queue):
+                log = Outage(traffic, worker, queue).run(until=1900).log
+                self.assertGreaterEqual(sum(r.get("version") == 5 and status == 201 for t, r, status in log), 85)
+                return collections.Counter(json.dumps(r, sort_keys=True) for t, r, status in log
+                                           if (r["ticket"], r.get("version")) == (GAME, 7))
+            now, before = tries(Outbox), tries(HeadOutbox)
+            self.assertEqual(len(now), 12)
+            self.assertEqual(now.keys(), before.keys())
+            for row, count in now.items():
+                self.assertLessEqual(count, before[row] + 1, (refusal, row))
 
     def test_native_udp_tcp_queue_the_largest_declaration(self):
         with tempfile.TemporaryDirectory() as tmp:

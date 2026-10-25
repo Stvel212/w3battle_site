@@ -75,10 +75,27 @@ class Outbox:
     def finish(self, key, attempts, status, body=None):
         terminal = 200 <= status < 300 or (400 <= status < 500 and status not in (401, 403, 408, 429))
         with self.lock:
+            # A game id's keys are [ticket + "/", ticket + "0"); bot tickets never match.
+            ticket = key.split("/", 1)[0]
+            game = (ticket + "/", ticket + "0")
+            rearm = 200 <= status < 300 and key.startswith("g") and (
+                # The worker counts only the declarations it receives within 60 s of
+                # the game's first one, so after an outage they must not stay spread
+                # over their own backoffs (up to 300 s). When the worker accepts a
+                # declaration, the game's undelivered ones are due now with a fresh
+                # backoff. The same happens once on the game's first accepted receipt
+                # of any kind, which also covers a lost response to its first
+                # declaration (accepted rows stay in the table, so it fires once).
+                self.db.execute("SELECT 1 FROM queue WHERE id=? AND json_extract(body,'$.version')=7", (key,)).fetchone()
+                or not self.db.execute("SELECT 1 FROM queue WHERE id>=? AND id<? AND status BETWEEN 200 AND 299",
+                                       game).fetchone())
             # An HTTP response for an older observation must not acknowledge its
             # replacement, which may have arrived while the request was in flight.
             self.db.execute("UPDATE queue SET attempts=?,next=?,done=?,status=? WHERE id=? AND (? IS NULL OR body=?)",
                             (attempts+1, time.time()+min(300, 2**min(attempts+1, 9)), int(terminal), status, key, body, body))
+            if rearm:
+                self.db.execute("""UPDATE queue SET next=?,attempts=0 WHERE id>=? AND id<? AND done=0
+                    AND json_extract(body,'$.version')=7""", (time.time(), *game))
 
     def close(self):
         with self.lock:

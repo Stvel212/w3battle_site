@@ -22,7 +22,7 @@ import { botGame, botPlayer, botPlayers } from "./bot-queries.js";
 import { botContract } from "./bot-contract.js";
 import { canaryRoute } from "./canarytokens.js";
 import { createSession } from "./ladder-sessions.js";
-import { routeReceipt, settleCustomGames } from "./custom-games.js";
+import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
 
@@ -210,8 +210,10 @@ export default {
     }
     return request.method === "HEAD" ? new Response(null, response) : response;
   },
-  // Decides due custom games at T0 + 60 s even when no request arrives.
+  // Decides due custom games at T0 + 60 s even when no request arrives, and
+  // retries the bot lobby links a failure left out.
   async scheduled(controller, env) {
     await settleCustomGames(primary(env));
+    await relinkBotGames(primary(env));
   },
 };

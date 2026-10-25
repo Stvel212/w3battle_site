@@ -663,6 +663,23 @@ test("a failing late link never fails the bot's start, and a retried start links
   assert.equal(botLink(e, "bot-unseeded-0151"), id);
 });
 
+test("the cron sweep links a bot start whose late link failed, without a retried start", async (t) => {
+  const e = await clocked(t), id = gameId(66);
+  for (const sender of [0, 1]) await declare(e, id, sender, record(id));
+  at(t, 60000);
+  await history(e);
+  e.db.exec(`CREATE TRIGGER lose_link BEFORE UPDATE OF ladder_match_id ON bot_games
+    BEGIN SELECT RAISE(ABORT,'unavailable'); END`);
+  t.mock.method(console, "error", () => {});
+  assert.equal((await botGame(e, "bot-unseeded-0152", 152, T0 - 250000)).status, 201);
+  assert.equal((await botGame(e, "bot-unseeded-test", 153, T0 - 250000, { mode: "test" })).status, 201);
+  assert.equal(botLink(e, "bot-unseeded-0152"), null);
+  e.db.exec("DROP TRIGGER lose_link");
+  await worker.scheduled({}, e);
+  assert.equal(botLink(e, "bot-unseeded-0152"), id);
+  assert.equal(botLink(e, "bot-unseeded-test"), null, "a test start is never linked");
+});
+
 test("staging is bounded per id, retryable when full, and an admitted backlog keeps arrival order", async (t) => {
   const e = await clocked(t), id = gameId(22);
   const fill = (n) => receipt(e, id, n % 4, "timeline", { version: 5, header: "h" + n, payload: "p" });

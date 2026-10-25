@@ -22,6 +22,7 @@ const partsPerSender = 12;
 const stagedPerGame = 64;
 const decisionsPerSweep = 4;
 const replaysPerSweep = 8;
+const relinksPerSweep = 16;
 const isCustomId = (ticket) => typeof ticket === "string" && /^g[0-9a-f]{15}$/.test(ticket);
 
 // `g` ids are declared by the map. Every other ticket is a bot session and
@@ -277,6 +278,18 @@ const hostedGame = `SELECT c.id FROM bot_games g, custom_games c WHERE g.id=? AN
   ORDER BY c.first_valid_at,c.id LIMIT 1`;
 export const linkBotGame = (db, id) => isolated(() => db.batch([db.prepare(`UPDATE bot_games
   SET ladder_match_id=(${hostedGame}) WHERE id=? AND EXISTS(${hostedGame})`).bind(id, id, id)]));
+
+// The cron trigger retries the late links a failure left out: the bot's start
+// already succeeded, so the bot never sends it again. Only recent unlinked
+// starts can still precede an admission by at most botStartLead.
+export async function relinkBotGames(db, now = Date.now()) {
+  await isolated(async () => {
+    const { results } = await db.prepare(`SELECT id FROM bot_games WHERE is_test=0 AND ladder_match_id IS NULL
+      AND started_at>=? ORDER BY started_at,id LIMIT ?`)
+      .bind(new Date(now - botStartLead - staleAfter).toISOString(), relinksPerSweep).all();
+    for (const { id } of results) await linkBotGame(db, id);
+  });
+}
 
 // Staged receipts reach the unchanged processing in arrival order, as the
 // receiver would deliver them: a 4xx is final, anything else is retried later.

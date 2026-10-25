@@ -2,17 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { routeReceipt } from "../src/custom-games.js";
+import { recordBotGame } from "../src/bot-ingest.js";
 import { decodeDeclaration } from "../src/custom-declaration.js";
 import { digest } from "../src/http.js";
 import { environment, registration, send } from "./helpers.js";
-import { T0, checked, count, declaration, declare, encode, game, gameId, history, hostname, names, read, receipt,
-  record } from "./custom-games-fixture.js";
+import { T0, botGame, botLink, botStart, checked, count, declaration, declare, encode, game, gameId, history,
+  hostname, interleave, names, read, receipt, record } from "./custom-games-fixture.js";
 
 async function clocked(t) {
   t.mock.timers.enable({ apis: ["Date"], now: T0 });
   return environment(t);
 }
 const at = (t, ms) => t.mock.timers.setTime(T0 + ms);
+// A single sender is closed this long after T0 + 60 s.
+const grace = 30000;
 const players = (env) => env.db.prepare(`SELECT battletag,wins,losses,mmr,mmr_games FROM players
   ORDER BY battletag`).all().map((row) => ({ ...row }));
 const seen = (code, offset = 0) => ({ code, source: "dns_ecs", observed_at: Math.floor(Date.now() / 1000) + offset });
@@ -84,7 +87,7 @@ test("one differing declaration vetoes; staged and later receipts are acknowledg
   assert.equal(count(e, "custom_receipts") + count(e, "matches") + count(e, "players"), 0);
 });
 
-test("a single sender is unconfirmed, and one sender with two records refuses", async (t) => {
+test("a single sender is unconfirmed once the grace has passed, and one sender with two records refuses at once", async (t) => {
   const e = await clocked(t), alone = gameId(3), twice = gameId(4);
   await declare(e, alone, 0, record(alone));
   await receipt(e, alone, 0, "s");
@@ -93,8 +96,11 @@ test("a single sender is unconfirmed, and one sender with two records refuses", 
   await declare(e, twice, 1, record(twice));
   at(t, 60000);
   await history(e);
-  assert.deepEqual([game(e, alone).status, game(e, alone).reason], ["unconfirmed", "single_sender"]);
   assert.deepEqual([game(e, twice).status, game(e, twice).reason], ["refused", "conflicting_declarations"]);
+  assert.deepEqual([game(e, alone).status, count(e, "custom_receipts")], ["collecting", 1]);
+  at(t, 60000 + grace);
+  await history(e);
+  assert.deepEqual([game(e, alone).status, game(e, alone).reason], ["unconfirmed", "single_sender"]);
   assert.equal(count(e, "custom_receipts") + count(e, "matches"), 0);
   assert.equal((await (await receipt(e, alone, 0, "w0")).json()).dropped, "unconfirmed");
 });
@@ -135,6 +141,9 @@ test("the worker decoder enforces canonical base32hex, zero pad bits and an id-b
     assert.equal(decodeDeclaration(id, corrupt).status, "corrupt", corrupt.slice(-4));
   assert.equal(decodeDeclaration(gameId(31), payload).status, "corrupt", "the check covers the id");
   assert.deepEqual(decodeDeclaration(id, encode(record(id, { roster, flags: 3 }))).source, "w3c");
+  // The map sends "?" for a byte it cannot encode: the check passes, the record is invalid.
+  const unencodable = decodeDeclaration(id, encode(record(id, { roster: ["Zo?#1234", ...roster.slice(1)] })));
+  assert.deepEqual([unencodable.status, unencodable.reason], ["invalid", "unencodable_name"]);
   // Only a decoding or check failure is corrupt, however short the record.
   for (let n = 0; n < 12; n++)
     assert.equal(decodeDeclaration(id, encode(checked(id, bytes.slice(0, n)))).status, "invalid", `${n + 3} bytes`);
@@ -199,6 +208,7 @@ test("invalid, duplicate and unknown declarations refuse the game even when send
     [{ roster: ["Alpha", "Beta#1234", "Gamma#1234", "Delta#1234"] }, "no discriminator"],
     [{ roster: ["Alpha#1234", "alpha#1234", "Gamma#1234", "Delta#1234"] }, "case-insensitive duplicate"],
     [{ roster: ["Alpha#1234", "Beta 2#1234", "Gamma#1234", "Delta#1234"] }, "whitespace"],
+    [{ roster: ["Alpha#1234", "Zo?#1234", "Gamma#1234", "Delta#1234"] }, "unencodable byte"],
     [{ build: 1590 }, "unknown build"], [{ flags: 0 }, "LADDER bit missing"], [{ flags: 5 }, "unknown flag"],
     [{ format: 2 }, "unknown format"], [{ extra: [0] }, "trailing byte"],
   ];
@@ -208,10 +218,13 @@ test("invalid, duplicate and unknown declarations refuse the game even when send
     await declare(e, id, 1, record(id, options));
     assert.deepEqual([game(e, id).status, game(e, id).reason], ["refused", "invalid_declaration"], label);
   }
-  const mixed = gameId(40), short = gameId(41);
+  const mixed = gameId(40), short = gameId(41), unencodable = gameId(39);
   await declare(e, mixed, 0, record(mixed));
   await declare(e, mixed, 1, record(mixed));
   await declare(e, mixed, 2, record(mixed, { build: 1590 }));
+  await declare(e, unencodable, 0, record(unencodable));
+  await declare(e, unencodable, 1, record(unencodable));
+  await declare(e, unencodable, 2, record(unencodable, { roster: [...names.slice(0, 3), "Delt?#1234"] }));
   await declare(e, short, 0, record(short));
   await declare(e, short, 1, record(short));
   await declare(e, short, 2, checked(short, [1, 1]));
@@ -220,6 +233,8 @@ test("invalid, duplicate and unknown declarations refuse the game even when send
   at(t, 60000);
   await history(e);
   assert.equal(game(e, mixed).status, "refused", "an invalid record inside the window vetoes valid ones");
+  assert.deepEqual([game(e, unencodable).status, game(e, unencodable).reason], ["refused", "invalid_declaration"],
+    "so does a record whose name holds ?");
   assert.equal(count(e, "matches") + count(e, "players"), 0);
 });
 
@@ -305,29 +320,20 @@ test("a later differing declaration disputes a pending match and is only recorde
 });
 
 test("a veto stored inside the window after the decision read it still refuses the game", async (t) => {
-  const e = await clocked(t), id = gameId(35);
+  const e = await clocked(t), id = gameId(35), hold = interleave(e);
   for (const sender of [0, 1]) await declare(e, id, sender, record(id));
   const [veto] = declaration(id, 2, encode(record(id, { roster: [...names.slice(0, 3), "Other#1234"] })));
-  const { prepare, batch } = e.DB;
-  let admission;
-  // The admission reads the bot games between decide() and its batch. The
-  // sender's request read the clock before T0 + 60 s and commits right then.
-  e.DB.prepare = (sql) => {
-    if (sql.includes("FROM bot_games g")) {
-      e.DB.prepare = prepare;
-      e.DB.batch = async (statements) => {
-        e.DB.batch = batch;
-        at(t, 59999);
-        await routeReceipt(e.DB, "test", veto);
-        at(t, 60000);
-        return admission = await batch(statements);
-      };
-    }
-    return prepare(sql);
-  };
+  // The admission batch is parked after decide() read the window. The sender's
+  // request read the clock before T0 + 60 s and commits right then.
+  const admission = hold(/^UPDATE custom_games SET status='refused',reason='ticket_collision'/);
   at(t, 60000);
-  assert.deepEqual(await history(e), []);
-  assert.ok(admission, "the admission batch ran after the veto was stored");
+  const listed = history(e);
+  await admission.reached;
+  at(t, 59999);
+  await routeReceipt(e.DB, "test", veto);
+  at(t, 60000);
+  admission.release();
+  assert.deepEqual(await listed, []);
   assert.equal(count(e, "custom_declarations", `sender_slot=2 AND received_at=${T0 + 59999}`), 1);
   assert.equal(game(e, id).status, "collecting");
   assert.equal(count(e, "matches") + count(e, "ladder_sessions") + count(e, "players"), 0);
@@ -335,6 +341,115 @@ test("a veto stored inside the window after the decision read it still refuses t
   assert.deepEqual([game(e, id).status, game(e, id).reason, game(e, id).number],
     ["refused", "conflicting_declarations", null]);
   assert.deepEqual(await history(e), []);
+});
+
+// The same race for a vote, through the real handlers of both sweep entries:
+// sender 1's POST reads its clock at T0 + 59999 and is parked before its
+// derivation batch; the first sweep allowed to close the single sender (the
+// grace has passed) reads one sender and is parked before close().
+for (const [entry, sweep] of [["cron", (e) => worker.scheduled({}, e)], ["request", history]])
+  test(`a vote stored inside the window after the decision read it is counted by the next sweep (${entry})`, async (t) => {
+    const e = await clocked(t), id = gameId(42), hold = interleave(e);
+    await declare(e, id, 0, record(id));
+    assert.equal((await receipt(e, id, 0, "s")).status, 202);
+    at(t, 59999);
+    const derivation = hold(/^INSERT INTO custom_declarations\(/);
+    const vote = send(e, "/v1/ladder/receipts", declaration(id, 1, encode(record(id)))[0]);
+    await derivation.reached;
+    at(t, 60000 + grace);
+    const closing = hold(/^UPDATE custom_games SET status=\?,reason=\?,decided_at=\?/);
+    const swept = sweep(e);
+    await closing.reached;
+    derivation.release();
+    assert.equal((await vote).status, 201);
+    closing.release();
+    await swept;
+    assert.equal(count(e, "custom_declarations", `valid=1 AND received_at<${T0 + 60000}`), 2);
+    assert.deepEqual([game(e, id).status, count(e, "custom_receipts")], ["collecting", 1],
+      "the single-sender close did not apply and the staged start is kept");
+    await sweep(e);
+    assert.equal(game(e, id).status, "admitted");
+    assert.equal(count(e, "ladder_receipts", "event='s'"), 1, "the staged start was replayed");
+    assert.equal((await receipt(e, id, 0, "w0")).status, 201);
+  });
+
+test("a sender's second record stored inside the window after the decision read it refuses the game", async (t) => {
+  const e = await clocked(t), id = gameId(64), hold = interleave(e);
+  await declare(e, id, 0, record(id));
+  at(t, 59999);
+  const derivation = hold(/^INSERT INTO custom_declarations\(/);
+  const other = send(e, "/v1/ladder/receipts", declaration(id, 0, encode(record(id, { flags: 3 })))[0]);
+  await derivation.reached;
+  at(t, 60000 + grace);
+  const closing = hold(/^UPDATE custom_games SET status=\?,reason=\?,decided_at=\?/);
+  const swept = worker.scheduled({}, e);
+  await closing.reached;
+  derivation.release();
+  assert.equal((await other).status, 201);
+  closing.release();
+  await swept;
+  assert.equal(game(e, id).status, "collecting", "the single-sender close was decided on one declaration");
+  await worker.scheduled({}, e);
+  assert.deepEqual([game(e, id).status, game(e, id).reason], ["refused", "conflicting_declarations"]);
+});
+
+test("a vote stored after the window leaves a single sender unconfirmed", async (t) => {
+  const e = await clocked(t), id = gameId(44);
+  await declare(e, id, 0, record(id));
+  at(t, 60000);
+  // Stored before any sweep ran, by a request whose clock read T0 + 60 s.
+  for (const part of declaration(id, 1, encode(record(id))))
+    assert.equal((await routeReceipt(e.DB, "test", part)).duplicate, false);
+  at(t, 60000 + grace);
+  await history(e);
+  assert.deepEqual([game(e, id).status, game(e, id).reason], ["unconfirmed", "single_sender"]);
+});
+
+// The vote's request read its clock inside the window, then committed only
+// after sweeps of both entries had run to completion.
+test("a vote whose request read its clock inside the window counts even when sweeps finish before it commits", async (t) => {
+  const e = await clocked(t), id = gameId(50), hold = interleave(e);
+  await declare(e, id, 0, record(id));
+  assert.equal((await receipt(e, id, 0, "s")).status, 202);
+  at(t, 59999);
+  const derivation = hold(/^INSERT INTO custom_declarations\(/);
+  const vote = send(e, "/v1/ladder/receipts", declaration(id, 1, encode(record(id)))[0]);
+  await derivation.reached;
+  at(t, 60000);
+  await worker.scheduled({}, e);
+  at(t, 60000 + grace - 1);
+  assert.deepEqual(await history(e), []);
+  assert.deepEqual([game(e, id).status, count(e, "custom_receipts")], ["collecting", 1],
+    "the single sender is not closed while the grace lasts");
+  derivation.release();
+  assert.equal((await vote).status, 201);
+  assert.equal(count(e, "custom_declarations", `valid=1 AND received_at<${T0 + 60000}`), 2);
+  const [row] = await history(e);
+  assert.deepEqual([row.id, row.source, row.game_name, row.started_at],
+    [id, "custom", "Custom Game #1", "2026-10-24T17:00:00.000Z"]);
+  assert.equal(count(e, "ladder_receipts", "event='s'"), 1, "the staged start was replayed");
+  assert.equal((await receipt(e, id, 0, "w0")).status, 201);
+});
+
+test("a single sender is closed once the grace has passed, and until then holds no decision slot", async (t) => {
+  const e = await clocked(t), lone = [51, 52, 53, 54].map(gameId), pair = gameId(55);
+  for (const id of lone) {
+    await declare(e, id, 0, record(id));
+    assert.equal((await receipt(e, id, 0, "s")).status, 202);
+  }
+  at(t, 1000);
+  for (const sender of [0, 1]) await declare(e, pair, sender, record(pair));
+  at(t, 61000);
+  await worker.scheduled({}, e);
+  assert.equal(game(e, pair).status, "admitted", "four single senders due earlier leave the four decision slots free");
+  at(t, 60000 + grace - 1);
+  await worker.scheduled({}, e);
+  assert.deepEqual(lone.map((id) => game(e, id).status), Array(4).fill("collecting"));
+  assert.equal(count(e, "custom_receipts"), 4);
+  at(t, 60000 + grace);
+  await worker.scheduled({}, e);
+  assert.deepEqual(lone.map((id) => [game(e, id).status, game(e, id).reason]), Array(4).fill(["unconfirmed", "single_sender"]));
+  assert.equal(count(e, "custom_receipts"), 0);
 });
 
 test("W3Champions and Custom games are numbered per source under concurrent admissions", async (t) => {
@@ -356,30 +471,24 @@ test("W3Champions and Custom games are numbered per source under concurrent admi
   assert.equal(count(e, "match_players"), 16);
 });
 
-test("an unseeded bot game started shortly before T0 is linked and listed once; earlier, later or test games are not", async (t) => {
+test("an unseeded bot game started at most 30 minutes before T0 is linked and listed once; earlier, later or test games are not", async (t) => {
   const e = await clocked(t), linked = gameId(20), distant = gameId(21);
-  const seated = (roster) => roster.map((battletag, slot) => ({ slot, battletag }));
-  const start = (id, number, startedAt, extra = {}) => send(e, "/v1/bot/games", {
-    version: 2, event: "game_started", game_id: id, ladder_match_id: null, game_number: number,
-    bot_id: "custom-guard", bot_name: "GHost Reforged", game_name: `[RANKED] Survival Chaos #${number}`,
-    map_name: "Survival Chaos Reforged 1.59a Ranked", map_version: "1.59a", started_at_ms: startedAt,
-    mode: "live", players: seated(names), ...extra });
   const late = names.map((name) => name.replace("#", "2#")), other = names.map((name) => name.replace("#", "3#"));
   // Native loading always precedes the declaration: the latest start before T0
   // wins, and an earlier game of the same players, or a later one, is another game.
-  assert.equal((await start("bot-unseeded-0076", 76, T0 - 8 * 60000)).status, 201);
-  assert.equal((await start("bot-unseeded-0077", 77, T0 - 120000)).status, 201);
-  assert.equal((await start("bot-unseeded-test", 78, T0 - 60000, { mode: "test" })).status, 201);
-  assert.equal((await start("bot-unseeded-0079", 79, T0 - 11 * 60000, { players: seated(late) })).status, 201);
-  assert.equal((await start("bot-other-roster", 80, T0, { players: seated(other) })).status, 201);
-  assert.equal((await start("bot-after-declaration", 81, T0 + 30000)).status, 201);
+  assert.equal((await botGame(e, "bot-unseeded-0076", 76, T0 - 8 * 60000)).status, 201);
+  assert.equal((await botGame(e, "bot-unseeded-0077", 77, T0 - 120000)).status, 201);
+  assert.equal((await botGame(e, "bot-unseeded-test", 78, T0 - 60000, { mode: "test" })).status, 201);
+  assert.equal((await botGame(e, "bot-unseeded-0079", 79, T0 - 31 * 60000, { roster: late })).status, 201);
+  assert.equal((await botGame(e, "bot-other-roster", 80, T0, { roster: other })).status, 201);
+  assert.equal((await botGame(e, "bot-after-declaration", 81, T0 + 30000)).status, 201);
   for (const sender of [0, 1]) {
     await declare(e, linked, sender, record(linked));
     await declare(e, distant, sender, record(distant, { roster: late }));
   }
   at(t, 60000);
   await history(e);
-  assert.equal(e.db.prepare("SELECT ladder_match_id FROM bot_games WHERE id='bot-unseeded-0077'").get().ladder_match_id, linked);
+  assert.equal(botLink(e, "bot-unseeded-0077"), linked);
   assert.equal(game(e, linked).number, null, "no custom number is spent on a bot game");
   assert.equal(game(e, distant).number, 1);
   for (let slot = 0; slot < 4; slot++) {
@@ -393,9 +502,165 @@ test("an unseeded bot game started shortly before T0 is linked and listed once; 
   const view = await read(e, "/v1/matches/" + linked);
   assert.deepEqual([view.source, view.game_number], ["bot", 77]);
   for (const id of ["bot-unseeded-0076", "bot-unseeded-test", "bot-unseeded-0079", "bot-other-roster", "bot-after-declaration"])
-    assert.equal(e.db.prepare("SELECT ladder_match_id FROM bot_games WHERE id=?").get(id).ladder_match_id, null, id);
+    assert.equal(botLink(e, id), null, id);
   const own = (await history(e)).find((r) => r.match_id === distant);
   assert.deepEqual([own.source, own.game_name, own.started_at], ["custom", "Custom Game #1", "2026-10-24T17:00:00.000Z"]);
+});
+
+test("a bot lobby whose declaration was delivered late is still linked: the lead includes the delivery delay", async (t) => {
+  const e = await clocked(t);
+  // 406 s of loading, 31 s of mode selection and 180 s in the receiver's retry
+  // queue; and a declaration held back 25 minutes by an outage.
+  const delayed = [[47, 120, 617000], [48, 121, 25 * 60000]].map(([n, number, lead]) => ({ id: gameId(n),
+    bot: `bot-unseeded-0${number}`, number, lead, roster: names.map((name) => name.replace("#", n + "#")) }));
+  for (const { bot, number, lead, roster } of delayed)
+    assert.equal((await botGame(e, bot, number, T0 - lead, { roster })).status, 201);
+  for (const { id, roster } of delayed)
+    for (const sender of [0, 1]) await declare(e, id, sender, record(id, { roster }));
+  at(t, 60000);
+  await history(e);
+  assert.deepEqual(delayed.map(({ bot }) => botLink(e, bot)), delayed.map(({ id }) => id));
+  assert.deepEqual(delayed.map(({ id }) => game(e, id).number), [null, null]);
+  assert.deepEqual((await history(e)).map((r) => [r.source, r.game_name, r.match_id]),
+    delayed.map(({ id, number }) => ["bot", `[RANKED] Survival Chaos #${number}`, id]), "each game is listed once");
+});
+
+test("a W3Champions game is never linked to a bot lobby: the bot hosts Battle.net games only", async (t) => {
+  const e = await clocked(t), w3c = gameId(45), custom = gameId(46);
+  const other = names.map((name) => name.replace("#", "6#"));
+  // Unseeded lobbies of both rosters, for example aborted during loading.
+  assert.equal((await botGame(e, "bot-unseeded-0090", 90, T0 - 5 * 60000)).status, 201);
+  assert.equal((await botGame(e, "bot-unseeded-0091", 91, T0 - 5 * 60000, { roster: other })).status, 201);
+  for (const sender of [0, 1]) {
+    await declare(e, w3c, sender, record(w3c, { flags: 3 }));
+    await declare(e, custom, sender, record(custom, { roster: other }));
+  }
+  at(t, 60000);
+  await history(e);
+  assert.deepEqual([botLink(e, "bot-unseeded-0090"), botLink(e, "bot-unseeded-0091")], [null, custom]);
+  assert.deepEqual([game(e, w3c).source, game(e, w3c).number], ["w3c", 1]);
+  assert.deepEqual((await history(e)).map((r) => [r.source, r.game_name, r.status]), [
+    ["w3c", "W3Champion game #1", "pending"], ["bot", "[RANKED] Survival Chaos #91", "pending"],
+    ["bot", "[RANKED] Survival Chaos #90", "untracked"]]);
+  const view = await read(e, "/v1/matches/" + w3c);
+  assert.deepEqual([view.source, view.game_name, view.game_number], ["w3c", "W3Champion game #1", 1]);
+});
+
+test("a bot lobby whose start reaches the worker after the admission is linked then, and its custom number stays a gap", async (t) => {
+  const e = await clocked(t), [own, queued, next] = [56, 57, 58].map(gameId);
+  const [first, second, third] = [56, 57, 58].map((n) => names.map((name) => name.replace("#", n + "#")));
+  for (const sender of [0, 1]) {
+    await declare(e, own, sender, record(own, { roster: first }));
+    await declare(e, queued, sender, record(queued, { roster: second }));
+  }
+  at(t, 60000);
+  // The bot's own POST is the first request once both games are due: its
+  // sweep admits them before its start is stored.
+  assert.equal((await botGame(e, "bot-unseeded-0130", 130, T0 - 250000, { roster: first })).status, 201);
+  assert.deepEqual([own, queued].map((id) => [game(e, id).status, game(e, id).number]),
+    [["admitted", 1], ["admitted", 2]]);
+  assert.equal(botLink(e, "bot-unseeded-0130"), own);
+  // The other start leaves the bot's retry queue 113 s after T0.
+  at(t, 113000);
+  assert.equal((await botGame(e, "bot-unseeded-0131", 131, T0 - 251000, { roster: second })).status, 201);
+  assert.equal(botLink(e, "bot-unseeded-0131"), queued);
+  for (let slot = 0; slot < 4; slot++) {
+    await receipt(e, own, slot, "s");
+    await receipt(e, own, slot, "w0");
+  }
+  assert.deepEqual((await history(e)).map((r) => [r.source, r.game_name, r.match_id, r.status]), [
+    ["bot", "[RANKED] Survival Chaos #130", own, "validated"], ["bot", "[RANKED] Survival Chaos #131", queued, "pending"]],
+    "each game is listed once, under its bot title");
+  const view = await read(e, "/v1/matches/" + own);
+  assert.deepEqual([view.source, view.game_name, view.game_number], ["bot", "[RANKED] Survival Chaos #130", 130]);
+  assert.equal(count(e, "mmr_settlements"), 1, "the link changes no result");
+  for (const sender of [0, 1]) await declare(e, next, sender, record(next, { roster: third }));
+  at(t, 173000);
+  const [latest] = await history(e);
+  assert.deepEqual([latest.match_id, latest.game_name], [next, "Custom Game #3"], "numbers 1 and 2 stay gaps");
+});
+
+test("a late bot start links only a custom game it preceded by at most 30 minutes, the earliest such T0 first", async (t) => {
+  const e = await clocked(t), [first, second, w3c, linked, next] = [59, 60, 61, 62, 66].map(gameId);
+  const [w3cRoster, linkedRoster] = [61, 62].map((n) => names.map((name) => name.replace("#", n + "#")));
+  const key = "other_collector_key_abcdefghijklmnopqrstuvwxyz0123456789";
+  e.db.prepare("INSERT INTO ingestion_keys(id,token_hash) VALUES(?,?)").run("other", await digest(key));
+  assert.equal((await botGame(e, "bot-early-0140", 140, T0 - 300000, { roster: linkedRoster })).status, 201);
+  for (const sender of [0, 1]) {
+    await declare(e, first, sender, record(first));
+    await declare(e, w3c, sender, record(w3c, { flags: 3, roster: w3cRoster }));
+    await declare(e, linked, sender, record(linked, { roster: linkedRoster }));
+  }
+  // Both groups play a second custom game two minutes later.
+  at(t, 120000);
+  for (const sender of [0, 1]) {
+    await declare(e, second, sender, record(second));
+    await declare(e, next, sender, record(next, { roster: linkedRoster }));
+  }
+  at(t, 180000);
+  await history(e);
+  assert.deepEqual([first, second, w3c, linked, next].map((id) => [game(e, id).status, game(e, id).number]),
+    [["admitted", 1], ["admitted", 2], ["admitted", 1], ["admitted", null], ["admitted", 3]]);
+  const foreign = (start) => worker.fetch(new Request("https://w3ladder.net/v1/bot/games", { method: "POST",
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(start) }), e);
+  const starts = [
+    ["bot-late-test", 141, T0 - 60000, { mode: "test" }],
+    ["bot-late-after", 142, T0 + 150000],
+    ["bot-late-old", 143, T0 - 31 * 60000],
+    ["bot-late-slots", 144, T0 - 60000, { roster: [names[1], names[0], ...names.slice(2)] }],
+    ["bot-late-five", 145, T0 - 60000, { roster: [...names, "Echo#1234"] }],
+    ["bot-late-map", 146, T0 - 60000, { map_name: "Survival Chaos Reforged Rank" }],
+    ["bot-late-w3c", 147, T0 - 60000, { roster: w3cRoster }],
+    ["bot-late-foreign", 148, T0 - 60000, { bot_id: "foreign-bot" }],
+    // It preceded both games of these players: the earlier one is its game.
+    ["bot-late-0149", 149, T0 - 60000],
+    ["bot-late-0150", 150, T0 + 60000],
+    // The earlier game of these players is linked already, so the later one is its game.
+    ["bot-late-0151", 151, T0 - 60000, { roster: linkedRoster }],
+  ];
+  for (const [id, ...start] of starts) {
+    const response = await (id === "bot-late-foreign" ? foreign(botStart(id, ...start)) : botGame(e, id, ...start));
+    assert.equal(response.status, 201, id);
+  }
+  assert.deepEqual(starts.map(([id]) => botLink(e, id)),
+    [null, null, null, null, null, null, null, null, first, second, next]);
+  assert.equal(botLink(e, "bot-early-0140"), linked);
+  assert.deepEqual((await history(e)).filter((r) => r.match_id).map((r) => [r.source, r.game_name, r.match_id]), [
+    ["bot", "[RANKED] Survival Chaos #150", second], ["w3c", "W3Champion game #1", w3c],
+    ["bot", "[RANKED] Survival Chaos #151", next], ["bot", "[RANKED] Survival Chaos #149", first],
+    ["bot", "[RANKED] Survival Chaos #140", linked]]);
+});
+
+test("a bot start stored while the admission batch is in flight is linked by that batch", async (t) => {
+  const e = await clocked(t), id = gameId(63), hold = interleave(e);
+  for (const sender of [0, 1]) await declare(e, id, sender, record(id));
+  const admission = hold(/^UPDATE custom_games SET status='refused',reason='ticket_collision'/);
+  at(t, 60000);
+  const swept = worker.scheduled({}, e);
+  await admission.reached;
+  assert.equal((await recordBotGame(e.DB, "test", botStart("bot-unseeded-0150", 150, T0 - 250000))).duplicate, false);
+  assert.equal(botLink(e, "bot-unseeded-0150"), null, "the game is not admitted yet");
+  admission.release();
+  await swept;
+  assert.deepEqual([game(e, id).status, game(e, id).number, botLink(e, "bot-unseeded-0150")], ["admitted", null, id]);
+  assert.deepEqual((await history(e)).map((r) => [r.source, r.game_name, r.match_id]),
+    [["bot", "[RANKED] Survival Chaos #150", id]]);
+});
+
+test("a failing late link never fails the bot's start, and a retried start links", async (t) => {
+  const e = await clocked(t), id = gameId(65);
+  for (const sender of [0, 1]) await declare(e, id, sender, record(id));
+  at(t, 60000);
+  await history(e);
+  e.db.exec(`CREATE TRIGGER lose_link BEFORE UPDATE OF ladder_match_id ON bot_games
+    BEGIN SELECT RAISE(ABORT,'unavailable'); END`);
+  t.mock.method(console, "error", () => {});
+  assert.equal((await botGame(e, "bot-unseeded-0151", 151, T0 - 250000)).status, 201);
+  assert.deepEqual(console.error.mock.calls.map((call) => call.arguments), [["w3ladder_custom_games_failed"]]);
+  assert.equal(botLink(e, "bot-unseeded-0151"), null);
+  e.db.exec("DROP TRIGGER lose_link");
+  assert.equal((await botGame(e, "bot-unseeded-0151", 151, T0 - 250000)).status, 200);
+  assert.equal(botLink(e, "bot-unseeded-0151"), id);
 });
 
 test("staging is bounded per id, retryable when full, and an admitted backlog keeps arrival order", async (t) => {

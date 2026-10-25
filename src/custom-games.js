@@ -5,10 +5,19 @@ import { declarationPart, decodeDeclaration, parseRecord, recordBytes } from "./
 import { countryObservation } from "./player-country.js";
 
 const decisionDelay = 60000;
+// A single sender is closed this much after T0 + 60 s: a vote whose request
+// read its clock inside the window may still be committing.
+const singleSenderGrace = 30000;
 const staleAfter = 3600000;
-// Measured on production bot games: native loading start to the map's first
-// start receipt took 55-406 s; mode selection adds at most 31 s.
-const botStartLead = 600000;
+// How long before T0 an unseeded bot game may have started and still be the
+// declared game. T0 is when the worker received the first valid declaration,
+// so the lead is the native loading (55-406 s measured on production bot
+// games), the mode selection (at most 31 s) and the declaration's delivery
+// delay. That delay is longest while a worker or D1 outage holds declarations
+// in the receiver's retry queue, which is also when bot lobbies fail to open
+// their ladder session and start unseeded. The same outage holds the bot's
+// own start back, so either one can reach the worker first (see `hosted`).
+const botStartLead = 1800000;
 const partsPerSender = 12;
 const stagedPerGame = 64;
 const decisionsPerSweep = 4;
@@ -123,6 +132,14 @@ const contradiction = (db, id, now) => [
       AND d.fingerprint<>custom_games.fingerprint)`).bind(now, id),
 ];
 
+// The declarations a decision counts: those received before T0 + 60 s.
+const windowRows = `(SELECT COUNT(*) FROM custom_declarations d WHERE d.game_id=custom_games.id
+  AND d.received_at<custom_games.first_valid_at+${decisionDelay})`;
+// A game is due at T0 + 60 s. While its window holds a single declaration it
+// is due only once the grace has passed, so until then it takes no decision slot.
+const due = `status='collecting' AND first_valid_at<=? AND (first_valid_at<=? OR ${windowRows}>1)`;
+const dueBinds = (now) => [now - decisionDelay, now - decisionDelay - singleSenderGrace];
+
 // Lazy like settleMmr, and from the cron trigger. A failure is logged and the
 // next request retries; it never fails bot sessions or their receipts.
 export async function settleCustomGames(db) {
@@ -131,16 +148,16 @@ export async function settleCustomGames(db) {
     // Decided games accumulate while staged receipts stay few: staged receipts
     // drive every lookup that joins them, so a sweep never walks decided games.
     const work = await db.prepare(`SELECT
-        EXISTS(SELECT 1 FROM custom_games WHERE status='collecting' AND first_valid_at<=?) AS due,
+        EXISTS(SELECT 1 FROM custom_games WHERE ${due}) AS due,
         EXISTS(SELECT 1 FROM custom_receipts r
           WHERE (SELECT status FROM custom_games WHERE id=r.game_id)='admitted') AS backlog,
         EXISTS(SELECT 1 FROM custom_games WHERE status='collecting' AND first_valid_at IS NULL AND created_at<?)
           OR EXISTS(SELECT 1 FROM custom_receipts r WHERE r.received_at<?
             AND NOT EXISTS(SELECT 1 FROM custom_games g WHERE g.id=r.game_id)) AS stale`)
-      .bind(now - decisionDelay, now - staleAfter, now - staleAfter).first();
+      .bind(...dueBinds(now), now - staleAfter, now - staleAfter).first();
     if (work.due) {
-      const { results } = await db.prepare(`SELECT id FROM custom_games WHERE status='collecting' AND first_valid_at<=?
-        ORDER BY first_valid_at,id LIMIT ?`).bind(now - decisionDelay, decisionsPerSweep).all();
+      const { results } = await db.prepare(`SELECT id FROM custom_games WHERE ${due}
+        ORDER BY first_valid_at,id LIMIT ?`).bind(...dueBinds(now), decisionsPerSweep).all();
       for (const { id } of results) await isolated(() => decide(db, id, now));
     }
     if (work.due || work.backlog) await isolated(() => replay(db));
@@ -164,18 +181,46 @@ async function decide(db, id, now) {
     WHERE game_id=? AND received_at<?`).bind(id, game.first_valid_at + decisionDelay).all();
   if (results.some((d) => !d.valid)) return close(db, id, now, "refused", "invalid_declaration");
   if (new Set(results.map((d) => d.fingerprint)).size > 1) return close(db, id, now, "refused", "conflicting_declarations");
-  if (new Set(results.map((d) => d.sender_slot)).size < 2) return close(db, id, now, "unconfirmed", "single_sender");
+  if (new Set(results.map((d) => d.sender_slot)).size < 2) {
+    // A request that read its clock before T0 + 60 s commits its vote a few
+    // D1 round trips later: wait out the grace before closing the game.
+    if (game.first_valid_at > now - decisionDelay - singleSenderGrace) return;
+    return close(db, id, now, "unconfirmed", "single_sender");
+  }
   return admit(db, game, results[0].fingerprint, now);
 }
 
+// Later declarations can only harden a refusal, so it closes at once. A single
+// sender is final only while the window still holds the one declaration it was
+// decided on: a vote stored inside the window after decide() read it keeps the
+// game collecting, and the next sweep decides again. Staged receipts are
+// dropped only once the game is decided.
 const close = (db, id, now, status, reason) => db.batch([
-  db.prepare("UPDATE custom_games SET status=?,reason=?,decided_at=? WHERE id=? AND status='collecting'")
-    .bind(status, reason, now, id),
+  db.prepare(`UPDATE custom_games SET status=?,reason=?,decided_at=? WHERE id=? AND status='collecting'
+    AND (?='refused' OR ${windowRows}<2)`).bind(status, reason, now, id, status),
   dropStaged(db, id),
 ]);
 
-// One batch: claim the id, number it per source, register the ranked roster
-// exactly like registerMatch and open the ladder session named by the id.
+// An unseeded bot lobby g and an admitted custom game c are the same game when
+// they agree on everything the bot knows. The bot hosts Battle.net lobbies
+// only, so c is never a W3Champions game. Both have the same collector, map
+// and roster by slot. The bot records its start when native loading begins, so
+// that start precedes T0 by at most botStartLead. Either one can reach the
+// worker first: the admission links the latest such start, and a start stored
+// after the admission links the earliest such T0.
+const botStartMs = "ROUND((julianday(g.started_at)-2440587.5)*86400000)";
+const hosted = `g.ladder_match_id IS NULL AND g.is_test=0 AND c.status='admitted' AND c.source='custom'
+  AND NOT EXISTS(SELECT 1 FROM bot_games l WHERE l.ladder_match_id=c.id)
+  AND c.collector_id=(SELECT collector_id FROM bots WHERE id=g.bot_id)
+  AND c.first_valid_at BETWEEN ${botStartMs} AND ${botStartMs}+${botStartLead}
+  AND EXISTS(SELECT 1 FROM matches m WHERE m.id=c.id AND m.map_name=g.map_name AND m.map_version=g.map_version)
+  AND (SELECT COUNT(*) FROM bot_game_players WHERE game_id=g.id AND role='player')=4
+  AND (SELECT COUNT(*) FROM bot_game_players gp JOIN match_players mp ON mp.player_id=gp.player_id
+    AND mp.slot=gp.slot WHERE gp.game_id=g.id AND gp.role='player' AND mp.match_id=c.id)=4`;
+
+// One batch: claim the id, register the ranked roster exactly like
+// registerMatch, open the ladder session named by the id, then link the bot
+// lobby this game is or, if none, number the game per source.
 async function admit(db, game, fingerprint, now) {
   const record = parseRecord(recordBytes(fingerprint).slice(0, -3));
   if (record.status !== "valid") return close(db, game.id, now, "refused", record.reason);
@@ -189,20 +234,7 @@ async function admit(db, game, fingerprint, now) {
   }
   // Distinct from any registerMatch hash: no collector request can claim this match.
   const hash = await digest(JSON.stringify({ custom_game: game.id, fingerprint }));
-  const ticket = game.id.slice(1), start = new Date(game.first_valid_at).toISOString();
-  // An unseeded bot game with this exact roster is the same game: link it so
-  // it is listed once under its bot title, and spend no custom number on it.
-  // The bot records its start when native loading begins, so that start always
-  // precedes the declaration, by the loading and the mode selection.
-  const bot = await db.prepare(`SELECT g.id FROM bot_games g JOIN bots b ON b.id=g.bot_id
-    WHERE g.ladder_match_id IS NULL AND g.is_test=0 AND b.collector_id=? AND g.map_name=? AND g.map_version=?
-      AND julianday(g.started_at) BETWEEN julianday(?) AND julianday(?)
-      AND (SELECT COUNT(*) FROM bot_game_players WHERE game_id=g.id AND role='player')=4
-      AND (SELECT COUNT(*) FROM bot_game_players gp JOIN players p ON p.id=gp.player_id
-        JOIN json_each(?) j ON j.key=gp.slot AND p.battletag=j.value WHERE gp.game_id=g.id AND gp.role='player')=4
-    ORDER BY julianday(g.started_at) DESC,g.id LIMIT 1`)
-    .bind(game.collector_id, roster.map_name, roster.map_version,
-      new Date(game.first_valid_at - botStartLead).toISOString(), start, JSON.stringify(record.names)).first();
+  const ticket = game.id.slice(1);
   const registered = "EXISTS(SELECT 1 FROM matches WHERE id=? AND registration_hash=? AND collector_id=?)";
   await db.batch([
     db.prepare(`UPDATE custom_games SET status='refused',reason='ticket_collision',decided_at=?
@@ -210,13 +242,11 @@ async function admit(db, game, fingerprint, now) {
         OR EXISTS(SELECT 1 FROM matches WHERE id=?))`).bind(now, game.id, ticket, game.id),
     // A veto stored inside the window after decide() read it blocks the claim;
     // the next sweep then refuses the game.
-    db.prepare(`UPDATE custom_games SET status='admitted',decided_at=?,fingerprint=?,source=?,
-      number=CASE WHEN EXISTS(SELECT 1 FROM bot_games WHERE id=? AND ladder_match_id IS NULL) THEN NULL
-        ELSE (SELECT COALESCE(MAX(number),0)+1 FROM custom_games WHERE source=?) END
+    db.prepare(`UPDATE custom_games SET status='admitted',decided_at=?,fingerprint=?,source=?
       WHERE id=? AND status='collecting' AND NOT EXISTS(SELECT 1 FROM custom_declarations d
         WHERE d.game_id=custom_games.id AND d.received_at<custom_games.first_valid_at+?
           AND (d.valid=0 OR d.fingerprint<>?))`)
-      .bind(now, fingerprint, record.source, bot?.id ?? null, record.source, game.id, decisionDelay, fingerprint),
+      .bind(now, fingerprint, record.source, game.id, decisionDelay, fingerprint),
     db.prepare(`INSERT INTO matches(id,map_version,map_name,registration_hash,collector_id,ranked)
       SELECT ?,?,?,?,?,1 WHERE EXISTS(SELECT 1 FROM custom_games WHERE id=? AND status='admitted' AND decided_at=?)
       ON CONFLICT(id) DO NOTHING`)
@@ -226,13 +256,27 @@ async function admit(db, game, fingerprint, now) {
       SELECT ?,?,?,? WHERE ${registered} ON CONFLICT DO NOTHING`)
       .bind(game.id, ticket, JSON.stringify({ source: record.source }), Math.floor(now / 1000) + 86400,
         game.id, hash, game.collector_id),
-    ...(bot ? [db.prepare(`UPDATE bot_games SET ladder_match_id=? WHERE id=? AND ladder_match_id IS NULL
-      AND EXISTS(SELECT 1 FROM custom_games WHERE id=? AND status='admitted' AND number IS NULL) AND ${registered}`)
-      .bind(game.id, bot.id, game.id, game.id, hash, game.collector_id)] : []),
+    // A bot lobby stored before this batch is listed instead, under its bot
+    // title, and no custom number is spent on it.
+    db.prepare(`UPDATE bot_games SET ladder_match_id=? WHERE id=(SELECT g.id FROM custom_games c, bot_games g
+      WHERE c.id=? AND ${hosted} ORDER BY ${botStartMs} DESC,g.id LIMIT 1)`).bind(game.id, game.id),
+    db.prepare(`UPDATE custom_games SET number=(SELECT COALESCE(MAX(number),0)+1 FROM custom_games WHERE source=?)
+      WHERE id=? AND status='admitted' AND decided_at=? AND number IS NULL
+        AND NOT EXISTS(SELECT 1 FROM bot_games WHERE ladder_match_id=?)`).bind(record.source, game.id, now, game.id),
     ...contradiction(db, game.id, now),
     dropStaged(db, game.id),
   ]);
 }
+
+// The other order: a bot lobby whose start reaches the worker after the
+// admission. The outage that delays declarations also holds the bot's start in
+// its retry queue, and the bot's own request runs the sweep before storing it.
+// The custom number already spent stays a gap. Like the sweep, a failure is
+// logged and never fails the bot's request.
+const hostedGame = `SELECT c.id FROM bot_games g, custom_games c WHERE g.id=? AND ${hosted}
+  ORDER BY c.first_valid_at,c.id LIMIT 1`;
+export const linkBotGame = (db, id) => isolated(() => db.batch([db.prepare(`UPDATE bot_games
+  SET ladder_match_id=(${hostedGame}) WHERE id=? AND EXISTS(${hostedGame})`).bind(id, id, id)]));
 
 // Staged receipts reach the unchanged processing in arrival order, as the
 // receiver would deliver them: a 4xx is final, anything else is retried later.

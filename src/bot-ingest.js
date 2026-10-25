@@ -1,6 +1,7 @@
 import { ApiError, digest } from "./http.js";
 import { botGameInput } from "./bot-input.js";
 import { validateMatchLink } from "./bot-match-link.js";
+import { linkBotGame } from "./custom-games.js";
 
 export async function recordBotGame(db, collector, data) {
   const game = botGameInput(data);
@@ -78,6 +79,8 @@ export async function recordBotGame(db, collector, data) {
     .first();
   if (!saved || saved.collector_id !== collector || saved.payload_hash !== hash)
     throw new ApiError(409, "bot_game_registration_conflict");
+  // An unseeded lobby can reach the worker after the custom game it hosted was admitted.
+  if (!game.ladder_match_id && !game.is_test) await linkBotGame(db, game.id);
   return {
     game_id: game.id,
     duplicate: results[1].meta.changes === 0,

@@ -56,6 +56,36 @@ export async function declare(env, id, sender, bytes, order) {
 
 export const receipt = (env, ticket, slot, event, extra = {}) =>
   send(env, "/v1/ladder/receipts", { ticket, slot, event, ...extra });
+
+// An unseeded bot lobby (no ladder session) of the given roster, as the bot reports its start.
+export const botStart = (game_id, number, startedAt, { roster = names, ...extra } = {}) => ({ version: 2,
+  event: "game_started", game_id, ladder_match_id: null, game_number: number, bot_id: "custom-guard",
+  bot_name: "GHost Reforged", game_name: `[RANKED] Survival Chaos #${number}`,
+  map_name: "Survival Chaos Reforged 1.59a Ranked", map_version: "1.59a", started_at_ms: startedAt, mode: "live",
+  players: roster.map((battletag, slot) => ({ slot, battletag })), ...extra });
+export const botGame = (env, ...start) => send(env, "/v1/bot/games", botStart(...start));
+export const botLink = (env, id) =>
+  env.db.prepare("SELECT ladder_match_id FROM bot_games WHERE id=?").get(id).ladder_match_id;
+
+// Concurrent requests interleaved deterministically over the test D1:
+// hold(pattern) parks the first batch whose first statement matches, until release().
+export function interleave(env) {
+  const { prepare, batch } = env.DB, holds = [];
+  const tag = (statement, sql) => ({ ...statement, sql, bind: (...values) => tag(statement.bind(...values), sql) });
+  env.DB.prepare = (sql) => tag(prepare(sql), sql);
+  env.DB.batch = async (statements) => {
+    const index = holds.findIndex((hold) => hold.pattern.test(statements[0].sql));
+    if (index >= 0) await holds.splice(index, 1)[0].park();
+    return batch(statements);
+  };
+  return (pattern) => {
+    let arrive, release;
+    const reached = new Promise((resolve) => { arrive = resolve; });
+    const released = new Promise((resolve) => { release = resolve; });
+    holds.push({ pattern, park: () => (arrive(), released) });
+    return { reached, release };
+  };
+}
 export const read = async (env, path) => (await worker.fetch(request(path), env)).json();
 export const history = async (env) => (await read(env, "/v1/matches")).matches;
 export const game = (env, id) => env.db.prepare("SELECT * FROM custom_games WHERE id=?").get(id);

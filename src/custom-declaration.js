@@ -79,6 +79,9 @@ export function parseRecord(body) {
   }
   if (offset !== body.length) return invalid("invalid_declaration_entry");
   if (!names.every(isBattleTag)) return invalid("invalid_battletag");
+  // The map sends 0x3F for a byte it cannot encode, so a name holding "?" is not
+  // the player's name; a real BattleTag never contains it.
+  if (names.some((name) => name.includes("?"))) return invalid("unencodable_name");
   if (new Set(names.map((name) => name.toLowerCase())).size !== 4) return invalid("duplicate_battletag");
   return { status: "valid", source: body[1] & 2 ? "w3c" : "custom", ...build, names };
 }

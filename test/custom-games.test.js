@@ -5,7 +5,7 @@ import { routeReceipt } from "../src/custom-games.js";
 import { recordBotGame } from "../src/bot-ingest.js";
 import { decodeDeclaration } from "../src/custom-declaration.js";
 import { digest } from "../src/http.js";
-import { environment, registration, send } from "./helpers.js";
+import { environment, registration, request, send } from "./helpers.js";
 import { T0, botGame, botLink, botStart, checked, count, declaration, declare, encode, game, gameId, history,
   hostname, interleave, names, read, receipt, record } from "./custom-games-fixture.js";
 
@@ -452,7 +452,7 @@ test("a single sender is closed once the grace has passed, and until then holds 
   assert.equal(count(e, "custom_receipts"), 0);
 });
 
-test("W3Champions and Custom games are numbered per source under concurrent admissions", async (t) => {
+test("Custom games are numbered under concurrent admissions; W3Champions declarations wait for the import", async (t) => {
   const e = await clocked(t), ids = [12, 13, 14, 15].map(gameId);
   for (const [n, id] of ids.entries()) {
     const flags = n % 2 ? 3 : 1, roster = names.map((name) => name.replace("#", n + "#"));
@@ -462,13 +462,12 @@ test("W3Champions and Custom games are numbered per source under concurrent admi
   at(t, 60000);
   await Promise.all(Array.from({ length: 6 }, () => history(e)));
   const rows = await history(e);
-  assert.equal(rows.length, 4);
   const titles = rows.map((r) => [r.source, r.game_number, r.game_name]).sort();
-  assert.deepEqual(titles, [["custom", 1, "Custom Game #1"], ["custom", 2, "Custom Game #2"],
-    ["w3c", 1, "W3Champion game #1"], ["w3c", 2, "W3Champion game #2"]]);
-  assert.equal(count(e, "custom_games", "status='admitted'"), 4);
-  assert.equal(count(e, "ladder_sessions"), 4);
-  assert.equal(count(e, "match_players"), 16);
+  assert.deepEqual(titles, [["custom", 1, "Custom Game #1"], ["custom", 2, "Custom Game #2"]]);
+  assert.equal(count(e, "custom_games", "status='admitted'"), 2);
+  assert.equal(count(e, "custom_games", "status='collecting' AND w3c_state='waiting' AND number IS NULL"), 2);
+  assert.equal(count(e, "ladder_sessions"), 2);
+  assert.equal(count(e, "match_players"), 8);
 });
 
 test("an unseeded bot game started at most 30 minutes before T0 is linked and listed once; earlier, later or test games are not", async (t) => {
@@ -538,12 +537,11 @@ test("a W3Champions game is never linked to a bot lobby: the bot hosts Battle.ne
   at(t, 60000);
   await history(e);
   assert.deepEqual([botLink(e, "bot-unseeded-0090"), botLink(e, "bot-unseeded-0091")], [null, custom]);
-  assert.deepEqual([game(e, w3c).source, game(e, w3c).number], ["w3c", 1]);
+  // Only the W3Champions import lists it, under the BattleTags the API gives.
+  assert.deepEqual([game(e, w3c).source, game(e, w3c).w3c_state, game(e, w3c).number], ["w3c", "waiting", null]);
   assert.deepEqual((await history(e)).map((r) => [r.source, r.game_name, r.status]), [
-    ["w3c", "W3Champion game #1", "pending"], ["bot", "[RANKED] Survival Chaos #91", "pending"],
-    ["bot", "[RANKED] Survival Chaos #90", "untracked"]]);
-  const view = await read(e, "/v1/matches/" + w3c);
-  assert.deepEqual([view.source, view.game_name, view.game_number], ["w3c", "W3Champion game #1", 1]);
+    ["bot", "[RANKED] Survival Chaos #91", "pending"], ["bot", "[RANKED] Survival Chaos #90", "untracked"]]);
+  assert.equal((await worker.fetch(request("/v1/matches/" + w3c), e)).status, 404);
 });
 
 test("a bot lobby whose start reaches the worker after the admission is linked then, and its custom number stays a gap", async (t) => {
@@ -600,7 +598,7 @@ test("a late bot start links only a custom game it preceded by at most 30 minute
   at(t, 180000);
   await history(e);
   assert.deepEqual([first, second, w3c, linked, next].map((id) => [game(e, id).status, game(e, id).number]),
-    [["admitted", 1], ["admitted", 2], ["admitted", 1], ["admitted", null], ["admitted", 3]]);
+    [["admitted", 1], ["admitted", 2], ["collecting", null], ["admitted", null], ["admitted", 3]]);
   const foreign = (start) => worker.fetch(new Request("https://w3ladder.net/v1/bot/games", { method: "POST",
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(start) }), e);
   const starts = [
@@ -626,8 +624,7 @@ test("a late bot start links only a custom game it preceded by at most 30 minute
     [null, null, null, null, null, null, null, null, first, second, next]);
   assert.equal(botLink(e, "bot-early-0140"), linked);
   assert.deepEqual((await history(e)).filter((r) => r.match_id).map((r) => [r.source, r.game_name, r.match_id]), [
-    ["bot", "[RANKED] Survival Chaos #150", second], ["w3c", "W3Champion game #1", w3c],
-    ["bot", "[RANKED] Survival Chaos #151", next], ["bot", "[RANKED] Survival Chaos #149", first],
+    ["bot", "[RANKED] Survival Chaos #150", second], ["bot", "[RANKED] Survival Chaos #151", next], ["bot", "[RANKED] Survival Chaos #149", first],
     ["bot", "[RANKED] Survival Chaos #140", linked]]);
 });
 

@@ -3,6 +3,7 @@ import { receiveReceipt } from "./ladder-sessions.js";
 import { registration, rosterStatements } from "./reporting.js";
 import { declarationPart, decodeDeclaration, parseRecord, recordBytes } from "./custom-declaration.js";
 import { countryObservation } from "./player-country.js";
+import { attachW3cReceipt } from "./w3c-link.js";
 
 const decisionDelay = 60000;
 // A single sender is closed this much after T0 + 60 s: a vote whose request
@@ -20,6 +21,10 @@ const staleAfter = 3600000;
 const botStartLead = 1800000;
 const partsPerSender = 12;
 const stagedPerGame = 64;
+// A W3Champions game keeps every sender's statistics and timeline until the
+// hourly import links it, at most this long after its decision.
+const w3cStagedPerGame = 512;
+const w3cWait = 6 * 3600000;
 const decisionsPerSweep = 4;
 const replaysPerSweep = 8;
 const relinksPerSweep = 16;
@@ -30,10 +35,11 @@ const isCustomId = (ticket) => typeof ticket === "string" && /^g[0-9a-f]{15}$/.t
 export async function routeReceipt(db, collector, data) {
   if (!isCustomId(data.ticket)) return receiveReceipt(db, collector, data);
   if (data.version === 7) return receiveDeclaration(db, collector, declarationPart(data));
-  const game = await db.prepare(`SELECT status,
+  const game = await db.prepare(`SELECT status,w3c_state,
       EXISTS(SELECT 1 FROM custom_receipts WHERE game_id=custom_games.id) AS backlog
     FROM custom_games WHERE id=?`).bind(data.ticket).first();
   if (game?.status === "refused" || game?.status === "unconfirmed") return { dropped: game.status };
+  if (game?.w3c_state === "linked") return attachW3cReceipt(db, collector, { ...data, ticket: data.ticket.slice(1) });
   // Staged receipts go first so the replay keeps arrival order.
   if (game?.status === "admitted" && !game.backlog)
     return receiveReceipt(db, collector, { ...data, ticket: data.ticket.slice(1) });
@@ -50,10 +56,11 @@ async function stage(db, collector, data) {
       AND ?>COALESCE(json_extract(body,'$.country.observed_at'),0)`)
       .bind(body, data.ticket, identity, country?.observed_at ?? 0),
     db.prepare(`INSERT INTO custom_receipts(game_id,collector_id,identity,body,received_at)
-      SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM custom_receipts WHERE game_id=?)<?
+      SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM custom_receipts WHERE game_id=?)<(CASE WHEN EXISTS(
+          SELECT 1 FROM custom_games WHERE id=? AND w3c_state='waiting') THEN ? ELSE ? END)
         AND NOT EXISTS(SELECT 1 FROM custom_games WHERE id=? AND status IN ('refused','unconfirmed'))
       ON CONFLICT(game_id,identity) DO NOTHING`).bind(data.ticket, collector, identity, body,
-      Date.now(), data.ticket, stagedPerGame, data.ticket),
+      Date.now(), data.ticket, data.ticket, w3cStagedPerGame, stagedPerGame, data.ticket),
   ]);
   if (inserted[1].meta.changes) return { staged: true, duplicate: false };
   if (await db.prepare("SELECT 1 FROM custom_receipts WHERE game_id=? AND identity=?").bind(data.ticket, identity).first())
@@ -138,7 +145,7 @@ const windowRows = `(SELECT COUNT(*) FROM custom_declarations d WHERE d.game_id=
   AND d.received_at<custom_games.first_valid_at+${decisionDelay})`;
 // A game is due at T0 + 60 s. While its window holds a single declaration it
 // is due only once the grace has passed, so until then it takes no decision slot.
-const due = `status='collecting' AND first_valid_at<=? AND (first_valid_at<=? OR ${windowRows}>1)`;
+const due = `status='collecting' AND w3c_state IS NULL AND first_valid_at<=? AND (first_valid_at<=? OR ${windowRows}>1)`;
 const dueBinds = (now) => [now - decisionDelay, now - decisionDelay - singleSenderGrace];
 
 // Lazy like settleMmr, and from the cron trigger. A failure is logged and the
@@ -154,8 +161,9 @@ export async function settleCustomGames(db) {
           WHERE (SELECT status FROM custom_games WHERE id=r.game_id)='admitted') AS backlog,
         EXISTS(SELECT 1 FROM custom_games WHERE status='collecting' AND first_valid_at IS NULL AND created_at<?)
           OR EXISTS(SELECT 1 FROM custom_receipts r WHERE r.received_at<?
-            AND NOT EXISTS(SELECT 1 FROM custom_games g WHERE g.id=r.game_id)) AS stale`)
-      .bind(...dueBinds(now), now - staleAfter, now - staleAfter).first();
+            AND NOT EXISTS(SELECT 1 FROM custom_games g WHERE g.id=r.game_id))
+          OR EXISTS(SELECT 1 FROM custom_games WHERE w3c_state='waiting' AND decided_at<?) AS stale`)
+      .bind(...dueBinds(now), now - staleAfter, now - staleAfter, now - w3cWait).first();
     if (work.due) {
       const { results } = await db.prepare(`SELECT id FROM custom_games WHERE ${due}
         ORDER BY first_valid_at,id LIMIT ?`).bind(...dueBinds(now), decisionsPerSweep).all();
@@ -188,8 +196,22 @@ async function decide(db, id, now) {
     if (game.first_valid_at > now - decisionDelay - singleSenderGrace) return;
     return close(db, id, now, "unconfirmed", "single_sender");
   }
-  return admit(db, game, results[0].fingerprint, now);
+  const fingerprint = results[0].fingerprint;
+  if (parseRecord(recordBytes(fingerprint).slice(0, -3)).source === "w3c")
+    return awaitW3Champions(db, game, fingerprint, now);
+  return admit(db, game, fingerprint, now);
 }
+
+// Only the hourly import lists a W3Champions game: it alone knows the
+// BattleTags and the result. The admitted declaration keeps its staged
+// statistics and timeline for that import, with the same veto rule as admit.
+// A waiting game is always collecting: only its expiry or its link ends the wait.
+const awaitW3Champions = (db, game, fingerprint, now) => db.batch([
+  db.prepare(`UPDATE custom_games SET w3c_state='waiting',decided_at=?,fingerprint=?,source='w3c'
+    WHERE id=? AND status='collecting' AND w3c_state IS NULL AND NOT EXISTS(SELECT 1 FROM custom_declarations d
+      WHERE d.game_id=custom_games.id AND d.received_at<custom_games.first_valid_at+?
+        AND (d.valid=0 OR d.fingerprint<>?))`).bind(now, fingerprint, game.id, decisionDelay, fingerprint),
+]);
 
 // Later declarations can only harden a refusal, so it closes at once. A single
 // sender is final only while the window still holds the one declaration it was
@@ -308,10 +330,13 @@ async function replay(db) {
   }
 }
 
-// An id without a valid declaration after an hour is never admitted.
+// An id without a valid declaration after an hour is never admitted, and a
+// W3Champions game the import has not found within w3cWait never will be.
 const expire = (db, now) => db.batch([
   db.prepare(`UPDATE custom_games SET status='unconfirmed',reason='no_valid_declaration',decided_at=?
     WHERE status='collecting' AND first_valid_at IS NULL AND created_at<?`).bind(now, now - staleAfter),
+  db.prepare(`UPDATE custom_games SET status='unconfirmed',reason='w3c_unmatched',w3c_state=NULL,decided_at=?
+    WHERE w3c_state='waiting' AND decided_at<?`).bind(now, now - w3cWait),
   db.prepare(`DELETE FROM custom_receipts
     WHERE (SELECT status FROM custom_games WHERE id=custom_receipts.game_id) IN ('refused','unconfirmed')
       OR (received_at<? AND NOT EXISTS(SELECT 1 FROM custom_games g WHERE g.id=custom_receipts.game_id))`)

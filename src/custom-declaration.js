@@ -78,12 +78,17 @@ export function parseRecord(body) {
     offset += 1 + length;
   }
   if (offset !== body.length) return invalid("invalid_declaration_entry");
+  const source = body[1] & 2 ? "w3c" : "custom";
+  // FLO names every W3Champions player "Player N": the import supplies the BattleTags.
+  const anonymous = source === "w3c" && names.every((name) => /^Player ([1-9]|1[0-9]|2[0-4])$/.test(name));
+  if (anonymous) return new Set(names).size === 4 ? { status: "valid", source, ...build, names, anonymous }
+    : invalid("duplicate_battletag");
   if (!names.every(isBattleTag)) return invalid("invalid_battletag");
   // The map sends 0x3F for a byte it cannot encode, so a name holding "?" is not
   // the player's name; a real BattleTag never contains it.
   if (names.some((name) => name.includes("?"))) return invalid("unencodable_name");
   if (new Set(names.map((name) => name.toLowerCase())).size !== 4) return invalid("duplicate_battletag");
-  return { status: "valid", source: body[1] & 2 ? "w3c" : "custom", ...build, names };
+  return { status: "valid", source, ...build, names };
 }
 
 export function recordBytes(fingerprint) {

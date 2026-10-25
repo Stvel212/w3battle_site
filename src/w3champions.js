@@ -1,5 +1,6 @@
 import { digest, isBattleTag } from "./http.js";
 import { countryCodes } from "./player-country.js";
+import { attachStaged, findLinks } from "./w3c-link.js";
 
 // W3Champions hosts Survival Chaos Reborn as its own FFA mode. FLO renames every
 // player "Player N" in game, so the map can never declare BattleTags there: the
@@ -9,6 +10,9 @@ const gameMode = 1002;
 const pageSize = 50;
 // About eight games an hour: four pages bridge a few hours of outage.
 const pagesPerSweep = 4;
+// The map's last receipts reach us after the game's end: a game this recent
+// waits for the next sweep, so that it can still be linked to them.
+const settleDelay = 10 * 60000;
 
 // The hourly cron trigger. A failure is logged and the next hour retries;
 // nothing here can fail bot sessions or map receipts.
@@ -22,17 +26,38 @@ export async function importW3Champions(db, fetcher = fetch, now = Date.now()) {
       const matches = await fetchPage(fetcher, page);
       for (const match of matches) {
         const game = finishedGame(match);
-        if (game && game.startedMs >= since) found.set(game.id, game);
+        if (game && game.startedMs >= since && game.endedMs <= now - settleDelay) found.set(game.id, game);
       }
       // The API lists games by end, newest first: past one that ended before
       // activation, every later page holds only games that started before it.
       if (matches.length < pageSize || matches.some((m) => Date.parse(m?.endTime) < since)) break;
     }
-    const games = [...found.values()].sort((a, b) => a.startedMs - b.startedMs || (a.id < b.id ? -1 : 1));
-    for (const game of games) await importGame(db, game, now);
+    const known = new Set((await db.prepare("SELECT w3c_id FROM w3c_imports WHERE started_at>=?")
+      .bind(new Date(since).toISOString()).all()).results.map((r) => r.w3c_id));
+    const games = [...found.values()].filter((g) => !known.has(g.id))
+      .sort((a, b) => a.startedMs - b.startedMs || (a.id < b.id ? -1 : 1));
+    const links = await findLinks(db, games);
+    for (const game of games) await isolated(() => importGame(db, game, now, links.get(game.id)));
+    await isolated(() => attachLeftovers(db));
   } catch {
     console.error("w3ladder_w3c_import_failed");
   }
+}
+
+async function isolated(step) {
+  try {
+    await step();
+  } catch {
+    console.error("w3ladder_w3c_import_failed");
+  }
+}
+
+// Receipts a failed attachment left staged, or that a linked game staged
+// while its link was committing.
+async function attachLeftovers(db) {
+  const { results } = await db.prepare(`SELECT DISTINCT g.id,g.collector_id FROM custom_receipts r
+    JOIN custom_games g ON g.id=r.game_id WHERE g.w3c_state='linked' LIMIT 16`).all();
+  for (const game of results) await attachStaged(db, game.id, game.collector_id);
 }
 
 async function fetchPage(fetcher, page) {
@@ -52,12 +77,14 @@ export function finishedGame(match) {
   const teams = Array.isArray(match.teams) ? match.teams : [];
   if (teams.length !== 4 || teams.some((t) => !Array.isArray(t?.players) || t.players.length !== 1)) return null;
   const players = teams.map((t) => ({ battletag: t.players[0].battleTag, won: t.players[0].won === true,
+    rank: Number.isInteger(t.players[0].matchRanking) ? t.players[0].matchRanking : null,
     country: w3cCountry(t.players[0]) }));
   if (!players.every((p) => isBattleTag(p.battletag))) return null;
   if (new Set(players.map((p) => p.battletag.toLowerCase())).size !== 4) return null;
   if (players.filter((p) => p.won).length !== 1) return null;
-  // The API orders teams by final rank and gives no lobby slot: slots follow
-  // the BattleTags, so a slot never tells who won.
+  // The API orders teams by final rank and gives no lobby slot: unless the
+  // map's declaration supplies them, slots follow the BattleTags, so a slot
+  // never tells who won.
   players.sort((a, b) => a.battletag.toLowerCase() < b.battletag.toLowerCase() ? -1 : 1);
   const version = typeof match.map === "string" && /^[\w .+-]{1,80}$/.test(match.map) ? match.map : "w3c";
   return { id: match.id, startedMs, endedMs, version, players };
@@ -73,16 +100,20 @@ export function w3cCountry(player) {
 }
 
 // One batch per game: the import row claims the id and its number, then the
-// roster and four ballots; the existing triggers validate and score it.
-async function importGame(db, game, now) {
+// roster and four ballots; the existing triggers validate and score it. A
+// linked declaration seats the players in their map slots, opens the ladder
+// session of its id and then hands its staged details to that session.
+async function importGame(db, game, now, link) {
   const matchId = "w3c-" + game.id;
   const claimed = "EXISTS(SELECT 1 FROM w3c_imports WHERE w3c_id=? AND imported_at=?)";
-  const observations = JSON.stringify(Object.fromEntries(game.players.map((p, slot) => [slot, p.won ? "WIN" : "LOSS"])));
+  const seated = game.players.map((p, index) => ({ ...p, slot: link ? link.slots.get(p.battletag) : index }));
+  const observations = JSON.stringify(Object.fromEntries(seated.map((p) => [p.slot, p.won ? "WIN" : "LOSS"])
+    .sort(([a], [b]) => a - b)));
   const hash = await digest(JSON.stringify({ w3c: game.id, observations }));
   const statements = [
-    db.prepare(`INSERT INTO matches(id,map_version,map_name,ranked)
-      SELECT ?,?,'Survival Chaos Reborn',1 WHERE NOT EXISTS(SELECT 1 FROM w3c_imports WHERE w3c_id=?)
-      ON CONFLICT(id) DO NOTHING`).bind(matchId, game.version, game.id),
+    db.prepare(`INSERT INTO matches(id,map_version,map_name,ranked,collector_id)
+      SELECT ?,?,'Survival Chaos Reborn',1,? WHERE NOT EXISTS(SELECT 1 FROM w3c_imports WHERE w3c_id=?)
+      ON CONFLICT(id) DO NOTHING`).bind(matchId, game.version, link?.collector ?? null, game.id),
     db.prepare(`INSERT INTO w3c_imports(w3c_id,match_id,number,started_at,ended_at,imported_at)
       SELECT ?,?,(SELECT COALESCE(MAX(n),0)+1 FROM (SELECT MAX(number) AS n FROM w3c_imports
         UNION ALL SELECT MAX(number) FROM custom_games WHERE source='w3c')),?,?,?
@@ -90,7 +121,7 @@ async function importGame(db, game, now) {
       ON CONFLICT DO NOTHING`).bind(game.id, matchId, new Date(game.startedMs).toISOString(),
       new Date(game.endedMs).toISOString(), now, matchId),
   ];
-  game.players.forEach((player, slot) => statements.push(
+  seated.forEach(({ slot, ...player }) => statements.push(
     db.prepare(`INSERT INTO players(id,battletag) SELECT ?,? WHERE ${claimed}
       ON CONFLICT(battletag) DO NOTHING`).bind(crypto.randomUUID(), player.battletag, game.id, now),
     db.prepare(`INSERT INTO match_players(match_id,player_id,slot,game_name)
@@ -102,10 +133,21 @@ async function importGame(db, game, now) {
       ON CONFLICT(player_id) DO NOTHING`).bind(player.country, Math.floor(now / 1000), player.country,
       player.battletag, game.id, now),
   ));
-  game.players.forEach((player, slot) => statements.push(
+  seated.forEach(({ slot, ...player }) => statements.push(
     db.prepare(`INSERT INTO mmd_ballots(match_id,sender_slot,outcome,observations,payload_hash,source)
       SELECT ?,?,?,?,?,'derived_result' WHERE ${claimed} ON CONFLICT DO NOTHING`)
       .bind(matchId, slot, player.won ? "WIN" : "LOSS", observations, hash, game.id, now),
   ));
+  if (link) statements.push(
+    db.prepare(`INSERT INTO ladder_sessions(match_id,ticket,snapshot,expires_at)
+      SELECT ?,?,?,? WHERE ${claimed} AND EXISTS(SELECT 1 FROM custom_games WHERE id=? AND w3c_state='waiting')
+      ON CONFLICT DO NOTHING`).bind(matchId, link.id.slice(1), JSON.stringify({ source: "w3c" }),
+      Math.floor(now / 1000) + 86400, game.id, now, link.id),
+    db.prepare(`UPDATE custom_games SET w3c_state='linked',w3c_match_id=? WHERE id=? AND w3c_state='waiting'
+      AND EXISTS(SELECT 1 FROM ladder_sessions WHERE ticket=? AND match_id=?)`)
+      .bind(matchId, link.id, link.id.slice(1), matchId),
+  );
   await db.batch(statements);
+  if (link && await db.prepare("SELECT 1 FROM custom_games WHERE id=? AND w3c_match_id=?").bind(link.id, matchId).first())
+    await attachStaged(db, link.id, link.collector);
 }

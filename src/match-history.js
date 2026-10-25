@@ -7,10 +7,13 @@ export const customTitle = (c) => `CASE ${c}.source WHEN 'w3c' THEN 'W3Champion 
 
 // The same title for a single match: a linked bot game wins over its custom admission.
 export const gameColumns = (m) => `COALESCE((SELECT g.game_name FROM bot_games g WHERE g.ladder_match_id=${m}.id),
-    (SELECT ${customTitle("c")} FROM custom_games c WHERE c.id=${m}.id AND c.status='admitted')) AS game_name,
+    (SELECT ${customTitle("c")} FROM custom_games c WHERE c.id=${m}.id AND c.status='admitted'),
+    (SELECT 'W3Champion game #'||w.number FROM w3c_imports w WHERE w.match_id=${m}.id)) AS game_name,
   COALESCE((SELECT g.game_number FROM bot_games g WHERE g.ladder_match_id=${m}.id),
-    (SELECT c.number FROM custom_games c WHERE c.id=${m}.id AND c.status='admitted')) AS game_number,
+    (SELECT c.number FROM custom_games c WHERE c.id=${m}.id AND c.status='admitted'),
+    (SELECT w.number FROM w3c_imports w WHERE w.match_id=${m}.id)) AS game_number,
   CASE WHEN EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=${m}.id) THEN 'bot'
+    WHEN EXISTS(SELECT 1 FROM w3c_imports w WHERE w.match_id=${m}.id) THEN 'w3c'
     ELSE COALESCE((SELECT c.source FROM custom_games c WHERE c.id=${m}.id AND c.status='admitted'
       AND c.number IS NOT NULL),'bot') END AS source`;
 
@@ -27,14 +30,17 @@ export const visibleMatches = `WITH history AS (
   FROM bot_games g LEFT JOIN matches m ON m.id=g.ladder_match_id
   WHERE g.is_test=0 AND g.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')
   UNION ALL
-  SELECT m.id,NULL,m.id,${customTitle("c")},c.number,m.map_name,m.map_version,
-    COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ',c.first_valid_at/1000.0,'unixepoch'),
+  SELECT m.id,NULL,m.id,COALESCE(${customTitle("c")},'W3Champion game #'||w.number),COALESCE(c.number,w.number),
+    m.map_name,m.map_version,
+    COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ',c.first_valid_at/1000.0,'unixepoch'),w.started_at,
       (SELECT MIN(r.received_at) FROM ladder_receipts r JOIN ladder_sessions s
       ON s.ticket=r.ticket WHERE s.match_id=m.id AND r.event='s')),
-    'map',m.status,m.created_at,m.finalized_at,COALESCE(c.source,'bot')
-  FROM matches m LEFT JOIN custom_games c ON c.id=m.id AND c.status='admitted' WHERE m.ranked=1
+    CASE WHEN w.match_id IS NULL THEN 'map' ELSE 'w3c' END,m.status,m.created_at,m.finalized_at,
+    COALESCE(c.source,CASE WHEN w.match_id IS NOT NULL THEN 'w3c' END,'bot')
+  FROM matches m LEFT JOIN custom_games c ON c.id=m.id AND c.status='admitted'
+    LEFT JOIN w3c_imports w ON w.match_id=m.id WHERE m.ranked=1
     AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=m.id)
-    AND (c.id IS NOT NULL OR m.status='validated' OR EXISTS(SELECT 1 FROM reports WHERE match_id=m.id)
+    AND (c.id IS NOT NULL OR w.match_id IS NOT NULL OR m.status='validated' OR EXISTS(SELECT 1 FROM reports WHERE match_id=m.id)
       OR EXISTS(SELECT 1 FROM ladder_receipts r JOIN ladder_sessions s ON s.ticket=r.ticket
         WHERE s.match_id=m.id AND r.event='s'))
 )`;

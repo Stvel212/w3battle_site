@@ -23,9 +23,11 @@ import { botContract } from "./bot-contract.js";
 import { canaryRoute } from "./canarytokens.js";
 import { createSession } from "./ladder-sessions.js";
 import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
+import { importW3Champions } from "./w3champions.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
 
+export const w3cImportCron = "0 * * * *";
 const primary = (env) => env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
 
 export async function handle(request, env, ctx) {
@@ -116,14 +118,14 @@ export async function handle(request, env, ctx) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 17) throw new Error("schema");
+      if (row?.version !== 18) throw new Error("schema");
       const policy = await db.prepare("SELECT model,initial FROM mmr_policy WHERE id=1").first();
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 17,
+        schema: 18,
         mmr_model: policy.model,
         initial_mmr: policy.initial,
         bot_reporting: "collector_ready",
@@ -215,5 +217,6 @@ export default {
   async scheduled(controller, env) {
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
+    if (controller.cron === w3cImportCron) await importW3Champions(primary(env));
   },
 };

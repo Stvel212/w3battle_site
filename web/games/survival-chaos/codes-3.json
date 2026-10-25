@@ -1,496 +1,1120 @@
 {
-  "R07F": {
+  "R09Y": {
     "k": "upgrade",
-    "n": "Hunting Instinct",
-    "i": 271
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
   },
-  "R07G": {
+  "R09Z": {
     "k": "upgrade",
-    "n": "Bestial Agility",
-    "i": 272
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
   },
-  "R07H": {
+  "R0A0": {
     "k": "upgrade",
-    "n": "Ground Slam",
-    "i": 273
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
   },
-  "R07I": {
+  "R0A1": {
     "k": "upgrade",
-    "n": "Earth Shield",
-    "i": 274
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
   },
-  "R07J": {
+  "R0A2": {
     "k": "upgrade",
-    "n": "Feeding Frenzy",
-    "i": 275
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
   },
-  "R07K": {
+  "R0A3": {
     "k": "upgrade",
-    "n": "Heavy Ammunition",
-    "i": 276
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
   },
-  "R07L": {
+  "R0A4": {
     "k": "upgrade",
-    "n": "Mockery",
-    "i": 277
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle",
+    "i": 418
   },
-  "R07M": {
+  "R0A5": {
     "k": "upgrade",
-    "n": "Shield Shatter",
-    "i": 278
+    "n": "15 Research",
+    "i": 326
   },
-  "R07N": {
+  "R0A6": {
     "k": "upgrade",
-    "n": "Horrendous Bite",
-    "i": 279
+    "n": "20 Research",
+    "i": 326
   },
-  "R07O": {
+  "R0A7": {
     "k": "upgrade",
-    "n": "Toy goes BOOM",
-    "i": 280
+    "n": "Basic Marine Armor",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 401
   },
-  "R07P": {
+  "R0A8": {
     "k": "upgrade",
-    "n": "MRLGRL Dance",
-    "i": 281
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
   },
-  "R07R": {
+  "R0A9": {
     "k": "upgrade",
-    "n": "Ocean Spill",
-    "i": 282
-  },
-  "R07S": {
-    "k": "upgrade",
-    "n": "Melee Drills",
-    "i": 283
-  },
-  "R07T": {
-    "k": "upgrade",
-    "n": "Deeper Tunnels",
-    "i": 284
-  },
-  "R07V": {
-    "k": "upgrade",
-    "n": "Kobold Tribe",
-    "i": 285
-  },
-  "R07X": {
-    "k": "upgrade",
-    "n": "Open Wounds",
-    "i": 286
-  },
-  "R07Y": {
-    "k": "upgrade",
-    "n": "Kobold Tactics",
-    "i": 66
-  },
-  "R07Z": {
-    "k": "upgrade",
-    "n": "Poisoned Weapons",
-    "i": 287
-  },
-  "R080": {
-    "k": "upgrade",
-    "n": "Water Dome",
-    "i": 288
-  },
-  "R081": {
-    "k": "upgrade",
-    "n": "Kultiras Sword",
-    "i": 289
-  },
-  "R082": {
-    "k": "upgrade",
-    "n": "Gunpowder",
-    "i": 290
-  },
-  "R083": {
-    "k": "upgrade",
-    "n": "Marine Armor",
-    "i": 291
-  },
-  "R084": {
-    "k": "upgrade",
-    "n": "Kultiras Masonry",
-    "i": 269
-  },
-  "R085": {
-    "k": "upgrade",
-    "n": "Sea Magic",
-    "i": 292
-  },
-  "R087": {
-    "k": "upgrade",
-    "n": "Stunning Powder",
-    "i": 293
-  },
-  "R088": {
-    "k": "upgrade",
-    "n": "Power Stone",
-    "i": 294
-  },
-  "R089": {
-    "k": "upgrade",
-    "n": "Amulet of Vitality",
-    "i": 295
-  },
-  "R08B": {
-    "k": "upgrade",
-    "n": "Healing Hand",
-    "i": 296
-  },
-  "R08C": {
-    "k": "upgrade",
-    "n": "Heavy Armor",
-    "i": 297
-  },
-  "R08D": {
-    "k": "upgrade",
-    "n": "Piercing Cartridge",
-    "i": 298
-  },
-  "R08E": {
-    "k": "upgrade",
-    "n": "Reinforced Blade",
-    "i": 299
-  },
-  "R08F": {
-    "k": "upgrade",
-    "n": "Steel Linings",
-    "i": 300
-  },
-  "R08G": {
-    "k": "upgrade",
-    "n": "Experimental Rounds",
-    "i": 301
-  },
-  "R08M": {
-    "k": "upgrade",
-    "n": "Water Synergy",
-    "i": 302
-  },
-  "R08O": {
-    "k": "upgrade",
-    "n": "Build new docks",
-    "i": 303
-  },
-  "R090": {
-    "k": "upgrade",
-    "n": "Ancient Knowledge",
-    "i": 304
-  },
-  "R092": {
-    "k": "upgrade",
-    "n": "Spread the Worshipping",
-    "i": 305
-  },
-  "R099": {
-    "k": "upgrade",
-    "n": "Impress the Entities",
-    "i": 306
-  },
-  "R09O": {
-    "k": "upgrade",
-    "n": "Magic Adept",
-    "i": 307
+    "n": "Ancient Knowledge (Lv1)",
+    "d": "Gives: increases damage and unlock new abilities\nAffects: Murloc Sage\n\nLv1: +12 damage, has Ray of Negation\ndispels buffs on 2/3/4/5 units\n(affects organic units only)\nLv2: +24 damage, has Ocean Embrace Aura\n+2/+3/+4 armor in 500 AoE\nLv3: +36 damage, has Chain Lightning\n100/140 damage to 5 units\nLv4: +48 damage, has Water Shield\nabsorbs 100 magic damage in AoE",
+    "i": 415
   },
   "R0AA": {
     "k": "upgrade",
-    "n": "Venthyr Blade",
-    "i": 308
+    "n": "Venthyr Blade (Lv1)",
+    "d": "Gives:\n+4 Venthyr Warrior damage\n+6 Blood Knight damage\n+8 Venthyr Barrack damage",
+    "i": 426
+  },
+  "R0AB": {
+    "k": "upgrade",
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle",
+    "i": 418
+  },
+  "R0AD": {
+    "k": "upgrade",
+    "n": "Legendary Root System (Lv1)",
+    "d": "Gives: heals your buildings on kill, bonus armor\nAffects: Your Buildings and Corrupted Defender\n\nLv0: restores 4/3 HP per kill\nLv1: restores 8/6 HP per kill, +1 armor\nLv2: restores 12/9 HP per kill, +2 armor\nLv3: restores 16/12 HP per kill, +3 armor\nLv4: restores 20/16 HP per kill, +4 armor",
+    "i": 427
   },
   "R0AE": {
     "k": "upgrade",
-    "n": "Venthyr Spear",
-    "i": 309
+    "n": "Venthyr Spear (Lv1)",
+    "d": "Gives:\n+4 Slaver damage\n+8 Venthyr Tower damage\n+10 Venthyr Town damage\n+12 Bloodapult damage",
+    "i": 428
   },
   "R0AF": {
     "k": "upgrade",
-    "n": "Venthyr Armor",
-    "i": 310
+    "n": "Venthyr Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 429
   },
   "R0AG": {
     "k": "upgrade",
-    "n": "Venthyr Masonry",
-    "i": 311
+    "n": "Venthyr Masonry (Lv1)",
+    "d": "Gives:\nCrimson Masonry\n(Grants 25 gold every 30 seconds)\n(Red Splinters/Horrow Wave cost 4/10 less mana)\n+500 Building hit points\n+1 Building armor",
+    "i": 430
   },
   "R0AH": {
     "k": "upgrade",
-    "n": "Crimson Blood Magic",
-    "i": 312
+    "n": "Crimson Blood Magic (Lv1)",
+    "d": "Gives:\nSoul Master can cast False Life\nResurrects 1 friendly unit for 20s\n(doesn't affect Venthyr Warrior and Acolyte)\n+12 Soul Master damage\n+0.5 MP/sec Soul Master mana reg\n+24 Screamer Bat damage",
+    "i": 431
+  },
+  "R0AI": {
+    "k": "upgrade",
+    "n": "Blood Throne (Lv1)",
+    "d": "Gives: army boost for 60s\nAffects: all non-Hero units\n(army lifesteal is doubled during this)\n\nLv1: extra 2 HP/sec regen after killing 500 enemies\nLv2: extra 4 HP/sec regen after killing 400 enemies\nLv3: extra 6 HP/sec regen after killing 300 enemies\nLv4: extra 8 HP/sec regen after killing 200 enemies",
+    "i": 432
   },
   "R0AJ": {
     "k": "upgrade",
-    "n": "Blood Throne",
-    "i": 313
+    "n": "Blood Throne (Lv1)",
+    "d": "Gives: army boost for 60s\nAffects: All non-Hero units\n(army lifesteal is doubled during this)\n(heroes can use 5th ability during this)\n\nLv1: +5 HP/sec after killing 500 enemies\nLv2: +10 HP/sec after killing 400 enemies\nLv3: +15 HP/sec after killing 300 enemies\nLv4: +20 HP/sec after killing 200 enemies",
+    "i": 433
   },
   "R0AK": {
     "k": "upgrade",
-    "n": "Infused Stones",
-    "i": 314
+    "n": "Infused Stones (Lv1)",
+    "d": "Gives: splash attacks\nAffects: Bloodapult, Venthyr Tower\n(30% to deal bonus damage in 200 AoE)\n\nLv1: 30 dmg\nLv2: 60 dmg\nLv3: 90 dmg\nLv4: 120 dmg",
+    "i": 434
   },
   "R0AL": {
     "k": "upgrade",
-    "n": "Crimson Madness",
-    "i": 315
+    "n": "Crimson Madness (Lv1)",
+    "d": "Gives: extra dmg after hit\nAffects: Slaver, Soul Master, Blood Knight\n\nLv1: +30% extra dmg, lose 4 HP/sec for 10 sec\nLv2: +60% extra dmg, lose 6 HP/sec for 10 sec\nLv3: +90% extra dmg, lose 8 HP/sec for 10 sec\nLv4: +120% extra dmg, lose 10 HP/sec for 10 sec",
+    "i": 435
   },
   "R0AM": {
     "k": "upgrade",
-    "n": "Royal Cohort",
-    "i": 316
+    "n": "Royal Cohort (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Blood Knight and Slaver\n\nLv1: 10% to deal 2x dmg\nLv2: 20% to deal 2.5x dmg\nLv3: 30% to deal 3x dmg\nLv4: 40% to deal 3.5x dmg",
+    "i": 436
   },
   "R0AN": {
     "k": "upgrade",
-    "n": "Loyal Servant",
-    "i": 317
+    "n": "Loyal Servant (Lv1)",
+    "d": "Gives: extra unit in each wave\nAffects: All Barracks\n(Anima Infusion triggers unused Dagger)\n\nLv1: has Donation (gives gold)\n(receive 20/30/40/50 gold)\nLv2: has Anima Recovery (heals allies)\n(heals 3/6/9 target for 100 HP on death)\nLv3: has Ritual Dagger (bonus damage, slow)\n(100/150 dmg, 15% slow for 60s)\nLv4: has Explosive Mission (stuns enemies)\n(3 second stun in 450 AoE)",
+    "i": 437
   },
   "R0AO": {
     "k": "upgrade",
-    "n": "Slaves for Eternity",
-    "i": 318
+    "n": "Slaves for Eternity (Lv1)",
+    "d": "Gives: decreases/increases HP and armor\nAffects: Venthyr Warrior, Acolyte, Slaver, Soul Master and Blood Knight\n\nLv1: lose/gain 100/200 HP, 2/4 armor\nLv2: lose/gain 150/300 HP, 4/8 armor\nLv3: lose/gain 200/400 HP, 6/12 armor\nLv4: lose/gain 250/500 HP, 8/16 armor",
+    "i": 438
   },
   "R0AP": {
     "k": "upgrade",
-    "n": "Dark Terror",
-    "i": 319
+    "n": "Dark Terror (Lv1)",
+    "d": "Gives: bonus damage, stun and heal on attack\nAffects: Blood Knight\n(has half duration on Heroes)\n(does not affect Special Unit)\n\nLv1: 9% for 20 dmg, 1 sec stun, restore 40 HP\nLv2: 18% for 20 dmg, 1 sec stun, restore 80 HP\nLv3: 27% for 20 dmg, 1 sec stun, restore 120 HP\nLv4: 36% for 20 dmg, 1 sec stun, restore 160 HP",
+    "i": 439
   },
   "R0AQ": {
     "k": "upgrade",
-    "n": "Deafening Shriek",
-    "i": 320
+    "n": "Deafening Shriek (Lv1)",
+    "d": "Gives: damage reduction\nAffects: Screamer Bat\n(affects non-Hero units only)\n\nLv1: reduce dmg by 15% in 750 AoE\nLv2: reduce dmg by 25% in 750 AoE\nLv3: reduce dmg by 35% in 750 AoE\nLv4: reduce dmg by 45% in 750 AoE",
+    "i": 440
+  },
+  "R0AR": {
+    "k": "upgrade",
+    "n": "Basic Blood Fields",
+    "d": "Gives: 10 damage per second in 1200 AoE around main building",
+    "i": 441
   },
   "R0AS": {
     "k": "upgrade",
-    "n": "Unchained Soul",
-    "i": 321
+    "n": "Unchained Soul (Lv1)",
+    "d": "Gives: empowers Anima Infusion\nAffects: Soul Master\n\nLv1: 40 damage in 500 AoE\nLv2: 80 damage in 500 AoE\nLv3: 120 damage in 500 AoE\nLv4: 160 damage in 500 AoE",
+    "i": 442
+  },
+  "R0AT": {
+    "k": "upgrade",
+    "n": "Slaves for Eternity (Lv1)",
+    "d": "Gives: decreases/increases HP and armor\nAffects: Venthyr Warrior, Acolyte, Slaver, Soul Master and Blood Knight\n\nLv1: lose/gain 125 HP, 4 armor\nLv2: lose/gain 250 HP, 8 armor\nLv3: lose/gain 375 HP, 12 armor\nLv4: lose/gain 500 HP, 16 armor",
+    "i": 438
+  },
+  "R0AU": {
+    "k": "upgrade",
+    "n": "Slaves for Eternity (Lv1)",
+    "d": "Gives: decreases/increases HP and armor\nAffects: Venthyr Warrior, Acolyte, Slaver, Soul Master and Blood Knight\n\nLv1: lose/gain 125 HP, 4 armor\nLv2: lose/gain 250 HP, 8 armor\nLv3: lose/gain 375 HP, 12 armor\nLv4: lose/gain 500 HP, 16 armor",
+    "i": 438
+  },
+  "R0AV": {
+    "k": "upgrade",
+    "n": "Blood Throne (Lv1)",
+    "d": "Gives: army boost for 60s\nAffects: All non-Hero units\n(army lifesteal is doubled during this)\n(heroes can use 5th ability during this)\n\nLv1: +5 HP/sec after killing 500 enemies\nLv2: +10 HP/sec after killing 400 enemies\nLv3: +15 HP/sec after killing 300 enemies\nLv4: +20 HP/sec after killing 200 enemies",
+    "i": 433
+  },
+  "R0AW": {
+    "k": "upgrade",
+    "n": "Anima Infused Weapons (Lv1)",
+    "i": 433
+  },
+  "R0AX": {
+    "k": "upgrade",
+    "n": "Anima Infused Armor (Lv1)",
+    "i": 433
+  },
+  "R0AY": {
+    "k": "upgrade",
+    "n": "Kodo Celebrities (Lv1)",
+    "d": "Gives: 5th ability\nAffects: All your Heroes\n\nLv1: Minor strength of abilities\nLv2: Medium strength of abilities\nLv3: Greater strength of abilities\nLv4: Peak strength of abilities",
+    "i": 224
+  },
+  "R100": {
+    "k": "upgrade",
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle",
+    "i": 418
+  },
+  "R139": {
+    "k": "upgrade",
+    "n": "Upgrade Relic",
+    "d": "Gives:\nIncreases the passive regeneration to 6 HP/second, and blood loss to 30 HP/second. Increases the chance of Blood Drain.",
+    "i": 443
+  },
+  "R239": {
+    "k": "upgrade",
+    "n": "Black Market",
+    "d": "Gives:\nBuy the missing parts on the Black Market (Can only be bought once!).",
+    "i": 444
+  },
+  "R339": {
+    "k": "upgrade",
+    "n": "Upgrade the Recycling Factory",
+    "d": "Gives:\nUpgrades the abilities of the Factory",
+    "i": 445
   },
   "RGPW": {
     "k": "upgrade",
-    "n": "Grenade Kit",
-    "i": 322
+    "n": "Grenade Kit (Lv1)",
+    "d": "Gives: random Grenade on spawn:\nExplosive - dmg, 200 AoE\nFlashbang - 100% miss, 300 AoE\nIncendiary - dps, -armor 10s, 350 AoE\nAffects: Zealot and Rifleman\n(40 seconds cooldown)\n\nLv1: 75 dmg, 4s miss, 8 dps, -4 arm\nLv2: 100 dmg, 5s miss, 12 dps, -6 arm\nLv3: 125 dmg, 6s miss, 16 dps, -8 arm\nLv4: 150 dmg, 7s miss, 20 dps, -10 arm",
+    "i": 446
   },
   "RM01": {
     "k": "upgrade",
-    "n": "Void Sword",
-    "i": 323
+    "n": "Void Sword (Lv1)",
+    "d": "Gives:\n+4 Initiate damage\n+6 Ravenguard damage\n+12 Featherstrike damage\n+20 Arakkoa Sanctuary damage",
+    "i": 447
   },
   "RM02": {
     "k": "upgrade",
-    "n": "Void Arrows",
-    "i": 324
+    "n": "Void Arrows (Lv1)",
+    "d": "Gives:\n+4 Scout damage\n+15 Arakkoa Tower damage\n+15 Arakkoa Hall damage",
+    "i": 448
   },
   "RM03": {
     "k": "upgrade",
-    "n": "Arakkoa Armor",
-    "i": 325
+    "n": "Arakkoa Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 449
   },
   "RM04": {
     "k": "upgrade",
-    "n": "Arakkoa Masonry",
-    "i": 326
+    "n": "Arakkoa Masonry (Lv1)",
+    "d": "Gives:\nMagic Market\n(Grants 25 gold every 30 seconds)\nArcane Aura\n(+0.25 MP/s to all units and barracks)\n(1500 range)\n+500 Building hit points\n+1 Building armor",
+    "i": 450
+  },
+  "RM05": {
+    "k": "upgrade",
+    "n": "Elven Masonry (Lv1)",
+    "d": "Gives:\nMage Guild\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 377
   },
   "RM06": {
     "k": "upgrade",
-    "n": "Void Magic",
-    "i": 327
+    "n": "Void Magic (Lv1)",
+    "d": "Gives:\nOracle can cast Concussion\nGives enemy 25% chance to miss\n(affects organic units only)\n(affects non-Hero units only)\n+12 Oracle damage\n+24 Voron damage\n+0.5 MP/sec Oracle mana reg",
+    "i": 451
+  },
+  "RM09": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.5 HP/sec All Buildings",
+    "i": 293
+  },
+  "RM0a": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nEruption\n-5 mana cost\n-5s cooldown\nVoid Tide\n-10 mana cost\n-20s cooldown",
+    "i": 291
+  },
+  "RM0b": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
   },
   "RM0c": {
     "k": "upgrade",
-    "n": "Adaptation",
-    "i": 328
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle\n\nLv1: 30 HP and +2.5 HP/s\nLv2: 60 HP and +5.0 HP/s\nLv3: 90 HP and +7.5 HP/s\nLv4: 120 HP and +10.0 HP/s",
+    "i": 418
   },
   "RM0d": {
     "k": "upgrade",
-    "n": "Bamboo Stick",
-    "i": 329
+    "n": "Bamboo Stick (Lv1)",
+    "d": "Gives:\n+4 Mushi damage\n+6 Polo damage",
+    "i": 452
   },
   "RM0e": {
     "k": "upgrade",
-    "n": "Elemental Mix",
-    "i": 330
+    "n": "Elemental Mix (Lv1)",
+    "d": "Gives:\n+4 Shui damage\n+8 Owlrider damage\n+12 FireworkTeam damage\n+15 Pandarian Shrine damage\n+15 Pandarian Hall damage\n+20 Pandarian Sanctuary damage",
+    "i": 453
   },
   "RM0f": {
     "k": "upgrade",
-    "n": "Pandarian Armor",
-    "i": 331
+    "n": "Pandarian Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 454
   },
   "RM0g": {
     "k": "upgrade",
-    "n": "Pandarian Masonry",
-    "i": 332
+    "n": "Pandarian Masonry (Lv1)",
+    "d": "Gives:\nBrewery\n(Grants 25 gold every 30 seconds)\nEarth Aura\n(Increases hp regeneration to units by 1.5)\n(1500 range)\n+500 Building hit points\n+1 Building armor",
+    "i": 455
   },
   "RM0h": {
     "k": "upgrade",
-    "n": "Ancient Knowledge",
-    "i": 333
+    "n": "Ancient Knowledge (Lv1)",
+    "d": "Gives:\nBrewmaster can cast Healing Wave\nHeals 60 HP for 2 units\n(affects organic units only)\n+12 Brewmaster damage\n+0.5 MP/sec Brewmaster mana reg",
+    "i": 456
+  },
+  "RM0i": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Pandarian Sanctuary  mana reg",
+    "i": 293
+  },
+  "RM0j": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nArrow Voley\n-5 mana cost\n-5s cooldown\nFiery Tide\n-10 mana cost\n-20s cooldown",
+    "i": 291
+  },
+  "RM0k": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "RM0l": {
+    "k": "upgrade",
+    "n": "Frostwolf Elites",
+    "i": 281
+  },
+  "RM0m": {
+    "k": "upgrade",
+    "n": "Dragon Staff",
+    "i": 281
+  },
+  "RM0n": {
+    "k": "upgrade",
+    "n": "Blue Aspect",
+    "d": "Blue Aspect",
+    "i": 338
+  },
+  "RM0o": {
+    "k": "upgrade",
+    "n": "Black Aspect",
+    "d": "Black Aspect",
+    "i": 338
+  },
+  "RM0p": {
+    "k": "upgrade",
+    "n": "Green Aspect",
+    "d": "Green Aspect",
+    "i": 338
   },
   "RM0q": {
     "k": "upgrade",
+    "n": "Tempest Sorcery (Lv1)",
+    "d": "Gives: magic empowerment\nAffects: Draconid Mage\n(Empowers: Fire Bolt, Reinforcements, Thunderstorm)\n\nLv1: +25 dmg, +1 summon type, +15 dmg\nLv2: +1 target, +2 summon types, +30 dmg\nLv3: +50 dmg, +3 summon types, +45 dmg\nLv4: +2 targets, +4 summon types, +60 dmg",
+    "i": 457
+  },
+  "RM0r": {
+    "k": "upgrade",
     "n": "Tempest Sorcery",
-    "i": 334
+    "d": "Tempest Sorcery",
+    "i": 457
+  },
+  "RM0s": {
+    "k": "upgrade",
+    "n": "Blue Aspect Mana",
+    "d": "+150 Dragon Keep mana",
+    "i": 338
+  },
+  "RM0t": {
+    "k": "upgrade",
+    "n": "Brood of the Green (Lv1)",
+    "d": "Gives: kills leave Dragon Eggs (hatch in 10s or when killed)\nAffects: Draconid Warrior and Draconid Champion\n\nLv1: 5% chance on kill, hatches a Warrior\nLv2: 7% chance on kill, hatches any T1 unit\nLv3: 9% chance on kill, hatches also T2 units\nLv4: 11% chance on kill, hatches also Air units and Lizardmen",
+    "i": 458
   },
   "RM0u": {
     "k": "upgrade",
-    "n": "Dragon Scale Shield",
-    "i": 335
+    "n": "Dragon Scale Shield (Lv1)",
+    "d": "Gives: chance to block damage from attacks\nAffects: Draconid Warrior and Draconid Champion\n\nLv1: 15% chance to block 20 damage\nLv2: 20% chance to block 30 damage\nLv3: 25% chance to block 40 damage\nLv4: 30% chance to block 50 damage",
+    "i": 459
   },
   "RM0v": {
     "k": "upgrade",
-    "n": "Dragon Hide",
-    "i": 336
+    "n": "Dragon Hide (Lv1)",
+    "d": "Gives: spell resistance and hit point regeneration\nAffects: Draconid Warrior and Draconid Champion\n\nLv1: -5% spell damage taken, +1.5 HP/sec\nLv2: -10% spell damage taken, +3 HP/sec\nLv3: -15% spell damage taken, +4.5 HP/sec\nLv4: -20% spell damage taken, +6 HP/sec",
+    "i": 354
   },
   "RM0w": {
     "k": "upgrade",
-    "n": "Blade",
-    "i": 337
+    "n": "Curse Blade (Lv1)",
+    "d": "Gives:\n+4 Soul Stealer damage\n+4 Trickster damage\n+6 Knight Of Nightmares damage",
+    "i": 460
   },
   "RM0x": {
     "k": "upgrade",
-    "n": "Corrupted Armor",
+    "n": "Cursed Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 461
+  },
+  "RM0y": {
+    "k": "upgrade",
+    "n": "Cursed Claws (Lv1)",
+    "d": "Gives:\n+12 Corrupted Ancient Defender damage\n+15 Corrupted Ancient Protector damage\n+15 Corrupted Ancient War damage\n+20 Corrupted Tree Of Life damage",
+    "i": 462
+  },
+  "RM0z": {
+    "k": "upgrade",
+    "n": "Corrupted Living Armor (Lv1)",
+    "d": "Gives:\nHerb Shop\n(Grants 25 gold every 30 seconds)\nDecay Aura\n(Deals 10 dmg/sec)\n+500 Building hit points\n+1 Building armor",
+    "i": 463
+  },
+  "RM0{": {
+    "k": "upgrade",
+    "n": "Cursed Magic (Lv1)",
+    "d": "Gives:\nDefiler can cast Cursed Power\n25% to do 1.5x damage\n(affects non-Hero units only)\n+12 Defiler damage\n+0.5 MP/sec Defiler mana reg\n+24 Nightmare Dragon damage",
+    "i": 464
+  },
+  "RM0|": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Corrupted Tree Of Life  mana reg",
+    "i": 293
+  },
+  "RM0}": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nPrickly Roots\n-5 mana cost\n-5s cooldown\nDecay Aura\n-10 mana cost\n-20s cooldown",
+    "i": 291
+  },
+  "RM0~": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "RM1!": {
+    "k": "upgrade",
+    "n": "Lust for Power (Lv1)",
+    "d": "Gives: unit spawning rate\nAffects: All Barracks\n\nLv1: +5% spawning rate\nLv2: +10% spawning rate\nLv3: +15% spawning rate\nLv4: +20% spawning rate",
+    "i": 465
+  },
+  "RM10": {
+    "k": "upgrade",
+    "n": "Darkbreed Assassins",
+    "d": "Darkbreed Assassins",
+    "i": 338
+  },
+  "RM11": {
+    "k": "upgrade",
+    "n": "Elite Ambushers",
+    "d": "Elite Ambushers",
+    "i": 338
+  },
+  "RM12": {
+    "k": "upgrade",
+    "n": "Drakeadons",
+    "d": "Drakeadons",
+    "i": 338
+  },
+  "RM13": {
+    "k": "upgrade",
+    "n": "Lavablood Chosen",
+    "d": "Lavablood Chosen",
+    "i": 338
+  },
+  "RM14": {
+    "k": "upgrade",
+    "n": "Lavablood Hurler",
+    "d": "Lavablood Hurler",
+    "i": 338
+  },
+  "RM15": {
+    "k": "upgrade",
+    "n": "Ancient Drakes",
+    "d": "Ancient Drakes",
+    "i": 338
+  },
+  "RM16": {
+    "k": "upgrade",
+    "n": "Fire Cult Shamans",
+    "d": "Fire Cult Shamans",
+    "i": 338
+  },
+  "RM17": {
+    "k": "upgrade",
+    "n": "Dragon Nest (Obsidian Dragon)",
+    "d": "Dragon Nest (Obsidian Dragon)",
     "i": 338
   },
   "RM18": {
     "k": "upgrade",
-    "n": "Steel Knives",
-    "i": 339
+    "n": "Dragon Forge Mastery",
+    "d": "+1 attack upgrade level",
+    "i": 466
   },
   "RM19": {
     "k": "upgrade",
-    "n": "Leather Armor",
-    "i": 340
+    "n": "Dragon Forge Mastery",
+    "d": "+1 armor upgrade level, +25 hit points",
+    "i": 466
   },
   "RM1a": {
     "k": "upgrade",
-    "n": "Gunpowder",
-    "i": 341
+    "n": "Basic Desecration",
+    "d": "Gives:\nIncreases chance to 5%, Slasher, Raider and Crossbowman have chanse of being reborn into Voidwraith after death",
+    "i": 467
   },
   "RM1b": {
     "k": "upgrade",
-    "n": "Fortifications"
+    "n": "Steel Knives (Lv1)",
+    "d": "Gives:\n+4 Enforcer damage\n+4 Javelineer damage\n+6 Marauder damage\n+8 Pegasus Rider damage",
+    "i": 468
   },
   "RM1c": {
     "k": "upgrade",
-    "n": "Spell Resistance",
-    "i": 342
+    "n": "Leather Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 469
   },
   "RM1d": {
     "k": "upgrade",
-    "n": "Winged Arrows",
-    "i": 343
+    "n": "Gunpowder (Lv1)",
+    "d": "Gives:\n+12 Mortar damage\n+15 Mortar Tower damage\n+15 Training Camp damage\n+20 Fort damage",
+    "i": 470
   },
   "RM1e": {
     "k": "upgrade",
-    "n": "Throwing Knives",
-    "i": 344
+    "n": "Fortifications (Lv1)",
+    "d": "Gives:\nMarketplace\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 338
+  },
+  "RM1f": {
+    "k": "upgrade",
+    "n": "Spell Resistance (Lv1)",
+    "d": "Gives: increased spell resistance\nAffects: All Units\n\nLv1: +5% spell resist\nLv2: +10% spell resist\nLv3: +15% spell resist\nLv4: +20% spell resist",
+    "i": 471
   },
   "RM1g": {
     "k": "upgrade",
-    "n": "Empowerment",
-    "i": 345
+    "n": "Winged Arrows (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Scout and Voron\n\nLv1: 10% to do 2.75x damage\nLv2: 20% to do 3x damage\nLv3: 30% to do 3.25x damage\nLv4: 40% to do 3.5x damage",
+    "i": 472
+  },
+  "RM1h": {
+    "k": "upgrade",
+    "n": "Throwing Knives (Lv1)",
+    "d": "Gives: 2 knifes every 10 sec\nAffects: Javelineer\n(affects organic units only)\n\nLv1: 30 damage per knife\nLv2: 60 damage per knife\nLv3: 90 damage per knife\nLv4: 120 damage per knife",
+    "i": 473
   },
   "RM1i": {
     "k": "upgrade",
-    "n": "Void Wisp",
-    "i": 346
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Oracle damage\n-10% Oracle spell cooldown\nConcussion +10% chance to miss\nSlow Poison +2 damage and -5 mana cost\nShadow Strike +25 damage\nFinal Sacrifice -25 mana cost",
+    "i": 332
+  },
+  "RM1j": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Sorceress damage",
+    "i": 300
   },
   "RM1k": {
     "k": "upgrade",
     "n": "Critical Strike",
-    "i": 347
+    "i": 474
   },
   "RM1l": {
     "k": "upgrade",
-    "n": "Empowerment",
-    "i": 348
+    "n": "Void Wisp (Lv1)",
+    "d": "Gives: chance to spawn a Wisp\nAffects: Your dying units\n\nLv1: 10% chance, has Healing Wave\nheals 20/40/60/80 HP to 3 units\nLv2: 12% chance, has Breaking Armor\n-2/-4/-6 armor\nLv3: 14% chance, has Spell Steal\n20/10 sec cooldown\nLv4: 16% chance, has Rage\n+15% attack rate for 60s",
+    "i": 475
+  },
+  "RM1m": {
+    "k": "upgrade",
+    "n": "Bloodhoof Veterans",
+    "d": "Increase chance to 10%",
+    "i": 476
+  },
+  "RM1n": {
+    "k": "upgrade",
+    "n": "Critical Strike (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Enforcer, Marauder and Bandit\n\nLv1: 10% to do 2x damage\nLv2: 20% to do 2x damage\nLv3: 30% to do 2x damage\nLv4: 35% to do 2.5x damage",
+    "i": 477
+  },
+  "RM1o": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Brewmaster damage\n-10% Brewmaster spell cooldown\nHealing Wave +1 bounce\nBlessed Lands +2.5% attack rate, +2 hp regeneration, +2.5% attack damage and +2 armor\nNature Blast +50 damage",
+    "i": 332
+  },
+  "RM1q": {
+    "k": "upgrade",
+    "n": "Runic Furnace - [Level 1]",
+    "d": "Gives:\n+25 Forge max mana\n+0.25 Forge mana per second\nOpens the 3rd option of every Golem Workshop",
+    "i": 478
+  },
+  "RM1r": {
+    "k": "upgrade",
+    "n": "Magic Shuriken (Lv1)",
+    "d": "Gives: bouncing projectyles\nAffects: Shui and Elemental Shrine\n(20%/55% damage loss per bounce)\n(does not affect buildings)\n\nLv1: can bounce 1 time\nLv2: can bounce 2 times\nLv3: can bounce 3 times\nLv4: can bounce 4 times",
+    "i": 479
+  },
+  "RM1s": {
+    "k": "upgrade",
+    "n": "Drunkmaster (Lv1)",
+    "d": "Gives: bonus damage\nAffects: All Units\n\nLv0: 5% chance to deal 1.75x damage\nLv1: 10% chance to deal 2x damage\nLv2: 15% chance to deal 2.25x damage\nLv3: 20% chance to deal 2.5x damage\nLv4: 25% chance to deal 2.75x damage",
+    "i": 480
+  },
+  "RM1t": {
+    "k": "upgrade",
+    "n": "WINE WINE (Lv1)",
+    "d": "Gives: increases base evasion\nAffects: All Units\n\nLv1: +5% evasion\nLv2: +10% evasion\nLv3: +15% evasion\nLv4: +20% evasion",
+    "i": 481
+  },
+  "RM1u": {
+    "k": "upgrade",
+    "n": "Sharp Eye (Lv1)",
+    "d": "Gives: bonus damage, range and attack rate\nAffects: Owl Rider and Shui\n\nLv1: +4/8 attack, +25 range, +5% attack rate\nLv2: +8/16 attack, +50 range, +10% attack rate\nLv3: +12/24 attack, +75 range, +15% attack rate\nLv4: +16/32 attack, +100 range, +20% attack rate",
+    "i": 346
+  },
+  "RM1v": {
+    "k": "upgrade",
+    "n": "the King",
+    "d": "Pay a tribute of 7500 Gold, and in return King Togwaggle will personally assist your plans\n(comes with every Call; revived if dead, teleported to the next Call if alive)",
+    "i": 124
+  },
+  "RM1w": {
+    "k": "upgrade",
+    "n": "Master Looters",
+    "d": "Your units loot Lv4 items.",
+    "i": 393
   },
   "RM1x": {
     "k": "upgrade",
-    "n": "Ying and Yang",
-    "i": 349
+    "n": "Trophies of the Pack",
+    "d": "Your Heroes get one trophy each:\nGarfang - Gnoll Hunger: killing a unit restores 500 HP and gives +30% attack speed for 10 sec (20 sec cooldown)\nHogger - Call of the Pack: every 60 sec 6 Gnoll bonus units join him\nSagepaw - Aura of Renewal: +5 HP/sec to nearby allies",
+    "i": 482
+  },
+  "RM1y": {
+    "k": "upgrade",
+    "n": "30 researches",
+    "i": 393
+  },
+  "RM1z": {
+    "k": "upgrade",
+    "n": "Ying and Yang (Lv1)",
+    "d": "Gives: bonus armor and reduces armor to units\nAffects: Polo\n(doesn't affect enemy Special unit)\n(affects friendly Special unit)\n\nLv1: +1.5 and -1.5 armor in 500 AoE\nLv2: +3 and -3 armor in 500 AoE\nLv3: +4.5 and -4.5 armor in 500 AoE\nLv4: +6  and -6 armor in 500 AoE",
+    "i": 483
+  },
+  "RM1{": {
+    "k": "upgrade",
+    "n": "Mage Slayers or Sashj'tar Brute",
+    "d": "Mage Slayers or Sashj'tar Brute",
+    "i": 338
+  },
+  "RM1|": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "RM1}": {
+    "k": "upgrade",
+    "n": "More Beer (Lv1)",
+    "d": "Gives: reduces target's speed in an area\nAffects: Brewmaster\n(affects organic units only)\n(does not affect Special unit)\n(250 area of effect)\n\nLv1: -8% attack rate, -10% move for 10 sec\nLv2: -16% attack rate, -15% move for 10 sec\nLv3: -24% attack rate, -20% move for 10 sec\nLv4: -32% attack rate, -25% move for 10 sec",
+    "i": 133
+  },
+  "RM1~": {
+    "k": "upgrade",
+    "n": "Homing Missiles (Lv1)",
+    "d": "Gives: spell damage to air unit\nAffects: Firework Team\n\nLv1: 250 damage\nLv2: 500 damage\nLv3: 750 damage\nLv4: 1000 damage",
+    "i": 484
+  },
+  "RM20": {
+    "k": "upgrade",
+    "n": "Cursed Blood (Lv1)",
+    "d": "Gives: health regeneration and HP\nAffects: Soul Stealer, Trickster, Defiler and Knight Of Nigntmares\n\nLv1: +1.5 HP/s, +25 HP\nLv2: +3 HP/s, +50 HP\nLv3: +4.5 HP/s, +75 HP\nLv4: +6 HP/s, +100 HP",
+    "i": 485
+  },
+  "RM21": {
+    "k": "upgrade",
+    "n": "Instilling Fear (Lv1)",
+    "d": "Gives: chance to kill units\nAffects: Knight Of Nightmares\n(affects non-Hero units only)\n\nLv1: 5% chance on each attack\nLv2: 10% chance on each attack\nLv3: 15% chance on each attack\nLv4: 20% chance on each attack",
+    "i": 486
   },
   "RM22": {
     "k": "upgrade",
-    "n": "Battle Trophies",
-    "i": 350
+    "n": "Critical Strike (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Corrupted Ancient Protector and Corrupted Ancient Defender\n\nLv1: 10% to do 2.5x damage\nLv2: 20% to do 2.5x damage\nLv3: 30% to do 2.5x damage\nLv4: 40% to do 2.5x damage",
+    "i": 487
   },
   "RM23": {
     "k": "upgrade",
-    "n": "Darkness Enthroned",
-    "i": 351
+    "n": "Toxic Fire (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Nightmare Dragon\n\nLv1: 6 damage/sec for 2 seconds\nLv2: 12 damage/sec for 3 seconds\nLv3: 18 damage/sec for 4 seconds\nLv4: 24 damage/sec for 5 seconds",
+    "i": 488
   },
   "RM24": {
     "k": "upgrade",
-    "n": "Night's Embrace",
-    "i": 352
+    "n": "Battle Trophies (Lv1)",
+    "d": "Gives: upgrade after a kill\nAffects: Mushi and Brewmaster\n\nLv1: can get Lv1 items\nLv2: can get Lv2 items\nLv3: can get Lv3 items\nLv4: can get Lv4 items",
+    "i": 489
   },
   "RM25": {
     "k": "upgrade",
-    "n": "Darkness Mastery",
-    "i": 353
+    "n": "Darkness Enthroned (Lv1)",
+    "d": "Gives: revives with 50% HP, bonus dmg and attack rate\nAffects: Initiate\n\nLv1: lasts for 5 sec, +8 damage, +10% attack rate\nLv2: lasts for 6 sec, +16 damage, +20% attack rate\nLv3: lasts for 7 sec, +24 damage, +30% attack rate\nLv4: lasts for 8 sec, +32 damage, +40% attack rate",
+    "i": 490
   },
   "RM26": {
     "k": "upgrade",
-    "n": "Battle Wisdom",
-    "i": 354
+    "n": "Night's Embrace (Lv1)",
+    "d": "Gives: bonus regeneration to All Units/Buildings\nAffects: All Units/Buildings\n(buildings are invisible during the effect)\n\nLv1: +4/1 HP/sec for 50s, 4 min cooldown\nLv2: +6/2 HP/sec for 50s, 3 min cooldown\nLv3: +8/3 HP/sec for 50s, 2 min cooldown\nLv4: +10/4 HP/sec for 50s, 1 min cooldown",
+    "i": 491
   },
   "RM27": {
     "k": "upgrade",
-    "n": "Inspiration Aura",
-    "i": 12
+    "n": "Darkness Mastery (Lv1)",
+    "d": "Gives: chance to refresh cooldowns and restore mana upon casting\nAffects: Oracle\n\nLv1: 5% chance, 18 mana\nLv2: 9% chance, 22 mana\nLv3: 12% chance, 26 mana\nLv4: 14% chance, 30 mana",
+    "i": 492
   },
   "RM28": {
     "k": "upgrade",
-    "n": "Battle Rage",
-    "i": 355
+    "n": "Battle Wisdom (Lv1)",
+    "d": "Gives: bonus damage to nearby units\nAffects: Ravenguard\n\nLv1: +10% damage in 400 AoE\nLv2: +20% damage in 500 AoE\nLv3: +30% damage in 600 AoE\nLv4: +40% damage in 700 AoE",
+    "i": 493
+  },
+  "RM29": {
+    "k": "upgrade",
+    "n": "Inspiration Aura (Lv1)",
+    "d": "Gives: bonus damage to nearby units\nAffects: Marauder\n\nLv1: +10% damage in 400 AoE\nLv2: +20% damage in 500 AoE\nLv3: +30% damage in 600 AoE\nLv4: +40% damage in 700 AoE",
+    "i": 16
+  },
+  "RM2a": {
+    "k": "upgrade",
+    "n": "Battle Rage (Lv1)",
+    "d": "Gives: boost to your standing forces\nAffects: Killed enemy Heroes\n(affects organic units only)\n(affects non-Hero units only)\n\nLv1: +20% damage for 60 seconds\nLv2: +40% damage for 120 seconds\nLv3: +60% damage for 180 seconds\nLv4: +80% damage for 240 seconds",
+    "i": 494
+  },
+  "RM2b": {
+    "k": "upgrade",
+    "n": "Fertile Ground (Lv1)",
+    "d": "Gives: chance to spawn a Spoiled Treant\nAffects: Your dying units\n\nLv1: 10% chance, has Entangled Roots\ndeals 20/40/60/80 dmg, 2/4/6/8 sec stun\nLv2: 12% chance, has Cripple\nreduces unit's damage by 20%/40%/60%\nLv3: 14% chance, has Spoilage\nreduces unit's armor by 6/12\nLv4: 16% chance, has Recovery\n2% chance to spawn a Plague Treant",
+    "i": 495
+  },
+  "RM2c": {
+    "k": "upgrade",
+    "n": "Shadow Armor (Lv1)",
+    "d": "Gives: armor increase ability\nAffects: Defiler\n\nLv1: +3 armor for 60 seconds\nLv2: +6 armor for 80 seconds\nLv3: +9 armor for 100 seconds\nLv4: +12 armor for 120 seconds",
+    "i": 496
   },
   "Recb": {
     "k": "upgrade",
-    "n": "Venom Glands",
-    "i": 356
+    "n": "Small Venom Glands (Lv1)",
+    "d": "Gives:\n+4 Snap Dragon damage\n+8 Couatl damage\n+12 Sea Turtle damage\n+15 Tidal Guardian damage",
+    "i": 497
   },
   "Redc": {
     "k": "upgrade",
-    "n": "Blood Magic",
-    "i": 357
+    "n": "Blood Magic (Lv1)",
+    "d": "Gives:\nSorceress can cast Slow\nSlows enemy unit by 15%\n(affects organic units only)\n(affects non-Hero units only)\n+24 Dragonhawk Rider damage\n+12 Sorceress damage\n+0.5 MP/sec Sorceress mana reg",
+    "i": 498
   },
   "Redt": {
     "k": "upgrade",
-    "n": "Druidism",
-    "i": 358
+    "n": "Druidism (Lv1)",
+    "d": "Gives:\nDruid can cast Rejuvenation\nHeals 125 HP over 5s\n(affects organic units only)\n(affects non-Hero units only)\n+12 Druid damage\n+0.5 MP/sec Druid mana reg",
+    "i": 499
   },
   "Reeb": {
     "k": "upgrade",
-    "n": "Strength of the Wild",
-    "i": 359
+    "n": "Strength of the Wild (Lv1)",
+    "d": "Gives: additional abilities\nAffects: Druid of the Claw and Druid of the Talon\n(Claw Druid might 1.2s Bash on attack)\n(Talon Druid might use Faerie Fire on cast)\n\nLv1: 10% for 10 dmg / 10% on -3 armor for 60 sec\nLv2: 20% for 20 dmg / 20% on -6 armor for 80 sec\nLv3: 30% for 30 dmg / 30% on -9 armor for 100 sec\nLv4: 40% for 40 dmg / 40% on -12 armor for 120 sec",
+    "i": 500
   },
   "Reec": {
     "k": "upgrade",
-    "n": "Animal Synergy",
-    "i": 360
+    "n": "Animal Synergy (Lv1)",
+    "d": "Gives: bonus attack rate and evasion\nAffects: Huntress and Hippogryph Rider\n\nLv1: +5% attack rate, +5% evasion\nLv2: +10% attack rate, +10% evasion\nLv3: +15% attack rate, +15% evasion\nLv4: +20% attack rate, +20% evasion",
+    "i": 501
   },
   "Rehs": {
     "k": "upgrade",
-    "n": "Shapeshift",
-    "i": 361
+    "n": "Shapeshift (Lv1)",
+    "d": "Gives: ability to transform into animal\nAffects: Druid of the Claw and Druid of the Talon\n(animal form gives bonus stats)\n\nLv1: +6 damage, +25 hit points and +2 armor\nLv2: +12 damage, +50 hit points and +4 armor\nLv3: +18 damage, +75 hit points and +6 armor\nLv4: +24 damage, +100 hit points and +8 armor",
+    "i": 422
   },
   "Reht": {
     "k": "upgrade",
-    "n": "Ancient Masonry",
-    "i": 362
+    "n": "Ancient Masonry (Lv1)",
+    "d": "Gives:\nSpawning Pool\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 502
   },
   "Reib": {
     "k": "upgrade",
-    "n": "Slow Poison",
-    "i": 363
+    "n": "Slow Poison (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Archer and Hippogryph Rider\n(affects organic units only)\n\nLv1: 6 damage/sec for 10 seconds\nLv2: 12 damage/sec for 12 seconds\nLv3: 18 damage/sec for 14 seconds\nLv4: 24 damage/sec for 16 seconds",
+    "i": 503
   },
   "Rema": {
     "k": "upgrade",
     "n": "Earth Armor (Lv1)",
-    "i": 364
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 504
   },
   "Remg": {
     "k": "upgrade",
-    "n": "Ricochet",
-    "i": 365
+    "n": "Ricochet (Lv1)",
+    "d": "Gives: bouncing and damage\nAffects: Huntress\n(20% damage loss per bounce)\n(does not affect buildings)\n\nLv1: 1 bounce and +6 damage\nLv2: 2 bounce and +12 damage\nLv3: 3 bounce and +18 damage\nLv4: 4 bounce and +24 damage",
+    "i": 368
+  },
+  "Remk": {
+    "k": "upgrade",
+    "n": "Critical Hit (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Archer and Hippogryph Rider\n\nLv1: 10% to do 2.75x damage\nLv2: 20% to do 3x damage\nLv3: 30% to do 3.25x damage\nLv4: 40% to do 3.5x damage",
+    "i": 505
+  },
+  "Renb": {
+    "k": "upgrade",
+    "n": "Living Armor (Lv1)",
+    "d": "Gives:\nHerb Shop\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+0.2 HP/s life regeneration\n+1 Building armor",
+    "i": 506
+  },
+  "Repb": {
+    "k": "upgrade",
+    "n": "Mighty Blow (Lv1)",
+    "d": "Gives: chance to stun with extra dmg\nAffects: Myrmidon and Purple Makrura\n(does not affect Special unit)\n(has 0.5s duration on Heroes)\n\nLv1: 10% for 10 damage, 1.2s stun\nLv2: 20% for 20 damage, 1.4s stun\nLv3: 30% for 30 damage, 1.6s stun\nLv4: 40% for 40 damage, 1.8s stun",
+    "i": 507
+  },
+  "Repm": {
+    "k": "upgrade",
+    "n": "Iron Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 508
+  },
+  "Rerh": {
+    "k": "upgrade",
+    "n": "Solid Boulders (Lv1)",
+    "d": "Gives: chance to stun on each attack\nAffects: Ancient Defender and Ancient Protector\n(does not affect on Special Unit)\n\nLv1: 15% chance for 2.2 sec stun\nLv2: 25% chance for 2.4 sec stun\nLv3: 35% chance for 2.6 sec stun\nLv4: 45% chance for 2.8 sec stun",
+    "i": 509
+  },
+  "Rers": {
+    "k": "upgrade",
+    "n": "Mana Pool (Lv1)",
+    "d": "Gives:\n+15 Arcane Tower damage\n+15 Barracks damage\n+20 Arcane Sanctum damage",
+    "i": 510
+  },
+  "Resc": {
+    "k": "upgrade",
+    "n": "Iron Weapons (Lv1)",
+    "d": "Gives:\n+4 Bladedancer damage\n+4 Archer damage\n+4 Guardian damage\n+6 Strider damage\n+12 Glaive Thrower damage",
+    "i": 511
+  },
+  "Resi": {
+    "k": "upgrade",
+    "n": "Elven Masonry (Lv1)",
+    "d": "Gives:\nMage Guild\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 377
+  },
+  "Resm": {
+    "k": "upgrade",
+    "n": "Moon's Chant (Lv1)",
+    "d": "Gives:\n+4 Transmorph damage\n+4 Archer damage\n+6 Huntress damage\n+8 Hippogryph Rider damage",
+    "i": 512
+  },
+  "Resw": {
+    "k": "upgrade",
+    "n": "Wild Wrath (Lv1)",
+    "d": "Gives:\n+12 Ancient Defender damage\n+15 Ancient Protector damage\n+15 Ancient of War damage\n+20 Tree of Life damage",
+    "i": 513
+  },
+  "Reuv": {
+    "k": "upgrade",
+    "n": "High Preasure Glands (Lv1)",
+    "d": "Gives: bonus range and attack rate\nAffects: Snap Dragon and Couatl\n\nLv1: +25 range, +6% attack rate\nLv2: +50 range, +12% attack rate\nLv3: +75 range, +18% attack rate\nLv4: +100 range, +24% attack rate",
+    "i": 514
+  },
+  "Rews": {
+    "k": "upgrade",
+    "n": "Highborne Blood (Lv1)",
+    "d": "Gives: bonus HP and regeneration\nAffects: Myrmidon, Gorgon and Siren\n\nLv1: +20 hit points and +1.5 HP/s\nLv2: +40 hit points and +3 HP/s\nLv3: +60 hit points and +4.5 HP/s\nLv4: +80 hit points and +6 HP/s",
+    "i": 515
+  },
+  "Rgfo": {
+    "k": "upgrade",
+    "n": "Vengeance (Lv1)",
+    "d": "Gives: chance to spawn a Wisp\nAffects: Your dying units\n\nLv1: 10% chance, has Healing Wave\nheals 50/75/100/125 HP to 3 units\nLv2: 12% chance, has Mana Burn\nburns 20/40/60 mana\nLv3: 14% chance, has Silence\nsilences for 10/20 seconds\nLv4: 16% chance, has Faerie Dust\n+15% damage to 1 unit",
+    "i": 516
+  },
+  "Rguv": {
+    "k": "upgrade",
+    "n": "Keep Lock",
+    "i": 517
+  },
+  "Rhac": {
+    "k": "upgrade",
+    "n": "Human Masonry (Lv1)",
+    "d": "Gives:\nMarketplace\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 325
+  },
+  "Rhan": {
+    "k": "upgrade",
+    "n": "Animal War Training (Lv1)",
+    "d": "Gives: bonus hit points and attack rate\nAffects: Knight and Gryphon Rider\n\nLv1: +25 hit points, +5% attack rate\nLv2: +50 hit points, +10% attack rate\nLv3: +75 hit points, +15% attack rate\nLv4: +100 hit points, +20% attack rate",
+    "i": 518
+  },
+  "Rhar": {
+    "k": "upgrade",
+    "n": "Brass Armor (Lv1)",
+    "d": "Gives:\n+20 Unit hit points\n+2 Unit armor",
+    "i": 324
+  },
+  "Rhcd": {
+    "k": "upgrade",
+    "n": "Rune Engraving (Lv1)",
+    "d": "Gives:\nBattle Priest can use Lv1Runes\nLv1 runes:\nRune #1 Heals one organic unit for 90 HP\nRune #2 Shield on friendly unit, blocks 90 magic damage\nRune #3 +20% AS to friendly unit for 60 sec\nRune #4 Deals 30 dmg and stuns 3 times in 250 AoE\nRune #5 Summons Spirit with aura for 15 sec\n(+3 HP/sec)\n+12 Battle Priest damage\n+0.5 MP/sec Battle Priest mana reg",
+    "i": 519
+  },
+  "Rhde": {
+    "k": "upgrade",
+    "n": "Defend (Lv1)",
+    "d": "Gives: chance to block an attack, bonus HP/sec\nAffects: Footman\n\nLv1: 10% chance and +2 HP/s\nLv2: 20% chance and +4 HP/s\nLv3: 30% chance and +6 HP/s\nLv4: 40% chance and +8 HP/s",
+    "i": 520
+  },
+  "Rhfc": {
+    "k": "upgrade",
+    "n": "Alchemy (Lv1)",
+    "d": "Gives:\nAlchemist can use Concussion Potion\nGives enemy 25% chance to miss\n(affects organic units only)\n(affects non-Hero units only)\n+12 Alchemist damage\n+0.5 MP/sec Alchemist mana reg",
+    "i": 521
+  },
+  "Rhfl": {
+    "k": "upgrade",
+    "n": "Explosive Shot (Lv1)",
+    "d": "Gives: chance to deal AoE dmg\nAffects: Arrow Tower\n\nLv1: 15% to deal 30 dmg in 125 AoE\nLv2: 30% to deal 40 dmg in 150 AoE\nLv3: 45% to deal 50 dmg in 175 AoE\nLv4: 60% to deal 60 dmg in 200 AoE",
+    "i": 522
+  },
+  "Rhfs": {
+    "k": "upgrade",
+    "n": "Missile Launchers (Lv1)",
+    "d": "Gives: 50% chance on hit to launch missiles\nAffects: All Mechanical non-Hero units\n(each missile deals 40 damage)\n(deals half damage to buildings)\n(5 seconds cooldown on proc)\n\nLv1: launches 1 missile\nLv2: launches 2 missile\nLv3: launches 3 missile\nLv4: launches 4 missile",
+    "i": 523
+  },
+  "Rhgb": {
+    "k": "upgrade",
+    "n": "Advanced Guns (Lv1)",
+    "d": "Gives: bonus damage and attack rate\nAffects: All Mechanical units\n\nLv1: +6/8/12 damage, +5% attack rate\nLv2: +12/16/24 damage, +10% attack rate\nLv3: +18/24/36 damage, +15% attack rate\nLv4: +24/32/48 damage, +20% attack rate",
+    "i": 524
+  },
+  "Rhhb": {
+    "k": "upgrade",
+    "n": "Punchers (Lv1)",
+    "d": "Gives:\n+4 Brawler damage\n+6 Blaster damage",
+    "i": 525
+  },
+  "Rhla": {
+    "k": "upgrade",
+    "n": "Leather Armor (Lv1)",
+    "d": "Gives:\n+20 Unit hit points\n+2 Unit armor",
+    "i": 526
+  },
+  "Rhlh": {
+    "k": "upgrade",
+    "n": "Brass Arrowheads (Lv1)",
+    "d": "Gives:\n+4 Crossbowman damage\n+4 Rifleman damage\n+12 Ballista damage\n+15 Arrow Tower damage\n+15 Barracks damage\n+20 Castle damage",
+    "i": 527
+  },
+  "Rhme": {
+    "k": "upgrade",
+    "n": "Brass Swords (Lv1)",
+    "d": "Gives:\n+4 Footman damage\n+6 Knight damage\n+8 Gryphon Rider damage",
+    "i": 308
+  },
+  "Rhpm": {
+    "k": "upgrade",
+    "n": "Iron Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 528
+  },
+  "Rhpt": {
+    "k": "upgrade",
+    "n": "White Magic (Lv1)",
+    "d": "Gives:\nMage can cast Holy Light\nInstantly heals unit for 100 HP\n(affects organic units only)\n(affects non-Hero units only)\n+12 Mage damage\n+0.5 MP/sec Mage mana reg",
+    "i": 529
+  },
+  "Rhra": {
+    "k": "upgrade",
+    "n": "Crude Gunpowder (Lv1)",
+    "d": "Gives:\n+4 Rifleman damage\n+6 Steam Tank damage\n+8 Gyrocopter damage\n+12 Mortar Buggy damage\n+15 Cannon Turret damage\n+20 Grand Hall damage",
+    "i": 530
+  },
+  "Rhri": {
+    "k": "upgrade",
+    "n": "Fortifications (Lv1)",
+    "d": "Gives:\nMerchant Camp\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 338
+  },
+  "Rhrt": {
+    "k": "upgrade",
+    "n": "Iron Hammers (Lv1)",
+    "d": "Gives:\n+4 Zealot damage\n+15 Hall of Warriors damage",
+    "i": 531
+  },
+  "Rhse": {
+    "k": "upgrade",
+    "n": "Stone Craftsmanship (Lv1)",
+    "d": "Gives:\nFoundry\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 338
+  },
+  "Rhss": {
+    "k": "upgrade",
+    "n": "Combat Training (Lv1)",
+    "d": "Gives: bonus damage, attack rate and HP regeneration\nAffects: Barbarian, Axethrower and Bear Rider\n\nLv1: +4/6 dmg, +5% AS and +2 HP/sec\nLv2: +8/12 dmg, +10% AS and +4 HP/sec\nLv3: +12/18 dmg, +15% AS and +6 HP/sec\nLv4: +16/24 dmg, +20% AS and +8 HP/sec",
+    "i": 320
+  },
+  "Rhst": {
+    "k": "upgrade",
+    "n": "Crude BOOMpowder (Lv1)",
+    "d": "Gives:\n+4 Engineer damage\n+4 Sapper damage\n+8 Zeppelin damage\n+12 Rocket Buggy damage\n+15 Armory damage\n+15 Gun Turret damage\n+20 Outpost damage",
+    "i": 530
+  },
+  "Rnam": {
+    "k": "upgrade",
+    "n": "Coral Scales (Lv1)",
+    "d": "Gives:\n+20 Unit hit points\n+2 Unit armor",
+    "i": 532
+  },
+  "Rnat": {
+    "k": "upgrade",
+    "n": "Coral Blades (Lv1)",
+    "d": "Gives:\n+4 Siren damage\n+4 Purple Makrura damage\n+6 Myrmidon damage",
+    "i": 533
+  },
+  "Rnen": {
+    "k": "upgrade",
+    "n": "Noob Barracks",
+    "i": 325
+  },
+  "Rnsb": {
+    "k": "upgrade",
+    "n": "Maxed Out",
+    "i": 534
+  },
+  "Rnsi": {
+    "k": "upgrade",
+    "n": "Sentry",
+    "i": 535
+  },
+  "Rnsw": {
+    "k": "upgrade",
+    "n": "Arcane Magic (Lv1)",
+    "d": "Gives:\nGorgon can cast Abolish Magic\nDispels buffs from units\n(affects non-Hero units only)\n+12 Gorgon damage\n+0.5 MP/sec Gorgon mana reg\n+45 Temple of Tides damage\n+60 Shrine of Azshara damage",
+    "i": 250
+  },
+  "Roar": {
+    "k": "upgrade",
+    "n": "Brass Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 536
+  },
+  "Robf": {
+    "k": "upgrade",
+    "n": "Feral Instincts (Lv1)",
+    "d": "Gives: increases base evasion\nAffects: Raider, Wind Rider and Shaman\n(affects Rexxar's summons)\n\nLv1: +5% evasion\nLv2: +10% evasion\nLv3: +15% evasion\nLv4: +20% evasion",
+    "i": 537
+  },
+  "Robk": {
+    "k": "upgrade",
+    "n": "Spiked Barricades (Lv1)",
+    "d": "Gives:\nTannery\n(Grants 25 gold every 30 seconds)\nSpiked Barricades\n(Deals 25 dmg to melee attacker)\n+500 Building hit points\n+1 Building armor",
+    "i": 538
+  },
+  "Robs": {
+    "k": "upgrade",
+    "n": "Brass Ranged Weapons (Lv1)",
+    "d": "Gives:\n+4 Pikeslinger damage\n+8 Wyvern damage\n+12 Slingshot damage\n+15 Pike Tower damage\n+20 Chief's Hall damage",
+    "i": 539
+  },
+  "Roen": {
+    "k": "upgrade",
+    "n": "Seasoned Troops (Lv1)",
+    "d": "Gives: health regeneration and HP\nAffects: Grunt, Scout, Shaman and Raider\n\nLv1: +1.5 HP/s, +25 HP\nLv2: +3 HP/s, +50 HP\nLv3: +4.5 HP/s, +75 HP\nLv4: +6 HP/s, +100 HP",
+    "i": 540
+  },
+  "Rolf": {
+    "k": "upgrade",
+    "n": "Brass Blades (Lv1)",
+    "d": "Gives:\n+4 Scullsplinter damage\n+6 Beastrider damage\n+12 Demolisher damage\n+20 Stronghold damage",
+    "i": 541
+  },
+  "Rome": {
+    "k": "upgrade",
+    "n": "Brass Melee Weapons (Lv1)",
+    "d": "Gives:\n+4 Axeman damage\n+6 Champion damage",
+    "i": 542
   }
 }

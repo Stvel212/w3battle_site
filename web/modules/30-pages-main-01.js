@@ -208,10 +208,10 @@ function timeline(m) {
       <span class="sp"></span>
       <button data-who="" aria-pressed="${who == null}">${t("match.tlAllPlayers")}</button>
       ${m.players.map((p) => `<button data-who="${p.slot}" aria-pressed="${who === p.slot}"><span class="dot s${p.slot % 4}"></span>${playerLabel(p.tag)}</button>`).join("")}
-    </div><div class="timeline">${ev.map((e) => `<div class="tl-row">
+    </div><div class="timeline">${ev.map((e) => { const displayCode = timelineDisplayCode(e, m.players, G.raceObjects, G.codes, m.tl.e); return `<div class="tl-row">
       <span class="time">${fmtDur(e[3]) === "—" ? "0:00" : fmtDur(e[3])}</span><span class="slot s${e[0] % 4}" title="${esc(slotTag[e[0]] || "")}"></span>
-      <span class="txt">${icon(e[2], 24)}<span>${esc(codeName(e[2]))}</span><span class="kind">${esc(t("ev." + e[1]) === "ev." + e[1] ? e[1] : t("ev." + e[1]))} · ${playerLabel(slotTag[e[0]])}</span></span>
-    </div>`).join("")}</div>`, box.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => {
+      <span class="txt">${icon(displayCode, 24)}<span>${esc(codeName(displayCode))}</span><span class="kind">${esc(t("ev." + e[1]) === "ev." + e[1] ? e[1] : t("ev." + e[1]))} · ${playerLabel(slotTag[e[0]])}</span></span>
+    </div>`; }).join("")}</div>`, box.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => {
       mode = b.dataset.mode, render();
     }), box.querySelectorAll("[data-who]").forEach((b) => b.onclick = () => {
       who = b.dataset.who === "" ? null : +b.dataset.who, render();

@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import { GAMES, gameFromSearch, createGameFetch } from '../web/game-context.js';
 import { createCountryHydrator, playerLabelHtml } from '../web/player-countries.js';
+import { applyCatalogBuild } from '../web/catalog-build.js';
+import { timelineDisplayCode } from '../web/catalog-display.js';
 const moduleRoot = new URL('../web/modules/', import.meta.url);
 export async function modules(names, globals = {}) {
   const context = vm.createContext({ console, URL, URLSearchParams, Intl, ...globals });
@@ -27,13 +29,14 @@ export async function client(extra = {}) {
     fetch: async () => ({ ok: false, status: 503, json: async () => ({error:'unavailable'}) }),
     addEventListener() {}, scrollTo() {} };
   window.GUIDE = {en: await fs.readFile(new URL('../web/games/survival-chaos/guide-en.html', import.meta.url), 'utf8')};
+  window.GAMEDATA.catalogBuilds = JSON.parse(await fs.readFile(new URL('../web/games/survival-chaos/catalog-builds.json', import.meta.url)));
   if (extra.fetcher) window.fetch = extra.fetcher;
   const names = (await fs.readdir(moduleRoot)).filter(n => n.endsWith('.js') && !n.startsWith('99-')).sort();
   return modules(names, { window, document, localStorage: {getItem: () => null, setItem() {}},
     location: {origin:'https://w3ladder.net', search:'', hostname:'w3ladder.net', hash:'#/', protocol:'https:'},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: () => 0, matchMedia: () => ({matches: false}),
-    GAMES, gameFromSearch, createGameFetch, createCountryHydrator, playerLabelHtml,
+    GAMES, gameFromSearch, createGameFetch, createCountryHydrator, playerLabelHtml, applyCatalogBuild, timelineDisplayCode,
     route: Object.assign(() => {}, {current:'home'}), ...extra });
 }
 export const plain = value => JSON.parse(JSON.stringify(value));

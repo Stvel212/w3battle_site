@@ -1,496 +1,1114 @@
 {
-  "R00Z": {
-    "k": "upgrade",
-    "n": "Fear Aura",
-    "i": 176
-  },
-  "R010": {
-    "k": "upgrade",
-    "n": "Spiked Skin",
-    "i": 177
-  },
-  "R011": {
-    "k": "upgrade",
-    "n": "Hysteria",
-    "i": 178
-  },
-  "R012": {
-    "k": "upgrade",
-    "n": "Life Steal",
-    "i": 179
-  },
-  "R013": {
-    "k": "upgrade",
-    "n": "Light Weight",
-    "i": 180
-  },
-  "R014": {
-    "k": "upgrade",
-    "n": "Web",
-    "i": 181
-  },
-  "R015": {
-    "k": "upgrade",
-    "n": "Corruption Aura",
-    "i": 10
-  },
-  "R016": {
-    "k": "upgrade",
-    "n": "Impenetrable Flesh",
-    "i": 182
-  },
-  "R017": {
-    "k": "upgrade",
-    "n": "Crippling Frost",
-    "i": 183
-  },
-  "R018": {
-    "k": "upgrade",
-    "n": "Fel Blades",
-    "i": 184
-  },
-  "R019": {
-    "k": "upgrade",
-    "n": "Demon Blood",
-    "i": 185
-  },
-  "R01A": {
-    "k": "upgrade",
-    "n": "Burning Arrows",
-    "i": 186
-  },
-  "R01B": {
-    "k": "upgrade",
-    "n": "Power from Pain",
-    "i": 187
-  },
-  "R01C": {
-    "k": "upgrade",
-    "n": "Chaotic Attack",
-    "i": 188
-  },
-  "R01D": {
-    "k": "upgrade",
-    "n": "Ogre Magic Bonk",
-    "i": 189
-  },
-  "R01E": {
-    "k": "upgrade",
-    "n": "Hardened Scales",
-    "i": 190
-  },
-  "R01F": {
-    "k": "upgrade",
-    "n": "Cleaving Attack",
-    "i": 191
-  },
-  "R01G": {
-    "k": "upgrade",
-    "n": "Mild Acid",
-    "i": 192
-  },
-  "R01H": {
-    "k": "upgrade",
-    "n": "Corrosive Spit",
-    "i": 193
-  },
-  "R01J": {
-    "k": "upgrade",
-    "n": "Mana Shield",
-    "i": 194
-  },
-  "R01K": {
-    "k": "upgrade",
-    "n": "Vorpal Missiles",
-    "i": 195
-  },
-  "R01L": {
-    "k": "upgrade",
-    "n": "Charged Glaives",
-    "i": 196
-  },
-  "R01M": {
-    "k": "upgrade",
-    "n": "Battle Mage",
-    "i": 197
-  },
-  "R01N": {
-    "k": "upgrade",
-    "n": "Arcane Aura",
-    "i": 4
-  },
-  "R01O": {
-    "k": "upgrade",
-    "n": "Energy Absorption",
-    "i": 198
-  },
-  "R01P": {
-    "k": "upgrade",
-    "n": "Incinerating Arrows",
-    "i": 199
-  },
-  "R01Q": {
-    "k": "upgrade",
-    "n": "Inner Fire",
-    "i": 200
-  },
-  "R01R": {
-    "k": "upgrade",
-    "n": "Rune Mastery",
-    "i": 201
-  },
-  "R01S": {
-    "k": "other",
-    "n": "Flamable Stuff",
-    "i": 202
-  },
-  "R01T": {
-    "k": "upgrade",
-    "n": "Lightning Bolt",
-    "i": 203
-  },
-  "R01U": {
-    "k": "upgrade",
-    "n": "Voodoo Wardbearer",
-    "i": 204
-  },
-  "R01V": {
-    "k": "upgrade",
-    "n": "Fire Shatter",
-    "i": 205
-  },
-  "R01W": {
-    "k": "upgrade",
-    "n": "Soul Collapse",
-    "i": 206
-  },
-  "R01X": {
-    "k": "upgrade",
-    "n": "Dead Animation",
-    "i": 207
-  },
-  "R01Y": {
-    "k": "upgrade",
-    "n": "Liquid Fire",
-    "i": 208
-  },
-  "R01Z": {
-    "k": "upgrade",
-    "n": "Force of Nature",
-    "i": 209
-  },
-  "R021": {
-    "k": "upgrade",
-    "n": "Persistent Missiles",
-    "i": 210
-  },
-  "R026": {
-    "k": "upgrade",
-    "n": "Magic Rune",
-    "i": 211
-  },
-  "R027": {
-    "k": "upgrade",
-    "n": "Ultimate Weapon",
-    "i": 212
-  },
-  "R02H": {
-    "k": "upgrade",
-    "n": "Finmade Weapons",
-    "i": 213
-  },
-  "R02L": {
-    "k": "upgrade",
-    "n": "Mind Control",
-    "i": 214
-  },
-  "R02W": {
-    "k": "upgrade",
-    "n": "Fel Mark",
-    "i": 215
-  },
-  "R030": {
-    "k": "upgrade",
-    "n": "Storage Stone",
-    "i": 216
-  },
-  "R031": {
-    "k": "upgrade",
-    "n": "Fire Breath",
-    "i": 217
-  },
-  "R03F": {
-    "k": "upgrade",
-    "n": "Spare Parts",
-    "i": 218
-  },
-  "R03Y": {
-    "k": "upgrade",
-    "n": "Purple Makrura",
-    "i": 219
-  },
-  "R03Z": {
-    "k": "upgrade",
-    "n": "Indomitable Will",
-    "i": 220
-  },
-  "R045": {
-    "k": "upgrade",
-    "n": "Empowerment",
-    "i": 221
-  },
-  "R046": {
-    "k": "upgrade",
-    "n": "Root Energizing"
-  },
-  "R04H": {
-    "k": "upgrade",
-    "n": "Soul Rip",
-    "i": 222
-  },
-  "R04J": {
-    "k": "upgrade",
-    "n": "Soul Echo",
-    "i": 223
-  },
   "R04K": {
     "k": "upgrade",
-    "n": "Demolition Egspert",
-    "i": 224
+    "n": "Demolition Egspert (Lv1)",
+    "d": "Gives: extra unit in each wave\nAffects: All Barracks\n(can capture neutral buildings)\n\nLv1: has BUUBY Trep (invisible damage trap)\n100/200/300/400 damage\nLv2: has Scrap Mine (invisible stun trap)\n30/60/90 sec duration, 2/3/4 sec stun\nLv3: has Demolition Aura (reduces armor)\n-3/-6 armor to buildings\nLv4: has Sentry Gun (attacks enemies)\nsummons 1 turret",
+    "i": 318
   },
   "R04L": {
     "k": "upgrade",
-    "n": "Call to Arms",
-    "i": 225
+    "n": "Call to Arms (Lv1)",
+    "d": "Gives: extra unit in each wave\nAffects: All Barracks\n(can capture neutral buildings)\n\nLv1: has Liquid Fire (deals damage over time)\n10/20/30/40 damage/sec for 10/12/14/16 seconds\n(affects buildings only)\nLv2: has Endurance Aura (bonus attack rate)\n+4%/+8%/+12% in 700 AoE\nLv3: has Critical Strike (bonus damage on attack)\n10/20% chance to x2.5/x3.5 damage\nLv4: has Inspiraton Aura (bonus damage)\n+15% damage in 700 AoE\n(doesn't affect Special unit)",
+    "i": 319
+  },
+  "R04M": {
+    "k": "upgrade",
+    "n": "Melee Drills",
+    "d": "Gives:\nIncreases chance to 20%",
+    "i": 320
   },
   "R04N": {
     "k": "upgrade",
-    "n": "Pillage",
-    "i": 226
+    "n": "Pillage (Lv1)",
+    "d": "Gives: bonus gold with each attack\nAffects: Raider\n(affects buildings and mechanical units)\n\nLv1: 3 and 1 gold per hit\nLv2: 6 and 2 gold per hit\nLv3: 9 and 3 gold per hit\nLv4: 12 and 4 gold per hit",
+    "i": 321
+  },
+  "R04O": {
+    "k": "upgrade",
+    "n": "Melee Drills",
+    "i": 322
+  },
+  "R04P": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
   },
   "R04Q": {
     "k": "upgrade",
-    "n": "Proof of Strength",
-    "i": 227
+    "n": "Proof of Strength (Lv1)",
+    "d": "Gives: bonus damage in 1500 AoE\nAffects: Killed enemy Heroes\n\nLv1: +20% damage for 45 seconds\nLv2: +40% damage for 95 seconds\nLv3: +60% damage for 145 seconds\nLv4: +80% damage for 195 seconds",
+    "i": 323
+  },
+  "R04R": {
+    "k": "upgrade",
+    "n": "Armor lv1",
+    "i": 324
+  },
+  "R04S": {
+    "k": "upgrade",
+    "n": "Masonry lv1",
+    "i": 325
+  },
+  "R04T": {
+    "k": "upgrade",
+    "n": "Magic lv1",
+    "i": 326
+  },
+  "R04U": {
+    "k": "upgrade",
+    "n": "Arcane Mastery",
+    "i": 327
+  },
+  "R04V": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Sorceress damage",
+    "i": 300
   },
   "R04W": {
     "k": "upgrade",
-    "n": "Adaptation",
-    "i": 228
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus damage and HP regeneration\nAffects: Snap Dragon, Sea Turtle and Sashj'tar Brute\n\nLv1: +4/12 dmg, +1.5 HP/s\nLv2: +8/24 dmg, +3 HP/s\nLv3: +12/36 dmg, +4.5 HP/s\nLv4: +16/48 dmg, +6 HP/s",
+    "i": 328
+  },
+  "R04X": {
+    "k": "upgrade",
+    "n": "Basic Power Generator",
+    "d": "Gives:\n+0.1 MP/sec Outpost mana reg",
+    "i": 329
+  },
+  "R04Y": {
+    "k": "upgrade",
+    "n": "Basic Refinement",
+    "d": "Gives:\n+5% building attack rate\n+15 Gun Turret damage\n+15 Armory damage\n+20 Outpost damage",
+    "i": 330
   },
   "R04Z": {
     "k": "upgrade",
-    "n": "Dragon Blade",
-    "i": 229
+    "n": "Dragon Blade (Lv1)",
+    "d": "Gives:\n+4 Draconid Warrior damage\n+4 Draconid Archer damage\n+6 Draconid Champion damage\n+20 Dragon Keep damage",
+    "i": 331
+  },
+  "R050": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Grand Hall  mana reg",
+    "i": 293
+  },
+  "R051": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nCannon Barrage\n-5 mana cost\n-5s cooldown\nRocket Barrage\n-10 mana cost\n-20s cooldown",
+    "i": 291
+  },
+  "R052": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Battle Priest damage\n-10% Battle Priest spell cooldown\nIronskin +2 armor\nThunder Wave +25 damage\nRepair +50 HP heals",
+    "i": 332
+  },
+  "R053": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
   },
   "R054": {
     "k": "upgrade",
-    "n": "Dragon Lance",
-    "i": 230
+    "n": "Draconid Fire (Lv1)",
+    "d": "Gives:\n+8 Black Drake damage\n+12 Black Dragon damage\n+15 Draconid Tower damage\n+15 Barracks damage",
+    "i": 333
   },
   "R055": {
     "k": "upgrade",
-    "n": "Critical Hit",
-    "i": 231
+    "n": "Critical Hit (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Javelineer and Pegasus Rider\n\nLv1: 10% to do 2.25x damage\nLv2: 20% to do 2.25x damage\nLv3: 30% to do 2.25x damage\nLv4: 35% to do 2.75x damage",
+    "i": 334
   },
   "R056": {
     "k": "upgrade",
-    "n": "Shield Training",
-    "i": 232
+    "n": "Shield Training (Lv1)",
+    "d": "Gives: increases base evasion and bonus HP\nAffects: Enforcer, Javelineer, Rogue Wizard and Bandit\n\nLv1: +5% evasion and 25 HP\nLv2: +10% evasion and 50 HP\nLv3: +15% evasion and 75 HP\nLv4: +20% evasion and 100 HP",
+    "i": 335
   },
   "R057": {
     "k": "upgrade",
-    "n": "Dragon Scale",
-    "i": 233
+    "n": "Dragon Scale (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 336
   },
   "R058": {
     "k": "upgrade",
-    "n": "Research Animal War Training (Lv1)",
-    "i": 234
+    "n": "Animal War Training (Lv1)",
+    "d": "Gives: bonus hit points and attack rate\nAffects: Marauder and Pegasus Rider\n\nLv1: +25 hit points, +5% attack rate\nLv2: +50 hit points, +10% attack rate\nLv3: +75 hit points, +15% attack rate\nLv4: +100 hit points, +20% attack rate",
+    "i": 337
   },
   "R059": {
     "k": "upgrade",
-    "n": "Dragon Masonry",
-    "i": 235
+    "n": "Dragon Masonry (Lv1)",
+    "d": "Gives:\nDragon Forge\n(Grants 25 gold every 30 seconds)\nDecay Aura\n(Deals 10 dmg/sec)\n+500 Building hit points\n+1 Building armor",
+    "i": 338
   },
   "R05A": {
     "k": "upgrade",
-    "n": "HE Rounds",
-    "i": 159
+    "n": "HE Rounds (Lv1)",
+    "d": "Gives: chance to stun on each attack\nAffects: Mortar and Mortar Tower\n(does not affect Special unit)\n\nLv1: 15% chance for 2.2 sec stun\nLv2: 30% chance for 2.4 sec stun\nLv3: 45% chance for 2.6 sec stun\nLv4: 60% chance for 2.8 sec stun",
+    "i": 211
   },
   "R05B": {
     "k": "upgrade",
-    "n": "Bandit",
-    "i": 236
+    "n": "Bandit (Lv1)",
+    "d": "Gives: extra unit in each wave\nAffects: All Barracks\n(can capture neutral buildings)\n\nLv1: has Profit Aura (bonus gold)\n+1/+2/+3/+4 gold per kill\nLv2: has Bleed (reduce unit's speed)\n15%/30%/45% chance, -25% speed for 60 sec\nLv3: has Big Smoke Grenade (chance to miss)\n45%/60% miss for 6/8 sec in 175 AoE\nLv4: has Bribe (controls enemy units)\nOne enemy unit every 60 sec",
+    "i": 339
   },
   "R05C": {
     "k": "upgrade",
-    "n": "Field Upgrade",
-    "i": 237
+    "n": "Field Upgrade (Lv1)",
+    "d": "Gives: upgrade after a kill\nAffects: All non-Hero organic units\n\nLv1: can get Lv1 items\nLv2: can get Lv2 items\nLv3: can get Lv3 items\nLv4: can get Lv4 items",
+    "i": 340
+  },
+  "R05D": {
+    "k": "upgrade",
+    "n": "Potency",
+    "d": "Gives:\n3 damage per second",
+    "i": 341
   },
   "R05E": {
     "k": "upgrade",
-    "n": "Corrupted Dragon",
-    "i": 238
+    "n": "Corrupted Dragon (Lv1)",
+    "d": "Gives:\nDraconid Mage can cast Fire Bolt\nStuns the target for 3 seconds\n(has 1.5s duration on Heroes)\n+18 Draconid Mage damage\n+0.5 MP/sec Draconid Mage mana reg",
+    "i": 342
   },
   "R05F": {
     "k": "upgrade",
-    "n": "Enkindling",
-    "i": 239
+    "n": "Enkindling (Lv1)",
+    "d": "Gives: damage over time\nAffects: Draconid Archer\n(affects buildings only)\n\nLv1: 10 damage/sec for 10 seconds\nLv2: 20 damage/sec for 12 seconds\nLv3: 30 damage/sec for 14 seconds\nLv4: 40 damage/sec for 16 seconds",
+    "i": 343
   },
   "R05G": {
     "k": "upgrade",
-    "n": "Melting Armour",
-    "i": 240
+    "n": "Melting Armour (Lv1)",
+    "d": "Gives: chance, reduce target's armor on attack\nAffects: Draconid Tower, Black Drake and Elite Ambusher\n(doesn't affect Special unit)\n\nLv1: 20% chance, -3 armor for 3 sec\nLv2: 40% chance, -6 armor for 4 sec\nLv3: 60% chance, -9 armor for 5 sec\nLv4: 80% chance, -12 armor for 6 sec",
+    "i": 344
   },
   "R05H": {
     "k": "upgrade",
-    "n": "Devour",
-    "i": 241
+    "n": "Devour (Lv1)",
+    "d": "Gives: bonus attack rate and heals after a kill\nAffects: Draconid Warrior and Draconid Champion\n\nLv1: 50 HP and +10% attack rate for 10 seconds\nLv2: 80 HP and +20% attack rate for 10 seconds\nLv3: 120 HP and +30% attack rate for 10 seconds\nLv4: 150 HP and +40% attack rate for 10 seconds",
+    "i": 345
   },
   "R05I": {
     "k": "upgrade",
-    "n": "Dragon's Blood",
-    "i": 242
+    "n": "Dragon's Blood (Lv1)",
+    "d": "Gives: bonus armor and hit points\nAffects: Draconid Warrior, Draconid Champion and Black Drake\n\nLv1: +2 armor, +40 HP\nLv2: +4 armor, +80 HP\nLv3: +6 armor, +120 HP\nLv4: +8 armor, +160 HP",
+    "i": 346
   },
   "R05J": {
     "k": "upgrade",
-    "n": "Dancing Fire",
-    "i": 243
+    "n": "Dancing Fire (Lv1)",
+    "d": "Gives: area damage\nAffects: Black Dragon\n\nLv1: 80 damage in 300 AoE\nLv2: 160 damage in 300 AoE\nLv3: 240 damage in 300 AoE\nLv4: 320 damage in 300 AoE",
+    "i": 347
   },
   "R05L": {
     "k": "upgrade",
-    "n": "Lurking Stalker",
-    "i": 244
+    "n": "Lurking Stalker (Lv1)",
+    "d": "Gives: extra unit in each wave\nAffects: All Barracks\n(can capture neutral buildings)\n\nLv1: has Shadow Strike (dmg to ranged units)\n30/60/90/120 damage\nLv2: has Endurance Aura (bonus attack rate)\n+4%/+8%/+12% in 700 AoE\nLv3: has Chain Lightning (damage spell)\n100/140 damage to 7 units\nLv4: has Critical Strike (bonus damage on attack)\n15% chance for 4x damage",
+    "i": 348
+  },
+  "R05N": {
+    "k": "upgrade",
+    "n": "Kings of Slaughter (Lv1)",
+    "d": "Gives: Power from Hero kills, unlocks 5th abilities\nAffects: Heroes\n\nLv1: heals 5% HP, +1 main stat\nLv2: heals 10% HP, +1 to all stats\nLv3: heals 10% HP, give a Spell Shield Amulet\nLv4: heals 15% HP, +1 main stat",
+    "i": 349
+  },
+  "R05O": {
+    "k": "upgrade",
+    "n": "Dragon Staff",
+    "i": 281
   },
   "R05P": {
     "k": "upgrade",
-    "n": "Vulpera Knives",
-    "i": 245
+    "n": "Vulpera Knives (Lv1)",
+    "d": "Gives:\n+4 Scavenger damage\n+6 Hyena Rider damage\n+15 Vulpera Village damage\n+20 Vulpera Town damage",
+    "i": 350
+  },
+  "R05Q": {
+    "k": "upgrade",
+    "n": "Basic Draconid Fire",
+    "d": "Gives:\n+8 Black Drake damage\n+12 Black Dragon damage\n+15 Draconid Tower damage\n+15 Barracks damage",
+    "i": 351
   },
   "R05R": {
     "k": "upgrade",
-    "n": "Vulpera Bow",
-    "i": 246
+    "n": "Vulpera Bow (Lv1)",
+    "d": "Gives:\n+4 Ranger damage\n+12 Fire Tail damage\n+15 Vulpera Tower damage",
+    "i": 352
   },
   "R05S": {
     "k": "upgrade",
-    "n": "Vulpera Armor",
-    "i": 247
+    "n": "Vulpera Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 353
+  },
+  "R05T": {
+    "k": "upgrade",
+    "n": "Basic Dragon Scale",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 354
   },
   "R05U": {
     "k": "upgrade",
-    "n": "Vulpera Masonry",
-    "i": 248
+    "n": "Vulpera Masonry (Lv1)",
+    "d": "Gives:\nTrading Caravan\n(Grants 25 gold every 30 seconds)\nSand Aura\n(-5% Paralysis Aura)\n(1500 range)\n+500 Building hit points\n+1 Building armor",
+    "i": 355
   },
   "R05V": {
     "k": "upgrade",
-    "n": "Potion Mastery",
-    "i": 249
+    "n": "Potion Mastery (Lv1)",
+    "d": "Gives:\nFury Сhemist can cast Living Flames Potion\n15 dmg/s for 20s to 1 unit\n(affects organic units only)\n(affects non-Hero units only)\n+12 Vulpera Сhemist damage\n+0.5 MP/sec Vulpera Сhemist mana reg\n+24 Vulture damage",
+    "i": 356
+  },
+  "R05W": {
+    "k": "upgrade",
+    "n": "Basic Dragon Scale",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 354
+  },
+  "R05X": {
+    "k": "upgrade",
+    "n": "Runed Armor",
+    "i": 357
   },
   "R05Y": {
     "k": "upgrade",
-    "n": "Out in the Wilds",
-    "i": 250
+    "n": "Out in the Wilds (Lv1)",
+    "d": "Gives: bonus dmg and attack rate, heal\nAffects: Vulture, Fire Tail\n(Heals when they pass any neutral building)\n\nLv1: +10 dmg, +5% attack rate, restores 25% HP\nLv2: +20 dmg, +10% attack rate, restores 50% HP\nLv3: +30 dmg, +15% attack rate, restores 75% HP\nLv4: +40 dmg, +20% attack rate, restores 100% HP",
+    "i": 358
   },
   "R05Z": {
     "k": "upgrade",
-    "n": "Pounce",
-    "i": 251
+    "n": "Pounce (Lv1)",
+    "d": "Gives: chance to dismount instead of dying\nAffects: Hyena Rider\n\nLv1: 10%, has Savings (gives gold upon dying)\n(deals 8/16/24/32 gold when this unit dies)\nLv2: 20%, has Bleed (reduce unit's speed)\n(15%/30%/45% chance, -25% speed for 60 sec)\nLv3: 30%, has Inspiration Aura (damage aura)\n(10%/20% damage bonus)\nLv4: 40%, has Serpent Ward (summons a unit)\n(Summons a Serpent Ward)",
+    "i": 359
+  },
+  "R060": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Defiler damage\n-10% Defiler spell cooldown\nCursed power +0.5x\nVoid Rain +40 damage\nShadow Word DEATH -25 mana cost",
+    "i": 360
   },
   "R061": {
     "k": "upgrade",
-    "n": "Careful Investments",
-    "i": 252
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus attack rate, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate +2 Mana Stone upgrade\nLv3: +30% attack rate +3 Mana Stone upgrade\nLv4: +40% attack rate +4 Mana Stone upgrade",
+    "i": 304
   },
   "R062": {
     "k": "upgrade",
-    "n": "Mana Stone",
-    "i": 253
+    "n": "Use Mana Stone",
+    "d": "Restores 125 mana.",
+    "i": 361
+  },
+  "R063": {
+    "k": "upgrade",
+    "n": "Careful Investitions (Lv1) [|cffffcc0R]",
+    "d": "Gives: economy boost, late game power\nAffects: None\n\nLv1: +50 Gold per min, +1 Mana Stone upgrade\nLv2: +100 Gold per min, +2 Mana Stone upgrade\nLv3: +150 Gold per min, +3 Mana Stone upgrade\nLv4: +200 Gold per min, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R064": {
+    "k": "upgrade",
+    "n": "Careful Investitions (Lv1) [|cffffcc0R]",
+    "d": "Gives: economy boost, late game power\nAffects: None\n\nLv1: +50 Gold per min, +1 Mana Stone upgrade\nLv2: +100 Gold per min, +2 Mana Stone upgrade\nLv3: +150 Gold per min, +3 Mana Stone upgrade\nLv4: +200 Gold per min, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R065": {
+    "k": "upgrade",
+    "n": "Basic Dragon Scale",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 354
+  },
+  "R066": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Vulpera Сhemist damage\n-10% Vulpera Сhemist spell cooldown\nLiving Flames Potion +5 damage\nQuestionable Medicine +2% attack rate, +20 HP, +2.5% damage, +1 armor\nFire Wave +25 damage",
+    "i": 332
+  },
+  "R067": {
+    "k": "upgrade",
+    "n": "Careful Investitions (Lv1) [|cffffcc0R]",
+    "d": "Gives: economy boost, late game power\nAffects: None\n\nLv1: +50 Gold per min, +1 Mana Stone upgrade\nLv2: +100 Gold per min, +2 Mana Stone upgrade\nLv3: +150 Gold per min, +3 Mana Stone upgrade\nLv4: +200 Gold per min, +4 Mana Stone upgrade",
+    "i": 304
   },
   "R068": {
     "k": "upgrade",
-    "n": "Spare Potion",
-    "i": 254
+    "n": "Spare Potion (Lv1)",
+    "d": "Gives: self-healing ability\nAffects: Scavenger, Ranger, Chemist, Riders\n\nLv1: restores 40 HP\nLv2: restores 80 HP\nLv3: restores 120 HP\nLv4: restores 160 HP",
+    "i": 362
   },
   "R069": {
     "k": "upgrade",
-    "n": "Cleaving Attack",
-    "i": 255
+    "n": "Cleaving Attack (Lv1)",
+    "d": "Gives: area damage on each attack\nAffects: Scavenger, Hyena Rider\n\nLv1: 8% to do 20 damage in 200 AoE\nLv2: 16% to do 30 damage in 200 AoE\nLv3: 24% to do 40 damage in 200 AoE\nLv4: 32% to do 50 damage in 200 AoE",
+    "i": 363
   },
   "R06A": {
     "k": "upgrade",
-    "n": "Tricky",
-    "i": 256
+    "n": "Tricky (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Scavenger, Ranger\n\nLv1: 10% to do 1.75x extra dmg\nLv2: 20% to do 2x extra dmg\nLv3: 30% to do 2.25х extra dmg\nLv4: 40% to do 2.5x extra dmg",
+    "i": 364
   },
   "R06B": {
     "k": "upgrade",
-    "n": "Fast Paws",
-    "i": 257
+    "n": "Fast Paws (Lv1)",
+    "d": "Gives: chance to attack twice\nAffects: Fury Ranger, Vulpera Tower\n\nLv1: 8% chance\nLv2: 16% chance\nLv3: 24% chance\nLv4: 32% chance",
+    "i": 365
   },
   "R06C": {
     "k": "upgrade",
-    "n": "Finders Keepers",
-    "i": 258
+    "n": "Finders Keepers (Lv1)",
+    "d": "Gives: ability to steal gold on kill, increased dmg\nAffects: Scavenger, Hyenas Rider\n(Type -rob to see how much Gold you stole)\n\nLv1: 3 Gold per kill, +2 dmg\nLv2: 6 Gold per kill, +4 dmg\nLv3: 9 Gold per kill, +6 dmg\nLv4: 12 Gold per kill, +8 dmg",
+    "i": 366
   },
   "R06D": {
     "k": "upgrade",
-    "n": "Cunning Plans",
-    "i": 259
+    "n": "Cunning Plans (Lv1)",
+    "d": "Gives: side-lane power, army power\nAffects: Neutral buildings\n(Neutral buildings grant double effect to you)\n\nLv1: spawn a random unit every 80 seconds\nLv2: spawn a random unit every 65 seconds\nLv3: spawn a random unit every 50 seconds\nLv4: spawn a random unit every 35 seconds",
+    "i": 367
+  },
+  "R06E": {
+    "k": "upgrade",
+    "n": "Ricochet (Lv1)",
+    "d": "Gives: bouncing projectyles\nAffects: Huntress\n(20% damage loss per bounce)\n(does not affect buildings)\n\nLv1: can bounce 1 time\nLv2: can bounce 2 times\nLv3: can bounce 3 times\nLv4: can bounce 4 times",
+    "i": 368
+  },
+  "R06F": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Vulpera Town mana reg",
+    "i": 293
+  },
+  "R06G": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nArrow Voley\n+70 AoE\nLiving Sands\n+1000 AoE",
+    "i": 291
+  },
+  "R06H": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R06I": {
+    "k": "upgrade",
+    "n": "Devour (Lv1)",
+    "d": "Gives: bonus attack rate and heals after a kill\nAffects: Draconid Warrior and Champion\n\nLv1: 30 HP and +10% attack rate for 10 seconds\nLv2: 60 HP and +20% attack rate for 10 seconds\nLv3: 90 HP and +30% attack rate for 10 seconds\nLv4: 120 HP and +40% attack rate for 10 seconds",
+    "i": 345
   },
   "R06J": {
     "k": "upgrade",
-    "n": "Water Spear",
-    "i": 260
+    "n": "Water Spear (Lv1)",
+    "d": "Gives:\n+12 Murloc Catapult damage\n+15 Murloc Barracks damage\n+15 Murloc Tower damage\n+20 Murloc Hall damage",
+    "i": 369
+  },
+  "R06K": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Venthyr Town mana reg",
+    "i": 289
+  },
+  "R06L": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06M": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06N": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R06O": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06P": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06Q": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06R": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06S": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06T": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06U": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06V": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06W": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06X": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Soul Master damage\n-10% Soul Master spell cooldown\nFalse Life +5s duration\nFire Rain +25 damage\nAnima Infusion +5 HP/sec, +3 target",
+    "i": 302
+  },
+  "R06Y": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R06Z": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R070": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
   },
   "R071": {
     "k": "upgrade",
-    "n": "Shamanism",
-    "i": 261
+    "n": "Shamanism (Lv1)",
+    "d": "Gives:\nShaman can cast Bloodlust\n+13% attack rate for 60s\n(affects organic units only)\n(affects non-Hero units only)\n+12 Shaman damage\n+0.5 MP/sec Shaman mana reg",
+    "i": 284
+  },
+  "R072": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R073": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R074": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R075": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
   },
   "R076": {
     "k": "upgrade",
-    "n": "Murloc Scale",
-    "i": 262
+    "n": "Murloc Scale (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 370
   },
   "R077": {
     "k": "upgrade",
-    "n": "Hut Masonry",
-    "i": 263
+    "n": "Hut Masonry (Lv1)",
+    "d": "Gives:\nTraiding Grounds\n(Grants 25 gold every 30 seconds)\nThick Fog\n(+4% Evasion)\n+500 Building hit points\n+1 Building armor",
+    "i": 371
   },
   "R078": {
     "k": "upgrade",
-    "n": "Ocean Shamanism",
-    "i": 264
+    "n": "Ocean Shamanism (Lv1)",
+    "d": "Gives:\nMurloc Mage can cast Water Shackles\nSlows enemy unit by 15%\n(affects organic units only)\n(affects non-Hero units only)\n+12 Murloc Mage damage\n+0.5 MP/sec Murloc Mage mana reg",
+    "i": 372
   },
   "R079": {
     "k": "upgrade",
-    "n": "High Population",
-    "i": 265
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: Extra Scout gains Open Wounds\nLv4: Extra Stalker gains Poisoned Weapons",
+    "i": 373
   },
   "R07A": {
     "k": "upgrade",
-    "n": "Arcanite Blades",
-    "i": 266
+    "n": "Brass Blades (Lv1)",
+    "d": "Gives:\n+4 Fighter damage\n+6 Hog Rider damage\n+12 Stonecrusher damage\n+15 Barracks damage",
+    "i": 374
   },
   "R07B": {
     "k": "upgrade",
-    "n": "Ranged Weapons",
-    "i": 267
+    "n": "Brass Ranged Weapons (Lv1)",
+    "d": "Gives:\n+4 Poacher damage\n+8 Hawk Rider damage\n+15 Savage Tower damage\n+20 Camp Gnoll damage",
+    "i": 375
   },
   "R07C": {
     "k": "upgrade",
-    "n": "Scavenged Armor",
-    "i": 268
+    "n": "Scavenged Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 376
   },
   "R07D": {
     "k": "upgrade",
-    "n": "Fortifications",
-    "i": 269
+    "n": "Fortifications (Lv1)",
+    "d": "Gives:\nWar Mill\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 377
   },
   "R07E": {
     "k": "upgrade",
-    "n": "Shamanism",
-    "i": 270
+    "n": "Shamanism (Lv1)",
+    "d": "Gives:\nShaman can cast Fear\nReduces unit's damage by 25%\n(affects organic units only)\n(affects non-Hero units only)\n+12 Shaman damage\n+0.5 MP/sec Shaman mana reg",
+    "i": 378
+  },
+  "R07F": {
+    "k": "upgrade",
+    "n": "Hunting Instinct (Lv1)",
+    "d": "Gives: bonus damage, range and attack rate\nAffects: Murloc Spear Thrower and Murloc Stalker\n\nLv1: +8 damage, +25 range, +5% attack rate\nLv2: +16 damage, +50 range, +10% attack rate\nLv3: +24 damage, +75 range, +15% attack rate\nLv4: +32 damage, +100 range, +20% attack rate",
+    "i": 379
+  },
+  "R07G": {
+    "k": "upgrade",
+    "n": "Bestial Agility (Lv1)",
+    "d": "Gives: bonus attack rate and evasion\nAffects: Fighter, Hog Rider and Stonecrusher\n(affects summoned Timber Wolves)\n\nLv1: +3% attack rate, +3% evasion\nLv2: +6% attack rate, +6% evasion\nLv3: +9% attack rate, +9% evasion\nLv4: +12% attack rate, +12% evasion",
+    "i": 380
+  },
+  "R07H": {
+    "k": "upgrade",
+    "n": "Ground Slam (Lv1)",
+    "d": "Gives: damage and stun ability\nAffects: Stonecrusher and DeathPaw\n\nLv1: 100 dmg, 3 sec stun, 350 AoE\nLv2: 150 dmg, 3 sec stun, 350 AoE\nLv3: 200 dmg, 3 sec stun, 350 AoE\nLv4: 250 dmg, 3 sec stun, 450 AoE",
+    "i": 381
+  },
+  "R07I": {
+    "k": "upgrade",
+    "n": "Earth Shield (Lv1)",
+    "d": "Gives: spell shield ability\nAffects: Shaman and Sagepaw\n(affects organic units only)\n(does not affect Special unit)\n(works in 350 AoE for Sagepaw)\n\nLv1: blocks 75 spell damage\nLv2: blocks 150 spell damage\nLv3: blocks 225 spell damage\nLv4: blocks 300 spell damage",
+    "i": 382
+  },
+  "R07J": {
+    "k": "upgrade",
+    "n": "Feeding Frenzy (Lv1)",
+    "d": "Gives: bonus attack rate and 120 HP heal on kill\nAffects: Fighter, Hog Rider and Stonecrusher\n(5% chance to get -10 armor penalty)\n\nLv1: +10% attack rate for 15 seconds\nLv2: +20% attack rate for 15 seconds\nLv3: +30% attack rate for 15 seconds\nLv4: +40% attack rate for 15 seconds",
+    "i": 383
+  },
+  "R07K": {
+    "k": "upgrade",
+    "n": "Heavy Ammunition (Lv1)",
+    "d": "Gives: critical hit chance\nAffects: Poacher and Savage Tower\n\nLv1: 10% for 2.25x damage\nLv2: 20% for 2.5x damage\nLv3: 30% for 2.75x damage\nLv4: 40% for 3x damage",
+    "i": 384
+  },
+  "R07L": {
+    "k": "upgrade",
+    "n": "Mockery (Lv1)",
+    "d": "Gives: taunt and bonus armor\nAffects: Stonecrusher and Your melee Heroes\n(affects organic units only)\n\nLv1: +15 bonus armor for 8 seconds\nLv2: +20 bonus armor for 7 seconds\nLv3: +25 bonus armor for 6 seconds\nLv4: +30 bonus armor for 5 seconds",
+    "i": 385
+  },
+  "R07M": {
+    "k": "upgrade",
+    "n": "Shield Shatter (Lv1)",
+    "d": "Gives: 30% to reduce armor on hit\nAffects: Fighter\n(100% chance for Hogger)\n(does not affect Special unit)\n(has half duration on Heroes)\n\nLv1: -5 armor for 4 seconds\nLv2: -8 armor for 6 seconds\nLv3: -11 armor for 8 seconds\nLv4: -14 armor for 10 seconds",
+    "i": 386
+  },
+  "R07N": {
+    "k": "upgrade",
+    "n": "Horrendous Bite (Lv1)",
+    "d": "Gives: damage and slow ability\nAffects: Fighter and Hog Rider\n(affects organic units only)\n\nLv1: 50 dmg, 15% slow for 10s\nLv2: 100 dmg, 25% slow for 10s\nLv3: 150 dmg, 35% slow for 10s\nLv4: 200 dmg, 45% slow for 10s",
+    "i": 387
+  },
+  "R07O": {
+    "k": "upgrade",
+    "n": "Toy goes BOOM (Lv1)",
+    "d": "Gives: damage/slow/miss 275 AoE ability\nAffects: Hawk Rider\n(Only 1 effect happens at a time)\n\nLv1: 75 dmg, -10% slow, 10% miss, 5 sec\nLv2: 125 dmg, -20% slow, 20% miss, 6 sec\nLv3: 175 dmg, -30% slow, 30% miss, 7 sec\nLv4: 225 dmg, -40% slow, 40% miss, 8 sec",
+    "i": 388
+  },
+  "R07P": {
+    "k": "upgrade",
+    "n": "MRLGRL Dance (Lv1)",
+    "d": "Gives: increases base evasion\nAffects: All Units\n\nLv1: +5% evasion\nLv2: +10% evasion\nLv3: +15% evasion\nLv4: +20% evasion",
+    "i": 389
+  },
+  "R07Q": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R07R": {
+    "k": "upgrade",
+    "n": "Ocean Spill (Lv1)",
+    "d": "Gives: increase selected Aura power\nAffects: Fortress\n\nLv1: +0.5x gold and +1500 AoE, +50 range and +1500 AoE, +5% chance\nLv2: +1x gold and +3000 AoE, +100 range and +3000 AoE, +10% chance\nLv3: +1.5x gold and +4500 AoE, +150 range and +4500 AoE, +15% chance\nLv4: +2x gold and +6000 AoE, +200 range and +6000 AoE, +20% chance",
+    "i": 390
+  },
+  "R07S": {
+    "k": "upgrade",
+    "n": "Melee Drills",
+    "d": "Gives:\nIncreases chance to 20%",
+    "i": 391
+  },
+  "R07T": {
+    "k": "upgrade",
+    "n": "Deeper Tunnels (Lv1)",
+    "d": "Reduce the cooldown of The Call by 1 minute and increase its radius by 500\n(6 min cooldown, 4000 radius)",
+    "i": 392
+  },
+  "R07U": {
+    "k": "upgrade",
+    "n": "Looting Expertise",
+    "d": "Gives:\nGet better items",
+    "i": 393
+  },
+  "R07V": {
+    "k": "upgrade",
+    "n": "Kobold Tribe (Lv1)",
+    "d": "Add 4 Kobold Sergeants to The Call.\nThe Call now summons 4 Sergeants, 4 Warriors, 5 Recruits",
+    "i": 394
+  },
+  "R07W": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R07X": {
+    "k": "upgrade",
+    "n": "Open Wounds (Lv1)",
+    "d": "Gives: reduce attack and move speed\nAffects: Murloc Fighter and Murloc Scout\n(affects organic units only)\n\nLv1: 15% chance to -15% speed\nLv2: 25% chance to -20% speed\nLv3: 35% chance to -25% speed\nLv4: 45% chance to -30% speed",
+    "i": 395
+  },
+  "R07Y": {
+    "k": "upgrade",
+    "n": "Kobold Tactics (Lv1)",
+    "d": "The Sergeants gain Crucial Hit ability: 35% for 40 extra damage and 1 sec stun",
+    "i": 396
+  },
+  "R07Z": {
+    "k": "upgrade",
+    "n": "Poisoned Weapons (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Murloc Spear Thrower and Murloc Tower\n(affects organic units only)\n\nLv1: 6 damage/sec for 10 seconds\nLv2: 12 damage/sec for 12 seconds\nLv3: 18 damage/sec for 14 seconds\nLv4: 24 damage/sec for 16 seconds",
+    "i": 397
+  },
+  "R080": {
+    "k": "upgrade",
+    "n": "Water Dome (Lv1)",
+    "d": "Gives: increase HP regeneration in AoE\nAffects: Murloc Mage\n\nLv1: +4 HP/s in 250 AoE\nLv2: +6 HP/s in 300 AoE\nLv3: +8 HP/s in 350 AoE\nLv4: +10 HP/s in 400 AoE",
+    "i": 398
+  },
+  "R081": {
+    "k": "upgrade",
+    "n": "Kultiras Sword (Lv1)",
+    "d": "Gives:\n+4 Footman damage\n+6 Guardsman damage\n+8 Flibuster damage\n+20 Castle damage",
+    "i": 399
+  },
+  "R082": {
+    "k": "upgrade",
+    "n": "Gunpowder (Lv1)",
+    "d": "Gives:\n+4 Rifleman damage\n+12 Cannoneer Team damage\n+15 Cannon Tower damage\n+15 Barracks damage",
+    "i": 400
+  },
+  "R083": {
+    "k": "upgrade",
+    "n": "Marine Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 401
+  },
+  "R084": {
+    "k": "upgrade",
+    "n": "Kultiras Masonry (Lv1)",
+    "d": "Gives:\nMarketplace\n(Grants 25 gold every 30 seconds)\n+500 Building hit points\n+2 Building armor",
+    "i": 377
+  },
+  "R085": {
+    "k": "upgrade",
+    "n": "Sea Magic (Lv1)",
+    "d": "Gives:\nSorcerer can cast Tidal Weight\nSlows enemy unit by 15%\n(affects organic units only)\n(affects non-Hero units only)\n+12 Sorcerer damage\n+0.5 MP/sec Sorcerer mana reg",
+    "i": 402
+  },
+  "R087": {
+    "k": "upgrade",
+    "n": "Stunning Powder (Lv1)",
+    "d": "Gives: 75 damage and 2 sec stun each attack\nAffects: Flibuster\n(has half duration on Heroes)\n(Innate Skill)\n\nLv1: Spawns with 4 max charges\nLv2: Spawns with 6 max charges\nLv3: Spawns with 8 max charges\nLv4: Spawns with 10 max charges",
+    "i": 403
+  },
+  "R088": {
+    "k": "upgrade",
+    "n": "Power Stone (Lv1)",
+    "d": "Gives: Empowers magic each cast\nAffects: Sorcerer\n(+1 target for Tidal Weight)\n(+1 target for Water Bomb)\n(+50 AoE for Tidal Burst)\n(Innate Skill)\n\nLv1: Spawns with 1 max charge\nLv2: Spawns with 2 max charge\nLv3: Spawns with 3 max charge\nLv4: Spawns with 4 max charge",
+    "i": 404
+  },
+  "R089": {
+    "k": "upgrade",
+    "n": "Amulet of Vitality (Lv1)",
+    "d": "Gives: replenish unit ammunition every 15 seconds\nAffects: All Units\n(Innate Skill)\n\nLv1: Restores 1 charge\nLv2: Restores 2 charge\nLv3: Restores 3 charge\nLv4: Restores 4 charge",
+    "i": 405
+  },
+  "R08A": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R08B": {
+    "k": "upgrade",
+    "n": "Healing Hand (Lv1)",
+    "d": "Gives: healing ability\nAffects: Footman, Rifleman and Sorcerer\n(25 sec cooldown)\n\nLv1: heals 40 HP\nLv2: heals 70 HP\nLv3: heals 100 HP\nLv4: heals 130 HP",
+    "i": 406
+  },
+  "R08C": {
+    "k": "upgrade",
+    "n": "Heavy Armor (Lv1)",
+    "d": "Gives: armor, HP bonus and attack rate\nAffects: Footman, Guardsman and Flibuster\n\nLv1: +40 HP, +2 armor, +5% attack rate\nLv2: +65 HP, +4 armor, +8% attack rate\nLv3: +90 HP, +6 armor, +11% attack rate\nLv4: +115 HP, +8 armor, +14% attack rate",
+    "i": 407
+  },
+  "R08D": {
+    "k": "upgrade",
+    "n": "Piercing Cartridge (Lv1)",
+    "d": "Gives: Attacks deals spell damage\nAffects: Rifleman\n(Innate Skill)\n\nLv1: Spawns with 4 max charges\nLv2: Spawns with 6 max charges\nLv3: Spawns with 8 max charges\nLv4: Spawns with 10 max charges",
+    "i": 408
+  },
+  "R08E": {
+    "k": "upgrade",
+    "n": "Reinforced Blade (Lv1)",
+    "d": "Gives: 30 dmg in 175 AoE each attack\nAffects: Guardsman\n(Innate Skill)\n\nLv1: Spawns with 4 max charges\nLv2: Spawns with 6 max charges\nLv3: Spawns with 8 max charges\nLv4: Spawns with 10 max charges",
+    "i": 409
+  },
+  "R08F": {
+    "k": "upgrade",
+    "n": "Steel Linings (Lv1)",
+    "d": "Gives: blocks 30 dmg\nAffects: Footman\n(Innate Skill)\n\nLv1: Spawns with 4 max charges\nLv2: Spawns with 6 max charges\nLv3: Spawns with 8 max charges\nLv4: Spawns with 10 max charges",
+    "i": 410
+  },
+  "R08G": {
+    "k": "upgrade",
+    "n": "Experimental Rounds (Lv1)",
+    "d": "Gives: bonus effect each attack\nAffects: Cannoneer Team\n(Also increases stun chance for Cannon Turret)\n(Innate Skill)\n\nLv1: Spawns with 1 max charge, 15% for 0.5s stun\nLv2: Spawns with 2 max charge, 30% for 1s stun\nLv3: Spawns with 3 max charge, 45% for 1.5s stun\nLv4: Spawns with 4 max charge, 60% for 2s stun",
+    "i": 411
+  },
+  "R08H": {
+    "k": "upgrade",
+    "n": "Frostwolf Elites",
+    "i": 281
+  },
+  "R08I": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R08J": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Castle mana reg",
+    "i": 293
+  },
+  "R08K": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Sorcerer damage\n-10% Sorcerer spell cooldown\nTidal Weight -10 mana cost, -5% AS and MS\nWater Bomb +50 damage\nTidal Burst +25 damage",
+    "i": 332
+  },
+  "R08L": {
+    "k": "upgrade",
+    "n": "Basic Arcane Powder",
+    "d": "Gives:\n+5% building attack rate\n+15 Cannon Turret damage\n+15 Barracks damage\n+20 Castle damage",
+    "i": 412
+  },
+  "R08M": {
+    "k": "upgrade",
+    "n": "Water Synergy (Lv1)",
+    "d": "Gives: bonus damage and HP\nAffects: Murloc Fighter, Murloc Tiderunner, Murloc Scout and Murloc Stalker\n\nLv1: +25 HP, +4/6 damage\nLv2: +50 HP, +8/12 damage\nLv3: +75 HP, +12/18 damage\nLv4: +100 HP, +16/24 damage",
+    "i": 413
+  },
+  "R08N": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R08O": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08P": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08Q": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08R": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08S": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08T": {
+    "k": "upgrade",
+    "n": "Basic Discharge",
+    "d": "Gives:\nIncreases chance to 10%",
+    "i": 299
+  },
+  "R08U": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08V": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08W": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08X": {
+    "k": "upgrade",
+    "n": "Build new docks (Lv1)",
+    "d": "Upgrade your Harbor",
+    "i": 414
+  },
+  "R08Y": {
+    "k": "upgrade",
+    "n": "Basic Discharge",
+    "d": "Gives:\nIncreases chance to 10%",
+    "i": 299
+  },
+  "R08Z": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R090": {
+    "k": "upgrade",
+    "n": "Ancient Knowledge (Lv1)",
+    "d": "Gives: increases damage and unlock new abilities\nAffects: Murloc Sage\n\nLv1: +12 damage, has Ray of Negation\ndispels buffs on 2/3/4/5 units\n(affects organic units only)\nLv2: +24 damage, has Ocean Embrace Aura\n+2/+3/+4 armor in 500 AoE\nLv3: +36 damage, has Chain Lightning\n100/140 damage to 5 units\nLv4: +48 damage, has Water Shield\nabsorbs 100 magic damage in AoE",
+    "i": 415
+  },
+  "R092": {
+    "k": "upgrade",
+    "n": "Spread the Worshipping",
+    "d": "+1 MP per 300 seconds",
+    "i": 416
+  },
+  "R093": {
+    "k": "upgrade",
+    "n": "Basic Kultiras Sword",
+    "d": "Gives:\n+4 Footman damage\n+6 Guardsman damage\n+8 Pegasus Knight damage\n+20 Castle damage",
+    "i": 399
+  },
+  "R094": {
+    "k": "upgrade",
+    "n": "Basic Marine Armor",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 401
+  },
+  "R095": {
+    "k": "upgrade",
+    "n": "Basic Marine Armor",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 401
+  },
+  "R096": {
+    "k": "upgrade",
+    "n": "Basic Marine Armor",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 401
+  },
+  "R097": {
+    "k": "upgrade",
+    "n": "Basic Kultiras Sword",
+    "d": "Gives:\n+4 Footman damage\n+6 Guardsman damage\n+8 Pegasus Knight damage\n+20 Castle damage",
+    "i": 399
+  },
+  "R098": {
+    "k": "upgrade",
+    "n": "Basic Marine Armor",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 401
+  },
+  "R099": {
+    "k": "upgrade",
+    "n": "Impress the Entities",
+    "d": "Reduce the timer by 30 seconds",
+    "i": 417
+  },
+  "R09A": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R09B": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R09C": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R09D": {
+    "k": "upgrade",
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle",
+    "i": 418
+  },
+  "R09E": {
+    "k": "upgrade",
+    "n": "Water Sunergy (Lv1)",
+    "d": "Gives: bonus damage and HP\nAffects: Murloc Fighter and Murloc Tiderunner\n(Murloc Scout and Murloc Stalker with 50% efficiency)\n\nLv1: +25 HP, +4/6 damage\nLv2: +50 HP, +8/12 damage\nLv3: +75 HP, +12/18 damage\nLv4: +100 HP, +16/24 damage",
+    "i": 413
+  },
+  "R09F": {
+    "k": "upgrade",
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle",
+    "i": 418
+  },
+  "R09G": {
+    "k": "upgrade",
+    "n": "Basic Kultiras Sword",
+    "d": "Gives:\n+4 Footman damage\n+6 Guardsman damage\n+8 Pegasus Knight damage\n+20 Castle damage",
+    "i": 399
+  },
+  "R09H": {
+    "k": "upgrade",
+    "n": "Basic Marine Armor",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 401
+  },
+  "R09I": {
+    "k": "upgrade",
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle",
+    "i": 418
+  },
+  "R09K": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R09L": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R09M": {
+    "k": "upgrade",
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle",
+    "i": 418
+  },
+  "R09N": {
+    "k": "upgrade",
+    "n": "Adaptation (Lv1)",
+    "d": "Gives: bonus hit points and hp regeneration\nAffects: Ravenguard and Oracle",
+    "i": 418
+  },
+  "R09O": {
+    "k": "upgrade",
+    "n": "Magic Adept (Lv1)",
+    "d": "Increase mana gains by 1/2",
+    "i": 419
+  },
+  "R09P": {
+    "k": "upgrade",
+    "n": "Mug of Beer (Lv1)",
+    "d": "Gives:\n10% chance to increase and 5% chance to decrease a random stat on attack",
+    "i": 420
+  },
+  "R09Q": {
+    "k": "upgrade",
+    "n": "Bigger Hut (Lv1)",
+    "d": "Increases spawn rate and number of units in huge wave",
+    "i": 421
+  },
+  "R09R": {
+    "k": "upgrade",
+    "n": "Shapeshift (Lv1)",
+    "d": "Gives: ability to transform into animal\nAffects: Druid of the Claw and Druid of the Talon\n(animal form gives bonus stats)\n\nLv1: +6 damage, +25 hit points and +2 armor\nLv2: +12 damage, +50 hit points and +4 armor\nLv3: +18 damage, +75 hit points and +6 armor\nLv4: +24 damage, +100 hit points and +8 armor",
+    "i": 422
+  },
+  "R09S": {
+    "k": "upgrade",
+    "n": "Dancing Fire (Lv1)",
+    "d": "Gives: area damage\nAffects: Heavy Gunner\n\nLv1: 80 damage in 300 AoE\nLv2: 160 damage in 300 AoE\nLv3: 240 damage in 300 AoE\nLv4: 320 damage in 300 AoE",
+    "i": 347
+  },
+  "R09T": {
+    "k": "upgrade",
+    "n": "Fast Build (Lv1)",
+    "d": "Reduce cooldown on 30/60/90/120 sec",
+    "i": 423
+  },
+  "R09U": {
+    "k": "upgrade",
+    "n": "Neptulon's Blessing",
+    "d": "Replaces spawned units with their stronger version",
+    "i": 424
+  },
+  "R09V": {
+    "k": "upgrade",
+    "n": "Elite Team",
+    "d": "Send bonus unit wave with every hero send",
+    "i": 425
+  },
+  "R09W": {
+    "k": "upgrade",
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
+  },
+  "R09X": {
+    "k": "upgrade",
+    "n": "High Population (Lv1)",
+    "d": "Gives: extra units in each wave\nAffects: All Barracks\n\nLv1: 1 Murloc Scout\nLv2: 1 Murloc Scout and 1 Murloc Stalker\nLv3: 2 Murloc Scout and 1 Murloc Stalker\nLv4: 2 Murloc Scout and 2 Murloc Stalker",
+    "i": 373
   }
 }

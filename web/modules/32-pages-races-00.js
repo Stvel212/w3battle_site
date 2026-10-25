@@ -40,7 +40,6 @@ pages.races = async function() {
     <div class="panel"><p class="trait">${esc(r.tr[lang])}</p>
       <div class="cols">${secs.map((k) => `<section><h3>${esc((lang === "ru" ? { Units: "Юниты", Buildings: "Здания", Upgrades: "Улучшения", Magic: "Магия" } : { Units: "Units", Buildings: "Buildings", Upgrades: "Upgrades", Magic: "Magic" })[k])}</h3>
         <ul>${r.sec[k].map((l) => `<li>${esc(raceLine(l))}</li>`).join("")}</ul></section>`).join("")}</div>
-      <p class="muted" style="padding:0 18px 16px;margin:0;font-size:.9rem">${t("races.wiki")}: <a href="https://screborn.uk/" target="_blank" rel="noopener">${t("races.wikiLink")}</a></p>
     </div>
     <div class="grid2" id="rpop">${loadingBox()}</div>
     <section id="rmu"></section>

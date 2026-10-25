@@ -347,12 +347,20 @@
 .cols section:nth-child(odd) {
   border-right: 1px solid var(--line);
 }
+/* The panel border closes the last row. */
+.cols section:last-child,
+.cols section:nth-last-child(2):nth-child(odd) {
+  border-bottom: 0;
+}
 @media (max-width: 640px) {
   .cols {
     grid-template-columns: minmax(0, 1fr);
   }
   .cols section:nth-child(odd) {
     border-right: 0;
+  }
+  .cols section:nth-last-child(2):nth-child(odd) {
+    border-bottom: 1px solid var(--line);
   }
 }
 .cols h3 {

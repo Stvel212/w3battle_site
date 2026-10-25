@@ -32,7 +32,7 @@ function normFull(m) {
       rerollRaces: s.reroll_races || []
     };
   }), tl = m.timeline && m.timeline.events && m.timeline.events.length ? { st: m.timeline.status, e: m.timeline.events.map((e) => [e.slot, e.type, e.id, e.time]) } : null;
-  return finish({
+  return finish(applyCatalogBuild({
     id: m.id,
     num: m.game_number,
     src: m.source || "bot",
@@ -47,7 +47,7 @@ function normFull(m) {
     replay: m.replay_url ? safeWebUrl(m.replay_url) : null,
     tl,
     players
-  });
+  }, G.catalogBuilds));
 }
 function finish(x) {
   const winners = x.players.filter(p => p.result === 'WIN');

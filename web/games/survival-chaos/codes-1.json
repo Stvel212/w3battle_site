@@ -1,496 +1,1114 @@
 {
-  "H02I": {
-    "k": "hero",
-    "n": "Scrolkeeper",
-    "i": 83
-  },
-  "H02J": {
-    "k": "hero",
-    "n": "The Skyreach Ancient",
-    "i": 84
-  },
-  "HGXZ": {
-    "k": "hero",
-    "n": "Goblin Reaver",
-    "i": 85
-  },
-  "HM05": {
-    "k": "hero",
-    "n": "Blood Mage",
-    "i": 86
-  },
-  "HM08": {
-    "k": "hero",
-    "n": "Bounty Hunter",
-    "i": 87
-  },
-  "HM09": {
-    "k": "hero",
-    "n": "Dark Knight"
-  },
-  "HM0a": {
-    "k": "hero",
-    "n": "Earthsong",
-    "i": 88
-  },
-  "HM0f": {
-    "k": "hero",
-    "n": "Hong",
-    "i": 89
-  },
-  "HM0g": {
-    "k": "hero",
-    "n": "Brewer",
-    "i": 90
-  },
-  "HM0j": {
-    "k": "hero",
-    "n": "Siege Tower",
-    "i": 91
-  },
-  "HM0m": {
-    "k": "hero",
-    "n": "Queen of the Naga",
-    "i": 92
-  },
-  "HTyr": {
-    "k": "hero",
-    "n": "Titan-Forged Keeper",
-    "i": 93
-  },
-  "Hamg": {
-    "k": "hero",
-    "n": "Archmage",
-    "i": 94
-  },
-  "Hant": {
-    "k": "hero",
-    "n": "Diamond King",
-    "i": 95
-  },
-  "Hapm": {
-    "k": "hero",
-    "n": "Grand King",
-    "i": 96
-  },
-  "Hdgo": {
-    "k": "hero",
-    "n": "Goblin Robot",
-    "i": 97
-  },
-  "Hhkl": {
-    "k": "hero",
-    "n": "Siege Fortress",
-    "i": 98
-  },
-  "Hkal": {
-    "k": "hero",
-    "n": "Adventurer",
-    "i": 99
-  },
-  "Hmkg": {
-    "k": "hero",
-    "n": "Mountain King",
-    "i": 100
-  },
-  "Hpal": {
-    "k": "hero",
-    "n": "Holy Paladin",
-    "i": 101
-  },
-  "InAu": {
-    "k": "aura",
-    "n": "Inspiration Aura",
-    "i": 12,
-    "d": "+20% unit damage \n(1500 range) \n\nBase Defence Aura"
-  },
-  "N04N": {
-    "k": "hero",
-    "n": "Deep Sea Horror",
-    "i": 102
-  },
-  "N05K": {
-    "k": "hero",
-    "n": "The Darkwing General",
-    "i": 103
-  },
-  "N05L": {
-    "k": "hero",
-    "n": "The Accuser",
-    "i": 104
-  },
-  "N05M": {
-    "k": "hero",
-    "n": "The First Blooded",
-    "i": 105
-  },
-  "N05N": {
-    "k": "hero",
-    "n": "The Fallen Prince",
-    "i": 106
-  },
-  "N0KJ": {
-    "k": "hero",
-    "n": "Kil'jaeden the Deceiver",
-    "i": 107
-  },
-  "Nalc": {
-    "k": "hero",
-    "n": "Alchemist",
-    "i": 108
-  },
-  "Nbbc": {
-    "k": "hero",
-    "n": "Blademaster",
-    "i": 109
-  },
-  "Nbrn": {
-    "k": "hero",
-    "n": "Dark Ranger",
-    "i": 110
-  },
-  "Nbst": {
-    "k": "hero",
-    "n": "Beastmaster",
-    "i": 111
-  },
-  "Nfir": {
-    "k": "hero",
-    "n": "Firelord",
-    "i": 112
-  },
-  "Nman": {
-    "k": "hero",
-    "n": "Legion's Champion",
-    "i": 113
-  },
-  "Nngs": {
-    "k": "hero",
-    "n": "Sea Witch",
-    "i": 114
-  },
-  "Nplh": {
-    "k": "hero",
-    "n": "Pit Lord",
-    "i": 115
-  },
-  "Nrob": {
-    "k": "hero",
-    "n": "Goblin Basher",
-    "i": 116
-  },
-  "Nsjs": {
-    "k": "hero",
-    "n": "Ogre Giant",
-    "i": 117
-  },
-  "Ntin": {
-    "k": "hero",
-    "n": "Tinker",
-    "i": 118
-  },
-  "O02X": {
-    "k": "hero",
-    "n": "Snake Charmer",
-    "i": 119
-  },
-  "O037": {
-    "k": "hero",
-    "n": "Freedom Fighter",
-    "i": 120
-  },
-  "O038": {
-    "k": "hero",
-    "n": "Caravan Leader",
-    "i": 121
-  },
-  "O039": {
-    "k": "hero",
-    "n": "Lord of Beasts",
-    "i": 122
-  },
-  "O03D": {
-    "k": "hero",
-    "n": "The Hallowed",
-    "i": 123
-  },
   "O040": {
     "k": "hero",
     "n": "Bilge Rats Captain",
-    "i": 124
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs Buildings\n\nRole: Assassin\n\nCan learn:\nFeed the Fish (Economy Boost)\nkills an enemy, gains 20-110 extra Gold\n(affects non-Hero units only)\n(30 second cooldown)\n\nHeave Ho! (Self Spell)\n100% chance to block an attack for 4-10 sec\n(24-30 second cooldown)\n\nCritical Strike (Passive Skill)\n27-45% to do 4x damage\n(affects Heroes only)\n(doesn't affect Special unit)\n\nMake Yer Choice Skallywag! (???)\nYou can choose Eudora's 4th ability",
+    "i": 170
   },
   "O041": {
     "k": "hero",
     "n": "Gnoll Leader",
-    "i": 125
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nSlice'n'Dice (Damage Spell)\n600-900 dmg, if target dies, +100 dmg, +20% AS\n(otherwise gain 15 armor, 30 HP/sec)\n(affects organic units only)\n(20s duration, 30s cooldown)\n\nToday We Feast! (Support Aura)\n18-30% melee lifesteal\n(doesn't affect Special unit)\n\nTough as Nails (Passive Skill)\n16-40% to block an attack\n(8-20% if attacked by Special Unit)",
+    "i": 171
   },
   "O042": {
     "k": "hero",
     "n": "Scourge of Elwynn",
-    "i": 126
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nShockwave (Damage Spell)\n175-325 damage, 2.5-4s stun\n(30 second cooldown)\n\nHogg Wild (Damage Spell)\n100-160 damage/sec for 5s\n(gains +30% MS while spinning)\n(50 second cooldown)\n\nAxe Throw (Damage Spell)\n800-2000 dmg to 1-4 non-Hero unit\n(20 second cooldown)\n\nTasty Meat (Self Spell)\nrestores 5% HP, 200 MP\n(15 second cooldown)",
+    "i": 172
   },
   "O043": {
     "k": "hero",
     "n": "Shaman Chieftain",
-    "i": 127
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nShockwave (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nHealing Wave (Healing Spell)\n200-500 HP to 3 units\n(25 second cooldown)\n\nInspiration Aura (Support Aura)\n13-25% damage bonus\n\nEarth Elemental (Summoning Spell)\nsummons 1 Stone Golem for 30-60 sec\n(60-90 second cooldown)",
+    "i": 173
   },
   "O044": {
     "k": "hero",
     "n": "Black Ravager",
-    "i": 128
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nDeafening Roar (Damage Spell)\n250-400 damage, 14-26% slow\n(300-600 area of effect)\n(45 second cooldown)\n\nBeastial Agility (Passive Skill)\n12-30% evasion\n\nTimber Wolves (Summoning Spell)\nsummons 3 Wolves for 30-60 seconds\n(45 second cooldown)\n\nCritical Strike (Passive Skill)\n18-24% to deal 2x damage",
+    "i": 174
   },
   "O045": {
     "k": "hero",
     "n": "Commander",
-    "i": 129
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nThunder Clap (Damage Spell)\n175-325 damage, 10-22% slow\n(250-400 area of effect)\n(30 second cooldown)\n\nCrucial Hit (Passive Skill)\n18-36% to deal extra 200-800 dmg, stun for 0.3s\n(does not affect Special unit)\n\nEvasion (Passive Skill)\n10-40% to evade an attack\n\nMight of the Seas (Orb Effect)\n15-27% chance to deal 100 dmg in a line\n(400 wave distance)",
+    "i": 175
   },
   "O046": {
     "k": "hero",
     "n": "Grand Admiral",
-    "i": 130
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nShockwave (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nThrill of Battle (Passive Skill)\n10-28% area damage\n\nCritical Strike (Passive Skill)\n27-45% to do 4x damage\n(affects Heroes only)\n(doesn't affect Special unit)\n\nEvasion (Passive Skill)\n13-25% to evade an attack",
+    "i": 176
   },
   "O047": {
     "k": "hero",
     "n": "Lord-Admiral",
-    "i": 131
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nBlizzard (Damage Spell)\n225-375 damage in an area\n(200-350 area of effect)\n(30 second cooldown)\n\nFear Aura (Disable Aura)\n10-40% dmg reduction\n(doesn't affect Special unit)\n\nThick Fog (Disable Spell)\n15-27% AS slow in an area for 20 sec\n(doesn't affect Special unit)\n(60 second cooldown)\n\nTsunami (Damage Spell)\n100-250 damage in 3 lines\n(750-900 wave distance)\n(100 second cooldown)",
+    "i": 177
   },
   "O048": {
     "k": "hero",
     "n": "Kul'Tiran Flagship",
-    "i": 132
+    "d": "Special Unit (Ranged/Mechanical)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nMetal Platings (Passive Skill)\n50% chance to blocks 20-50 damage\n\nInspiration Aura (Support Aura)\n8-32% damage bonus\n\nOverclocked (Self Spell)\n12-30% attack rate bonus\n(lasts 15s, 60-30 second cooldown)\n\nFire All Guns! (Orb Effect)\n140-260 dmg in a line,stuns 1-4 sec\n(250 mana costs, 5 sec cooldown)\n(enemies dying in 400 AoE give 25 mana)\n(500 wave distance)",
+    "i": 178
   },
   "O049": {
     "k": "hero",
     "n": "King of the Alliance",
-    "i": 133
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Hybrid (Tank/Support)\n\nCan learn:\nHoly Light (Healing Spell)\n200-500 HP to 3 units\n(25 second cooldown)\n\nHeavy Shield (Passive Skill)\n16-40% to block an attack\n(8-20% if attacked by Special Unit)\n\nTo me Guards! (Sumonning Spell)\nsummons 3 King's Guards for 30-60 sec\n(60-30 second cooldown)\n\nStand as One! (Support Spell)\n40-100 HP/sec, 6-12 bonus armor to units for 10s\n(Anduin gets +20 armor during this)\n(900 area of effect)\n(60 second cooldown)",
+    "i": 179
   },
   "O04C": {
     "k": "hero",
     "n": "High Druid",
-    "i": 134
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nVolcano (Damage Spell)\n225-375 damage in an area\n(30 second cooldown)\n\nEndurance Aura (Support Aura)\n8-14% attack, move speed bonus\n\nImpale (Orb Effect)\n15-27% for 150 damage in line\n(stuns for 1.5 sec)\n(half duration on Heroes)\n\nNature's Wrath (Damage Spell)\n225-375 damage in 3 lines\n(750-900 wave distance)\n(100 second cooldown)\n\nBrilliance Aura  (Support Aura)\n+2/3/4/5 MP/sec aura",
+    "i": 180
   },
   "O04O": {
     "k": "hero",
     "n": "Fel Warlock",
-    "i": 135
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nFel Wave (Damage Spell)\n100-250 damage in an line\n(500-800 wave distance)\n(15 second cooldown)\n\nHorror (Disable Spell)\ndisorientates units for 2-4 sec\n(45 second cooldown)\n\nFel Rain (Damage Spell)\n150-450 damage in area\n(45 second cooldown)\n\nRain of Chaos (Summoning Spell)\nsummons 1 Infernals for 60s",
+    "i": 181
   },
   "O04U": {
     "k": "hero",
     "n": "Raven Queen",
-    "i": 136
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nParalyzing Screech (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nGod's Blood (Passive Skill)\n10-40 HP/s regeneration bonus\n\nAnzu Followers (Summoning Spell)\nSummons 3-6 Primal Arakkoa for 30-60 seconds\n(60-90 second cooldown)\n\nTake Flight (Damage Spell)\ndeals 80-140 dmg to enemies over 10s\n(700 area of effect)\n(90 second cooldown)",
+    "i": 182
+  },
+  "O04Y": {
+    "k": "hero",
+    "n": "Ancient Hydra",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nAcid Splash (Damage Spell)\n15-45 dmg/s, 4-10 armor penalty\n(60 second cooldown)\n\nBouncing Acid (Passive Skill)\nattacks deal 150 magic dmg to 2-5 enemies\n\nEvasion (Passive Skill)\n12-30% to evade an attack\n\nHydra Heads (Passive Spell)\nSummons 2-4 Giant Hydras upon death",
+    "i": 183
+  },
+  "O04Z": {
+    "k": "hero",
+    "n": "The Mercenary Captain",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nIntimitation (Disable Spell)\n20-32% slow for 8-20s\n(250-400 area of effect)\n(has half duration on Heroes)\n(30 second cooldown)\n\nRetaliation (Passive Skill)\n15% to retaliate 90-150 damage\n\nEndurance Aura (Support Aura)\n8-14% attack, move speed bonus\n\nHeavy Shield (Passive Skill)\n26-50% to block an attack",
+    "i": 184
+  },
+  "O05N": {
+    "k": "hero",
+    "n": "Blood Champion",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nNull Field (Disable Spell)\nsilences for 20-32s\n(doesn't affect Special unit)\n(also affects buildings)\n(65-77 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nVampiric Aura (Support Aura)\n18-30% melee lifesteal\n(doesn't affect Special unit)\n\nMana Shield (Self Spell)\nabsorbs 17-23 HP per 1 MP\n(10 second cooldown)",
+    "i": 101
+  },
+  "O060": {
+    "k": "hero",
+    "n": "Z.O.R.F",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs Buildings\n\nRole: Assassin\n\nCan learn:\nFan of Knives (Orb Effect)\n15-27% for 150 area damage\n(350 area of effect)\n\nRegeneration (Self Spell)\n500-2000 HP over 10s, 10-22 bonus HP/s for 15-33s\n(45 second cooldown)\n\nCritical Strike (Passive Skill)\n27-45% to do 4x damage\n(affects Heroes only)\n(doesn't affect Special unit)\n\nFan of Knives (Damage Spell)\n225-375 damage\n(350-500 area of effect)\n(30 second cooldown)",
+    "i": 185
   },
   "Obla": {
     "k": "hero",
     "n": "Battlemasta",
-    "i": 137
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nBattle Standard (Summoning Spell)\ngives 15-33% bonus dmg and 25 HP/sec for 30 seconds\n(900 area of effect)\n(45 second cooldown)\n\nThunder Clap (Damage Spell)\n175-325 damage, 10-22% slow\n(250-400 area of effect)\n(30 second cooldown)\n\nEndurance Aura (Support Aura)\n8-14% attack, move speed bonus\n\nBig Bad Voodoo (Self Spell)\n10-16 sec near invulnerability\n(45 second cooldown)",
+    "i": 186
   },
   "Ocb2": {
     "k": "hero",
     "n": "Thunder Lizard",
-    "i": 138
+    "d": "Special Unit (Short Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nLightning Attack (Orb Effect)\n30-60% for 150 damage\n(hits up to 6 units)\n\nThunder Wave (Damage Spell)\n250-400 damage, 3-9s stun\n(45 second cooldown)\n\nLightning Reflexes (Passive Skill)\n12-30% to evade an attack\n\nForked Lightning (Damage Spell)\n325-475 damage, 10-16 units\n(45 second cooldown)\n\nLightning Shield (Self Spell)\n18-30 dmg/s for 20 sec",
+    "i": 187
+  },
+  "Ocbh": {
+    "k": "hero",
+    "n": "Ancient Earth Elemental",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nEarth Shield (Self Spell)\n10-16 bonus armor\n(15 second cooldown)\n\nCraggy Skin (Passive Skill)\n40-70 dmg to melee attacker\n\nPulverize (Passive Skill)\n15-27% for 140-260 area damage\n\nGreat Impale (Damage Spell)\n250-400 damage, 3-9s stun\n(45 second cooldown)\n\nEarth Tremors (Damage Spell)\n-80% speed, 200 DPS for 5-20s in 900 AoE",
+    "i": 188
   },
   "Odrt": {
     "k": "hero",
     "n": "Shadow Priest",
-    "i": 139
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Disabler\n\nCan learn:\nGreater Hex (Disable Spell)\ndisables unit for 3-9s\n(doesn't affect Special unit)\n(23-29 second cooldown)\n\nVenomous Goo (Disable Spell)\n15-33 dmg/s, 2-14 armor penalty\n(250-400 area of effect)\n(75 second cooldown)\n\nVoodoo Aura (Disable Aura)\n13-25% damage reduction\n(doesn't affect Special unit)\n\nStasis Lock (Disable Spell)\n14-26 second stun\n(350-650 area of effect)\n(doesn't affect Special unit)\n(84-96 second cooldown)",
+    "i": 189
   },
   "Ofar": {
     "k": "hero",
     "n": "Elder Warlock",
-    "i": 140
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nChain Lightning (Damage Spell)\n225-375 damage, 6-12 units\n(30 second cooldown)\n\nStatic Missile (Passive Skill)\n18-30% for 1.3-1.9s stun\n(doesn't affect Special unit)\n\nShockwave (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nVolcano (Damage Spell)\n325-475 damage in an area\n(300 area of effect)\n(30 second cooldown)",
+    "i": 190
   },
   "Ogld": {
     "k": "hero",
     "n": "Earth Keeper",
-    "i": 141
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nImpale (Damage Spell)\n175-325 damage, 2.5-4s stun\n(30 second cooldown)\n\nHealing Wave (Healing Spell)\n200-500 HP to 3 units\n(25 second cooldown)\n\nEarth Mother Protects (Support Aura)\n+1-7 HP/sec\n(affects organic units only)\n\nResurrection (Summoning Spell)\nrevives 4-10 dead units\n(60-120 second cooldown)\n\nTornado (Damage Spell)\n8-32 dmg/s, 50% slow for 10s",
+    "i": 191
   },
   "Ogrh": {
     "k": "hero",
     "n": "Blademaster",
-    "i": 142
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nCritical Strike (Passive Skill)\n27-45% to do 4x damage\n(affects Heroes only)\n(doesn't affect Special unit)\n\nWide Slash (Passive Skill)\n20-32% to deal 180-300 AoE damage\n(when attacked by Heroes)\n\nEvasion (Passive Skill)\n13-25% to evade an attack\n\nWorthy Foe (Disable Spell)\n4-7 sec stun\n(doesn't affect Special Unit)\n(30 second cooldown)",
+    "i": 192
   },
   "Opgh": {
     "k": "hero",
     "n": "Axemaster",
-    "i": 143
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nTaunt (Disable Spell)\n8 sec taunt and +4-16 armor\n(600 area of effect)\n(45 second cooldown)\n\nBattle Cry (Support Spell)\n12-30% damage bonus\n(400-700 area of effect)\n(affects organic units only)\n(80 second cooldown)\n\nFear Aura (Disable Aura)\n12-30% damage reduction\n(doesn't affect Special unit)\n\nRetaliation (Passive Skill)\n15% to retaliate 90-150 damage",
+    "i": 193
+  },
+  "Orex": {
+    "k": "hero",
+    "n": "Kodo Tower",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nDeafening Roar (Damage Spell)\n250-400 damage, 14-26% slow\n(300-600 area of effect)\n(45 second cooldown)\n\nSpear Garrison (Passive Skill)\nlaunches 1-7 spears at building\n(50 damage for buildings)\n\nPulverize (Passive Skill)\n15-27% for 140-260 area damage\n\nBeast's Strength (Passive Skill)\n50% chance to blocks 20-50 damage",
+    "i": 194
+  },
+  "Orkn": {
+    "k": "hero",
+    "n": "Amani Shieldmasta",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nRegeneration (Self Spell)\n500-2000 HP over 10s, 10-22 bonus HP/s for 15-33s\n(45 second cooldown)\n\nSpear Spin (Passive Skill)\n15% to retaliate 70-120 damage\n\nThorns Aura (Support Aura)\n20-50 damage to melee attacker\n\nHeavy Shield (Passive Skill)\n16-40% to block an attack\n(8-20% if attacked by Special Unit)",
+    "i": 195
   },
   "Osam": {
     "k": "hero",
     "n": "Champion",
-    "i": 144
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Assassin\n\nCan learn:\nBattle Spirit (Self Spell)\n20-80% bonus attack rate for 15s\n(60 second cooldown)\n\nTauren Vitality (Self Spell)\n600-3000 HP over 10s\n(45 second cooldown)\n\nEvasion (Passive Skill)\n13-25% to evade an attack\n\nCritical Strike (Passive Skill)\n27-45% to do 4x damage\n(affects Heroes only)\n(doesn't affect Special unit)\n\nCharrrrrrge (Disable Spell)\ndeals 200-350 dmg and stun in 4 sec\n(affects Heroes only)",
+    "i": 196
   },
   "Oshd": {
     "k": "hero",
     "n": "Shadow Hunter",
-    "i": 145
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nForked Lightning (Damage Spell)\n225-375 damage, 6-12 units\n(30 second cooldown)\n\nCharged Blades (Orb Effect)\n15-27% for 150 area damage\n(350 area of effect)\n\nVoodoo Spirits (Damage Spell)\n6 spirits for 15-27s\n(1 wisp damage in 100)\n(heals 1500 hp)\n(75-87 second cooldown)\n\nSerpent Wards (Summoning Spell)\nsummons 1-7 wards\n(70 second cooldown)",
+    "i": 197
   },
   "Otch": {
     "k": "hero",
     "n": "Chieftain",
-    "i": 146
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nWar Stomp (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nTaunt (Disable Spell)\n8 sec taunt and +4-16 armor\n(600 area of effect)\n(45 second cooldown)\n\nLifeguard (Self Spell)\nheals 8000-14000 HP over 10s\n(240 second cooldown)\n\nThick Hide (Passive Skill)\nblocks 5-20 damage",
+    "i": 198
   },
   "Othr": {
     "k": "hero",
     "n": "Warchief",
-    "i": 147
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nElectrical Surge (Orb Effect)\n125-275 area dmg every 10 sec\n(lose 75 mana on proc)\n\nChain Lightning (Damage Spell)\n225-375 damage, 6-12 units\n(30 second cooldown)\n\nParalysis Aura (Disable Aura)\n22-40% move speed reduction\n(affects organic units only)\n(doesn't affect Special unit)\n\nLightning Storm (Damage Spell)\n30-60 damage/sec for 10s\n(700 area of effect)\n(100 second cooldown)",
+    "i": 199
   },
   "R000": {
     "k": "upgrade",
-    "n": "Critical Strike",
-    "i": 148
+    "n": "Critical Strike (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Footman and Knight\n\nLv1: 10% to do 2.5x damage\nLv2: 20% to do 2.5x damage\nLv3: 30% to do 2.5x damage\nLv4: 40% to do 3x damage",
+    "i": 200
   },
   "R001": {
     "k": "upgrade",
-    "n": "Storm Hammers",
-    "i": 149
+    "n": "Storm Hammers (Lv1)",
+    "d": "Gives: area damage on each attack\nAffects: Gryphon Rider\n(affects organic units only)\n(does not affect Special unit)\n\nLv1: 20% to do 50 damage in 150 AoE\nLv2: 40% to do 60 damage in 175 AoE\nLv3: 60% to do 70 damage in 200 AoE\nLv4: 80% to do 80 damage in 225 AoE",
+    "i": 201
   },
   "R002": {
     "k": "upgrade",
-    "n": "Advanced Ballistics",
-    "i": 150
+    "n": "Advanced Ballistics (Lv1)",
+    "d": "Gives: bonus damage and attack rate\nAffects: Crossbowman and Ballista\n\nLv1: +4 and +12 damage, +5% attack rate\nLv2: +8 and +24 damage, +10% attack rate\nLv3: +12 and +36 damage, +15% attack rate\nLv4: +16 and +48 damage, +20% attack rate",
+    "i": 202
   },
   "R003": {
     "k": "upgrade",
-    "n": "Devotion Aura",
-    "i": 151
+    "n": "Devotion Aura (Lv1)",
+    "d": "Gives: bonus armor to nearby units\nAffects: Knight\n\nLv1: +2 armor in 400 AoE\nLv2: +4 armor in 500 AoE\nLv3: +6 armor in 600 AoE\nLv4: +8 armor in 700 AoE",
+    "i": 203
   },
   "R004": {
     "k": "upgrade",
-    "n": "Shiny Treasure",
-    "i": 152
+    "n": "Shiny Treasure (Lv1)",
+    "d": "Gives: 1 gem every 2 minutes or when reaching Neutral Building\n(4 gems maximum, 6 gems with Mining Aura)\nAffects: All Organic non-Hero units\n\nLv1: can get Rough gems\nLv2: can get Common gems\nLv3: can get Polished gems\nLv4: can get Perfect gems",
+    "i": 204
   },
   "R005": {
     "k": "upgrade",
-    "n": "Flaming Rounds",
-    "i": 153
+    "n": "Flaming Rounds (Lv1)",
+    "d": "Gives: passive damage target/AoE\nAffects: Rifleman, Gyrocopter / Cannon Tower\n\nLv1: 21% chance to deal 15 bonus damage\nLv2: 28% chance to deal 30 bonus damage\nLv3: 35% chance to deal 45 bonus damage\nLv4: 42% chance to deal 60 bonus damage",
+    "i": 205
   },
   "R006": {
     "k": "upgrade",
-    "n": "Composite Armor",
-    "i": 154
+    "n": "Composite Armor (Lv1)",
+    "d": "Gives: bonus HP and Spell Resistance\nAffects: Steam Tank, Gyrocopter and Mortar Buggy\n\nLv1: +40 HP, +4% Spell Resistance\nLv2: +80 HP, +8% Spell Resistance\nLv3: +120 HP, +12% Spell Resistance\nLv4: +160 HP, +16% Spell Resistance",
+    "i": 206
   },
   "R007": {
     "k": "upgrade",
-    "n": "Rocket Barrage",
-    "i": 155
+    "n": "Rocket Barrage (Lv1)",
+    "d": "Gives: damage in AoE\nAffects: All Mechanical units\n\nLv1: 60 damage in 125 AoE\nLv2: 80 damage in 150 AoE\nLv3: 100 damage in 175 AoE\nLv4: 120 damage in 200 AoE",
+    "i": 207
   },
   "R008": {
     "k": "upgrade",
-    "n": "Spere Parts",
-    "i": 6
+    "n": "Spere Parts (Lv1)",
+    "d": "Gives: bonus HP and regeneration\nAffects: All mechanical units\n\nLv1: +50 hit points, +2 HP/s\nLv2: +100 hit points, +4 HP/s\nLv3: +150 hit points, +6 HP/s\nLv4: +200 hit points, +8 HP/s",
+    "i": 7
   },
   "R009": {
     "k": "upgrade",
-    "n": "Pointy Rounds",
-    "i": 156
+    "n": "Pointy Rounds (Lv1)",
+    "d": "Gives: bonus damage on each attack\nAffects: Engineer and Gun Turret\n(also stuns for 0.6 sec)\n(affects organic units only)\n(does not affect Special unit)\n\nLv1: 10% chance for 15 damage\nLv2: 20% chance for 30 damage\nLv3: 30% chance for 45 damage\nLv4: 40% chance for 60 damage",
+    "i": 208
   },
   "R00A": {
     "k": "upgrade",
-    "n": "KABOOM",
-    "i": 157
+    "n": "KABOOM (Lv1)",
+    "d": "Gives: damage upon death\nAffects: Blaster and Rocket Buggy\n\nLv1: 30 damage in 100 AoE\nLv2: 45 damage in 120 AoE\nLv3: 60 damage in 140 AoE\nLv4: 75 damage in 160 AoE",
+    "i": 209
   },
   "R00B": {
     "k": "upgrade",
-    "n": "Got Wrencz",
-    "i": 158
+    "n": "Got Wrencz (Lv1)",
+    "d": "Gives: healing ability\nAffects: Brawler and Engineer\n(affects mechanical units only)\n\nLv1: restores 100 HP\nLv2: restores 200 HP\nLv3: restores 300 HP\nLv4: restores 400 HP",
+    "i": 210
   },
   "R00C": {
     "k": "upgrade",
-    "n": "BOOM Rounds",
-    "i": 159
+    "n": "BOOM Rounds (Lv1)",
+    "d": "Gives: chance to stun on each attack\nAffects: Zeppelin, Sapper and Rocket Buggy\n(does not affect Special unit)\n(has 0.5s duration on Heroes)\n\nLv1: 12% chance for 1.2 sec stun\nLv2: 24% chance for 1.4 sec stun\nLv3: 36% chance for 1.6 sec stun\nLv4: 48% chance for 1.8 sec stun",
+    "i": 211
   },
   "R00D": {
     "k": "upgrade",
-    "n": "Inspiration Aura",
-    "i": 12
+    "n": "Inspiration Aura (Lv1)",
+    "d": "Gives: bonus damage to nearby units\nAffects: Blaster\n\nLv1: +10% damage in 400 AoE\nLv2: +20% damage in 500 AoE\nLv3: +30% damage in 600 AoE\nLv4: +40% damage in 700 AoE",
+    "i": 16
   },
   "R00E": {
     "k": "upgrade",
-    "n": "Scrap Salvage"
+    "n": "Scrap Salvage (Lv1)",
+    "d": "Gives: bonus gold for a kill\nAffects: Blaster\n\nLv1: 6 gold per kill\nLv2: 12 gold per kill\nLv3: 18 gold per kill\nLv4: 24 gold per kill",
+    "i": 212
   },
   "R00F": {
     "k": "upgrade",
-    "n": "Battle Frenzy",
-    "i": 160
+    "n": "Battle Frenzy (Lv1)",
+    "d": "Gives: bonus damage ability\nAffects: Grunt and Raider\n(affects Rexxar's summons)\n\nLv1: +12% damage for 5 seconds\nLv2: +24% damage for 10 seconds\nLv3: +36% damage for 15 seconds\nLv4: +48% damage for 20 seconds",
+    "i": 213
   },
   "R00G": {
     "k": "upgrade",
-    "n": "Endurance Aura",
-    "i": 8
+    "n": "Endurance Aura (Lv1)",
+    "d": "Gives: bonus speed to nearby units\nAffects: Raider\n\nLv1: +5% attack, +3% move, 400 AoE\nLv2: +10% attack, +6% move, 500 AoE\nLv3: +15% attack, +9% move, 600 AoE\nLv4: +20% attack, +12% move, 700 AoE",
+    "i": 9
   },
   "R00H": {
     "k": "upgrade",
-    "n": "Flaming Attack",
-    "i": 161
+    "n": "Flaming Attack (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Catapult\n(affects buildings only)\n\nLv1: 8 damage/sec for 20 seconds\nLv2: 16 damage/sec for 25 seconds\nLv3: 24 damage/sec for 30 seconds\nLv4: 32 damage/sec for 35 seconds",
+    "i": 214
   },
   "R00I": {
     "k": "upgrade",
-    "n": "Feral Roar",
-    "i": 162
+    "n": "Feral Roar (Lv1)",
+    "d": "Gives: bonus damage to nearby units\nAffects: Beastrider\n(affects organic units only)\n\nLv1: +10% damage for 20 sec\nLv2: +20% damage for 25 sec\nLv3: +30% damage for 30 sec\nLv4: +40% damage for 35 sec",
+    "i": 215
   },
   "R00J": {
     "k": "upgrade",
-    "n": "Troll Regeneration",
-    "i": 163
+    "n": "Troll Regeneration (Lv1)",
+    "d": "Gives: health regeneration\nAffects: Skullsplinter, Headhunter, Witch Doctor and Wardbearer\n\nLv1: +1.5 HP/sec regeneration\nLv2: +3 HP/sec regeneration\nLv3: +4.5 HP/sec regeneration\nLv4: +6 HP/sec regeneration",
+    "i": 216
   },
   "R00K": {
     "k": "upgrade",
-    "n": "Shredder Spears",
-    "i": 164
+    "n": "Shredder Spears (Lv1)",
+    "d": "Gives: passive damage AoE/target\nAffects: Spear Tower and Headhun\n(chance half as much on Spear Tower)\n\nLv1: 15% chance for 20 damage\nLv2: 30% chance for 30 damage\nLv3: 45% chance for 40 damage\nLv4: 60% chance for 50 damage",
+    "i": 217
   },
   "R00L": {
     "k": "upgrade",
-    "n": "Berserk",
-    "i": 165
+    "n": "Berserk (Lv1)",
+    "d": "Gives: chance to attack twice\nAffects: Skullsplinter and Headhunter\n\nLv1: 22% chance\nLv2: 28% chance\nLv3: 34% chance\nLv4: 40% chance",
+    "i": 218
   },
   "R00M": {
     "k": "upgrade",
-    "n": "Mighty Blow",
-    "i": 166
+    "n": "Mighty Blow (Lv1)",
+    "d": "Gives: chance to stun on each attack\nAffects: Beastrider\n(does not affect Special unit)\n(has 0.5s duration on Heroes)\n\nLv1: 10% chance for 1.2 sec stun\nLv2: 20% chance for 1.4 sec stun\nLv3: 30% chance for 1.6 sec stun\nLv4: 40% chance for 1.8 sec stun",
+    "i": 219
   },
   "R00N": {
     "k": "upgrade",
-    "n": "Impenetrable Hide",
-    "i": 167
+    "n": "Impenetrable Hide (Lv1)",
+    "d": "Gives: attack block and spell resistance\nAffects: Beastrider and Batrider\n\nLv1: 6% to block, -15% spell damage\nLv2: 12% to block, -30% spell damage\nLv3: 18% to block, -45% spell damage\nLv4: 24% to block, -60% spell damage",
+    "i": 220
+  },
+  "R00O": {
+    "k": "upgrade",
+    "n": "Burning Oil (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Batrider and Demolisher\n\nLv1: 6 damage/sec for 2 seconds\nLv2: 12 damage/sec for 3 seconds\nLv3: 18 damage/sec for 4 seconds\nLv4: 24 damage/sec for 5 seconds",
+    "i": 221
   },
   "R00P": {
     "k": "upgrade",
-    "n": "Crucial Hit",
-    "i": 168
+    "n": "Crucial Hit (Lv1)",
+    "d": "Gives: bonus damage and attack rate\nAffects: Axeman\n\nLv1: 10% for 2.75x damage, +3% attack rate\nLv2: 20% for 3x damage, +6% attack rate\nLv3: 30% for 3.25x damage, +9% attack rate\nLv4: 40% for 3.5x damage, +12% attack rate",
+    "i": 222
+  },
+  "R00Q": {
+    "k": "upgrade",
+    "n": "Bloodhoof Veterans",
+    "i": 223
   },
   "R00R": {
     "k": "upgrade",
-    "n": "Kodo Celebrities",
-    "i": 169
+    "n": "Kodo Celebrities (Lv1)",
+    "d": "Gives: 5th ability\nAffects: All your Heroes\n\nLv1: Minor strength of abilities\nLv2: Medium strength of abilities\nLv3: Greater strength of abilities\nLv4: Peak strength of abilities",
+    "i": 224
   },
   "R00S": {
     "k": "upgrade",
-    "n": "Impaling Force",
-    "i": 170
+    "n": "Impaling Force (Lv1)",
+    "d": "Gives: bonus damage\nAffects: Pikeslinger, Pike Tower\n\nLv1: 10% for 1.75x damage\nLv2: 20% for 2x damage\nLv3: 30% for 2.25x damage\nLv4: 40% for 2.5x damage",
+    "i": 225
   },
   "R00T": {
     "k": "upgrade",
-    "n": "Pulverize",
-    "i": 171
+    "n": "Pulverize (Lv1)",
+    "d": "Gives: area damage on each attack\nAffects: Champion\n\nLv1: 10% to do, 25 damage in 225 AoE\nLv2: 20% to do, 35 damage in 225 AoE\nLv3: 30% to do, 45 damage in 225 AoE\nLv4: 40% to do, 55 damage in 225 AoE",
+    "i": 226
   },
   "R00U": {
     "k": "upgrade",
-    "n": "Power Throw",
-    "i": 172
+    "n": "Power Throw (Lv1)",
+    "d": "Gives: bonus damage, range and attack rate\nAffects: Pikeslinger\n\nLv1: +8 damage, 25 range +5% attack rate\nLv2: +16 damage, 50 range +10% attack rate\nLv3: +24 damage, 75 range +15% attack rate\nLv4: +32 damage, 100 range +20% attack rate",
+    "i": 227
   },
   "R00V": {
     "k": "upgrade",
-    "n": "Earth's Shield",
-    "i": 173
+    "n": "Earth's Shield (Lv1)",
+    "d": "Gives: armor, HP regeneration for 60 sec\nAffects: Spirit Medium\n(affects organic units only)\n(does not affect Special Unit)\n\nLv1: +2 armor, +2 HP/sec\nLv2: +4 armor, +4 HP/sec\nLv3: +6 armor, +6 HP/sec\nLv4: +8 armor, +8 HP/sec",
+    "i": 228
   },
   "R00W": {
     "k": "upgrade",
-    "n": "Vile Blood",
-    "i": 174
+    "n": "Vile Blood (Lv1)",
+    "d": "Gives: damage/sec in 175 AoE\nAffects: Felguard, Fel Stalker\n\nLv1: 8 damage per second\nLv2: 16 damage per second\nLv3: 24 damage per second\nLv4: 32 damage per second",
+    "i": 229
   },
   "R00X": {
     "k": "upgrade",
-    "n": "Vorpal Daggers",
-    "i": 175
+    "n": "Vorpal Daggers (Lv1)",
+    "d": "Gives: ability to hinder enemy units\nAffects: Succubus\n(does not affect Special Unit)\n\nLv1: 75 dmg, 15% slow for 10 sec, 50 CD\nLv2: 125 dmg, 15% slow for 10 sec, 40 CD\nLv3: 175 dmg, 15% slow for 10 sec, 30 CD\nLv4: 225 dmg, 15% slow for 10 sec, 20 CD",
+    "i": 230
+  },
+  "R00Y": {
+    "k": "upgrade",
+    "n": "Death Curse (Lv1)",
+    "d": "Gives: curses enemies on attack\nAffects: Diabolist\n(affects organic units only)\n(affects non-Hero units only)\n\nLv1: 10% to 1 target, 30% miss for 20s\nLv2: 15% to 2 target, 30% miss for 20s\nLv3: 20% to 3 target, 30% miss for 20s\nLv4: 25% to 4 target, 30% miss for 20s",
+    "i": 231
+  },
+  "R00Z": {
+    "k": "upgrade",
+    "n": "Fear Aura (Lv1)",
+    "d": "Gives: reduces enemy damage\nAffects: Fel Stalker\n(affects non-Hero units only)\n\nLv1: -10% damage in 400 AoE\nLv2: -20% damage in 500 AoE\nLv3: -30% damage in 600 AoE\nLv4: -40% damage in 700 AoE",
+    "i": 232
+  },
+  "R010": {
+    "k": "upgrade",
+    "n": "Spiked Skin (Lv1)",
+    "d": "Gives: armor and damage return\nAffects: Fel Stalker, Doombringer\n(affects organic units only)\n\nLv1: +2 armor, 10 damage to melee attacker\nLv2: +4 armor, 20 damage to melee attacker\nLv3: +6 armor, 30 damage to melee attacker\nLv4: +8 armor, 40 damage to melee attacker",
+    "i": 233
+  },
+  "R011": {
+    "k": "upgrade",
+    "n": "Hysteria (Lv1)",
+    "d": "Gives: reduces target's attack rate\nAffects: Destroyer, Chaos Tower\n(affects organic units only)\n(does not affect Special Unit)\n\nLv1: -10% attack rate for 10 seconds\nLv2: -20% attack rate for 12 seconds\nLv3: -30% attack rate for 14 seconds\nLv4: -40% attack rate for 16 seconds",
+    "i": 234
+  },
+  "R012": {
+    "k": "upgrade",
+    "n": "Life Steal (Lv1)",
+    "d": "Gives: life steal ability\nAffects: Ghoul and Abomination\n(affects organic units only)\n\nLv1: 20% of dealt damage\nLv2: 30% of dealt damage\nLv3: 40% of dealt damage\nLv4: 50% of dealt damage",
+    "i": 235
+  },
+  "R013": {
+    "k": "upgrade",
+    "n": "Light Weight (Lv1)",
+    "d": "Gives: increases base evasion and bonus HP\nAffects: All Summons and Skeletons\n\nLv1: +5% evasion, +50 HP\nLv2: +10% evasion, +100 HP\nLv3: +15% evasion, +150 HP\nLv4: +20% evasion, +200 HP",
+    "i": 236
+  },
+  "R014": {
+    "k": "upgrade",
+    "n": "Web (Lv1)",
+    "d": "Gives: catches enemies in webs with 12 DPS\nAffects: Crypt Fiend\n(affects non-Hero units only)\n\nLv1: lasts 8 seconds, +4 damage\nLv2: lasts 12 seconds, +8 damage\nLv3: lasts 16 seconds, +12 damage\nLv4: lasts 20 seconds, +16 damage",
+    "i": 237
+  },
+  "R015": {
+    "k": "upgrade",
+    "n": "Corruption Aura (Lv1)",
+    "d": "Gives: reduces enemy armor\nAffects: Abomination\n(does not affect Special unit)\n\nLv1: -2 armor in 400 AoE\nLv2: -4 armor in 500 AoE\nLv3: -6 armor in 600 AoE\nLv4: -8 armor in 700 AoE",
+    "i": 11
+  },
+  "R016": {
+    "k": "upgrade",
+    "n": "Impenetrable Flesh (Lv1)",
+    "d": "Gives: attack block and spell resistance\nAffects: Abomination\n\nLv1: 6% to block, -15% spell damage\nLv2: 12% to block, -30% spell damage\nLv3: 18% to block, -45% spell damage\nLv4: 24% to block, -60% spell damage",
+    "i": 238
+  },
+  "R017": {
+    "k": "upgrade",
+    "n": "Crippling Frost (Lv1)",
+    "d": "Gives: slows targeted unit\nAffects: Necromancer and Ziggurat\n(affects organic units only)\n(does not affect Special unit)\n\nLv1: 5% slow for 10 seconds\nLv2: 10% slow for 12 seconds\nLv3: 15% slow for 14 seconds\nLv4: 20% slow for 16 seconds",
+    "i": 239
+  },
+  "R018": {
+    "k": "upgrade",
+    "n": "Fel Blades (Lv1)",
+    "d": "Gives: reduces target's armor\nAffects: Slasher\n(does not affect Special Unit)\n(has half duration on Heroes)\n\nLv1: -3 armor for 4 seconds\nLv2: -6 armor for 6 seconds\nLv3: -9 armor for 8 seconds\nLv4: -12 armor for 10 seconds",
+    "i": 240
+  },
+  "R019": {
+    "k": "upgrade",
+    "n": "Demon Blood (Lv1)",
+    "d": "Gives: health regeneration and attack rate\nAffects: All non-Hero units\n\nLv1: +1 HP/sec regeneration, +3% attack rate\nLv2: +2 HP/sec regeneration, +6% attack rate\nLv3: +3 HP/sec regeneration, +9% attack rate\nLv4: +4 HP/sec regeneration, +12% attack rate",
+    "i": 241
+  },
+  "R01A": {
+    "k": "upgrade",
+    "n": "Burning Arrows (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Crossbowman\n(affects buildings only)\n\nLv1: 10 damage/sec for 10 seconds\nLv2: 20 damage/sec for 12 seconds\nLv3: 30 damage/sec for 14 seconds\nLv4: 40 damage/sec for 16 seconds",
+    "i": 242
+  },
+  "R01B": {
+    "k": "upgrade",
+    "n": "Power from Pain (Lv1)",
+    "d": "Gives: attack speed that grows with its wounds\nAffects: Slasher and Raider\n\nLv1: +4% attack speed, +4% more per 30% HP lost\nLv2: +6% attack speed, +6% more per 30% HP lost\nLv3: +8% attack speed, +8% more per 30% HP lost\nLv4: +10% attack speed, +10% more per 30% HP lost",
+    "i": 243
+  },
+  "R01C": {
+    "k": "upgrade",
+    "n": "Chaotic Attack (Lv1)",
+    "d": "Gives: area damage on each attack\nAffects: Raider\n\nLv1: 10% to do 25 damage in 225 AoE\nLv2: 20% to do 35 damage in 225 AoE\nLv3: 30% to do 45 damage in 225 AoE\nLv4: 40% to do 55 damage in 225 AoE",
+    "i": 244
+  },
+  "R01D": {
+    "k": "upgrade",
+    "n": "Ogre Magic Bonk (Lv1)",
+    "d": "Gives: power up for a unit\nAffects: Ogre Magi\n\nLv1: has Bloodlust (attack speed buff)\n+15% attack speed for 10/15/20/25s\n(affects non-Hero units only)\nLv2: has Spell Shield (blocks spell damage)\n75/125/175 spell block to 1 unit\nLv3: has Fel Shackles (slows enemies)\n15% slow for 90/120s\nLv4: has Bonk (chance to recast)\n25% to refresh a spell's cooldown and refund mana",
+    "i": 245
+  },
+  "R01E": {
+    "k": "upgrade",
+    "n": "Hardened Scales (Lv1)",
+    "d": "Gives: damage block\nAffects: Siren and Myrmidon\n\nLv1: 20% to block 30 damage\nLv2: 35% to block 40 damage\nLv3: 50% to block 40 damage\nLv4: 65% to block 50 damage",
+    "i": 246
+  },
+  "R01F": {
+    "k": "upgrade",
+    "n": "Cleaving Attack (Lv1)",
+    "d": "Gives: splash damage in AoE\nAffects: Siren and Myrmidon\n\nLv1: 8% area damage\nLv2: 16% area damage\nLv3: 24% area damage\nLv4: 32% area damage",
+    "i": 247
+  },
+  "R01G": {
+    "k": "upgrade",
+    "n": "Mild Acid (Lv1)",
+    "d": "Gives: damage and movement slow\nAffects: Snap Dragon and Tidal Guardian\n\nLv1: 6 dmg/s, 5% slow for 5 sec\nLv2: 12 dmg/s, 10% slow for 6 sec\nLv3: 18 dmg/s, 15% slow for 7 sec\nLv4: 24 dmg/s, 20% slow for 8 sec",
+    "i": 248
+  },
+  "R01H": {
+    "k": "upgrade",
+    "n": "Corrosive Spit (Lv1)",
+    "d": "Gives: acid spit ability\nAffects: Couatl\n(splashes in 300 AoE)\n(does not affect Special unit)\n\nLv1: -2 armor, 4 dmg/s for 12 sec\nLv2: -4 armor, 8 dmg/s for 14 sec\nLv3: -6 armor, 12 dmg/s for 16 sec\nLv4: -8 armor, 16 dmg/s for 18 sec",
+    "i": 249
+  },
+  "R01I": {
+    "k": "upgrade",
+    "n": "Basic Arcane Magic",
+    "d": "Gives:\n+60 Shrine of Azshara damage",
+    "i": 250
+  },
+  "R01J": {
+    "k": "upgrade",
+    "n": "Mana Shield  (Lv1)",
+    "d": "Gives: Activates a shield\nAffects: Bladedancer, Strider and Guardian\n\nLv1: 0.5 damage per point of mana\nLv2: 0.75 damage per point of mana\nLv3: 1 damage per point of mana\nLv4: 1.25 damage per point of mana",
+    "i": 1
+  },
+  "R01K": {
+    "k": "upgrade",
+    "n": "Vorpal Missiles (Lv1)",
+    "d": "Gives: burns mana on each attack\nAffects: Dragonhawk Rider\n(does not affect Special unit)\n\nLv1: burns 15 mana per hit\nLv2: burns 30 mana per hit\nLv3: burns 45 mana per hit\nLv4: burns 60 mana per hit",
+    "i": 251
+  },
+  "R01L": {
+    "k": "upgrade",
+    "n": "Charged Glaives (Lv1)",
+    "d": "Gives: attack rate and bouncing\nAffects: Guardian and Glaive Thrower\n(20%/40% damage loss per bounce)\n(does not affect buildings)\n\nLv1: +5% attack rate, 1 bounce\nLv2: +10% attack rate, 2 bounces\nLv3: +15% attack rate, 3 bounces\nLv4: +20% attack rate, 4 bounces",
+    "i": 252
+  },
+  "R01M": {
+    "k": "upgrade",
+    "n": "Battle Mage (Lv1)",
+    "d": "Gives: extra unit in each wave\nAffects: All Barracks\n(can capture neutral buildings)\n\nLv1: has Spell Steal (steals buffs)\nhas 20/15/10/5 sec cooldown\nLv2: has Silence (block abilities)\nsilences for 10/15/20 seconds\nLv3: has Defend (blocks damage)\n30%/40% chance to block\nLv4: has Mindblast (stuns units)\nstuns for 3 sec in 450 AoE",
+    "i": 253
+  },
+  "R01N": {
+    "k": "upgrade",
+    "n": "Arcane Aura (Lv1)",
+    "d": "Gives: HP regeneration to nearby units\nAffects: Strider\n(affects organic units only)\n\nLv1: +2 HP/s in 400 AoE\nLv2: +4 HP/s in 500 AoE\nLv3: +6 HP/s in 600 AoE\nLv4: +8 HP/s in 700 AoE",
+    "i": 5
+  },
+  "R01O": {
+    "k": "upgrade",
+    "n": "Energy Absorption (Lv1)",
+    "d": "Gives: restores MP on kill\nAffects: Bladedancer, Strider and Guardian\n(450 area of effect)\n\nLv1: restores 5 MP\nLv2: restores 10 MP\nLv3: restores 15 MP\nLv4: restores 20 MP",
+    "i": 12
+  },
+  "R01P": {
+    "k": "upgrade",
+    "n": "Incinerating Arrows (Lv1)",
+    "d": "Gives: chance to splash fire\nAffects: Archer\n(splashes in 200 AoE for 10s)\n(does not affect Special unit)\n\nLv1: 10% chance, -2 armor, 6 dmg/s\nLv2: 20% chance, -4 armor, 12 dmg/s\nLv3: 30% chance, -6 armor, 18 dmg/s\nLv4: 40% chance, -8 armor, 24 dmg/s",
+    "i": 254
+  },
+  "R01Q": {
+    "k": "upgrade",
+    "n": "Inner Fire (Lv1)",
+    "d": "Gives: extra dmg and armor buff\nAffects: Mage\n(affects non-Hero units only)\n\nLv1: +5% damage, +1 armor\nLv2: +10% damage, +2 armor\nLv3: +15% damage, +3 armor\nLv4: +20% damage, +4 armor",
+    "i": 255
+  },
+  "R01R": {
+    "k": "upgrade",
+    "n": "Rune Mastery (Lv1)",
+    "d": "Gives: new Magic Runes\nAffects: Battle Priest\nOnly 1 rune effect can be cast at once\nHealing Rune is unlocked by Rune Magic Lv1\n\nLv1: unlocks Shield Rune (Rune #2)\nLv2: unlocks Speed Rune (Rune #3)\nLv3: unlocks Earthquake Rune (Rune #4)\nLv4: unlocks Ancestral Spirit Rune (Rune #5)",
+    "i": 256
+  },
+  "R01S": {
+    "k": "upgrade",
+    "n": "Flamable Stuff (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Alchemist\n(affects buildings only)\n\nLv1: 10 damage/sec for 10 seconds\nLv2: 20 damage/sec for 12 seconds\nLv3: 30 damage/sec for 14 seconds\nLv4: 40 damage/sec for 16 seconds",
+    "i": 221
+  },
+  "R01T": {
+    "k": "upgrade",
+    "n": "Lightning Bolt (Lv1)",
+    "d": "Gives: chance to stun and damage on each attack\nAffects: Shaman\n(does not affect Special unit)\n(has 0.5s duration on Heroes)\n\nLv1: 10% chance for 1.1 sec stun, 10 dmg\nLv2: 20% chance for 1.2 sec stun, 15 dmg\nLv3: 30% chance for 1.3 sec stun, 20 dmg\nLv4: 40% chance for 1.4 sec stun, 25 dmg",
+    "i": 257
+  },
+  "R01U": {
+    "k": "upgrade",
+    "n": "Voodoo Wardbearer (Lv1)",
+    "d": "Gives: extra unit in each wave\nAffects: All Barracks\n(can capture neutral buildings)\n\nLv1: has Corruption Ward (reduces armor)\n-2/-4/-6/-8 armor in 900 AoE\nLv2: has Stasis Ward (invisible stun trap)\n30/60/90 sec duration, 2/3/4 sec stun\nLv3: has Voodoo Ward (reduces damage)\n-15%/-20% damage in 900 AoE\nLv4: has Serpent Ward (attacks enemies)\nsummons 1 ward",
+    "i": 258
+  },
+  "R01V": {
+    "k": "upgrade",
+    "n": "Fire Shatter (Lv1)",
+    "d": "Gives: area damage on each attack\nAffects: Wyvern\n(affects organic units only)\n(does not affect Special Unit)\n\nLv1: 15% to do 50 damage, in 150 AoE\nLv2: 30% to do 60 damage, in 175 AoE\nLv3: 45% to do 70 damage, in 200 AoE\nLv4: 60% to do 80 damage, in 225 AoE",
+    "i": 259
+  },
+  "R01W": {
+    "k": "upgrade",
+    "n": "Soul Collapse (Lv1)",
+    "d": "Gives: extra Chaos damage each attack\nAffects: Felguard, Succubus, Fel Stalker, Infernal\n(heals for 100% extra dmg dealt)\n\nLv1: extra 5 damage\nLv2: extra 10 damage\nLv3: extra 15 damage\nLv4: extra 20 damage",
+    "i": 260
+  },
+  "R01X": {
+    "k": "upgrade",
+    "n": "Dead Animation (Lv1)",
+    "d": "Gives: improves raise dead ability\nAffects: Necromancer\n(each level upgrades Archer arrows)\n\nLv1: +7 sec duration, -10% mana cost\ncan raise one Skeleton Archer\n(has several different arrows)\nLv2: +14 sec duration, -20% mana cost\ncan raise one Skeletal Mage\n(can use Frost Armor and Frost Nova)\nLv3: +21 sec duration, -30% mana cost\ncan raise two Skeleton Archers\nLv4: +28 sec duration, -40% mana cost\ncan raise two Skeleton Warriors",
+    "i": 261
+  },
+  "R01Y": {
+    "k": "upgrade",
+    "n": "Liquid Fire (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Infernal Contraption and Burrow\n\nLv1: 6 damage/sec for 2 seconds\nLv2: 12 damage/sec for 3 seconds\nLv3: 18 damage/sec for 4 seconds\nLv4: 24 damage/sec for 5 seconds",
+    "i": 262
+  },
+  "R01Z": {
+    "k": "upgrade",
+    "n": "Force of Nature (Lv1)",
+    "d": "Gives: summoning ability\nAffects: Druid\n\nLv1: summons Lesser Treant for 20 sec\n(has no abilities)\nLv2: summons Treant for 30 sec\n(has 60% Spell Resist)\nLv3: summons Greater Treant for 40 sec\n(has 20% block)\nLv4: summons Ancient Treant for 50 sec\n(has Solid Boulders)",
+    "i": 263
+  },
+  "R020": {
+    "k": "upgrade",
+    "n": "Stormstrike (Lv1)",
+    "d": "Gives: chance to cast Chain Lightning\nAffects: Arakkoa Tower and Featherstrike\n(hits up to 3 units)\n\nLv1: 15% chance, 40 damage\nLv2: 25% chance, 60 damage\nLv3: 35% chance, 80 damage\nLv4: 45% chance, 100 damage",
+    "i": 264
+  },
+  "R021": {
+    "k": "upgrade",
+    "n": "Persistent Missiles (Lv1)",
+    "d": "Gives: bouncing projectyles\nAffects: Sorceress and Arcane Tower\n(40/50% damage loss per bounce)\n(does not affect buildings)\n\nLv1: can bounce 1 time\nLv2: can bounce 2 times\nLv3: can bounce 3 times\nLv4: can bounce 4 times",
+    "i": 265
+  },
+  "R022": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 266
+  },
+  "R023": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 267
+  },
+  "R024": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 268
+  },
+  "R025": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 269
+  },
+  "R026": {
+    "k": "upgrade",
+    "n": "Use Magic Rune",
+    "d": "Restores 200 mana.",
+    "i": 270
+  },
+  "R027": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 271
+  },
+  "R028": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 272
+  },
+  "R029": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 273
+  },
+  "R02A": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 274
+  },
+  "R02B": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 275
+  },
+  "R02C": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 276
+  },
+  "R02D": {
+    "k": "upgrade",
+    "n": "Ultimate Weapon",
+    "d": "Unlocks ultimate weapons.\nReveals entire map.",
+    "i": 277
+  },
+  "R02E": {
+    "k": "upgrade",
+    "n": "Basic Radiance",
+    "d": "Gives:\nIncreases chance to 10%",
+    "i": 278
+  },
+  "R02F": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R02H": {
+    "k": "upgrade",
+    "n": "Finmade Weapons (Lv1)",
+    "d": "Gives:\n+4 Murloc Fighter damage\n+4 Murloc Spear Thrower damage\n+4 Murloc Scout damage\n+4 Murloc Stalker damage\n+6 Murloc Tiderunner damage",
+    "i": 280
+  },
+  "R02I": {
+    "k": "upgrade",
+    "n": "Frostwolf Elites",
+    "i": 281
+  },
+  "R02J": {
+    "k": "upgrade",
+    "n": "Spiritual Empowerment",
+    "i": 282
+  },
+  "R02K": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R02L": {
+    "k": "upgrade",
+    "n": "Mind Control (Lv1)",
+    "d": "Gives: chance to take over units\nAffects: Witch Doctor\n\nLv1: 2% chance on each attack\nLv2: 4% chance on each attack\nLv3: 6% chance on each attack\nLv4: 8% chance on each attack",
+    "i": 283
+  },
+  "R02N": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R02O": {
+    "k": "upgrade",
+    "n": "Ethereal Energy",
+    "d": "Gives:\n+500 missile damage",
+    "i": 87
+  },
+  "R02P": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R02Q": {
+    "k": "upgrade",
+    "n": "Bloodlust",
+    "i": 284
+  },
+  "R02R": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R02S": {
+    "k": "upgrade",
+    "n": "Blend In",
+    "i": 285
+  },
+  "R02U": {
+    "k": "upgrade",
+    "n": "Basic Radiance",
+    "d": "Gives:\nIncreases chance to 15%",
+    "i": 278
+  },
+  "R02V": {
+    "k": "upgrade",
+    "n": "Basic Voodoo Concoction",
+    "d": "Gives:\nIncreases chance to 10%",
+    "i": 286
+  },
+  "R02W": {
+    "k": "upgrade",
+    "n": "Fel Mark (Lv1)",
+    "d": "Gives: summons a Hound upon enemy death\nAffects: Warlock\n(mark lasts for 60 sec)\n(affects non-Hero units only)\n\nLv1: 5 dmg/s, spawns 1 Hound for 20 sec\n(has no abilities)\nLv2: 10 dmg/s, spawns 1 Hound for 30 sec\n(has 20% block)\nLv3: 15 dmg/s, spawns 1 Hound for 40 sec\n(has 60% Spell Resist)\nLv4: 20 dmg/s, spawns 2 Hound for 50 sec",
+    "i": 287
+  },
+  "R02X": {
+    "k": "upgrade",
+    "n": "Void Breach",
+    "i": 80
+  },
+  "R02Z": {
+    "k": "upgrade",
+    "n": "Camouflage",
+    "i": 288
+  },
+  "R030": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Tree of Life mana reg",
+    "i": 289
+  },
+  "R031": {
+    "k": "upgrade",
+    "n": "Fire Breath (Lv1)",
+    "d": "Gives: damaging ability\nAffects: Polo\n\nLv1: 50 damage in 150 AoE\nLv2: 75 damage in 200 AoE\nLv3: 100 damage in 250 AoE\nLv4: 125 damage in 300 AoE",
+    "i": 290
+  },
+  "R032": {
+    "k": "upgrade",
+    "n": "Flaming Attack (Lv1)",
+    "d": "Catapult deals 15 damage/sec to buildings for 25 seconds.",
+    "i": 214
+  },
+  "R033": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nFel Fire\n-5 mana cost\n-5s cooldown\nRain of Fel\n-10 mana cost\n-20s cooldown",
+    "i": 291
+  },
+  "R034": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\n+60 Shrine of Azshara damage\n+1 Shrine of Azshara missile bounce\n+45 Temple of Tides damage\n+1 Temple of Tides missile bounce",
+    "i": 291
+  },
+  "R036": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Warlock damage\n-10% Warlock spell cooldown\nCripple +10% damage reduction\nSearing Flame +2 armor reduction\nFel Boulders +50 damage",
+    "i": 292
+  },
+  "R037": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Citadel mana reg",
+    "i": 293
+  },
+  "R038": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Diabolist damage\n-10% Diabolist spell cooldown\nDeath Coil +50 HP heal\nRain of Fel +50 damage\nAnimate Dead +10s duration",
+    "i": 294
+  },
+  "R039": {
+    "k": "upgrade",
+    "n": "Basic Dropsites Sites",
+    "d": "Gives:\n-20 seconds drop cooldown\n+2 Infernal armor",
+    "i": 295
+  },
+  "R03A": {
+    "k": "upgrade",
+    "n": "Basic Extra Shards",
+    "d": "Gives:\n+1 Infernal drop\n+200 Infernal hit points",
+    "i": 275
+  },
+  "R03B": {
+    "k": "upgrade",
+    "n": "Basic Rain of Chaos",
+    "d": "Gives:\n+12 Infernal damage\n+6% Infernal attack rate",
+    "i": 296
+  },
+  "R03C": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Keep mana reg",
+    "i": 293
+  },
+  "R03D": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\n+50 building attack range\n+15 Burrow damage\n+15 Portal damage\n+20 Keep damage",
+    "i": 291
+  },
+  "R03F": {
+    "k": "upgrade",
+    "n": "Spare Parts (Lv1)",
+    "d": "Gives: bonus HP regeneration\nAffects: All Mechanical units\n\nLv1: regenerates 2.5 HP/s\nLv2: regenerates 5 HP/s\nLv3: regenerates 7.5 HP/s\nLv4: regenerates 10 HP/s",
+    "i": 297
+  },
+  "R03G": {
+    "k": "upgrade",
+    "n": "Basic Corruption",
+    "d": "Gives:\n2 armor reduction",
+    "i": 22
+  },
+  "R03H": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R03I": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Shrine of Azshara mana reg",
+    "i": 289
+  },
+  "R03J": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Gorgon damage\n-10% Gorgon spell cooldown\nAbolish Magic -10 MP cost\nMana Burn +30 burns mana\nWater Splash +25 damage",
+    "i": 298
+  },
+  "R03K": {
+    "k": "upgrade",
+    "n": "Basic Discharge",
+    "d": "Gives:\nIncreases chance to 10%",
+    "i": 299
+  },
+  "R03L": {
+    "k": "upgrade",
+    "n": "Pandaren Power (Lv1)",
+    "i": 34
+  },
+  "R03M": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Sorceress damage\nIncinerate +20 damage\nSlow -10 MP cost\nPolymorph +1s duration\nPhoenix Spirit +25 damage",
+    "i": 300
+  },
+  "R03N": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Arcane Sanctum mana reg",
+    "i": 293
+  },
+  "R03O": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R03P": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\n+15 Arcane Tower damage\n+15 Way Gate damage\n+20 Arcane Sanctum damage",
+    "i": 291
+  },
+  "R03Q": {
+    "k": "upgrade",
+    "n": "Advanced Ballistics (Lv1)",
+    "i": 301
+  },
+  "R03R": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Mage damage\n-10% Mage spell cooldown\nHoly Light +30 HP heal\nBlizzard +35 damage\nResurrection -50 MP cost",
+    "i": 300
+  },
+  "R03S": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Castle mana reg",
+    "i": 289
+  },
+  "R03T": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nArrow Voley\n-5 mana cost\n-5s cooldown\nHoly Fire\n-10 mana cost\n-20s cooldown",
+    "i": 291
+  },
+  "R03U": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Witch Doctor damage\n-10% Witch Doctor spell cooldown\nHealing Wave +1 bounce\nHex +2% attack rate, +5% damage\nForked Lightning +1 max target",
+    "i": 302
+  },
+  "R03V": {
+    "k": "upgrade",
+    "n": "Basic Voodoo Power",
+    "d": "Gives:\nWitch Doctor has 15% to cast any ability twice",
+    "i": 303
+  },
+  "R03W": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Stronghold mana reg",
+    "i": 289
+  },
+  "R03X": {
+    "k": "upgrade",
+    "n": "Careful Investments (Lv1)",
+    "d": "Gives: bonus hp regen, late game power\nAffects: Your Buildings\n\nLv1: +10% attack rate, +1 Mana Stone upgrade\nLv2: +20% attack rate, +2 Mana Stone upgrade\nLv3: +30% attack rate, +3 Mana Stone upgrade\nLv4: +40% attack rate, +4 Mana Stone upgrade",
+    "i": 304
+  },
+  "R03Y": {
+    "k": "upgrade",
+    "n": "Purple Makrura (Lv1)",
+    "d": "Gives: extra unit in each wave\nAffects: All Barracks\n(can capture neutral buildings)\n\nLv1: has Crab Meat (heals allies)\nrestores 30/60/90/120 HP upon death\nLv2: has Bleed (reduce unit's speed)\n15%/30%/45% chance, -25% speed for 60 sec\nLv3: has Deathrattle (AoE increase damage)\n+15/25% damage in 500 AoE upon death\n(does not affect Special unit)\nLv4: has Giant Claw (chance to kill)\n20% to instantly kill an enemy",
+    "i": 305
+  },
+  "R03Z": {
+    "k": "upgrade",
+    "n": "Indomitable Will (Lv1)",
+    "d": "Gives: bonus hit points and damage block\nAffects: Axeman, Champion\n\nLv1: +25 hit points, 20% to block 20 damage\nLv2: +50 hit points, 25% to block 30 damage\nLv3: +75 hit points, 30% to block 40 damage\nLv4: +100 hit points, 35% to block 50 damage",
+    "i": 306
+  },
+  "R040": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Medium damage\n-10% Medium spell cooldown\nSpirit Protection +8% physical damage reduction\nImpale +35 damage\nAncestral Spirit -50 MP cost",
+    "i": 307
+  },
+  "R041": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Chief's Hall mana reg",
+    "i": 289
+  },
+  "R042": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nCatapult Barrage\n-5 mana cost\n-5s cooldown\nShockwaves\n-10 mana cost\n-20s cooldown",
+    "i": 291
+  },
+  "R043": {
+    "k": "upgrade",
+    "n": "Melee Damage lv1",
+    "i": 308
+  },
+  "R044": {
+    "k": "upgrade",
+    "n": "Ranged Damage lv1",
+    "i": 309
+  },
+  "R045": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Druid damage\n-10% Druid spell cooldown\nRejuvenation +25 HP heal\nEntangling Roots +1 second\nLesser Starfall +25 damage",
+    "i": 310
+  },
+  "R046": {
+    "k": "upgrade",
+    "n": "Basic Root Energizing",
+    "d": "Gives:\n+250 Building hit points\n+50 building attack range",
+    "i": 311
+  },
+  "R047": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R048": {
+    "k": "upgrade",
+    "n": "Basic Storage Stone",
+    "d": "Gives:\n+0.1 MP/sec Fortress mana reg",
+    "i": 289
+  },
+  "R049": {
+    "k": "upgrade",
+    "n": "Basic Empowerment",
+    "d": "Gives:\n+12 Shaman damage\n-10% Shaman spell cooldown\nBloodlust +15s duration\nPurge -10 MP cost\nChain Lightning +25 damage, +1 target",
+    "i": 312
+  },
+  "R04A": {
+    "k": "upgrade",
+    "n": "Basic Magic Torrent",
+    "d": "Gives:\nArrow Voley\n-5 mana cost\n-5s cooldown\nLightning Storm\n-10 mana cost\n-20s cooldown",
+    "i": 291
+  },
+  "R04B": {
+    "k": "upgrade",
+    "n": "Rise of Ancients",
+    "i": 313
+  },
+  "R04C": {
+    "k": "upgrade",
+    "n": "Basic Potent Stuff",
+    "d": "Gives:\n+12 Alchemist damage\n-10% Alchemist spell cooldown\nConcussion Potion +10% miss chance\nRage Potion +5% attack rate\nGrenade +50 damage",
+    "i": 314
+  },
+  "R04D": {
+    "k": "upgrade",
+    "n": "Source of Magic",
+    "i": 279
+  },
+  "R04E": {
+    "k": "upgrade",
+    "n": "Bigger Payload",
+    "d": "Gives:\n+500 missile damage",
+    "i": 211
+  },
+  "R04F": {
+    "k": "upgrade",
+    "n": "Ice Armor",
+    "i": 274
+  },
+  "R04G": {
+    "k": "upgrade",
+    "n": "Bigger Payload",
+    "d": "Gives:\n+600 missile damage",
+    "i": 211
+  },
+  "R04H": {
+    "k": "upgrade",
+    "n": "Soul Rip (Lv1)",
+    "d": "Gives: restore mana to Necropolis\nAffects: Killed enemy Heroes\n(affects organic Heroes only)\n\nLv1: +10 mana for a kill\nLv2: +20 mana for a kill\nLv3: +30 mana for a kill\nLv4: +40 mana for a kill",
+    "i": 315
+  },
+  "R04I": {
+    "k": "upgrade",
+    "n": "Blood Sacrifice (Lv1)",
+    "d": "Gives: boost to your standing forces\nAffects: Your dying Heroes\n(affects organic units only)\n(affects non-Hero units only)\n\nLv1: +25% damage for 60 seconds\nLv2: +50% damage for 120 seconds\nLv3: +75% damage for 180 seconds\nLv4: +100% damage for 240 seconds",
+    "i": 316
+  },
+  "R04J": {
+    "k": "upgrade",
+    "n": "Soul Echo (Lv1)",
+    "d": "Gives: area damage when killed\nAffects: Your Heroes\n(affects organic units only)\n\nLv1: 9*hero level damage, 2s stun\nLv2: 18*hero level damage, 3s stun\nLv3: 27*hero level damage, 4s stun\nLv4: 36*hero level damage, 5s stun",
+    "i": 317
   }
 }

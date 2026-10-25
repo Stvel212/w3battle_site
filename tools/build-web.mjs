@@ -23,7 +23,7 @@ export async function buildWeb() {
   const assetRoot = '/assets/site-v1';
   const imageRoot = `${assetRoot}/art-${artworkRevision}`;
   const replaceAssets = s => s.replaceAll('__SITE_ASSETS__', imageRoot);
-  const prefix = `import './web/client-data.js';\nimport {LIVE, GAMES, gameFromSearch, createGameFetch} from './web/game-context.js';\nimport {createCountryHydrator, playerLabelHtml} from './web/player-countries.js';\n`;
+  const prefix = `import './web/client-data.js';\nimport {LIVE, GAMES, gameFromSearch, createGameFetch} from './web/game-context.js';\nimport {createCountryHydrator, playerLabelHtml} from './web/player-countries.js';\nimport {timelineDisplayCode} from './web/catalog-display.js';\nimport {applyCatalogBuild} from './web/catalog-build.js';\n`;
   const result = await build({
     stdin: { contents: prefix + '(function () {\n"use strict";\n' + replaceAssets(moduleCode.join('\n')) + '\n})();', resolveDir: root, sourcefile: 'web-client.js' },
     absWorkingDir: root, tsconfigRaw: {},

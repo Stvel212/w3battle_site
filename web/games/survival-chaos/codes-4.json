@@ -1,497 +1,1106 @@
 {
-  "Remk": {
-    "k": "upgrade",
-    "n": "Critical Hit",
-    "i": 366
-  },
-  "Renb": {
-    "k": "upgrade",
-    "n": "Living Armor",
-    "i": 367
-  },
-  "Repb": {
-    "k": "upgrade",
-    "n": "Mighty Blow",
-    "i": 368
-  },
-  "Repm": {
-    "k": "upgrade",
-    "n": "Silverite Armor",
-    "i": 369
-  },
-  "Rerh": {
-    "k": "upgrade",
-    "n": "Solid Boulders",
-    "i": 370
-  },
-  "Rers": {
-    "k": "upgrade",
-    "n": "Mana Torrent",
-    "i": 371
-  },
-  "Resc": {
-    "k": "upgrade",
-    "n": "Silverite Weapons",
-    "i": 372
-  },
-  "Resi": {
-    "k": "upgrade",
-    "n": "Elven Masonry",
-    "i": 269
-  },
-  "Resm": {
-    "k": "upgrade",
-    "n": "Moon's Wrath",
-    "i": 373
-  },
-  "Resw": {
-    "k": "upgrade",
-    "n": "Natures's Wrath",
-    "i": 374
-  },
-  "Reuv": {
-    "k": "upgrade",
-    "n": "High Preasure Glands",
-    "i": 375
-  },
-  "Rews": {
-    "k": "upgrade",
-    "n": "Highborne Blood",
-    "i": 376
-  },
-  "Rgfo": {
-    "k": "upgrade",
-    "n": "Vengeance",
-    "i": 377
-  },
-  "Rhac": {
-    "k": "upgrade",
-    "n": "Human Masonry",
-    "i": 378
-  },
-  "Rhan": {
-    "k": "upgrade",
-    "n": "Research Animal War Training (Lv1)",
-    "i": 379
-  },
-  "Rhar": {
-    "k": "upgrade",
-    "n": "Steel Armor",
-    "i": 380
-  },
-  "Rhcd": {
-    "k": "upgrade",
-    "n": "Rune Engraving",
-    "i": 381
-  },
-  "Rhde": {
-    "k": "upgrade",
-    "n": "Defend",
-    "i": 382
-  },
-  "Rhfc": {
-    "k": "upgrade",
-    "n": "Alchemy",
-    "i": 383
-  },
-  "Rhfl": {
-    "k": "upgrade",
-    "n": "Explosive Shot",
-    "i": 384
-  },
-  "Rhfs": {
-    "k": "upgrade",
-    "n": "Missile Launchers",
-    "i": 385
-  },
-  "Rhgb": {
-    "k": "upgrade",
-    "n": "Advanced Guns",
-    "i": 386
-  },
-  "Rhhb": {
-    "k": "upgrade",
-    "n": "Mylee Wypons",
-    "i": 387
-  },
-  "Rhla": {
-    "k": "upgrade",
-    "n": "Leather Armor",
-    "i": 388
-  },
-  "Rhlh": {
-    "k": "upgrade",
-    "n": "Steel Arrowheads",
-    "i": 389
-  },
-  "Rhme": {
-    "k": "upgrade",
-    "n": "Steel Swords",
-    "i": 390
-  },
-  "Rhpm": {
-    "k": "upgrade",
-    "n": "Iron Armor",
-    "i": 391
-  },
-  "Rhpt": {
-    "k": "upgrade",
-    "n": "White Magic",
-    "i": 392
-  },
-  "Rhra": {
-    "k": "upgrade",
-    "n": "Crude Gunpowder",
-    "i": 393
-  },
-  "Rhri": {
-    "k": "upgrade",
-    "n": "Fortifications",
-    "i": 235
-  },
-  "Rhrt": {
-    "k": "upgrade",
-    "n": "Iron Hammers",
-    "i": 394
-  },
-  "Rhse": {
-    "k": "upgrade",
-    "n": "Stone Craftsmanship",
-    "i": 235
-  },
-  "Rhst": {
-    "k": "other",
-    "n": "BOOMpowder",
-    "i": 393
-  },
-  "Rnam": {
-    "k": "upgrade",
-    "n": "Razorspine Scales",
-    "i": 395
-  },
-  "Rnat": {
-    "k": "upgrade",
-    "n": "Razorspine Blades",
-    "i": 396
-  },
-  "Rnsw": {
-    "k": "upgrade",
-    "n": "Arcane Magic",
-    "i": 397
-  },
-  "Roar": {
-    "k": "upgrade",
-    "n": "Arcanite Armor",
-    "i": 398
-  },
-  "Robf": {
-    "k": "upgrade",
-    "n": "Feral Instincts",
-    "i": 399
-  },
-  "Robk": {
-    "k": "upgrade",
-    "n": "Barricades",
-    "i": 400
-  },
-  "Robs": {
-    "k": "upgrade",
-    "n": "Ranged Weapons",
-    "i": 401
-  },
-  "Roen": {
-    "k": "upgrade",
-    "n": "Seasoned Troops",
-    "i": 402
-  },
-  "Rolf": {
-    "k": "upgrade",
-    "n": "Arcanite Blades",
-    "i": 403
-  },
-  "Rome": {
-    "k": "upgrade",
-    "n": "Melee Weapons",
-    "i": 404
-  },
   "Ropg": {
     "k": "upgrade",
-    "n": "Arcanite Blades",
-    "i": 405
+    "n": "Brass Blades (Lv1)",
+    "d": "Gives:\n+4 Grunt damage\n+6 Raider damage\n+15 Barracks damage\n+20 Fortress damage",
+    "i": 543
   },
   "Ropm": {
     "k": "upgrade",
-    "n": "Barricades",
-    "i": 406
+    "n": "Spiked Barricades (Lv1)",
+    "d": "Gives:\nVoodoo Lounge\n(Grants 25 gold every 30 seconds)\nSpiked Barricades\n(Deals 25 dmg to melee attacker)\n+500 Building hit points\n+1 Building armor",
+    "i": 544
   },
   "Rora": {
     "k": "upgrade",
-    "n": "Ranged Weapons"
+    "n": "Brass Ranged Weapons (Lv1)",
+    "d": "Gives:\n+4 Scout damage\n+8 Wind Rider damage\n+12 Catapult damage\n+8 Crossbow Tower damage",
+    "i": 309
   },
   "Rorb": {
     "k": "upgrade",
-    "n": "Taste for Blood",
-    "i": 407
+    "n": "Taste for Blood (Lv1)",
+    "d": "Gives: individual Hero empowerment on Hero kill\nAffects: Your Heroes\n(Rexxar, Samuro, Thrall, Kor'Gall accordingly)\n\nLv1: +125 HP, +6 dmg, +0.2 MP regen, +3 dmg\nLv2: +250 HP, +9 dmg, +0.4 MP regen, +6 dmg\nLv3: +375 HP, +12 dmg, +0.6 MP regen, +9 dmg\nLv4: +500 HP, +15 dmg, +0.8 MP regen, +12 dmg",
+    "i": 545
   },
   "Rosp": {
     "k": "upgrade",
-    "n": "Barricades",
-    "i": 408
+    "n": "Spiked Barricades (Lv1)",
+    "d": "Gives:\nWar Mill\n(Grants 25 gold every 30 seconds)\nSpiked Barricades\n(Deals 25 dmg to melee attacker)\n+500 Building hit points\n+1 Building armor",
+    "i": 546
   },
   "Rotr": {
     "k": "upgrade",
-    "n": "Arcanite Armor",
-    "i": 409
+    "n": "Brass Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 547
   },
   "Rovs": {
     "k": "upgrade",
-    "n": "Slow Poison",
-    "i": 363
+    "n": "Slow Poison (Lv1)",
+    "d": "Gives: deals damage over time\nAffects: Scout and Wind Rider\n(affects organic units only)\n\nLv1: 6 damage/sec for 10 seconds\nLv2: 12 damage/sec for 12 seconds\nLv3: 18 damage/sec for 14 seconds\nLv4: 24 damage/sec for 16 seconds",
+    "i": 503
   },
   "Rowd": {
     "k": "upgrade",
-    "n": "Voodoo",
-    "i": 410
+    "n": "Voodoo (Lv1)",
+    "d": "Gives:\nWitch Doc can cast Healing Wave\nHeals 60 HP for 2 units\n(affects organic units only)\n+12 Witch Doc damage\n+0.5 MP/sec Witch Doc mana reg\n+24 Batrider damage",
+    "i": 548
   },
   "Rows": {
     "k": "upgrade",
-    "n": "Arcanite Spears",
-    "i": 411
+    "n": "Brass Spearheads (Lv1)",
+    "d": "Gives:\n+4 Headhunter damage\n+4 Wardbearer damage\n+15 Spear Tower damage\n+15 Voodoo Hut damage",
+    "i": 549
   },
   "Rowt": {
     "k": "upgrade",
-    "n": "Spiritism",
-    "i": 412
+    "n": "Spiritism (Lv1)",
+    "d": "Gives:\nMedium can cast Spirit Protection\n20% physical dmg reduction in 200 AoE\n(affects organic units only)\n(affects non-Hero units only)\n+12 Medium damage\n+0.5 MP/sec Medium mana reg\n+45 Tribal Totem damage",
+    "i": 550
   },
   "Ruac": {
     "k": "upgrade",
-    "n": "Plague",
-    "i": 413
+    "n": "Plague (Lv1)",
+    "d": "Gives:\n+15 Ziggurat damage\n+15 Graveyard damage\n+20 Necropolis damage",
+    "i": 551
   },
   "Ruar": {
     "k": "upgrade",
-    "n": "Demonic Armor",
-    "i": 414
+    "n": "Corrupted Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 552
   },
   "Ruba": {
     "k": "upgrade",
-    "n": "Fel Magic",
-    "i": 415
+    "n": "Fel Magic (Lv1)",
+    "d": "Gives:\nDiabolist can cast Death Coil\nInstantly heals unit for 125 HP\n(affects organic units only)\n(affects non-Hero units only)\n+12 Diabolist damage\n+0.5 MP/sec Diabolist mana reg",
+    "i": 553
   },
   "Rubu": {
     "k": "upgrade",
-    "n": "Nether Portal",
-    "i": 416
+    "n": "Gate (Lv1)",
+    "d": "Gives:\n+12 Juggernaut damage\n+15 Chaos Tower damage\n+15 Chaos Spire damage\n+20 Chaos Citadel damage",
+    "i": 554
   },
   "Rucr": {
     "k": "upgrade",
-    "n": "Soul Harvest",
-    "i": 417
+    "n": "Soul Harvest (Lv1)",
+    "d": "Gives: stacking buffs on kills\nAffects: Felguard, Succubus, Man'ari Diabolist, Fel Stalker, Infernal\n\nLv1: gain +3 HP/sec, max 1 stacks\nLv2: also gain +6 dmg, max 1 stacks\nLv3: also gain +2 armor, max 2 stacks\nLv4: also gain +6% AS, max 2 stacks",
+    "i": 555
   },
   "Ruex": {
     "k": "upgrade",
-    "n": "Cursed Stones",
-    "i": 418
+    "n": "Cursed Stones (Lv1)",
+    "d": "Gives:\nSoul Refinery\n(Grants 25 gold every 30 seconds)\nDecay Aura\n(Deals 10 dmg/sec)\n+500 Building hit points\n+1 Building armor",
+    "i": 556
   },
   "Rufb": {
     "k": "upgrade",
-    "n": "Cursed Stones",
-    "i": 419
+    "n": "Cursed Stones (Lv1)",
+    "d": "Gives:\nSacrificial Pit\n(Grants 25 gold every 30 seconds)\nDecay Aura\n(Deals 10 dmg/sec)\n+500 Building hit points\n+1 Building armor",
+    "i": 557
   },
   "Rugf": {
     "k": "upgrade",
-    "n": "Cursed Stones",
-    "i": 420
+    "n": "Cursed Stones (Lv1)",
+    "d": "Gives:\nChaos Forge\n(Grants 25 gold every 30 seconds)\nDecay Aura\n(Deals 10 dmg/sec)\n+500 Building hit points\n+1 Building armor",
+    "i": 558
   },
   "Rume": {
     "k": "upgrade",
-    "n": "Demonic Strength",
-    "i": 421
+    "n": "Corrupted Strength (Lv1)",
+    "d": "Gives:\n+4 Felguard damage\n+4 Succubus damage\n+6 Fel Stalker damage\n+8 Destroyer damage",
+    "i": 559
   },
   "Rune": {
     "k": "upgrade",
-    "n": "Necromancy",
-    "i": 422
+    "n": "Necromancy (Lv1)",
+    "d": "Gives:\nNecromancer can cast Raise Dead\nRaises Skeleton Warrior for 20s\n+12 Necromancer damage\n+0.5 MP/sec Necromancer mana reg",
+    "i": 560
   },
   "Rupc": {
     "k": "upgrade",
-    "n": "Research Disease Cloud (Lv1)",
-    "i": 423
+    "n": "Disease Cloud (Lv1)",
+    "d": "Gives: damage/sec in 175 AoE\nAffects: Ghoul and Abomination\n\nLv1: 8 damage per second\nLv2: 16 damage per second\nLv3: 24 damage per second\nLv4: 32 damage per second",
+    "i": 561
   },
   "Rupm": {
     "k": "upgrade",
-    "n": "Fel Magic",
-    "i": 415
+    "n": "Fel Magic (Lv1)",
+    "d": "Gives:\nWarlock can cast Cripple\nReduces unit's damage by 25%\n(affects organic units only)\n(affects non-Hero units only)\n+12 Warlock damage\n+24 Ogre Magi damage\n+0.5 MP/sec Warlock and Ogre Magi mana reg",
+    "i": 553
   },
   "Rura": {
     "k": "upgrade",
-    "n": "Nether Portal",
-    "i": 416
+    "n": "Gate (Lv1)",
+    "d": "Gives:\n+12 Infernal Contraption damage\n+15 Burrow damage\n+15 Portal damage\n+20 Keep damage",
+    "i": 554
   },
   "Rusf": {
     "k": "upgrade",
-    "n": "Unholy Armor",
-    "i": 424
+    "n": "Wicked Armor (Lv1)",
+    "d": "Gives:\n+20 Unit hit points\n+2 Unit armor",
+    "i": 562
   },
   "Rusl": {
     "k": "upgrade",
-    "n": "Chaos Weapons",
-    "i": 425
+    "n": "Thorium Weapons (Lv1)",
+    "d": "Gives:\n+4 Slasher damage\n+4 Crossbowman damage\n+6 Raider damage",
+    "i": 563
   },
   "Rusm": {
     "k": "upgrade",
-    "n": "Chaos Armor",
-    "i": 426
+    "n": "Thorium Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 564
   },
   "Rusp": {
     "k": "upgrade",
-    "n": "Abyssal Guards",
-    "i": 427
+    "n": "Abyssal Guards (Lv1)",
+    "d": "Gives: improves the Abyssal summon\nAffects: Heroes\n\nLv1: has Abyssal Summon (summoning spell)\nheroes can summon one Abyssal for 45s\nLv2: has Chaotic Abyssals (area splash)\n(gains Chaotic Attack ability)\nLv3: has Empowered Abyssals (bonus stats)\n(gains +300 HP and +15% attack speed)\nLv4: has Warded Abyssals (block and resist)\n(gains 60% spell resist and 25% to block an attack)",
+    "i": 565
   },
   "Ruwb": {
     "k": "upgrade",
-    "n": "Unholy Strength",
-    "i": 428
+    "n": "Wicked Strength (Lv1)",
+    "d": "Gives:\n+4 Ghoul damage\n+4 Crypt Fiend damage\n+6 Abomination damage\n+8 Gargoyle damage\n+12 Meat Wagon damage",
+    "i": 566
   },
   "Rwdm": {
     "k": "upgrade",
-    "n": "Arcanite Armor",
-    "i": 398
+    "n": "Brass Armor (Lv1)",
+    "d": "Gives:\n+25 Unit hit points\n+2 Unit armor",
+    "i": 536
   },
   "U00A": {
     "k": "hero",
     "n": "The Steelbender",
-    "i": 429
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nWar Stomp (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)\n\nHowl of Terror (Disable Spell)\n12-30% damage reduction\n(affects organic units only)\n(45 second cooldown)\n\nAura of Thirst (Disable Aura)\n1-7 MP/sec reduction\n(affects organic units only)\n(doesn't affect Special unit)\n\nHardened Scales (Passive Skil)\n16-40% to block an attack\n(8-20% if attacked by Special Unit)\n\nDraconic Regeneration (Self Spell)\n1200 HP over 12s\n(Kings of Slaughter Lv1)",
+    "i": 567
   },
   "U00B": {
     "k": "hero",
     "n": "Matriarch",
-    "i": 430
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Assassin\n\nCan learn:\nFire Grenade (Damage Spell)\nDeals 175-325 dmg in 225-325 AoE\n(30 second cooldown)\n\nBounty Hunter (Passive Skill)\nget extra gold for a kill\n(40-70% chance to get 3-15 gold per unit)\n(50-200 gold per Hero)\n\nSharp Arrows (Passive Skill)\n27-45% to do 2.5x damage\n(affects Heroes only)\n(does not affect Special unit)\n\nMultishot (Passive Skill)\n20-32% chance to attacks 2 extra targets\n\nCorroding Aura (Disable Aura)\n-6 armor to enemies\n(Kings of Slaughter Lv1)",
+    "i": 568
   },
   "U00C": {
     "k": "hero",
     "n": "Ashmaw",
-    "i": 431
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Assassin\n\nCan learn:\nDracon Scales (Passive Skill)\n20-32% to deal 180-300 AoE damage\n(when attacked by Heroes)\n\nStrong Strike (Passive Skill)\n10-22% for 0.7-1.3s stun\n\nRare Venom (Orb Effect)\n20-50% to poison for 60s\n(affects organic Heroes only)\n(doesn't affect Special unit)\n\nRegeneration (Self Spell)\n600-3000 HP over 10s\n(45 second cooldown)\n\nShadow Leap (Disable Spell)\nleaps to an enemy Hero, -6 armor, 4s stun\n(Kings of Slaughter Lv1)",
+    "i": 569
+  },
+  "U00D": {
+    "k": "hero",
+    "n": "Golden Gargantuan",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nSeismic Wave (Damage Spell)\n250-400 damage, 3-9s stun\n(45 second cooldown)\n\nFlame Totem(Summoning Spell)\n18-30 damage/sec for 30 seconds\n(450-600 area of effect)\n(doesn't affect buildings)\n(31 second cooldown)\n\nStone Skin (Passive Skill)\n12-30% chance to block an attack\n\nShadow Reinforcement (Summoning Spell)\n10 - 17% to summon shadow on unit kill",
+    "i": 108
   },
   "U00E": {
     "k": "hero",
     "n": "Prince of Dragons",
-    "i": 432
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Pusher\n\nCan learn:\nFire Breath (Damage Spell)\n325-475 damage in a line\n(750-900 wave distance)\n(45 second cooldown)\n\nFlight (Damage Spell)\ndeals 400-700 dmg in 300 AoE\n(deals 250-400 in 500, and 150-300 in 700)\n(45 seconds cooldown)\n\nBeast's Strength (Passive Skill)\n50% chance to blocks 20-50 damage\n\nDraconic Slash (Passive Skill)\n15-27% to attack twice\n(also deals 70-130 dmg in 350 AoE)",
+    "i": 570
+  },
+  "U00G": {
+    "k": "hero",
+    "n": "The Unbreakable",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Hybrid (Pusher/Tank)\n\nCan learn:\nShockwave (Damage Spell)\n325-475 damage in a line\n(750-900 wave distance)\n(30 second cooldown)\n\nReptile Evasion (Passive Skill)\n12-30% to evade an attack\n\nPulverize (Passive Skill)\n15-27% for 140-260 area damage\n\nGreat Fire (Damage Spell)\n325-475 damage, 3-9s stun\n(45 second cooldown)",
+    "i": 571
   },
   "U00H": {
     "k": "hero",
     "n": "The Tempest",
-    "i": 433
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Hybrid (Pusher/Nuker)\n\nCan learn:\nStorm Elemental (Sumonning Spell)\nSummons 2-5 Storm Elementals for 30-60 seconds\n(80 second cooldown)\n\nLightning Attack (Orb Effect)\n30-60% for 150 damage\n(hits up to 6 units)\n\nReptile Evasion (Passive Skill)\n12-30% to evade an attack\n\nMerciless Storm (Damage Spell)\n65-125 dmg every 0.5s, 1 sec stun, lasts 15 sec\n(has half duration on Heroes)\n(Doesn't affect Special Unit)\n(60 second cooldown)",
+    "i": 571
+  },
+  "U00I": {
+    "k": "hero",
+    "n": "The Unspeakable",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Hybrid (Pusher/Disabler)\n\nCan learn:\nAncient Blood (Passive Skill)\n10-40 HP/s regeneration bonus\n\nCrushing Wave (Damage Spell)\n325-475 damage in a line\n(750-900 wave distance)\n(45 second cooldown)\n\nMind Control (Disable Spell)\nTakes over enemy units in 300 AoE\n(60 second cooldown)\n\nAll-consuming Despair (Disable Spell)\nSoul Burns enemy, deals 20-80 dmg/s. If their HP drops below 10%, afflict them with a random Shard effect\n(60 second cooldown)",
+    "i": 571
+  },
+  "U00J": {
+    "k": "hero",
+    "n": "The Wretched",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Hybrid (Pusher/Support)\n\nCan learn:\nCorrosive Spit (Damage Spell)\n325-475 damage\n(750-900 area of effect)\n(45 second cooldown)\n\nResurrection (Summoning Spell)\nrevives 7-13 dead units\n(60 second cooldown)\n\nArcane Aura (Support Aura)\n6-12 HP/s regeneration bonus\n(affects organic units only)\n\nDragon Lord's Banner (Summoning Spell)\n+40-100% dmg, lasts 30-60s\nallied units can't die for the first 10s\n(900 area of effect)\n(doesn't affect Heroes, Special units and Ancients)\n(60 second cooldown)",
+    "i": 571
+  },
+  "U00L": {
+    "k": "hero",
+    "n": "The Warlord",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Hybrid (Tank/Fighter)\n\nCan learn:\nDeafening Roar (Damage Spell)\n175-325 damage, 10-22% slow\n(250-400 area of effect)\n(30 second cooldown)\n\nInner Vitality (Self Spell)\n500-2000 HP over 10s, 10-22 bonus HP/s for 15-33s\n(45 second cooldown)\n\nShield Slam (Passive Skill)\n18-30% for 1.3-1.9s stun\n\nHeavy Shield (Passive Skill)\n16-40% to block an attack\n(8-20% if attacked by Special Unit)",
+    "i": 572
+  },
+  "U00M": {
+    "k": "hero",
+    "n": "The Whole Circus",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Circus\n\nCan learn:\nHEYYEYAAEYAAAEYAEYAA (Damage Spell)\nDeals 325-475 dmg in 500 AoE. Also heals friendy units for 325-475 HP\n(45 second cooldown)\n\nMy Little Pony (Sumonning Spell)\nSummons 2-6 Rainbow Ponies for 30-60 seconds\n(80 second cooldown)\n\nFisting (Passive Spell)\n2-8% chance to deal x4-8 damage\n\nI Activate Pot of Greed! (Economy Boost)\nKills all enemy units in 900 AoE. Grants 10 extra Gold for each unit\n(90 second cooldown)",
+    "i": 571
+  },
+  "U010": {
+    "k": "hero",
+    "n": "Ghost Lich",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Summoner\n\nCan learn:\nChilling Winds (Orb Effect)\n15-27% for 150 area damage\n(350 area of effect)\n\nCarrion Swarm (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nGrafted Monster (Summoning Spell)\nsummons 1 Bloated Abomination\n(60 second cooldown)\n\nNew Students (Summoning Spell)\ntransforms enemy units in Zombies\n(450 area of effect)\n(affects organic units only)\n(80 second cooldown)",
+    "i": 573
+  },
+  "U01Z": {
+    "k": "hero",
+    "n": "The Nightmare",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Hybrid (Pusher/Asassins)\n\nCan learn:\nCorrosive Spit (Damage Spell)\n55-85 dmg/s for 30 seconds\n(affects organic units only)\n(45 second cooldown)\n\nDragon Power (Passive Skill)\n18-24% chance to do 2x damage\n\nCleaving Attack (Active Skill)\n10-16% area damage for 10 seconds\n(30 second cooldown)\n\nFinger Of Death (Damage Spell)\n1000-7000 damage to hero\n(90 second cooldown)",
+    "i": 571
+  },
+  "U04Z": {
+    "k": "hero",
+    "n": "Pozor Surva",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nGround Slam (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nDoom Minions (Summoning Spell)\nsummons 2 Demons for 60-90 seconds\n(60 second cooldown)\n\nDoomlord's Will (Passive Skill)\nreturns 60-120 dmg, +10-34 HP/sec regeneration\n(Active when below 50% of max HP)\n\nSoul Burn (Damage Spell)\n30-60 damage per sec\n(affects organic Heroes only)\n(doesn't affect Special unit)\n(30 second cooldown)",
+    "i": 574
+  },
+  "Uanb": {
+    "k": "hero",
+    "n": "Nerubian King",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nImpale (Damage Spell)\n175-325 damage, 2.5-4s stun\n(30 second cooldown)\n\nVenom of Nerub (Orb Effect)\n30-60% to poison for 30s\n(affects organic Heroes only)\n(doesn't affect Special unit)\n\nSpiked Carapace (Passive Skill)\n1-7 bonus armor and 2-14 HP/s\n\nCocoon (Disable Spell)\n10-16 second stun\n(250-400 area of effect)\n(doesn't affect Special unit)\n(60-66 second cooldown)",
+    "i": 575
   },
   "Ucrl": {
     "k": "hero",
     "n": "Doom Lord",
-    "i": 434
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nWar Stomp (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)\n\nBurning Blade (DamageSpell)\n400-1000 damage and 1 sec stun to 1 enemy\n(8-14% chance to proc on attack with 50% efficiency)\n(affects Heroes/Special Unit only)\n(45 second cooldown)\n\nDemonlord Willl (Passive Skill)\nhas 15-45% bonus AS above 50% HP\n(has +5-35 HP/sec below 50%)\n\nSoul Burn (Damage Spell)\n30 dmg/s in 500 AoE for 8-14s\n(doesn't affect Special unit)\n(65-30 second cooldown)",
+    "i": 576
   },
   "Udea": {
     "k": "hero",
     "n": "Death Knight",
-    "i": 435
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nPlague (Orb Effect)\n10-70% to spawn Zombie on kill\n(affects organic units only)\n(40 second life)\n\nDeath Coil (Healing Spell)\n200-500 HP to 3 units\n(25 second cooldown)\n\nVampiric Aura (Support Aura)\n18-30% melee lifesteal\n(doesn't affect Special unit)\n\nAnimate Dead (Summoning Spell)\nraises 3-9 units for 60-90s\n(90-120 second cooldown)",
+    "i": 577
+  },
+  "Udre": {
+    "k": "hero",
+    "n": "Dreadlord",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nCarrion Swarm (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nDeath Coil (Healing Spell)\n200-500 HP to 3 units\n(25 second cooldown)\n\nVampiric Aura (Support Aura)\n18-30% melee lifesteal\n(doesn't affect Special unit)\n\nDemonic Fortitude (Damage Skill)\nBlocks dmg for 7s, then deals 175-325 dmg\n(40 second cooldown)",
+    "i": 578
   },
   "Udth": {
     "k": "hero",
     "n": "Arachnathid King",
-    "i": 436
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nScorpion infection (Summoning/Passive Skill)\nsummons 2 Scorpions for 60-90 sec\n(10-16% for summon 1 on kill)\n\nScreech (Disable Spell)\n22-40% damage reduction\n(affects organic units only)\n(30 second cooldown)\n\nAcid Splash (Damage Spell)\n15-45 dmg/s, 4-10 armor penalty\n(60 second cooldown)\n\nGreat Impale (Damage Spell)\n250-400 damage, 3-9s stun\n(45 second cooldown)",
+    "i": 579
   },
   "Uktl": {
     "k": "hero",
     "n": "The Skeleton Lord",
-    "i": 437
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nVile Wave (Damage Spell)\n325-475 damage, 3-9s stun\n(750-900 wave distance)\n(45 second cooldown)\n\nFear the Reaper (Disable Spell)\n12-30% damage, -8-14 armor in 600 AoE\n(30 second cooldown)\n\nUnholy Aura (Support Aura)\n4-10 HP/s regeneration bonus\n(affects organic units only)\n\nHowling Ghosts (Damage Spell)\n8-14 ghosts for 15-27 seconds\n(60 second cooldown)",
+    "i": 580
   },
   "Ulic": {
     "k": "hero",
     "n": "Prime Lich",
-    "i": 438
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Disabler\n\nCan learn:\nFrost Nova (Damage Spell)\n200-350 damage, 10% slow\n(200-350 area of effect)\n(affects organic units only)\n(30 second cooldown)\n\nFrost Missile (Orb Effect)\n9-15% attack, move slow\n(affects organic units only)\n\nFrost Aura (Disable Aura)\n9-15% attack, move slow\n(doesn't affect Special unit)\n\nIce Prison (Damage Spell)\n14-26 second stun and deals 150-300 dmg\n(350-650 area of effect)\n(doesn't affect Special unit)\n(84-96 second cooldown)",
+    "i": 581
   },
   "Uwar": {
     "k": "hero",
     "n": "Archdemon",
-    "i": 439
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nFinger of Death (Damage Spell)\n400-550 damage, 10-16 units\n(45 second cooldown)\n\nChaos Rift (Summoning Spell)\nsummons Demon reinforcement every 15s\n(60-90 second cooldown)\n\nIntimidation Aura (Disable Aura)\n13-25% attack rate reduction\n(doesn't affect Special unit)\n\nRain of Chaos (Summoning Spell)\nsummons 3 Infernals for 60-90s\n(120 second cooldown)",
+    "i": 582
+  },
+  "bshi": {
+    "k": "bonus",
+    "n": "Rathorian's Squad",
+    "d": "Unlocked upgrades:\n+1 level of Soul Collapse\n\nFel Overlord replaces Felguard\nMelee Unit\n+125 HP\nAbilities:\nFel Might (Passive Skill)\n(10% to attack twice)\nCleaving Attack (Passive Skill)\n(15% area damage)\nUpgrades used:\nCorrupted Strength\nCorrupted Armor\nSoul Collapse\nSoul Harvest\nVile Blood\n\nType: Early Push / Unit Power",
+    "i": 583
+  },
+  "darc": {
+    "k": "unit",
+    "n": "Deer Rider",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 584
+  },
+  "durg": {
+    "k": "unit",
+    "n": "Rune Golem",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster\n(deals 30 dmg in 200 AoE on death)",
+    "i": 565
+  },
+  "dwhm": {
+    "k": "unit",
+    "n": "Barbarian",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 585
+  },
+  "dwhr": {
+    "k": "unit",
+    "n": "Axethrower",
+    "d": "Melee Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 586
+  },
+  "dwhs": {
+    "k": "unit",
+    "n": "Bear Rider",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 587
   },
   "e000": {
-    "k": "other",
+    "k": "unit",
     "n": "Tree of Life (Lv3)",
-    "i": 440
+    "d": "Gives:\nCan train Special Unit\n+5000 Tree of Life hit points\n+200 Tree of Life mana\n+4 Tree of Life armor",
+    "i": 588
+  },
+  "e001": {
+    "k": "unit",
+    "n": "Tree of Life (Lv1)",
+    "d": "Units:\n+1.5 HP/sec regeneration\n\nBuildings:\n+1 HP/sec regeneration\n\nUpgrades:\n+3Lv Building Damage\n-10% research speed\n\nTraits: Dedicated and specialized units, trained to fulfil their role to the max. Balanced and strong race without apparent weaknesses. Its full potential is impresive but it rises slowly and can be hard to reach.\n\nDifficulty: Skilled",
+    "i": 43
   },
   "e002": {
-    "k": "other",
+    "k": "unit",
     "n": "Tree of Life (Lv2)",
-    "i": 440
+    "d": "Gives:\nCan train Heroes\n+5000 Tree of Life hit points\n+200 Tree of Life mana\n+4 Tree of Life armor",
+    "i": 588
+  },
+  "e003": {
+    "k": "unit",
+    "n": "Ancient Treant",
+    "i": 263
+  },
+  "e005": {
+    "k": "unit",
+    "n": "Greater Treant",
+    "i": 263
   },
   "e006": {
     "k": "unit",
     "n": "Darkbreed Assassin",
-    "i": 441
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 589
+  },
+  "e00B": {
+    "k": "unit",
+    "n": "Dragon Egg",
+    "i": 458
+  },
+  "e00C": {
+    "k": "unit",
+    "n": "Steam Spider",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 590
+  },
+  "e00D": {
+    "k": "unit",
+    "n": "Mounted Huntress",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 591
+  },
+  "e00E": {
+    "k": "unit",
+    "n": "Murloc Hall (Lv1)",
+    "d": "Units:\nAll units except Artillery Units have a 5% chance to deal 1.75x damage\nDrunkmaster(Upgrades Abilities)\n\nBuildings:\n+10% attack rate\n\nUpgrades:\n+1Lv Bamboo Stick\n+1Lv Elemental Mix\n+1Lv Pandarian Armor\n\nTraits: Strength in beer. All around strong race on all stages of the game. The more pandarens drink, the stronger they get.\n\nDifficulty: Advanced",
+    "i": 592
   },
   "e00F": {
-    "k": "other",
+    "k": "unit",
     "n": "Murloc Hall (Lv2)",
-    "i": 442
+    "d": "Gives:\nCan train Heroes\n+5000 Murloc Hall hit points\n+200 Murloc Hall mana\n+4 Murloc Hall armor",
+    "i": 593
   },
   "e00G": {
-    "k": "other",
+    "k": "unit",
     "n": "Murloc Hall (Lv3)",
-    "i": 443
+    "d": "Gives:\nCan train Special Unit\n+5000 Murloc Hall hit points\n+200 Murloc Hall mana\n+4 Murloc Hall armor",
+    "i": 594
+  },
+  "e00H": {
+    "k": "unit",
+    "n": "Shieldbreaker",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 595
+  },
+  "e00I": {
+    "k": "bonus",
+    "n": "Shieldbreaker",
+    "d": "Unlocked upgrades:\n+1 level of Shiny Treasure\n\nShieldbreaker replaces Zealot\nMelee Unit\n+100 HP\nAbilities:\nSharp Runeshields (Passive Skill)\n(15 damage melee return)\nBattle Trance (Self Spell)\n(+5 armor, +4 HP/sec when HP below 75%)\nUpgrades used:\nMithril Axes\nMithril Armor\nShiny Treasure\nGrenade Kit\n\nType: Early Push / Unit Power",
+    "i": 595
+  },
+  "e00N": {
+    "k": "unit",
+    "n": "Dark Spirit",
+    "i": 596
   },
   "e00Q": {
     "k": "bonus",
     "n": "Alpha Leaders",
-    "i": 444,
-    "d": "Unlocked upgrades: \n+1 level of Open Wounds \n\nMurloc Alpha replaces Murloc Fighter \nMelee Unit \n+10% attack rate \n+125 HP \nAbilities: \nAlpha Aura (Support Aura) \n (bonus +8 attack in 700 AoE)\nUpgrades used: \nFinmade Weapons \nMurloc Scale \nWater Synergy\nOpen Wounds\nMRLGRL Dance \n\nType: Early Push / Unit Power"
+    "d": "Unlocked upgrades:\n+1 level of Open Wounds\n\nMurloc Alpha replaces Murloc Fighter\nMelee Unit\n+10% attack rate\n+125 HP\nAbilities:\nAlpha Aura (Support Aura)\n(bonus +8 attack in 700 AoE)\nUpgrades used:\nFinmade Weapons\nMurloc Scale\nWater Synergy\nOpen Wounds\nMRLGRL Dance\n\nType: Early Push / Unit Power",
+    "i": 597
   },
   "e00R": {
     "k": "unit",
     "n": "Murloc Alpha",
-    "i": 444
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 597
+  },
+  "e00S": {
+    "k": "bonus",
+    "n": "Help from Future",
+    "d": "Murloc Space Marine replaces Murloc Spear Thrower\nRange Unit (Mechanical)\n+50% attack rate\n-8 damage\nAbilities:\nHeadshot (Passive Skill)\n(20% to deal x3 damage)\nLaser Weapon (Passive Skill)\n(has Hero attack type)\nUpgrades used:\nFinmade Weapons\nMurloc Scale\n\nType: Unit Power",
+    "i": 598
+  },
+  "e00T": {
+    "k": "unit",
+    "n": "Murloc Space Marine",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 598
+  },
+  "e00U": {
+    "k": "unit",
+    "n": "Plague Medic",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 599
+  },
+  "e00V": {
+    "k": "bonus",
+    "n": "Plague Call",
+    "d": "Unlocked upgrades:\n+1 level of Poisoned Weapons\n\nPlague Medic replaces Murloc Mage\nSpellcaster\n+5% attack rate\n+50 HP\n+75 MP\nAbilities:\nPoison Wortex (Damage Spell)\n(deals 15 dmg/s in 75 AoE for 15 sec)\nPoison Blast (Damage Spell)\n(deals 400 damage to Air unit)\nUpgrades used:\nOcean Shamanism\nPoisined Weapons\nMurloc Scales\nMRLGRL Dance\nWater Dome\n\nType: Unit Power",
+    "i": 599
+  },
+  "e00W": {
+    "k": "bonus",
+    "n": "Bleesed Priests",
+    "d": "Unlocked upgrades:\n+1 level of Water Dome\n\nBlessed Mages replaces Murloc Mage\nSpellcaster\n+5% attack rate\n+50 HP\n+75 MP\nAbilities:\nHydro Blast (Orb Effect)\n(10/15/20/25% for 40 area dmg)\nFreezing Skin (Support Spell)\n(+3/5/7/9 armor for 60/80/100/120 sec)\nUpgrades used:\nOcean Shamanism (Upgrades Abilities)\nMurloc Scales\nMRLGRL Dance\nWater Dome\n\nType: Unit Power",
+    "i": 600
+  },
+  "e00X": {
+    "k": "unit",
+    "n": "Blessed Mages",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 600
   },
   "e00Y": {
     "k": "bonus",
     "n": "Experienced Veterans",
-    "i": 445,
-    "d": "Unlocked upgrades: \n+1 level of Water Synergy \n(+1 start level) \n\nMurloc Veteran replaces Murloc Tiderunner \nSiege Unit \n+150 HP \n+3 armor \nAbilities: \nAdaptation (Passive Skill) \n (20% chance to restore 16 hp and deal 16 dmg)\n (150 area of effect)\n (when taking damage) \nUpgrades used: \nFinmade Weapons \nMurloc Scale \nM"
+    "d": "Unlocked upgrades:\n+1 level of Water Synergy\n(+1 start level)\n\nMurloc Veteran replaces Murloc Tiderunner\nSiege Unit\n+150 HP\n+3 armor\nAbilities:\nAdaptation (Passive Skill)\n(20% chance to restore 16 hp and deal 16 dmg)\n(150 area of effect)\n(when taking damage)\nUpgrades used:\nFinmade Weapons\nMurloc Scale\nMRLGRL Dance\nWater Sunergy\n\nType: Mid Game Push / Unit Power",
+    "i": 601
+  },
+  "e00Z": {
+    "k": "unit",
+    "n": "Murloc Veteran",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 601
   },
   "e010": {
     "k": "bonus",
     "n": "Coral Rebellion",
-    "i": 446,
-    "d": "Unlocked upgrades: \n+1 level of MRLGRL Dance \n\nCoral Golem replaces Murloc Catapult \nSiege Unit (Melee) \n+40% attack rate \n+400 HP \nAbilities: \nSecond Breath (Self Spell) \n (when hp drops below 20% restores to full HP) \nDeep Fisting (Passive Skill) \n (20% chance to deal 300 dmg, stun for 3 sec) \nUpgrades used: \nFinmade"
+    "d": "Unlocked upgrades:\n+1 level of MRLGRL Dance\n\nCoral Golem replaces Murloc Catapult\nSiege Unit (Melee)\n+40% attack rate\n+400 HP\nAbilities:\nSecond Breath (Self Spell)\n(when hp drops below 20% restores to full HP)\nDeep Fisting (Passive Skill)\n(20% chance to deal 300 dmg, stun for 3 sec)\nUpgrades used:\nFinmade Weapons\nMurloc Scales\nMRLGRL Dance\n\nType: Late Game Push / Unit Power",
+    "i": 602
   },
   "e011": {
     "k": "unit",
     "n": "Coral Golem",
-    "i": 446
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 602
+  },
+  "e012": {
+    "k": "unit",
+    "n": "Murloc Spell Singer",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 603
+  },
+  "e013": {
+    "k": "bonus",
+    "n": "Chosen by Water Lord",
+    "d": "Unlocked upgrades:\n+1 level of Ancient Knowlenge\n\nMurloc Spell Singer replaces Murloc Catapult\nSpellcaster (Range)\n+20% attack rate\n-250 attack range\nAbilities:\nWater Vortex Buster (Damage Spell)\n(deals 1000 damage to Hero unit)\nUpgrades used:\nOcean Shamanism\nMurloc Scales\nMRLGRL Dance\nAncient Knowlenge\n\nType: Anti Hero / Unit Power",
+    "i": 603
+  },
+  "e014": {
+    "k": "unit",
+    "n": "Hippogryph Rider",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 604
+  },
+  "e015": {
+    "k": "bonus",
+    "n": "Flying Forces",
+    "d": "Unlocked upgrades:\n+1 level of Hunting Instinct\n\nHippogryph Rider replaces Murloc Sage\nAir Unit\n+15% attack rate\n+100 attack range\n+8 damage\nAbilities:\nHuntress Chakrum (Passive Skill)\n(attacks bounce 2 times)\n(50% damage loss per bounce)\nDexterity (Passive Skill)\n(15/20/25/30/35% chance to attack twice)\nUpgrades used:\nHunting Instinct (Upgrades Abilities)\nFinmade Weapons\nMurloc Scales\nWater Synergy\nMRLGRL Dance\n\nType: Air Power",
+    "i": 604
+  },
+  "e016": {
+    "k": "unit",
+    "n": "Teleporting...",
+    "i": 605
+  },
+  "e017": {
+    "k": "unit",
+    "n": "Death Barrack Left",
+    "i": 605
+  },
+  "e018": {
+    "k": "unit",
+    "n": "Death Barrack Mid",
+    "i": 605
+  },
+  "e019": {
+    "k": "unit",
+    "n": "Death Barrack Right",
+    "i": 605
+  },
+  "e01A": {
+    "k": "unit",
+    "n": "Murloc Space Marine",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 598
+  },
+  "e01C": {
+    "k": "unit",
+    "n": "Ghost",
+    "i": 467
+  },
+  "e01D": {
+    "k": "unit",
+    "n": "Stone Legion Veteran",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 606
+  },
+  "e020": {
+    "k": "unit",
+    "n": "Teleporting...",
+    "i": 605
+  },
+  "e066": {
+    "k": "unit",
+    "n": "Ironwood Treant",
+    "i": 263
+  },
+  "e067": {
+    "k": "unit",
+    "n": "Ironwood Treant",
+    "i": 263
   },
   "eaoe": {
     "k": "bonus",
     "n": "Dryad Allies",
-    "i": 447,
-    "d": "Unlocked upgrades: \n+1 level of Critical Hit \n\nDryad replaces Archer \nRanged Unit \n+10% attack rate \n+4 damage \n+75 HP \nAbilities: \nAbolish Magic (Disable Spell) \n (dispels buffs from units) \nSpell Resistance (Passive Skill) \n (20% spell damage reduction) \nUpgrades used: \nMoon's Wrath \nMoon Armor \nCritical Hit \nSlow Po"
+    "d": "Unlocked upgrades:\n+1 level of Critical Hit\n\nDryad replaces Archer\nRanged Unit\n+10% attack rate\n+4 damage\n+75 HP\nAbilities:\nAbolish Magic (Disable Spell)\n(dispels buffs from units)\nSpell Resistance (Passive Skill)\n(20% spell damage reduction)\nUpgrades used:\nMoon's Wrath\nMoon Armor\nCritical Hit\nSlow Poison\n\nType: Anti Buff",
+    "i": 607
+  },
+  "eaom": {
+    "k": "bonus",
+    "n": "Shadowmeld",
+    "d": "Unlocked upgrades:\n+1 level of Strength of the Wild\n+1 level of Shapeshift\n\nReduces spell damage to Archer, Druid, Huntress and Transmorph by 20%. Your units become invisible. Unit Evasion is increased by 5%.\n\nType: Anti Magic / Unit Power",
+    "i": 285
+  },
+  "eaow": {
+    "k": "bonus",
+    "n": "Naisha",
+    "d": "Naisha replaces Tyrande\n\nHero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nLucent Beam (Orb Effect)\n15-27% for 150-300 damage\n\nElune Grace (Support Aura)\n8-14% attack, move speed bonus\n\nElune Blessing (Self Spell)\n500-2000 HP, 18-30% AS for 15 sec\n(45 second cooldown)\n\nMoonstorm (Damage Spell)\n225-375 damage, 50-80% miss chance for 11-18 sec\n(750 area of effect)\n(30 second cooldown)\n\nType: Hero Power",
+    "i": 84
   },
   "earc": {
     "k": "unit",
     "n": "Archer",
-    "i": 448
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 608
+  },
+  "eate": {
+    "k": "bonus",
+    "n": "Sky Hydra",
+    "d": "Unlocked upgrades:\n+1 level of Corrosive Spit\n\nSky Hydra replaces Couatl\nAir Unit\n+200 HP\nAbilities:\nSpell Block (Self Spell)\n(Blocks targeted ability every 5 sec)\nMore Heads (Passive Skill)\n(15% chance to attack twice)\nStrong Spit (Passive Skill)\n(20% chance to do 2.5 damage)\nUpgrades used:\nVenom Glands\nRazorspine Scales\nCorrosive Spit\nHigh Preasure Glands\n\nType: Air Power",
+    "i": 609
+  },
+  "ebal": {
+    "k": "unit",
+    "n": "Glaive Thrower",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 610
+  },
+  "echm": {
+    "k": "unit",
+    "n": "Chimaera",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 611
+  },
+  "edab": {
+    "k": "bonus",
+    "n": "Maximum Offence",
+    "d": "Unlocked upgrades:\n+1 level of Animal War Training\n\nBlack Gryphon replaces Pegasus Rider\nAir Unit\n+200 HP\nAbilities:\nStorm Hammer (Orb Effect)\n(gives 50% chance to do 75 damage in 200 AoE)\n(does not affect Special unit)\nUpgrades used:\nSteel Knives\nLeather Armor\nCritical Hit\nAnimal War Training\n\nType: Air Power",
+    "i": 612
+  },
+  "edcm": {
+    "k": "unit",
+    "n": "Transmorph",
+    "d": "Melee Unit\nStrong Vs Ranged and Siege Units\nWeak Vs Spellcaster",
+    "i": 537
   },
   "eden": {
     "k": "bonus",
     "n": "Mounted Huntress",
-    "i": 449,
-    "d": "Unlocked upgrades: \n+1 level of Ricochet\n\nMounted Huntress replaces Huntress \nSiege Unit \n+6 damage \n+100 HP \nAbilities: \nOn the Hunt (Self Spell)  \n(+25% AS after a kill)\nElune's Blessing (Passive Skill) \n(20% spell resistance) \nUpgrades used: \nMoon's Wrath \nMoon Armor \nRicochet (15% damage loss per bounce) \nAnimal Sy"
+    "d": "Unlocked upgrades:\n+1 level of Ricochet\n\nMounted Huntress replaces Huntress\nSiege Unit\n+6 damage\n+100 HP\nAbilities:\nOn the Hunt (Self Spell)\n(+25% AS after a kill)\nElune's Blessing (Passive Skill)\n(20% spell resistance)\nUpgrades used:\nMoon's Wrath\nMoon Armor\nRicochet (15% damage loss per bounce)\nAnimal Synergy\n\nType: Mid Game Push / Unit Power",
+    "i": 591
   },
   "edob": {
     "k": "bonus",
     "n": "Teldrassil, The World Tree",
-    "i": 450,
-    "d": "Unlocked upgrades: \n+1 level of Vengeance \n(+1 start level) \n\nBy Elune, may the Teldrassil protect us from our enemies. The World Tree will be our key to getting the upper hand, it's influence, though small is present at the start. However, it needs some time before we could use the Tree's full powers to our advantage."
+    "d": "Unlocked upgrades:\n+1 level of Vengeance\n(+1 start level)\n\nBy Elune, may the Teldrassil protect us from our enemies. The World Tree will be our key to getting the upper hand, it's influence, though small is present at the start. However, it needs some time before we could use the Tree's full powers to our advantage.\n\nType: Unique Bonus",
+    "i": 613
   },
   "edoc": {
     "k": "unit",
     "n": "Transmorph",
-    "i": 451
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 614
+  },
+  "edos": {
+    "k": "bonus",
+    "n": "Chimaera Allies",
+    "d": "Unlocked upgrades:\n+1 level of Slow Poison\n\nChimaera replaces Hippogryph\nAir Unit\n+200 HP\nAbilities:\nAcid Splash (Disable Spell)\n(-6 armor and 18 dmg/s)\n(doesn't affect Special unit)\nAcid Burn (Passive Skill)\n(50% to deal 400 extra damage)\n(Affects air units only)\nUpgrades used:\nMoon's Wrath\nMoon Armor\nCritical Hit\nSlow Poison\nAnimal Synergy\n\nType: Air Power / Strong Anti Air",
+    "i": 611
+  },
+  "edot": {
+    "k": "unit",
+    "n": "Druid of the Talon",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 615
+  },
+  "edrr": {
+    "k": "unit",
+    "n": "Elite Archer",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 616
+  },
+  "edry": {
+    "k": "unit",
+    "n": "Dryad",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 607
+  },
+  "edtm": {
+    "k": "unit",
+    "n": "Druid of the Talon",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 617
+  },
+  "efdr": {
+    "k": "unit",
+    "n": "Druid",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 618
+  },
+  "efon": {
+    "k": "unit",
+    "n": "Lesser Treant",
+    "i": 263
+  },
+  "ehpr": {
+    "k": "unit",
+    "n": "Hippogryph Rider",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 619
+  },
+  "eilw": {
+    "k": "unit",
+    "n": "Slingshot",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 620
+  },
+  "emow": {
+    "k": "bonus",
+    "n": "Mage Slayers",
+    "d": "Unlocked upgrades:\n+1 level of Highborne Blood\n\nFury replaces Siren\nMelee Unit\n+15% attack rate\n+125 HP\nAbilities:\nOffensive Stance (Passive Skill)\n(15% for 2x dmg )\nUpgrades used:\nCoral Blades\nRazorspine Scales\nCleaving Attack\nHardened Scales\nHighborne Blood\n\nType: Early Push / Unit Power",
+    "i": 621
+  },
+  "enec": {
+    "k": "unit",
+    "n": "Blood Knight",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 622
+  },
+  "ensh": {
+    "k": "unit",
+    "n": "Huntress",
+    "i": 623
+  },
+  "esen": {
+    "k": "unit",
+    "n": "Huntress",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 623
+  },
+  "eshd": {
+    "k": "unit",
+    "n": "Archer",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 616
+  },
+  "etoa": {
+    "k": "bonus",
+    "n": "Naga-Witch",
+    "d": "Unlocked upgrades:\n+1 level of Purple Makrura\n\nNaga-Witch replaces Gorgon\nSpellcaster\n+5% attack rate\n+50 HP\n+75 MP\nAbilities:\nPower Surge (Support Spell)\n(+10/15/20/25% damage)\n(affects organic units only)\n(affects non-Hero units only)\nConcussion (Disable Spell)\n(Gives enemy 25% chance to miss)\n(affects organic units only)\n(affects non-Hero units only)\nUpgrades used:\nArcane Magic (Upgrades Abilities)\nRazorspine Scales\nHighborne Blood\n\nType: Unit Power",
+    "i": 624
+  },
+  "etoe": {
+    "k": "bonus",
+    "n": "Nazjatar Gate",
+    "d": "Our Queen Azshara, in pursuit of power has gone too far. However, she managed to make a deal with the Old Gods, saving us. Or perhaps, dooming us?\n\nType: Unique Bonus",
+    "i": 625
+  },
+  "etol": {
+    "k": "bonus",
+    "n": "Source of Magic",
+    "d": "Icreases Tree of Life and Druid mana by 10%. Unlocks upgrades for them inside this building. Reduces cooldowns of defensive Tree of Life spells by 30%.\n\nType: Magic Power / Base Defence",
+    "i": 279
+  },
+  "etrp": {
+    "k": "bonus",
+    "n": "Mounted Force",
+    "d": "Unlocked upgrades:\n+1 level of Animal Synergy\n\nReplace Archer on Deer Rider that can use Animal Synergy. Gives 15/25/35% chance that Huntress and Deer Rider will dismount when her mount is killed.\n(can be upgraded inside this building)\n\nType: Mid Game Push / Unit Power",
+    "i": 623
+  },
+  "h000": {
+    "k": "unit",
+    "n": "Voodoo Hut (Lv1)",
+    "i": 626
+  },
+  "h001": {
+    "k": "unit",
+    "n": "Barracks (Lv1)",
+    "i": 627
+  },
+  "h002": {
+    "k": "unit",
+    "n": "Armory (Lv1)",
+    "i": 628
+  },
+  "h003": {
+    "k": "unit",
+    "n": "Hall of Warriors (Lv1)",
+    "i": 629
+  },
+  "h004": {
+    "k": "unit",
+    "n": "Barracks (Lv1)",
+    "i": 630
+  },
+  "h005": {
+    "k": "unit",
+    "n": "Tribal Totem (Lv1)",
+    "i": 631
+  },
+  "h006": {
+    "k": "unit",
+    "n": "Graveyard (Lv1)",
+    "i": 632
+  },
+  "h007": {
+    "k": "unit",
+    "n": "Chaos Spire (Lv1)",
+    "i": 633
+  },
+  "h008": {
+    "k": "unit",
+    "n": "Portal (Lv1)",
+    "i": 634
+  },
+  "h009": {
+    "k": "unit",
+    "n": "Temple of Tides (Lv1)",
+    "i": 635
+  },
+  "h00A": {
+    "k": "unit",
+    "n": "Ancient of War (Lv1)",
+    "i": 313
+  },
+  "h00B": {
+    "k": "unit",
+    "n": "Barracks (Lv1)",
+    "i": 636
+  },
+  "h00C": {
+    "k": "unit",
+    "n": "Barracks (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 627
+  },
+  "h00D": {
+    "k": "unit",
+    "n": "Barracks (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 627
+  },
+  "h00E": {
+    "k": "unit",
+    "n": "Barracks (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 630
+  },
+  "h00F": {
+    "k": "unit",
+    "n": "Hall of Warriors (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+825 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 629
+  },
+  "h00G": {
+    "k": "unit",
+    "n": "Hall of Warriors (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+825 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 629
+  },
+  "h00H": {
+    "k": "unit",
+    "n": "Barracks (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 630
+  },
+  "h00I": {
+    "k": "unit",
+    "n": "Tribal Totem (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 631
+  },
+  "h00J": {
+    "k": "unit",
+    "n": "Armory (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 628
+  },
+  "h00K": {
+    "k": "unit",
+    "n": "Armory (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 628
+  },
+  "h00L": {
+    "k": "unit",
+    "n": "Tribal Totem (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 631
+  },
+  "h00M": {
+    "k": "unit",
+    "n": "Voodoo Hut (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+825 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 626
+  },
+  "h00N": {
+    "k": "unit",
+    "n": "Voodoo Hut (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+825 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 626
+  },
+  "h00O": {
+    "k": "unit",
+    "n": "Chaos Spire (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 633
+  },
+  "h00P": {
+    "k": "unit",
+    "n": "Chaos Spire (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 633
+  },
+  "h00Q": {
+    "k": "unit",
+    "n": "Graveyard (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 632
+  },
+  "h00R": {
+    "k": "unit",
+    "n": "Graveyard (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 632
+  },
+  "h00S": {
+    "k": "unit",
+    "n": "Portal (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 634
+  },
+  "h00T": {
+    "k": "unit",
+    "n": "Portal (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 634
+  },
+  "h00U": {
+    "k": "unit",
+    "n": "Ancient of War (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 313
+  },
+  "h00V": {
+    "k": "unit",
+    "n": "Ancient of War (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 313
+  },
+  "h00W": {
+    "k": "unit",
+    "n": "Temple of Tides (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 635
+  },
+  "h00X": {
+    "k": "unit",
+    "n": "Temple of Tides (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 635
+  },
+  "h00Y": {
+    "k": "unit",
+    "n": "Barracks (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 636
+  },
+  "h00Z": {
+    "k": "unit",
+    "n": "Barracks (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 636
+  },
+  "h010": {
+    "k": "unit",
+    "n": "Barracks (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 627
+  },
+  "h011": {
+    "k": "unit",
+    "n": "Hall of Warriors (Lv4)",
+    "d": "Gives:\n+825 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 629
+  },
+  "h012": {
+    "k": "unit",
+    "n": "Armory (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 628
+  },
+  "h013": {
+    "k": "unit",
+    "n": "Barracks (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 630
+  },
+  "h014": {
+    "k": "unit",
+    "n": "Tribal Totem (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 631
+  },
+  "h015": {
+    "k": "unit",
+    "n": "Voodoo Hut (Lv4)",
+    "d": "Gives:\n+825 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 626
+  },
+  "h016": {
+    "k": "unit",
+    "n": "Chaos Spire (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 633
+  },
+  "h017": {
+    "k": "unit",
+    "n": "Graveyard (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 632
+  },
+  "h018": {
+    "k": "unit",
+    "n": "Portal (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 634
+  },
+  "h019": {
+    "k": "unit",
+    "n": "Ancient of War (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 313
+  },
+  "h01A": {
+    "k": "unit",
+    "n": "Temple of Tides (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 635
+  },
+  "h01B": {
+    "k": "unit",
+    "n": "Barracks (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 636
+  },
+  "h01C": {
+    "k": "bonus",
+    "n": "Sinjo",
+    "d": "Unlocked upgrades:\n+1 level of More Beer\n\nSinjo replaces Brewmaster\nSpellcaster\n+5% attack rate\n+50 HP\n+75 MP\nAbilities:\nDispel Magic (Disable Spell)\n(dispels buffs in 175 AoE)\n(restores 10/20/30/40 mana)\nLightning Paw Style (Passive Skill)\n(30% to for 60-90 dmg to 4 targets on cast)\nUpgrades used:\nAncient Knowledge (Upgrades Abilities)\nPandarian Armor\nBattle Trophies\nMore Beer\nDrunkmaster\nWINE WINE\n\nType: Unit Power",
+    "i": 637
+  },
+  "h01E": {
+    "k": "unit",
+    "n": "Pegasus",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 638
+  },
+  "h01F": {
+    "k": "unit",
+    "n": "Stalker",
+    "i": 348
+  },
+  "h01G": {
+    "k": "unit",
+    "n": "My Little Pony",
+    "i": 596
+  },
+  "h01H": {
+    "k": "unit",
+    "n": "Pocket Factory",
+    "i": 294
+  },
+  "h01I": {
+    "k": "unit",
+    "n": "Arakkoa Infernal",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 639
+  },
+  "h01K": {
+    "k": "unit",
+    "n": "Vulpera Town (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+5000 Vulper Town hit points\n+200 Vulper Town mana\n+4 Vulper Town armor",
+    "i": 640
+  },
+  "h01L": {
+    "k": "unit",
+    "n": "Vulpera Town (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+5000 Vulper Town hit points\n+200 Vulper Town mana\n+4 Vulper Town armor",
+    "i": 641
+  },
+  "h01M": {
+    "k": "unit",
+    "n": "Foundation",
+    "d": "Upgrades into other structures.",
+    "i": 338
+  },
+  "h01N": {
+    "k": "unit",
+    "n": "Vulpera Village (Lv1)",
+    "i": 642
+  },
+  "h01O": {
+    "k": "unit",
+    "n": "Vulpera Village (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 642
+  },
+  "h01P": {
+    "k": "unit",
+    "n": "Vulpera Village (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 642
+  },
+  "h01Q": {
+    "k": "unit",
+    "n": "Vulpera Village (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 642
   }
 }

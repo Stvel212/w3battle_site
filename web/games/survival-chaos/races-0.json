@@ -453,7 +453,7 @@
     "sec": {
       "Units": [
         "+12% damage",
-        "-10% attack rate",
+        "-5% attack rate",
         "+30% buy cost"
       ],
       "Buildings": [

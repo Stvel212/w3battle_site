@@ -6,8 +6,9 @@ function fmtDelta(c) {
 // Visible rating change: whole points. The exact value stays in the tooltip.
 function fmtDeltaWhole(c) {
   if (!Number.isFinite(c)) return '—';
-  const r = Math.round(c);
-  return r > 0 ? '+' + r : r < 0 ? '−' + Math.abs(r) : c > 0 ? '+0' : c < 0 ? '−0' : '±0';
+  // Round the magnitude so +0.5 and −0.5, +1.5 and −1.5 are symmetric.
+  const r = Math.round(Math.abs(c));
+  return c > 0 ? '+' + r : c < 0 ? '−' + r : '±0';
 }
 function deltaBadge(v) {
   if (!v) return "";

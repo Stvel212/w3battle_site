@@ -114,6 +114,9 @@ test('visible rating change is rounded to whole points, tooltip keeps the exact 
   assert.match(badge,/>\+21<\/span>$/);
   assert.match(badge,/title="[^"]*\+21\.201/);
   assert.equal(c.get('fmtDeltaWhole')(-7.6),'−8');
+  assert.equal(c.get('fmtDeltaWhole')(0.5),'+1');
+  assert.equal(c.get('fmtDeltaWhole')(-0.5),'−1');
+  assert.equal(c.get('fmtDeltaWhole')(-1.5),'−2');
   assert.equal(c.get('fmtDeltaWhole')(0.2),'+0');
   assert.equal(c.get('fmtDeltaWhole')(0),'±0');
 });

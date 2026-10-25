@@ -1,4 +1,5 @@
 import { digest, isBattleTag } from "./http.js";
+import { countryCodes } from "./player-country.js";
 
 // W3Champions hosts Survival Chaos Reborn as its own FFA mode. FLO renames every
 // player "Player N" in game, so the map can never declare BattleTags there: the
@@ -42,7 +43,7 @@ async function fetchPage(fetcher, page) {
   return Array.isArray(body?.matches) ? body.matches : [];
 }
 
-// Only what the ladder needs: id, times, map, the four BattleTags and the winner.
+// Only what the ladder needs: id, times, map, the four BattleTags, their countries and the winner.
 export function finishedGame(match) {
   if (!match || match.gameMode !== gameMode || typeof match.id !== "string" || !/^[0-9a-f]{24}$/.test(match.id))
     return null;
@@ -50,7 +51,8 @@ export function finishedGame(match) {
   if (!Number.isFinite(startedMs) || !Number.isFinite(endedMs) || endedMs < startedMs) return null;
   const teams = Array.isArray(match.teams) ? match.teams : [];
   if (teams.length !== 4 || teams.some((t) => !Array.isArray(t?.players) || t.players.length !== 1)) return null;
-  const players = teams.map((t) => ({ battletag: t.players[0].battleTag, won: t.players[0].won === true }));
+  const players = teams.map((t) => ({ battletag: t.players[0].battleTag, won: t.players[0].won === true,
+    country: w3cCountry(t.players[0]) }));
   if (!players.every((p) => isBattleTag(p.battletag))) return null;
   if (new Set(players.map((p) => p.battletag.toLowerCase())).size !== 4) return null;
   if (players.filter((p) => p.won).length !== 1) return null;
@@ -59,6 +61,15 @@ export function finishedGame(match) {
   players.sort((a, b) => a.battletag.toLowerCase() < b.battletag.toLowerCase() ? -1 : 1);
   const version = typeof match.map === "string" && /^[\w .+-]{1,80}$/.test(match.map) ? match.map : "w3c";
   return { id: match.id, startedMs, endedMs, version, players };
+}
+
+// The flag W3Champions shows: the player's chosen country, else its estimate.
+export function w3cCountry(player) {
+  for (const value of [player?.countryCode, player?.location]) {
+    const code = typeof value === "string" ? value.toUpperCase() : null;
+    if (countryCodes.has(code)) return code;
+  }
+  return null;
 }
 
 // One batch per game: the import row claims the id and its number, then the
@@ -85,6 +96,11 @@ async function importGame(db, game, now) {
     db.prepare(`INSERT INTO match_players(match_id,player_id,slot,game_name)
       SELECT ?,p.id,?,? FROM players p WHERE p.battletag=? COLLATE NOCASE AND ${claimed}
       ON CONFLICT DO NOTHING`).bind(matchId, slot, player.battletag.split("#")[0], player.battletag, game.id, now),
+    // Only a player we know no country for.
+    db.prepare(`INSERT INTO player_countries(player_id,country_code,country_source,country_observed_at)
+      SELECT p.id,?,'w3champions',? FROM players p WHERE ? IS NOT NULL AND p.battletag=? COLLATE NOCASE AND ${claimed}
+      ON CONFLICT(player_id) DO NOTHING`).bind(player.country, Math.floor(now / 1000), player.country,
+      player.battletag, game.id, now),
   ));
   game.players.forEach((player, slot) => statements.push(
     db.prepare(`INSERT INTO mmd_ballots(match_id,sender_slot,outcome,observations,payload_hash,source)

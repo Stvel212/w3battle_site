@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { w3cImportCron } from "../src/worker.js";
 import { importW3Champions } from "../src/w3champions.js";
+import { readFileSync } from "node:fs";
 import { environment, request } from "./helpers.js";
 
 const since = "2026-10-25T12:00:00.000Z";
@@ -9,12 +10,13 @@ const at = (minutes) => new Date(Date.parse(since) + minutes * 60000).toISOStrin
 const tags = ["Rengo#2857", "YobaDrake#2755", "youus#3325", "FobelendTV#2871"];
 
 // The shape of website-backend.w3champions.com/api/matches: teams ordered by final rank.
-function w3cMatch(n, start, { players = tags, winner = 0, mode = 1002, teams } = {}) {
+function w3cMatch(n, start, { players = tags, winner = 0, mode = 1002, teams, countries = [] } = {}) {
   return {
     id: n.toString(16).padStart(24, "0"), map: "3SurvivalChaosRebornv1_59afix", mapName: "Survival Chaos Reborn",
     gameMode: mode, startTime: at(start), endTime: at(start + 90), durationInSeconds: 5400,
     teams: teams ?? players.map((battleTag, rank) => ({ matchRanking: rank,
-      players: [{ battleTag, won: rank === winner, matchRanking: rank, oldMmr: 1500, location: "RU" }] })),
+      players: [{ battleTag, won: rank === winner, matchRanking: rank, oldMmr: 1500, location: "RU",
+        countryCode: null, ...countries[rank] }] })),
   };
 }
 
@@ -81,6 +83,26 @@ test("a long game that started before activation does not hide the next page", a
   assert.ok(imports(env).some((r) => r.w3c_id.endsWith((300).toString(16))));
 });
 
+test("W3Champions fills only the countries we do not know", async (t) => {
+  const env = await setup(t);
+  env.db.prepare("INSERT INTO players(id,battletag) VALUES('known','FobelendTV#2871')").run();
+  env.db.prepare("INSERT INTO player_countries VALUES('known','FR','dns_ecs',1792900000)").run();
+  // By rank: a chosen flag, its estimate only, a bad code and nothing, a known player.
+  await importW3Champions(env.DB, api([[w3cMatch(20, 3, { countries: [
+    { countryCode: "BR", location: "PT" }, { location: "rs" }, { countryCode: "ZZ", location: null }, { countryCode: "DE" }],
+  })]]).fetcher, Date.parse(at(200)));
+  const rows = env.db.prepare(`SELECT p.battletag,c.country_code,c.country_source,c.country_observed_at
+    FROM player_countries c JOIN players p ON p.id=c.player_id ORDER BY p.battletag`).all().map((r) => ({ ...r }));
+  const imported = Math.floor(Date.parse(at(200)) / 1000);
+  assert.deepEqual(rows.map((r) => [r.battletag, r.country_code, r.country_source, r.country_observed_at]), [
+    ["FobelendTV#2871", "FR", "dns_ecs", 1792900000],
+    ["Rengo#2857", "BR", "w3champions", imported],
+    ["YobaDrake#2755", "RS", "w3champions", imported]]);
+  const [match] = await listing(env);
+  assert.deepEqual(match.players.map((p) => [p.battletag, p.country_code]), [
+    ["FobelendTV#2871", "FR"], ["Rengo#2857", "BR"], ["YobaDrake#2755", "RS"], ["youus#3325", null]]);
+});
+
 test("a later sweep imports only the new games and keeps the numbers", async (t) => {
   const env = await setup(t);
   await importW3Champions(env.DB, api([[w3cMatch(7, 20)]]).fetcher);
@@ -121,4 +143,14 @@ test("only the hourly trigger reads W3Champions; the minute trigger does not", a
   assert.equal(calls.length, 0);
   await worker.scheduled({ cron: w3cImportCron }, env);
   assert.deepEqual(imports(env).map((r) => r.number), [1]);
+});
+
+test("the country source migration keeps every country already known", async (t) => {
+  const env = await environment(t, { through: "0021_w3champions_imports.sql" });
+  env.db.prepare("INSERT INTO players(id,battletag) VALUES('p','Alpha#1234')").run();
+  env.db.prepare("INSERT INTO player_countries VALUES('p','FR','dns_ecs',1792900000)").run();
+  env.db.exec(readFileSync(new URL("../migrations/0022_w3champions_countries.sql", import.meta.url), "utf8"));
+  assert.deepEqual({ ...env.db.prepare("SELECT * FROM player_countries").get() },
+    { player_id: "p", country_code: "FR", country_source: "dns_ecs", country_observed_at: 1792900000 });
+  assert.throws(() => env.db.prepare("INSERT INTO player_countries VALUES('p','FR','guess',1)").run());
 });

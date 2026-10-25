@@ -79,7 +79,7 @@ export const page = modelId => `<!doctype html>
   ${modelId === "winner-pool-v2" ? pooledRules : legacyRules}
   <p>A ranked match needs four player reports that agree on one winner. Audited historical recoveries from three confirmed losses are marked in match history. Remakes, draws and unverified results do not change MMR. Departure losses remain in the Win/Loss record.</p>
   <p>Region is the player’s last known Battle.net region, as reported by the bot. It is not their geographical location. Regional filters keep the global rank.</p>
-  <p>Flags show an estimated connection country when DNS provides enough information. Estimates may be inaccurate or unavailable. Only the country, source and observation time are retained; player IP addresses and DNS client subnets are not stored.</p>
+  <p>Flags show an estimated connection country when DNS provides enough information, or else the country W3Champions shows for the player. Either may be inaccurate or unavailable. Only the country, source and observation time are retained; player IP addresses and DNS client subnets are not stored.</p>
   <small>Community project. Not affiliated with Blizzard Entertainment.</small>
 </dialog>
 <noscript><p class="noscript">Enable JavaScript to load current rankings and match results.</p></noscript>

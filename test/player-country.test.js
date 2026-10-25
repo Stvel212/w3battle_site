@@ -113,6 +113,7 @@ test("flags have local assets, accessible estimated-country labels and no unknow
   for (const code of [null, undefined, "ZZ", "../x", "<img>"])
     assert.equal(context.flag({ country_code: code, country_source: "dns_ecs" }), null);
   assert.equal(context.flag({ country_code: "FR", country_source: "resolver_ip" }), null);
+  assert.match(context.flag({ country_code: "BR", country_source: "w3champions" }).alt, /^Brazil \(country from W3Champions\)$/);
   const node = element("span");
   assert.equal(context.add(node, {}), node);
   assert.equal(node.children.length, 0);

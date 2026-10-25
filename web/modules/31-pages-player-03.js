@@ -113,7 +113,7 @@ pages.player = async function(tag) {
       const box = $("#pmc");
       if (box && (box.innerHTML = mmrChart(h), h.length)) {
         const wk = h.filter((x) => nowRef() - x.m.t < 7 * DAY).reduce((s, x) => s + x.change, 0);
-        $("#pmx").innerHTML = `${t("player.week")} <span class="dm ${wk > 0 ? "up" : wk < 0 ? "down" : ""}">${fmtDelta(wk)}</span>`;
+        $("#pmx").innerHTML = `${t("player.week")} <span class="dm ${wk > 0 ? "up" : wk < 0 ? "down" : ""}" title="${fmtDelta(wk)}">${fmtDeltaWhole(wk)}</span>`;
       }
     });
   }

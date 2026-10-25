@@ -3,11 +3,18 @@ function fmtDelta(c) {
   const value = new Intl.NumberFormat(loc(), { maximumFractionDigits: 3 }).format(Math.abs(c));
   return c > 0 ? '+' + value : c < 0 ? '−' + value : '±0';
 }
+// Visible rating change: whole points. The exact value stays in the tooltip.
+function fmtDeltaWhole(c) {
+  if (!Number.isFinite(c)) return '—';
+  // Round the magnitude so +0.5 and −0.5, +1.5 and −1.5 are symmetric.
+  const r = Math.round(Math.abs(c));
+  return c > 0 ? '+' + r : c < 0 ? '−' + r : '±0';
+}
 function deltaBadge(v) {
   if (!v) return "";
   const c = v[1];
   const number = n => new Intl.NumberFormat(loc(), { maximumFractionDigits: 3 }).format(n);
-  return `<span class="dm ${c > 0 ? "up" : c < 0 ? "down" : ""}" title="MMR ${number(v[0])} → ${number(v[0] + c)} (${fmtDelta(c)})">${fmtDelta(c)}</span>`;
+  return `<span class="dm ${c > 0 ? "up" : c < 0 ? "down" : ""}" title="MMR ${number(v[0])} → ${number(v[0] + c)} (${fmtDelta(c)})">${fmtDeltaWhole(c)}</span>`;
 }
 let hydObs = null;
 function hydrate(root) {

@@ -1,0 +1,200 @@
+{
+  "A190": {
+    "castle1": "x008",
+    "castle2": "o04Q",
+    "castle3": "x009",
+    "barrack1": "x029",
+    "barrack2": "x02a",
+    "barrack3": "x02b",
+    "barrack4": "x02c"
+  },
+  "A191": {
+    "castle1": "x002",
+    "castle2": "o04R",
+    "castle3": "x003",
+    "barrack1": "x02q",
+    "barrack2": "x02r",
+    "barrack3": "x02s",
+    "barrack4": "x02t"
+  },
+  "A192": {
+    "castle1": "o02F",
+    "castle2": "o02G",
+    "castle3": "o02H",
+    "barrack1": "o02P",
+    "barrack2": "o02Q",
+    "barrack3": "o02R",
+    "barrack4": "o02S"
+  },
+  "A193": {
+    "castle1": "o02C",
+    "castle2": "o04P",
+    "castle3": "x00q",
+    "barrack1": "x02x",
+    "barrack2": "x02y",
+    "barrack3": "x02z",
+    "barrack4": "x02{"
+  },
+  "A194": {
+    "castle1": "h01Z",
+    "castle2": "h01K",
+    "castle3": "h01L",
+    "barrack1": "h01N",
+    "barrack2": "h01O",
+    "barrack3": "h01P",
+    "barrack4": "h01Q"
+  },
+  "A195": {
+    "castle1": "u99T",
+    "castle2": "n01V",
+    "castle3": "n01W",
+    "barrack1": "h01X",
+    "barrack2": "h01Y",
+    "barrack3": "h020",
+    "barrack4": "h021"
+  },
+  "A196": {
+    "castle1": "o002",
+    "castle2": "o003",
+    "castle3": "o004",
+    "barrack1": "h001",
+    "barrack2": "h00D",
+    "barrack3": "h00C",
+    "barrack4": "h010"
+  },
+  "A197": {
+    "castle1": "o00B",
+    "castle2": "o00C",
+    "castle3": "o00D",
+    "barrack1": "h004",
+    "barrack2": "h00E",
+    "barrack3": "h00H",
+    "barrack4": "h013"
+  },
+  "A198": {
+    "castle1": "o005",
+    "castle2": "o006",
+    "castle3": "o000",
+    "barrack1": "h003",
+    "barrack2": "h00F",
+    "barrack3": "h00G",
+    "barrack4": "h011"
+  },
+  "A199": {
+    "castle1": "e001",
+    "castle2": "e002",
+    "castle3": "e000",
+    "barrack1": "h00A",
+    "barrack2": "h00V",
+    "barrack3": "h00U",
+    "barrack4": "h019"
+  },
+  "A19A": {
+    "castle1": "o00A",
+    "castle2": "o00I",
+    "castle3": "o00H",
+    "barrack1": "h005",
+    "barrack2": "h00I",
+    "barrack3": "h00L",
+    "barrack4": "h014"
+  },
+  "A19B": {
+    "castle1": "o00W",
+    "castle2": "o00X",
+    "castle3": "o00V",
+    "barrack1": "h00B",
+    "barrack2": "h00Z",
+    "barrack3": "h00Y",
+    "barrack4": "h01B"
+  },
+  "A19C": {
+    "castle1": "o007",
+    "castle2": "o008",
+    "castle3": "o009",
+    "barrack1": "h002",
+    "barrack2": "h00J",
+    "barrack3": "h00K",
+    "barrack4": "h012"
+  },
+  "A19D": {
+    "castle1": "o00E",
+    "castle2": "o00F",
+    "castle3": "o00J",
+    "barrack1": "h000",
+    "barrack2": "h00M",
+    "barrack3": "h00N",
+    "barrack4": "h015"
+  },
+  "A19E": {
+    "castle1": "o00N",
+    "castle2": "o00O",
+    "castle3": "o00P",
+    "barrack1": "h007",
+    "barrack2": "h00P",
+    "barrack3": "h00O",
+    "barrack4": "h016"
+  },
+  "A19F": {
+    "castle1": "o00Q",
+    "castle2": "o00G",
+    "castle3": "o00R",
+    "barrack1": "h008",
+    "barrack2": "h00T",
+    "barrack3": "h00S",
+    "barrack4": "h018"
+  },
+  "A19G": {
+    "castle1": "o00K",
+    "castle2": "o00L",
+    "castle3": "o00M",
+    "barrack1": "h006",
+    "barrack2": "h00Q",
+    "barrack3": "h00R",
+    "barrack4": "h017"
+  },
+  "A19H": {
+    "castle1": "o00T",
+    "castle2": "o00U",
+    "castle3": "o00S",
+    "barrack1": "h009",
+    "barrack2": "h00W",
+    "barrack3": "h00X",
+    "barrack4": "h01A"
+  },
+  "A19J": {
+    "castle1": "o05B",
+    "castle2": "o05C",
+    "castle3": "o05D",
+    "barrack1": "o057",
+    "barrack2": "o058",
+    "barrack3": "o059",
+    "barrack4": "o05A"
+  },
+  "A19I": {
+    "castle1": "n02Y",
+    "castle2": "n02Z",
+    "castle3": "n030",
+    "barrack1": "n02S",
+    "barrack2": "n02T",
+    "barrack3": "n02U",
+    "barrack4": "n02V"
+  },
+  "A19K": {
+    "castle1": "e00E",
+    "castle2": "e00F",
+    "castle3": "e00G",
+    "barrack1": "h02N",
+    "barrack2": "h02U",
+    "barrack3": "h02V",
+    "barrack4": "h02W"
+  },
+  "A19L": {
+    "castle1": "n054",
+    "castle2": "n055",
+    "castle3": "n056",
+    "barrack1": "n05E",
+    "barrack2": "n05F",
+    "barrack3": "n05G",
+    "barrack4": "n05H"
+  }
+}

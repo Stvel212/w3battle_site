@@ -1,231 +1,1070 @@
 {
+  "u004": {
+    "k": "unit",
+    "n": "Ghost Spirit",
+    "i": 87
+  },
+  "u009": {
+    "k": "unit",
+    "n": "Lizardman Warrior",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 758
+  },
+  "u00O": {
+    "k": "unit",
+    "n": "Voidwraith",
+    "i": 467
+  },
+  "u00P": {
+    "k": "unit",
+    "n": "Voidwalker",
+    "i": 596
+  },
+  "u00Q": {
+    "k": "unit",
+    "n": "Nether Dragon",
+    "i": 773
+  },
+  "u00R": {
+    "k": "bonus",
+    "n": "Mannoroth's Pets",
+    "d": "Unlocked upgrades:\n+1 level of Spiked Skin\n\nCore Hound replaces Fel Stalker\nSiege Unit\n+4 armor\n+550 HP\n+25 damage\n-1 unit spawn\n-10% attack rate\nAbilities:\nFel Skin (Passive Skill)\n(20% spell damage reduction)\nSpell Block (Self Spell)\n(Blocks targeted ability every 10 sec)\nUpgrades used:\nCorrupted Strength\nCorrupted Armor\nSoul Collapse\nFear Aura\nVile Blood\nSoul Harvest\nSpiked Skin (x2 effect)\n\nType: Late Game Push / Unit Power",
+    "i": 774
+  },
+  "u00S": {
+    "k": "unit",
+    "n": "Shadow Warrior",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 743
+  },
+  "u00T": {
+    "k": "unit",
+    "n": "Shadow Wizard",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 996
+  },
+  "u00U": {
+    "k": "unit",
+    "n": "Shadow Archer",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 261
+  },
+  "u00V": {
+    "k": "unit",
+    "n": "Shadow Champion",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 888
+  },
+  "u00W": {
+    "k": "unit",
+    "n": "Skeleton Warrior",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 743
+  },
+  "u00X": {
+    "k": "unit",
+    "n": "Skeleton Juggernaut",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 743
+  },
+  "u00Y": {
+    "k": "unit",
+    "n": "Skeleton Warlord",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 743
+  },
+  "u00Z": {
+    "k": "unit",
+    "n": "Foundation",
+    "d": "Unlocked upgrades:\n+1 level of Proof of Strength\n\nKodo Beast replaces Wyvern\nAir Unit (Melee)\n+15% attack rate\n+300 HP\n+3 armor\nAbilities:\nFear Aura (Disable Aura)\n(20% damage reduction)\nUpgrades used:\nMelee Weapons\nArcanite Armor\nCrucial Hit\nIndomitable Will\nFire Shatter\n\nType: Unit Power",
+    "i": 338
+  },
+  "u012": {
+    "k": "bonus",
+    "n": "Source of Infection",
+    "d": "Unlocked upgrades:\n+1 level of Legendary Root System\n\nEvery enemy killed by your army feeds the Corruption (1 per unit, 10 per Hero, up to 200). Spend it on 4 spells of this building: heal your buildings, raise Spoiled Treants in every lane, curse an area with the reversed aura of your Tree of Life and harvest the souls of wounded enemies.\n\nSpells get stronger with the level of Corrupted Tree of Life\n\nType: Unique Bonus",
+    "i": 887
+  },
+  "u013": {
+    "k": "unit",
+    "n": "Axe Thrower",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 261
+  },
+  "u014": {
+    "k": "unit",
+    "n": "Heavy Archer",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 261
+  },
+  "u015": {
+    "k": "unit",
+    "n": "Archer",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 261
+  },
+  "u016": {
+    "k": "unit",
+    "n": "Skeleton Mage",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 996
+  },
+  "u017": {
+    "k": "unit",
+    "n": "Avatar Skeleton",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 996
+  },
+  "u018": {
+    "k": "unit",
+    "n": "Skeleton Lich",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 996
+  },
+  "u019": {
+    "k": "unit",
+    "n": "Corrupted Ancient Defender",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 943
+  },
+  "u01A": {
+    "k": "unit",
+    "n": "Shadow",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 743
+  },
+  "u01C": {
+    "k": "unit",
+    "n": "Choice",
+    "i": 605
+  },
+  "u020": {
+    "k": "unit",
+    "n": "Satyr Beastmaster",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 714
+  },
+  "u021": {
+    "k": "unit",
+    "n": "Vile Felhound",
+    "i": 648
+  },
+  "u022": {
+    "k": "bonus",
+    "n": "Forge",
+    "d": "Lets you forge your own Golems\n\nPick Type, Template, Material, Core and Rune in the Golem Workshop and press Craft (costs the recipe mana; the Forge stops regenerating mana until the golem is released).\nThen release the golem from the barrack you choose (Sapphire Core: from every barrack, Amethyst Core: at a point near your units).\nCrafting without enough mana makes a defective golem (-40% stats) and all your buildings take 1000 damage.\nThe Forge stores up to 100 mana and regenerates 0.50 per second (more with the Runic Furnace research).\nOnly the first two options of every row are open; each Runic Furnace level opens one more.\n\nType:  Unique Bonus",
+    "i": 997
+  },
+  "u04Z": {
+    "k": "unit",
+    "n": "Portal",
+    "i": 281
+  },
+  "u99T": {
+    "k": "unit",
+    "n": "Corrupted Tree of Life (Lv1)",
+    "d": "Units:\n+10% spell resist\n-10% hit points\n\nBuildings:\n+5% attack rate\n+2 armor\n\nUpgrades:\n+3Lv Unit Damage\n\nTraits: The power of demons has increased their resistance to magic, and the flesh of their enemies will fertilize the cursed forests in which they habit. Their strength is growing every minute, be afraid!\n\nDifficulty: Expert",
+    "i": 745
+  },
+  "uabo": {
+    "k": "unit",
+    "n": "Abomination",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 998
+  },
+  "uaod": {
+    "k": "bonus",
+    "n": "Source of Magic",
+    "d": "Unlocked upgrades:\n+1 level of Soul Harvest\n\nIcreases Citadel and Diabolist mana by 10%. Unlocks upgrades for them inside this building. Reduces cooldowns of defensive Citadel spells by 30%.\n\nType: Magic Power / Base Defence",
+    "i": 80
+  },
+  "uarb": {
+    "k": "unit",
+    "n": "Airship",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 682
+  },
+  "uban": {
+    "k": "unit",
+    "n": "Banshee",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 999
+  },
+  "ubsp": {
+    "k": "unit",
+    "n": "Tol'vir Destroyer",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 676
+  },
+  "ucry": {
+    "k": "unit",
+    "n": "Crypt Fiend",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 1000
+  },
+  "ufro": {
+    "k": "unit",
+    "n": "Frost Wyrm",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 675
+  },
+  "ugar": {
+    "k": "unit",
+    "n": "Gargoyle",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 1001
+  },
+  "ugho": {
+    "k": "unit",
+    "n": "Ghoul",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 1002
+  },
+  "ugol": {
+    "k": "bonus",
+    "n": "Black Dragon",
+    "d": "Unlocked upgrades:\n+1 level of Liquid Fire\n\nBlack Drake replaces Contraption\nAir/Siege Unit (Range)\n+40% attack rate\n+300 HP\n-150 range\nAbilities:\nDeadly Breath (Damage Spell)\n(125 damage in a line)\nResistant Skin (Passive Skill)\n(30% spell damage reduction)\nUpgrades used:\nNether Portal\nChaos Armor\nDemon Blood\nLiquid Fire\n\nType: Late Game Push / Air Power",
+    "i": 725
+  },
+  "ugrv": {
+    "k": "bonus",
+    "n": "Legion's Vanguard",
+    "d": "Unlocked upgrades:\n+1 level of Vile Blood\n\nReduces spell damage to Felguard, Succubus, Diabolist and Fel Stalker by 20%, increases their hit points by 25 and 2 armor.\n\nType: Anti Magic / Unit Power",
+    "i": 1003
+  },
+  "umtw": {
+    "k": "unit",
+    "n": "Meat Wagon",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 1004
+  },
+  "unec": {
+    "k": "unit",
+    "n": "Necromancer",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 1005
+  },
+  "unp1": {
+    "k": "bonus",
+    "n": "Corrupted Ogre Magi",
+    "d": "Unlocked upgrades:\n+1 level of Ogre Magic Bonk\n\nCorrupted Ogre Magi replaces Ogre Magi\nSupport Unit\n+300 HP\n+200 MP\n+3 armor\nAbilities:\nSpell Steal (Disable Spell)\n(steals buffs from enemy units)\nUpgrades used:\nFel Magic (use ability)\nChaos Armor\nDemon Blood\nOgre Magic Bonk\n\nType: Unit Power",
+    "i": 756
+  },
+  "unp2": {
+    "k": "bonus",
+    "n": "Skull of Gul'dan",
+    "d": "Unlocked upgrades:\n+1 level of Abyssal Guards\n\nIcreases Keep and Warlock mana by 10%. Unlocks more upgrades inside this building. Reduces cooldowns of defensive Keep spells by 30%.\n\nType: Magic Power / Base Defence",
+    "i": 1006
+  },
+  "usap": {
+    "k": "bonus",
+    "n": "Dark Titan",
+    "d": "Sargeras replaces Archimonde\n\nSpecial Unit (Melee)\nGets special items at Lv18/22/28/34\nRole: Pusher\nCan learn:\nDecimation (Damage Spell)\n325-475 damage in a wide line, 6-12s stun, 5-35 DPS for 10s\n(1000 range)\n(30s cooldown)\n\nMass Life Drain (Damage Spell)\n48-120 DPS to all enemies for 3s, heals by 35% of damage dealt\n(900 area of effect)\n(45s cooldown)\n\nBurning Blade (Damage Spell)\n800-2000 damage and 2s stun to 1 enemy\n(8-22% chance to proc on attack with 50% efficiency)\n(affects Heroes/Special Unit only)\n(45s cooldown)\n\nDark Deconstruction (Passive Skill)\nraises 3-5 dead units on cast of any ability\n(900 area of effect)\n\nTitanes Spell Block (Blocks targeted spells)\n(25/22/19/17/15/13/12...1 cooldown)\n(levels up every 5 hero levels)\n\nType: Late Game Push",
+    "i": 134
+  },
+  "ushp": {
+    "k": "bonus",
+    "n": "Desecrated Souls",
+    "d": "Your units have a 5/10/15/20% chance of being reborn into Void after death.\n(affects organic units only)\n\nType: Unit Power / Unique Bonus",
+    "i": 80
+  },
+  "uzg4": {
+    "k": "unit",
+    "n": "Unholy Necromancer",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 1005
+  },
+  "uzg5": {
+    "k": "unit",
+    "n": "Blood Master",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 1005
+  },
+  "uzg6": {
+    "k": "unit",
+    "n": "Scholar of Decay",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 1005
+  },
+  "x002": {
+    "k": "unit",
+    "n": "Arakkoa Sanctuary (Lv1)",
+    "d": "Units:\n-10% HP\n+5% evasion\n+2 MP regeneration\n\nBuildings:\n-5% HP for Barracks\n+100 attack range\nBarracks have mana shield, instead of Repair\n\nUpgrades:\n+1Lv Magic\n\nTraits: Arakkoa are humanoid avians ready to defend their territory no matter what the cost. Few have remained faithful to the light, most have harnessed the darkness and use it for cunning on the battlefield. The initial fighting weakness is compensated for by the fast recovery of buildings due to the mana shield, as well as very strong magic and tough units in the late game.\n\nDifficulty: Expert\nCreated: by Ksay",
+    "i": 1007
+  },
   "x003": {
-    "k": "other",
+    "k": "unit",
     "n": "Arakkoa Sanctuary (Lv3)",
-    "i": 665
+    "d": "Gives:\nCan train Special Unit\n+5000 Arakkoa Sanctuary hit points\n+200 Arakkoa Sanctuary mana\n+4 Arakkoa Sanctuary armor",
+    "i": 960
+  },
+  "x007": {
+    "k": "unit",
+    "n": "Shadow",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 743
+  },
+  "x008": {
+    "k": "unit",
+    "n": "Pandarian Sanctuary (Lv1)",
+    "i": 959
   },
   "x009": {
-    "k": "other",
+    "k": "unit",
     "n": "Pandarian Sanctuary (Lv3)",
-    "i": 664
+    "d": "Gives:\nCan train Heroes\n+5000 Pandarian Sanctuary hit points\n+200 Pandarian Sanctuary mana\n+4 Pandarian Sanctuary armor",
+    "i": 959
+  },
+  "x00a": {
+    "k": "unit",
+    "n": "Green Dragon",
+    "i": 596
+  },
+  "x00b": {
+    "k": "unit",
+    "n": "Yellow Dragon",
+    "i": 596
+  },
+  "x00c": {
+    "k": "unit",
+    "n": "Storm Elemental",
+    "i": 596
+  },
+  "x00d": {
+    "k": "unit",
+    "n": "Giant Skeleton",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 743
   },
   "x00e": {
     "k": "unit",
     "n": "Archdruid",
-    "i": 551
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 790
+  },
+  "x00f": {
+    "k": "unit",
+    "n": "Grave Totem",
+    "d": "Curses enemies around it: -20% movement speed, -15% attack speed, -4 armor, +10% damage taken.",
+    "i": 1008
+  },
+  "x00g": {
+    "k": "unit",
+    "n": "Scorpion",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 579
+  },
+  "x00h": {
+    "k": "unit",
+    "n": "Dwarf Mercenary",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 694
+  },
+  "x00i": {
+    "k": "unit",
+    "n": "Airship",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 897
+  },
+  "x00j": {
+    "k": "unit",
+    "n": "Fire Dragon",
+    "i": 725
+  },
+  "x00k": {
+    "k": "unit",
+    "n": "Ice Dragon",
+    "i": 725
+  },
+  "x00l": {
+    "k": "unit",
+    "n": "Storm Dragon",
+    "i": 725
   },
   "x00m": {
-    "k": "other",
-    "n": "Fort (Lv3)",
-    "i": 663
+    "k": "unit",
+    "n": "Voidwraith",
+    "i": 467
+  },
+  "x00n": {
+    "k": "unit",
+    "n": "Voidwalker",
+    "i": 596
+  },
+  "x00o": {
+    "k": "unit",
+    "n": "Nether Dragon",
+    "i": 773
+  },
+  "x00p": {
+    "k": "unit",
+    "n": "Void Monstrosity",
+    "i": 657
   },
   "x00q": {
     "k": "unit",
-    "n": "Exalted Oracles",
-    "i": 515
+    "n": "Fort (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+5000 Fort hit points\n+200 Fort mana\n+4 Fort armor",
+    "i": 958
   },
   "x00s": {
     "k": "unit",
-    "n": "Veilweaver",
-    "i": 514
+    "n": "Talon Lord",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 660
   },
   "x00t": {
     "k": "unit",
-    "n": "Initiate",
-    "i": 709
+    "n": "Highborn Scout",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 711
   },
   "x00u": {
     "k": "unit",
-    "n": "Ravenguard",
-    "i": 710
+    "n": "Exalted Oracles",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 712
   },
   "x00v": {
     "k": "unit",
-    "n": "Scout",
-    "i": 711
+    "n": "Royal Guard",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 709
+  },
+  "x00w": {
+    "k": "unit",
+    "n": "Veilweaver",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 710
   },
   "x00x": {
     "k": "unit",
-    "n": "x00x"
+    "n": "Initiate",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 1009
+  },
+  "x00y": {
+    "k": "unit",
+    "n": "Ravenguard",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 1010
   },
   "x00z": {
     "k": "unit",
-    "n": "Dark Spirit",
-    "i": 712
+    "n": "Scout",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 1011
   },
   "x00{": {
     "k": "unit",
-    "n": "Guild War Banner",
-    "i": 713
-  },
-  "x00|": {
-    "k": "bonus",
-    "n": "Lavablood Hurler",
-    "i": 714,
-    "d": "Unlocked upgrades:\n+1 level of Dragon Hide \n\nLavablood Hurler replaces Draconid Champion \nSiege Unit \n+200 range \n-150 HP \nAbilities: \nRicochet (Passive Skill) \n (attacks bounce to 1 extra enemy unit) \n (50% damage loss per bounce) \nUpgrades used: \nDraconid Lance \nDraconid Scale \nDevour \nDragon Scale Shield\nDragon Hide"
+    "n": "Oracle",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 1012
   },
   "x00}": {
     "k": "unit",
+    "n": "Black Gryphon",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 612
+  },
+  "x00~": {
+    "k": "unit",
+    "n": "Dark Spirit",
+    "i": 596
+  },
+  "x01!": {
+    "k": "unit",
+    "n": "Guild War Banner",
+    "d": "Gives nearby allies the 3 castle auras.",
+    "i": 1013
+  },
+  "x010": {
+    "k": "bonus",
     "n": "Lavablood Hurler",
-    "i": 714
+    "d": "Unlocked upgrades:\n+1 level of Dragon Hide\n\nLavablood Hurler replaces Draconid Champion\nSiege Unit\n+200 range\n-150 HP\nAbilities:\nRicochet (Passive Skill)\n(attacks bounce to 1 extra enemy unit)\n(50% damage loss per bounce)\nUpgrades used:\nDraconid Blade\nDraconid Scale\nDevour\nDragon Scale Shield\nDragon Hide\nDragon's Blood\n\nType: Mid Game Push / Unit Power",
+    "i": 1014
+  },
+  "x011": {
+    "k": "unit",
+    "n": "Lavablood Hurler",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 1014
   },
   "x012": {
     "k": "bonus",
+    "n": "Sashj'tar Brute",
+    "d": "Unlocked upgrades:\n+1 level of Hardened Scales\n\nSashj'tar Brute replaces Sea Turtle\nSiege Unit (Melee)\n+60% attack rate\n+1200 HP\n+3 armor\nAbilities:\nJump Slam (Damage Spell)\n(150 damage, 3 sec stun)\nUpgrades used:\nRazorspine Blades\nRazorspine Scales\nHardened Scales\nAdaptation\n\nType: Late Game Push",
+    "i": 1015
+  },
+  "x013": {
+    "k": "unit",
+    "n": "Sashj'tar Brute",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 1015
+  },
+  "x014": {
+    "k": "unit",
+    "n": "Basic Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x015": {
+    "k": "unit",
+    "n": "Small Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x016": {
+    "k": "unit",
     "n": "Large Golem",
-    "i": 715,
-    "d": "Forged Unit \nStrong Vs Melee Unit \nWeak Vs Spellcaster"
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x017": {
+    "k": "unit",
+    "n": "Medium Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x018": {
+    "k": "unit",
+    "n": "Colossal Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x019": {
+    "k": "unit",
+    "n": "Small Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x01a": {
+    "k": "unit",
+    "n": "Basic Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x01b": {
+    "k": "unit",
+    "n": "Medium Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x01c": {
+    "k": "unit",
+    "n": "Large Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x01d": {
+    "k": "unit",
+    "n": "Colossal Golem",
+    "d": "Forged Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 997
+  },
+  "x01e": {
+    "k": "unit",
+    "n": "Golem",
+    "d": "Summoned Unit (Melee)\nStrong Vs Ground Units\nWeak Vs Air, Heroes\n\nSummoned by: Inferno, Abyssal Guards\n\nEmpowered by Abyssal Guards:\nLv2: Chaotic Attack - 225 AoE splash\nLv3: +300 HP, +15% attack speed\nLv4: 60% spell resist, 25% to block an attack",
+    "i": 997
+  },
+  "x01f": {
+    "k": "unit",
+    "n": "Golem",
+    "d": "Summoned Unit (Melee)\nStrong Vs Ground Units\nWeak Vs Air, Heroes\n\nSummoned by: Inferno, Abyssal Guards\n\nEmpowered by Abyssal Guards:\nLv2: Chaotic Attack - 225 AoE splash\nLv3: +300 HP, +15% attack speed\nLv4: 60% spell resist, 25% to block an attack",
+    "i": 997
+  },
+  "x01g": {
+    "k": "unit",
+    "n": "Golem",
+    "d": "Summoned Unit (Melee)\nStrong Vs Ground Units\nWeak Vs Air, Heroes\n\nSummoned by: Inferno, Abyssal Guards\n\nEmpowered by Abyssal Guards:\nLv2: Chaotic Attack - 225 AoE splash\nLv3: +300 HP, +15% attack speed\nLv4: 60% spell resist, 25% to block an attack",
+    "i": 997
+  },
+  "x01h": {
+    "k": "unit",
+    "n": "Golem",
+    "d": "Summoned Unit (Melee)\nStrong Vs Ground Units\nWeak Vs Air, Heroes\n\nSummoned by: Inferno, Abyssal Guards\n\nEmpowered by Abyssal Guards:\nLv2: Chaotic Attack - 225 AoE splash\nLv3: +300 HP, +15% attack speed\nLv4: 60% spell resist, 25% to block an attack",
+    "i": 997
+  },
+  "x01i": {
+    "k": "unit",
+    "n": "Golem",
+    "d": "Summoned Unit (Melee)\nStrong Vs Ground Units\nWeak Vs Air, Heroes\n\nSummoned by: Inferno, Abyssal Guards\n\nEmpowered by Abyssal Guards:\nLv2: Chaotic Attack - 225 AoE splash\nLv3: +300 HP, +15% attack speed\nLv4: 60% spell resist, 25% to block an attack",
+    "i": 997
+  },
+  "x01j": {
+    "k": "unit",
+    "n": "Golem",
+    "d": "Summoned Unit (Melee)\nStrong Vs Ground Units\nWeak Vs Air, Heroes\n\nSummoned by: Inferno, Abyssal Guards\n\nEmpowered by Abyssal Guards:\nLv2: Chaotic Attack - 225 AoE splash\nLv3: +300 HP, +15% attack speed\nLv4: 60% spell resist, 25% to block an attack",
+    "i": 997
+  },
+  "x01k": {
+    "k": "unit",
+    "n": "Keshi",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 713
+  },
+  "x01l": {
+    "k": "unit",
+    "n": "Kobold Recruit",
+    "d": "Summoned by The Call.",
+    "i": 394
+  },
+  "x01m": {
+    "k": "unit",
+    "n": "Kobold Warrior",
+    "d": "Summoned by The Call.",
+    "i": 394
+  },
+  "x01n": {
+    "k": "unit",
+    "n": "Kobold Sergeant",
+    "d": "Summoned by The Call.",
+    "i": 394
+  },
+  "x01o": {
+    "k": "unit",
+    "n": "Kobold Mage",
+    "d": "Summoned by The Call.",
+    "i": 1016
   },
   "x01p": {
     "k": "unit",
-    "n": "Polo",
-    "i": 716
+    "n": "Kobold Veteran",
+    "d": "Summoned by The Call.",
+    "i": 1017
+  },
+  "x01q": {
+    "k": "unit",
+    "n": "Kobold Brute",
+    "d": "Summoned by The Call.",
+    "i": 394
+  },
+  "x01r": {
+    "k": "unit",
+    "n": "Gurg",
+    "d": "Strong, but fast. Summoned by King Togwaggle.",
+    "i": 394
+  },
+  "x01s": {
+    "k": "unit",
+    "n": "Murg",
+    "d": "Fast, but strong. Summoned by King Togwaggle.",
+    "i": 394
   },
   "x01t": {
     "k": "unit",
-    "n": "Earth Panda"
+    "n": "Polo",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 1018
+  },
+  "x01u": {
+    "k": "unit",
+    "n": "Jinto",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 715
   },
   "x01v": {
     "k": "unit",
-    "n": "Shui",
-    "i": 717
+    "n": "Orc Spearthrower",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 735
   },
   "x01w": {
     "k": "unit",
-    "n": "Brewmaster"
+    "n": "Fire Panda",
+    "i": 942
+  },
+  "x01x": {
+    "k": "unit",
+    "n": "Earth Panda",
+    "i": 1019
+  },
+  "x01y": {
+    "k": "unit",
+    "n": "Wind Panda",
+    "i": 1020
   },
   "x01z": {
     "k": "unit",
-    "n": "Catapult",
-    "i": 519
+    "n": "Shui",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 1021
   },
   "x01{": {
     "k": "unit",
-    "n": "Pegasus Rider",
-    "i": 718
+    "n": "Brewmaster",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 1019
   },
   "x01|": {
     "k": "unit",
-    "n": "Mortar",
-    "i": 719
+    "n": "Firework Team",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 1022
+  },
+  "x01}": {
+    "k": "unit",
+    "n": "Sinjo",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 637
   },
   "x01~": {
     "k": "unit",
-    "n": "Satyr Leader",
-    "i": 720
+    "n": "Catapult",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 719
   },
   "x02!": {
     "k": "unit",
-    "n": "Plague Treant",
-    "i": 721
+    "n": "Pegasus Rider",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 1023
   },
-  "x026": {
-    "k": "other",
-    "n": "Pandarian Hall (Lv2)",
-    "i": 722
+  "x020": {
+    "k": "unit",
+    "n": "Mortar",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 1024
   },
-  "x027": {
-    "k": "other",
-    "n": "Pandarian Hall (Lv3)",
-    "i": 722
+  "x021": {
+    "k": "unit",
+    "n": "Satyr-assasin",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 732
   },
-  "x028": {
-    "k": "other",
-    "n": "Pandarian Hall (Lv4)",
-    "i": 722
-  },
-  "x02a": {
-    "k": "other",
-    "n": "Foundation",
-    "i": 235
-  },
-  "x02b": {
-    "k": "other",
-    "n": "Arakkoa Tower",
-    "i": 723
-  },
-  "x02c": {
-    "k": "other",
-    "n": "Flames Totem",
+  "x022": {
+    "k": "unit",
+    "n": "Satyr Leader",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
     "i": 724
   },
+  "x023": {
+    "k": "unit",
+    "n": "Plague Treant",
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 495
+  },
+  "x024": {
+    "k": "unit",
+    "n": "Illusionist",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 936
+  },
+  "x026": {
+    "k": "unit",
+    "n": "Obscure Dragon",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 667
+  },
+  "x027": {
+    "k": "unit",
+    "n": "Spoiled Treant",
+    "i": 263
+  },
+  "x028": {
+    "k": "unit",
+    "n": "Risen Treant",
+    "i": 263
+  },
+  "x029": {
+    "k": "unit",
+    "n": "Pandarian Hall (Lv1)",
+    "i": 1025
+  },
+  "x02a": {
+    "k": "unit",
+    "n": "Pandarian Hall (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 1025
+  },
+  "x02b": {
+    "k": "unit",
+    "n": "Pandarian Hall (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 1025
+  },
+  "x02c": {
+    "k": "unit",
+    "n": "Pandarian Hall (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 1025
+  },
+  "x02d": {
+    "k": "unit",
+    "n": "Elemental Shrine",
+    "i": 1026
+  },
+  "x02e": {
+    "k": "unit",
+    "n": "Foundation",
+    "d": "Upgrades into other structures.",
+    "i": 338
+  },
+  "x02f": {
+    "k": "unit",
+    "n": "Arakkoa Tower",
+    "i": 1027
+  },
+  "x02g": {
+    "k": "unit",
+    "n": "Flames Totem",
+    "i": 294
+  },
+  "x02h": {
+    "k": "unit",
+    "n": "Flames Totem",
+    "i": 294
+  },
+  "x02i": {
+    "k": "unit",
+    "n": "Flames Totem",
+    "i": 294
+  },
+  "x02j": {
+    "k": "unit",
+    "n": "Flames Totem",
+    "i": 294
+  },
+  "x02k": {
+    "k": "unit",
+    "n": "Flames Totem",
+    "i": 294
+  },
+  "x02l": {
+    "k": "unit",
+    "n": "Flames Totem",
+    "i": 294
+  },
+  "x02m": {
+    "k": "unit",
+    "n": "Flames Totem",
+    "i": 294
+  },
   "x02n": {
-    "k": "other",
-    "n": "Arakkoa Hall (Lv2)",
-    "i": 725
+    "k": "unit",
+    "n": "Shadow",
+    "i": 596
   },
   "x02o": {
-    "k": "other",
-    "n": "Arakkoa Hall (Lv3)",
-    "i": 725
+    "k": "unit",
+    "n": "Dark Spirit",
+    "i": 596
   },
   "x02p": {
-    "k": "other",
-    "n": "Arakkoa Hall (Lv4)",
-    "i": 725
+    "k": "unit",
+    "n": "Percy",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 743
+  },
+  "x02q": {
+    "k": "unit",
+    "n": "Arakkoa Hall (Lv1)",
+    "i": 1028
   },
   "x02r": {
-    "k": "other",
-    "n": "Voron",
-    "i": 726
+    "k": "unit",
+    "n": "Arakkoa Hall (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+575 hit points\n+250 mana points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 1028
   },
   "x02s": {
-    "k": "other",
-    "n": "Featherstrike",
-    "i": 727
+    "k": "unit",
+    "n": "Arakkoa Hall (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+575 hit points\n+250 mana points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 1028
   },
   "x02t": {
-    "k": "other",
-    "n": "Mercenary Camp (Lv1)",
-    "i": 728
+    "k": "unit",
+    "n": "Arakkoa Hall (Lv4)",
+    "d": "Gives:\n+575 hit points\n+250 mana points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 1028
   },
   "x02u": {
-    "k": "other",
-    "n": "Mercenary Camp (Lv2)",
-    "i": 728
+    "k": "unit",
+    "n": "Foundation",
+    "d": "Upgrades into other structures.",
+    "i": 338
   },
   "x02v": {
     "k": "unit",
-    "n": "Mercenary Camp (Lv3)",
-    "i": 728
+    "n": "Voron",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 1029
   },
   "x02w": {
     "k": "unit",
-    "n": "Mercenary Camp (Lv4)",
-    "i": 728
+    "n": "Featherstrike",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 1030
+  },
+  "x02x": {
+    "k": "unit",
+    "n": "Mercenary Camp (Lv1)",
+    "i": 1031
   },
   "x02y": {
-    "k": "other",
-    "n": "Mortar Tower",
-    "i": 729
+    "k": "unit",
+    "n": "Mercenary Camp (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 1031
   },
   "x02z": {
-    "k": "other",
-    "n": "Voidwraith",
-    "i": 730
+    "k": "unit",
+    "n": "Mercenary Camp (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 1031
   },
   "x02{": {
-    "k": "other",
-    "n": "Voidwalker",
-    "i": 712
+    "k": "unit",
+    "n": "Mercenary Camp (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 1031
+  },
+  "x02|": {
+    "k": "unit",
+    "n": "Foundation",
+    "d": "Upgrades into other structures.",
+    "i": 338
+  },
+  "x02}": {
+    "k": "unit",
+    "n": "Mortar Tower",
+    "i": 918
+  },
+  "x02~": {
+    "k": "unit",
+    "n": "Dark Spirit",
+    "i": 596
+  },
+  "x030": {
+    "k": "unit",
+    "n": "Foundation",
+    "d": "Upgrades into other structures.",
+    "i": 338
   },
   "x031": {
     "k": "unit",
     "n": "Soul Stealer",
-    "i": 731
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 1032
   },
   "x032": {
     "k": "unit",
     "n": "Trickster",
-    "i": 732
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 1033
   },
   "x033": {
     "k": "unit",
     "n": "Defiler",
-    "i": 733
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 1034
   },
   "x034": {
     "k": "unit",
     "n": "Knight Of Nightmares",
-    "i": 734
+    "d": "Siege Unit\nStrong Vs Buildings\nWeak Vs Spellcaster",
+    "i": 1035
+  },
+  "x035": {
+    "k": "unit",
+    "n": "Corrupted Ancient Defender",
+    "d": "Artillery Unit\nStrong Vs Buildings\nWeak Vs All Units",
+    "i": 943
+  },
+  "x036": {
+    "k": "unit",
+    "n": "Void",
+    "d": "Melee Unit\nStrong Vs Ranged Unit\nWeak Vs Spellcaster",
+    "i": 777
+  },
+  "x037": {
+    "k": "unit",
+    "n": "Void",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 779
+  },
+  "x038": {
+    "k": "unit",
+    "n": "Nightmare Dragon",
+    "d": "Air Unit\nStrong Vs Spellcaster\nWeak Vs Heroes",
+    "i": 1036
+  },
+  "x039": {
+    "k": "unit",
+    "n": "Drone",
+    "d": "A kamikaze drone launched by Helga; explodes on contact for 150-300 damage.",
+    "i": 696
+  },
+  "x03a": {
+    "k": "unit",
+    "n": "Pivoyar, the Beer Praiser",
+    "d": "Summoned Unit\nBlesses your organic units with 25 Beer effects when he arrives\n(-15 HP/sec, every Beer heals him for 20)",
+    "i": 133
+  },
+  "x03b": {
+    "k": "unit",
+    "n": "Pivopolk, the Beer Bringer",
+    "d": "Summoned Unit\nBlesses your organic units and Heroes with 30 Beer effects when he arrives\n(-20 HP/sec, every Beer heals him for 20)",
+    "i": 133
+  },
+  "x03d": {
+    "k": "unit",
+    "n": "King Golem",
+    "d": "Summoned Unit\nStrong Vs Melee Unit\nWeak Vs Spellcaster",
+    "i": 509
+  },
+  "x03g": {
+    "k": "unit",
+    "n": "The Fortress of Brainstorming (Lv1)",
+    "d": "Units:\n+4 armor for mechanical unit\n\nBuildings:\n+10% hit points\n\nUpgrades:\n-5% research speed\n\nMagic:\nHelper Bots (Summons 1 random bot for 30s)\nReinforcing Modules (Add random module for mechanical unit)\nReconstruction (Revives one mechanical unit)\n\nTraits: Gnomes are unsurpassed masters in creating mechanisms. Their mechanical troops are incredibly strong, though small in number. And gnomes can use their incredible inventions for their own protection.\n\nDifficulty: Advanced\nCreated: by ArhiMEN and Crow",
+    "i": 970
+  },
+  "x03j": {
+    "k": "unit",
+    "n": "Build Cannon Turret",
+    "i": 968
+  },
+  "x03k": {
+    "k": "unit",
+    "n": "Teleporter (Lv1)",
+    "i": 969
+  },
+  "x03l": {
+    "k": "unit",
+    "n": "Teleporter (Lv2)",
+    "d": "Gives:\nCan train Heroes\n+750 hit points\n+2 armor\n+7% unit spawning rate\n+1 Melee Unit\n+2 Siege Units",
+    "i": 969
+  },
+  "x03m": {
+    "k": "unit",
+    "n": "Teleporter (Lv3)",
+    "d": "Gives:\nCan train Special Unit\n+750 hit points\n+2 armor\n+6% unit spawning rate\n+1 Ranged Unit\n+1 Spellcaster\n+1 Air Unit",
+    "i": 969
+  },
+  "x03n": {
+    "k": "unit",
+    "n": "Teleporter (Lv4)",
+    "d": "Gives:\n+750 hit points\n+2 armor\n+5% unit spawning rate\n+1 Artillery Unit\n+1 Melee Unit\n+1 Siege Unit",
+    "i": 969
+  },
+  "x03o": {
+    "k": "unit",
+    "n": "Scientist",
+    "d": "Spellcaster\nStrong Vs Melee Unit\nWeak Vs Ranged Unit",
+    "i": 964
+  },
+  "x03v": {
+    "k": "unit",
+    "n": "Altar of Fangs",
+    "d": "Increases Grand Hall and Battle Priest mana by 10%. Unlocks upgrades for them inside this building. Reduces cooldowns of defensive Grand Hall spells by 30%\n\nType: Magic Power / Base Defence",
+    "i": 279
+  },
+  "x03w": {
+    "k": "unit",
+    "n": "Spirit Of Corruption",
+    "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
+    "i": 890
   }
 }

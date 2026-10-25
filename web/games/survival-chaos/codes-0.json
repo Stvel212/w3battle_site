@@ -2,498 +2,1134 @@
   "A04A": {
     "k": "aura",
     "n": "Trade Routes Aura",
-    "i": 0,
-    "d": "+30% move speed, x2 income from neutral buildings\n(doesn't affect Shrines) \n(4500 range) \n\nUtility Aura"
+    "d": "+30% move speed, x2 income from neutral buildings\n(doesn't affect Shrines)\n(4500 range)\n\nUtility Aura",
+    "i": 0
+  },
+  "A06F": {
+    "k": "ultimate",
+    "n": "Mana Shield UW",
+    "d": "Uses mana to negate 80% of damage.\nBlocks 100 damage per point of mana.\nCooldown: 2 seconds.",
+    "i": 1
   },
   "A09T": {
     "k": "aura",
     "n": "Devotion Aura",
-    "i": 1,
-    "d": "+6 unit armor \n(3500 range) \n\nLane Push Aura"
+    "d": "+6 unit armor\n(3500 range)\n\nLane Push Aura",
+    "i": 2
   },
   "A0A8": {
     "k": "aura",
     "n": "Sharpshooter Aura",
-    "i": 2,
-    "d": "+20% building damage and +10% attack rate \n(1500 range) \n\nBase Defence Aura"
+    "d": "+20% building damage and +10% attack rate\n(1500 range)\n\nBase Defence Aura",
+    "i": 3
   },
   "A0A9": {
     "k": "aura",
     "n": "Brilliance Aura",
-    "i": 3,
-    "d": "+0.1 MP/s to units and buildings \n(4500 range) \n\nUtility Aura"
+    "d": "+0.1 MP/s to units and buildings\n(4500 range)\n\nUtility Aura",
+    "i": 4
   },
   "A0AC": {
     "k": "aura",
     "n": "Arcane Aura",
-    "i": 4,
-    "d": "+6 HP/s unit regeneration \n(affects organic units only) \n(3500 range) \n\nLane Push Aura"
+    "d": "+6 HP/s unit regeneration\n(affects organic units only)\n(3500 range)\n\nLane Push Aura",
+    "i": 5
   },
   "A0AE": {
     "k": "aura",
     "n": "True Aim Aura",
-    "i": 5,
-    "d": "+20% ranged unit and structure damage \n(2500 range) \n\nLane Push Aura"
+    "d": "+20% ranged unit and structure damage\n(2500 range)\n\nLane Push Aura",
+    "i": 6
   },
   "A0AQ": {
     "k": "aura",
     "n": "Reconstruction Aura",
-    "i": 6,
-    "d": "+1 HP/s building regeneration \n(4500 range) \n\nUtility Aura"
+    "d": "+1 HP/s building regeneration\n(4500 range)\n\nUtility Aura",
+    "i": 7
   },
   "A0AR": {
     "k": "aura",
     "n": "Restoring Mojo Aura",
-    "i": 7,
-    "d": "+0.05 MP/sec and +0.5 HP/sec to buildings\n(4500 range)\n\nUtility Aura"
+    "d": "+0.05 MP/sec and +0.5 HP/sec to buildings\n(4500 range)\n\nUtility Aura",
+    "i": 8
   },
   "A0AT": {
     "k": "aura",
     "n": "Endurance Aura",
-    "i": 8,
-    "d": "+25% unit attack speed \n(1500 range) \n\nBase Defence Aura"
+    "d": "+25% unit attack speed\n(1500 range)\n\nBase Defence Aura",
+    "i": 9
   },
   "A0AU": {
     "k": "aura",
     "n": "Vampiric Aura",
-    "i": 9,
-    "d": "20% melee lifesteal \n(2500 range) \n\nLane Push Aura"
+    "d": "20% melee lifesteal\n(2500 range)\n\nLane Push Aura",
+    "i": 10
   },
   "A0AW": {
     "k": "aura",
     "n": "Corruption Aura",
-    "i": 10,
-    "d": "-8 unit armor, +100 range buldings \n(does not affect Special unit) \n(1500 range) \n\nBase Defence Aura"
+    "d": "-8 unit armor, +100 range buldings\n(does not affect Special unit)\n(1500 range)\n\nBase Defence Aura",
+    "i": 11
+  },
+  "A0AY": {
+    "k": "aura",
+    "n": "Soul Harvest",
+    "d": "+20% life steal, +10% damage\n(3500 range)\n\nLane Push Aura",
+    "i": 12
   },
   "A0AZ": {
     "k": "aura",
     "n": "Thorns Aura",
-    "i": 11,
-    "d": "35 damage return shield \n(units and buildings) \n(1500 range) \n\nBase Defence Aura"
+    "d": "35 damage return shield\n(units and buildings)\n(1500 range)\n\nBase Defence Aura",
+    "i": 13
+  },
+  "A0B9": {
+    "k": "aura",
+    "n": "Endurance Aura",
+    "d": "+15% unit attack speed\n(3500 range)\n\nLane Push Aura",
+    "i": 14
+  },
+  "A0HW": {
+    "k": "ultimate",
+    "n": "Reroll",
+    "d": "Change the Shrine abilities, capture Shrine\nCooldown: 300 seconds.",
+    "i": 15
   },
   "A0IE": {
     "k": "aura",
     "n": "Inspiration Aura",
-    "i": 12,
-    "d": "+20% unit damage \n(3500 range) \n\nLane Push Aura"
+    "d": "+20% unit damage\n(3500 range)\n\nLane Push Aura",
+    "i": 16
   },
   "A0JY": {
     "k": "aura",
     "n": "Cursed Lands",
-    "i": 13,
-    "d": "+750 decay aura range  \n\nBase Defence Aura"
+    "d": "+750 decay aura range\n\nBase Defence Aura",
+    "i": 17
   },
   "A0MJ": {
     "k": "ultimate",
     "n": "Emergency Repair",
-    "i": 14,
-    "d": "Restores 3250 HP over 10s.\nCooldown: 120 seconds."
+    "d": "Restores 3250 HP over 10s.\nCooldown: 120 seconds.",
+    "i": 18
   },
   "A0MM": {
     "k": "ultimate",
     "n": "Global UW",
-    "i": 15,
-    "d": "Damages all buildings of all enemies.\nDeals 2750 damage.\nDamage delay: 3 seconds.\nCooldown: 210 seconds."
+    "d": "Damages all buildings of all enemies.\nDeals 2750 damage.\nDamage delay: 3 seconds.\nCooldown: 210 seconds.",
+    "i": 19
   },
   "A0OB": {
     "k": "ultimate",
-    "n": "Precision UW",
-    "i": 16,
-    "d": "Damage: 3750\nTarget: One building\nMana Cost: 300\nDamage delay: 3 seconds.\nCooldown: 60 seconds"
+    "n": "Precision Ultimate Weapon",
+    "d": "Damage: 3750\nTarget: One building\nMana Cost: 300\nDamage delay: 3 seconds.\nCooldown: 60 seconds",
+    "i": 20
+  },
+  "A0OC": {
+    "k": "ultimate",
+    "n": "Teleport / Shiny Bag",
+    "d": "Effect: Teleport target\nTarget: Ally Hero\nMana Cost: 50\nCooldown: 100 seconds\n\nEffect: Gives random items\nTarget: Allied,Enemy Hero\nMana Cost: 100\nCooldown: 90 seconds\n\n(Increases cd and manacost by 100% if target is Special Unit)\n(can't be used while a Void is within 700 range of the target)",
+    "i": 21
   },
   "A0OD": {
     "k": "ultimate",
-    "n": "Global UW",
-    "i": 15,
-    "d": "Damage: 2750 / 3250\nTarget: All opponents / One Player \nMana Cost: 550 / 500\nDamage delay: 3 seconds\nCooldown: 210 / 180 seconds\n\n(Transforms into Focused Ultimate Weapon when only 2 players remain)"
+    "n": "Global Ultimate Weapon",
+    "d": "Damage: 2750 / 3250\nTarget: All opponents / One Player\nMana Cost: 550 / 500\nDamage delay: 3 seconds\nCooldown: 210 / 180 seconds\n\n(Transforms into Focused Ultimate Weapon when only 2 players remain)",
+    "i": 19
   },
   "A0OL": {
     "k": "ultimate",
     "n": "Precision UW",
-    "i": 16,
-    "d": "Violently strikes target building by a power of Odin.\nDeals 3750 damage.\nDamage delay: 3 seconds.\nCooldown: 60 seconds."
+    "d": "Violently strikes target building by a power of Odin.\nDeals 3750 damage.\nDamage delay: 3 seconds.\nCooldown: 60 seconds.",
+    "i": 20
   },
   "A0PQ": {
     "k": "ultimate",
     "n": "No One Escapes Death UW",
-    "i": 17,
-    "d": "Effect: Mass infection of any unit in the area  \nTarget: Every non-Hero unit in 700 AoE \nMana Cost: 225 \nCooldown: 270 seconds"
+    "d": "Effect: Mass infection of any unit in the area\nTarget: Every non-Hero unit in 700 AoE\nMana Cost: 225\nCooldown: 270 seconds",
+    "i": 22
   },
   "A0Q0": {
     "k": "ultimate",
     "n": "No One Escapes Death",
-    "i": 17,
-    "d": "Mass infection of any unit in the area \n(doesn't infect units summoned by this) \nCooldown: 270 seconds."
+    "d": "Mass infection of any unit in the area\n(doesn't infect units summoned by this)\nCooldown: 270 seconds.",
+    "i": 22
+  },
+  "A0QW": {
+    "k": "ultimate",
+    "n": "Mana Burn / Reroll",
+    "d": "Effect: Combusts 150 mana\nTarget: Enemy Castle\nMana Cost: 55\nCooldown: 60 seconds\n\nEffect: Change the abilities, capture\nTarget: Shrine\nMana Cost: 75\nCooldown: 300 seconds",
+    "i": 23
   },
   "A0R2": {
     "k": "ultimate",
-    "n": "Steal Mana UW",
-    "i": 18,
-    "d": "Effect: Drains 2 MP/sec Lasts 45 sec \nTarget: One building \nMana Cost: 10 \nCooldown: 150 seconds\n\nEffect: Summon a wave of units \nTarget: Allied barrack \nMana Cost: 90 \nCooldown: 120 seconds"
+    "n": "Mana Steal / Masterful Cloning",
+    "d": "Effect: Drains 2 MP/sec Lasts 45 sec\nTarget: One building\nMana Cost: 10\nCooldown: 150 seconds\n\nEffect: Summon a wave of units\nTarget: Allied barrack\nMana Cost: 90\nCooldown: 120 seconds",
+    "i": 24
+  },
+  "A0R5": {
+    "k": "ultimate",
+    "n": "Teleport",
+    "d": "Teleports target to any allied barrack\nCooldown: 100 seconds.\n\n(Increases cd and manacost by 100% if target is Special Unit)\n(can't be used while a Void is within 700 range of the target)",
+    "i": 25
   },
   "A0R6": {
     "k": "ultimate",
-    "n": "Mana Shield UW/ Spell Book UW",
-    "i": 19,
-    "d": "Effect: blocks 100 damage per point of mana \nTarget: Your Keep \nMana Cost: 5 \nCooldown: 10 seconds\n\nEffect: Drain and burn mana  \nTarget: Any Hero \nMana Cost:  0 \nCooldown:  300 seconds"
+    "n": "Mana Shield UW/ Absorb Magic UW",
+    "d": "Effect: blocks 100 damage per point of mana\nTarget: Your Keep\nMana Cost: 5\nCooldown: 10 seconds\n\nEffect: Drain and burn mana\nTarget: Any Hero\nMana Cost:  0\nCooldown:  300 seconds",
+    "i": 26
+  },
+  "A0SF": {
+    "k": "ultimate",
+    "n": "Spell Shield / Magic Shield",
+    "d": "Effect: blocks 5000 spell damage\nDuration: 120 seconds\nTarget: All your buildings\nMana Cost: 100\nCooldown: 210 seconds\n\nEffect: Blocks 60000 spell damage for 150 sec\nTarget: your standing Heroes\nMana Cost: 100\nCooldown: 180 seconds",
+    "i": 27
   },
   "A0V7": {
     "k": "aura",
     "n": "Slow Aura",
-    "i": 20,
-    "d": "-15% unit attack speed \n(3500 range) \n\nLane Push Aura"
+    "d": "-15% unit attack speed\n(3500 range)\n\nLane Push Aura",
+    "i": 28
   },
   "A0V9": {
     "k": "aura",
     "n": "Vampiric Aura",
-    "i": 9,
-    "d": "30% melee lifesteal \n(1500 range) \n\nBase Defence Aura"
+    "d": "30% melee lifesteal\n(1500 range)\n\nBase Defence Aura",
+    "i": 10
   },
   "A0VV": {
     "k": "ultimate",
-    "n": "Emergency Repair",
-    "i": 21,
-    "d": "Effect: heals 3250 HP for 10 sec \nTarget: One building \nMana Cost: 200 \nCooldown: 120 seconds\n\nEffect: give +500 armor for 120 sec \nTarget: One building \nMana Cost: 100 \nCooldown: 120 seconds"
+    "n": "Emergency Repair / Energy Barrier",
+    "d": "Effect: heals 3250 HP for 10 sec\nTarget: One building\nMana Cost: 200\nCooldown: 120 seconds\n\nEffect: give +500 armor for 120 sec\nTarget: One building\nMana Cost: 100\nCooldown: 120 seconds",
+    "i": 29
   },
   "A0YX": {
     "k": "ultimate",
     "n": "Absorb Magic",
-    "i": 22,
-    "d": "Drains 100 mana from Hero.\nThen burns 100 additional mana.\nCooldown: 300 seconds."
+    "d": "Drains 100 mana from Hero.\nThen burns 100 additional mana.\nCooldown: 300 seconds.",
+    "i": 30
+  },
+  "A103": {
+    "k": "aura",
+    "n": "Mana Leak Aura",
+    "d": "-10 MP/sec regeneration\n(affects non-Hero units only)\n(4500 range)\n\nUtility Aura",
+    "i": 31
   },
   "A104": {
     "k": "aura",
     "n": "Flame Attack",
-    "i": 23,
-    "d": "+100 building range\nTowers and Barracks gain splash \n\nBase Defence Aura"
+    "d": "+100 building range\nTowers and Barracks gain splash\n\nBase Defence Aura",
+    "i": 32
   },
   "A18E": {
     "k": "aura",
     "n": "Unholy Aura",
-    "i": 24,
-    "d": "+30% move speed, x2 income from neutral buildings\n(doesn't affect Shrines) \n(4500 range) \n\nLane Push Aura"
+    "d": "+30% move speed, x2 income from neutral buildings\n(doesn't affect Shrines)\n(4500 range)\n\nLane Push Aura",
+    "i": 33
   },
   "A190": {
     "k": "race",
     "n": "Pandaren",
-    "i": 25
+    "d": "Units:\nAll units except Artillery Units have a 5% chance to deal 1.75x damage\nDrunkmaster(Upgrades Abilities)\n\nBuildings:\n+10% attack rate\n\nUpgrades:\n+1Lv Bamboo Stick\n+1Lv Elemental Mix\n+1Lv Pandarian Armor\n\nMagic:\nHealing Wave (Heals 60 HP for 2 units)\nBlessed Lands (Random buff to an ally)\nNature Blast (Deals 150 damage in 200 AoE)\n\nTraits: Strength in beer. All around strong race on all stages of the game. The more pandarens drink, the stronger they get.\n\nDifficulty: Advanced",
+    "i": 34
   },
   "A191": {
     "k": "race",
     "n": "Arakkoa",
-    "i": 26
+    "d": "Units:\n-10% HP\n+5% evasion\n+2 MP regeneration\n\nBuildings:\n-5% HP for Barracks\nBarracks have mana shield, instead of Repair\n\nUpgrades:\n+1Lv Magic\n\nMagic:\nConcussion (Gives enemy 25% chance to miss)\nSlow Poison (Deals 12 damage/sec for 15 seconds)\nShadow Strike (Deals 125 damage in 200 AoE)\nFinal Sacrifice (Kills an enemy non-mechanical unit, gives 0.5 mana to main building)\n\nTraits: Arakkoa are humanoid avians ready to defend their territory no matter what. Few have remained faithful to the light, most have harnessed the darkness and use it on the battlefield. While their initital weakness is a big flaw, it is compensated with strong magic and tough units in the late game\n\nDifficulty: Expert\nCreated: by Ksay",
+    "i": 35
   },
   "A192": {
     "k": "race",
     "n": "Draconid",
-    "i": 27
+    "d": "Units:\n+5% attack rate\n\nBuildings:\n+20% damage\n-5% cost\n-12.5% mana\n\nUpgrades:\n-1Lv Magic\n+10% research speed\n\nMagic:\nFire Bolt (Stuns the target for 3 seconds)\nReinforcements (Summons Lizardman Warrior for 20 seconds)\n\nTraits: Draconid are mortals empowered by the dragons they serve. This faction is great in the early game but due to the lack of magic, it starts to lose heavily later on. Strong heroes that constantly increase their power are the key to dominating the map.\n\nDifficulty: Advanced\nCreated: by Ksay\nReworked: by Yoba",
+    "i": 36
   },
   "A193": {
     "k": "race",
     "n": "Rogue",
-    "i": 28
+    "d": "Units:\n-30% buy cost\n-2 armor\n\nBuildings:\n+100 attack range\n\nUpgrades:\n+3Lv Unit Damage\n\nMagic:\nCurse (Gives 1 enemy 25% chance to miss)\nRage (+15% attack rate for 60s)\nShockwave (Deals 125 dmg in a line)\n\nTraits: Cheap and abundant units with significant battle experience. Trained to fight without any honour and show no mercy. But there is a limit what skill can do and the lack of high quality gear has its toll.\n\nDifficulty: Advanced",
+    "i": 37
   },
   "A194": {
     "k": "race",
     "n": "Vulpera",
-    "i": 29
+    "d": "Units:\n+5% damage\n+5% evasion\n\nBuildings:\n+10% attack speed\n\nUpgrades:\n+3 Lv Ranged Weapons\nMana Stone's cost and MP given is halved\n\nMagic:\nLiving Flames Potion (15 dmg/s for 20s to 1 unit)\nWeird Stuff (Random buff to an ally)\nFire Wave (Deals 125 dmg in a line)\n\nTraits: Vulpera are a race based on pace, if they can overtake opponents in strength and amount of gold, they will become a very serious opponent. Vulpera love to hoard gold and have plenty to spend it on. The troops, although not very strong, have many tricks to gain an advantage, especially defending the base and crushing the sidelines.\n\nDifficulty: Advanced\nCreated: by Ksay",
+    "i": 38
   },
   "A195": {
     "k": "race",
     "n": "Satyr",
-    "i": 30
+    "d": "Units:\n+10% spell resist\n-10% hit points\n\nBuildings:\n+5% attack rate\n+2 armor\nNo Repair\n\nUpgrades:\n+3Lv Unit Damage\n+1 start Legendary Root System level\n\nMagic:\nCursed Power (25% to do 1.5x damage)\nVoid Rain (Deals 100 damage in 200 AoE)\nShadow Word DEATH (Kills an enemy unit)\n\nTraits: The power of demons has increased their resistance to magic, and the flesh of their enemies will fertilize the cursed forests in which they habit. Their strength is growing every minute, be afraid!\n\nDifficulty: Expert",
+    "i": 39
   },
   "A196": {
     "k": "race",
     "n": "Human",
-    "i": 31
+    "d": "Units:\n+5% attack rate\n\nBuildings:\n+1 armor\n+5% attack rate\n\nUpgrades:\n+3Lv Unit Armor\n\nMagic:\nHoly Light (Instantly heals unit for 100 HP)\nBlizzard (Deals 100 damage in 200 AoE)\nResurrection (Revives one unit)\n\nTraits: Jacks of all trades but masters of none. Very basic and simple, but versatile and adaptive. Good in every situation, foolproof and idiotfriendly. Easy to play and very boring. Recomended for total Noobs.\n\nDifficulty: Beginner",
+    "i": 40
   },
   "A197": {
     "k": "race",
     "n": "Orc",
-    "i": 32
+    "d": "Units:\n+12% damage\n\nBuildings:\n+20% damage\n\nUpgrades:\n+2Lv Building Armor\n\nMagic:\nBloodlust (+13% attack rate for 60s)\nPurge (Slows and removes buffs)\nChain Lightning (Deals 150 damage to 8 units)\n\nTraits: Basic at a first glance, but actually far more tricky to play. Easy to learn, but difficult to master. Very buff and aura dependent race. Augments troop damage output with blind rage and frenzy.\n\nDifficulty: Skilled",
+    "i": 41
   },
   "A198": {
     "k": "race",
     "n": "Dwarf",
-    "i": 33
+    "d": "Units:\n+2 armor\n+10% hit points\n-10% attack speed\n\nBuildings:\n+10% hit points\nBarracks attacks bounce once (35% dmg loss)\n\nUpgrades:\n+2Lv Building Armor\n\nMagic:\nRune Engraving (casts a random unlocked rune, up to 3 charges)\nRune #1 Heals one organic unit for 90-150 HP\nRune #2 Shield on friendly unit, blocks 90-150 magic damage\nRune #3 +20% AS to friendly unit for 60-120 sec\nRune #4 Deals 30 dmg and stuns 3-5 times in 250 AoE\nRune #5 Summons Spirit with aura for 15 sec\n(+3 HP/sec / +20% damage / +15% AS)\n\nTraits: What they lack in magic and spells, Dwarves make it up in their ingenuity. Weak starting units, but powerful late game mechanical contraptions that are resistant to almost all magic effects.\n\nDifficulty: Nightmare\nCreated: by Balkron",
+    "i": 42
   },
   "A199": {
     "k": "race",
     "n": "Night Elf",
-    "i": 34
+    "d": "Units:\n+1.5 HP/sec regeneration\n\nBuildings:\n+0.5 HP/sec regeneration\n\nUpgrades:\n+3Lv Building Damage\n\nMagic:\nRejuvenation (Heals 125 HP over 5s)\nEntangling Roots (Deals 25 dmg/sec for 4s)\nLesser Starfall (Deals 150 damage in 200 AoE)\n\nTraits: Dedicated and specialized units, trained to fulfil their role to the max. Balanced and strong race without apparent weaknesses. Its full potential is impresive but it rises slowly and can be hard to reach.\n\nDifficulty: Skilled",
+    "i": 43
   },
   "A19A": {
     "k": "race",
     "n": "Tauren",
-    "i": 35
+    "d": "Units:\n+15% hit points\n-10% attack rate\n\nBuildings:\n+20% damage\n-5% cost\n\nUpgrades:\n+3Lv Melee Weapons\n\nMagic:\nSpirit Protection (20% physical dmg reduction in 200 AoE)\nImpale (Deals 100 dmg and stuns for 1s)\nAncestral Spirit (Revives one unit)\n\nTraits: Slow and steady wins the race! It is not about dealing damage, its about outliving enemy. Damage output rises slowly and peaks in late game. It depends on brute force and so cannot be denied or dispelled.\n\nDifficulty: Advanced",
+    "i": 44
   },
   "A19B": {
     "k": "race",
     "n": "Blood Elf",
-    "i": 36
+    "d": "Units:\n+5% evasion\n-20% spell cooldown\n-12% damage\n-10% hit points\n\nBuildings:\n+12.5% mana\n\nUpgrades:\n+1Lv Magic\n\nMagic:\nSlow (Slows enemy unit by 15%)\nIncinerate (Deals 100 damage to unit)\nPolymorph (Disables enemy unit for 4s)\nPhoenix Spirit (Deals 150 damage in a line)\n\nTraits: Glass cannons. Extremely weak starting units. Very fragile even in late game. Heavily relies on special upgrades inside towers. Delivers short outbursts of damage. Strong against buff dependent races.\n\nDificulty: Expert",
+    "i": 45
   },
   "A19C": {
     "k": "race",
     "n": "Goblin",
-    "i": 37
+    "d": "Units:\n-30% buy cost\n\nBuildings:\n+10% attack rate\n\nUpgrades:\n+3Lv Ranged Weapons\n\nMagic:\nConcussion (Gives enemy 25% chance to miss)\nRage Potion (+15% attack rate for 60s)\nGrenade (Deals 150 damage in 200 AoE)\n\nTraits: Goblins have frail little bodies so they have to relay on their wits and more or less powerful mechanical contraptions. And, of course, explosions. Lots and lots and lots of EXPLOSIONS.\n\nDifficulty: Advanced",
+    "i": 46
   },
   "A19D": {
     "k": "race",
     "n": "Troll",
-    "i": 38
+    "d": "Units:\n+5% evasion\n-5% hit points\n\nBuildings:\n+10% attack rate\n+10% hit points\n\nUpgrades:\n+3Lv Ranged Weapons\n-5% costs in Main building\n\nMagic:\nHealing Wave (Heals 60 HP for 2 units)\nHex (Reduces target's dmg by -15%, AS by -8%)\nForked Lightning (Deals 200 damage to 6 units)\n\nTraits: Why so serious? Come and have a smoke with us! Fragile in early game, unpredictable in late game. Debilitates and confuses enemy. You won't win all games, but you will have fun in every single one.\n\nDifficulty: Skilled",
+    "i": 47
   },
   "A19E": {
     "k": "race",
     "n": "Demon",
-    "i": 39
+    "d": "Units:\n+12% damage\n-5% attack rate\n+30% buy cost\n\nBuildings:\n+2 armor\n\nUpgrades:\n+3Lv Building Damage\n+10% cost\n\nMagic:\nDeath Coil (Instantly heals unit for 125 HP)\nRain of Fel (Deals 100 damage in 200 AoE)\nAnimate Dead (Raises 1 dead unit for 30s)\n\nTraits: Extremely powerful with no real weaknesses. Demons reign in their realm virtually unchalanged. Luckily this is not their realm and keeping dimensional portals open for the supplylines is very expensive.\n\nDifficulty: Beginner",
+    "i": 48
   },
   "A19F": {
     "k": "race",
     "n": "Fel Orc",
-    "i": 40
+    "d": "Units:\n+10% attack rate\n\nBuildings:\n+100 attack range\n\nUpgrades:\n+10% research speed\n\nMagic:\nCripple (Reduces unit's damage by 25%)\nSearing Flame (Reduces unit's armor by 6)\nFel Boulders (Deals 150 damage in 200 AoE)\n\nTraits: Its more about making your enemies weaker than increasing your own strength. Lots of debilitating effects susceptible to buff dispels. Overfocused on offence and thus lacking in defence.\n\nDifficulty: Skilled",
+    "i": 49
   },
   "A19G": {
     "k": "race",
     "n": "Undead",
-    "i": 41
+    "d": "Units:\n-30% buy cost\n-30% buy cooldown\n-12% damage\n-2 armor\n\nBuildings:\n+12.5% mana\n\nUpgrades:\n-5% cost\n\nMagic:\nRaise Dead (Raises Skeleton Warrior for 20s)\nFrost Armor (+4 cold armor to friendly unit)\nFrost Nova (Deals 90 damage and slows for 5s)\n\nTraits: Quantity over quality. With the exception of a few dedicated damage sponges, most units are very weak and depend on high numbers rather than strength. Try to spawn them often.\n\nDifficulty: Expert",
+    "i": 50
   },
   "A19H": {
     "k": "race",
     "n": "Naga",
-    "i": 42
+    "d": "Units:\n+2 armor\n+15% buy cooldown\n\nBuildings:\n+1 armor\n\nUpgrades:\n+3Lv Unit Armor\n\nMagic:\nAbolish Magic (Dispels buffs from units)\nMana Burn (Burns 100 mana to 1 units)\nWater Splash (Deals 125 damage in line)\n\nTraits: Strong race, proficient in ancient arcane arts and magic neutralization. Yet it struggles to establish foothold on surface world. Unit supply is limited and buildings lack solid foundations.\n\nDifficulty: Skilled",
+    "i": 51
   },
   "A19I": {
     "k": "race",
     "n": "Gnoll",
-    "i": 43
+    "d": "Units:\n+10% attack rate\n-30% buy cooldown\n\nBuildings:\n+20% damage\n-5% cost\n\nUpgrades:\n+3Lv Melee Weapons\n\nMagic:\nFear (Reduces unit's damage by 25%)\nGolem Summon (Summons 1 Mud Golem for 30s)\nElectroshock (Deals 150 damage in 200 AoE)\n\nTraits: A very primitive and brutal race, Gnolls thrive in causing as much havoc as possible, while avoiding the big fight. Due to the lack of intelligence among Gnolls, their magic is rather weak, however they compensate for it with their physical power.\n\nDifficulty: Beginner\nCreated: by Artimenius1307",
+    "i": 52
   },
   "A19J": {
     "k": "race",
     "n": "Admiralty of Kul'Tiras",
-    "i": 44
+    "d": "Units:\n+2 armor\n\nBuildings:\nImproved main building Auras\n\nUpgrades:\n-5% cost\n+1 start Amulet of Vitality level\n\nMagic:\nTidal Weight (Slows enemy unit by 15%)\nWater Bomb (Deals 150 dmg to a unit after 5s)\nTidal Burst (Deals 150 damage in 200 AoE)\n\nTraits: Kul'Tiras is deeply connected with the sea, so even in ground battles they rely on their knowledge of sea power. Admiralty is akin to a wave, the more power they gain against their foes, the higher they will rise\n\nDifficulty: Advanced\nCreated: by Snupi",
+    "i": 53
   },
   "A19K": {
     "k": "race",
     "n": "Murloc",
-    "i": 45
+    "d": "Units:\n+5% damage\n-30% buy cooldown\n-3 hp regeneration\n\nBuildings:\n+10% attack rate\n\nUpgrades:\n+10% research speed\n\nMagic:\nWater Shackles (Slows enemy unit by 15%)\nRage (+15% attack rate for 60s)\nTidal Wave (Deals 100 damage in line)\n\nTraits: Murlocs are a very ancient race of Azeroth which evolved to survive in Azeroth's dangerous aquatic environment.Ancient murlocs lived in the ocean's depths and therefore were never known to the world's early land-dwelling races. Though they are not very strong individually, they compensate it with their huge numbers and powerful sea sorcery\n\nDifficulty: Advanced\nCreated: by Crow",
+    "i": 54
   },
   "A19L": {
     "k": "race",
     "n": "Venthyr",
-    "i": 46
+    "d": "Units:\n+10% life steal (affects organic units only)\n-10% attack rate\n\nBuildings:\n+0.5 HP/sec regeneration\n\nUpgrades:\n+2Lv Building Armors\n-10% research speed\n\nMagic:\nFalse Life (Resurrects 1 friendly unit for 20s)  (doesn't affect Venthyr Warrior and Acolyte)\nFire Rain (Deals 100 damage in AoE)\nAnima Infusion (dispels upgrades penalty from 1 Venthyr Warrior)  (transforms Acolyte into Blood Knight)\n\nTraits: Venhtyr from Revendreth are one of the four covenants in Shadowlands. They feast upon the souls of prideful and vain in their gothic kingdom of wealth and suffering. The race is hard to understand at first, while being rather weak at the start of the game. With the help of researches, slaves and cheap defensive abilities perform efficiently at withstanding enemy's offensives. Become more powerful in the late game once they have access to more slaves, souls and blood to satiate their thirst. Main bulk of units is small in numbers but great in strength.\n\nDifficulty: Skilled",
+    "i": 55
   },
   "A19P": {
     "k": "aura",
     "n": "Trade Routes Aura",
-    "i": 47,
-    "d": "+30% move speed, x2 income from neutral buildings \n(1500 range) \n\nBase Defence Aura"
+    "d": "+30% move speed, x2 income from neutral buildings\n(1500 range)\n\nBase Defence Aura",
+    "i": 56
   },
   "A19R": {
     "k": "aura",
     "n": "Corruption Aura",
-    "i": 48,
-    "d": "-8 unit armor, +100 range buldings \n(does not affect Special unit) \n(1500 range) \n\nBase Defence Aura"
+    "d": "-8 unit armor, +100 range buldings\n(does not affect Special unit)\n(1500 range)\n\nBase Defence Aura",
+    "i": 57
   },
   "A19T": {
     "k": "aura",
     "n": "Neptulon's Blessing",
-    "i": 49,
-    "d": "Your units have 10% chance to gain a random bonus effect when they spawn from barracks\n\nBase Defence Aura"
+    "d": "Your units have 10% chance to gain a random bonus effect when they spawn from barracks\n\nBase Defence Aura",
+    "i": 58
   },
   "A1BW": {
     "k": "aura",
     "n": "Protective Voodoo Aura",
-    "i": 50,
-    "d": "+3 HP/s to allies, -3 HP/s to enemies \n(affects organic units only) \n(3500 range) \n\nLane Push Aura"
+    "d": "+3 HP/s to allies, -3 HP/s to enemies\n(affects organic units only)\n(3500 range)\n\nLane Push Aura",
+    "i": 59
   },
   "A1C0": {
     "k": "aura",
     "n": "Dark Spears Aura",
-    "i": 51,
-    "d": "+100 building range\nTowers and Barracks gain splash \n\nBase Defence Aura"
+    "d": "+100 building range\nTowers and Barracks gain splash\n\nBase Defence Aura",
+    "i": 60
   },
   "A1DW": {
     "k": "aura",
     "n": "Desperate Measures Aura",
-    "i": 52,
-    "d": "Changes the Grand Hall T1 spell\n\nCannon Barrage will be replaced by King Golem\n\n(summons a King Golem for 60 seconds) \n\nBase Defence Aura"
+    "d": "Changes the Grand Hall T1 spell\n\nCannon Barrage will be replaced by King Golem\n\n(summons a King Golem for 90 seconds)\n\nBase Defence Aura",
+    "i": 61
   },
   "A1DY": {
     "k": "aura",
     "n": "Mining Aura",
-    "i": 53,
-    "d": "Gives all organic units 2 random Gems on spawn.\nNow units can have up to 6 Gems.\n\nUnique Aura"
+    "d": "Gives all organic units 1 random Gem on spawn.\nNow units can have up to 6 Gems.\n\nUnique Aura",
+    "i": 62
+  },
+  "A1EA": {
+    "k": "aura",
+    "n": "Corruption Aura",
+    "d": "-6 unit armor\n(does not affect Special unit)\n(3500 range)\n\nLane Push Aura",
+    "i": 11
+  },
+  "A1EC": {
+    "k": "aura",
+    "n": "Inspiration Aura",
+    "d": "+40% extra dmg for Heroes\n(1500 range)\n\nBase Defence Aura",
+    "i": 63
   },
   "A211": {
     "k": "aura",
     "n": "Fierce Sea Aura",
-    "i": 54,
-    "d": "+2 HP/s unit regeneration, -15% dmg reduction\nx2 income from neutral buildings\n (doesn't affect Shrines) \n(doesn't affect enemy Special unit) \n(4500 range)  \n\nUtility Aura"
+    "d": "+2 HP/s unit regeneration, -15% dmg reduction\nx2 income from neutral buildings\n(doesn't affect Shrines)\n(doesn't affect enemy Special unit)\n(4500 range)\n\nUtility Aura",
+    "i": 64
   },
   "A214": {
     "k": "aura",
     "n": "Admiral's Inspiration",
-    "i": 55,
-    "d": "+15% attack rate, +4 armor to units \n(3500 range) \n\nLane Push Aura"
+    "d": "+15% attack rate, +4 armor to units\n(3500 range)\n\nLane Push Aura",
+    "i": 65
   },
   "A215": {
     "k": "aura",
     "n": "Cannon Expertise",
-    "i": 56,
-    "d": "-8 armor, +150 range and +20% dmg \n(affects your buildings) \n(1500 range) \n\nBase Defence Aura"
+    "d": "-8 armor, +150 range and +20% dmg\n(affects your buildings)\n(1500 range)\n\nBase Defence Aura",
+    "i": 66
+  },
+  "A24L": {
+    "k": "ultimate",
+    "n": "Shiny Bag",
+    "d": "Fills 1 Hero's inventory with random items until death\nCooldown: 90 seconds.\n\n(Increases cd and manacost by 100% if target is Special Unit)",
+    "i": 67
+  },
+  "A24M": {
+    "k": "ultimate",
+    "n": "Energy Barrier",
+    "d": "Give +500 armor for 120 sec.\nCooldown: 180 seconds.",
+    "i": 68
   },
   "A24O": {
     "k": "ultimate",
     "n": "Masterful Cloning",
-    "i": 57,
-    "d": "Summons a wave of units from chosen barrack \nCooldown: 120 seconds."
+    "d": "Summons a wave of units from chosen barrack\nCooldown: 120 seconds.",
+    "i": 69
   },
   "A24P": {
     "k": "ultimate",
     "n": "Smite",
-    "i": 58,
-    "d": "Effect: Deals 40000 damage to target \nTarget: Any Hero or Special Unit \nMana Cost: 300 \nCooldown: 300 seconds"
+    "d": "Effect: Deals 40000 damage to target\nTarget: Any Hero or Special Unit\nMana Cost: 300\nCooldown: 300 seconds",
+    "i": 70
   },
   "A24R": {
     "k": "ultimate",
     "n": "Smite",
-    "i": 58,
-    "d": "Deals 40000 damage to target\nCooldown: 300 seconds."
+    "d": "Deals 40000 damage to target\nCooldown: 300 seconds.",
+    "i": 70
   },
   "A24X": {
     "k": "ultimate",
     "n": "Void?",
-    "i": 59,
-    "d": "Effect: Only good things  \nTarget: Any allied non-Hero unit \nMana Cost: 200 \nCooldown: 300 seconds"
+    "d": "Effect: Only good things\nTarget: Any allied non-Hero unit\nMana Cost: 200\nCooldown: 300 seconds",
+    "i": 71
   },
   "A24Y": {
     "k": "ultimate",
-    "n": "Void? [C] - Tier",
-    "i": 59,
-    "d": "Only good things \nCooldown: 300 seconds."
+    "n": "Void? - Tier",
+    "d": "Only good things\nCooldown: 300 seconds.",
+    "i": 71
+  },
+  "A25K": {
+    "k": "ultimate",
+    "n": "Magic Shield",
+    "d": "Blocks 40000 spell damage all Heroes for 300 sec\nCooldown: 180 seconds.",
+    "i": 72
   },
   "A299": {
     "k": "ultimate",
     "n": "Mass Hysteria",
-    "i": 60,
-    "d": "Takes control over enemy non-hero units in area \n(300 sec cooldown)"
+    "d": "Takes control over enemy non-hero units in area\n(300 sec cooldown)",
+    "i": 73
   },
   "A34G": {
     "k": "aura",
     "n": "Possessing Spirits",
-    "i": 61,
-    "d": "30% to summon Shadow on kill\n(affects Heroes only) \n\nUnique Aura"
+    "d": "30% to summon Shadow on kill\n(affects Heroes only)\n\nUnique Aura",
+    "i": 74
+  },
+  "A34Z": {
+    "k": "upgrade",
+    "n": "Acid Blood (Pick Bonus)",
+    "d": "(Gain 9 mana)\n(10% chance to poison attacked unit. 4 dmg/sec 5 sec)\nAffects: Figther, Spear Thrower and Tiderunner",
+    "i": 75
   },
   "A350": {
     "k": "upgrade",
     "n": "Blue Scales (Pick Bonus)",
-    "i": 62
+    "d": "(Gain 9 mana)\n(+4% Spell Resitance)\nAffects: Figther, Spear Thrower, Mage and Tiderunner",
+    "i": 76
   },
   "A351": {
     "k": "upgrade",
     "n": "Blind Rage (Pick Bonus)",
-    "i": 63
+    "d": "(Gain 9 mana)\n(+3% Vampirism Aura)\nAffects: Figther and Tiderunner",
+    "i": 77
+  },
+  "A352": {
+    "k": "upgrade",
+    "n": "Tidal Force (Pick Bonus)",
+    "d": "(Gain 9 mana)\n(+5% Cleave attack)\nAffects: Figther and Tiderunner",
+    "i": 78
   },
   "ACsm": {
     "k": "ultimate",
     "n": "Siphon Mana",
-    "i": 64,
-    "d": "Drains 2 MP/sec. Lasts 45 sec \nCooldown: 150 seconds."
+    "d": "Drains 2 MP/sec. Lasts 45 sec\nCooldown: 150 seconds.",
+    "i": 79
   },
   "AM2s": {
-    "k": "upgrade",
-    "n": "Black Magic",
-    "i": 65
+    "k": "other",
+    "n": "Tentacle",
+    "i": 80
   },
   "AM2t": {
+    "k": "other",
+    "n": "Intimidation Aura",
+    "d": "Reduces nearby enemy unit's attack rate by 20%.",
+    "i": 81
+  },
+  "AM2v": {
     "k": "upgrade",
-    "n": "Pick Aura",
-    "i": 66
+    "n": "Black Magic (Lv1)",
+    "d": "Gives:\nWizard can use Curse\nGives 1 enemy 25% chance to miss\n(affects organic units only)\n(affects non-Hero units only)\n+12 Wizard damage\n+0.5 MP/sec Wizard mana reg",
+    "i": 82
+  },
+  "E007": {
+    "k": "hero",
+    "n": "Chief Of Amani",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nBerserker (Passive Skill)\n1 stack per 5% missing HP\neach stack +1-3% base damage\n(up to 20 stacks)\n\nGrievous Throw (Damage Spell)\n325-475 damage in a line\n+1 throw per 5 Berserker stacks\n(30 second cooldown)\n\nTaz'dingo! (Passive Skill)\n+12-30% AS upon cast of any ability by enemy Heroes\n(3 sec +1 sec per 5 stacks)\n(20 second cooldown)\n\nAmani Rage (Self Spell)\nsacrifices 50% HP, restores it over 10 sec\nmax Berserker stacks, 40-100% spell resistance until restored\n(60-42 second cooldown)",
+    "i": 83
+  },
+  "E009": {
+    "k": "hero",
+    "n": "Watcher",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nLucent Beam (Orb Effect)\n15-27% for 150-300 damage\n\nElune Grace (Support Aura)\n8-14% attack, move speed bonus\n\nElune Blessing (Self Spell)\n500-2000 HP, 18-30% AS for 15 sec\n(45 second cooldown)\n\nMoonstorm (Damage Spell)\n225-375 damage, 50-80% miss chance for 11-18 sec\n(750 area of effect)\n(30 second cooldown)",
+    "i": 84
   },
   "E00J": {
     "k": "hero",
     "n": "Murloc Turant",
-    "i": 67
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nDevour (Self Spell)\nkills an ally, heals for 100-170% of it's HP\n(affects non-Hero units only)\n(affects organic units only)\n(20 second cooldown)\n\nCornified Scale (Passive Skill)\n8-20% chance to block attack\n\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nEruption (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)",
+    "i": 85
   },
   "E00K": {
     "k": "hero",
     "n": "Murloc Warlock",
-    "i": 68
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nAcid (Damage Spell)\n40-70 dmg/s for 30 sec\n(Affect Hero units only)\n(60 second cooldown)\n\nPufferfish (Damage Spell)\n250-400 dmg after 3 sec delay\n(400 area of effect)\n(30 second cooldown)\n\nHex (Disable Spell)\ndisables enemy unit for 4-8 seconds\n(affects Hero units only)\n(23-29 second cooldown)\n\nMurloc Rush (Damage Spell)\n50-120 damage per murloc hit\n(lasts 30 seconds)\n(90 second cooldown)",
+    "i": 86
   },
   "E00M": {
     "k": "hero",
     "n": "Sea Witch",
-    "i": 69
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Hybrid (Nuker/Assassin)\n\nCan learn:\nCrushing Wave (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nBog Creature (Summoning Spell)\nsummons 5 Sludge Monsters for 20 sec\n(45 second cooldown)\n\nRitual Dagger (Disable Spell)\n400-1000 dmg, 25% slow for 10 sec\n(affects Hero units only)\n(16-9 second cooldown)\n\nRitual Sacrifice (Damage Spell)\nslowly kills a target over 30s\n(affects Hero units below 30% HP only)\n(grants 12-18% speed in 900 AoE during this)\n(restore full HP to allies after Ritual is over)\n(120-90 second cooldown)",
+    "i": 87
   },
   "E00O": {
     "k": "hero",
     "n": "Water Lord",
-    "i": 70
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nFrost Aura (Disable Aura)\n11-17% attack, move slow\n\nDeep Pressure (Passive Skill)\n12-18% to 170-350 dmg and stun for 1s\n\nFrostshard Armor (Self Spell)\n4-10 bonus armor, 20-50 dmg to melee attacker\n(30 second cooldown)\n\nConsuming Waves (Damage Spell)\n325-475 damage\n(450-600 area of effect)\n(45 second cooldown)",
+    "i": 88
   },
   "E00P": {
     "k": "hero",
     "n": "Demon Lord",
-    "i": 71
+    "d": "Hero Unit (Melee/Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nNull Field (Disable Spell)\nsilences for 20-32s\n(doesn't affect Special unit)\n(also affects buildings)\n(60 second cooldown)\n\nDouble Blades (Passive Spell)\nChance for double attack 20-50%\n\nFlames of Azzinoth (Summoning Spell)\nsummons 2 Demons for 60-90s\n(60 second cooldown)\n\nMetamorphosis (Self Spell)\n600-1800 HP, 25% AS bonus, +50 damage\n(lasts 45s, has 100s cooldown)",
+    "i": 89
+  },
+  "E01B": {
+    "k": "hero",
+    "n": "Demon Lord",
+    "d": "Hero Unit (Melee/Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nNull Field (Disable Spell)\nsilences for 20-32s\n(doesn't affect Special unit)\n(also affects buildings)\n(65-77 second cooldown)\n\nImmolation (Damage Spell)\n10-22 damage/sec\n(300-600 area of effect)\n(doesn't affect buildings)\n\nFlames of Azzinoth (Summoning Spell)\nsummons 2 Demons for 60-90s\n(50-110 second cooldown)\n\nMetamorphosis (Self Spell)\n600-1800 HP, 25% AS bonus, +50 damage\n(lasts 45s, has 100s cooldown)",
+    "i": 89
   },
   "Edem": {
     "k": "hero",
     "n": "Vashj'ir Champion",
-    "i": 72
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nEruption (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)\n\nFrost Armor (Self Spell)\n1-7 bonus armor\n(30 second cooldown)\n\nHard Scales (Passive Skill)\n8-20% to block an attack\n\nRetaliation (Passive Skill)\n15% to retaliate 90-150 damage",
+    "i": 90
+  },
+  "Edmm": {
+    "k": "hero",
+    "n": "Demon Lord",
+    "d": "Hero Unit (Melee/Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nNull Field (Disable Spell)\nsilences for 20-32s\n(doesn't affect Special unit)\n(also affects buildings)\n(65-77 second cooldown)\n\nImmolation (Damage Spell)\n10-22 damage/sec\n(300-600 area of effect)\n(doesn't affect buildings)\n\nFlames of Azzinoth (Summoning Spell)\nsummons 2 Demons for 60-90s\n(50-110 second cooldown)\n\nMetamorphosis (Self Spell)\n600-1800 HP, 25% AS bonus, +50 damage\n(lasts 45s, has 100s cooldown)",
+    "i": 89
   },
   "Eevi": {
     "k": "hero",
     "n": "Demon Lord",
-    "i": 71
+    "d": "Hero Unit (Melee/Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nNull Field (Disable Spell)\nsilences for 20-32s\n(doesn't affect Special unit)\n(also affects buildings)\n(60 second cooldown)\n\nDouble Blades (Passive Spell)\nChance for double attack 10-70%\n\nFlames of Azzinoth (Summoning Spell)\nsummons 2 Demons for 60-90s\n(60 second cooldown)\n\nMetamorphosis (Self Spell)\n600-1800 HP, 25% AS bonus, +50 damage\n(lasts 45s, has 100s cooldown)",
+    "i": 89
   },
   "Efur": {
     "k": "hero",
     "n": "Archdruid",
-    "i": 73
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nImpale (Damage Spell)\n175-325 damage, 2.5-4s stun\n(30 second cooldown)\n\nForce of Nature (Summoning Spell)\nsummons Ironwood Treant for 30-60s\n(30 second cooldown)\n\nThorns Aura (Support Aura)\n20-50 damage to melee attacker\n\nTranquility (Healing Spell)\n40-70 HP/s in an area for 10s\n(900 area of effect)\n(60 second cooldown)",
+    "i": 91
   },
   "Eill": {
     "k": "hero",
     "n": "Blood Knight",
-    "i": 74
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nBurning Spirit (Damage/Healing Spell)\nrestores 150-300 HP, or deals 150-300 dmg in 450 AoE\n(10 second cooldown)\n\nMana Leech (Passive Skill)\nheals 30-60 HP for each enemy spell\n(restores 50% to allies withing 600 AoE)\n\nInspiration Aura (Support Aura)\n8-32 damage bonus\n\nHeavy Shield (Passive Skill)\n16-40% to block an attack\n(8-20% if attacked by Special Unit)",
+    "i": 92
+  },
+  "Eilm": {
+    "k": "hero",
+    "n": "Dragon Turtle",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nDeafening Roar (Damage Spell)\n250-400 damage, 14-26% slow\n(300-600 area of effect)\n(affects organic units only)\n\nCraggy Skin (Passive Skill)\n40-70 dmg to melee attacker\n\nGory Kill (Passive Skill)\n14-20% to scare units on kill\n(100% chance on Hero kills)\n(affects organic units only)\n(affects non-Hero units only)\n\nStone Skin (Passive Skill)\n12-30% to block an attack",
+    "i": 93
   },
   "Ekee": {
     "k": "hero",
     "n": "Demigod",
-    "i": 75
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nMass Entangle (Disable Spell)\n18-30 second stun\n(500-800 area of effect)\n(60 second cooldown)\n\nForce of Nature (Summoning Spell)\nsummons 2-4 Treants for 30-60 sec\n(60 second cooldown)\n\nWisp Stampede (Damage Spell)\nWisps rush forward, 40-80 damage each\n(90 second cooldown)\n\nAncient Sprout (Summoning Spell)\nsummons 2 Ancients for 70-130 sec\n(120 second cooldown)",
+    "i": 94
+  },
+  "Ekgg": {
+    "k": "hero",
+    "n": "Warden",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nExecution (Passive Skill)\n27-45% to do 5x damage\n(does not affect Special unit)\n(affects Heroes only)\n(doesn't affect Special unit)\n\nFan of Knives (Damage Spell)\n225-375 damage\n(350-500 area of effect)\n(30 second cooldown)\n\nWarden's Grip (Disable mini Aura)\n18-30% AS, 32-50% MS reduction\n(affects organic Heroes only)\n(doesn't affect Special unit)\n\nSpirit of Vengeance (Self Spell)\n600-1800 HP, 25% AS bonus\n(lasts 30s, has 150s cooldown)",
+    "i": 95
   },
   "Em1s": {
     "k": "hero",
     "n": "Last Guardian",
-    "i": 76
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nVoid Rain (Damage Spell)\n225-375 damage\n(300-450 area of effect)\n(30 second cooldown)\n\nVoid Leech (Damage Spell)\n250-400 damage over 5s\n(250-400 area of effect)\n(45 second cooldown)\n\nGreater Hex (Disable Spell)\ndisables enemy Hero for 3-9s\n(doesn't affect Special unit)\n(23-29 second cooldown)\n\nVoid Golem (Summoning Spell)\nsummons Golem for 30-90s\n(60-120 second cooldown)",
+    "i": 96
+  },
+  "Emfr": {
+    "k": "hero",
+    "n": "Tidemistress",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nCrushing Wave (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nTide Wave (Damage Spell)\n175-325 damage, 2.5-4s stun\n(30 second cooldown)\n\nWater Elemental (Summoning Spell)\nsummons 2 Elementals for 60-90s\n(30-90 second cooldown)\n\nTornado (Damage Spell)\n30 dmg/s, 50% slow for 10-22s\n(100-112 second cooldown)",
+    "i": 97
+  },
+  "Emns": {
+    "k": "hero",
+    "n": "Sea Giant Behemoth",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nCrushing Wave (Damage Spell)\n325-475 damage in a line\n(750-900 wave distance)\n(45 second cooldown)\n\nWater Smash (Passive Skill)\n8-20% for 85-185 area damage\n(When taking any damage)\n(3 second cooldown)\n\nEvasion (Passive Skill)\n12-30% to evade an attack\n\nGreat Eruption (Damage Spell)\n250-400 damage, 3-9s stun\n(45 second cooldown)",
+    "i": 98
   },
   "Emoo": {
     "k": "hero",
     "n": "Priestess",
-    "i": 77
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nRejuvenation (Healing Spell)\n500-800 HP to 3-9 unit over 5s\n(affects organic units only)\n(30 second cooldown)\n\nElite Reinforcements (Summoning Spell)\nsummons 1-3 Elite Archers for 60-120s\n(50-80 second cooldown)\n\nTrue Aim Aura (Support Aura)\n13-25% ranged damage bonus\n\nStarfall (Damage Spell)\n30-60 damage/sec for 10s\n(700 area of effect)\n(100 second cooldown)",
+    "i": 99
+  },
+  "Etyr": {
+    "k": "hero",
+    "n": "Phoenix Chimaera",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nRekindle (Healing Spell)\n700-1000 HP to 6-12 unit over 5s\n(affects organic units only)\n(20 second cooldown)\n\nEternal Flame (Support Aura)\n+75-375 max HP to allied units in 900 AoE\n(30x that amount for In'thul)\n(doesn't affect allied Heroes)\n\nResurrection (Summoning Spell)\nrevives 7-13 dead units\n(60 second cooldown)\n\nSoul Burn (Damage Spell)\n30-60 damage per sec\n(affects organic Heroes only)\n(doesn't affect Special unit)\n(30 second cooldown)",
+    "i": 100
   },
   "Ewar": {
     "k": "hero",
     "n": "Phantom Warrior",
-    "i": 78
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nNull Field (Disable Spell)\nsilences for 20-32s\n(doesn't affect Special unit)\n(also affects buildings)\n(65-77 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nVampiric Aura (Support Aura)\n18-30% melee lifesteal\n(doesn't affect Special unit)\n\nMana Shield (Self Spell)\nabsorbs 17-23 HP per 1 MP\n(10 second cooldown)",
+    "i": 101
   },
   "Ewrd": {
     "k": "hero",
     "n": "Warden",
-    "i": 79
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Fighter\n\nCan learn:\nFan of Knives (Damage Spell)\n225-375 damage\n(350-500 area of effect)\n(30 second cooldown)\n\nShadow Orb (Orb Effect)\n18-30% lifesteal, 20 mana burn\n(doesn't affect Special unit)\n\nWarden's Grip (Disable mini Aura)\n18-30% AS, 32-50% MS reduction\n(affects organic units only)\n(doesn't affect Special unit)\n\nAvatar of Vengeance (Self Spell)\n800-2000 HP, 10% AS bonus, +10% evasion, +30% spell resistance\n(lasts 30s, has 90s cooldown)\n(has 25% to summon Spirit of Vengeance on kill)",
+    "i": 95
+  },
+  "H01D": {
+    "k": "hero",
+    "n": "Mountain King",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nStorm Bolt (Damage Spell)\n175-325 damage in a line, 1.5-4 sec stun\n(45 second cooldown)\n\nMountain Protection (Self Spell)\n+10-16 armor, +6-24 HP/sec for 15 sec\n(45 second cooldown)\n\nRetaliation (Passive Skill)\n12-30% to stun for 0.75-2 sec, deal 110-170 dmg\n(has half duration on Heroes)\n(when taking damage)\n\nAvatar (Self Spell)\n40% spell resistance, +4-10 armor, +4-20 HP/sec\nimproves Storm Bolt, Mountain Protection, Retaliation\n(lasts 30s, has 90s cooldown)",
+    "i": 102
+  },
+  "H01J": {
+    "k": "hero",
+    "n": "Ancient Water Elemental",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nCrushing Wave (Damage Spell)\n325-475 damage in a line\n(750-900 wave distance)\n(45 second cooldown)\n\nEruption (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nLiquid Form (Passive Skill)\n12-30% to evade an attack\n\nBouncing Water (Passive Skill)\nattacks deal 150 magic dmg to 2-5 enemies\n(affects non-Hero units only)",
+    "i": 103
   },
   "H028": {
     "k": "hero",
     "n": "Blood Mage",
-    "i": 80
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nConvection (Damage Spell)\n225-375 damage in an area\n(200-350 area of effect)\n(30 second cooldown)\n\nLiving Bomb (Orb Effect)\n30-90 damage on unit kill\n(150-300 area of effect)\n(affects organic units only)\n\nPyroblast (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nPhoenix Spirit (Summoning Spell)\nsummons Phoenix for 30-90s\n(60-120 second cooldown)",
+    "i": 104
   },
   "H02G": {
     "k": "hero",
     "n": "Talon King",
-    "i": 81
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nDouble Slice (Passive Spell)\nChance for double attack 20-80%\n\nReflective Storm (Damage Skill)\nBlocks dmg for 7s, then deals 175-325 dmg\n(40 second cooldown)\n\nWind Dance (Passive Spell)\n10-40% to evade an attack\n\nSharp Wings (Passive Skill)\n15-27% for 120-240 area damage",
+    "i": 105
   },
   "H02H": {
     "k": "hero",
     "n": "High Sage",
-    "i": 82
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nDark Eruption (Damage Spell)\nDeals 250-350 damage\n(200-300 area of effect)\n(30 second cooldown)\n\nShadow Hex (Disable Spell)\nDisables enemy unit for 4-8 seconds\n(affects Hero units only)\n(23-29 second cooldown)\n\nSticky Darkness (Disable Aura)\nSlows enemy movement speed by 22-44%\n\nVoid Rain (Damage Spell)\n260-500 damage in 600 AoE\n(60 second cooldown)",
+    "i": 106
+  },
+  "H02I": {
+    "k": "hero",
+    "n": "Scrolkeeper",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Summoner\n\nCan learn:\nCharged Orb (Orb Effect)\n15-27% for 150 area damage\n\nLoyal Warriors  (Summoning Spell)\nSummons 2 Arakkoa Renegades for 30-60 seconds\n(60-90 second cooldown)\n\nShield Aura (Support Aura)\n2-8 armor bonus\n\nAncestral Spirit (Summoning Spell)\nSummon shadow crow for 30 seconds\n(10-4 second cooldown)",
+    "i": 107
+  },
+  "H02J": {
+    "k": "hero",
+    "n": "The Skyreach Ancient",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nSeismic Wave (Damage Spell)\n250-400 damage, 3-9s stun\n(45 second cooldown)\n\nFlame Totem(Summoning Spell)\n18-30 damage/sec for 30 seconds\n(450-600 area of effect)\n(doesn't affect buildings)\n(31 second cooldown)\n\nStone Skin (Passive Skill)\n12-30% chance to block an attack\n\nCreatures of Darkness (Summoning/Passive Skill)\nsummons 3 Shadows for 60-90 sec",
+    "i": 108
+  },
+  "H02K": {
+    "k": "hero",
+    "n": "The Shadow Lord",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Summoner\n\nCan learn:\nVoid Rain (Damage Spell)\n225-375 damage\n(300-450 area of effect)\n(20 second cooldown)\n\nSecrets of Void (Orb Effect)\n10-70% to spawn Shadow on kill\n(affects organic units only)\n(40 second life)\n\nStasis Field (Self Spell)\nheals 8000-14000 HP over 5s\n\nAncestral Spirit (Summoning Spell)\nSummons 3 shadow assassins for 10-28 seconds\n(120 second cooldown)",
+    "i": 109
+  },
+  "HGXZ": {
+    "k": "hero",
+    "n": "Goblin Reaver",
+    "d": "Special Unit (Melee/Mechanical)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nFlamethrower (Damage Spell)\n325-475 damage in an area\n(30 second cooldown)\n\nPocket Factory (Summoning Spell)\nsummons Goblin reinforcement every 15s\n(60-90 second cooldown)\n\nHeavy Bash (Passive Skill)\n15-27% to stun for 1.4-2s\n\nOverclocked (Self Spell)\n20-50% bonus AS in 20s\n(45 second cooldown)",
+    "i": 110
+  },
+  "HM01": {
+    "k": "hero",
+    "n": "Hero Of The Race",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nBattle Cry (Support Spell)\n12-30% damage bonus\n(400-700 area of effect)\n(affects organic units only)\n(80 second cooldown)\n\nBerserk (Self Spell)\n10-70% attack rate bonus\n(60 second cooldown)\n\nMasterful Parry (Self Spell)\nblocks all attacks for 2 sec\n(15-9 second cooldown)\n\nCrucial Hit (Passive Skill)\n20-50% for 5x damage, 2s stun\n(doesn't affect Special unit)",
+    "i": 111
+  },
+  "HM02": {
+    "k": "hero",
+    "n": "Defiled Aspect",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Disabler\nCan learn:\nGreater Hex (Disable Spell)\ndisables unit for 3-9s\n(doesn't affect Special unit)\n(23-29 second cooldown)\n\nNightmare (Damage Spell)\n250-400 damage\n(900 area of effect)\n(30 second cooldown)\n\nSleep Aura (Disable Aura)\n9-15% attack, move slow\n(doesn't affect Special unit)\n\nEmerald Dream (Disable Spell)\n8-20s stun\n(900 area of effect)\n(has half duration on Heroes)\n(60 second cooldown)",
+    "i": 112
+  },
+  "HM03": {
+    "k": "hero",
+    "n": "Gladiator",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nWhirlwind (Damage Spell)\n250-400 damage\n(300 area of effect)\n(30 second cooldown)\n\nValeera's Wrath (Passive Skill)\n20-50% to do 5x damage\n(does not affect Special unit)\n\nEvasion (Passive Skill)\n10-40% to evade an attack\n\nGladiator's Grip (Disable mini Aura)\n18-30% AS, 32-50% MS reduction\n(affects organic units only)\n(doesn't affect Special unit)",
+    "i": 113
+  },
+  "HM04": {
+    "k": "hero",
+    "n": "Stormstout",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Summoner\n\nCan learn:\nBondage Blue (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)\n\nGreen Dragons  (Summoning Spell)\nsummons 2 Green Dragon for 30-60 seconds\n(110-75 second cooldown)\n\nYellow Dragons (Summoning Spell)\nsummons 2 Yellow Dragon for 30-60 seconds\n(110-75 second cooldown)\n\nStorm Reinforcement (Passive Skill)\n10-40% to summon a Storm on kill",
+    "i": 114
+  },
+  "HM05": {
+    "k": "hero",
+    "n": "Blood Mage",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\nRole: Nuker\n\nTalnos does not have abilities, but you can cast 12 different spells from bonus building. When Talnos gets 4/8/14 level, you get additional spells unlocked. The spells can be cast even if Talnos is stunned or silenced.",
+    "i": 115
+  },
+  "HM06": {
+    "k": "hero",
+    "n": "Loa of Death",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nSpirit Volley (Damage Spell)\n325-475 damage to 4 targets\n(each volley bounces 4 times)\n(35 second cooldown)\n\nShadow Projection (Summoning Spell)\ncreates 12-32 Shadow Clones of enemy units\n(540 area of effect, organic units only)\n(4-10 sec duration, 20 second cooldown)\n\nLoa's Judgement (Passive Skill)\nevery 40-22 sec dispels debuffs from allies\nalso dispels buffs from enemies\n(400-700 area of effect)\n(400-1000 dmg to summons)\n\nSoul Bound (Disable Spell)\ndrains 30-100 HP/s for 15 sec\nsteals 2 random stats\n(8-14% AS, damage, armor or 15-45 HP regen)\n(affects Heroes and Special units only)\n(45 second cooldown)",
+    "i": 116
+  },
+  "HM07": {
+    "k": "hero",
+    "n": "Wild God",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nTrample (Damage Spell)\n325-475 damage, 3-9s stun\ncharges an enemy Hero within 700 range\n(45 second cooldown)\n\nWild Renewal (Healing Spell)\n350-700 HP to 6-12 units over 5s\n(affects organic units only)\n(20 second cooldown)\n\nObscuring Mist (Support Spell)\n+100% move speed, +10-25% AS, 40-70% evasion\n(friendly units only, not Heroes)\n(6-10 sec, 800-1500 area of effect)\n(40 second cooldown)\n\nWrath of the Wild God (Self Spell)\n+1500-3000 HP, +6-12 armor, +80-200 damage,\n100% magic resistance for 20 sec\n(90 second cooldown)",
+    "i": 117
+  },
+  "HM08": {
+    "k": "hero",
+    "n": "Bounty Hunter",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nBounty Hunter (Passive Skill)\nget extra gold for a kill\n(40-70% chance to get 3-15 gold per unit)\n(50-200 gold per Hero)\n\nRare Venom (Orb Effect)\n20-50% to poison for 60s\n(affects organic Heroes only)\n(doesn't affect Special unit)\n\nStun Grenade (Damage Spell)\n125-250 damage, 5.5-7s stun\n(250-400 area of effect)\n(45 second cooldown)\n\nEvasion (Passive Skill)\n10-40% to evade an attack",
+    "i": 118
+  },
+  "HM09": {
+    "k": "hero",
+    "n": "Dark Knight",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nWar Stomp (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)\n\nBattle Cry (Support Spell)\n12-30% damage bonus\n(200-500 area of effect)\n(affects organic units only)\n(80 second cooldown)\n\nDevotion Aura (Support Aura)\n2-8 armor bonus\n\nHeavy Shield (Passive Skill)\n16-40% to block an attack\n(8-20% if attacked by Special Unit)",
+    "i": 119
+  },
+  "HM0a": {
+    "k": "hero",
+    "n": "Earthsong",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nDeafening Roar (Damage Spell)\n175-325 damage, 10-22% slow\n(250-400 area of effect)\n(30 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nSumo Strength (Passive Skill)\n35% to block 10-40 damage\n\nEarth Shield (Self Spell)\n2-14 bonus armor\n(15 second cooldown)",
+    "i": 120
+  },
+  "HM0b": {
+    "k": "hero",
+    "n": "Nightmare Lord",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nHowl of Terror (Disable Spell)\n12-30% damage reduction\n(affects organic units only)\n(45 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nDeath Pact (Self Spell)\nkills an ally, heals for 90-150% of it's HP\n(affects non-Hero units only)\n(affects organic units only)\n(20 second cooldown)\n\nDemonic Fortitude (Self Spell)\n100% damage reduction for 6-12s\n(75 second cooldown)",
+    "i": 121
+  },
+  "HM0c": {
+    "k": "hero",
+    "n": "Defiled Druid",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Assassin\n\nCan learn:\nDark Eruption (Damage Spell)\nDeals 250-350 damage\n(200-300 area of effect)\n(30 second cooldown)\n\nCursed Roots (Damage Spell)\n100 damage/sec, 4-10s stun\n(affects Heroes only)\n(20 second cooldown)\n\nAura of Thirst (Disable Aura)\n1-7 MP/sec reduction\n(affects organic units only)\n(doesn't affect Special unit)\n\nFinger Of Death (Damage Spell)\n1000-7000 damage\n(affects Heroes only)\n(90 second cooldown)",
+    "i": 122
+  },
+  "HM0d": {
+    "k": "hero",
+    "n": "Ogre Overlord",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nGround Slam (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n\nBloodlust (Self Spell)\n13-25% attack rate bonus\n\nPulverize (Passive Skill)\n15-27% for 140-260 area damage\n\nBeast's Strength (Passive Skill)\n35% to block 20-50 damage",
+    "i": 123
+  },
+  "HM0e": {
+    "k": "hero",
+    "n": "Kobold King",
+    "d": "Hero Unit (Melee)\nComes with every The Call.",
+    "i": 124
+  },
+  "HM0f": {
+    "k": "hero",
+    "n": "Hong",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nGreen Blast (Damage Spell)\nDeals 200-350 damage\n(200-300 area of effect)\n(30 second cooldown)\n\nHealing Wave (Healing Spell)\n200-500 HP to 3 units\n(25 second cooldown)\n\nEndurance Aura (Support Aura)\n8-14% attack, move speed bonus\n\nResurrection (Summoning Spell)\nrevives 4-10 dead units\n(60-120 second cooldown)",
+    "i": 125
+  },
+  "HM0g": {
+    "k": "hero",
+    "n": "Brewer",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nFire Breathe (Damage Spell)\n175-325 damage in 500 AoE\n(30 second cooldown)\n\nWine Vapours (Disable Spell)\n-10-70% MS, -5-35% AS, 5-35% miss chance\n(affects organic units only)\n(does not affect Special unit)\n(30 second cooldown)\n\nDrunk Master (Passive Skill)\n13-25% evasion, 10-40% to deal 4x damage\n(does not affect Special unit)\n\nThree Elements (Sumonning Skill)\nSummons 3 Elementals for 18-36 seconds\n(60-90 second cooldown)",
+    "i": 126
+  },
+  "HM0h": {
+    "k": "hero",
+    "n": "Wukong",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nGround Slam (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nCleaving Attack (Passive Skill)\n10-16% area damage\n\nDrunk Master (Passive Skill)\n6-18% evasion, 18-24% to deal 2x damage\n\nConflagrate (Damage Spell)\n325-475 damage\n(450-600 area of effect)\n(45 second cooldown)",
+    "i": 127
+  },
+  "HM0i": {
+    "k": "hero",
+    "n": "High Inquisitor",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nInquisition (Damage Spell)\n225-375 damage, 6-12 units\n(affects organic units only)\n(20 second cooldown)\n\nHoly Light (Healing Spell)\n200-500 HP to 3 units\n(25 second cooldown)\n\nPyroblast (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nScarlet Aegis (Support Spell)\n4-10 armor bonus\n(550-700 area of effect)\n(affects organic units only)\n(45 second cooldown)",
+    "i": 128
+  },
+  "HM0j": {
+    "k": "hero",
+    "n": "Siege Tower",
+    "d": "Special Unit (Ranged/Mechanical)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nRain of Arrows (Damage Spell)\n325-475 damage\n(600 area of effect)\n(45 second cooldown)\n\nSpear Garrison (Passive Skill)\nlaunches 1-7 spears at units\n(50 damage for buildings)\n\nAttack Order (Summoning Spell)\n15-45% chance to summons a melee unit with 50% HP on attack\n\nHidden Troops (Summoning Spell)\nsummons 6-12 units on death\n(also deals 30*level damage in 500 AoE)\n\nExplosive Ammo (Orb Effect)\n30% to deal 40% attack dmg in 175 AoE\n(20% dmg in 350 AoE)",
+    "i": 129
+  },
+  "HM0k": {
+    "k": "hero",
+    "n": "Heart of Corruption",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nBloodlust (Passive Skill)\n8-14% to chance to increase attack rate on kill\n(100% chance on Hero kills)\n(100% attack rate)\n\nCleaving Attack (Passive Skill)\n10-16% area damage\n\nGround Slam (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nCorrosive Spit (Damage Spell)\n325-475 damage\n(750-900 area of effect)\n(45 second cooldown)",
+    "i": 130
+  },
+  "HM0l": {
+    "k": "hero",
+    "n": "Elder Satyr",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Summoner\n\nCan learn:\nDark Spirits (Summoning Spell)\nsummons 2 Spirits for 60-90s\n(100 second cooldown)\n\nDesecration Of Soul (Orb Effect)\n10-70% to spawn Skeleton Warrior on kill\n(affects organic units only)\n(40 second life)\n\nDark Ritual (Summoning Spell)\nkills a unit, gains 9-15% of it's HP as mana\n(killed unit becomes ally Skeleton Warrior)\n(48-30 second cooldown)\n\nArmy Of The Dead (Summoning Spell)\nsummons 4-10 Skeleton Warriors\n(80 second cooldown)",
+    "i": 131
+  },
+  "HM0m": {
+    "k": "hero",
+    "n": "Queen of the Naga",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Hybrid (Pusher/Disabler)\n\nCan learn:\nTidal Wave (Damage Spell)\n325-475 damage in a line, throws away creeps\n(750-900 wave distance)\n(45 second cooldown)\n\nMind Control (Passive Skill)\neach spell takes over 1-4 random units\n(900 area of effect)\n\nArcane Orbs (Damage Spell)\nMarks 7 enemies for 8-14 sec, marked units explode on death for 80-200 dmg\n(900 AoE, 250 explosion AoE)\n(30 second cooldown)\n\nRitual (Aura Spell)\n-10 MP/s, +10-30% magic dmg to attacks, +5 MP per kill, every enemy creep killed turns into a Void\n(500 AoE, costs 10 MP/s, up to 30 sec)\n(80 second cooldown)",
+    "i": 132
+  },
+  "HM0n": {
+    "k": "hero",
+    "n": "The Beer God",
+    "d": "Hero Unit (Ranged)\nSummoned by the Tavern Brawl",
+    "i": 133
+  },
+  "HSar": {
+    "k": "hero",
+    "n": "The Fallen Titan",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nDecimation (Damage Spell)\n325-475 damage in a wide line, 6-12s stun, 5-35 DPS for 10s\n(1000 range)\n(30s cooldown)\n\nMass Life Drain (Damage Spell)\n48-120 DPS to all enemies for 3s, heals by 35% of damage dealt\n(900 area of effect)\n(45s cooldown)\n\nBurning Blade (Damage Spell)\n400-1600 damage and 2s stun to 1 enemy\n(8-22% chance to proc on attack with 50% efficiency)\n(affects Heroes/Special Unit only)\n(45s cooldown)\n\nDark Deconstruction (Passive Skill)\nraises 3-5 dead units on cast of any ability\n(900 area of effect)\n\nTitanes Spell Block (Blocks targeted spells)\n(25/22/19/17/15/13/12...1 cooldown)\n(levels up every 5 hero levels)",
+    "i": 134
+  },
+  "HTyr": {
+    "k": "hero",
+    "n": "Titan-Forged Keeper",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nHoly Radiance (Passive Skill)\n13-25% to 90-150 dmg and 90-150 heal\n(450 area of effect)\n\nEssence of Light (Passive Skill)\nrestores 40-100 HP per every cast of Holy spells\n(by allies in range of 900)\n\nAir Pressure (Passive Skill)\n12-18% to 100 dmg and stun for 2s\n\nDivine Nova (Damage Spell)\n325-475 damage\n(450-600 area of effect)\n(45 second cooldown)",
+    "i": 135
+  },
+  "Hamg": {
+    "k": "hero",
+    "n": "Archmage",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nShockwave (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nWater Elemental (Summoning Spell)\nsummons 2 Elementals for 60-90s\n(30-90 second cooldown)\n\nGreater Hex (Disable Spell)\ndisables unit for 3-9s\n(doesn't affect Special unit)\n(23-29 second cooldown)\n\nGreat Blizzard (Damage Spell)\n260-500 damage in 600 AoE\n(80 second cooldown)",
+    "i": 136
+  },
+  "Hant": {
+    "k": "hero",
+    "n": "Diamond King",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nAzeroth Energy (Damage/Healing Spell)\n150-300 dmg to enemies, 150-300 healing to allies\n(450 area of effect)\n(40 second cooldown)\n\nAzerith Torrent (Damage/Healing Spell)\n3 waves per second, 60-120 dmg and healing each\n(lasts 20 sec, 500 area of effect)\n(30 second cooldown)\n\nEnergy Overcharge (Support Spell)\n+2-8 armor, +12-30% dmg to allies for 20 sec\n(500 area of effect)\n(50 second cooldown)\n\nGathering Power (Passive Skill)\n4-7% max HP, +12-30% AS for 5 sec\n(when casting any ability)",
+    "i": 137
+  },
+  "Hapm": {
+    "k": "hero",
+    "n": "Grand King",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nThunder Clap (Damage Spell)\n175-325 damage, 10-22% slow\n(250-400 area of effect)\n(30 second cooldown)\n\nCritical Strike (Passive Skill)\n27-45% to do 4x damage\n(affects Heroes only)\n(doesn't affect Special unit)\n\nMasterful Parry (Self Spell)\nblocks all attacks for 2 sec\n(15-9 second cooldown)\n\nColossus Scream (Disable Spell)\n6-18 armor penalty to target and stun 4-7 sec\n(affects Heroes only)\n(doesn't affect Special Unit)\n(30 second cooldown)",
+    "i": 138
+  },
+  "Harf": {
+    "k": "hero",
+    "n": "Lich King",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nBreath of Frost (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nDevotion Aura (Support Aura)\n2-8 armor bonus\n\nIce Shell (Self Spell)\nheals 8000-14000 HP over 10s\n(300 second cooldown)\n\nSapphiron (Summoning Spell)\nsummons Dragon for 30-90s\n(60-120 second cooldown)",
+    "i": 139
+  },
+  "Hdgo": {
+    "k": "hero",
+    "n": "Goblin Robot",
+    "d": "Special Unit (Melee/Mechanical)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nElectroshock (Damage Spell)\n200-350 damage, 20-32% slow 6-12 sec, purges buffs\n(350-500 area of effect)\n(45 second cooldown)\n\nComposite Armor (Passive Skill)\n12-30% to block an attack\n\nOverclocked (Self Spell)\n60-120 dmg every 1s for 5s, 12-30% bonus AS\n(60 second cooldown)\n\nCleaving Attack (Passive Skill)\n10-16% area damage",
+    "i": 140
+  },
+  "Hgam": {
+    "k": "hero",
+    "n": "Ancient Water Elemental",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nCrushing Wave (Damage Spell)\n325-475 damage in a line\n(750-900 wave distance)\n(45 second cooldown)\n\nEruption (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nLiquid Form (Passive Skill)\n12-30% to evade an attack\n\nBouncing Water (Passive Skill)\nattacks deal 100 magic dmg to 2-5 enemies",
+    "i": 103
+  },
+  "Hhkl": {
+    "k": "hero",
+    "n": "Siege Fortress",
+    "d": "Special Unit (Ranged/Mechanical)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nBurst Barrage (Self Spell)\n+200% attack speed for 4-10 attacks\n(attack kills a non-Hero unit)\n(+200 magic dmg to Heroes)\n(30 second cooldown)\n\nElectroshock (Damage Spell)\n200-350 dmg, 20-32% slow 6-12 sec, purges buffs\n(350-500 area of effect)\n(45 second cooldown)\n\nAir Squadron (Summoning Spell)\n1-4 Drones every 2 sec, 150-300 dmg on contact\n(20% dmg in 250 AoE)\n(heals 60-200 HP to allied mech unit on death)\n(700 area of effect)\n(20 sec duration, 90 second cooldown)\n\nFlak Cannon (Passive Skill)\n20-32% chance to attack 2 extra targets on attack\n(rockets get the Burst Barrage effect)",
+    "i": 141
+  },
+  "Hjai": {
+    "k": "hero",
+    "n": "Last Guardian",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Hybrid (Nuker/Disabler)\n\nCan learn:\nMagic Surge (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nMass Hex (Disable Spell)\nhexes enemies in 400 AoE for 4-10s\n(has half duration on Heroes)\n(doesn't affect Special unit)\n(45 second cooldown)\n\nDancing Flames (Passive Skill)\n40-100 dmg every 1s\n\nMagic Nova (Damage Spell)\n200-350 damage in an area\n(30 second cooldown)",
+    "i": 142
+  },
+  "Hkal": {
+    "k": "hero",
+    "n": "Adventurer",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nHeadshot (Passive Skill)\n20-50% for 400-800 bonus dmg and 1 sec stun\n(0.1 sec stun on Heroes)\n\nBlinding Shot (Disable Spell)\n-15-30% AS and dmg, burns 15-30 MP/sec\n(affects Hero units only, half duration on SU)\n(30 second cooldown)\n\nShooting Aura (Support Aura)\n+8-20% dmg, +4-10% AS to ranged allies\n(650 area of effect)\n\nRapid Fire (Self Spell)\n+40-100% attack speed for 10 sec\n(60 second cooldown)",
+    "i": 143
+  },
+  "Hlgr": {
+    "k": "hero",
+    "n": "Dark Knight",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nWar Stomp (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n\nBattle Cry (Support Spell)\n12-30% damage bonus\n(400-700 area of effect)\n(affects organic units only)\n\nDevotion Aura (Support Aura)\n2-8 armor bonus\n\nHeavy Shield (Passive Skill)\n16-28% to block an attack",
+    "i": 119
+  },
+  "Hmgd": {
+    "k": "hero",
+    "n": "Shadow Dancer",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nWhirlwind (Passive Skill)\n10% to retaliate 80-140 damage\n\nSmoke Bomb (Disable Spell)\n-50% MS, 22-34% miss chance\n(doesn't affect Special unit)\n(45 second cooldown)\n\nEvasion (Passive Skill)\n10-40% to evade an attack\n\nShadow Dance (Self Spell)\nillusion for 10-22s\n(illusion deal 25% damage)\n(illusion takes 1x damage)\n(25-37 second cooldown)",
+    "i": 144
+  },
+  "Hmkg": {
+    "k": "hero",
+    "n": "Mountain King",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nStorm Bolt (Damage Spell)\n175-325 damage in a line, 1.5-4 sec stun\n(45 second cooldown)\n\nMountain Protection (Self Spell)\n+10-16 armor, +6-24 HP/sec for 15 sec\n(45 second cooldown)\n\nRetaliation (Passive Skill)\n12-30% to stun for 0.75-2 sec, deal 110-170 dmg\n(has half duration on Heroes)\n(when taking damage)\n\nAvatar (Self Spell)\n40% spell resistance, +4-10 armor, +4-20 HP/sec\nimproves Storm Bolt, Mountain Protection, Retaliation\n(lasts 30s, has 90s cooldown)",
+    "i": 102
+  },
+  "Hpal": {
+    "k": "hero",
+    "n": "Holy Paladin",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nWar Stomp (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)\n\nHoly Light (Healing Spell)\n200-500 HP to 3 units\n(25 second cooldown)\n\nDivine Shield (Self Spell)\n6-12 sec near invulnerability\n(35 second cooldown)\n\nResurrection (Summoning Spell)\nrevives 4-10 dead units\n(60-120 second cooldown)",
+    "i": 145
+  },
+  "InAu": {
+    "k": "aura",
+    "n": "Inspiration Aura",
+    "d": "+20% unit damage\n(1500 range)\n\nBase Defence Aura",
+    "i": 16
+  },
+  "N01I": {
+    "k": "hero",
+    "n": "Ogre Giant",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nGround Slam (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nBloodlust (Self Spell)\n12-30% attack rate bonus\n(60 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 140-260 area damage\n\nBeast's Strength (Passive Skill)\n35% chance to blocks 20-50 damage",
+    "i": 146
+  },
+  "N04N": {
+    "k": "hero",
+    "n": "Deep Sea Horror",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nDeep Call (Summoning Spell)\nsummons 2-8 Crabs, Hydras, Gybka's\n(90 second cooldown)\n\nGreater Eruption (Damage Spell)\n250-400 damage, 3-9s stun\n(45 second cooldown)\n\nWater Spit (Damage Spell)\n325-475 damage\n(450-600 area of effect)\n(45 second cooldown)\n\nAncient Vitality (Passive Skill)\n12-30% chance to block attack",
+    "i": 147
+  },
+  "N04Z": {
+    "k": "hero",
+    "n": "Ogre Giant",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nGround Slam (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nBloodlust (Self Spell)\n12-30% attack rate bonus\n(60 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 140-260 area damage\n\nBeast's Strength (Passive Skill)\n35% chance to blocks 20-50 damage",
+    "i": 123
+  },
+  "N053": {
+    "k": "hero",
+    "n": "Alchemist",
+    "d": "Hero Unit (Range)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nHealing Potion (Healing Spell)\n500-800 HP to 3-9 units\n(30 second cooldown)\n\nOverload (Support Spell)\n10-22% attack rate bonus\n(affects mechanical units only)\n(60 second cooldown)\n\nFire Grenade (Damage Spell)\nDeals 175-325 dmg in 225-325 AoE\n(30 second cooldown)\n\nTransmutation (Economy Boost)\nturns 1 enemy unit into 75-225 gold\n(30 second cooldown)",
+    "i": 148
+  },
+  "N05K": {
+    "k": "hero",
+    "n": "The Darkwing General",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Tank\n\nCan learn:\nVampire Skin (Passive Skill)\n8-20% to block an attack\n\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nBlood Shield (Self Spell)\n2-14 bonus armor\n(15 second cooldown)\n\nHowling Ghosts (Damage Spell)\n8 ghosts for 15-30 seconds\n(80 second cooldown)\n\nStoneborn Fury (Damage Spell)\n250 damage in a line",
+    "i": 149
+  },
+  "N05L": {
+    "k": "hero",
+    "n": "The Accuser",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nBlood Shockwave (Damage Spell)\n225-375 damage in a line\n(700-1000 wave distance)\n(30 second cooldown)\n\nDark Wraith (Summoning Spell)\nsummons 2 Wraiths for 60-90s\n(30-90 second cooldown)\n\nParalysis Aura (Disable Aura)\n22-40% move speed reduction\n(affects organic units only)\n(doesn't affect Special unit)\n\nFire Shower (Damage Spell)\n260-500 damage in 600 AoE\n(80 second cooldown)",
+    "i": 150
+  },
+  "N05M": {
+    "k": "hero",
+    "n": "The First Blooded",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nAnima Explosion (Orb Effect)\n110-180 damage on unit kill\n(300 area of effect)\n(500 damage on Hero kill in 500 AoE)\n\nBlood Strike (Passive Skill)\n18-24% to deal 2x damage\n\nSoul Drain (Damage Spell)\nsteals 6-12% max HP of target\n(affects enemy Heroes/Special Unit only)\n(60 second cooldown)\n\nRemornia (Unique Spell)\nhas own unique abilities\n(restores 1 MP per hit on Hero and per kill)\n(+1 MP/sec during Blood Throne)",
+    "i": 151
+  },
+  "N05N": {
+    "k": "hero",
+    "n": "The Fallen Prince",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nWar Stomp (Damage Spell)\n175-325 damage, 2.5-4s stun\n(250-400 area of effect)\n(30 second cooldown)\n\nAnima Siphon (Orb Effect)\n22-44% lifesteal\n\nOverpower (Self Spell)\n10-70% attack rate bonus\n(60 second cooldown)\n\nBlood Lightning (Orb Effect)\n15-27% for 200-350 damage, 4-10 units\n\nVorpalia Blade (Disable Spell)\ndeals 1500 damage, -20% speed for 30 seconds",
+    "i": 152
+  },
+  "N067": {
+    "k": "hero",
+    "n": "Agent ZORF",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Assassin\n\nCan learn:\nDark Eruption (Damage Spell)\nDeals 250-350 damage\n(200-300 area of effect)\n(30 second cooldown)\n\nCursed Roots (Damage Spell)\n100 damage/sec, 4-10s stun\n(affects Heroes only)\n(20 second cooldown)\n\nAura of Thirst (Disable Aura)\n1-7 MP/sec reduction\n(affects organic units only)\n(doesn't affect Special unit)\n\nFinger Of Death (Damage Spell)\n1000-7000 damage\n(affects Heroes only)\n(90 second cooldown)",
+    "i": 153
+  },
+  "N0KJ": {
+    "k": "hero",
+    "n": "Kil'jaeden the Deceiver",
+    "d": "Special Unit (Ranged)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nArmageddon (Damage Spell)\n250-500 damage\n(700 area of effect)\n(45 second cooldown)\n\nSoul Destruction (Disable Spell)\ndisarms enemies, 10-30 dmg/s for 6-8s\nsilences enemy Heroes\n(700 area of effect)\n(has half duration on Heroes)\n(doesn't affect Special unit)\n(28-34 second cooldown)\n\nChaos Rift (Summoning Spell)\nsummons a Fel reinforcement wave every 15s\n(60-90 second cooldown)\n\nFel Corruption (Self Spell)\n-6 to -14 armor on attack\n(2x fel missiles, 150 dmg each, every 2s)\n(10s buff, 30s cooldown)",
+    "i": 154
+  },
+  "Nalc": {
+    "k": "hero",
+    "n": "Alchemist",
+    "d": "Hero Unit (Range)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nHealing Potion (Healing Spell)\n500-800 HP to 3-9 units\n(30 second cooldown)\n\nOverload (Support Spell)\n10-22% attack rate bonus\n(affects mechanical units only)\n(60 second cooldown)\n\nFire Grenade (Damage Spell)\nDeals 175-325 dmg in 225-325 AoE\n(30 second cooldown)\n\nTransmutation (Economy Boost)\nturns 1 enemy unit into 75-225 gold\n(30 second cooldown)",
+    "i": 155
+  },
+  "Nbbc": {
+    "k": "hero",
+    "n": "Blademaster",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs All Units, Buildings\n\nRole: Assassin\n\nCan learn:\nSearing Blade (Disable mini Aura)\n6-12 armor reduction\n(affects Heroes only)\n(doesn't affect Special unit)\n\nBlood Frenzy (Self Spell)\n30-100% attack rate bonus\n(lasts 15s)\n(60 second cooldown)\n\nDefiled Reaction (Self Spell)\n100% chance to block an attack 6-12s\n(24-30 second cooldown)\n\nCrippling Wound (Orb Effect)\n20-50% to reduce speed by 50%\n(affects organic Heroes only)\n(doesn't affect Special unit)",
+    "i": 156
+  },
+  "Nbrn": {
+    "k": "hero",
+    "n": "Dark Ranger",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Disabler\n\nCan learn:\nSilence (Disable Spell)\nsilences for 26-50s\n(200-350 area of effect)\n(36-60 second cooldown)\n\nCurse of the Banshee (Orb Effect)\n10-70% to spawn Abomination on kill\n(affects organic units only)\n(40 second life)\n\nStunning Arrow (Disable Spell)\n200-500 damage, 3-6 second stun\n(affects Heroes only)\n(30 second cooldown)\n\nBanshee Queen (Damage Spell)\n10-70% bonus AS, 20-80 dmg every 0.2s\n(lasts 10s)\n(60 second cooldown)",
+    "i": 157
+  },
+  "Nbst": {
+    "k": "hero",
+    "n": "Beastmaster",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nDeafening Roar (Damage Spell)\n175-325 damage, 10-22% slow\n(250-400 area of effect)\n(30 second cooldown)\n\nOgre's Strength (Passive Skill)\n35% to block 10-40 damage\n\nTaunt (Disable Spell)\n8 sec taunt and +4-16 armor\n(600 area of effect)\n(45 second cooldown)\n\nAnimal Companion (Summoning Spell)\nsummon 2-5 random beast for 30-90s\n(60-120 second cooldown)",
+    "i": 158
+  },
+  "Nfir": {
+    "k": "hero",
+    "n": "Firelord",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nFireblast (Damage Spell)\n175-325 damage, 2.5-4s stun\n(30 second cooldown)\n\nLiving Bomb (Orb Effect)\n30-90 damage on unit kill\n(150-300 area of effect)\n(affects organic units only)\n\nLava Spawn  (Summoning Spell)\nSummons 2 Lava Spawns for 30-60 seconds\n(60-90 second cooldown)\n\nInfernal Rain (Damage Spell)\n300-650 damage in 3-5 waves\n(400-700 area of effect)\n(60 second cooldown)",
+    "i": 159
+  },
+  "Nman": {
+    "k": "hero",
+    "n": "Legion's Champion",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nGround Slam (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nCleaving Attack (Passive Skill)\n10-16% area damage\n\nCorruption Aura (Disable Aura)\n4-10 armor reduction\n\nRain of Chaos (Summoning Spell)\nsummons 3 Infernals for 60-90s\n(120 second cooldown)",
+    "i": 160
+  },
+  "Nngs": {
+    "k": "hero",
+    "n": "Sea Witch",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Nuker\n\nCan learn:\nForked Lightning (Damage Spell)\n225-375 damage to 6-12 targets\n(30 second cooldown)\n\nFrost Arrows (Orb Effect)\n9-15% attack, move slow\n(affects organic units only)\n\nWater Elemental (Summoning Spell)\nsummons 2 Elementals for 60-90s\n(30-90 second cooldown)\n\nTornado (Damage Spell)\n30 dmg/s, 50% slow for 10-22s\n(100-112 second cooldown)",
+    "i": 161
+  },
+  "Npld": {
+    "k": "hero",
+    "n": "Chaos Rider",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Hybrid (Fighter/Tank)\n\nCan learn:\nIntimidation (Disable Spell)\n10-30% slow for 15s\n\nPulverize (Passive Skill)\n15-27% for 150-250 area damage\n\nHeavy Bash (Passive Skill)\n18-30% for 1.6-2s stun\n\nHeavy Shield (Passive Skill)\n18-30% to block an attack",
+    "i": 162
+  },
+  "Nplh": {
+    "k": "hero",
+    "n": "Pit Lord",
+    "d": "Hero Unit (Melee)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Fighter\n\nCan learn:\nCleaving Attack (Passive Skill)\n10-28% area damage\n\nCruel Master (Self Spell)\nkills ally to gain 10-40% dmg for 20 sec\n(affects non-Hero units only)\n(also heals equal to 100% of target HP)\n(60 second cooldown)\n\nLegion's Fury (Support Spell)\n22-40% bonus AS in 500 AoE for 10s\n(but also deals 15 HP/sec)\n(affects organic units only)\n(60 second cooldown)\n\nInferno (Summoning Spell)\nsummons Infernal for 30-90s\n(60-120 second cooldown)",
+    "i": 162
+  },
+  "Nrob": {
+    "k": "hero",
+    "n": "Goblin Basher",
+    "d": "Hero Unit (Melee/Mechanical)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Hybrid (Tank/Fighter)\n\nCan learn:\nElectroshock (Damage Spell)\n125-275 damage, 20-32% slow\n(250-400 area of effect)\n(30 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 120-240 area damage\n\nSTRAPON ArmorKit (Passive Skill)\n8-20% to block an attack\n\nEmergency Repairs (Self Spell)\nrestores 400-1000 HP over 10s\n(45 second cooldown)",
+    "i": 163
+  },
+  "Nsjs": {
+    "k": "hero",
+    "n": "Ogre Giant",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nGround Slam (Damage Spell)\n250-400 damage, 3-9s stun\n(300-600 area of effect)\n(45 second cooldown)\n\nBloodlust (Self Spell)\n12-30% attack rate bonus\n(60 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 140-260 area damage\n\nBeast's Strength (Passive Skill)\n50% chance to blocks 20-50 damage",
+    "i": 146
+  },
+  "Ntin": {
+    "k": "hero",
+    "n": "Tinker",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Demolisher\n\nCan learn:\nROCKit Rain (Damage Spell)\n225-375 damage\n(300-450 area of effect)\n(30 second cooldown)\n\nSentry Gun (Summoning Spell)\nsummons 3 immobile unit\n(30 second cooldown)\n\nDemolition Aura (Disable Aura)\n1-7 mechanical armor reduction\n\nGoblin Mine (Damage Spell)\n250-550 damage in an area 5s stun\n(300-600 area of effect)\n(does not affect Special unit)\n(80 second cooldown)",
+    "i": 164
+  },
+  "O02X": {
+    "k": "hero",
+    "n": "Snake Charmer",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Disabler\n\nCan learn:\nFire Grenade (Damage Spell)\nDeals 175-325 dmg in 225-325 AoE\n(30 second cooldown)\n\nDreaming Potion (Disable Spell)\ndisables for 8-20s\n(affects organic Heroes only)\n(doesn't affect Special unit)\n(33-45 second cooldown)\n\nFrost Missile (Orb Effect)\n9-15% attack, move slow\n(affects organic units only)\n\nKing Cobra (Summoning Spell)\nSummons a Grand Serpent for 30-60 sec\n(60-90 second cooldown)",
+    "i": 165
+  },
+  "O02Y": {
+    "k": "hero",
+    "n": "Sea Giant Imperator",
+    "d": "Special Unit (Melee)\nStrong Vs All Units\nWeak Vs Heroes\n\nRole: Pusher\n\nCan learn:\nCrushing Wave (Damage Spell)\n325-475 damage in a line\n(750-900 wave distance)\n(45 second cooldown)\n\nWater Smash (Passive Skill)\n8-20% for 120-240 area damage\n(When taking any damage)\n(3 second cooldown)\n\nEvasion (Passive Skill)\n12-30% to evade an attack\n\nGreat Eruption (Damage Spell)\n250-400 damage, 3-9s stun\n(45 second cooldown)",
+    "i": 98
+  },
+  "O037": {
+    "k": "hero",
+    "n": "Freedom Fighter",
+    "d": "Hero Unit (Melee)\nStrong Vs Heroes\nWeak Vs Buildings\n\nRole: Assassin\n\nCan learn:\nFan of Knives (Orb Effect)\n15-27% for 150 area damage\n(350 area of effect)\n\nRegeneration (Self Spell)\n500-2000 HP over 10s, 10-22 bonus HP/s for 15-33s\n(45 second cooldown)\n\nCritical Strike (Passive Skill)\n27-45% to do 4x damage\n(affects Heroes only)\n(doesn't affect Special unit)\n\nFan of Knives (Damage Spell)\n225-375 damage\n(350-500 area of effect)\n(30 second cooldown)",
+    "i": 166
+  },
+  "O038": {
+    "k": "hero",
+    "n": "Caravan Leader",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Support\n\nCan learn:\nRejuvenation (Healing Spell)\n500-800 HP to 3-9 unit over 5s\n(affects organic units only)\n(30 second cooldown)\n\nDevotion Aura (Support Aura)\n2-8 bonus armor\n\nBlood and Plunder (Support Spell)\ngives friendly units in 900 AoE random items\n(40 second cooldown)\n\nResurrection (Summoning Spell)\nrevives 4-10 dead units\n(60-120 second cooldown)",
+    "i": 167
+  },
+  "O039": {
+    "k": "hero",
+    "n": "Lord of Beasts",
+    "d": "Special Unit (Range)\nStrong Vs All Units\nWeak Vs heroes\n\nRole: Pusher\n\nCan learn:\nGreat Stomp (Disable Spell)\n3-9 sec stun in 900 AoE\n(65 second cooldown)\n\nPulverize (Passive Skill)\n15-27% for 140-260 area damage\n\nLoa's Wrath (Passive Skill)\n18-24% to deal 2x damage\n\nShattering Claws (Orb Effect)\n6-14 armor penalty to target",
+    "i": 168
+  },
+  "O03D": {
+    "k": "hero",
+    "n": "The Hallowed",
+    "d": "Hero Unit (Ranged)\nStrong Vs All Units\nWeak Vs Buildings\n\nRole: Hybrid (Summoner/Disabler)\n\nCan learn:\nA Small Contract (Summoning Spell)\nSummons 2 Hellhounds for 12-18 seconds\n(45 second cooldown)\n\nDark Portal (Summoning Spell)\nSummons a random Void every 5s. Lasts 30-60s\n(60-90 second cooldown)\n\nVoid Grip Aura (Disable Aura)\n9-15% attack, move slow\n(doesn't affect Special unit)\n\nSiphoning Life (Damage Spell)\ndrains 1000-7000 HP over 8 seconds\n(affects Heroes only)\n(90 second cooldown)",
+    "i": 169
   }
 }

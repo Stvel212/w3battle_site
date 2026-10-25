@@ -20,7 +20,7 @@
   "hero": {
     "eyebrow": "Ranked games · Warcraft III Reforged",
     "title": "Survival Chaos Reborn",
-    "lead": "Four fortresses, one survivor. Armies march on their own; your job is to pick the race, bonuses and heroes that outlast everyone else. Every game on our bot counts toward the ladder.",
+    "lead": "Four fortresses, one survivor. Armies march on their own; your job is to pick the race, bonuses and heroes that outlast everyone else. Every Survival Chaos Reborn game hosted in Ladder mode counts toward the ladder.",
     "play": "How to start playing",
     "ladder": "Open the ladder",
     "f": {
@@ -86,7 +86,7 @@
   },
   "matches": {
     "title": "Game archive",
-    "sub": "Every game hosted by the bot. Open a match to see races, bonuses and how it played out.",
+    "sub": "Every Survival Chaos Reborn game hosted in Ladder mode. Open a match to see races, bonuses and how it played out.",
     "filter": "Search",
     "all": "All statuses",
     "more": "Show more",
@@ -272,7 +272,7 @@
   },
   "stats": {
     "title": "Statistics",
-    "sub": "A summary of every match the bot has recorded.",
+    "sub": "A summary of every Survival Chaos Reborn game hosted in Ladder mode.",
     "k": {
       "matches": "Matches",
       "withStats": "With full statistics",
@@ -337,7 +337,7 @@
     "error": "Could not load data. Refresh the page in a minute.",
     "min": "min",
     "ago": "ago",
-    "footer": "Survival Chaos Reborn is made by Stvel. This site tracks games hosted by the w3ladder bot.",
+    "footer": "Survival Chaos Reborn is made by Stvel. This site tracks every Survival Chaos Reborn game hosted in Ladder mode.",
     "discord": "Community Discord",
     "exports": "Open data (JSON)",
     "yes": "yes",

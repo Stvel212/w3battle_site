@@ -19,4 +19,18 @@ function timeAgo(iso) {
 const flag = (cc) => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : "", nameOf = (tag) => esc(String(tag || "").split("#")[0]), tagNum = (tag) => {
   const i = String(tag || "").indexOf("#");
   return i > 0 ? esc(tag.slice(i)) : "";
-}, href = (...p) => "#/" + p.map((x) => encodeURIComponent(x)).join("/"), regionKey = (r) => ({ eu: "eu", us: "us", americas: "us", kr: "kr", asia: "kr", cn: "cn" })[r] || "unknown";
+}, href = (...p) => "/" + p.map((x) => encodeURIComponent(x)).join("/"), curPath = () => location.pathname, regionKey = (r) => ({ eu: "eu", us: "us", americas: "us", kr: "kr", asia: "kr", cn: "cn" })[r] || "unknown";
+
+const PAGE_ROOTS = ["ladder", "matches", "match", "player", "races", "race", "stats", "guide", "me", "forum", "admin", "tournaments", "tournament"];
+function isPagePath(path) {
+  if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return !1;
+  const root = path.slice(1).split(/[/?#]/)[0];
+  return root === "" || PAGE_ROOTS.includes(root);
+}
+function nav(target, replace) {
+  const path = String(target || "/").replace(/^#\/?/, "/");
+  if (!isPagePath(path)) return void location.assign(path);
+  const url = path.replace(/[?#].*$/, "") + location.search;
+  (url !== location.pathname + location.search || replace) && history[replace ? "replaceState" : "pushState"](null, "", url);
+  window.dispatchEvent(new Event("w3l:route"));
+}

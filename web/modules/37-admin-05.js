@@ -104,7 +104,7 @@ async function adPosts(box) {
     ${d.posts.length ? `<ul class="adposts">${d.posts.map((p) => `<li><div class="adph"><a href="${href("forum", "t", p.topic, "p" + p.id)}" class="ell"><b>${p.first ? "" : t("forum.re") + " "}${esc(p.title)}</b></a>${p.pinned ? " 📌" : ""}${p.locked ? " 🔒" : ""}</div>
       <div class="small muted">${adWho(p.bt)} · ${fdate(p.at)}</div><p class="small adsnip">${esc(p.text.replace(/\[\/?[a-z]+(=[^\]]*)?\]/gi, ""))}</p>
       <div class="adpa"><a class="chipbtn" href="${href("forum", "t", p.topic, "p" + p.id)}">${t("adm.open")}</a><button type="button" class="chipbtn danger" data-pdel="${p.id}" data-first="${p.first ? 1 : 0}">${p.first ? t("forum.delTopic") : t("forum.delete")}</button></div></li>`).join("")}</ul>` : `<p class="muted">${t("forum.noPosts")}</p>`}
-    ${fpager(d.page, d.pages, (p) => "#/admin/forum/" + p)}</div>`, box.querySelectorAll(".fpager a").forEach((a) => a.onclick = (e) => {
+    ${fpager(d.page, d.pages, (p) => "/admin/forum/" + p)}</div>`, box.querySelectorAll(".fpager a").forEach((a) => a.onclick = (e) => {
     e.preventDefault(), S.page = +a.getAttribute("href").split("/").pop(), adPosts(box);
   });
   let tmr;

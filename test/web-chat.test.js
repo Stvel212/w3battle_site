@@ -9,7 +9,9 @@ test('public chat and registered-user responses preserve client contracts and st
   env.db.prepare('INSERT INTO player_countries VALUES(?,?,?,?)').run('ladder-alice', 'PL', 'dns_ecs', 123);
   const response = await call(env, '/chat/messages');
   assert.deepEqual(await response.json(), { messages: [], me: null, maxLen: 300,
-    online: { users: ['admin#1234', 'alice#1234', 'bob#1234', 'moderator#1234', 'owner#1234'], guests: 0 } });
+    online: { users: ['admin#1234', 'alice#1234', 'bob#1234', 'moderator#1234', 'owner#1234'], guests: 0 },
+    features: { images: false, gifs: false }, styles: {},
+    roles: { 'admin#1234': 'admin', 'moderator#1234': 'moderator', 'owner#1234': 'owner' } });
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   const { users } = await (await call(env, '/chat/users')).json();
   const alice = users.find(u => u.bt === 'alice#1234');

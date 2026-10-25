@@ -1,6 +1,6 @@
 const MUTE_OPTS = [[15, "15m"], [60, "1h"], [1440, "1d"], [10080, "7d"], [43200, "30d"], [-1, "forever"]];
 async function adUsers(box) {
-  const U = AD.users, qs = `users?q=${encodeURIComponent(U.q)}&filter=${U.filter}&sort=${U.sort}&page=${U.page}`, d = await AAPI(qs), P = adPerms.p = d.perms, my = me(), myRank = ROLE_RANK[P.role] || 0, status = (u) => u.mute ? `<span class="pill ${u.mute.forever ? "st-ban" : "st-mute"}">${u.mute.forever ? t("adm.banned") : t("adm.mutedUntil", { d: fdateFull(u.mute.until) })}</span>${u.mute.reason ? `<div class="small muted">${esc(u.mute.reason)}</div>` : ""}${u.mute.by ? `<div class="small muted">${t("adm.by")} ${playerLabel(u.mute.by)}</div>` : ""}` : '<span class="muted small">—</span>';
+  const U = AD.users, qs = `users?q=${encodeURIComponent(U.q)}&filter=${U.filter}&sort=${U.sort}&page=${U.page}`, d = await AAPI(qs), P = adPerms.p = d.perms, my = me(), myRank = P.role === "admin" ? ROLE_RANK.owner : ROLE_RANK[P.role] || 0, status = (u) => u.mute ? `<span class="pill ${u.mute.forever ? "st-ban" : "st-mute"}">${u.mute.forever ? t("adm.banned") : t("adm.mutedUntil", { d: fdateFull(u.mute.until) })}</span>${u.mute.reason ? `<div class="small muted">${esc(u.mute.reason)}</div>` : ""}${u.mute.by ? `<div class="small muted">${t("adm.by")} ${playerLabel(u.mute.by)}</div>` : ""}` : '<span class="muted small">—</span>';
   box.innerHTML = `<div class="filters adfilters">
       <label class="sr" for="auq">${t("adm.search")}</label><input id="auq" type="search" placeholder="${t("adm.search")}" value="${esc(U.q)}" autocomplete="off">
       <span class="seg">${[["", "all"], ["online", "online"], ["staff", "staff"], ["muted", "muted"]].map(([v, k]) => `<button type="button" class="chipbtn" data-uf="${v}" aria-pressed="${U.filter === v}">${t("adm.uf." + k)}</button>`).join("")}</span>
@@ -10,9 +10,9 @@ async function adUsers(box) {
       ${d.users.length ? d.users.map((u) => {
     const can = !sameTag(u.bt, my) && (ROLE_RANK[u.role] || 0) < myRank;
     return `<tr data-u="${esc(u.bt)}"><td>${adWho(u.bt)} ${rolePill(u.role)}</td><td class="hide-sm small">${adTime(u.since)}</td><td class="hide-sm small">${adTime(u.seen)}</td><td class="n hide-sm">${u.posts}</td><td class="n hide-sm">${u.chat}</td><td>${status(u)}</td>
-        <td class="adacts">${can ? u.mute ? `<button type="button" class="chipbtn" data-unmute="${esc(u.bt)}">${t("adm.unmute")}</button>` : `<button type="button" class="chipbtn danger" data-mute="${esc(u.bt)}">${t("adm.muteBtn")}</button>` : ""}</td></tr>`;
+        <td class="adacts"><button type="button" class="chipbtn" data-fx="${esc(u.bt)}" title="${esc(t("chat.fx.edit"))}">✨</button>${can ? u.mute ? `<button type="button" class="chipbtn" data-unmute="${esc(u.bt)}">${t("adm.unmute")}</button>` : `<button type="button" class="chipbtn danger" data-mute="${esc(u.bt)}">${t("adm.muteBtn")}</button>` : ""}</td></tr>`;
   }).join("") : `<tr><td colspan="7" class="empty">${t("adm.noUsers")}</td></tr>`}
-    </tbody></table></div></section>${fpager(d.page, d.pages, (p) => "#/admin/users/" + p)}`, box.querySelectorAll(".fpager a").forEach((a) => a.onclick = (e) => {
+    </tbody></table></div></section>${fpager(d.page, d.pages, (p) => "/admin/users/" + p)}`, box.querySelectorAll(".fpager a").forEach((a) => a.onclick = (e) => {
     e.preventDefault(), U.page = +a.getAttribute("href").split("/").pop(), adUsers(box);
   });
   let tmr;
@@ -33,7 +33,7 @@ async function adUsers(box) {
     } catch (e) {
       adminToast(AERR(e));
     }
-  }), box.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => {
+  }), box.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b)), box.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => {
     const tr = b.closest("tr");
     if (tr.nextElementSibling && tr.nextElementSibling.classList.contains("admute")) {
       tr.nextElementSibling.remove();

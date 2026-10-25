@@ -1,12 +1,12 @@
 import { ApiError, integer, json, requirePosting, requireStaff, textField } from './web-common.js';
-import { ownerIds, roleRank, webIdentity } from './web-auth-identity.js';
+import { authorityRank, ownerIds, roleRank, webIdentity } from './web-auth-identity.js';
 
 export const PERMANENT_MUTE = 8640000000000000;
 
 // This predicate is evaluated inside the write, after any concurrent revocation.
 export function authority(ctx, minimum = 1) {
   return { sql: `EXISTS(SELECT 1 FROM web_users actor WHERE actor.id=? AND
-    (?=1 OR CASE actor.role WHEN 'admin' THEN 2 WHEN 'moderator' THEN 1 ELSE 0 END>=?)
+    (?=1 OR CASE actor.role WHEN 'admin' THEN 3 WHEN 'moderator' THEN 1 ELSE 0 END>=?)
     AND actor.mute_until<=?)`,
   values: [ctx.user.id, ownerIds(ctx.env).includes(ctx.user.id) ? 1 : 0, minimum, ctx.now] };
 }
@@ -31,7 +31,7 @@ export async function targetUser(ctx, battletag) {
 function lowerTarget(ctx, target) {
   if (target.role === 'owner') throw new ApiError(403, 'owner_fixed');
   if (target.id === ctx.user.id) throw new ApiError(403, 'self');
-  if (roleRank(target.role) >= roleRank(ctx.user.role)) throw new ApiError(403, 'forbidden');
+  if (roleRank(target.role) >= authorityRank(ctx.user.role)) throw new ApiError(403, 'forbidden');
 }
 
 export async function changeRole(ctx, body) {
@@ -40,8 +40,6 @@ export async function changeRole(ctx, body) {
   if (![null, 'admin', 'moderator'].includes(body.role)) throw new ApiError(400, 'bad_role');
   const target = await targetUser(ctx, body.battletag);
   lowerTarget(ctx, target);
-  if ((body.role === 'admin' || target.role === 'admin') && ctx.user.role !== 'owner')
-    throw new ApiError(403, 'forbidden');
   const guard = authority(ctx, 2);
   await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_users SET role=? WHERE id=? AND role IS ? AND ${guard.sql}`)
     .bind(body.role, target.id, target.role, ...guard.values), body.role ? `role.${body.role}` : 'role.remove', target.bt);
@@ -56,7 +54,7 @@ export async function changeMute(ctx, body) {
   const reason = textField(body.reason ?? '', 200, 'bad_reason', 0);
   const minimum = Math.max(roleRank(target.role) + 1,
     minutes === -1 || target.mute_until === PERMANENT_MUTE ? 2 : 1);
-  if (roleRank(ctx.user.role) < minimum) throw new ApiError(403, 'forbidden');
+  if (authorityRank(ctx.user.role) < minimum) throw new ApiError(403, 'forbidden');
   const until = minutes === -1 ? PERMANENT_MUTE : minutes === 0 ? 0 : ctx.now + minutes * 60000;
   const guard = authority(ctx, minimum);
   await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_users SET mute_until=?,mute_reason=?,muted_by=?,muted_at=?

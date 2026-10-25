@@ -39,10 +39,10 @@ test('OAuth requests exact configured callback, PKCE and independent hashed brow
 });
 
 test('verified callback creates opaque hashed sessions and ignores all client identity and role claims', async t => {
-  const env = await fixture(t), calls = provider(t), flow = await begin(env, '/#/me');
+  const env = await fixture(t), calls = provider(t), flow = await begin(env, '/me');
   const verifier = env.db.prepare('SELECT code_verifier FROM web_oauth_states').get().code_verifier;
   const response = await finish(env, flow, '&id=101&battletag=owner%231234&role=owner');
-  assert.equal(response.status, 302); assert.equal(response.headers.get('Location'), '/#/me');
+  assert.equal(response.status, 302); assert.equal(response.headers.get('Location'), '/me');
   const cookies = response.headers.getSetCookie(), session = cookies.find(c => c.startsWith('__Host-w3l_session='));
   const raw = session.split(';')[0].split('=')[1];
   assert.match(raw, /^[A-Za-z0-9_-]{43}$/);
@@ -129,11 +129,11 @@ test('callback and login require the exact configured HTTPS origin and callback 
 test('return locations reject protocol-relative, encoded slash, backslash and control-character redirects', async t => {
   for (const path of ['https://evil.test', '//evil.test', '/\\evil.test', '/%2f%2fevil.test',
     '/%5cevil.test', '/%252f%252fevil.test', '/%0d%0aLocation:evil', '/\t/evil.test', '/%E0%A4%A', 'x', ''])
-    assert.equal(safeReturnPath(path), '/#/me', path);
+    assert.equal(safeReturnPath(path), '/me', path);
   assert.equal(safeReturnPath('/#/forum/t/123'), '/#/forum/t/123');
   const env = await fixture(t); provider(t);
   const flow = await begin(env, '//evil.test');
-  assert.equal((await finish(env, flow)).headers.get('Location'), '/#/me');
+  assert.equal((await finish(env, flow)).headers.get('Location'), '/me');
 });
 
 test('invalid or conflicting provider identity fields never produce an account', async t => {

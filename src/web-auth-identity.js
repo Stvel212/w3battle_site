@@ -2,6 +2,8 @@ import { ApiError } from './http.js';
 
 const ranks = new Map([['moderator', 1], ['admin', 2], ['owner', 3]]);
 export const roleRank = role => ranks.get(role) || 0;
+// Admins act with the owner's authority; only the owner's own account stays out of their reach.
+export const authorityRank = role => role === 'admin' ? ranks.get('owner') : roleRank(role);
 
 export function ownerIds(env) {
   return [...new Set(String(env.WEB_OWNER_BNET_IDS || '').split(/[\s,;]+/)

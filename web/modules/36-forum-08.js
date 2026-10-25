@@ -4,7 +4,7 @@ async function forumSearch(q) {
     <div id="fres">${loadingBox()}</div></main></div>`, $("#fsf").onsubmit = (e) => {
     e.preventDefault();
     const v = $("#fq").value.trim();
-    v && (location.hash = href("forum", "search", v));
+    v && nav(href("forum", "search", v));
   };
   let d;
   try {

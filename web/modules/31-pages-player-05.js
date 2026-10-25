@@ -1,6 +1,6 @@
 pages.me = async function() {
   if (AUTH.user) {
-    location.replace("#/player/" + encodeURIComponent(AUTH.user.battletag));
+    nav("/player/" + encodeURIComponent(AUTH.user.battletag), !0);
     return;
   }
   app.innerHTML = `<div class="wrap"><main class="page narrow">

@@ -38,8 +38,8 @@ const planText = (p) => {
   const ref = gameRefOf(g), m = MS.list && MS.list.find((x) => ref ? isGame(x, ref) : x.id === String(g));
   return m ? `<a class="tgame" href="${href("match", m.id)}">${esc(m.num == null ? g : gameRef(m))}</a>` : `<span class="tgame">${esc(g)}</span>`;
 }, tgo = (id, tab) => {
-  const h = `#/tournament/${id}/${tab}`;
-  location.hash === h ? pages.tournament(String(id), tab) : location.hash = h;
+  const h = `/tournament/${id}/${tab}`;
+  curPath() === h ? pages.tournament(String(id), tab) : nav(h);
 }, stageTitle = (x, stage, n) => stage === "final" ? t("tour.final") : stage === "swiss" ? t("tour.tourN", { n }) : stage === "group" ? t("tour.groupGame", { n }) : x.format === "groups" ? t("tour.playoffN", { n }) : t("tour.round", { n }), roundTitle = (x, i) => {
   const pl = x.plan[i] || {}, stage = x.rounds[i] && x.rounds[i].stage || pl.stage || "se", n = x.rounds[i] && x.rounds[i].stageN || x.plan.slice(0, i + 1).filter((r) => r.stage === stage).length;
   return stageTitle(x, stage, n);

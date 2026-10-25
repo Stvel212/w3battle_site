@@ -14,7 +14,7 @@ function bindVerify(root, rerender) {
   });
 }
 function loginUrl() {
-  return "/auth/login?return=" + encodeURIComponent("/?game=" + activeGame + (location.hash || "#/"));
+  return "/auth/login?return=" + encodeURIComponent(location.pathname + "?game=" + activeGame);
 }
 function bnetButton(big) {
   return AUTH.available ? `<a class="btn bnet${big ? " big" : ""}" href="${loginUrl()}">${t("cab.bnet")}</a>` : "";

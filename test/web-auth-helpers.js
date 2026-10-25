@@ -44,7 +44,7 @@ export async function call(env, path, options = {}) {
   }
 }
 
-export async function begin(env, returnPath = '/#/me') {
+export async function begin(env, returnPath = '/me') {
   const response = await call(env, '/auth/login?return=' + encodeURIComponent(returnPath));
   const location = new URL(response.headers.get('Location'));
   return { response, location, state: location.searchParams.get('state'),

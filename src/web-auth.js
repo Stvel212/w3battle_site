@@ -21,16 +21,16 @@ function readCookie(request, name) {
 }
 
 export function safeReturnPath(value) {
-  if (typeof value !== 'string' || value.length > 2048 || !value.startsWith('/')) return '/#/me';
+  if (typeof value !== 'string' || value.length > 2048 || !value.startsWith('/')) return '/me';
   let decoded = value;
   for (let i = 0; i < 5; i++) {
-    if (/^\/\//.test(decoded) || /[\\\x00-\x20\x7f]/.test(decoded)) return '/#/me';
+    if (/^\/\//.test(decoded) || /[\\\x00-\x20\x7f]/.test(decoded)) return '/me';
     let next;
-    try { next = decodeURIComponent(decoded); } catch { return '/#/me'; }
+    try { next = decodeURIComponent(decoded); } catch { return '/me'; }
     if (next === decoded) return value;
     decoded = next;
   }
-  return '/#/me';
+  return '/me';
 }
 
 function config(env) {

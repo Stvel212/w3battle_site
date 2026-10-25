@@ -5,7 +5,7 @@ async function forumIndex() {
     ${fPreviewNote()}<div id="fbody">${loadingBox()}</div></main></div>`, $("#fsf").onsubmit = (e) => {
     e.preventDefault();
     const q = $("#fq").value.trim();
-    q && (location.hash = href("forum", "search", q));
+    q && nav(href("forum", "search", q));
   };
   let d;
   try {

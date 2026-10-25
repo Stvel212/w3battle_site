@@ -2,7 +2,7 @@ import { security } from './http.js';
 
 const csp = [
   "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com", "img-src 'self' https://static-cdn.jtvnw.net data:",
+  "font-src 'self' https://fonts.gstatic.com", "img-src 'self' https://static-cdn.jtvnw.net https://i.giphy.com data: blob:",
   "connect-src 'self'", "frame-src https://player.twitch.tv", "base-uri 'none'",
   "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'",
 ].join('; ');

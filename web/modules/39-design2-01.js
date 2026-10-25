@@ -9,6 +9,6 @@ const NAV_ICO = {
   forum: '<path d="M4 5h12v9H8l-4 3zM20 9v10l-3-2h-6"/>'
 }, NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "guide"]], ["community", ["forum"]]];
 function navHtml(keys) {
-  const a = (k) => `<a href="#/${k === "home" ? "" : k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;
+  const a = (k) => `<a href="/${k === "home" ? "" : k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;
   return D2.on ? NAV_GROUPS.map(([g, ks]) => `<div class="ngroup"><span class="nglabel">${t("d2.ng." + g)}</span>${ks.map(a).join("")}</div>`).join("") : keys.map(a).join("");
 }

@@ -1,12 +1,12 @@
 import { ApiError } from './web-common.js';
-import { ownerIds, roleRank, webIdentity } from './web-auth-identity.js';
+import { authorityRank, ownerIds, roleRank, webIdentity } from './web-auth-identity.js';
 import { onlineUsers } from './web-chat.js';
 import { PERMANENT_MUTE } from './web-admin-mutations.js';
 
 export function permissions(user) {
   const rank = roleRank(user.role);
   return { role: user.role, panel: rank >= 1, staff: rank >= 2, sections: rank >= 2,
-    ban: rank >= 2, grantAdmin: rank >= 3, grantMod: rank >= 2 };
+    ban: rank >= 2, grantAdmin: authorityRank(user.role) >= 3, grantMod: rank >= 2 };
 }
 
 export function muteView(user, now) {

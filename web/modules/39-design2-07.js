@@ -20,7 +20,7 @@ document.addEventListener("keydown", (e) => {
       gPending = Date.now();
       return;
     }
-    gPending && Date.now() - gPending < 1200 && KEYS[e.key] != null && (gPending = 0, location.hash = "#/" + KEYS[e.key]);
+    gPending && Date.now() - gPending < 1200 && KEYS[e.key] != null && (gPending = 0, nav("/" + KEYS[e.key]));
   }
 });
 function keysHelp() {

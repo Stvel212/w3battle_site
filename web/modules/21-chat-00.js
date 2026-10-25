@@ -1,27 +1,29 @@
-const CH = { last: 0, msgs: [], me: null, online: null, avail: null, timer: null, busy: !1, polling: false, presenceAt: 0 };
+const CH = { last: 0, msgs: [], me: null, online: null, avail: null, timer: null, busy: !1, polling: false, presenceAt: 0, features: {}, styles: {}, roles: {}, attach: null };
 function chatPanel() {
   return `<section class="chat"><div class="sec-h"><h2>${t("chat.title")}</h2><span class="muted small" id="chon"></span></div>
-    <div class="panel chatbox">
-      <div class="chonline" id="chusers"></div>
-      <div class="chlist" id="chlist" aria-live="polite">${loadingBox()}</div>
-      <form class="chform" id="chform" autocomplete="off"></form>
+    <div class="chwrap">
+      <div class="panel chatbox">
+        <div class="chlist" id="chlist" aria-live="polite">${loadingBox()}</div>
+        <form class="chform" id="chform" autocomplete="off"></form>
+      </div>
+      <aside class="panel chside" id="chusers" aria-label="${esc(t("chat.here"))}"></aside>
     </div></section>`;
 }
 function chatMsg(m) {
   const lb = LB && LB.find((x) => sameTag(x.tag, m.bt)), d = new Date(m.at), z = (n) => String(n).padStart(2, "0");
   return `<div class="cm${me() && sameTag(me(), m.bt) ? " mine" : ""}" data-id="${m.id}">
     <span class="ct num" title="${esc(fmtDate(d.toISOString()))}">${z(d.getHours())}:${z(d.getMinutes())}</span>
-    <span class="cb"><a class="cn" href="${href("player", m.bt)}">${lb && lb.rank <= 3 ? rankBadge(lb.rank) : ""}${playerLabel(m.bt)}</a>${lb ? `<span class="cr num">#${lb.rank} · ${lb.mmr}</span>` : ""}
-      ${CH.me && CH.me.admin ? `<button type="button" class="cdel" data-del="${m.id}" title="${esc(t("chat.del"))}">✕</button><button type="button" class="cdel" data-mute="${esc(m.bt)}" title="${esc(t("chat.mute"))}">🔇</button>` : ""}
-      <span class="cx">${esc(m.text)}</span></span></div>`;
+    <span class="cb"><a class="cn" href="${href("player", m.bt)}">${lb && lb.rank <= 3 ? rankBadge(lb.rank) : ""}${styledName(m.bt)}</a>${nameTags(m.bt)}${lb ? `<span class="cr num">#${lb.rank} · ${lb.mmr}</span>` : ""}
+      ${CH.me && CH.me.admin ? `<button type="button" class="cdel" data-del="${m.id}" title="${esc(t("chat.del"))}">✕</button><button type="button" class="cdel" data-mute="${esc(m.bt)}" title="${esc(t("chat.mute"))}">🔇</button><button type="button" class="cdel" data-fx="${esc(m.bt)}" title="${esc(t("chat.fx.edit"))}">✨</button>` : ""}
+      ${m.text ? `<span class="cx${emojiOnly(m.text) ? " cx-emoji" : ""}">${esc(m.text)}</span>` : ""}${chatMedia(m)}</span></div>`;
 }
 function chatRender(scroll) {
   const list = $("#chlist");
   if (!list) return;
   const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-  list.innerHTML = CH.msgs.length ? CH.msgs.map(chatMsg).join("") : `<div class="empty">${t("chat.empty")}</div>`, (scroll || atBottom) && (list.scrollTop = list.scrollHeight), list.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => chatAdmin("/chat/delete", { id: +b.dataset.del })), list.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => chatAdmin("/chat/mute", { battletag: b.dataset.mute, minutes: 60 }));
+  list.innerHTML = CH.msgs.length ? CH.msgs.map(chatMsg).join("") : `<div class="empty">${t("chat.empty")}</div>`, (scroll || atBottom) && (list.scrollTop = list.scrollHeight), list.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => chatAdmin("/chat/delete", { id: +b.dataset.del })), list.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => chatAdmin("/chat/mute", { battletag: b.dataset.mute, minutes: 60 })), list.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
   const on = CH.online;
-  on && ($("#chon").textContent = t("chat.online", { u: on.users.length, g: on.guests }), $("#chusers").innerHTML = on.users.length ? `<span class="lbl">${t("chat.here")}</span>${on.users.map((u) => `<a class="uchip" href="${href("player", u)}"><span class="dot-me on"></span>${playerLabel(u)}</a>`).join("")}${on.guests ? `<span class="muted small">+ ${t("chat.guests", { n: on.guests })}</span>` : ""}` : `<span class="muted small">${t("chat.noneHere", { n: on.guests })}</span>`);
+  on && ($("#chon").textContent = t("chat.online", { u: on.users.length, g: on.guests }), chatOnlineSide(on));
 }
 function chatForm() {
   const f = $("#chform");
@@ -34,22 +36,31 @@ function chatForm() {
       f.innerHTML = `<span class="muted small">${t("chat.loginToWrite")}</span>${bnetButton(!1)}`;
       return;
     }
-    f.innerHTML = `<label class="sr" for="chin">${t("chat.ph")}</label><input id="chin" type="text" maxlength="300" placeholder="${t("chat.ph")}" autocomplete="off"><button class="btn primary" type="submit">${t("chat.send")}</button><span class="cherr small" id="cherr" role="status"></span>`, f.onsubmit = async (e) => {
-      e.preventDefault();
-      const inp = $("#chin"), text = inp.value.trim();
-      if (!text || CH.busy) return;
-      CH.busy = !0, $("#cherr").textContent = "";
-      try {
-        const r = await fetch("/chat/send", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }), j = await r.json().catch(() => ({}));
-        r.ok ? (inp.value = "", await chatPoll(!0)) : $("#cherr").textContent = t("chat.err." + (j.error || "other")) === "chat.err." + j.error ? t("chat.err.other") : t("chat.err." + j.error);
-      } catch {
-        $("#cherr").textContent = t("chat.err.other");
-      }
-      CH.busy = !1;
-      const i2 = $("#chin");
-      i2 && i2.focus();
+    f.innerHTML = `<label class="sr" for="chin">${t("chat.ph")}</label><div class="chattach" id="chattach" hidden></div><span class="chtools" id="chtools"></span><span class="chemo" id="chemo"><button type="button" class="chemobtn" id="chemobtn" aria-haspopup="dialog" aria-controls="chemopop" title="${esc(t("chat.emoji.title"))}" aria-label="${esc(t("chat.emoji.title"))}">😊</button></span><input id="chin" type="text" maxlength="300" placeholder="${t("chat.ph")}" autocomplete="off"><button class="btn primary" type="submit">${t("chat.send")}</button><span class="cherr small" id="cherr" role="status"></span>`, emojiPicker($("#chin")), emojiShortcodes($("#chin")), chatMediaControls(f, $("#chin")), chatAttachView(), f.onsubmit = async (e) => {
+      e.preventDefault(), await chatSend(null);
     };
   }
+}
+function chatError(code) {
+  const key = "chat.err." + (code || "other"), msg = t(key);
+  return msg === key ? t("chat.err.other") : msg;
+}
+async function chatSend(media) {
+  const inp = $("#chin"), err = $("#cherr"), text = inp ? inp.value.trim() : "";
+  if (CH.busy || !media && !text && !CH.attach) return;
+  CH.busy = !0, err && (err.textContent = "");
+  try {
+    if (!media && CH.attach) media = { image: await chatUpload() };
+    const r = await fetch("/chat/send", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(media ? { text, media } : { text }) }), j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      inp && (inp.value = ""), media && media.image && CH.attach && (URL.revokeObjectURL(CH.attach.url), CH.attach = null, chatAttachView()), await chatPoll(!0);
+    } else err && (err.textContent = chatError(j.error));
+  } catch (x) {
+    err && (err.textContent = chatError(x && x.code));
+  }
+  CH.busy = !1;
+  const i2 = $("#chin");
+  i2 && i2.focus();
 }
 async function chatAdmin(url, body) {
   await fetch(url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null), CH.last = 0, CH.msgs = [], chatPoll(!0);
@@ -75,7 +86,9 @@ async function chatPoll(scroll) {
     if (!r.ok) throw new Error('chat_unavailable');
     const j = await r.json();
     if (!Array.isArray(j.messages)) throw new Error('invalid_chat_response');
-    CH.avail !== !0 && (CH.avail = !0, chatForm());
+    const feats = JSON.stringify(j.features || {}), changed = feats !== JSON.stringify(CH.features || {});
+    CH.features = j.features || {}, CH.styles = j.styles || {}, CH.roles = j.roles || {};
+    (CH.avail !== !0 || changed) && (CH.avail = !0, chatForm());
     CH.msgs = j.messages;
     CH.last = CH.msgs.at(-1)?.id || 0;
     CH.me = j.me;

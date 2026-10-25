@@ -124,7 +124,7 @@
     },
     "roleDesc": {
       "owner": "Full access. Grants and removes admins. Set in the server config (ADMINS); cannot be removed from the site.",
-      "admin": "Grants moderators, edits forum sections, bans permanently, clears a player's chat. Plus everything a moderator can do.",
+      "admin": "The same rights as the owner: grants and removes admins and moderators, edits forum sections, bans permanently, clears a player's chat. Only the owner is out of reach.",
       "moderator": "Deletes chat and forum posts, pins, locks and moves topics, mutes for up to 30 days."
     },
     "ov": {

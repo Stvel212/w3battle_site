@@ -15,7 +15,7 @@ pages.tournaments = async function() {
     const list = d.tournaments.filter((x) => !TF.filter || x.status === TF.filter || TF.filter === "registration" && x.status === "upcoming");
     $("#tlist").innerHTML = list.length ? `<div class="tcards">${list.map((x) => {
       const pct = x.progress.total ? Math.round(x.progress.done / x.progress.total * 100) : 0;
-      return `<a class="panel tcard tc-${x.status}" href="#/tournament/${x.id}">${tstatus(x.status)}${x.prizeFund ? `<span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}
+      return `<a class="panel tcard tc-${x.status}" href="/tournament/${x.id}">${tstatus(x.status)}${x.prizeFund ? `<span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}
         <h2>${esc(x.title)}</h2><p class="muted small">${tfmtName(x)} · ${t("tour.nPlayers", { n: x.status === "registration" || x.status === "upcoming" ? x.size : x.count })} · ${tdate(x.startAt)}</p>
         ${x.status === "finished" && x.champion ? `<b class="tchamp">🏆 ${playerLabel(x.champion)}</b>` : x.status === "running" ? `<div class="tprog"><span class="track"><i style="width:${pct}%"></i></span><span class="small muted">${t("tour.lobbiesPlayed", { a: x.progress.done, b: x.progress.total })}</span></div>` : x.status === "registration" ? `<div class="tprog"><span class="track"><i style="width:${Math.round(x.count / x.size * 100)}%"></i></span><span class="small"><b>${x.count}/${x.size}</b> ${t("tour.registered")}</span></div>` : `<span class="muted small">${t("tour.st." + x.status)}</span>`}</a>`;
     }).join("")}</div>` : `<div class="panel empty">${t("tour.none")}</div>`;

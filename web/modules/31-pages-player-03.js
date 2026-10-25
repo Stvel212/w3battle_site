@@ -21,7 +21,7 @@ pages.player = async function(tag) {
   }
   const a = playerAgg(tag, ms);
   if (!p && !a.mine.length) {
-    app.innerHTML = `<div class="wrap"><main class="page"><a href="#/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
+    app.innerHTML = `<div class="wrap"><main class="page"><a href="/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
     return;
   }
   const realTag = p ? p.tag : a.realTag;
@@ -30,7 +30,7 @@ pages.player = async function(tag) {
   PF.tag !== realTag && (PF.tag = realTag, PF.page = 1, PF.q = "", PF.tab = "history");
   const statRow = (ic, label, val, id) => `<div class="srow"><span class="si" aria-hidden="true">${ic}</span><span>${label}</span><b class="num"${id ? ` id="${id}"` : ""}>${val}</b></div>`;
   app.innerHTML = `<div class="wrap"><main class="page">
-    <a href="#/ladder" class="back">${t("player.back")}</a>
+    <a href="/ladder" class="back">${t("player.back")}</a>
     <div class="profile">
       <aside class="panel pside">
         <div class="pname">${rankBadge(p && p.rank)}<div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>

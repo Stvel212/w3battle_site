@@ -17,6 +17,6 @@ async function forumNew(secId) {
   const box = $("main [data-ed]");
   box && bindEditor(box, async (v) => {
     const r = await FAPI("new", { sec: $("#fsec").value, title: v.title, text: v.text });
-    location.hash = href("forum", "t", r.topic);
+    nav(href("forum", "t", r.topic));
   });
 }

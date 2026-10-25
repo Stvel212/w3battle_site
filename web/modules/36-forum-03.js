@@ -1,4 +1,4 @@
-const fcrumbs = (...parts) => `<nav class="fcrumbs" aria-label="${t("forum.crumbs")}"><a href="#/forum">${t("nav.forum")}</a>${parts.map(([txt, h]) => `<span aria-hidden="true">›</span>${h ? `<a href="${h}">${esc(txt)}</a>` : `<span>${esc(txt)}</span>`}`).join("")}</nav>`, fwho = (bt) => `<a class="fwho" href="${href("player", bt)}">${playerLabel(bt)}</a>${regBadge(bt)}`;
+const fcrumbs = (...parts) => `<nav class="fcrumbs" aria-label="${t("forum.crumbs")}"><a href="/forum">${t("nav.forum")}</a>${parts.map(([txt, h]) => `<span aria-hidden="true">›</span>${h ? `<a href="${h}">${esc(txt)}</a>` : `<span>${esc(txt)}</span>`}`).join("")}</nav>`, fwho = (bt) => `<a class="fwho" href="${href("player", bt)}">${playerLabel(bt)}</a>${regBadge(bt)}`;
 function fpager(page, pages, mk) {
   if (pages <= 1) return "";
   const set = [...new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2].filter((x) => x >= 1 && x <= pages))].sort((a, b) => a - b);
@@ -8,7 +8,7 @@ function fpager(page, pages, mk) {
   }), `<div class="pager fpager">${page > 1 ? `<a href="${mk(page - 1)}" aria-label="${t("ladder.prev")}">‹</a>` : ""}${out}${page < pages ? `<a href="${mk(page + 1)}" aria-label="${t("ladder.next")}">›</a>` : ""}</div>`;
 }
 function fNoService(e) {
-  return e && e.message === "no_service" ? `<div class="panel empty">${t("forum.noService")}</div>` : e && e.status === 404 ? `<div class="panel empty">${t("forum.notFound")} <a href="#/forum">${t("forum.toIndex")}</a></div>` : errorBox();
+  return e && e.message === "no_service" ? `<div class="panel empty">${t("forum.noService")}</div>` : e && e.status === 404 ? `<div class="panel empty">${t("forum.notFound")} <a href="/forum">${t("forum.toIndex")}</a></div>` : errorBox();
 }
 const fPreviewNote = () => "";
 function fLoginBox(reason) {

@@ -23,23 +23,24 @@ test('all admin endpoints enforce authentication, staff membership and mutation 
   assert.equal(env.db.prepare('SELECT COUNT(*) n FROM web_audit').get().n, 0);
 });
 
-test('owner may manage administrators; administrators may manage only lower moderator roles', async t => {
+test('administrators act with the owner\'s authority; the owner and one\'s own role stay fixed', async t => {
   const env = await fixture(t);
   const role = (actor, target, role) => post(env, 'role', actor, { battletag: target + '#1234', role });
   for (const [actor, target, value] of [
-    ['alice', 'bob', 'moderator'], ['moderator', 'alice', 'moderator'], ['admin', 'alice', 'admin'],
+    ['alice', 'bob', 'moderator'], ['moderator', 'alice', 'moderator'], ['moderator', 'admin', null],
     ['admin', 'admin', null], ['admin', 'owner', 'moderator'], ['moderator', 'moderator', 'admin'],
     ['owner', 'owner', null],
   ]) assert.equal((await role(actor, target, value)).status, 403, `${actor}/${target}/${value}`);
   assert.equal((await role('admin', 'alice', 'moderator')).status, 200);
   assert.equal((await (await call(env, '/auth/me', { user: 'alice' })).json()).role, 'moderator');
-  assert.equal((await role('admin', 'alice', null)).status, 200);
+  assert.equal((await role('admin', 'alice', 'admin')).status, 200, 'an admin appoints admins like the owner');
+  assert.equal((await (await call(env, '/auth/me', { user: 'alice' })).json()).role, 'admin');
+  assert.equal((await role('admin', 'alice', null)).status, 200, 'and removes them');
   assert.equal((await role('owner', 'alice', 'admin')).status, 200);
-  assert.equal((await role('admin', 'alice', null)).status, 403);
-  assert.equal((await role('owner', 'alice', 'moderator')).status, 200);
+  assert.equal((await role('alice', 'admin', 'moderator')).status, 200, 'the new admin manages other admins');
   assert.equal((await role('owner', 'alice', null)).status, 200);
   const logs = env.db.prepare('SELECT action FROM web_audit').all().map(r => r.action);
-  assert.deepEqual(logs, ['role.moderator', 'role.remove', 'role.admin', 'role.moderator', 'role.remove']);
+  assert.deepEqual(logs, ['role.moderator', 'role.admin', 'role.remove', 'role.admin', 'role.moderator', 'role.remove']);
 });
 
 test('role assignment cannot create unverified users, grant owner, or accept malformed values', async t => {

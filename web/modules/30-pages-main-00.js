@@ -5,7 +5,7 @@ pages.home = async function() {
     <div class="eyebrow">${t("hero.eyebrow")}</div>
     <h1>${t("hero.title")}</h1>
     <p class="lead">${t("hero.lead")}</p>
-    <div class="cta"><a class="btn primary" href="#/guide">${t("hero.play")}</a><a class="btn ghost" href="#/ladder">${t("hero.ladder")}</a></div>
+    <div class="cta"><a class="btn primary" href="/guide">${t("hero.play")}</a><a class="btn ghost" href="/ladder">${t("hero.ladder")}</a></div>
     <div class="facts" id="facts">
       <div><b>—</b><span>${t("hero.f.matches")}</span></div><div><b>—</b><span>${t("hero.f.players")}</span></div>
       <div><b>—</b><span>${t("hero.f.today")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div>
@@ -16,21 +16,21 @@ pages.home = async function() {
     ${snapNote()}
     <div id="h-me"></div>
     <div class="grid2">
-      <section><div class="sec-h"><h2>${t("home.top")}</h2><a href="#/ladder">${t("home.all")} →</a></div>
+      <section><div class="sec-h"><h2>${t("home.top")}</h2><a href="/ladder">${t("home.all")} →</a></div>
         <div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>
       ${chatPanel()}
     </div>
     <div class="grid2">
-      <section><div class="sec-h"><h2>${t("home.recent")}</h2><span class="seg" id="hrt"></span><a href="#/matches">${t("home.allm")} →</a></div>
+      <section><div class="sec-h"><h2>${t("home.recent")}</h2><span class="seg" id="hrt"></span><a href="/matches">${t("home.allm")} →</a></div>
         <div class="matches c2" id="h-recent">${loadingBox()}</div></section>
       <div class="stack" style="gap:28px">
-        <section><div class="sec-h"><h2>${t("home.meta")}</h2><a href="#/stats">${t("nav.stats")} →</a></div>
+        <section><div class="sec-h"><h2>${t("home.meta")}</h2><a href="/stats">${t("nav.stats")} →</a></div>
           <div class="panel" id="h-meta">${loadingBox()}</div><p class="muted small">${t("home.metaNote", { n: 3 })}</p></section>
-        <section><div class="sec-h"><h2>${t("home.start")}</h2><a href="#/guide">${t("home.startAll")} →</a></div>
+        <section><div class="sec-h"><h2>${t("home.start")}</h2><a href="/guide">${t("home.startAll")} →</a></div>
           <ol class="steps panel pad">${L().steps.map((s) => `<li><div>${s}</div></li>`).join("")}</ol></section>
       </div>
     </div>
-  </main></div>`, chatStart(), D2.on && d2HomeExtras();
+  </main></div>`, chatStart(), newsHome(), D2.on && d2HomeExtras();
   try {
     const [lb, ms] = await Promise.all([loadLadder(), loadMatches(true)]), ref = Date.now(), todayN = ms.filter((m) => ref - m.t < DAY).length, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
     f && (f.innerHTML = `
@@ -124,7 +124,7 @@ pages.ladder = async function() {
   q.oninput = () => {
     page = 1, render();
   }, q.onkeydown = (e) => {
-    e.key === "Enter" && q.value.includes("#") && (location.hash = href("player", q.value.trim()));
+    e.key === "Enter" && q.value.includes("#") && nav(href("player", q.value.trim()));
   }, reg.onchange = () => {
     store.set("ladderRegion", reg.value), page = 1, render();
   };

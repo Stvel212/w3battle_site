@@ -2,7 +2,7 @@ function tourManageTab(x, box) {
   tourManage(x, box);
 }
 async function tourManage(x, box) {
-  if (!box && (app.innerHTML = `<div class="wrap"><main class="page tours"><a class="back" href="#/tournaments">← ${t("tour.all")}</a><header><h1>${t("tour.create")}</h1></header><div id="tbody"></div></main></div>`, box = $("#tbody"), !isStaff())) {
+  if (!box && (app.innerHTML = `<div class="wrap"><main class="page tours"><a class="back" href="/tournaments">← ${t("tour.all")}</a><header><h1>${t("tour.create")}</h1></header><div id="tbody"></div></main></div>`, box = $("#tbody"), !isStaff())) {
     box.innerHTML = `<div class="panel empty">${t("tour.err.forbidden")}</div>`;
     return;
   }
@@ -46,7 +46,7 @@ async function tourManage(x, box) {
       <ul class="tplist">${x.players.map((p) => `<li>${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}<span class="muted small">${tdate(p.at)}</span><button type="button" class="linkbtn danger" data-rmp="${esc(p.bt)}">${t("adm.remove")}</button></li>`).join("")}</ul></section>` : ""}
     <datalist id="tregs">${[...REG.values()].map((u) => `<option value="${esc(u.bt)}">`).join("")}</datalist>`;
   const go = (id) => {
-    location.hash = `#/tournament/${id}/manage`, x && +id === x.id && pages.tournament(String(id), "manage");
+    nav(`/tournament/${id}/manage`), x && +id === x.id && pages.tournament(String(id), "manage");
   }, fm = $("#tform"), syncForm = () => {
     const fmt = (fm.querySelector("[name=format]:checked") || {}).value || "se", k = +fm.elements.lobbySize.value;
     fm.querySelectorAll("[data-for]").forEach((el) => el.hidden = !el.dataset.for.split(" ").includes(fmt));
@@ -106,7 +106,7 @@ async function tourManage(x, box) {
     }
     try {
       const r = await TAPI("action", { id: x.id, action: a });
-      adminToast(t("tour.saved")), r.deleted ? location.hash = "#/tournaments" : tgo(x.id, a === "start" ? "bracket" : "manage");
+      adminToast(t("tour.saved")), r.deleted ? nav("/tournaments") : tgo(x.id, a === "start" ? "bracket" : "manage");
     } catch (er) {
       $("#tcerr").textContent = TERR(er);
     }

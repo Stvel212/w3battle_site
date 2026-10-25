@@ -27,10 +27,10 @@ function hideCard() {
 }
 document.addEventListener("mouseover", (e) => {
   if (!D2.on || !matchMedia("(hover: hover)").matches) return;
-  const a = e.target.closest && (e.target.closest('a[href^="#/player/"]') || e.target.closest('tr[data-go^="#/player/"]'));
+  const a = e.target.closest && (e.target.closest('a[href^="/player/"]') || e.target.closest('tr[data-go^="/player/"]'));
   !a || a === HC.link || (hideCard(), HC.link = a, HC.timer = setTimeout(() => {
     HC.link === a && a.isConnected && hoverCard(a);
   }, 320));
 }), document.addEventListener("mouseout", (e) => {
-  HC.link && !(e.relatedTarget && HC.link.contains(e.relatedTarget)) && (e.target.closest && (e.target.closest('a[href^="#/player/"]') || e.target.closest('tr[data-go^="#/player/"]'))) === HC.link && hideCard();
-}), window.addEventListener("scroll", hideCard, { passive: !0 }), window.addEventListener("hashchange", hideCard);
+  HC.link && !(e.relatedTarget && HC.link.contains(e.relatedTarget)) && (e.target.closest && (e.target.closest('a[href^="/player/"]') || e.target.closest('tr[data-go^="/player/"]'))) === HC.link && hideCard();
+}), window.addEventListener("scroll", hideCard, { passive: !0 }), window.addEventListener("w3l:route", hideCard), window.addEventListener("popstate", hideCard);

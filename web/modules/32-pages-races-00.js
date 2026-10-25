@@ -27,12 +27,12 @@ pages.races = async function() {
 }, pages.race = async function(code) {
   const r = G.races[code];
   if (!r) {
-    location.hash = "#/races";
+    nav("/races");
     return;
   }
   const secs = ["Units", "Buildings", "Upgrades", "Magic"].filter((k) => r.sec[k] && r.sec[k].length);
   app.innerHTML = `<div class="wrap"><main class="page">
-    <a href="#/races" class="back">${t("races.back")}</a>
+    <a href="/races" class="back">${t("races.back")}</a>
     <header class="racehead">${icon(code, 64)}<div><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
       <div class="muted">${esc(t("factions." + r.f))} · ${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span>
       ${r.by ? " · " + esc(t("races.by", { a: r.by })) : ""}${r.rw ? ", " + esc(t("races.rw", { a: r.rw })) : ""}</div></div></header>

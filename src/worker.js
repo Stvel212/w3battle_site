@@ -28,6 +28,17 @@ import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
 
 export const w3cImportCron = "0 * * * *";
+// Site pages have clean addresses (/ladder, /player/Name%231234). A browser navigation to
+// one gets the page; API calls under the same first segment (/forum/…, /admin/…) keep the API.
+const PAGE_ROOTS = new Set(["ladder", "matches", "match", "player", "races", "race", "stats", "guide",
+  "me", "forum", "admin", "tournaments", "tournament"]);
+export function isPageRequest(request, url) {
+  if (url.pathname === "/") return true;
+  if (!PAGE_ROOTS.has(url.pathname.split("/")[1])) return false;
+  const dest = request.headers.get("Sec-Fetch-Dest"), mode = request.headers.get("Sec-Fetch-Mode");
+  if (dest || mode) return dest === "document" && mode === "navigate";
+  return /\btext\/html\b/.test(request.headers.get("Accept") || "");
+}
 const primary = (env) => env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
 
 export async function handle(request, env, ctx) {
@@ -52,7 +63,7 @@ export async function handle(request, env, ctx) {
       response.headers.set("Cache-Control", "public, max-age=31536000, immutable");
     return response;
   }
-  if (url.pathname === "/" && !url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method))
+  if (!url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method) && isPageRequest(request, url))
     return webPage(request, env);
   // Reads after a mutation must observe the primary's committed state.
   const db = primary(env);

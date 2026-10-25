@@ -417,6 +417,20 @@
     "noUlt": "none",
     "reroll": "Reroll"
   },
+  "news": {
+    "title": "What's new",
+    "unread": "What's new: {n} unread",
+    "empty": "No news yet.",
+    "close": "Close",
+    "delete": "Delete this update",
+    "newTitle": "Update title",
+    "newBody": "Text (optional)",
+    "publish": "Publish",
+    "manage": "Add / all",
+    "all": "All updates",
+    "new": "New",
+    "addFirst": "Post the first update"
+  },
   "chat": {
     "title": "Community chat",
     "online": "online: {u} · guests: {g}",
@@ -431,12 +445,80 @@
     "preview": "Chat is off in this preview. On w3ladder.net every visitor sees the messages.",
     "del": "Delete message",
     "mute": "Mute for an hour",
+    "media": {
+      "photo": "Photo",
+      "ready": "Photo attached — send the message",
+      "remove": "Remove photo",
+      "tooBig": "The photo is over 4 MB even after compression.",
+      "badType": "Use JPG, PNG, WEBP or GIF.",
+      "drop": "Drop to attach the photo"
+    },
+    "gif": {
+      "search": "Search GIFs: gg, win, fail…"
+    },
+    "fx": {
+      "edit": "Name effect",
+      "color": "Color",
+      "custom": "Custom color",
+      "noColor": "No color",
+      "effect": "Effect",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Effect saved",
+      "forbidden": "Only a higher role can change this player's effect.",
+      "e": {
+        "none": "No effect",
+        "glow": "Glow",
+        "neon": "Neon",
+        "rainbow": "Rainbow",
+        "fire": "Fire",
+        "ice": "Ice",
+        "gold": "Gold",
+        "pulse": "Pulse",
+        "shadow": "Shadow"
+      }
+    },
+    "tag": {
+      "title": "Tags",
+      "custom": "Custom tag (up to 16 letters)",
+      "streamer": "Streamer",
+      "caster": "Caster",
+      "champion": "Champion",
+      "vip": "VIP",
+      "veteran": "Veteran",
+      "mapmaker": "Map author",
+      "tester": "Tester",
+      "helper": "Helper"
+    },
+    "emoji": {
+      "title": "Emoji",
+      "search": "Search emoji: laugh, fire, gg…",
+      "none": "Nothing found",
+      "cat": {
+        "recent": "Recent",
+        "smileys": "Smileys & emotion",
+        "people": "Gestures & people",
+        "game": "Game & creatures",
+        "food": "Food & drink",
+        "symbols": "Hearts, symbols & flags"
+      }
+    },
     "err": {
       "too_fast": "Slow down: wait a couple of seconds.",
       "muted": "A moderator has muted you for now.",
       "not_signed_in": "Sign in with Battle.net.",
       "empty": "The message is empty.",
-      "other": "Not sent. Try again."
+      "other": "Not sent. Try again.",
+      "image_too_large": "The photo is over 4 MB.",
+      "image_type": "Use JPG, PNG, WEBP or GIF.",
+      "image_size": "The photo has too many pixels.",
+      "too_many_images": "Too many photos in a row — wait a few minutes.",
+      "invalid_media": "Attachment not found, try again.",
+      "images_disabled": "Photos are off in this chat.",
+      "gifs_disabled": "GIFs are off in this chat.",
+      "gifs_unavailable": "GIPHY is not responding right now.",
+      "bad_label": "A custom tag is up to 16 characters, without < or >.",
+      "bad_tags": "Unknown tag."
     }
   },
   "season": {

@@ -159,7 +159,7 @@ pages.matches = async function() {
   }
   let m = MS.list.find((x) => x.id === id);
   if (!m && !MS.done && (await loadMatches(!0), m = MS.list.find((x) => x.id === id)), !m) {
-    app.innerHTML = `<div class="wrap"><main class="page"><a href="#/matches" class="back">${t("match.back")}</a><div class="panel empty">${t("match.notFound")}</div></main></div>`;
+    app.innerHTML = `<div class="wrap"><main class="page"><a href="/matches" class="back">${t("match.back")}</a><div class="panel empty">${t("match.notFound")}</div></main></div>`;
     return;
   }
   const mmr = lobbyMmr(m), rc = m.status === "validated" ? await loadRating(m.id) : null, rcCell = (p) => {
@@ -178,7 +178,7 @@ pages.matches = async function() {
     <div class="lrow"><span class="lname">${placeBadge(p.place)}${p.race ? icon(p.race, 24) : ""}<b>${playerLabel(p.tag)}</b></span>
       <span class="ltrack"><i style="width:${(p.alive || 0) / lifeMax * 100}%"></i></span><span class="num muted">${fmtDur(p.alive)}</span></div>`).join("")}</div></section>` : "";
   app.innerHTML = `<div class="wrap"><main class="page">
-    <a href="#/matches" class="back">${t("match.back")}</a>
+    <a href="/matches" class="back">${t("match.back")}</a>
     <header class="mhead"><h1>${esc(m.name || "#" + m.num)}</h1>${replayBtn(m, !0)}</header>
     <div class="panel kv k5">
       <div><b class="sm">${fmtDate(m.start)}</b><span>${t("match.started")}</span></div>

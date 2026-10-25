@@ -44,10 +44,10 @@ async function forumTopic(id, pageArg) {
     ${fpager(d.page, d.pages, mk)}
     <section id="freply">${tp.locked && !admin ? `<div class="panel empty">🔒 ${t("forum.lockedNote")}</div>` : me_ ? `<div class="panel"><h2 class="fr-h">${t("forum.reply")}</h2>${editor("fr", { submit: t("forum.send") })}</div>` : fLoginBox()}</section>`;
   const reload = (pid) => {
-    pid ? location.hash = href("forum", "t", tp.id, "p" + pid) : forumTopic(id, pageArg);
+    pid ? nav(href("forum", "t", tp.id, "p" + pid)) : forumTopic(id, pageArg);
   }, ed = $("#freply [data-ed]") ? bindEditor($("#freply [data-ed]"), async (v) => {
     const r = await FAPI("reply", { topic: tp.id, text: v.text });
-    location.hash === href("forum", "t", tp.id, "p" + r.post) ? forumTopic(id, "p" + r.post) : reload(r.post);
+    curPath() === href("forum", "t", tp.id, "p" + r.post) ? forumTopic(id, "p" + r.post) : reload(r.post);
   }) : null;
   app.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => {
     const p = d.posts.find((x) => x.id === +b.dataset.q);
@@ -73,7 +73,7 @@ async function forumTopic(id, pageArg) {
       return;
     }
     try {
-      (await FAPI("delete", { post: pid })).topicDeleted ? location.hash = href("forum", "s", tp.sec) : reload();
+      (await FAPI("delete", { post: pid })).topicDeleted ? nav(href("forum", "s", tp.sec)) : reload();
     } catch (e) {
       b.textContent = FERR(e.message);
     }
@@ -84,7 +84,7 @@ async function forumTopic(id, pageArg) {
       return;
     }
     try {
-      await FAPI("mod", { topic: tp.id, action: a }), a === "delete" ? location.hash = href("forum", "s", tp.sec) : reload();
+      await FAPI("mod", { topic: tp.id, action: a }), a === "delete" ? nav(href("forum", "s", tp.sec)) : reload();
     } catch (e) {
       b.textContent = FERR(e.message);
     }

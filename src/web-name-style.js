@@ -38,6 +38,32 @@ export async function changeNameStyle(ctx, body) {
   return json({ ok: true, battletag: target.bt, color, effect, tags, label });
 }
 
+// Admins and the owner make an account a lobby admin of the hosting bots.
+export async function changeLobbyAdmin(ctx, body) {
+  requireStaff(ctx, 'admin');
+  requirePosting(ctx);
+  const target = await targetUser(ctx, body?.battletag);
+  if (typeof body.enabled !== 'boolean') throw new ApiError(400, 'bad_enabled');
+  const guard = authority(ctx, 3);
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_users SET lobby_admin=? WHERE id=? AND ${guard.sql}`)
+    .bind(body.enabled ? 1 : 0, target.id, ...guard.values),
+  body.enabled ? 'lobby_admin.grant' : 'lobby_admin.revoke', target.bt);
+  return json({ ok: true, battletag: target.bt, lobby_admin: body.enabled });
+}
+
+export async function isLobbyAdmin(ctx, battletag) {
+  const row = await ctx.db.prepare('SELECT lobby_admin FROM web_users WHERE battletag=?').bind(battletag).first();
+  return !!row?.lobby_admin;
+}
+
+// Public list the bots read: granted lobby admins, site admins and the owner.
+export async function lobbyAdmins(db, env) {
+  const { results } = await db.prepare(`SELECT battletag FROM web_users
+    WHERE battletag IS NOT NULL AND (lobby_admin=1 OR role='admin' OR id IN (SELECT value FROM json_each(?)))
+    ORDER BY battletag`).bind(JSON.stringify(ownerIds(env))).all();
+  return { battletags: results.map(r => r.battletag) };
+}
+
 export async function nameStyles(ctx, battletags) {
   const tags = [...new Set(battletags.filter(t => typeof t === 'string'))].slice(0, 400);
   if (!tags.length) return {};

@@ -42,10 +42,12 @@ function chatOnlineSide(on) {
 }
 async function nameFxEditor(tag, anchor) {
   document.querySelector(".fxpop")?.remove();
-  let cur = CH.styles && CH.styles[tag];
-  if (!cur) {
+  let cur = CH.styles && CH.styles[tag], lobbyAdmin = !1;
+  const canGrant = !!(CH.me && ["admin", "owner"].includes(CH.me.role));
+  if (!cur || canGrant) {
     const r = await fetch("/chat/style?battletag=" + encodeURIComponent(tag), { credentials: "same-origin", headers: { Accept: "application/json" } }).catch(() => null);
-    cur = r && r.ok ? (await r.json()).style || {} : {};
+    const j = r && r.ok ? await r.json() : {};
+    cur = cur || j.style || {}, lobbyAdmin = !!j.lobby_admin;
   }
   let color = cur.c || "", fx = cur.fx || "", tags = new Set(cur.tags || []), label = cur.label || "";
   const pop = document.createElement("div");
@@ -58,14 +60,22 @@ async function nameFxEditor(tag, anchor) {
       <div class="fxlist">${["", ...NAME_FX].map((f) => `<button type="button" class="fxe${f === fx ? " on" : ""}" data-e="${f}"><span class="nfx${f ? " nfx-" + f : ""}"${color ? ` style="--nc:${color}"` : ""}>${esc(t("chat.fx.e." + (f || "none")))}</span></button>`).join("")}</div>
       <div class="fxlbl">${t("chat.tag.title")}</div>
       <div class="fxtags">${Object.keys(NAME_TAGS).map((x) => `<button type="button" class="fxt${tags.has(x) ? " on" : ""}" data-t="${x}">${NAME_TAGS[x]} ${esc(t("chat.tag." + x))}</button>`).join("")}</div>
+      ${canGrant ? `<div class="fxtags"><button type="button" class="fxt${lobbyAdmin ? " on" : ""}" data-la title="${esc(t("chat.tag.lobbyAdminHint"))}">🎮 ${esc(t("chat.tag.lobbyAdmin"))}</button></div>` : ""}
       <input class="fxlabel" maxlength="16" placeholder="${esc(t("chat.tag.custom"))}" aria-label="${esc(t("chat.tag.custom"))}" value="${esc(label)}">
       <div class="fxact"><button type="button" class="btn ghost" data-act="cancel">${t("chat.fx.cancel")}</button><button type="button" class="btn primary" data-act="save">${t("chat.fx.save")}</button></div>
       <p class="cherr small" role="status"></p>`;
   };
   draw();
   pop.onclick = async (e) => {
-    const c = e.target.closest("[data-c]"), f = e.target.closest("[data-e]"), tg = e.target.closest("[data-t]"), act = e.target.closest("[data-act]");
-    if (tg) tags.has(tg.dataset.t) ? tags.delete(tg.dataset.t) : tags.add(tg.dataset.t), draw();
+    const c = e.target.closest("[data-c]"), f = e.target.closest("[data-e]"), tg = e.target.closest("[data-t]"), act = e.target.closest("[data-act]"), la = e.target.closest("[data-la]");
+    if (la) {
+      const r = await fetch("/chat/lobby-admin", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ battletag: tag, enabled: !lobbyAdmin }) }).catch(() => null);
+      if (r && r.ok) lobbyAdmin = !lobbyAdmin, draw();
+      else {
+        const j = r ? await r.json().catch(() => ({})) : {};
+        pop.querySelector(".cherr").textContent = j.error === "user_not_found" ? t("chat.fx.noAccount") : j.error === "forbidden" ? t("chat.fx.forbidden") : t("chat.err.other");
+      }
+    } else if (tg) tags.has(tg.dataset.t) ? tags.delete(tg.dataset.t) : tags.add(tg.dataset.t), draw();
     else if (c) color = c.dataset.c, draw();
     else if (f) fx = f.dataset.e, draw();
     else if (act && act.dataset.act === "cancel") pop.remove();

@@ -465,6 +465,7 @@
       "save": "Save",
       "cancel": "Cancel",
       "saved": "Effect saved",
+      "noAccount": "This player has not signed in to the site yet: ask them to sign in once with Battle.net.",
       "forbidden": "Only a higher role can change this player's effect.",
       "e": {
         "none": "No effect",
@@ -488,7 +489,9 @@
       "veteran": "Veteran",
       "mapmaker": "Map author",
       "tester": "Tester",
-      "helper": "Helper"
+      "helper": "Helper",
+      "lobbyAdmin": "Bot lobby admin",
+      "lobbyAdminHint": "Can ?kick, ?stop, ?reserve in the bot lobbies"
     },
     "emoji": {
       "title": "Emoji",

@@ -1,10 +1,10 @@
 import { ApiError, assertMutation, gameFrom, integer, json, readJson, requirePosting, requireStaff, textField } from './web-common.js';
-import { refreshIdentity, roleRank } from './web-auth-identity.js';
+import { authorityRank, refreshIdentity, roleRank } from './web-auth-identity.js';
 import { changeMute, deleteChat } from './web-admin-mutations.js';
 import { countryColumns } from './player-country.js';
 import { onlineUsers, presence } from './web-chat-presence.js';
 import { attachment, forgetMedia, mediaFeatures, searchGifs, serveImage, uploadImage } from './web-chat-media.js';
-import { changeNameStyle, chatRoles, nameStyles } from './web-name-style.js';
+import { changeLobbyAdmin, changeNameStyle, chatRoles, isLobbyAdmin, nameStyles } from './web-name-style.js';
 import { newsRoute } from './web-news.js';
 export { onlineUsers } from './web-chat-presence.js';
 
@@ -54,7 +54,7 @@ export async function chatRoute(ctx) {
   const path = ctx.url.pathname;
   const mediaKey = path.startsWith('/chat/media/') ? path.slice('/chat/media/'.length) : null;
   if (mediaKey === null && !['/chat/messages', '/chat/users', '/chat/send', '/chat/delete', '/chat/mute', '/chat/presence',
-    '/chat/upload', '/chat/gifs', '/chat/style', '/chat/news', '/chat/news/delete'].includes(path)) return null;
+    '/chat/upload', '/chat/gifs', '/chat/style', '/chat/lobby-admin', '/chat/news', '/chat/news/delete'].includes(path)) return null;
   ctx.game = gameFrom(ctx.url, { global: true });
   if (mediaKey !== null) {
     if (!['GET', 'HEAD'].includes(ctx.request.method)) throw new ApiError(405, 'method_not_allowed');
@@ -80,7 +80,8 @@ export async function chatRoute(ctx) {
   if (path === '/chat/style' && ctx.request.method === 'GET') {
     requireStaff(ctx);
     const battletag = textField(ctx.url.searchParams.get('battletag'), 64, 'bad_battletag');
-    return json({ battletag, style: (await nameStyles(ctx, [battletag]))[battletag] || {} });
+    return json({ battletag, style: (await nameStyles(ctx, [battletag]))[battletag] || {},
+      ...(authorityRank(ctx.user.role) >= authorityRank('admin') ? { lobby_admin: await isLobbyAdmin(ctx, battletag) } : {}) });
   }
   if (path === '/chat/gifs' && ctx.request.method === 'GET') {
     requirePosting(ctx);
@@ -92,6 +93,7 @@ export async function chatRoute(ctx) {
   if (path === '/chat/upload') return uploadImage(ctx);
   if (path === '/chat/news' || path === '/chat/news/delete') return newsRoute(ctx, path);
   if (path === '/chat/style') return changeNameStyle(ctx, await readJson(ctx.request));
+  if (path === '/chat/lobby-admin') return changeLobbyAdmin(ctx, await readJson(ctx.request));
   if (path === '/chat/delete') {
     const body = await readJson(ctx.request), response = await deleteChat(ctx, body);
     const row = await ctx.db.prepare('SELECT media FROM web_chat WHERE id=? AND deleted_at IS NOT NULL')

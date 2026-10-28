@@ -17,6 +17,7 @@ import { leaderboard, profile, profiles, recentMatches, summary } from "./querie
 import { client } from "./site-client.js";
 import { webPage } from "./web-page.js";
 import { webRoute } from "./web-router.js";
+import { lobbyAdmins } from "./web-name-style.js";
 import { recordBotGame } from "./bot-ingest.js";
 import { botGame, botPlayer, botPlayers } from "./bot-queries.js";
 import { botContract } from "./bot-contract.js";
@@ -158,6 +159,8 @@ export async function handle(request, env, ctx) {
     return json(await leaderboard(db, url), 200, {
       "Cache-Control": "public, max-age=15",
     });
+  if (url.pathname === "/v1/lobby-admins")
+    return json(await lobbyAdmins(db, env), 200, { "Cache-Control": "public, max-age=60" });
   if (url.pathname === "/v1/players") return json(await profile(db, url));
   if (url.pathname === "/v1/profiles") return json(await profiles(db, url));
   if (url.pathname === "/v1/matches") return json(await recentMatches(db, url));

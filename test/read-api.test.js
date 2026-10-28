@@ -6,6 +6,22 @@ import { client } from "../src/site-client.js";
 import { VERSION } from "../src/http.js";
 import { environment, request, send, registration, ballot } from "./helpers.js";
 
+test("the lobby-admin roster answers a collector key, not the open internet", async (t) => {
+  const e = await environment(t);
+  assert.equal((await worker.fetch(request("/v1/lobby-admins"), e)).status, 401);
+  assert.equal(
+    (await (await worker.fetch(request("/v1/lobby-admins"), e)).json()).error,
+    "collector_authentication_required",
+  );
+  const response = await worker.fetch(
+    request("/v1/lobby-admins", "GET", undefined, true),
+    e,
+  );
+  assert.equal(response.status, 200);
+  // A shared cache must never hold a roster of privileged accounts.
+  assert.equal(response.headers.get("Cache-Control"), "private, max-age=60");
+  assert.ok(Array.isArray((await response.json()).battletags));
+});
 test("health requires current schema and distinguishes server readiness from map transport", async (t) => {
   const e = await environment(t);
   const data = await (await worker.fetch(request("/health"), e)).json();

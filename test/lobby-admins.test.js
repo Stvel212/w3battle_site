@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { call, fixture } from './web-auth-helpers.js';
 import { lobbyAdmins } from '../src/web-name-style.js';
 
-test('admins and the owner grant bot lobby admin; the bots read the public list', async t => {
+test('admins and the owner grant bot lobby admin; the bots read the roster', async t => {
   const env = await fixture(t);
   const grant = (user, body) => call(env, '/chat/lobby-admin', { method: 'POST', user, body });
   assert.equal((await grant('moderator', { battletag: 'alice#1234', enabled: true })).status, 403);

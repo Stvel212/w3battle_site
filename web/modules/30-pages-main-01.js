@@ -190,6 +190,7 @@ pages.matches = async function() {
       <div><b class="sm">v${esc(m.ver)}</b><span>${t("match.version")}</span></div>
       <div><b class="sm">${statusPill(m.status)}</b><span>${t("match.status")}</span></div>
     </div>
+    <div id="mannul"></div>
     ${m.hasStats ? "" : `<p class="note">${t("match.noStats")}</p>`}
     <div class="panel tablewrap"><table class="mtable"><thead><tr>
       <th>${t("match.place")}</th><th>${t("match.player")}</th><th>${t("match.race")}</th><th>${t("match.bonus")}</th><th>${t("match.aura")}</th><th>${t("match.ult")}</th>
@@ -197,7 +198,7 @@ pages.matches = async function() {
     ${life}
     <section><div class="sec-h"><h2>${t("match.timeline")}</h2>${m.tl ? `<span class="pill ${m.tl.st === "complete" ? "ok" : "wait"}">${m.tl.st === "complete" ? t("match.tlComplete") : t("match.tlTruncated")}</span>` : ""}</div>
       <div class="panel" id="tl">${m.tl ? "" : `<div class="empty">${t("match.tlNone")}</div>`}</div></section>
-  </main></div>`, m.tl && timeline(m);
+  </main></div>`, m.tl && timeline(m), matchAnnulPanel(m);
 };
 function timeline(m) {
   const KEY = /* @__PURE__ */ new Set(["INITIAL_RACE", "REPICK_RACE", "RACE_BAN", "PICK_BONUS", "PICK_AURA", "PICK_ULTIMATE", "USE_ULTIMATE", "HERO_BUY", "UP_FORT2", "UP_FORT3", "UP_BARRACK2", "UP_BARRACK3", "UP_BARRACK4"]), slotTag = {};

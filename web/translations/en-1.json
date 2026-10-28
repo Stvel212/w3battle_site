@@ -265,7 +265,9 @@
       "tour_delete": "deleted a tournament",
       "season_prizes": "changed season prizes",
       "streamers": "Streamers",
-      "mmr_rebuild": "Recounted MMR"
+      "mmr_rebuild": "Recounted MMR",
+      "match_annul": "annulled game",
+      "match_restore": "restored game"
     },
     "done": {
       "role": "{n} is now {r}",
@@ -293,7 +295,13 @@
       "other": "Something went wrong. Try again.",
       "rebuild_stale": "A game finished during the recount. Nothing changed — press again.",
       "invalid_validated_match": "A validated match lacks four results: the recount stopped and nothing changed.",
-      "mmr_catching_up": "The server is still settling recent games. Try again in a minute."
+      "mmr_catching_up": "The server is still settling recent games. Try again in a minute.",
+      "match_already_annulled": "This game is already annulled.",
+      "match_not_annulled": "This game is not annulled.",
+      "match_already_void": "This game has no result — nothing to annul.",
+      "match_not_found": "This game is not in the rating database.",
+      "reason_required": "Give a reason.",
+      "match_annulled": "The game is annulled — restore it first."
     },
     "toursBack": "All tournaments",
     "manageT": "Manage",
@@ -340,6 +348,29 @@
       "no": "Cancel",
       "running": "Recounting…",
       "done": "Done: {n} matches recounted"
+    },
+    "annul": {
+      "title": "Annulled games",
+      "hint": "An annulled game counts nowhere: its wins and losses leave the players' records and MMR is recalculated as if it had never been played. Restore it and everything comes back as it was.",
+      "empty": "No annulled games.",
+      "btn": "Annul game",
+      "reason": "Reason",
+      "reasonPh": "e.g. win trading, map bug, server crash",
+      "sure": "Annul this game? Its results leave the players' records and MMR is recalculated as if it had never been played.",
+      "yes": "Yes, annul",
+      "no": "Cancel",
+      "running": "Annulling…",
+      "done": "Game annulled, ratings recalculated",
+      "doneUnrated": "Game annulled",
+      "restore": "Restore game",
+      "restoreSure": "Restore this game? Its results count again and MMR is recalculated.",
+      "restoreYes": "Yes, restore",
+      "restoring": "Restoring…",
+      "restored": "Game restored, ratings recalculated",
+      "state": "Annulled by an administrator",
+      "by": "{who} · {when}",
+      "open": "Open match",
+      "admin": "Administrator"
     }
   }
 }

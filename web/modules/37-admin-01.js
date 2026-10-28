@@ -27,6 +27,6 @@ function adIcon(k) {
 const adTime = (ms) => ms ? `<span title="${esc(fdateFull(ms))}">${fdate(ms)}</span>` : '<span class="muted">—</span>', adWho = (bt) => bt ? `<a href="${href("player", bt)}" class="fwho">${playerLabel(bt)}</a><span class="muted small">${esc(tagNum(bt))}</span>` : '<span class="muted">—</span>';
 function adAction(e) {
   const k = "adm.act." + e.action.replace(".", "_"), label = t(k) !== k ? t(k) : e.action;
-  return `<tr><td class="nowrap small">${adTime(e.at)}</td><td>${adWho(e.by)}</td><td><b class="adact a-${esc(e.action.split(".")[0])}">${esc(label)}</b></td><td>${e.target ? adWho(e.target) : ""}</td><td class="small muted adwrap">${esc(e.details || "")}</td></tr>`;
+  return `<tr><td class="nowrap small">${adTime(e.at)}</td><td>${adWho(e.by)}</td><td><b class="adact a-${esc(e.action.split(".")[0])}">${esc(label)}</b></td><td>${e.target ? adTarget(e) : ""}</td><td class="small muted adwrap">${esc(e.details || "")}</td></tr>`;
 }
 const logTable = (list) => list.length ? `<div class="tablewrap"><table class="adt"><thead><tr><th>${t("adm.when")}</th><th>${t("adm.who")}</th><th>${t("adm.action")}</th><th>${t("adm.target")}</th><th>${t("adm.details")}</th></tr></thead><tbody>${list.map(adAction).join("")}</tbody></table></div>` : `<div class="empty">${t("adm.logEmpty")}</div>`, adPerms = { p: null };

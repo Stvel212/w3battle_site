@@ -16,7 +16,7 @@ async function adOverview(box) {
       <section class="panel adbox"><div class="sec-h"><h2>${t("adm.lastActions")}</h2><a href="/admin/log">${t("adm.tabs.log")} →</a></div>
         ${d.log.length ? `<ul class="adfeed">${d.log.map((e) => {
     const k = "adm.act." + e.action.replace(".", "_");
-    return `<li><span>${adWho(e.by)} <b class="adact a-${esc(e.action.split(".")[0])}">${esc(t(k) !== k ? t(k) : e.action)}</b> ${e.target ? adWho(e.target) : ""}</span><span class="muted small">${fdate(e.at)}${e.details ? " · " + esc(e.details) : ""}</span></li>`;
+    return `<li><span>${adWho(e.by)} <b class="adact a-${esc(e.action.split(".")[0])}">${esc(t(k) !== k ? t(k) : e.action)}</b> ${e.target ? adTarget(e) : ""}</span><span class="muted small">${fdate(e.at)}${e.details ? " · " + esc(e.details) : ""}</span></li>`;
   }).join("")}</ul>` : `<p class="muted">${t("adm.logEmpty")}</p>`}</section>
-    </div>`, adPools(box);
+    </div>`, adPools(box), adAnnuls(box);
 }

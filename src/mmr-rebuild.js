@@ -37,22 +37,53 @@ export async function poolStatus(db) {
 
 const sqlTime = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 
+const ANNUL_ERRORS = { stale_match_annulment: [409, "rebuild_stale"], stale_ranking_rebuild: [409, "rebuild_stale"],
+  match_already_annulled: [409, "match_already_annulled"], match_not_annulled: [409, "match_not_annulled"],
+  unknown_match: [404, "match_not_found"], match_annulled: [409, "match_annulled"] };
+
 // The same audited replay as tools/rebuild-history.mjs, run from the admin
 // page: one plan of every validated match, handed to the existing
 // ranking_rebuilds trigger in a single batch. The trigger refuses a plan made
 // before a newer settlement, so a game finishing meanwhile changes nothing.
-export async function rebuildPools(db, { now, actor, game }) {
+//
+// With `change` ({ match_id, action: 'annul'|'restore', reason }) the same
+// batch first annuls or restores that game, and the plan replays the history
+// without it (or with it again). The action row carries the baseline, so the
+// game and every rating change together or not at all.
+export async function rebuildPools(db, { now, actor, game, change = null }) {
   await settleMmr(db);
   const head = await db.prepare(`SELECT (SELECT model FROM mmr_policy WHERE id=1) AS model,
     (SELECT revision FROM export_revision WHERE id=1) AS revision,
     (SELECT COUNT(*) FROM mmr_settlements) AS settled`).first();
   const model = modelFor(head.model);
+  let target = null;
+  if (change) {
+    target = await db.prepare(`SELECT m.id,m.status,m.ranked,a.previous_status FROM matches m
+      LEFT JOIN match_annulments a ON a.match_id=m.id WHERE m.id=?`).bind(change.match_id).first();
+    if (!target) throw new ApiError(404, "match_not_found");
+    if (change.action === "annul" && target.previous_status != null) throw new ApiError(409, "match_already_annulled");
+    if (change.action === "annul" && target.status === "void") throw new ApiError(409, "match_already_void");
+    if (change.action === "restore" && target.previous_status == null) throw new ApiError(409, "match_not_annulled");
+  }
+  const rated = !!target && target.ranked === 1 &&
+    (change.action === "annul" ? target.status : target.previous_status) === "validated";
+  const action = change && db.prepare(`INSERT INTO match_annulment_actions(match_id,action,baseline_revision,actor_id,reason,created_at)
+    VALUES(?,?,?,?,?,?)`).bind(change.match_id, change.action, head.revision, actor, change.reason ?? "", now);
+  const audit = (details) => db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) VALUES(?,?,?,?,?,?)`)
+    .bind(actor, game, change ? "match." + change.action : "mmr.rebuild", change?.match_id ?? "", details, now);
+  if (change && !rated) {
+    // An unrated game moves no rating: only the game and the records change.
+    await run(db, [action, audit(change.reason ?? "")]);
+    return { match_id: change.match_id, action: change.action, rated: false, ...(await poolStatus(db)) };
+  }
   const { results } = await db.prepare(`SELECT m.id,m.mmr_pool AS pool,m.finalized_at,mp.slot,mp.player_id,r.result
     FROM matches m JOIN match_players mp ON mp.match_id=m.id
     LEFT JOIN reports r ON r.match_id=m.id AND r.player_id=mp.player_id
-    WHERE m.ranked=1 AND m.status='validated' ORDER BY m.id,mp.slot`).all();
+    WHERE m.ranked=1 AND (m.status='validated' OR m.id=?) ORDER BY m.id,mp.slot`)
+    .bind(change?.action === "restore" ? change.match_id : "").all();
   const byId = new Map();
   for (const r of results) {
+    if (change?.action === "annul" && r.id === change.match_id) continue;
     const g = byId.get(r.id) ?? { id: r.id, pool: r.pool, ended: r.finalized_at ?? "", players: [] };
     g.players.push({ slot: r.slot, id: r.player_id, result: r.result });
     byId.set(r.id, g);
@@ -73,22 +104,39 @@ export async function rebuildPools(db, { now, actor, game }) {
   const id = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   // D1 caps one statement at 100 KB: the plan is staged in inert chunks and
   // joined by the final guarded insert, exactly like the command-line tool.
-  const statements = [db.prepare("DELETE FROM ranking_rebuild_chunks WHERE id=?").bind(id)];
+  const statements = [...(action ? [action] : []), db.prepare("DELETE FROM ranking_rebuild_chunks WHERE id=?").bind(id)];
   for (let offset = 0; offset < payload.length; offset += 10_000)
     statements.push(db.prepare("INSERT INTO ranking_rebuild_chunks(id,ordinal,payload) VALUES(?,?,?)")
       .bind(id, offset / 10_000, payload.slice(offset, offset + 10_000)));
   statements.push(
+    // After an annulment the game's own update has moved the revision; the
+    // action row already checked the baseline inside this same transaction.
     db.prepare(`INSERT INTO ranking_rebuilds(id,baseline_revision,plan)
-      SELECT ?,?,group_concat(payload,'') FROM (SELECT payload FROM ranking_rebuild_chunks WHERE id=? ORDER BY ordinal)
-      WHERE true ON CONFLICT(id) DO NOTHING`).bind(id, head.revision, id),
+      SELECT ?,${action ? "(SELECT revision FROM export_revision WHERE id=1)" : "?"},group_concat(payload,'')
+      FROM (SELECT payload FROM ranking_rebuild_chunks WHERE id=? ORDER BY ordinal)
+      WHERE true ON CONFLICT(id) DO NOTHING`).bind(...(action ? [id, id] : [id, head.revision, id])),
     db.prepare("DELETE FROM ranking_rebuild_chunks WHERE id=?").bind(id),
-    db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) VALUES(?,?,?,?,?,?)`)
-      .bind(actor, game, "mmr.rebuild", "", `${games.length} matches, ${games.filter(g => g.pool === "w3c").length} W3Champions`, now));
+    audit(change ? change.reason ?? "" : `${games.length} matches, ${games.filter(g => g.pool === "w3c").length} W3Champions`));
+  await run(db, statements);
+  return { id, ...(change ? { match_id: change.match_id, action: change.action, rated: true } : {}),
+    matches: games.length, w3c_matches: games.filter(g => g.pool === "w3c").length, ...(await poolStatus(db)) };
+}
+
+async function run(db, statements) {
   try {
     await db.batch(statements);
   } catch (error) {
-    if (/stale_ranking_rebuild/.test(String(error?.message))) throw new ApiError(409, "rebuild_stale");
+    const known = Object.keys(ANNUL_ERRORS).find((k) => String(error?.message).includes(k));
+    if (known) throw new ApiError(...ANNUL_ERRORS[known]);
     throw error;
   }
-  return { id, matches: games.length, w3c_matches: games.filter(g => g.pool === "w3c").length, ...(await poolStatus(db)) };
+}
+
+// Annulled games, newest first, with who annulled them and why.
+export async function annulledMatches(db, { limit = 100 } = {}) {
+  const { results } = await db.prepare(`SELECT a.match_id,a.previous_status,a.reason,a.created_at,m.ranked,m.mmr_pool,
+      m.map_name,m.created_at AS played_at,u.battletag AS actor
+    FROM match_annulments a JOIN matches m ON m.id=a.match_id LEFT JOIN web_users u ON u.id=a.actor_id
+    ORDER BY a.created_at DESC,a.match_id LIMIT ?`).bind(limit).all();
+  return results;
 }

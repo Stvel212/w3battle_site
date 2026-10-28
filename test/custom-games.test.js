@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { routeReceipt } from "../src/custom-games.js";
 import { recordBotGame } from "../src/bot-ingest.js";
-import { decodeDeclaration } from "../src/custom-declaration.js";
+import { decodeDeclaration, parseRecord, recordBytes } from "../src/custom-declaration.js";
 import { digest } from "../src/http.js";
 import { environment, registration, request, send } from "./helpers.js";
 import { T0, botGame, botLink, botStart, checked, count, declaration, declare, encode, game, gameId, history,
@@ -148,6 +148,36 @@ test("the worker decoder enforces canonical base32hex, zero pad bits and an id-b
   for (let n = 0; n < 12; n++)
     assert.equal(decodeDeclaration(id, encode(checked(id, bytes.slice(0, n)))).status, "invalid", `${n + 3} bytes`);
   for (const short of [[1], [1, 1], [0, 0, 0]]) assert.equal(decodeDeclaration(id, encode(short)).status, "corrupt");
+});
+
+test("FLO reveals each W3Champions sender its own seat; the four still agree on one record", async () => {
+  const id = gameId(42);
+  const tags = ["kvadratick#2896", "Titanchig#2140", "Vicious#2342", "CrazyFly#2731"];
+  const seen = (slot) => tags.map((tag, i) => (i === slot ? tag : `Player ${i + 1}`));
+  const anonymous = ["Player 1", "Player 2", "Player 3", "Player 4"];
+  const prints = new Set();
+  for (let slot = 0; slot < 4; slot++) {
+    const got = decodeDeclaration(id, encode(record(id, { roster: seen(slot), flags: 3 })));
+    assert.deepEqual([got.status, got.source, got.anonymous], ["valid", "w3c", true], `slot ${slot}`);
+    assert.deepEqual(got.names, anonymous, "the revealed BattleTag is dropped");
+    prints.add(got.fingerprint);
+  }
+  assert.equal(prints.size, 1, "one game is one record, whichever seat declares it");
+  // That record is the all-anonymous one, so the stored fingerprint re-parses as before.
+  const [fingerprint] = [...prints];
+  assert.equal(fingerprint, decodeDeclaration(id, encode(record(id, { roster: anonymous, flags: 3 }))).fingerprint);
+  const reparsed = parseRecord(recordBytes(fingerprint).slice(0, -3));
+  assert.deepEqual([reparsed.status, reparsed.source, reparsed.anonymous, reparsed.names],
+    ["valid", "w3c", true, anonymous]);
+  // Only a W3Champions record takes this shape, and only with its own placeholders.
+  assert.equal(decodeDeclaration(id, encode(record(id, { roster: seen(0) }))).reason, "invalid_battletag");
+  for (const roster of [["Player 2", ...tags.slice(1)], [tags[0], "Player 9", "Player 3", "Player 4"],
+    [tags[0], "Player 2", "Player 3", "nope"], [tags[0], "Player 2", "Player 3", "Player 3"]])
+    assert.equal(decodeDeclaration(id, encode(record(id, { roster, flags: 3 }))).reason,
+      "invalid_battletag", roster.join());
+  // A revealed name the map could not encode is still refused.
+  assert.equal(decodeDeclaration(id, encode(record(id,
+    { roster: ["Zo?#1234", "Player 2", "Player 3", "Player 4"], flags: 3 }))).reason, "unencodable_name");
 });
 
 test("parts reassemble in any order with retries; a 267-byte non-ASCII roster spans three parts", async (t) => {

@@ -6,6 +6,9 @@ export const builds = new Map([
   [1591, { map_name: "Survival Chaos Reforged 1.59a Ranked", map_version: "1.59a" }],
 ]);
 const checkBytes = 3;
+// The name FLO gives the seat it renames.
+const placeholder = (slot) => `Player ${slot + 1}`;
+const isPlaceholder = (name) => /^Player ([1-9]|1[0-9]|2[0-4])$/.test(name);
 
 // r7 part: <count> parts of the base32hex record, 180 characters except the last.
 export function declarationPart(data) {
@@ -52,8 +55,27 @@ export function decodeDeclaration(id, payload) {
   if (!bytes || bytes.length < checkBytes) return { status: "corrupt" };
   const body = bytes.slice(0, -checkBytes), [a, b, c] = bytes.slice(-checkBytes);
   if ((a << 16 | b << 8 | c) !== check(id, body)) return { status: "corrupt" };
-  const fingerprint = bytes.map((n) => n.toString(16).padStart(2, "0")).join("");
-  return { fingerprint, ...parseRecord(body) };
+  const record = parseRecord(body);
+  // A canonicalised record is fingerprinted as the anonymous roster it describes,
+  // so the four senders of one W3Champions game agree (see parseRecord).
+  const whole = record.canonical ? checked(id, reroster(body, record.names)) : bytes;
+  const fingerprint = whole.map((n) => n.toString(16).padStart(2, "0")).join("");
+  return { fingerprint, ...record };
+}
+
+// The same format-1 header carrying `names` as its roster.
+function reroster(body, names) {
+  const out = body.slice(0, 4);
+  for (const name of names) {
+    const text = new TextEncoder().encode(name);
+    out.push(text.length, ...text);
+  }
+  return out;
+}
+
+function checked(id, body) {
+  const h = check(id, body);
+  return [...body, h >> 16 & 255, h >> 8 & 255, h & 255];
 }
 
 export function parseRecord(body) {
@@ -80,9 +102,21 @@ export function parseRecord(body) {
   if (offset !== body.length) return invalid("invalid_declaration_entry");
   const source = body[1] & 2 ? "w3c" : "custom";
   // FLO names every W3Champions player "Player N": the import supplies the BattleTags.
-  const anonymous = source === "w3c" && names.every((name) => /^Player ([1-9]|1[0-9]|2[0-4])$/.test(name));
+  const anonymous = source === "w3c" && names.every(isPlaceholder);
   if (anonymous) return new Set(names).size === 4 ? { status: "valid", source, ...build, names, anonymous }
     : invalid("duplicate_battletag");
+  // FLO renames only the other three seats, so each client keeps its own BattleTag and
+  // the four declarations of one game differ by one name. Reduce such a record to the
+  // anonymous roster it describes: every seat it does name must be its own placeholder,
+  // and a named seat must be a BattleTag, so no other roster can take this shape. The
+  // revealed name is dropped, exactly as when FLO renames all four.
+  if (source === "w3c" && names.some(isPlaceholder)) {
+    if (!names.every((name, slot) => isPlaceholder(name) ? name === placeholder(slot) : isBattleTag(name)))
+      return invalid("invalid_battletag");
+    if (names.some((name) => !isPlaceholder(name) && name.includes("?"))) return invalid("unencodable_name");
+    return { status: "valid", source, ...build, anonymous: true, canonical: true,
+      names: names.map((_, slot) => placeholder(slot)) };
+  }
   if (!names.every(isBattleTag)) return invalid("invalid_battletag");
   // The map sends 0x3F for a byte it cannot encode, so a name holding "?" is not
   // the player's name; a real BattleTag never contains it.

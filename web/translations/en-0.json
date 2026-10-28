@@ -8,7 +8,8 @@
     "guide": "How to play",
     "me": "My page",
     "forum": "Forum",
-    "tournaments": "Tournaments"
+    "tournaments": "Tournaments",
+    "discord": "Our Discord"
   },
   "theme": {
     "system": "Theme: system",
@@ -339,7 +340,8 @@
     "discord": "Community Discord",
     "exports": "Open data (JSON)",
     "yes": "yes",
-    "loadingDays": "Loading history: {a} of {b} days. The list updates on its own."
+    "loadingDays": "Loading history: {a} of {b} days. The list updates on its own.",
+    "ourDiscord": "Our Discord"
   },
   "cab": {
     "title": "My page",

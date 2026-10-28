@@ -1,0 +1,243 @@
+/* Discord invitation, game annulment and the layout on every screen width. */
+
+/* Discord in the menu and on the home page */
+html.d2 .nav a.ndiscord .next {
+  margin-left: auto;
+  font-style: normal;
+  opacity: .55;
+  font-size: .85em;
+}
+html.d2 .nav a.ndiscord:hover .next {
+  opacity: 1;
+}
+html.d2 .d2discord {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #5865f2 22%, transparent), transparent 62%),
+    var(--surface);
+  border-color: color-mix(in srgb, #5865f2 38%, var(--line));
+}
+html.d2 .d2discord .dchead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+html.d2 .d2discord .dchead h2 {
+  margin: 0;
+}
+html.d2 .d2discord .dcico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #5865f2;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(88, 101, 242, .35);
+}
+html.d2 .d2discord .dcico svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html.d2 .d2discord .dcico svg circle {
+  fill: currentColor;
+  stroke: none;
+}
+html.d2 .d2discord p {
+  margin: 0;
+  line-height: 1.5;
+}
+html.d2 .d2discord .dctags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+html.d2 .d2discord .dctags span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: .8rem;
+  border: 1px solid color-mix(in srgb, #5865f2 45%, var(--line));
+  background: color-mix(in srgb, #5865f2 12%, transparent);
+}
+html.d2 .d2discord .dcjoin {
+  margin-top: auto;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #5865f2;
+  border-color: #5865f2;
+  color: #fff;
+}
+html.d2 .d2discord .dcjoin:hover {
+  background: #4752c4;
+  border-color: #4752c4;
+  color: #fff;
+}
+html.d2 .d2discord .dcjoin i {
+  font-style: normal;
+}
+@media (max-width: 1100px) and (min-width: 641px) {
+  html.d2 #d2discord {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Annulled games: the match page panel and the admin list */
+.anbox {
+  margin: 14px 0;
+}
+.anbox.on {
+  border-color: color-mix(in srgb, var(--bad) 55%, var(--line));
+  background: color-mix(in srgb, var(--bad) 8%, var(--surface));
+}
+.anrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.anlist .anrow {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.anlist .anrow:first-child {
+  border-top: 0;
+}
+.anmain {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.anreason {
+  overflow-wrap: anywhere;
+}
+.anact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.anform {
+  display: grid;
+  gap: 6px;
+  max-width: 560px;
+}
+.anform input {
+  width: 100%;
+}
+.btn.danger {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 50%, var(--line));
+}
+.btn.primary.danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+
+/* Every screen width. Phones never scroll sideways; wide and ultrawide
+   monitors use their width instead of a narrow column in the middle. */
+html.d2 body {
+  overflow-x: clip;
+}
+html.d2 img,
+html.d2 video,
+html.d2 iframe {
+  max-width: 100%;
+}
+@media (max-width: 380px) {
+  .wrap {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  html.d2 .d2hero h1 {
+    font-size: 2.5rem;
+  }
+}
+@media (min-width: 1600px) {
+  .wrap,
+  html.d2 .wrap,
+  html.d2 footer .wrap {
+    max-width: 1440px;
+  }
+  html.d2 .wrap {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+}
+@media (min-width: 2000px) {
+  .wrap,
+  html.d2 .wrap,
+  html.d2 footer .wrap {
+    max-width: 1720px;
+  }
+  html.d2 {
+    --rail-w: 272px;
+  }
+  html.d2 .d2hero .wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 620px);
+    gap: 72px;
+    padding-block: 60px 52px;
+  }
+  html.d2 .d2hero h1 {
+    font-size: 6rem;
+  }
+  html.d2 .d2hero .lead {
+    font-size: 1.25rem;
+    max-width: 56ch;
+  }
+  html.d2 .d2home .grid2 {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 32px;
+  }
+  html.d2 .d2row3 {
+    gap: 20px;
+  }
+}
+/* 21:9 and 32:9 ultrawide: a wider column and slightly larger type, so the
+   page reads like a normal monitor instead of a strip in the middle. */
+@media (min-width: 2400px) {
+  .wrap,
+  html.d2 .wrap,
+  html.d2 footer .wrap {
+    max-width: 2080px;
+  }
+  html.d2 {
+    --rail-w: 296px;
+  }
+  html.d2 body {
+    font-size: 18px;
+  }
+  html.d2 .nav a {
+    font-size: 1.05rem;
+  }
+  html.d2 .d2hero .wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
+  }
+  html.d2 .d2hero h1 {
+    font-size: 7rem;
+  }
+}
+@media (min-width: 3200px) {
+  .wrap,
+  html.d2 .wrap,
+  html.d2 footer .wrap {
+    max-width: 2400px;
+  }
+  html.d2 body {
+    font-size: 19px;
+  }
+}

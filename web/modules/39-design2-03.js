@@ -21,7 +21,7 @@ function d2HomeShell() {
       <div class="d2row3">
         <article class="panel d2card" id="d2season"><h2>${t("d2.season")}</h2>${loadingBox()}</article>
         <article class="panel d2card" id="d2tour"><h2>${t("nav.tournaments")}</h2>${loadingBox()}</article>
-        <article class="panel d2card" id="d2forum"><h2>${t("d2.forumNew")}</h2>${loadingBox()}</article>
+        <article class="panel d2card d2discord" id="d2discord">${discordCard()}</article>
       </div>
       <div class="d2chat">${chatPanel()}</div>
       <div class="grid2">
@@ -73,15 +73,12 @@ async function d2HomeExtras() {
       } catch {
         box.innerHTML = `<h2>${t("nav.tournaments")}</h2><p class="muted">${t("d2.noData")}</p>`;
       }
-  })(), (async () => {
-    const box = $("#d2forum");
-    if (box)
-      try {
-        const d = await FAPI("index");
-        if (!box.isConnected) return;
-        box.innerHTML = `<h2>${t("d2.forumNew")}</h2>${d.latest.length ? `<ul class="d2forum">${d.latest.slice(0, 5).map((x) => `<li><a href="${href("forum", "t", x.topic, "p" + x.post)}">${esc(x.title)}</a><span class="muted small">${playerLabel(x.bt)} · ${fdate(x.at)}</span></li>`).join("")}</ul>` : `<p class="muted">${t("forum.noPosts")}</p>`}<a class="d2more" href="/forum">${t("nav.forum")}</a>`;
-      } catch {
-        box.innerHTML = `<h2>${t("d2.forumNew")}</h2><p class="muted">${t("d2.noData")}</p>`;
-      }
   })());
+}
+// The community lives on Discord: an invitation card on the home page.
+function discordCard() {
+  return `<div class="dchead"><span class="dcico" aria-hidden="true"><svg viewBox="0 0 24 24">${NAV_ICO.discord}</svg></span><h2>${t("d2.discord.title")}</h2></div>
+    <p class="muted">${t("d2.discord.text")}</p>
+    <div class="dctags"><span>${t("d2.discord.p1")}</span><span>${t("d2.discord.p2")}</span><span>${t("d2.discord.p3")}</span></div>
+    <a class="btn primary dcjoin" href="${DISCORD_URL}" target="_blank" rel="noopener">${t("d2.discord.join")}<i aria-hidden="true">↗</i></a>`;
 }

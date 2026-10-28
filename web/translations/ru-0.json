@@ -8,7 +8,8 @@
     "guide": "Как играть",
     "me": "Кабинет",
     "forum": "Форум",
-    "tournaments": "Турниры"
+    "tournaments": "Турниры",
+    "discord": "Наш Discord"
   },
   "theme": {
     "system": "Тема: системная",
@@ -339,7 +340,8 @@
     "discord": "Discord сообщества",
     "exports": "Открытые данные (JSON)",
     "yes": "да",
-    "loadingDays": "Подгружаем историю: {a} из {b} дней. Список обновится сам."
+    "loadingDays": "Подгружаем историю: {a} из {b} дней. Список обновится сам.",
+    "ourDiscord": "Наш Discord"
   },
   "cab": {
     "title": "Личный кабинет",

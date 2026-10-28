@@ -258,7 +258,15 @@
     "skinHint": "Choose the site style",
     "keys": "Keyboard shortcuts",
     "or": "or",
-    "close": "Close"
+    "close": "Close",
+    "discord": {
+      "title": "Our Discord",
+      "text": "Find teammates, arrange games, follow tournaments and map news — the whole Survival Chaos community in one place.",
+      "join": "Join",
+      "p1": "Find a game",
+      "p2": "Tournaments",
+      "p3": "News"
+    }
   },
   "str": {
     "title": "Survival Chaos streamers",

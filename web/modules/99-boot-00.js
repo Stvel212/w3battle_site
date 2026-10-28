@@ -2,7 +2,7 @@ function shell() {
   document.documentElement.lang = lang;
   gameSelector();
   const m = me();
-  $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "stats", "races", "forum"]), designButtons();
+  $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "stats", "races", "discord"]), designButtons();
   const lb = $("#login"), uc = $("#userchip");
   if (lb) {
     const show = !AUTH.user && (AUTH.available || !1);
@@ -11,6 +11,7 @@ function shell() {
   let ab = $("#adminbtn");
   !ab && uc && (ab = document.createElement("a"), ab.id = "adminbtn", ab.className = "chipbtn adminbtn", ab.href = "/admin", uc.parentNode.insertBefore(ab, uc)), ab && (ab.hidden = !isStaff(), ab.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/></svg><span>${t("adm.short")}</span>`, ab.title = t("adm.title")), uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = href("player", AUTH.user.battletag), uc.innerHTML = `<span class="dot-me on"></span>${playerLabel(AUTH.user.battletag)}`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), $("#theme").innerHTML = { system: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>', light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>', dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>' }[theme], $("#theme").title = t("theme." + theme), $("#theme").setAttribute("aria-label", t("theme." + theme)), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
     <a href="/guide">${t("nav.guide")}</a>
+    <a href="${DISCORD_URL}" target="_blank" rel="noopener">${t("common.ourDiscord")}</a>
     <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>
     <a href="https://w3ladder.net/exports/daily/" target="_blank" rel="noopener">${t("common.exports")}</a></span>`, markNav();
 }

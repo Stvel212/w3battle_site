@@ -276,3 +276,18 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .adpools { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .adpools > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
 .adpools-act { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+/* Streamers: switch between channels, pick one from the list */
+.strnav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.strnav .chipbtn { min-width: 36px; height: 32px; padding: 0 10px; font-size: 1.2rem; line-height: 1; }
+.strnav-t { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.strnav-t b { overflow: hidden; text-overflow: ellipsis; }
+.strnav-t .strdot { align-self: center; }
+.strstage { display: grid; }
+.strrow { grid-template-columns: minmax(0, 1fr) auto; padding: 0; }
+.strsel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; min-width: 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+.strsel:focus-visible { outline: 2px solid var(--ember); outline-offset: -2px; }
+.strrow .strpf { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; }
+.strrow .strpf:hover { background: rgba(145, 70, 255, .18); }
+.strrow.cur { box-shadow: inset 3px 0 0 #9146ff; }

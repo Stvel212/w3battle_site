@@ -277,7 +277,12 @@
     "unknownLead": "Could not check whether the stream is live. Open the channel on Twitch.",
     "previewLead": "The preview cannot check the stream. On w3ladder.net the status and the stream itself show right here.",
     "found": "found automatically",
-    "join": "Streaming Survival Chaos? Message the admins and we will add you."
+    "join": "Streaming Survival Chaos? Message the admins and we will add you.",
+    "prev": "Previous streamer",
+    "next": "Next streamer",
+    "of": "{a} of {b}",
+    "watchOffline": "Open the player",
+    "openChannel": "Open the channel"
   },
   "kb": {
     "sec": {

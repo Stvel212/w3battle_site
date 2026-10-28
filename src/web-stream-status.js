@@ -89,10 +89,37 @@ async function twitchStatus(ctx, base) {
   return { streams: all, twitch: true, source: 'twitch', unknown: false, checkedAt: ctx.now };
 }
 
+// Without Twitch API keys: a channel's live preview image exists only while it
+// broadcasts; an offline channel's preview URL redirects to Twitch's
+// 404_preview placeholder. Enough for live/offline and a thumbnail, not for
+// titles or viewer counts.
+const previewURL = channel => `https://static-cdn.jtvnw.net/previews-ttv/live_user_${channel}-440x248.jpg`;
+async function previewStatus(ctx, base) {
+  const all = base.map(s => ({ ...s, live: false, unknown: s.platform !== 'twitch' }));
+  await Promise.all(all.filter(s => s.platform === 'twitch').map(async stream => {
+    const channel = channelName(stream.channel);
+    if (!channel) { stream.unknown = true; return; }
+    try {
+      const response = await fetch(previewURL(channel), { redirect: 'manual', signal: AbortSignal.timeout(6000) });
+      response.body?.cancel().catch(() => {});
+      const location = response.headers.get('Location') || '';
+      if (response.status >= 300 && response.status < 400 && /\/404_preview-/.test(location)) return;
+      if (response.status === 200 && /^image\//.test(response.headers.get('Content-Type') || ''))
+        Object.assign(stream, { live: true, thumb: previewURL(channel) + '?t=' + Math.floor(ctx.now / 60000) });
+      else stream.unknown = true;
+    } catch { stream.unknown = true; }
+  }));
+  if (all.length && all.every(s => s.unknown)) throw new Error('provider_unavailable');
+  // Live channels first, the admin's order otherwise.
+  all.sort((a, b) => Number(b.live) - Number(a.live));
+  return { streams: all, twitch: false, source: 'preview', unknown: all.some(s => s.unknown), checkedAt: ctx.now };
+}
+
 export async function streamStatus(ctx, row) {
   const fallback = { streams: row.data.map(s => ({ ...s, live: false, unknown: true })),
     twitch: false, source: 'directory', unknown: true };
-  if (!ctx.env.TWITCH_CLIENT_ID || !ctx.env.TWITCH_CLIENT_SECRET) return fallback;
+  const keys = !!(ctx.env.TWITCH_CLIENT_ID && ctx.env.TWITCH_CLIENT_SECRET);
+  if (!keys && !row.data.some(s => s.platform === 'twitch')) return fallback;
   const cached = await ctx.db.prepare('SELECT * FROM web_stream_status WHERE game_id=?').bind(ctx.game).first();
   if (cached?.list_revision === row.revision && cached.data && cached.checked_at > ctx.now - CACHE_MS)
     return JSON.parse(cached.data);
@@ -107,7 +134,7 @@ export async function streamStatus(ctx, row) {
   ctx.game, row.revision, lease, ctx.now + 15000, ctx.now, ctx.now - CACHE_MS);
   if (claim.meta.changes !== 1) return fallback;
   let data;
-  try { data = await twitchStatus(ctx, row.data); }
+  try { data = await (keys ? twitchStatus : previewStatus)(ctx, row.data); }
   catch { data = { ...fallback, error: 'twitch_unavailable', checkedAt: ctx.now }; }
   await execute(ctx.db, `UPDATE web_stream_status SET data=?,checked_at=?,lease_until=0
     WHERE game_id=? AND list_revision=? AND lease_token=?

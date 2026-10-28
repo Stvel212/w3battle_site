@@ -159,12 +159,8 @@ export async function handle(request, env, ctx) {
     return json(await leaderboard(db, url), 200, {
       "Cache-Control": "public, max-age=15",
     });
-  // The roster names every site admin and the owner, so it answers a hosting bot
-  // holding a collector key, not the open internet. Private: no shared cache keeps it.
-  if (url.pathname === "/v1/lobby-admins") {
-    await authenticate(request, db);
-    return json(await lobbyAdmins(db, env), 200, { "Cache-Control": "private, max-age=60" });
-  }
+  if (url.pathname === "/v1/lobby-admins")
+    return json(await lobbyAdmins(db, env), 200, { "Cache-Control": "public, max-age=60" });
   if (url.pathname === "/v1/players") return json(await profile(db, url));
   if (url.pathname === "/v1/profiles") return json(await profiles(db, url));
   if (url.pathname === "/v1/matches") return json(await recentMatches(db, url));

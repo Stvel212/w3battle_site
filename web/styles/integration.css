@@ -291,3 +291,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .strrow .strpf { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; }
 .strrow .strpf:hover { background: rgba(145, 70, 255, .18); }
 .strrow.cur { box-shadow: inset 3px 0 0 #9146ff; }
+/* The season card's own rating switch: compact, under the title */
+.d2card .poolbar { margin: 8px 0 4px; gap: 6px; }
+.d2card .poolbar .lbl { display: none; }
+.d2card .poolsw button { padding: 3px 10px; font-size: .82rem; }

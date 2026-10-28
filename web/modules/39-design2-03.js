@@ -50,7 +50,7 @@ async function d2HomeExtras() {
       try {
         const cur = seasonOf(nowRef()), { to } = seasonRange(cur.y, cur.q), res = await seasonStandings(cur.y, cur.q), { q } = rankSeason(res.players);
         if (!box.isConnected) return;
-        box.innerHTML = `<h2>${t("season.name", { q: cur.q })} · ${cur.y}</h2><p class="muted small">${t("pool." + POOL.cur)} · ${countdown(to - nowRef())}</p>
+        box.innerHTML = `<h2>${t("season.name", { q: cur.q })} · ${cur.y}</h2>${poolSwitch()}<p class="muted small">${countdown(to - nowRef())}</p>
         ${q.length ? `<ol class="d2top">${q.slice(0, 5).map((p) => `<li><span class="d2r r${p.rank}">${p.rank}</span><a href="${href("player", p.tag)}">${playerLabel(p.tag)}</a>${regBadge(p.tag)}<b class="num">${Math.round(p.pts)}</b></li>`).join("")}</ol>` : `<p class="muted">${t("season.noGames")}</p>`}
         <a class="d2more" href="/ladder">${t("d2.seasonTable")}</a>`;
       } catch {

@@ -89,9 +89,10 @@ test('season boundaries are UTC, minimum is three, and server ranks survive', as
 
 test('season API failure is an error, never a browser reconstruction', async () => {
   let calls=0, now=1000, available=false;
+  const urls=[], POOL={cur:'ladder'};
   const c=await modules(['34-seasons-00.js','34-seasons-00-api.js'], {
-    SEASON:{TZ_OFFSET_HOURS:0}, Date:class extends Date {static now(){return now;}},
-    getJSON:async()=>{ calls++; if(!available) throw Error('offline'); return {json:async()=>({players:[{tag:'A#1',pts:1500.123}],matches:1,computedAt:42,policy:{start:1000,minGames:3,tzOffsetHours:0}})}; },
+    SEASON:{TZ_OFFSET_HOURS:0}, Date:class extends Date {static now(){return now;}}, POOL,
+    getJSON:async(url)=>{ calls++; urls.push(url); if(!available) throw Error('offline'); return {json:async()=>({players:[{tag:'A#1',pts:1500.123}],matches:1,computedAt:42,policy:{start:1000,minGames:3,tzOffsetHours:0}})}; },
     loadMatches:()=>{throw Error('must not reconstruct');}
   });
   await assert.rejects(c.get('seasonStandings')(2026,4),/offline/);
@@ -100,6 +101,10 @@ test('season API failure is an error, never a browser reconstruction', async () 
   assert.equal((await c.get('seasonStandings')(2026,4)).start,1000);
   await c.get('seasonStandings')(2026,4); assert.equal(calls,2);
   now+=60001; await c.get('seasonStandings')(2026,4); assert.equal(calls,3);
+  // Each rating has its own season table and its own cache entry.
+  assert.match(urls[2],/year=2026&quarter=4&pool=ladder$/);
+  POOL.cur='w3c'; await c.get('seasonStandings')(2026,4); assert.equal(calls,4);
+  assert.match(urls[3],/&pool=w3c$/);
 });
 
 test('rating labels keep thousandth precision', async () => {

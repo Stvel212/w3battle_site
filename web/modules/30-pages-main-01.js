@@ -9,6 +9,7 @@ pages.matches = async function() {
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("matches.title")}</h1><p>${t("matches.sub")}</p></header>
     ${snapNote()}<div id="mnote"></div>
+    ${poolSwitch()}
     <section class="panel mfilter">
       <div class="mf-row">
         <div class="mf-col"><span class="lbl">${t("matches.matchup")}</span><div class="slots" id="slots"></div></div>
@@ -34,7 +35,7 @@ pages.matches = async function() {
     <div id="ml">${loadingBox()}</div><nav class="pager pages" id="mm" aria-label="${t("matches.pages")}"></nav>
   </main></div>`, $("#mq").value = MF.q, $("#ms").value = MF.status, $("#mo").value = MF.sort, $("#mst").checked = MF.stats;
   try {
-    await loadMatches(), await loadLadder().catch(() => null);
+    await loadMatches(), await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);
   } catch {
     $("#ml").innerHTML = errorBox();
     return;
@@ -72,6 +73,7 @@ pages.matches = async function() {
   }
   function filtered() {
     const s = MF.q.trim().toLowerCase(), ref = gameRefOf(s), want = MF.races.filter(Boolean), rows = MS.list.filter((m) => {
+      if (!inPool(m)) return !1;
       if (MF.status && m.status !== MF.status || MF.ver && m.ver !== MF.ver || MF.stats && !m.hasStats) return !1;
       if (want.length) {
         const pool = m.races.slice();
@@ -162,6 +164,7 @@ pages.matches = async function() {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/matches" class="back">${t("match.back")}</a><div class="panel empty">${t("match.notFound")}</div></main></div>`;
     return;
   }
+  matchPool(m) === "w3c" && await loadLadderPool("w3c").catch(() => null);
   const mmr = lobbyMmr(m), rc = m.status === "validated" ? await loadRating(m.id) : null, rcCell = (p) => {
     const v = rc && rc[p.slot];
     return v ? `<span class="mmrcell"><span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}</span>` : `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`;

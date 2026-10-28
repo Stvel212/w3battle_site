@@ -6,11 +6,12 @@ function descLine(c) {
 pages.stats = async function() {
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("stats.title")}</h1><p>${t("stats.sub")}</p></header>${snapNote()}
+    ${poolSwitch()}
     <div class="filters seg" id="sper"></div>
     <div id="sb">${loadingBox()}</div></main></div>`;
   let all, lb;
   try {
-    [all, lb] = await Promise.all([loadMatches(!0), loadLadder()]);
+    [all, lb] = await Promise.all([loadMatches(!0), loadLadderPool()]), all = all.filter(inPool);
   } catch {
     $("#sb").innerHTML = errorBox();
     return;

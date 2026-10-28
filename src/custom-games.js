@@ -270,10 +270,12 @@ async function admit(db, game, fingerprint, now) {
         WHERE d.game_id=custom_games.id AND d.received_at<custom_games.first_valid_at+?
           AND (d.valid=0 OR d.fingerprint<>?))`)
       .bind(now, fingerprint, record.source, game.id, decisionDelay, fingerprint),
-    db.prepare(`INSERT INTO matches(id,map_version,map_name,registration_hash,collector_id,ranked)
-      SELECT ?,?,?,?,?,1 WHERE EXISTS(SELECT 1 FROM custom_games WHERE id=? AND status='admitted' AND decided_at=?)
+    // A map-declared W3Champions game rates in the W3Champions pool (never a bot lobby: see hosted).
+    db.prepare(`INSERT INTO matches(id,map_version,map_name,registration_hash,collector_id,ranked,mmr_pool)
+      SELECT ?,?,?,?,?,1,? WHERE EXISTS(SELECT 1 FROM custom_games WHERE id=? AND status='admitted' AND decided_at=?)
       ON CONFLICT(id) DO NOTHING`)
-      .bind(game.id, roster.map_version, roster.map_name, hash, game.collector_id, game.id, now),
+      .bind(game.id, roster.map_version, roster.map_name, hash, game.collector_id,
+        record.source === "w3c" ? "w3c" : "ladder", game.id, now),
     ...rosterStatements(db, game.collector_id, roster, hash),
     db.prepare(`INSERT INTO ladder_sessions(match_id,ticket,snapshot,expires_at)
       SELECT ?,?,?,? WHERE ${registered} ON CONFLICT DO NOTHING`)

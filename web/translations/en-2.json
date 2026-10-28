@@ -401,5 +401,11 @@
     "note": "Data comes from the Survival Chaos Reborn {v} map. Names and descriptions are as in the game.",
     "loading": "Loading map data…",
     "none": "No data"
+  },
+  "pool": {
+    "label": "Rating",
+    "hint": "The W3Ladder and W3Champions ratings are counted separately",
+    "ladder": "W3Ladder",
+    "w3c": "W3Champions"
   }
 }

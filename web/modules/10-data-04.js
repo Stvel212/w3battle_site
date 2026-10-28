@@ -1,3 +1,5 @@
+const lbRow = (p) => ({ rank: p.rank, tag: p.battletag, wins: p.wins, losses: p.losses, games: p.games, mmr: p.mmr,
+  prov: p.provisional, cc: p.country_code, region: p.battle_net_region, wr: p.winrate });
 let LB = null, ladderAt = 0;
 async function loadLadder() {
   if (LB && Date.now() - ladderAt < 60000) return LB;
@@ -9,18 +11,7 @@ async function loadLadder() {
   const all = [];
   for (let page = 1; page <= 200; page++) {
     const j = await (await getJSON(`/v1/leaderboard?limit=100&page=${page}`)).json();
-    if (j.players.forEach((p) => all.push({
-      rank: p.rank,
-      tag: p.battletag,
-      wins: p.wins,
-      losses: p.losses,
-      games: p.games,
-      mmr: p.mmr,
-      prov: p.provisional,
-      cc: p.country_code,
-      region: p.battle_net_region,
-      wr: p.winrate
-    })), !j.pagination || page >= j.pagination.total_pages) break;
+    if (j.players.forEach((p) => all.push(lbRow(p))), !j.pagination || page >= j.pagination.total_pages) break;
   }
   try {
     sessionStorage.setItem("lb", JSON.stringify({ at: Date.now(), rows: all }));

@@ -1,7 +1,8 @@
 function lobbyMmr(m) {
-  if (!LB || m.players.length !== 4) return null;
+  const lb = poolLb(m);
+  if (!lb || m.players.length !== 4) return null;
   const v = m.players.map((p) => {
-    const r = LB.find((x) => sameTag(x.tag, p.tag));
+    const r = lb.find((x) => sameTag(x.tag, p.tag));
     return r ? r.mmr : null;
   });
   return v.every(Number.isFinite) ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;

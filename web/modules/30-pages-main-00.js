@@ -16,12 +16,12 @@ pages.home = async function() {
     ${snapNote()}
     <div id="h-me"></div>
     <div class="grid2">
-      <section><div class="sec-h"><h2>${t("home.top")}</h2><a href="/ladder">${t("home.all")} →</a></div>
+      <section><div class="sec-h"><h2>${t("home.top")}</h2><a href="/ladder">${t("home.all")} →</a></div>${poolSwitch()}
         <div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>
       ${chatPanel()}
     </div>
     <div class="grid2">
-      <section><div class="sec-h"><h2>${t("home.recent")}</h2><span class="seg" id="hrt"></span><a href="/matches">${t("home.allm")} →</a></div>
+      <section><div class="sec-h"><h2>${t("home.recent")}</h2><span class="seg" id="hrt"></span><a href="/matches">${t("home.allm")} →</a></div>${poolSwitch()}
         <div class="matches c2" id="h-recent">${loadingBox()}</div></section>
       <div class="stack" style="gap:28px">
         <section><div class="sec-h"><h2>${t("home.meta")}</h2><a href="/stats">${t("nav.stats")} →</a></div>
@@ -32,15 +32,15 @@ pages.home = async function() {
     </div>
   </main></div>`, chatStart(), newsHome(), D2.on && d2HomeExtras();
   try {
-    const [lb, ms] = await Promise.all([loadLadder(), loadMatches(true)]), ref = Date.now(), todayN = ms.filter((m) => ref - m.t < DAY).length, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
+    const [lb, all] = await Promise.all([loadLadderPool(), loadMatches(true)]), ms = all.filter(inPool), ref = Date.now(), todayN = ms.filter((m) => ref - m.t < DAY).length, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
     f && (f.innerHTML = `
       <div><b>${fmtInt(ms.length)}</b><span>${t("hero.f.matches")}</span></div><div><b>${fmtInt(lb.length)}</b><span>${t("hero.f.players")}</span></div>
       <div><b>${fmtInt(todayN)}</b><span>${t("hero.f.today")}</span></div><div><b>${avg ? Math.round(avg / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
     const top = $("#h-top"), drawTop = () => {
       top && top.isConnected && (top.innerHTML = `<table class="lt lt-c">${ladderHead(!0)}<tbody>${ladderRows(lb.slice(0, 10), !0)}</tbody></table>`);
     };
-    drawTop(), loadMatches(!0).then((all) => {
-      favRaces(all), drawTop();
+    drawTop(), loadMatches(!0).then((list) => {
+      favRaces(list), drawTop();
     }).catch(() => {
     });
     let mode = store.get("hrec") || "stats";
@@ -56,7 +56,7 @@ pages.home = async function() {
     const { R } = raceStats(ms), meta = Object.entries(R).filter(([, r]) => r.picks >= 3).sort((a, b) => b[1].wr - a[1].wr || b[1].picks - a[1].picks).slice(0, 6), mt = $("#h-meta");
     mt && (mt.innerHTML = meta.length ? `<div class="bars">${meta.map(([c, r]) => `
       <a class="bar" href="${href("race", c)}">${icon(c, 24)}<div class="name"><span>${esc(codeName(c))}</span><span class="track"><i style="width:${r.wr}%"></i></span></div><span class="v">${fmtPct(r.wr)}</span></a>`).join("")}</div>` : `<div class="empty">${t("races.fewData")}</div>`);
-    const hm = $("#h-me"), mine = me() && lb.find((p) => sameTag(p.tag, me()));
+    const hm = $("#h-me"), mine = POOL.cur === "ladder" && me() && lb.find((p) => sameTag(p.tag, me()));
     if (hm && mine) {
       const above = lb.filter(p => p.rank < mine.rank).at(-1);
       hm.innerHTML = `<a class="panel mebar" href="${href("player", mine.tag)}"><span class="mebar-n">${rankBadge(mine.rank) || "#" + mine.rank}</span>
@@ -73,6 +73,7 @@ pages.ladder = async function() {
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("ladder.title")}</h1><p>${t("ladder.sub")}</p></header>
     ${snapNote()}
+    ${poolSwitch()}
     <div class="ptabs" role="tablist"><button type="button" role="tab" data-lt="season" aria-selected="${LTAB === "season"}">${t("season.tab")}</button><button type="button" role="tab" data-lt="all" aria-selected="${LTAB === "all"}">${t("season.allTime")}</button></div>
     <div id="lseason" ${LTAB === "season" ? "" : "hidden"}></div>
     <div id="lall" ${LTAB === "all" ? "" : "hidden"}><div class="filters">
@@ -90,7 +91,7 @@ pages.ladder = async function() {
   });
   let lb;
   try {
-    lb = await loadLadder();
+    lb = await loadLadderPool();
   } catch {
     $("#lt").innerHTML = errorBox();
     return;

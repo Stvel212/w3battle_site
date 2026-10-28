@@ -1,6 +1,7 @@
 import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson, requirePosting,
   requireStaff, textField } from './web-common.js';
 import { visibleMatches } from './match-history.js';
+import { poolFrom } from './queries.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { expectedRevision, readEventSettings, saveEventSettings } from './web-tournament-store.js';
 
@@ -15,6 +16,8 @@ export function seasonRange(year, quarter) {
 
 async function seasonStandings(ctx) {
   const year = Number(ctx.url.searchParams.get('year')), quarter = Number(ctx.url.searchParams.get('quarter'));
+  // Each rating has its own season: W3Champions games never count for the ladder one.
+  const pool = poolFrom(ctx.url);
   const { from, to } = seasonRange(year, quarter);
   // One SQL snapshot includes the policy, complete settlements and match counts.
   // The existing history query supplies actual start time and excludes test games.
@@ -25,6 +28,7 @@ async function seasonStandings(ctx) {
       AND m.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')
       AND julianday(COALESCE(h.started_at,m.created_at))>=julianday(?)
       AND julianday(COALESCE(h.started_at,m.created_at))<julianday(?)
+      AND m.mmr_pool=?
   ), settled AS (
     SELECT e.* FROM eligible e JOIN mmr_settlements s ON s.match_id=e.id
     WHERE s.model=(SELECT model FROM mmr_policy WHERE id=1)
@@ -42,14 +46,14 @@ async function seasonStandings(ctx) {
     (SELECT COUNT(*) FROM eligible)-(SELECT COUNT(*) FROM settled) AS pendingMatches,
     (SELECT json_group_array(json_object('tag',tag,'pts',pts,'games',games,'wins',wins,
       'losses',losses,'last',last,'country_code',country_code)) FROM totals) AS players
-    FROM mmr_policy WHERE id=1`).bind(new Date(from).toISOString(), new Date(to).toISOString()).first();
+    FROM mmr_policy WHERE id=1`).bind(new Date(from).toISOString(), new Date(to).toISOString(), pool).first();
   if (!row) throw new ApiError(503, 'mmr_policy_unavailable');
   const players = JSON.parse(row.players).sort((a, b) =>
     Number(b.games >= SEASON_POLICY.minGames) - Number(a.games >= SEASON_POLICY.minGames) ||
     b.pts - a.pts || b.wins - a.wins || a.tag.localeCompare(b.tag));
   let rank = 0;
   for (const p of players) p.rank = p.games >= SEASON_POLICY.minGames ? ++rank : null;
-  return json({ year, quarter, from, to, game: ctx.game, matches: row.matches,
+  return json({ year, quarter, from, to, pool, game: ctx.game, matches: row.matches,
     pendingMatches: row.pendingMatches, computedAt: ctx.now, players,
     policy: { ...SEASON_POLICY, start: row.initial, model: row.model } });
 }

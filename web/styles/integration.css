@@ -258,3 +258,9 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
   html.d2 .skinseg button { padding: 5px 2px; font-size: .86rem; }
   html.d2 .skinseg .skdot { display: none; }
 }
+
+/* Rating switch: W3Ladder or W3Champions, kept until the visitor picks the other */
+.poolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.poolbar .lbl { margin: 0; }
+.sec-h + .poolbar { margin-top: -4px; }
+.poolsw button[aria-pressed=true] { font-weight: 700; }

@@ -25,13 +25,13 @@ function d2HomeShell() {
       </div>
       <div class="d2chat">${chatPanel()}</div>
       <div class="grid2">
-        <section><div class="sec-h"><h2>${t("d2.leaders")}</h2><a href="/ladder">${t("home.all")}</a></div><div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>
+        <section><div class="sec-h"><h2>${t("d2.leaders")}</h2><a href="/ladder">${t("home.all")}</a></div>${poolSwitch()}<div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>
         <div class="d2side">
           <section><div class="sec-h"><h2>${t("str.title")}</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">${t("str.all")}</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
           <section><div class="sec-h"><h2>${t("home.meta")}</h2><a href="/stats">${t("nav.stats")}</a></div><div class="panel" id="h-meta">${loadingBox()}</div><p class="muted small">${t("home.metaNote", { n: 3 })}</p></section>
         </div>
       </div>
-      <section><div class="sec-h"><h2>${t("d2.recent")}</h2><span class="seg" id="hrt"></span><a href="/matches">${t("home.allm")}</a></div><div class="matches c2" id="h-recent">${loadingBox()}</div></section>
+      <section><div class="sec-h"><h2>${t("d2.recent")}</h2><span class="seg" id="hrt"></span><a href="/matches">${t("home.allm")}</a></div>${poolSwitch()}<div class="matches c2" id="h-recent">${loadingBox()}</div></section>
     </main></div>`;
 }
 async function d2HomeExtras() {
@@ -41,7 +41,7 @@ async function d2HomeExtras() {
   });
   let ms = [];
   try {
-    ms = await loadMatches(true), await loadLadder().catch(() => null);
+    ms = (await loadMatches(true)).filter(inPool), await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);
   } catch {
   }
   route.current !== "home" || !D2.on || (warMap(ms.find((m) => m.hasStats) || ms[0]), (async () => {
@@ -50,7 +50,7 @@ async function d2HomeExtras() {
       try {
         const cur = seasonOf(nowRef()), { to } = seasonRange(cur.y, cur.q), res = await seasonStandings(cur.y, cur.q), { q } = rankSeason(res.players);
         if (!box.isConnected) return;
-        box.innerHTML = `<h2>${t("season.name", { q: cur.q })} · ${cur.y}</h2><p class="muted small">${countdown(to - nowRef())}</p>
+        box.innerHTML = `<h2>${t("season.name", { q: cur.q })} · ${cur.y}</h2><p class="muted small">${t("pool." + POOL.cur)} · ${countdown(to - nowRef())}</p>
         ${q.length ? `<ol class="d2top">${q.slice(0, 5).map((p) => `<li><span class="d2r r${p.rank}">${p.rank}</span><a href="${href("player", p.tag)}">${playerLabel(p.tag)}</a>${regBadge(p.tag)}<b class="num">${Math.round(p.pts)}</b></li>`).join("")}</ol>` : `<p class="muted">${t("season.noGames")}</p>`}
         <a class="d2more" href="/ladder">${t("d2.seasonTable")}</a>`;
       } catch {

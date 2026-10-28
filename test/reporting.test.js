@@ -44,7 +44,7 @@ test("four concordant MMD reports update records atomically; retries never count
   );
   assert.deepEqual(
     await (await worker.fetch(request("/v1/summary"), e)).json(),
-    { ranked_players: 0, validated_matches: 1, pending_matches: 0 },
+    { ranked_players: 0, w3c_ranked_players: 0, validated_matches: 1, pending_matches: 0 },
   );
 });
 test("simultaneous registration and submissions deduplicate at the database boundary", async (t) => {

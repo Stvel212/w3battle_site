@@ -111,8 +111,8 @@ async function importGame(db, game, now, link) {
     .sort(([a], [b]) => a - b)));
   const hash = await digest(JSON.stringify({ w3c: game.id, observations }));
   const statements = [
-    db.prepare(`INSERT INTO matches(id,map_version,map_name,ranked,collector_id)
-      SELECT ?,?,'Survival Chaos Reborn',1,? WHERE NOT EXISTS(SELECT 1 FROM w3c_imports WHERE w3c_id=?)
+    db.prepare(`INSERT INTO matches(id,map_version,map_name,ranked,collector_id,mmr_pool)
+      SELECT ?,?,'Survival Chaos Reborn',1,?,'w3c' WHERE NOT EXISTS(SELECT 1 FROM w3c_imports WHERE w3c_id=?)
       ON CONFLICT(id) DO NOTHING`).bind(matchId, game.version, link?.collector ?? null, game.id),
     db.prepare(`INSERT INTO w3c_imports(w3c_id,match_id,number,started_at,ended_at,imported_at)
       SELECT ?,?,(SELECT COALESCE(MAX(n),0)+1 FROM (SELECT MAX(number) AS n FROM w3c_imports

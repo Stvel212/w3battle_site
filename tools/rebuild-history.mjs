@@ -4,6 +4,9 @@ import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { calculateFor, modelFor } from "../src/mmr-model.js";
 
+const poolStates = (states, pool) => new Map([...states].filter(([k]) => k.startsWith(pool + ":"))
+  .map(([k, v]) => [k.slice(pool.length + 1), v]));
+
 // Input is an exported production database. This tool never connects to D1.
 export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel } = {}) {
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(cutoff ?? ""))
@@ -26,7 +29,7 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel 
       if (players.filter(p => p.result === "WIN").length !== 1 ||
           players.some(p => !["WIN","LOSS"].includes(p.result)))
         throw new Error("invalid_validated_results:" + match.id);
-      games.push({ id: match.id, ended: match.finalized_at, players,
+      games.push({ id: match.id, ended: match.finalized_at, players, pool: match.mmr_pool ?? "ladder",
         winner: players.findIndex(p => p.result === "WIN") });
       continue;
     }
@@ -59,16 +62,18 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel 
       continue;
     }
     recoveries.push([match.id,winner]);
-    games.push({id:match.id,ended:facts.ended,players,winner});
+    games.push({id:match.id,ended:facts.ended,players,winner,pool:match.mmr_pool ?? "ladder"});
   }
   games.sort((a,b) => a.ended.localeCompare(b.ended) || a.id.localeCompare(b.id));
-  const states = new Map(), settlements = [];
+  // Each pool (ladder, w3c) is replayed on its own: a player's W3Champions
+  // games never move their ladder rating, and the reverse.
+  const states = new Map(), settlements = [], key = (pool,id) => pool + ":" + id;
   for (const game of games) {
-    const roster = game.players.map(p => ({id:p.id,...(states.get(p.id) ??
+    const roster = game.players.map(p => ({id:p.id,...(states.get(key(game.pool,p.id)) ??
       {mmr:model.initial,sigma:model.sigma,games:0})}));
     const updates = calculateFor(model.id,roster,game.winner);
     settlements.push([game.id,updates.map(p => [p.id,p.delta,p.factor,p.probability,p.delta_milli ?? null])]);
-    for (const p of updates) states.set(p.id,{mmr:model.precision ?
+    for (const p of updates) states.set(key(game.pool,p.id),{mmr:model.precision ?
       (Math.round(p.mmr*model.precision)+p.delta_milli)/model.precision : p.mmr+p.delta,
       sigma:Math.max(model.sigma_floor,p.sigma*p.factor),games:p.games+1});
   }
@@ -92,9 +97,13 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel 
     sql = statements.join("\n") + "\n";
   }
   return {id,sql,plan,summary:{model:model.id,validated_before:games.length-recoveries.length,
-    repaired:recoveries.length,validated_after:games.length,players:states.size,
-    ranked_players:[...states.values()].filter(p=>p.games>=model.provisional_games).length,
-    skipped:skipped.length,statement_bytes:Buffer.byteLength(sql)},states,skipped};
+    repaired:recoveries.length,validated_after:games.length,
+    players:new Set(games.flatMap(g => g.players.map(p => p.id))).size,
+    w3c_matches:games.filter(g => g.pool === "w3c").length,
+    ranked_players:[...states].filter(([k,p])=>k.startsWith("ladder:")&&p.games>=model.provisional_games).length,
+    w3c_ranked_players:[...states].filter(([k,p])=>k.startsWith("w3c:")&&p.games>=model.provisional_games).length,
+    skipped:skipped.length,statement_bytes:Buffer.byteLength(sql)},
+    states:poolStates(states,"ladder"),w3cStates:poolStates(states,"w3c"),skipped};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

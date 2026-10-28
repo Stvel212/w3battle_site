@@ -5,14 +5,32 @@ import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { gameColumns, visibleMatches } from "./match-history.js";
 import { countryColumns } from "./player-country.js";
 export { recentMatches } from "./match-history.js";
-export const columns = `id,battletag,wins,losses,wins+losses AS games,${countryColumns("players.id")},
-  CAST(ROUND(mmr) AS INTEGER) AS mmr,mmr AS mmr_exact,mmr_games,mmr_games<${model.provisional_games} AS provisional,
-  CASE WHEN wins+losses=0 THEN NULL ELSE ROUND(100.0*wins/(wins+losses),1) END AS winrate`;
+// Two separate ratings: 'ladder' (hosting-bot lobbies and custom games) and
+// 'w3c' (W3Champions). players.wins/losses count every ranked game; the
+// W3Champions part is kept apart, so the ladder record is the difference.
+export const POOLS = Object.freeze({
+  ladder: { mmr: "mmr", games: "mmr_games", wins: "(wins-w3c_wins)", losses: "(losses-w3c_losses)" },
+  w3c: { mmr: "w3c_mmr", games: "w3c_mmr_games", wins: "w3c_wins", losses: "w3c_losses" },
+});
+export function poolFrom(url) {
+  const pool = url.searchParams.get("pool") ?? "ladder";
+  if (!Object.hasOwn(POOLS, pool)) throw new ApiError(400, "invalid_pool");
+  return pool;
+}
+export const poolColumns = (pool) => {
+  const c = POOLS[pool];
+  return `id,battletag,${c.wins} AS wins,${c.losses} AS losses,${c.wins}+${c.losses} AS games,${countryColumns("players.id")},
+  CAST(ROUND(${c.mmr}) AS INTEGER) AS mmr,${c.mmr} AS mmr_exact,${c.games} AS mmr_games,${c.games}<${model.provisional_games} AS provisional,
+  CASE WHEN ${c.wins}+${c.losses}=0 THEN NULL ELSE ROUND(100.0*${c.wins}/(${c.wins}+${c.losses}),1) END AS winrate`;
+};
+export const columns = poolColumns("ladder");
 // Rank uses the full MMR. Rounding is only for display, never for sorting.
-const standings = `SELECT id,RANK() OVER(ORDER BY mmr DESC) AS rank
-  FROM players WHERE mmr_games>=${model.provisional_games}`;
+const standingsOf = (pool) => `SELECT id,RANK() OVER(ORDER BY ${POOLS[pool].mmr} DESC) AS rank
+  FROM players WHERE ${POOLS[pool].games}>=${model.provisional_games}`;
+const standings = standingsOf("ladder");
 export async function leaderboard(db, url) {
   const requested = pageRequest(url, 100);
+  const pool = poolFrom(url), c = POOLS[pool];
   const region = url.searchParams.get("region");
   const filters = {
     eu: "battle_net_region='eu'",
@@ -24,13 +42,13 @@ export async function leaderboard(db, url) {
   if (region !== null && !Object.hasOwn(filters, region))
     throw new ApiError(400, "invalid_region");
   const ranked = `WITH ranked AS (
-        SELECT ${columns},RANK() OVER(ORDER BY mmr DESC) AS rank,
+        SELECT ${poolColumns(pool)},RANK() OVER(ORDER BY ${c.mmr} DESC) AS rank,
           (SELECT gp.battle_net_region FROM bot_game_players gp
            JOIN bot_games g ON g.id=gp.game_id
            WHERE gp.player_id=players.id AND gp.role='player' AND g.is_test=0
              AND gp.battle_net_region IS NOT NULL
            ORDER BY g.started_at DESC,g.id DESC LIMIT 1) AS battle_net_region
-        FROM players WHERE mmr_games>=${model.provisional_games}
+        FROM players WHERE ${c.games}>=${model.provisional_games}
       )`;
   const filter = region === null ? "" : "WHERE " + filters[region];
   const { total } = await db.prepare(`${ranked} SELECT COUNT(*) AS total FROM ranked ${filter}`).first();
@@ -38,7 +56,7 @@ export async function leaderboard(db, url) {
   const { results } = await db.prepare(`${ranked} SELECT * FROM ranked ${filter}
       ORDER BY mmr_exact DESC,id LIMIT ? OFFSET ?`)
     .bind(pagination.limit, pageOffset(pagination)).all();
-  return { players: results.map((player) => ({ ...player, ...regionView(player.battle_net_region) })), pagination };
+  return { pool, players: results.map((player) => ({ ...player, ...regionView(player.battle_net_region) })), pagination };
 }
 export async function profile(db, url) {
   const requested = pageRequest(url, 10);
@@ -63,13 +81,20 @@ export async function profile(db, url) {
         .bind(player.id)
         .first()
     ).rank;
+  // The W3Champions rating is a separate record of the same player.
+  const w3c = await db.prepare(`SELECT ${poolColumns("w3c")} FROM players WHERE id=?`).bind(player.id).first();
+  player.w3c = { mmr: w3c.mmr, mmr_exact: w3c.mmr_exact, mmr_games: w3c.mmr_games, provisional: w3c.provisional,
+    wins: w3c.wins, losses: w3c.losses, games: w3c.games, winrate: w3c.winrate, rank: null };
+  if (w3c.mmr_games >= model.provisional_games)
+    player.w3c.rank = (await db.prepare(`WITH standings AS (${standingsOf("w3c")}) SELECT rank FROM standings WHERE id=?`)
+      .bind(player.id).first()).rank;
   const { total } = await db.prepare(`SELECT COUNT(*) AS total
     FROM match_players mp JOIN matches m ON m.id=mp.match_id
     WHERE mp.player_id=? AND m.ranked=1`).bind(player.id).first();
   const pagination = pageWindow(requested, total);
   const { results } = await db
     .prepare(
-      `SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,
+      `SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,m.mmr_pool,
     r.result,${gameColumns("m")}
     FROM match_players mp JOIN matches m ON m.id=mp.match_id
     LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
@@ -82,16 +107,17 @@ export async function profile(db, url) {
 // One SQL statement gives the host a consistent snapshot of the whole roster.
 export async function profiles(db, url) {
   const mmr = url.searchParams.get("rating") === "mmr";
-  const ranking = mmr ? standings : `SELECT id,RANK() OVER(ORDER BY 1.0*wins/(wins+losses) DESC) AS rank
-    FROM players WHERE wins+losses>=3`;
+  // The bots host ladder lobbies: they show and match on the ladder record only.
+  const ranking = mmr ? standings : `SELECT id,RANK() OVER(ORDER BY 1.0*(wins-w3c_wins)/(wins-w3c_wins+losses-w3c_losses) DESC) AS rank
+    FROM players WHERE wins-w3c_wins+losses-w3c_losses>=3`;
   const tags = url.searchParams.getAll("battletag");
   if (tags.length !== 4 || tags.some((tag) => !isBattleTag(tag)) ||
       new Set(tags.map((tag) => tag.toLowerCase())).size !== 4)
     throw new ApiError(400, "four_unique_battletags_required");
   const { results } = await db.prepare(`WITH standings AS (${ranking}),
     roster(slot,battletag) AS (VALUES(0,?),(1,?),(2,?),(3,?))
-    SELECT r.slot,r.battletag,COALESCE(p.wins,0) AS wins,
-      COALESCE(p.losses,0) AS losses,s.rank
+    SELECT r.slot,r.battletag,COALESCE(p.wins-p.w3c_wins,0) AS wins,
+      COALESCE(p.losses-p.w3c_losses,0) AS losses,s.rank
       ${mmr ? ",CAST(ROUND(COALESCE(p.mmr,(SELECT initial FROM mmr_policy WHERE id=1))) AS INTEGER) AS mmr,COALESCE(p.mmr_games,0) AS mmr_games" : ""}
     FROM roster r LEFT JOIN players p ON p.battletag=r.battletag COLLATE NOCASE
       LEFT JOIN standings s ON s.id=p.id ORDER BY r.slot`).bind(...tags).all();
@@ -102,6 +128,7 @@ export async function summary(db) {
     .prepare(
       `${visibleMatches} SELECT
     (SELECT COUNT(*) FROM players WHERE mmr_games>=${model.provisional_games}) AS ranked_players,
+    (SELECT COUNT(*) FROM players WHERE w3c_mmr_games>=${model.provisional_games}) AS w3c_ranked_players,
     (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='validated') AS validated_matches,
     (SELECT COUNT(*) FROM history WHERE status='pending') AS pending_matches`,
     )

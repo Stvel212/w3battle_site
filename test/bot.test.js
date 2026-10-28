@@ -274,6 +274,7 @@ test("test mode is private, excluded from live counts, scoped to its collector a
   );
   assert.deepEqual(await (await get(env, "/v1/summary")).json(), {
     ranked_players: 0,
+    w3c_ranked_players: 0,
     validated_matches: 0,
     pending_matches: 0,
   });

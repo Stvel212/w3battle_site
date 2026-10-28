@@ -130,14 +130,14 @@ export async function handle(request, env, ctx) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 20) throw new Error("schema");
+      if (row?.version !== 21) throw new Error("schema");
       const policy = await db.prepare("SELECT model,initial FROM mmr_policy WHERE id=1").first();
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 20,
+        schema: 21,
         mmr_model: policy.model,
         initial_mmr: policy.initial,
         bot_reporting: "collector_ready",

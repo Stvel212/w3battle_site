@@ -401,5 +401,11 @@
     "note": "Данные взяты из карты Survival Chaos Reborn {v}. Названия и описания — как в игре, на английском.",
     "loading": "Загружаю данные карты…",
     "none": "Нет данных"
+  },
+  "pool": {
+    "label": "Рейтинг",
+    "hint": "Рейтинг W3Ladder и рейтинг W3Champions считаются отдельно",
+    "ladder": "W3Ladder",
+    "w3c": "W3Champions"
   }
 }

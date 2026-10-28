@@ -34,7 +34,9 @@ async function loadPlayer(tag) {
       prov: p.provisional,
       cc: p.country_code,
       region: p.battle_net_region || fromLb && fromLb.region,
-      wr: p.winrate
+      wr: p.winrate,
+      w3c: p.w3c && p.w3c.mmr_games ? { mmr: p.w3c.mmr, rank: p.w3c.rank, wins: p.w3c.wins, losses: p.w3c.losses,
+        games: p.w3c.games, wr: p.w3c.winrate, prov: p.w3c.provisional } : null
     };
   } catch (e) {
     if (e.status === 404 || e.status === 400) return fromLb || null;

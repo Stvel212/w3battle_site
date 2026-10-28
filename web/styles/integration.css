@@ -264,3 +264,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .poolbar .lbl { margin: 0; }
 .sec-h + .poolbar { margin-top: -4px; }
 .poolsw button[aria-pressed=true] { font-weight: 700; }
+.pside > .lbl, .pw3c > .lbl { display: block; margin: 14px 0 6px; }
+.pw3c .slist { margin-top: 0; }
+.pside .pw3c { text-align: left; padding: 0; border: 0; }
+.pside .pw3c > .lbl { text-align: left; }

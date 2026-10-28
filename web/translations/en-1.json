@@ -264,7 +264,8 @@
       "tour_finish": "finished a tournament",
       "tour_delete": "deleted a tournament",
       "season_prizes": "changed season prizes",
-      "streamers": "Streamers"
+      "streamers": "Streamers",
+      "mmr_rebuild": "Recounted MMR"
     },
     "done": {
       "role": "{n} is now {r}",
@@ -289,7 +290,10 @@
       "preview": "Changes are not saved in the preview.",
       "not_signed_in": "Sign in with Battle.net.",
       "bad_origin": "Request rejected. Reload the page.",
-      "other": "Something went wrong. Try again."
+      "other": "Something went wrong. Try again.",
+      "rebuild_stale": "A game finished during the recount. Nothing changed — press again.",
+      "invalid_validated_match": "A validated match lacks four results: the recount stopped and nothing changed.",
+      "mmr_catching_up": "The server is still settling recent games. Try again in a minute."
     },
     "toursBack": "All tournaments",
     "manageT": "Manage",
@@ -323,6 +327,19 @@
       "del": "Remove",
       "up": "Up",
       "saved": "Streamer list saved"
+    },
+    "pools": {
+      "title": "W3Ladder and W3Champions ratings",
+      "ok": "The ratings are separated: W3Champions games count only in the W3Champions rating.",
+      "need": "Recount needed: old W3Champions games are still in the W3Ladder MMR and the W3Champions rating is empty.",
+      "counts": "matches: {m}, ranked: {r}",
+      "hint": "The recount replays every validated game in order, each in its own rating. Seasons and match history follow. If a game finishes during the recount, nothing changes — press again.",
+      "run": "Recount MMR",
+      "sure": "Recount the MMR of every player?",
+      "yes": "Yes, recount",
+      "no": "Cancel",
+      "running": "Recounting…",
+      "done": "Done: {n} matches recounted"
     }
   }
 }

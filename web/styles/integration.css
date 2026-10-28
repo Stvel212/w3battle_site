@@ -268,3 +268,11 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .pw3c .slist { margin-top: 0; }
 .pside .pw3c { text-align: left; padding: 0; border: 0; }
 .pside .pw3c > .lbl { text-align: left; }
+
+/* Admin overview: ratings recount */
+#adpools { margin-top: 16px; }
+#adpools .adok { color: var(--good); }
+#adpools .adwarn { color: var(--warn); font-weight: 600; }
+.adpools { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.adpools > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.adpools-act { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }

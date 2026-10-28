@@ -143,3 +143,15 @@ test("the migration assigns every existing ranked match to the pool its history 
     assert.equal(env.db.prepare("SELECT mmr_pool FROM matches WHERE id=?").get(m.match_id ?? m.id).mmr_pool,
       m.source === "w3c" ? "w3c" : "ladder", m.id);
 });
+
+test("the database labels W3Champions matches even when the inserting code knows nothing of pools", async (t) => {
+  const env = await environment(t);
+  // As the previous worker would during a deploy: no mmr_pool in its inserts.
+  env.db.exec(`INSERT INTO matches(id,map_version,map_name,ranked) VALUES('w3c-old','1.59','Survival Chaos Reborn',1);
+    INSERT INTO w3c_imports(w3c_id,match_id,number,started_at,ended_at,imported_at)
+      VALUES('00000000000000000000abcd','w3c-old',1,'2026-10-25T12:00:00.000Z','2026-10-25T13:00:00.000Z',0);
+    INSERT INTO matches(id,map_version,map_name,ranked) VALUES('ladder-new','1.59','Survival Chaos Reforged Rank',1);`);
+  const pool = (id) => env.db.prepare("SELECT mmr_pool FROM matches WHERE id=?").get(id).mmr_pool;
+  assert.equal(pool("w3c-old"), "w3c");
+  assert.equal(pool("ladder-new"), "ladder");
+});

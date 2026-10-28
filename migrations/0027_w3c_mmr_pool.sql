@@ -30,6 +30,19 @@ UPDATE players SET w3c_mmr=(SELECT initial FROM mmr_policy WHERE id=1),
 CREATE INDEX players_w3c_mmr ON players(w3c_mmr DESC) WHERE w3c_mmr_games>=3;
 CREATE INDEX matches_mmr_pool ON matches(mmr_pool) WHERE mmr_pool<>'ladder';
 
+-- The database labels new W3Champions matches itself, whatever code inserts
+-- them (also the previous worker during a deploy): an import names its match,
+-- and a map-declared game becomes a match after its admission names the source.
+-- Both run before the roster is inserted, so the snapshot reads the right pool.
+CREATE TRIGGER w3c_import_pool AFTER INSERT ON w3c_imports BEGIN
+  UPDATE matches SET mmr_pool='w3c' WHERE id=NEW.match_id
+    AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=NEW.match_id);
+END;
+CREATE TRIGGER w3c_declared_pool AFTER INSERT ON matches
+WHEN EXISTS(SELECT 1 FROM custom_games c WHERE c.id=NEW.id AND c.status='admitted' AND c.source='w3c') BEGIN
+  UPDATE matches SET mmr_pool='w3c' WHERE id=NEW.id;
+END;
+
 CREATE TRIGGER initial_w3c_mmr_policy AFTER INSERT ON players WHEN NEW.w3c_mmr_games=0 BEGIN
   UPDATE players SET w3c_mmr=(SELECT initial FROM mmr_policy WHERE id=1) WHERE id=NEW.id;
 END;

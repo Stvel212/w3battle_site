@@ -2,7 +2,8 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { calculateFor, modelFor } from "../src/mmr-model.js";
+import { modelFor } from "../src/mmr-model.js";
+import { replayPools } from "../src/mmr-rebuild.js";
 
 const poolStates = (states, pool) => new Map([...states].filter(([k]) => k.startsWith(pool + ":"))
   .map(([k, v]) => [k.slice(pool.length + 1), v]));
@@ -65,18 +66,7 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel 
     games.push({id:match.id,ended:facts.ended,players,winner,pool:match.mmr_pool ?? "ladder"});
   }
   games.sort((a,b) => a.ended.localeCompare(b.ended) || a.id.localeCompare(b.id));
-  // Each pool (ladder, w3c) is replayed on its own: a player's W3Champions
-  // games never move their ladder rating, and the reverse.
-  const states = new Map(), settlements = [], key = (pool,id) => pool + ":" + id;
-  for (const game of games) {
-    const roster = game.players.map(p => ({id:p.id,...(states.get(key(game.pool,p.id)) ??
-      {mmr:model.initial,sigma:model.sigma,games:0})}));
-    const updates = calculateFor(model.id,roster,game.winner);
-    settlements.push([game.id,updates.map(p => [p.id,p.delta,p.factor,p.probability,p.delta_milli ?? null])]);
-    for (const p of updates) states.set(key(game.pool,p.id),{mmr:model.precision ?
-      (Math.round(p.mmr*model.precision)+p.delta_milli)/model.precision : p.mmr+p.delta,
-      sigma:Math.max(model.sigma_floor,p.sigma*p.factor),games:p.games+1});
-  }
+  const { states, settlements } = replayPools(model, games);
   const plan = {model:model.id,cutoff,previous_settlements:db.prepare("SELECT COUNT(*) n FROM mmr_settlements").get().n,
     recoveries,settlements};
   const baseline = db.prepare("SELECT revision FROM export_revision WHERE id=1").get().revision;

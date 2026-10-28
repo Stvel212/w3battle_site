@@ -1,11 +1,11 @@
-const D2 = { on: !1 };
+const D2 = { on: !1 }, D2_SKINS = ["red", "white", "map"];
 (function() {
   try {
     const q = new URLSearchParams(location.search).get("design");
     (q === "new" || q === "old") && store.set("design", q);
   } catch {
   }
-  D2.on = store.get("design") !== "old", D2.skin = ["map", "red", "white"].includes(store.get("skin")) ? store.get("skin") : "red", document.documentElement.classList.toggle("d2", D2.on), applySkin();
+  D2.on = store.get("design") !== "old", D2.skin = D2_SKINS.includes(store.get("skin")) ? store.get("skin") : "red", document.documentElement.classList.toggle("d2", D2.on), applySkin();
 })();
 function applySkin() {
   const h = document.documentElement;

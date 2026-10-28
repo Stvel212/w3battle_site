@@ -253,9 +253,9 @@
     "skins": {
       "red": "Red",
       "white": "Light",
-      "map": "War map"
+      "map": "Blue"
     },
-    "skinHint": "Switch the new design style",
+    "skinHint": "Choose the site style",
     "keys": "Keyboard shortcuts",
     "or": "or",
     "close": "Close"

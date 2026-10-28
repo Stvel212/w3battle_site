@@ -23,6 +23,12 @@ test('production build uses original content-addressed artwork and external scri
     const generated=await fs.readFile(new URL('public/assets/site-v1/art-'+build.artworkRevision+'/img/'+name,root));
     assert.deepEqual(source,generated);
   }
+  for(const sub of ['kb/','kb/img/'])
+    for(const name of (await fs.readdir(new URL('web/'+sub,root))).filter(n=>/\.(json|webp)$/.test(n))) {
+      const source=await fs.readFile(new URL('web/'+sub+name,root));
+      const generated=await fs.readFile(new URL('public/assets/site-v1/art-'+build.artworkRevision+'/'+sub+name,root));
+      assert.deepEqual(source,generated,sub+name);
+    }
   for(const [,url] of html.matchAll(/(?:src|href)="(\/assets\/site-v1\/[^"]+)"/g))
     assert.ok((await fs.stat(new URL('public'+url,root))).isFile());
   const css=await fs.readFile(new URL('public/assets/site-v1/'+build.cssFile,root),'utf8');

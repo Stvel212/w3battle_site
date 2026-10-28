@@ -1,0 +1,82 @@
+// Knowledge base: the race tabs (overview, fortress, towers, bonuses, units, heroes).
+const KB_RACE_TABS = ["overview", "fort", "towers", "bonuses", "units", "heroes", "stats"];
+function kbUpgradeIndex(d) {
+  const m = {};
+  [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])].forEach((u) => u && u.id && (m[u.id] = u));
+  return m;
+}
+// Levels of one building side by side: a column per level, a row per stat.
+function kbLevelTable(list) {
+  if (!list || !list.length) return "";
+  const row = (label, f) => `<tr><th>${label}</th>${list.map((u) => `<td class="n">${f(u)}</td>`).join("")}</tr>`;
+  return `<div class="kbscroll"><table class="kbtbl kblv"><thead><tr><th></th>${list.map((u) => `<th class="n">${esc(kbName(u))}</th>`).join("")}</tr></thead><tbody>
+    ${row(t("kb.s.hp"), (u) => kbNum(u.hp) + (u.hpReg && +u.hpReg ? `<small> +${kbNum(u.hpReg)}</small>` : ""))}
+    ${row(t("kb.s.def"), (u) => `${kbNum(u.def)} <small>${kbT("def", u.defType)}</small>`)}
+    ${row(t("kb.s.atk"), (u) => `${kbNum(u.atk)} <small>${kbT("atk", u.atkType)}</small>`)}
+    ${row(t("kb.s.range"), (u) => kbNum(u.atkRange))}
+    ${row(t("kb.s.speed"), (u) => kbNum(u.atkSpeed))}
+    ${list.some((u) => u.cost) ? row(t("kb.s.cost"), (u) => kbNum(u.cost)) : ""}
+    ${row(t("kb.s.bounty"), (u) => kbNum(u.bounty))}</tbody></table></div>`;
+}
+function kbSkillList(pack, skills) {
+  const list = (skills || []).filter((s) => s && (s.name || s.description));
+  return list.length ? `<ul class="kbskills">${list.map((s) => kbSkill(pack, s)).join("")}</ul>` : "";
+}
+// Skills each level of a building gains, listed once per distinct skill.
+function kbLevelSkills(pack, list) {
+  const seen = new Set(), all = [];
+  (list || []).forEach((u) => (u.skills || []).forEach((s) => {
+    const k = kbName(s);
+    s && (s.name || s.description) && !seen.has(k) && (seen.add(k), all.push(s));
+  }));
+  return kbSkillList(pack, all);
+}
+function kbUpgradeIcons(pack, ids, idx) {
+  const list = (ids || []).filter((id) => idx[id]);
+  return list.length ? `<div class="kbups"><span class="lbl">${t("kb.h.upgrades")}</span>${list.map((id) => kbIcon(pack, id, 28, kbName(idx[id]))).join("")}</div>` : "";
+}
+function kbUnitCard(pack, u, idx) {
+  const tags = (u.tags || []).filter((x) => typeof x == "string");
+  return kbCard(pack, u, kbStats(u) + (tags.length ? `<div class="kbmeta">${t("kb.s.tags")}: ${tags.map(esc).join(", ")}</div>` : "") + kbUpgradeIcons(pack, u.upgrades, idx) +
+    (kbSkillList(pack, u.skills) ? `<details class="kbmore"><summary>${t("kb.h.skills")}</summary>${kbSkillList(pack, u.skills)}</details>` : ""));
+}
+function kbHeroCard(pack, h) {
+  const attr = ["str", "agi", "int"].map((a) => `<div><dt>${t("kb.s." + a)}${h.stat === a ? ` <span class="kbmain">${t("kb.s.main")}</span>` : ""}</dt><dd>${kbNum(h[a])} <span class="muted">+${kbNum(h[a + "Lvl"])} ${t("kb.s.perLv")}</span></dd></div>`).join("");
+  const skills = (h.skills || []).filter((s) => s && s.name);
+  return `<article class="kbcard kbhero">${kbIcon(pack, h.id, 64, kbName(h))}<div class="kbbody">
+    <h3>${esc(h.fullName ? w3Plain(h.fullName) : kbName(h))}${kbKey(h) ? ` <kbd>${kbKey(h)}</kbd>` : ""}</h3>
+    ${h.description ? `<div class="w3txt">${fmtW3(h.description)}</div>` : ""}
+    ${kbStats(h)}<dl class="kbstats">${attr}</dl>
+    ${skills.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${skills.length})</summary><ul class="kbskills">${skills.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""}</div></article>`;
+}
+function kbRaceTab(pack, tab) {
+  const d = pack.data, idx = kbUpgradeIndex(d), b = d.buildings || {};
+  if (tab === "overview") {
+    const spells = [d.t1spell, d.t2spell].filter((s) => s && s.name).map((s) => kbCard(pack, s, kbSpellMeta(s)));
+    return kbSection(t("kb.h.spells"), kbGrid(spells)) + kbSection(t("kb.h.magic"), kbGrid((d.magic || []).map((u) => kbUpgrade(pack, u))));
+  }
+  if (tab === "fort") {
+    const forts = b.fort || [];
+    return kbSection(t("kb.h.fortLv"), `<div class="panel">${kbLevelTable(forts)}</div>${kbLevelSkills(pack, forts) ? `<div class="panel pad">${kbLevelSkills(pack, forts)}</div>` : ""}`) +
+      kbSection(t("kb.h.auras"), kbGrid((d.auras || []).map((a) => kbCard(pack, a)))) +
+      kbSection(t("kb.h.baseUp"), kbGrid(Object.values(d.baseUpgrades || {}).map((u) => kbUpgrade(pack, u))));
+  }
+  if (tab === "towers") {
+    const tw = b.tower;
+    return kbSection(t("kb.h.tower"), tw ? kbGrid([kbUnitCard(pack, tw, idx)]) : "") +
+      kbSection(t("kb.h.towerUp"), kbGrid((d.towerUpgrades || []).map((u) => kbUpgrade(pack, u))));
+  }
+  if (tab === "bonuses") {
+    const groups = (d.bonusBuildings || []).map((bb) => ({ bb, list: (d.bonuses || []).filter((x) => x.buildingId === bb.id) })).filter((g) => g.list.length);
+    const rest = (d.bonuses || []).filter((x) => !(d.bonusBuildings || []).some((bb) => bb.id === x.buildingId));
+    return kbSection(t("kb.h.bonusBld"), groups.map((g) => `<h3 class="kbsub">${kbIcon(pack, g.bb.id, 28, kbName(g.bb))}${esc(kbName(g.bb))}</h3>${kbGrid(g.list.map((x) => kbCard(pack, x)))}`).join("") + (rest.length ? kbGrid(rest.map((x) => kbCard(pack, x))) : ""));
+  }
+  if (tab === "units") {
+    const order = ["melee", "range", "mage", "siege", "air", "catapult"], u = d.units || {};
+    const barr = b.barrack || [];
+    return kbSection(t("kb.h.barracks"), `<div class="panel">${kbLevelTable(barr)}</div>${kbLevelSkills(pack, barr) ? `<div class="panel pad">${kbLevelSkills(pack, barr)}</div>` : ""}`) +
+      kbSection(t("kb.h.units"), kbGrid(order.filter((k) => u[k]).concat(Object.keys(u).filter((k) => !order.includes(k))).map((k) => kbUnitCard(pack, u[k], idx))));
+  }
+  if (tab === "heroes") return kbSection(t("kb.h.heroes"), `<div class="kbheroes">${(d.heroes || []).map((h) => kbHeroCard(pack, h)).join("")}</div>`);
+  return "";
+}

@@ -4,7 +4,7 @@
     "ladder": "Ladder",
     "matches": "Game archive",
     "stats": "Statistics",
-    "races": "Races",
+    "races": "Knowledge base",
     "guide": "How to play",
     "me": "My page",
     "forum": "Forum",
@@ -233,8 +233,8 @@
     "peakMmr": "Peak MMR (loaded history)"
   },
   "races": {
-    "title": "Races",
-    "sub": "22 races across five factions. Descriptions come straight from map version 1.59; statistics come from played matches.",
+    "title": "Knowledge base",
+    "sub": "Everything about Survival Chaos Reborn 1.59, straight from the map: 22 races with their fortress, towers, bonuses, units and heroes, artifacts, ultimates and general rules. Statistics come from played matches.",
     "all": "All",
     "picks": "picks",
     "wr": "win rate",

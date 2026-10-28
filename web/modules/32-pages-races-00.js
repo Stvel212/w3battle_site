@@ -1,8 +1,10 @@
-pages.races = async function() {
+pages.races = async function(sec) {
+  sec = KB_SECTIONS.includes(sec) ? sec : "races";
   let fac = store.get("raceFaction") || "";
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("races.title")}</h1><p>${t("races.sub")}</p></header>
-    <div class="seg" id="rf"></div><div id="rg"></div></main></div>`;
+    ${kbSectionTabs(sec)}${sec === "races" ? '<div class="seg" id="rf"></div><div id="rg"></div>' : '<div id="kb"></div>'}</main></div>`;
+  if (sec !== "races") return kbRenderSection(sec);
   let R = null;
   loadMatches(!0).then((ms) => {
     R = raceStats(ms).R, route.current === "races" && render();
@@ -24,12 +26,15 @@ pages.races = async function() {
     $("#rg").innerHTML = groups;
   }
   render();
-}, pages.race = async function(code) {
+}, pages.race = async function(code, tab) {
   const r = G.races[code];
   if (!r) {
     nav("/races");
     return;
   }
+  tab = KB_RACE_TABS.includes(tab) ? tab : "overview";
+  const at = curPath(), here = () => route.current === "race" && curPath() === at;
+  const tabs = kbTabs(KB_RACE_TABS.map((k) => [k, t("kb.tab." + k), k === "overview" ? href("race", code) : href("race", code, k)]), tab, codeName(code));
   const secs = ["Units", "Buildings", "Upgrades", "Magic"].filter((k) => r.sec[k] && r.sec[k].length);
   app.innerHTML = `<div class="wrap"><main class="page">
     <a href="/races" class="back">${t("races.back")}</a>
@@ -37,18 +42,25 @@ pages.races = async function() {
       <div class="muted">${esc(t("factions." + r.f))} · ${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span>
       ${r.by ? " · " + esc(t("races.by", { a: r.by })) : ""}${r.rw ? ", " + esc(t("races.rw", { a: r.rw })) : ""}</div></div></header>
     <div class="panel kv" id="rk">${["picks", "wr", "place", "alive"].map((k) => `<div><b>—</b><span>${t("races.k." + k)}</span></div>`).join("")}</div>
-    <div class="panel"><p class="trait">${esc(r.tr[lang])}</p>
+    ${tabs}${tab === "overview" ? `<div class="panel"><p class="trait">${esc(r.tr[lang])}</p>
       <div class="cols">${secs.map((k) => `<section><h3>${esc((lang === "ru" ? { Units: "Юниты", Buildings: "Здания", Upgrades: "Улучшения", Magic: "Магия" } : { Units: "Units", Buildings: "Buildings", Upgrades: "Upgrades", Magic: "Magic" })[k])}</h3>
         <ul>${r.sec[k].map((l) => `<li>${esc(raceLine(l))}</li>`).join("")}</ul></section>`).join("")}</div>
-    </div>
-    <div class="grid2" id="rpop">${loadingBox()}</div>
+    </div>` : ""}
+    ${tab === "stats" ? `<div class="grid2" id="rpop">${loadingBox()}</div>
     <section id="rmu"></section>
-    <section><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec"></div></section>
+    <section><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec"></div></section>` : `<div id="kb"><p class="muted">${t("kb.loading")}</p></div>`}
   </main></div>`;
+  tab !== "stats" && kbRace(code).then((pack) => {
+    here() && ($("#kb").innerHTML = kbRaceTab(pack, tab) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`);
+  }).catch(() => {
+    here() && ($("#kb").innerHTML = errorBox());
+  });
   try {
     const ms = await loadMatches(!0), s = raceStats(ms).R[code];
+    if (!here()) return;
     $("#rk").innerHTML = `<div><b>${s.picks}</b><span>${t("races.k.picks")}</span></div><div><b>${s.picks ? fmtPct(s.wr) : "—"}</b><span>${t("races.k.wr")}</span></div>
       <div><b>${s.place ? s.place.toFixed(2).replace(".", lang === "ru" ? "," : ".") : "—"}</b><span>${t("races.k.place")}</span></div><div><b>${s.alive ? fmtDur(s.alive) : "—"}</b><span>${t("races.k.alive")}</span></div>`;
+    if (tab !== "stats") return;
     const ps = ms.filter((m) => m.hasStats).flatMap((m) => m.players.filter((p) => p.race === code).map((p) => ({ p, m }))), bon = counter(ps.flatMap((x) => x.p.bonus)).slice(0, 8), aur = counter(ps.map((x) => x.p.aura)).slice(0, 6), ult = counter(ps.map((x) => x.p.ult)).slice(0, 6), heroes = counter(ms.filter((m) => m.tl).flatMap((m) => {
       const p = m.players.find((x) => x.race === code);
       return p ? m.tl.e.filter((e) => e[0] === p.slot && e[1] === "HERO_BUY").map((e) => e[2]) : [];
@@ -60,6 +72,6 @@ pages.races = async function() {
       <div class="grid2"><div><h3 class="lbl" style="margin:0 0 8px">${t("races.vsGood")}</h3><div class="panel">${muList(good)}</div></div><div><h3 class="lbl" style="margin:0 0 8px">${t("races.vsBad")}</h3><div class="panel">${muList(bad)}</div></div></div>
       <div class="panel pad" style="margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="lbl">${t("stats.col.places")}</span>${placesBar(s.places)}<span class="muted small">${s.places.map((v, i) => `${i + 1}: ${v}`).join(" · ")}</span></div>`, $("#rrec").innerHTML = ms.filter((m) => m.players.some((p) => p.race === code)).slice(0, 6).map(matchCard).join("") || '<div class="panel empty">—</div>';
   } catch {
-    $("#rpop").innerHTML = errorBox();
+    tab === "stats" && here() && ($("#rpop").innerHTML = errorBox());
   }
 };

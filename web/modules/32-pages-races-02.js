@@ -1,0 +1,111 @@
+// Knowledge base: map data (races, artifacts, ultimates, general rules) loaded on demand
+// from the static files tools/kb-import.mjs writes to web/kb.
+const KB_ROOT = "__SITE_ASSETS__/kb", KB = { files: {} };
+function kbFetch(name) {
+  return KB.files[name] || (KB.files[name] = window.fetch(KB_ROOT + "/" + name + ".json", { headers: { Accept: "application/json" } }).then((r) => {
+    if (!r.ok) throw new Error("kb " + r.status);
+    return r.json();
+  }).catch((e) => {
+    delete KB.files[name];
+    throw e;
+  }));
+}
+async function kbRace(code) {
+  const idx = await kbFetch("index"), key = idx.races[code];
+  if (!key) throw new Error("kb race " + code);
+  return kbFetch(key);
+}
+// Map tooltips carry a small subset of HTML: line breaks, rules and colored spans.
+// Everything else is escaped; unresolved tooltip references (<AOw2,DataA1>) become an ellipsis.
+const W3_TOKEN = /<br\s*\/?>|<hr\s*\/?>|<span class="w3-colored" style="color:\s*#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?;?">|<\/span>|<[A-Za-z0-9|~]{4},[A-Za-z0-9]+>/gi;
+function fmtW3(s) {
+  s = String(s ?? "");
+  let out = "", open = 0, last = 0;
+  for (const m of s.matchAll(W3_TOKEN)) {
+    out += esc(s.slice(last, m.index)), last = m.index + m[0].length;
+    const tok = m[0].toLowerCase();
+    if (tok.startsWith("<br")) out += "<br>";
+    else if (tok.startsWith("<hr")) out += '<hr class="w3hr">';
+    else if (tok === "</span>") open > 0 && (out += "</span>", open--);
+    else if (m[1]) out += `<span class="w3c" style="--c:#${m[1].toLowerCase()}">`, open++;
+    else out += "…";
+  }
+  return out + esc(s.slice(last)) + "</span>".repeat(open);
+}
+const w3Plain = (s) => String(s ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+const kbName = (o) => w3Plain(o && o.name).replace(/\s*-?\s*\[(?:Level \d+|[^\]]{1,3})\]\s*$/i, "").replace(/\s*\[[^\]]{1,3}\]\s*$/, "").trim() || (o && o.id) || "";
+const kbKey = (o) => o && typeof o.hotkey === "string" && /^[A-Z]$/i.test(o.hotkey.trim()) ? o.hotkey.trim().toUpperCase() : "";
+function kbIconId(pack, id) {
+  const ic = pack && pack.icons || {};
+  return ic[id] ? id : ic[id + "-1"] ? id + "-1" : id;
+}
+function kbIcon(pack, id, size = 40, title) {
+  const ic = pack && pack.icons || {}, key = kbIconId(pack, id), r = ic[key], tt = esc(title || id);
+  if (!r || !pack.sprite) return `<span class="kbi blank" style="width:${size}px;height:${size}px" role="img" aria-label="${tt}" title="${tt}">${esc(initials(title || id))}</span>`;
+  const k = size / r[2], px = (v) => +(v * k).toFixed(2) + "px";
+  return `<span class="kbi" role="img" aria-label="${tt}" title="${tt}" style="width:${size}px;height:${size}px;background-image:url(${KB_ROOT}/img/${esc(pack.key)}.webp);background-size:${px(pack.sprite.w)} ${px(pack.sprite.h)};background-position:-${px(r[0])} -${px(r[1])}"></span>`;
+}
+const kbNum = (v) => v == null || v === "" || v === " - " || /NaN|undefined/.test(String(v)) ? "—" : typeof v == "number" ? fmtNum(Math.round(v * 100) / 100) : esc(String(v).trim());
+function fmtNum(v) {
+  return new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(v);
+}
+const kbT = (group, v) => {
+  const s = t("kb." + group + "." + v);
+  return s === "kb." + group + "." + v ? esc(v) : s;
+};
+// Values that change by level ([50, 55, 60, null]) are shown as "50 / 55 / 60"; a constant once.
+function kbLevels(arr, unit = "") {
+  const a = (arr || []).filter((v) => v != null);
+  if (!a.length) return "";
+  return (a.every((v) => v === a[0]) ? [a[0]] : a).map((v) => kbNum(v) + unit).join(" / ");
+}
+function kbStats(u) {
+  const rows = [];
+  u.cost && rows.push([t("kb.s.cost"), kbNum(u.cost)]);
+  rows.push([t("kb.s.hp"), kbNum(u.hp) + (u.hpReg && u.hpReg !== " - " && +u.hpReg ? ` <span class="muted">+${kbNum(u.hpReg)} ${t("kb.s.reg")}</span>` : "")]);
+  u.mp != null && String(u.mp).trim() !== "-" && kbNum(u.mp) !== "—" && rows.push([t("kb.s.mp"), kbNum(u.mp) + (u.mpReg && +u.mpReg ? ` <span class="muted">+${kbNum(u.mpReg)} ${t("kb.s.reg")}</span>` : "")]);
+  rows.push([t("kb.s.def"), `${kbNum(u.def)} <span class="muted">${kbT("def", u.defType)}</span>`]);
+  u.atk && String(u.atk).trim() !== "-" && rows.push([t("kb.s.atk"), `${kbNum(u.atk)} <span class="muted">${kbT("atk", u.atkType)}</span>`]);
+  u.weaponType && u.weaponType !== "_" && rows.push([t("kb.s.weapon"), kbT("weapon", u.weaponType) + (u.atkRange ? ` · ${t("kb.s.range")} ${kbNum(u.atkRange)}` : "")]);
+  u.atkSpeed && rows.push([t("kb.s.speed"), kbNum(u.atkSpeed) + " " + t("kb.s.sec")]);
+  u.bounty && rows.push([t("kb.s.bounty"), kbNum(u.bounty)]);
+  return `<dl class="kbstats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+}
+function kbSpellMeta(s) {
+  const parts = [];
+  const cd = kbLevels(s.cooldown), cost = kbLevels(s.cost), area = kbLevels(s.area);
+  cd && cd !== "0" && !/cooldown/i.test(s.description || "") && parts.push(`${t("kb.s.cd")}: ${cd} ${t("kb.s.sec")}`);
+  cost && cost !== "0" && parts.push(`${t("kb.s.mana")}: ${cost}`);
+  area && area !== "0" && parts.push(`${t("kb.s.area")}: ${area}`);
+  return parts.length ? `<div class="kbmeta">${parts.join(" · ")}</div>` : "";
+}
+function kbSkill(pack, s) {
+  if (!s || !s.name && !s.description) return "";
+  return `<li class="kbskill">${kbIcon(pack, s.id, 28, kbName(s))}<div><b>${esc(kbName(s))}</b>${kbKey(s) ? ` <kbd>${kbKey(s)}</kbd>` : ""}
+    ${s.description ? `<div class="w3txt">${fmtW3(s.description)}</div>` : ""}${kbSpellMeta(s)}</div></li>`;
+}
+// One card per object: icon, name, hotkey, tooltip, then optional stats and extras.
+function kbCard(pack, o, extra = "") {
+  return `<article class="kbcard">${kbIcon(pack, o.id, 48, kbName(o))}<div class="kbbody">
+    <h3>${esc(kbName(o))}${kbKey(o) ? ` <kbd>${kbKey(o)}</kbd>` : ""}</h3>
+    ${o.description ? `<div class="w3txt">${fmtW3(o.description)}</div>` : ""}${extra}</div></article>`;
+}
+function kbUpgrade(pack, u) {
+  const n = Math.max((u.cost || []).length, (u.timers || []).length), lv = [];
+  for (let i = 0; i < n; i++) lv.push(`<td class="n">${kbNum(u.cost && u.cost[i])}</td>`);
+  const tm = [];
+  for (let i = 0; i < n; i++) tm.push(`<td class="n">${kbNum(u.timers && u.timers[i])}</td>`);
+  const one = n === 1 ? `<div class="kbmeta">${t("kb.s.gold")}: ${kbNum(u.cost && u.cost[0])}${u.timers && u.timers.length ? ` · ${t("kb.s.time")}: ${kbNum(u.timers[0])} ${t("kb.s.sec")}` : ""}</div>` : "";
+  const tbl = n > 1 ? `<div class="kbscroll"><table class="kbtbl"><thead><tr><th>${t("kb.s.lv")}</th>${Array.from({ length: n }, (_, i) => `<th class="n">${i + 1}</th>`).join("")}</tr></thead>
+    <tbody><tr><th>${t("kb.s.gold")}</th>${lv.join("")}</tr>${u.timers && u.timers.length ? `<tr><th>${t("kb.s.time")}</th>${tm.join("")}</tr>` : ""}</tbody></table></div>` : "";
+  const spells = (u.spells || []).filter((s) => s.name || s.description);
+  return kbCard(pack, u, one + tbl + (spells.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${spells.length})</summary><ul class="kbskills">${spells.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""));
+}
+function kbSection(title, body, hint) {
+  return body ? `<section class="kbsec"><div class="sec-h"><h2>${title}</h2>${hint ? `<span class="muted small">${hint}</span>` : ""}</div>${body}</section>` : "";
+}
+const kbGrid = (items) => items.length ? `<div class="kbgrid">${items.join("")}</div>` : "";
+// Tabs are plain links, so every tab has its own address and the back button works.
+function kbTabs(items, cur, label) {
+  return `<nav class="kbtabs" aria-label="${esc(label)}">${items.map(([k, text, url]) => `<a href="${url}"${k === cur ? ' aria-current="page"' : ""}>${text}</a>`).join("")}</nav>`;
+}

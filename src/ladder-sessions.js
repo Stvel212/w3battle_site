@@ -5,6 +5,7 @@ import { registration, registerMatch, submitReport, matchView } from "./reportin
 import { applyDepartures } from "./ladder-departures.js";
 import { receiveStatistics } from "./match-statistics.js";
 import { persistFinalStatistics } from "./final-statistics.js";
+import { receiveCard } from "./card-c02.js";
 import { receiveTimeline } from "./match-timeline.js";
 import { countryObservation, recordCountry } from "./player-country.js";
 
@@ -99,6 +100,12 @@ async function receiveResult(db, collector, data) {
     const final = await persistFinalStatistics(db, collector, data);
     const result = await receiveResult(db, collector, { ticket: data.ticket, slot: data.slot, event: final.event });
     return { ...result, duplicate: final.duplicate };
+  }
+  if (data.version === 8) {
+    const card = await receiveCard(db, collector, data);
+    if (!card.complete || !card.event) return card;
+    const result = await receiveResult(db, collector, { ticket: data.ticket, slot: data.slot, event: card.event });
+    return { ...result, duplicate: card.duplicate };
   }
   if (data.version === 3) return receiveStatistics(db, collector, data);
   const departure = data.version === 2 && /^l[0-3]$/.test(data.event);

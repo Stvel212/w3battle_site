@@ -73,6 +73,8 @@ class Authority:
         timeline6 = re.fullmatch(r"r6-([0-3])-([0-1])\.([0-9a-v]{14})\.([0-9a-v]{52})\.([0-9a-v]{52})\.([0-9a-v]{52})\.(g?[0-9a-f]{15})", prefix)
         # A declaration needs a game id: sender, part, part count, attempt, 1-3 labels.
         declaration = re.fullmatch(r"r7-([0-3])-([0-3])-([1-4])-([0-2])\.((?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60})\.(g[0-9a-f]{15})", prefix)
+        # The compact c02 card: sender, index, part count, attempt, one 1-25 char piece.
+        card = re.fullmatch(r"r8-([0-3])-c02-([0-9])([0-9])-([0-2])\.z([0-9a-v]{1,25})\.(g?[0-9a-f]{15})", prefix)
         timeline = timeline6 or timeline
         if statistics and len(statistics[5]) != (45 if statistics[2] == "2" else 50):
             statistics = None
@@ -84,8 +86,11 @@ class Authority:
             part, count, payload = int(declaration[2]), int(declaration[3]), declaration[5].replace(".", "")
             if part >= count or (part < count - 1 and len(payload) != 180):
                 declaration = None
+        if card and (int(card[2]) >= int(card[3]) or not 1 <= int(card[3]) <= 3
+                     or (int(card[2]) < int(card[3]) - 1 and len(card[5]) != 25)):
+            card = None
         match = match or departure
-        if (match or statistics or final or timeline or declaration) and kind in (1, 28):
+        if (match or statistics or final or timeline or declaration or card) and kind in (1, 28):
             try:
                 if declaration:
                     receipt = {"ticket": declaration[6], "slot": int(declaration[1]), "event": "declaration",
@@ -99,6 +104,9 @@ class Authority:
                 elif statistics:
                     receipt = {"ticket": statistics[6], "slot": int(statistics[1]), "event": "stats",
                                "version": 3, "part": int(statistics[2]), "payload": statistics[4] + statistics[5]}
+                elif card:
+                    receipt = {"ticket": card[6], "slot": int(card[1]), "event": "card",
+                               "version": 8, "part": int(card[2]), "parts": int(card[3]), "payload": card[5]}
                 else:
                     receipt = {"ticket": match[4], "slot": int(match[1]), "event": match[2]}
                 if departure and not statistics:
@@ -122,6 +130,7 @@ class Authority:
             r"(?:[0-9a-v]{59}\.)?(?:[0-9a-v]{58}\.)?[0-9a-v]{58}\.g?[0-9a-f]{15}", prefix) or re.fullmatch(
             r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{55}\.){1,3}g?[0-9a-f]{15}", prefix) or re.fullmatch(
             r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{52}\.){1,3}g?[0-9a-f]{15}", prefix) or re.fullmatch(
-            r"(?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60}\.g[0-9a-f]{15}", prefix)
-        rcode = 0 if host == self.zone or parent or ((match or statistics or final or timeline or declaration) and kind not in (1, 28)) else 3
+            r"(?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60}\.g[0-9a-f]{15}", prefix) or re.fullmatch(
+            r"z[0-9a-v]{1,25}\.g?[0-9a-f]{15}", prefix)
+        rcode = 0 if host == self.zone or parent or ((match or statistics or final or timeline or declaration or card) and kind not in (1, 28)) else 3
         return struct.pack("!6H", ident, 0x8400 | (flags & 0x100) | rcode, 1, 0, 1, 0) + query + authority

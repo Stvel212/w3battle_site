@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { packetFits } from "../src/ladder-sessions.js";
+import { digest } from "../src/http.js";
+import { readFileSync } from "node:fs";
 import { environment, send, request, registration, scores } from "./helpers.js";
 
 async function session(env, id = "session-test-0001", mode = "ranked") {
@@ -80,4 +82,42 @@ test("expired tickets cannot be reused and profiles must fit without truncation"
   assert.equal((await send(e, "/v1/ladder/sessions", s.body)).status, 410);
   assert.equal(packetFits(Array(4).fill({ rank: 64, wins: 258, losses: 120 })), true);
   assert.equal(packetFits(Array(4).fill({ rank: 4095, wins: 4095, losses: 4095 })), false);
+});
+
+const as = (e, key, path, data) => worker.fetch(new Request("https://w3ladder.net" + path, {
+  method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+  body: JSON.stringify(data) }), e);
+
+test("the DNS receiver's relay key delivers another host bot's receipts; other keys never do", async (t) => {
+  const e = await environment(t);
+  const second = "second_host_bot_key_abcdefghijklmnopqrstuvwxyz0123456789";
+  const other = "third_key_abcdefghijklmnopqrstuvwxyz0123456789";
+  for (const [id, key] of [["second", second], ["other", other]])
+    e.db.prepare("INSERT INTO ingestion_keys(id,token_hash) VALUES(?,?)").run(id, await digest(key));
+  const created = await as(e, second, "/v1/ladder/sessions",
+    { ...registration("session-relay-0001"), map_name: "Survival Chaos Reforged Rank" });
+  assert.equal(created.status, 201);
+  const { ticket, match_id } = await created.json();
+  // Until it is marked as the receiver's relay, the "test" key is just another collector.
+  assert.equal((await receipt(e, ticket, 0, "s")).status, 404);
+  e.db.prepare("UPDATE ingestion_keys SET relays_receipts=1 WHERE id='test'").run();
+  assert.equal((await as(e, other, "/v1/ladder/receipts", { ticket, slot: 0, event: "s" })).status, 404);
+  for (let slot = 0; slot < 4; slot++) {
+    assert.equal((await receipt(e, ticket, slot, "s")).status, 201);
+    assert.equal((await receipt(e, ticket, slot, slot === 0 ? "w0" : "l")).status, 201);
+  }
+  assert.deepEqual(scores(e).map((p) => [p.wins, p.losses]), [[1, 0], [0, 1], [0, 1], [0, 1]]);
+  const match = e.db.prepare("SELECT status,collector_id FROM matches WHERE id=?").get(match_id);
+  assert.equal(match.collector_id, "second");
+  assert.notEqual(match.status, "pending");
+});
+
+test("the relay migration marks only the keys that own custom games", async (t) => {
+  const e = await environment(t, { through: "0029_deadnoobs_collector.sql" });
+  e.db.prepare("INSERT INTO ingestion_keys(id,token_hash) VALUES('receiver',?),('bot',?)")
+    .run("a".repeat(64), "b".repeat(64));
+  e.db.prepare("INSERT INTO custom_games(id,collector_id,created_at) VALUES('g0123456789abcde','receiver',0)").run();
+  e.db.exec(readFileSync(new URL("../migrations/0030_receipt_relays.sql", import.meta.url), "utf8"));
+  const relays = e.db.prepare("SELECT id FROM ingestion_keys WHERE relays_receipts=1").all().map((r) => r.id);
+  assert.deepEqual(relays, ["receiver"]);
 });

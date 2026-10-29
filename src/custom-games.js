@@ -33,7 +33,7 @@ const isCustomId = (ticket) => typeof ticket === "string" && /^g[0-9a-f]{15}$/.t
 // `g` ids are declared by the map. Every other ticket is a bot session and
 // takes the unchanged path, including its errors.
 export async function routeReceipt(db, collector, data) {
-  if (!isCustomId(data.ticket)) return receiveReceipt(db, collector, data);
+  if (!isCustomId(data.ticket)) return receiveReceipt(db, await relayed(db, collector, data.ticket), data);
   if (data.version === 7) return receiveDeclaration(db, collector, declarationPart(data));
   const game = await db.prepare(`SELECT status,w3c_state,
       EXISTS(SELECT 1 FROM custom_receipts WHERE game_id=custom_games.id) AS backlog
@@ -44,6 +44,19 @@ export async function routeReceipt(db, collector, data) {
   if (game?.status === "admitted" && !game.backlog)
     return receiveReceipt(db, collector, { ...data, ticket: data.ticket.slice(1) });
   return stage(db, collector, data);
+}
+
+// The DNS receiver relays the map's receipts for every host bot with its own key.
+// A relay key delivers a bot session's receipt as the session's collector; any
+// other key, or a relay's own session, keeps its own identity and checks.
+async function relayed(db, collector, ticket) {
+  if (typeof ticket !== "string" || !/^[0-9a-f]{15}$/.test(ticket)) return collector;
+  const owner = await db.prepare(`SELECT m.collector_id FROM ladder_sessions s
+    JOIN matches m ON m.id=s.match_id
+    WHERE s.ticket=? AND m.collector_id<>?
+      AND EXISTS(SELECT 1 FROM ingestion_keys WHERE id=? AND relays_receipts=1 AND enabled=1)`)
+    .bind(ticket, collector, collector).first();
+  return owner?.collector_id ?? collector;
 }
 
 // The receiver treats any 2xx as delivered, so the worker now owns the receipt.

@@ -1,5 +1,6 @@
 import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { countryColumns } from "./player-country.js";
+import { replayUrl } from "./replays.js";
 
 // Bot lobby names stay verbatim; W3Champion and Custom games are numbered per source.
 export const customTitle = (c) => `CASE ${c}.source WHEN 'w3c' THEN 'W3Champion game #'||${c}.number
@@ -26,7 +27,7 @@ export const visibleMatches = `WITH history AS (
   SELECT COALESCE(m.id,g.id) AS id,g.id AS game_id,m.id AS match_id,
     g.game_name,g.game_number,g.map_name,g.map_version,g.started_at,
     'bot' AS time_source,COALESCE(m.status,'untracked') AS status,
-    m.created_at,m.finalized_at,'bot' AS source
+    m.created_at,m.finalized_at,'bot' AS source,${replayUrl("g.id")} AS replay_url
   FROM bot_games g LEFT JOIN matches m ON m.id=g.ladder_match_id
   WHERE g.is_test=0 AND g.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')
   UNION ALL
@@ -36,7 +37,7 @@ export const visibleMatches = `WITH history AS (
       (SELECT MIN(r.received_at) FROM ladder_receipts r JOIN ladder_sessions s
       ON s.ticket=r.ticket WHERE s.match_id=m.id AND r.event='s')),
     CASE WHEN w.match_id IS NULL THEN 'map' ELSE 'w3c' END,m.status,m.created_at,m.finalized_at,
-    COALESCE(c.source,CASE WHEN w.match_id IS NOT NULL THEN 'w3c' END,'bot')
+    COALESCE(c.source,CASE WHEN w.match_id IS NOT NULL THEN 'w3c' END,'bot'),NULL
   FROM matches m LEFT JOIN custom_games c ON c.id=m.id AND c.status='admitted'
     LEFT JOIN w3c_imports w ON w.match_id=m.id WHERE m.ranked=1
     AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=m.id)

@@ -33,6 +33,7 @@ export const exportContract = {
     units: "Event time is elapsed milliseconds on the same clock as the match card, started at map initialization and rounded down to 10 ms; it includes the selection phase. Research purchases are recorded at start and reversed by CANCEL_UPGRADE; building upgrades are recorded at completion.",
     incomplete: "Partial timeline.events contains received events with global sequence numbers and missing_parts. It must not be treated as a complete progression. Complete events also appear in survivalchaos.players[].events.",
   },
+  replay: "replay_url is the native .w3g a hosting bot uploaded for its lobby, or null. Only bot games can have one. GET /v1/bot/games/{game_id}/replay returns its parsed summary (players, BattleTags, actions/APM, leaves, W3MMD messages; no chat text).",
   recovery: "recovery_method=three_confirmed_losses identifies an audited historical winner inferred from three confirmed losses. No fourth MMD ballot is manufactured. Missing statistics remain missing.",
   mmd: {
     format: "w3mmd",

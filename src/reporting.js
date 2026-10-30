@@ -3,6 +3,7 @@ import { parseMmd } from "./mmd.js";
 import { matchStatistics } from "./match-statistics.js";
 import { matchTimeline } from "./match-timeline.js";
 import { gameColumns } from "./match-history.js";
+import { replayUrl } from "./replays.js";
 import { settleMmr } from "./mmr.js";
 import { modelFor } from "./mmr-model.js";
 import { countryColumns } from "./player-country.js";
@@ -23,7 +24,8 @@ export async function matchView(db, id) {
   await settleMmr(db);
   const match = await db
     .prepare(
-      `SELECT m.id,m.map_name,m.map_version,m.status,m.ranked,m.created_at,m.finalized_at,${gameColumns("m")}
+      `SELECT m.id,m.map_name,m.map_version,m.status,m.ranked,m.created_at,m.finalized_at,${gameColumns("m")},
+      ${replayUrl("(SELECT g.id FROM bot_games g WHERE g.ladder_match_id=m.id)")} AS replay_url
     FROM matches m WHERE m.id=?`,
     )
     .bind(id)

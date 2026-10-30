@@ -28,5 +28,10 @@
     "binding": "DB",
     "database_name": "w3rank-production",
     "database_id": "d6b327a5-a2bf-4d57-854c-c0e13b2a4c7c"
+  }],
+  // Native .w3g replays uploaded by the hosting bots (POST /v1/bot/games/{id}/replay).
+  "r2_buckets": [{
+    "binding": "REPLAYS",
+    "bucket_name": "w3ladder-replays"
   }]
 }

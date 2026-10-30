@@ -27,6 +27,7 @@ import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.
 import { importW3Champions } from "./w3champions.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
+import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
 
 export const w3cImportCron = "0 * * * *";
 // Site pages have clean addresses (/ladder, /player/Name%231234). A browser navigation to
@@ -68,6 +69,8 @@ export async function handle(request, env, ctx) {
     return webPage(request, env);
   // Reads after a mutation must observe the primary's committed state.
   const db = primary(env);
+  const replay = await replayFile(request, env, db, url);
+  if (replay) return replay;
   const community = await webRoute(request, env, db, url);
   if (community) return community;
   if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/exports/")) {
@@ -85,6 +88,14 @@ export async function handle(request, env, ctx) {
       db, collector, await readJson(request));
     return json(result, result.duplicate || result.dropped ? 200 : result.staged ? 202 : 201);
   }
+  const replayGame = /^\/v1\/bot\/games\/([^/]+)\/replay$/.exec(url.pathname)?.[1];
+  if (replayGame && request.method === "POST") {
+    const collector = await authenticate(request, db);
+    const result = await uploadReplay(request, env, db, collector, replayGame, ctx);
+    return json(result, result.duplicate ? 200 : 201);
+  }
+  if (replayGame && ["GET", "HEAD"].includes(request.method))
+    return json(await replayView(db, replayGame));
   if (request.method === "POST" && url.pathname === "/v1/bot/games") {
     const collector = await authenticate(request, db);
     const result = await recordBotGame(db, collector, await readJson(request));
@@ -130,14 +141,14 @@ export async function handle(request, env, ctx) {
       const row = await db
         .prepare("SELECT MAX(version) AS version FROM schema_versions")
         .first();
-      if (row?.version !== 24) throw new Error("schema");
+      if (row?.version !== 25) throw new Error("schema");
       const policy = await db.prepare("SELECT model,initial FROM mmr_policy WHERE id=1").first();
       return json({
         service: "w3ladder",
         version: VERSION,
         status: "ok",
         database: "ok",
-        schema: 24,
+        schema: 25,
         mmr_model: policy.model,
         initial_mmr: policy.initial,
         bot_reporting: "collector_ready",
@@ -231,6 +242,7 @@ export default {
   async scheduled(controller, env) {
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
+    await parsePendingReplays(primary(env), env);
     if (controller.cron === w3cImportCron) await importW3Champions(primary(env));
   },
 };

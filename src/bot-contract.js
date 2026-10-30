@@ -8,6 +8,9 @@ export const botContract = {
     "Authorization: Bearer <collector key>; keep this key on the bot, never inside a map",
   endpoints: {
     record_game: "POST /v1/bot/games",
+    upload_replay: "POST /v1/bot/games/{game_id}/replay",
+    replay: "GET /v1/bot/games/{game_id}/replay",
+    replay_file: "GET /replays/{game_id}.w3g",
     game: "GET /v1/bot/games/{game_id}",
     players: "GET /v1/bot/players?limit=20&after=<URL-encoded BattleTag>",
     player:
@@ -32,6 +35,8 @@ export const botContract = {
       "Optional bot_id on all reads; pagination cursors must be URL encoded.",
     region:
       "Copy each player's playerRegion from Warcraft III into battle_net_region (eu/us/use/usw/kr/cn), or null if unavailable. This is the Battle.net play region, not physical location. Never infer it from BattleTag digits or from the bot's own region.",
+    replay:
+      "Stay in the game until the score screen, then copy LastReplay.w3g into the outbox before the next lobby overwrites it. POST the raw file as Content-Type: application/octet-stream (at most 16 MiB) after the game's game_started was accepted, with the same collector key. The same bytes again return 200 duplicate=true; different bytes for the same game_id return 409. Retry like events. A bot that leaves on load records no usable replay. Live replays are public downloads and include the players' chat; the parsed summary never includes chat text.",
     identity:
       "Full BattleTag identifies a player; display names are snapshots. Different BattleTag suffixes remain distinct. BattleTag renames are not automatically merged.",
   },

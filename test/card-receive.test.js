@@ -86,7 +86,9 @@ test("a conflicting fragment cannot overwrite a stored one", async (t) => {
   const parts = fragments(encodeCard(players()));
   await frag(e, s, 0, 0, parts.length, parts[0]);
   assert.equal((await frag(e, s, 0, 0, parts.length, parts[0])).status, 200); // duplicate
-  assert.equal((await frag(e, s, 0, 0, parts.length, "zzzzz")).status, 409); // different payload
+  // A different but valid base32 payload; "z" is outside the 0-9a-v alphabet and is a 400.
+  const other = (parts[0][0] === "0" ? "1" : "0") + parts[0].slice(1);
+  assert.equal((await frag(e, s, 0, 0, parts.length, other)).status, 409);
 });
 
 test("invalid c02 card fragments are rejected", async (t) => {

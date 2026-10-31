@@ -449,6 +449,9 @@
       "last": "Last match",
       "dur": "Average match duration",
       "mmr": "Average match MMR"
-    }
+    },
+    "barracks": "Barracks",
+    "demo": "Demo data",
+    "demoNote": "Demo data: 400 made-up games, only to show how the charts look. Nothing here is real."
   }
 }

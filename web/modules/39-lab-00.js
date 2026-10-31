@@ -1,7 +1,31 @@
 // Test pages, linked from nowhere: the knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
 // same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats.
-const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", ver: "" };
+const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", ver: "", demo: !1, demoGames: null };
+// Made-up games, only to judge the layout while few real games carry full statistics.
+async function labDemoGames() {
+  if (LAB.demoGames) return LAB.demoGames;
+  const idx = await kbFetch("index"), races = labRaceCodes(), bonus = {};
+  await Promise.all(races.map(async (c) => {
+    const key = idx.races[c];
+    bonus[c] = key ? ((await kbFetch(key)).data.bonuses || []).map((b) => b.id).filter((id) => G.codes[id]) : [];
+  }));
+  const of = (k) => Object.keys(G.codes).filter((c) => G.codes[c].k === k), auras = of("aura"), ults = of("ultimate");
+  let seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = (a) => a[Math.floor(rnd() * a.length)];
+  const power = Object.fromEntries(races.map((c) => [c, 0.6 + rnd() * 0.8])), out = [];
+  for (let i = 0; i < 400; i++) {
+    const rs = [];
+    while (rs.length < 4) {
+      const c = pick(races);
+      rs.includes(c) || rs.push(c);
+    }
+    const order = rs.map((c) => ({ c, v: power[c] * rnd() })).sort((a, b) => b.v - a.v).map((x) => x.c), dur = (20 + rnd() * 50) * 6e4;
+    out.push({ id: "demo-" + i, src: "bot", ver: "1.59", status: "validated", hasStats: !0, t: Date.now() - i * 36e5, dur, demoMmr: Math.round(1350 + rnd() * 350),
+      players: rs.map((c, slot) => ({ slot, tag: "Demo#" + slot, race: c, place: order.indexOf(c) + 1, bonus: [pick(bonus[c] || [""]) || null, pick(bonus[c] || [""]) || null], aura: pick(auras), ult: pick(ults), alive: dur * (0.4 + 0.6 * rnd()) })) });
+  }
+  return LAB.demoGames = out;
+}
 const labRaceCodes = () => FACTIONS.flatMap((f) => Object.keys(G.races).filter((c) => G.races[c].f === f));
 function labStrip(cur, base) {
   return `<nav class="labstrip" aria-label="${esc(t("nav.races"))}">${labRaceCodes().map((c) => `<a href="${base}${encodeURIComponent(c)}"${c === cur ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 40)}</a>`).join("")}</nav>`;
@@ -32,8 +56,8 @@ function labRaceBody(code, pack, R, B) {
   const left = `<section class="labcard labrace"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
     ${d.description ? `<div class="w3txt">${fmtW3(d.description)}</div>` : ""}
     ${(d.magic || []).length ? `<div class="labmagic">${(d.magic || []).map((m) => labIco(pack, m, up(m), 32)).join("")}</div>` : ""}
-    <p class="labtrait">${esc(r.tr[lang])}</p>
-    <p>${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span></p>
+    ${lang === "ru" ? `<p class="labtrait">${esc(r.tr.ru)}</p>
+    <p>${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span></p>` : ""}
     <div class="labkv"><div><b>${s ? s.picks : "—"}</b><span>${t("races.k.picks")}</span></div><div><b>${s && s.picks ? fmtPct(s.wr) : "—"}</b><span>${t("races.k.wr")}</span></div>
       <div><b>${s ? fmtNum1(s.place) : "—"}</b><span>${t("races.k.place")}</span></div></div></section>`;
   const panels = [
@@ -43,7 +67,7 @@ function labRaceBody(code, pack, R, B) {
     labPanel(t("kb.tab.towers"), [["", [b.tower && labIco(pack, b.tower, unit(b.tower)), ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))].filter(Boolean)]]),
     labPanel(t("kb.tab.bonuses"), [["", (d.bonuses || []).map(bonusIco)],
       [t("kb.h.bonusBld"), (d.bonusBuildings || []).map((x) => `<span class="labbld">${esc(kbName(x))}</span>`)]]),
-    labPanel(t("kb.h.barracks"), [[t("kb.h.units"), unitList.map((u) => labIco(pack, u, unit(u)))],
+    labPanel(t("lab.barracks"), [[t("kb.h.units"), unitList.map((u) => labIco(pack, u, unit(u)))],
       [t("kb.h.heroes"), (d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h)))]])
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;
@@ -116,24 +140,29 @@ const labToggle = (id, cur) => `<span class="seg labtoggle" id="${id}">${["metri
 async function labStats() {
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
     <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a></p>
-    <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><div id="labkpi"></div></section>
+    <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><p class="note" id="labdemonote" hidden>${t("lab.demoNote")}</p><div id="labkpi"></div></section>
     <div id="labsb">${loadingBox()}</div></main></div></div>`;
   let all;
   try {
-    all = (await loadMatches(!0)).filter((m) => m.hasStats);
+    [all] = await Promise.all([loadMatches(!0), loadLadderPool().catch(() => null)]), all = all.filter((m) => m.hasStats);
   } catch {
     $("#labsb").innerHTML = errorBox();
     return;
   }
-  const vers = [...new Set(all.map((m) => m.ver).filter(Boolean))].sort().reverse();
-  $("#labf").innerHTML = `<label class="lablbl" for="labver">${t("match.version")}</label> <select id="labver"><option value="">${t("matches.allVer")}</option>${vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select>`;
+  const real = all, vers = [...new Set(all.map((m) => m.ver).filter(Boolean))].sort().reverse();
+  $("#labf").innerHTML = `<label class="lablbl" for="labver">${t("match.version")}</label> <select id="labver"><option value="">${t("matches.allVer")}</option>${vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select>
+    <span class="seg"><button type="button" id="labdemo" aria-pressed="${LAB.demo}">${t("lab.demo")}</button></span>`;
+  $("#labdemo").onclick = async (e) => {
+    LAB.demo = !LAB.demo, e.target.setAttribute("aria-pressed", LAB.demo), all = LAB.demo ? await labDemoGames().catch(() => real) : real, render();
+  };
+  LAB.demo && (all = await labDemoGames().catch(() => real));
   $("#labver").value = LAB.ver, $("#labver").onchange = (e) => {
     LAB.ver = e.target.value, render();
   };
   function render() {
-    const ms = all.filter((m) => !LAB.ver || m.ver === LAB.ver), times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map(lobbyMmr).filter(Number.isFinite);
+    const ms = all.filter((m) => !LAB.ver || m.ver === LAB.ver), times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map((m) => m.demoMmr ?? lobbyMmr(m)).filter(Number.isFinite);
     const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    $("#labkpi").innerHTML = `<div class="labkv wide"><div><b>${fmtInt(ms.length)}</b><span>${t("lab.k.matches")}</span></div>
+    $("#labdemonote").hidden = !LAB.demo, $("#labkpi").innerHTML = `<div class="labkv wide"><div><b>${fmtInt(ms.length)}</b><span>${t("lab.k.matches")}</span></div>
       <div><b>${times.length ? fmtDate(new Date(times[0]).toISOString()) : "—"}</b><span>${t("lab.k.first")}</span></div>
       <div><b>${times.length ? fmtDate(new Date(times[times.length - 1]).toISOString()) : "—"}</b><span>${t("lab.k.last")}</span></div>
       <div><b>${fmtMin(avg(durs))}</b><span>${t("lab.k.dur")}</span></div><div><b>${mmrs.length ? Math.round(avg(mmrs)) : "—"}</b><span>${t("lab.k.mmr")}</span></div></div>`;

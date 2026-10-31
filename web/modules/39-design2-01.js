@@ -12,7 +12,11 @@ const NAV_ICO = {
   discord: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="15.5" cy="10" r="1"/>'
 // The forum stays reachable at /forum; the menu points the community to Discord.
 }, DISCORD_URL = "https://discord.gg/7jdMxxjhTu", NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "lab", "labstats", "guide"]], ["community", ["discord"]]];
+// The old knowledge base and statistics stay in the menu for admins only; the
+// pages themselves still open by address.
+const NAV_ADMIN = ["races", "stats"], navShown = (k) => !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
 function navHtml(keys) {
+  keys = keys.filter(navShown);
   const a = (k) => k === "discord" ? `<a href="${DISCORD_URL}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO.discord}</svg>` : ""}<span>${t("nav.discord")}</span><i class="next" aria-hidden="true">↗</i></a>` : `<a href="/${{ home: "", labstats: "lab/stats" }[k] ?? k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;
-  return D2.on ? NAV_GROUPS.map(([g, ks]) => `<div class="ngroup"><span class="nglabel">${t("d2.ng." + g)}</span>${ks.map(a).join("")}</div>`).join("") : keys.map(a).join("");
+  return D2.on ? NAV_GROUPS.map(([g, ks]) => `<div class="ngroup"><span class="nglabel">${t("d2.ng." + g)}</span>${ks.filter(navShown).map(a).join("")}</div>`).join("") : keys.map(a).join("");
 }

@@ -15,10 +15,13 @@ test('games follow their own rating and the switch shows the chosen one', async 
   c.run('POOL.cur = "w3c"');
   assert.equal(c.run('inPool')({ src: 'w3c' }), true);
   assert.match(c.run('poolSwitch()'), /data-pool="w3c" aria-checked="true"/);
-  // A W3Champions game's lobby MMR reads the W3Champions table, never the ladder one.
+  // A W3Champions game's lobby MMR is W3Champions' own, never a site table.
   c.run('LB = [{tag:"a#1",mmr:1500},{tag:"b#1",mmr:1500},{tag:"c#1",mmr:1500},{tag:"d#1",mmr:1500}]');
   c.run('POOL.lb.w3c = [{tag:"a#1",mmr:1600},{tag:"b#1",mmr:1600},{tag:"c#1",mmr:1600},{tag:"d#1",mmr:1600}]');
   const players = '[{tag:"a#1"},{tag:"b#1"},{tag:"c#1"},{tag:"d#1"}]';
-  assert.equal(c.run(`lobbyMmr({src:"w3c",players:${players}})`), 1600);
+  const w3c = '[{tag:"a#1",w3c:[1200,9]},{tag:"b#1",w3c:[1300,-3]},{tag:"c#1",w3c:[1100,-3]},{tag:"d#1",w3c:[1000,-3]}]';
+  assert.equal(c.run(`lobbyMmr({src:"w3c",players:${w3c}})`), 1150);
+  assert.equal(c.run(`lobbyMmr({src:"w3c",players:${players}})`), null);
   assert.equal(c.run(`lobbyMmr({src:"bot",players:${players}})`), 1500);
+  assert.doesNotMatch(c.run(`matchCard({id:"w3c-1",src:"w3c",status:"validated",players:${w3c},ver:"1.59"})`), /dm-slot/);
 });

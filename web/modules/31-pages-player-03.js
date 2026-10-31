@@ -5,7 +5,7 @@ function histTable(list, tag) {
     return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}">
       <td class="num">${esc(gameNo(m))}<div class="muted small show-sm">${fmtDateNum(m.start)}</div>${m.status !== "validated" ? `<div class="stmini ${m.status}">${esc(t("status." + m.status))}</div>` : ""}</td><td class="num nowrap hide-sm">${fmtDateNum(m.start)}</td>
       <td><div class="hgrid${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => x.slot - y.slot).map((x) => histCell(m, x, tag)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td>
-      <td class="n elo">${m.status === "validated" && meP ? `<span class="dm-slot" data-s="${meP.slot}">…</span>` : `<span class="muted small">${m.status === "pending" ? "⏳" : "—"}</span>`}</td>
+      <td class="n elo">${isW3c(m) ? (meP && meP.w3c ? deltaBadge(meP.w3c) : `<span class="muted small">—</span>`) : m.status === "validated" && meP ? `<span class="dm-slot" data-s="${meP.slot}">…</span>` : `<span class="muted small">${m.status === "pending" ? "⏳" : "—"}</span>`}</td>
       <td class="n"><div class="tcell"><span class="num">${fmtDur(m.dur, m.durApprox)}</span>${mmr ? `<b class="lobby small">MMR ${mmr}</b>` : ""}</div></td>
       <td class="rpcol">${replayBtn(m)}</td></tr>`;
   }).join("")}</tbody></table></div>`;

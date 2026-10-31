@@ -1,7 +1,12 @@
+// W3Champions games show only W3Champions' own MMR, never the site's.
+const isW3c = (m) => m.src === "w3c";
+const mmrSlot = (m, p) => isW3c(m) ? deltaBadge(p.w3c) : m.status === "validated" ? `<span class="dm-slot" data-s="${p.slot}"></span>` : "";
 function lobbyMmr(m) {
-  const lb = poolLb(m);
-  if (!lb || m.players.length !== 4) return null;
+  if (m.players.length !== 4) return null;
+  const lb = isW3c(m) ? null : poolLb(m);
+  if (!lb && !isW3c(m)) return null;
   const v = m.players.map((p) => {
+    if (isW3c(m)) return p.w3c ? p.w3c[0] : null;
     const r = lb.find((x) => sameTag(x.tag, p.tag));
     return r ? r.mmr : null;
   });
@@ -23,7 +28,7 @@ function matchCard(m, opts = {}) {
       ${placeBadge(p.place)}
       ${p.race ? icon(p.race, 32) : ""}
       <div class="t"><b>${playerLabel(p.tag, p.cc)}</b><span>${p.race ? esc(codeName(p.race)) : p.result === "WIN" ? t("match.win") : p.result === "LOSS" ? t("match.loss") : "—"}</span></div>
-      ${m.status === "validated" ? `<span class="dm-slot" data-s="${p.slot}"></span>` : ""}
+      ${mmrSlot(m, p)}
       ${opts.loadout !== !1 && m.hasStats ? loadout(p, 22) + loadoutText(p) : ""}
     </div>`).join(""), mmr = lobbyMmr(m);
   return `<a class="panel match" href="${href("match", m.id)}" data-mid="${esc(m.id)}">

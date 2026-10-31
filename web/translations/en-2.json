@@ -420,5 +420,35 @@
     "hint": "The W3Battle and W3Champions ratings are counted separately",
     "ladder": "W3Battle",
     "w3c": "W3Champions"
+  },
+  "lab": {
+    "note": "Test page: the knowledge base and statistics laid out like screborn.uk, from our data",
+    "noData": "No games with full statistics yet",
+    "metrics": "Metrics",
+    "places": "Places",
+    "min": "Min. picks",
+    "sort": "Sort by",
+    "s": {
+      "wr": "Win rate",
+      "pick": "Pick rate",
+      "place": "Avg place"
+    },
+    "allRaces": "All races data",
+    "byMmr": "Matches by average lobby MMR",
+    "byRace": "Data by race",
+    "pick": "Pick rate",
+    "wr": "Win rate",
+    "eff": "Win rate against the race",
+    "place": "Place {n}",
+    "pickHint": "Pick rate: share of games where the race was picked. {n} picks in all.",
+    "bonuses": "Bonuses",
+    "vs": "Effectiveness vs races",
+    "k": {
+      "matches": "Matches with statistics",
+      "first": "First match",
+      "last": "Last match",
+      "dur": "Average match duration",
+      "mmr": "Average match MMR"
+    }
   }
 }

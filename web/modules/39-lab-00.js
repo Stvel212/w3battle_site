@@ -1,0 +1,197 @@
+// Test pages, linked from nowhere: the knowledge base and statistics laid out like
+// screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
+// same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats.
+const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", ver: "" };
+const labRaceCodes = () => FACTIONS.flatMap((f) => Object.keys(G.races).filter((c) => G.races[c].f === f));
+function labStrip(cur, base) {
+  return `<nav class="labstrip" aria-label="${esc(t("nav.races"))}">${labRaceCodes().map((c) => `<a href="${base}${encodeURIComponent(c)}"${c === cur ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 40)}</a>`).join("")}</nav>`;
+}
+// An icon that shows its tooltip on hover and keeps it open on click (touch screens).
+function labIco(pack, o, html, size = 40) {
+  if (!o || !o.id) return "";
+  const n = LAB.tips.push(html) - 1;
+  return `<button type="button" class="labico" data-tip="${n}" aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
+}
+const labTipSkill = (pack, s) => `<ul class="kbskills">${kbSkill(pack, s)}</ul>`;
+function labPanel(title, groups) {
+  const body = groups.filter(([, items]) => items.length).map(([label, items]) => `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons">${items.join("")}</div>`).join("");
+  return body ? `<section class="labcard"><h2 class="labh">${title}</h2>${body}</section>` : "";
+}
+function labRaceBody(code, pack, R, B) {
+  const d = pack.data, b = d.buildings || {}, idx = kbUpgradeIndex(d), r = G.races[code], s = R && R[code];
+  LAB.tips = [];
+  const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx);
+  const fortSkills = [], seen = new Set();
+  (b.fort || []).forEach((f) => (f.skills || []).forEach((x) => x && x.name && !seen.has(kbName(x)) && (seen.add(kbName(x)), fortSkills.push(x))));
+  const bonusIco = (x) => {
+    const st = B.get(x.id), badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
+    return labIco(pack, x, card(x) + (st ? `<p class="kbmeta">${t("stats.col.picks")}: ${st.picks} · ${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>` : "")).replace("</button>", badge + "</button>");
+  };
+  const order = ["melee", "range", "mage", "siege", "air", "catapult"], units = d.units || {};
+  const unitList = order.filter((k) => units[k]).concat(Object.keys(units).filter((k) => !order.includes(k))).map((k) => units[k]);
+  const left = `<section class="labcard labrace"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
+    ${d.description ? `<div class="w3txt">${fmtW3(d.description)}</div>` : ""}
+    ${(d.magic || []).length ? `<div class="labmagic">${(d.magic || []).map((m) => labIco(pack, m, up(m), 32)).join("")}</div>` : ""}
+    <p class="labtrait">${esc(r.tr[lang])}</p>
+    <p>${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span></p>
+    <div class="labkv"><div><b>${s ? s.picks : "—"}</b><span>${t("races.k.picks")}</span></div><div><b>${s && s.picks ? fmtPct(s.wr) : "—"}</b><span>${t("races.k.wr")}</span></div>
+      <div><b>${s ? fmtNum1(s.place) : "—"}</b><span>${t("races.k.place")}</span></div></div></section>`;
+  const panels = [
+    labPanel(t("kb.tab.fort"), [[t("kb.h.auras"), (d.auras || []).map((a) => labIco(pack, a, card(a)))],
+      [t("kb.h.upgrades"), Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))],
+      [t("kb.h.skills"), fortSkills.map((x) => labIco(pack, x, labTipSkill(pack, x)))]]),
+    labPanel(t("kb.tab.towers"), [["", [b.tower && labIco(pack, b.tower, unit(b.tower)), ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))].filter(Boolean)]]),
+    labPanel(t("kb.tab.bonuses"), [["", (d.bonuses || []).map(bonusIco)],
+      [t("kb.h.bonusBld"), (d.bonusBuildings || []).map((x) => `<span class="labbld">${esc(kbName(x))}</span>`)]]),
+    labPanel(t("kb.h.barracks"), [[t("kb.h.units"), unitList.map((u) => labIco(pack, u, unit(u)))],
+      [t("kb.h.heroes"), (d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h)))]])
+  ];
+  return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;
+}
+function labTipWire(root) {
+  const tip = $("#labtip"), show = (btn) => {
+    tip.innerHTML = LAB.tips[+btn.dataset.tip] || "", tip.hidden = !1;
+    const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = r.right + 10, y = r.top;
+    x + w > innerWidth - 8 && (x = Math.max(8, r.left - w - 10)), y + h > innerHeight - 8 && (y = Math.max(8, innerHeight - h - 8));
+    tip.style.left = x + "px", tip.style.top = y + "px";
+  }, hide = () => {
+    LAB.pinned || (tip.hidden = !0);
+  };
+  root.querySelectorAll(".labico").forEach((btn) => {
+    btn.onmouseenter = () => LAB.pinned || show(btn), btn.onmouseleave = hide, btn.onclick = (e) => {
+      e.stopPropagation(), LAB.pinned = LAB.pinned === btn ? null : btn, LAB.pinned ? show(btn) : (tip.hidden = !0);
+    };
+  });
+  document.addEventListener("click", (e) => {
+    LAB.pinned && !tip.contains(e.target) && (LAB.pinned = null, tip.hidden = !0);
+  });
+  document.addEventListener("keydown", (e) => {
+    e.key === "Escape" && (LAB.pinned = null, tip.hidden = !0);
+  });
+  addEventListener("scroll", () => LAB.pinned || (tip.hidden = !0), { passive: !0 });
+}
+function labBonusStats(ms) {
+  return new Map(itemStats(ms, "bonus").map((x) => [x.c, x]));
+}
+pages.lab = async function(kind, code) {
+  if (kind === "stats") return labStats();
+  code = G.races[code] ? code : labRaceCodes()[0];
+  const at = curPath(), here = () => route.current === "lab" && curPath() === at;
+  app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
+    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a></p>
+    ${labStrip(code, "/lab/race/")}<div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
+  let ms = [];
+  try {
+    ms = (await loadMatches(!0)).filter((m) => m.hasStats);
+  } catch {
+  }
+  try {
+    const pack = await kbRace(code);
+    if (!here()) return;
+    $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labBonusStats(ms)) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
+    labTipWire($("#labbody"));
+  } catch {
+    here() && ($("#labbody").innerHTML = errorBox());
+  }
+};
+// Paired columns (two values per item, 0..100) with the item's icon under them.
+function labColumns(items, keys, ref) {
+  if (!items.length) return `<div class="empty">${t("lab.noData")}</div>`;
+  return `<div class="labchart"><div class="labaxis">${[100, 75, 50, 25, 0].map((v) => `<span style="bottom:${v}%">${v}%</span>`).join("")}</div>
+    <div class="labcols">${ref != null ? `<i class="labref" style="bottom:calc(30px + ${ref * 2.2}px)"></i>` : ""}${items.map((x) => `<div class="labcol" title="${esc(x.title)}">
+      <div class="labbars">${keys.map((k) => `<i class="lb-${k}" style="height:${Math.max(0.5, Math.min(100, x[k] || 0))}%"><span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
+}
+// One 100% column per item, split into the share of each finishing place.
+function labPlaces(items) {
+  if (!items.length) return `<div class="empty">${t("lab.noData")}</div>`;
+  return `<div class="labchart"><div class="labaxis">${[100, 75, 50, 25, 0].map((v) => `<span style="bottom:${v}%">${v}%</span>`).join("")}</div>
+    <div class="labcols">${items.map((x) => {
+    const n = x.places.reduce((a, b) => a + b, 0) || 1;
+    return `<div class="labcol" title="${esc(x.title + " — " + x.places.map((v, i) => `${i + 1}: ${v}`).join(", "))}"><div class="labbars stack">${x.places.map((v, i) => `<i class="lp-${i + 1}" style="height:${v / n * 100}%"></i>`).join("")}</div>${x.icon}</div>`;
+  }).join("")}</div></div>`;
+}
+const labLegend = (keys) => `<div class="lablegend">${keys.map(([k, label]) => `<span><i class="${k}"></i>${label}</span>`).join("")}</div>`;
+const labToggle = (id, cur) => `<span class="seg labtoggle" id="${id}">${["metrics", "places"].map((k) => `<button type="button" data-m="${k}" aria-pressed="${cur === k}">${t("lab." + k)}</button>`).join("")}</span>`;
+async function labStats() {
+  app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
+    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a></p>
+    <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><div id="labkpi"></div></section>
+    <div id="labsb">${loadingBox()}</div></main></div></div>`;
+  let all;
+  try {
+    all = (await loadMatches(!0)).filter((m) => m.hasStats);
+  } catch {
+    $("#labsb").innerHTML = errorBox();
+    return;
+  }
+  const vers = [...new Set(all.map((m) => m.ver).filter(Boolean))].sort().reverse();
+  $("#labf").innerHTML = `<label class="lablbl" for="labver">${t("match.version")}</label> <select id="labver"><option value="">${t("matches.allVer")}</option>${vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select>`;
+  $("#labver").value = LAB.ver, $("#labver").onchange = (e) => {
+    LAB.ver = e.target.value, render();
+  };
+  function render() {
+    const ms = all.filter((m) => !LAB.ver || m.ver === LAB.ver), times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map(lobbyMmr).filter(Number.isFinite);
+    const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    $("#labkpi").innerHTML = `<div class="labkv wide"><div><b>${fmtInt(ms.length)}</b><span>${t("lab.k.matches")}</span></div>
+      <div><b>${times.length ? fmtDate(new Date(times[0]).toISOString()) : "—"}</b><span>${t("lab.k.first")}</span></div>
+      <div><b>${times.length ? fmtDate(new Date(times[times.length - 1]).toISOString()) : "—"}</b><span>${t("lab.k.last")}</span></div>
+      <div><b>${fmtMin(avg(durs))}</b><span>${t("lab.k.dur")}</span></div><div><b>${mmrs.length ? Math.round(avg(mmrs)) : "—"}</b><span>${t("lab.k.mmr")}</span></div></div>`;
+    const { R, total } = raceStats(ms), games = ms.length || 1;
+    $("#labsb").innerHTML = `<section class="labcard"><div class="labhead"><h2 class="labh">${t("lab.allRaces")}</h2>${labToggle("labm", LAB.mode)}</div>
+        <div class="labctl"><label>${t("lab.min")} <input id="labmin" type="number" min="1" max="999" value="${LAB.min}"></label>
+          <label>${t("lab.sort")} <select id="labsort">${["wr", "pick", "place"].map((k) => `<option value="${k}"${LAB.sort === k ? " selected" : ""}>${t("lab.s." + k)}</option>`).join("")}</select></label></div>
+        <div id="labrc"></div></section>
+      <section class="labcard"><h2 class="labh">${t("lab.byMmr")}</h2><div id="labmmr"></div></section>
+      <section class="labcard"><div class="labhead"><h2 class="labh">${t("lab.byRace")}</h2>${labToggle("labrm", LAB.rmode)}</div>
+        ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
+    function races() {
+      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${encodeURIComponent(c)}">${icon(c, 24)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
+      list.sort((a, b) => LAB.sort === "pick" ? b.pick - a.pick : LAB.sort === "place" ? (a.r.place ?? 9) - (b.r.place ?? 9) : (b.wr ?? -1) - (a.wr ?? -1) || b.pick - a.pick);
+      $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })])) :
+        labColumns(list, ["pick", "wr"], 25) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]) + `<p class="muted small">${t("lab.pickHint", { n: total })}</p>`;
+    }
+    function mmrHist() {
+      const buckets = {};
+      mmrs.forEach((v) => {
+        const b = Math.floor(v / 50) * 50;
+        buckets[b] = (buckets[b] || 0) + 1;
+      });
+      const ks = Object.keys(buckets).map(Number).sort((a, b) => a - b);
+      $("#labmmr").innerHTML = ks.length ? columnChart(ks.map((k) => [String(k), buckets[k]]), t("lab.byMmr")) : `<div class="empty">${t("lab.noData")}</div>`;
+    }
+    function race() {
+      const c = LAB.race && R[LAB.race] ? LAB.race : Object.entries(R).sort((a, b) => b[1].picks - a[1].picks)[0][0], r = R[c];
+      LAB.race = c, $("#labsb").querySelectorAll("[data-race]").forEach((a) => a.dataset.race === c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+      const mine = ms.filter((m) => m.players.some((p) => p.race === c)), own = mine.map((m) => ({ ...m, players: m.players.filter((p) => p.race === c) }));
+      const bon = itemStats(own, "bonus").sort((a, b) => b.picks - a.picks), aura = itemStats(own, "aura").sort((a, b) => b.picks - a.picks), ult = itemStats(own, "ult").sort((a, b) => b.picks - a.picks);
+      const { W, N } = matchupStats(ms), vs = Object.keys(G.races).filter((o) => o !== c && N[c + "|" + o]).map((o) => ({ c: o, n: N[c + "|" + o], wr: pct(W[c + "|" + o] || 0, N[c + "|" + o]) })).sort((a, b) => b.wr - a.wr);
+      const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
+      const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${encodeURIComponent(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
+      if (LAB.rmode === "places") {
+        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 24), places: r.places }]) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })]));
+        return;
+      }
+      const block = (title, list, keys, legend, ref) => `<div class="labsub"><h4>${title}</h4>${labColumns(list, keys, ref)}${legend}</div>`;
+      $("#labrd").innerHTML = head + `<div class="labsubs">
+        ${block(t("lab.bonuses"), bon.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), 25)}
+        ${block(t("lab.vs"), vs.map((x) => ({ title: `${codeName(x.c)} — ${x.n}, ${fmtPct(x.wr)}`, icon: icon(x.c, 24), wr: x.wr })), ["wr"], labLegend([["lb-wr", t("lab.eff")]]), 50)}
+        ${block(t("stats.itab.aura"), aura.map(item), ["pick", "wr"], "", 25)}
+        ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], "", 25)}</div>`;
+    }
+    races(), mmrHist(), total && race();
+    $("#labm").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {
+      LAB.mode = b.dataset.m, $("#labm").querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)), races();
+    }), $("#labrm").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {
+      LAB.rmode = b.dataset.m, $("#labrm").querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)), total && race();
+    }), $("#labmin").onchange = (e) => {
+      LAB.min = Math.max(1, +e.target.value || 1), races();
+    }, $("#labsort").onchange = (e) => {
+      LAB.sort = e.target.value, races();
+    }, $("#labsb").querySelectorAll("[data-race]").forEach((a) => a.onclick = (e) => {
+      e.preventDefault(), LAB.race = a.dataset.race, total && race();
+    });
+    total || ($("#labrd").innerHTML = `<div class="empty">${t("lab.noData")}</div>`);
+  }
+  render();
+}

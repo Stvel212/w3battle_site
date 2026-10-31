@@ -21,7 +21,7 @@ const flag = (cc) => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...c
   return i > 0 ? esc(tag.slice(i)) : "";
 }, href = (...p) => "/" + p.map((x) => encodeURIComponent(x)).join("/"), curPath = () => location.pathname, regionKey = (r) => ({ eu: "eu", us: "us", americas: "us", kr: "kr", asia: "kr", cn: "cn" })[r] || "unknown";
 
-const PAGE_ROOTS = ["ladder", "matches", "match", "player", "races", "race", "stats", "guide", "me", "forum", "admin", "tournaments", "tournament"];
+const PAGE_ROOTS = ["ladder", "matches", "match", "player", "races", "race", "stats", "guide", "me", "forum", "admin", "tournaments", "tournament", "lab"];
 function isPagePath(path) {
   if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return !1;
   const root = path.slice(1).split(/[/?#]/)[0];

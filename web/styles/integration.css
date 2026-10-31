@@ -368,3 +368,24 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labaura { padding: 2px; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; line-height: 0; opacity: .7; }
 .labaura[aria-pressed=true] { border-color: var(--lab-gold); opacity: 1; }
 .labaura:hover { opacity: 1; }
+
+/* Phones held sideways and small tablets (761–1199px): the header stays as
+   compact as on a phone, one scrolling row of links and small controls. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  html.d2 .top .wrap { gap: 8px 10px; padding-block: 8px; }
+  html.d2 .brand img { width: 28px; height: 28px; }
+  html.d2 .game-context { padding: 4px 8px; max-width: 190px; }
+  html.d2 .game-context > span { display: none; }
+  html.d2 .game-context select { padding: 4px; font-size: 12px; }
+  html.d2 .d2search { margin-left: auto; }
+  html.d2 .nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; gap: 2px; }
+  html.d2 .nav::-webkit-scrollbar { display: none; }
+  html.d2 .ngroup { display: flex; gap: 2px; }
+  html.d2 .nglabel { display: none; }
+  html.d2 .nav a { white-space: nowrap; padding: 5px 9px; font-size: .9rem; }
+  html.d2 .tools { order: 4; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-top: 0; }
+  html.d2 .tools::-webkit-scrollbar { display: none; }
+  html.d2 .tools > :not([hidden]) { flex: none; height: 32px; min-height: 32px; font-size: .85rem; }
+  html.d2 .tools > .skinseg { min-width: 0; }
+  html.d2 .skinseg button { padding: 3px 8px; }
+}

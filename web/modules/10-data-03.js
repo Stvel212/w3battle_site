@@ -1,4 +1,17 @@
-const MS = { list: null, done: !1, loading: null, daysTotal: 0, daysLoaded: 0, onUpdate: null };
+const MS = { all: null, done: !1, loading: null, daysTotal: 0, daysLoaded: 0, onUpdate: null };
+// Games without a winner (void) are shown to moderators and admins only. The
+// list is filtered when read, since sign-in may finish after the games load.
+let visibleMemo = null;
+Object.defineProperty(MS, "list", {
+  get() {
+    if (!this.all) return this.all;
+    const staff = typeof isStaff === "function" && isStaff();
+    if (staff) return this.all;
+    if (!visibleMemo || visibleMemo.all !== this.all) visibleMemo = { all: this.all, list: this.all.filter((m) => m.status !== "void") };
+    return visibleMemo.list;
+  },
+  set(v) { this.all = v; }
+});
 function setMatches(rawById, done) {
   const list = [...rawById.values()].map(normFull).sort((a, b) => b.t - a.t);
   MS.list = list, MS.done = done, done && MS.fullResolve(list), MS.onUpdate && MS.onUpdate();
@@ -73,5 +86,5 @@ function loadMatches(full) {
     });
   }
   const completion = MS.fullP;
-  return full ? MS.loading.then(() => completion) : MS.loading;
+  return (full ? MS.loading.then(() => completion) : MS.loading).then(() => MS.list);
 }

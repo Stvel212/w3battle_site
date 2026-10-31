@@ -47,7 +47,11 @@ async function labDemoGames() {
   }
   return LAB.demoGames = out;
 }
-const labRaceCodes = () => FACTIONS.flatMap((f) => Object.keys(G.races).filter((c) => G.races[c].f === f));
+// Races in the order the map's race picker shows them, faction by faction.
+const LAB_PICK = ["A196", "A198", "A193", "A19J", "A197", "A19A", "A194", "A19C", "A19D", "A195", "A19E", "A19F", "A19G", "A19L",
+  "A199", "A19B", "A19H", "A19K", "A190", "A191", "A192", "A19I"];
+const labRaceCodes = () => FACTIONS.flatMap((f) => Object.keys(G.races).filter((c) => G.races[c].f === f))
+  .sort((a, b) => (LAB_PICK.indexOf(a) + 1 || 99) - (LAB_PICK.indexOf(b) + 1 || 99));
 // A race's address is its English name (/lab/race/night-elf); a rawcode still works.
 const labSlug = (c) => G.races[c].en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const labCode = (s) => G.races[s] ? s : labRaceCodes().find((c) => labSlug(c) === String(s || "").toLowerCase());
@@ -112,6 +116,7 @@ function labRaceBody(code, pack, R, B) {
   const barrackSkills = ((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || [];
   const fort = (b.fort || [])[1] || (b.fort || [])[0], barrack = (b.barrack || [])[0];
   const left = `<section class="labcard labrace"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
+    <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")} →</a>
     ${d.description ? `<div class="w3txt">${fmtW3(d.description)}</div>` : ""}
     ${lang === "ru" ? `<p class="labtrait">${esc(r.tr.ru)}</p>
     <p>${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span></p>` : ""}

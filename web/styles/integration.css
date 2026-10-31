@@ -395,3 +395,4 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labhico { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
 .labhico .labico { line-height: 0; }
 .labgap { width: 40px; height: 40px; }
+.labmore { display: flex; justify-content: center; margin: 0 0 12px; padding: 6px 12px; font-size: .85rem; }

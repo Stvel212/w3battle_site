@@ -14,7 +14,7 @@ test("health requires current schema and distinguishes server readiness from map
   assert.equal(data.initial_mmr, 1500);
   assert.equal(data.bot_reporting, "collector_ready");
   assert.equal(data.ranked_reporting, "collector_ready");
-  assert.equal(data.map_transport, "not_connected");
+  assert.equal(data.map_transport, "not_configured");
   assert.equal((await worker.fetch(request("/health"), {})).status, 503);
 });
 test("leaderboard ties, full BattleTag lookup and history use actual ranked results", async (t) => {

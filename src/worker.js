@@ -28,6 +28,7 @@ import { importW3Champions } from "./w3champions.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
 import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
+import { receiverStatus } from "./receiver-probe.js";
 
 export const w3cImportCron = "0 * * * *";
 // Site pages have clean addresses (/ladder, /player/Name%231234). A browser navigation to
@@ -153,7 +154,7 @@ export async function handle(request, env, ctx) {
         initial_mmr: policy.initial,
         bot_reporting: "collector_ready",
         ranked_reporting: "collector_ready",
-        map_transport: "not_connected",
+        map_transport: await receiverStatus(env),
       });
     } catch {
       return json(

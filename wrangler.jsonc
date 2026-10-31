@@ -6,7 +6,9 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "BNET_REDIRECT_URI": "https://w3battle.net/auth/callback"
+    "BNET_REDIRECT_URI": "https://w3battle.net/auth/callback",
+    // /health asks a public resolver about this zone (src/receiver-probe.js).
+    "RECEIVER_ZONE": "results.w3battle.net"
   },
   "assets": {
     "directory": "./public",

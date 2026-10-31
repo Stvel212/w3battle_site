@@ -109,7 +109,9 @@ function labRaceBody(code, pack, R, B) {
   const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx);
   const bonusIco = (x) => {
     const st = B.get(x.id), badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
-    return labIco(pack, x, card(x) + (st ? `<p class="kbmeta">${t("stats.col.picks")}: ${st.picks} · ${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>` : "")).replace("</button>", badge + "</button>");
+    // The picker's button position from the map wins: a tooltip may name the wrong key.
+    const key = Array.isArray(x.pos) ? LAB_KEYS[x.pos[1] * 4 + x.pos[0]] : x.hotkey;
+    return labIco(pack, x, card(x) + (st ? `<p class="kbmeta">${t("stats.col.picks")}: ${st.picks} · ${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>` : ""), 40, key).replace("</button>", badge + "</button>");
   };
   // The barracks train each kind of unit from its own key.
   const unitKeys = { melee: "A", range: "S", mage: "D", siege: "F", air: "E", catapult: "R" }, units = d.units || {};

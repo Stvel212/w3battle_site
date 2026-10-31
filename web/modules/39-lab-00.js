@@ -93,10 +93,10 @@ function labCells(items, reserved = []) {
 }
 const labTipSkill = (pack, s) => `<ul class="kbskills">${kbSkill(pack, s)}</ul>`;
 // A panel: its building's icon by the title, then labelled groups of command card
-// icons ([label, items, reserved cells]) or of plain entries ([label, html, null, true]).
+// icons ([label, items, reserved cells]).
 function labPanel(title, head, groups) {
-  const body = groups.filter(([, items]) => items.length).map(([label, items, reserved, plain]) =>
-    `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons${plain ? "" : " labcmd"}">${plain ? items.join("") : labCells(items, reserved)}</div>`).join("");
+  const body = groups.filter(([, items]) => items.length).map(([label, items, reserved]) =>
+    `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons labcmd">${labCells(items, reserved)}</div>`).join("");
   return body ? `<section class="labcard"><h2 class="labh">${head ? `<span class="labhico">${head}</span>` : ""}${title}</h2>${body}</section>` : "";
 }
 function labRaceBody(code, pack, R, B) {
@@ -127,9 +127,7 @@ function labRaceBody(code, pack, R, B) {
     labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), 24), [["",
       [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), 40, x.hotkey || LAB_KEYS[i])),
         ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
-    labPanel(t("kb.tab.bonuses"), "", [["", (d.bonuses || []).map(bonusIco)],
-      [t("kb.h.bonusBld"), (d.bonusBuildings || []).slice().sort((x, y) => kbName(x).localeCompare(kbName(y), "en"))
-        .map((x) => `<span class="labbld">${esc(kbName(x))}</span>`), null, !0]]),
+    labPanel(t("kb.tab.bonuses"), "", [["", (d.bonuses || []).map(bonusIco)]]),
     labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), 24), [
       [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
         ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), 40, unitKeys[k]))]],

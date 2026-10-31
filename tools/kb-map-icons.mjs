@@ -101,9 +101,9 @@ export async function decodeBlp(buf) {
     const { data } = await sharp(jpg).pipelineColourspace('cmyk').toColourspace('cmyk').raw().toBuffer({ resolveWithObject: true });
     for (let i = 0; i < w * h; i++)
       out[i * 4] = data[i * 4 + 2], out[i * 4 + 1] = data[i * 4 + 1], out[i * 4 + 2] = data[i * 4], out[i * 4 + 3] = alphaBits ? data[i * 4 + 3] : 255;
-    // Some exporters claim alpha bits yet leave the channel empty: the game shows
-    // such a texture opaque, so a (nearly) transparent one is made opaque too.
-    if (alphaBits && !out.some((v, i) => i % 4 === 3 && v > 16)) for (let i = 3; i < out.length; i += 4) out[i] = 255;
+    // Some exporters write the JPEG without Adobe's inverted-CMYK marker, so every
+    // channel comes out inverted: white colour and a (nearly) empty alpha.
+    if (!out.some((v, i) => i % 4 === 3 && v > 16)) for (let i = 0; i < out.length; i++) out[i] = 255 - out[i];
   } else {
     const px = buf.subarray(off, off + size);
     for (let i = 0; i < w * h; i++) {

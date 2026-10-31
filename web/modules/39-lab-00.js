@@ -67,7 +67,7 @@ function labCells(items) {
   const all = items.map((html) => ({ html, p: /data-pos="(\d),(\d)"/.exec(html) }));
   // Positions from different buildings' cards can share a cell: such a group just flows.
   const cells = all.filter((x) => x.p).map((x) => x.p[1] + "," + x.p[2]);
-  if (!cells.length || new Set(cells).size < cells.length) return { grid: !1, html: items.join("") };
+  if (!cells.length || new Set(cells).size < cells.length) return { grid: items.some((x) => x.includes('class="labico"')), html: items.join("") };
   const rows = [...new Set(all.filter((x) => x.p).map((x) => +x.p[2]))].sort((a, b) => a - b), taken = new Set(), out = [];
   const put = (html, c, r) => {
     taken.add(c + "," + r), out.push(html.replace('class="labico"', `class="labico" style="grid-column:${c + 1};grid-row:${r + 1}"`));

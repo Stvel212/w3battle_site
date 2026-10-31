@@ -164,6 +164,7 @@
     "notFound": "Матч не найден. Возможно, он ещё не попал в выгрузку.",
     "noStats": "Detailed statistics are unavailable. Only recorded results are shown.",
     "life": "Кто сколько продержался",
+    "w3cMmr": "MMR на W3Champions",
     "rcPending": "после подтверждения"
   },
   "ev": {

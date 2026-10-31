@@ -2,6 +2,16 @@ import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { countryColumns } from "./player-country.js";
 import { replayUrl } from "./replays.js";
 
+// W3Champions serves an imported game's replay itself; it may take a while
+// after the game before the file exists there.
+export const w3cReplayUrl = (m) => `(SELECT 'https://website-backend.w3champions.com/api/replays/'||w.w3c_id
+  FROM w3c_imports w WHERE w.match_id=${m})`;
+
+// W3Champions' own rating of a player in an imported game; null for other sources.
+export const w3cRating = (m, battletag) => ["before", "after"].map((k) => `(SELECT r.mmr_${k}
+  FROM w3c_import_ratings r JOIN w3c_imports w ON w.w3c_id=r.w3c_id
+  WHERE w.match_id=${m} AND r.battletag=${battletag}) AS w3c_mmr_${k}`).join(",");
+
 // Bot lobby names stay verbatim; W3Champion and Custom games are numbered per source.
 export const customTitle = (c) => `CASE ${c}.source WHEN 'w3c' THEN 'W3Champion game #'||${c}.number
   WHEN 'custom' THEN 'Custom Game #'||${c}.number END`;
@@ -37,7 +47,7 @@ export const visibleMatches = `WITH history AS (
       (SELECT MIN(r.received_at) FROM ladder_receipts r JOIN ladder_sessions s
       ON s.ticket=r.ticket WHERE s.match_id=m.id AND r.event='s')),
     CASE WHEN w.match_id IS NULL THEN 'map' ELSE 'w3c' END,m.status,m.created_at,m.finalized_at,
-    COALESCE(c.source,CASE WHEN w.match_id IS NOT NULL THEN 'w3c' END,'bot'),NULL
+    COALESCE(c.source,CASE WHEN w.match_id IS NOT NULL THEN 'w3c' END,'bot'),${w3cReplayUrl("m.id")}
   FROM matches m LEFT JOIN custom_games c ON c.id=m.id AND c.status='admitted'
     LEFT JOIN w3c_imports w ON w.match_id=m.id WHERE m.ranked=1
     AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=m.id)
@@ -67,8 +77,9 @@ export async function recentMatches(db, url) {
           WHERE gp.game_id=h.game_id AND gp.role='player' ORDER BY gp.slot)
       ) ELSE (
         SELECT json_group_array(json_object('slot',slot,'battletag',battletag,'result',result,
-          'country_code',country_code,'country_source',country_source,'country_observed_at',country_observed_at))
-        FROM (SELECT mp.slot,p.battletag,r.result,${countryColumns("p.id")} FROM match_players mp
+          'country_code',country_code,'country_source',country_source,'country_observed_at',country_observed_at,
+          'w3c_mmr_before',w3c_mmr_before,'w3c_mmr_after',w3c_mmr_after))
+        FROM (SELECT mp.slot,p.battletag,r.result,${countryColumns("p.id")},${w3cRating("mp.match_id","p.battletag")} FROM match_players mp
           JOIN players p ON p.id=mp.player_id
           LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
           WHERE mp.match_id=h.match_id ORDER BY mp.slot)

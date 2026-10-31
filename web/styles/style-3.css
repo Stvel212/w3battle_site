@@ -488,6 +488,13 @@ footer .links {
 .rescell .mmrcell {
   justify-content: flex-start;
 }
+/* W3Champions' own MMR beside the site's rating (imported games only). */
+.w3cmmr {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
 .mmrcell .num {
   font-size: .8rem;
 }

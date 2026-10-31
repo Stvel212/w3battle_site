@@ -16,6 +16,10 @@ function deltaBadge(v) {
   const number = n => new Intl.NumberFormat(loc(), { maximumFractionDigits: 3 }).format(n);
   return `<span class="dm ${c > 0 ? "up" : c < 0 ? "down" : ""}" title="MMR ${number(v[0])} → ${number(v[0] + c)} (${fmtDelta(c)})">${fmtDeltaWhole(c)}</span>`;
 }
+// W3Champions' own MMR for an imported game, beside the site's rating.
+function w3cBadge(v) {
+  return v ? `<span class="w3cmmr" title="${esc(t("match.w3cMmr"))}: ${v[0]} → ${v[0] + v[1]}"><span class="num muted small">W3C ${v[0]}</span>${deltaBadge(v)}</span>` : "";
+}
 let hydObs = null;
 function hydrate(root) {
   const cards = [...(root || document).querySelectorAll("[data-mid]:not([data-hyd])")];

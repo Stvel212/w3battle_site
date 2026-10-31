@@ -176,7 +176,7 @@ pages.matches = async function() {
     <td>${p.aura ? `<span class="nm">${icon(p.aura, 32)}<span>${esc(codeName(p.aura))}</span></span>` : "—"}</td>
     <td>${p.ult ? `<span class="nm">${icon(p.ult, 32)}<span>${esc(codeName(p.ult))}</span></span>` : `<span class="muted small">${t("lo.noUlt")}</span>`}</td>
     <td class="n num hide-sm">${p.alive ? fmtDur(p.alive) : "—"}</td>
-    <td><div class="rescell">${p.result === "WIN" ? `<span class="res-w">${t("match.win")}</span>` : p.result === "LOSS" ? `<span class="res-l">${t("match.loss")}</span>` : "—"}${rcCell(p)}</div></td>
+    <td><div class="rescell">${p.result === "WIN" ? `<span class="res-w">${t("match.win")}</span>` : p.result === "LOSS" ? `<span class="res-l">${t("match.loss")}</span>` : "—"}${rcCell(p)}${w3cBadge(p.w3c)}</div></td>
   </tr>`).join(""), lifeMax = Math.max(...m.players.map((p) => p.alive || 0), m.dur || 0), life = m.hasStats && lifeMax ? `<section><div class="sec-h"><h2>${t("match.life")}</h2></div><div class="panel life">${m.players.map((p) => `
     <div class="lrow"><span class="lname">${placeBadge(p.place)}${p.race ? icon(p.race, 24) : ""}<b>${playerLabel(p.tag)}</b></span>
       <span class="ltrack"><i style="width:${(p.alive || 0) / lifeMax * 100}%"></i></span><span class="num muted">${fmtDur(p.alive)}</span></div>`).join("")}</div></section>` : "";

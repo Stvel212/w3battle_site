@@ -21,6 +21,7 @@ function normFull(m) {
       region: p.battle_net_region,
       result: p.result,
       cc: p.country_code || null,
+      w3c: Number.isFinite(p.w3c_mmr_before) && Number.isFinite(p.w3c_mmr_after) ? [p.w3c_mmr_before, p.w3c_mmr_after - p.w3c_mmr_before] : null,
       race: s.race || null,
       bonus: s.bonus || [],
       aura: s.aura || null,

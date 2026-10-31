@@ -157,3 +157,29 @@ test("the country source migration keeps every country already known", async (t)
     { player_id: "p", country_code: "FR", country_source: "dns_ecs", country_observed_at: 1792900000 });
   assert.throws(() => env.db.prepare("INSERT INTO player_countries VALUES('p','FR','guess',1)").run());
 });
+
+test("W3Champions' own ratings and replay link ride along, also for games imported before", async (t) => {
+  const env = await setup(t);
+  const rated = (n, start) => {
+    const match = w3cMatch(n, start);
+    match.teams.forEach((team, rank) => Object.assign(team.players[0],
+      { oldMmr: 1300 - rank * 50, currentMmr: 1300 - rank * 50 + (rank ? -5 : 17) }));
+    return match;
+  };
+  // Game 1 was imported before ratings were kept: the next sweep fills them in.
+  await importW3Champions(env.DB, api([[w3cMatch(1, 30)]]).fetcher, later);
+  assert.equal(env.db.prepare("SELECT count(*) AS n FROM w3c_import_ratings").get().n, 0);
+  await importW3Champions(env.DB, api([[rated(2, 120), rated(1, 30)]]).fetcher, later);
+  assert.equal(env.db.prepare("SELECT count(*) AS n FROM w3c_import_ratings").get().n, 8);
+  const [second] = await listing(env);
+  assert.equal(second.replay_url, "https://website-backend.w3champions.com/api/replays/" + "2".padStart(24, "0"));
+  const rengo = second.players.find((p) => p.battletag === "Rengo#2857");
+  assert.deepEqual([rengo.w3c_mmr_before, rengo.w3c_mmr_after], [1300, 1317]);
+  const view = await (await worker.fetch(request("/v1/matches/w3c-" + "1".padStart(24, "0")), env)).json();
+  assert.equal(view.replay_url, "https://website-backend.w3champions.com/api/replays/" + "1".padStart(24, "0"));
+  assert.deepEqual(view.players.map((p) => [p.battletag, p.w3c_mmr_before, p.w3c_mmr_after]), [
+    ["FobelendTV#2871", 1150, 1145], ["Rengo#2857", 1300, 1317], ["YobaDrake#2755", 1250, 1245], ["youus#3325", 1200, 1195]]);
+  // A later sweep never writes them twice; a game without currentMmr keeps none.
+  await importW3Champions(env.DB, api([[rated(2, 120), rated(1, 30), w3cMatch(3, 200)]]).fetcher, later);
+  assert.equal(env.db.prepare("SELECT count(*) AS n FROM w3c_import_ratings").get().n, 8);
+});

@@ -2,7 +2,7 @@ import { ApiError, digest, isBattleTag, isMatchId, isSlot } from "./http.js";
 import { parseMmd } from "./mmd.js";
 import { matchStatistics } from "./match-statistics.js";
 import { matchTimeline } from "./match-timeline.js";
-import { gameColumns } from "./match-history.js";
+import { gameColumns, w3cRating, w3cReplayUrl } from "./match-history.js";
 import { replayUrl } from "./replays.js";
 import { settleMmr } from "./mmr.js";
 import { modelFor } from "./mmr-model.js";
@@ -25,7 +25,7 @@ export async function matchView(db, id) {
   const match = await db
     .prepare(
       `SELECT m.id,m.map_name,m.map_version,m.status,m.ranked,m.created_at,m.finalized_at,${gameColumns("m")},
-      ${replayUrl("(SELECT g.id FROM bot_games g WHERE g.ladder_match_id=m.id)")} AS replay_url
+      COALESCE(${replayUrl("(SELECT g.id FROM bot_games g WHERE g.ladder_match_id=m.id)")},${w3cReplayUrl("m.id")}) AS replay_url
     FROM matches m WHERE m.id=?`,
     )
     .bind(id)
@@ -35,7 +35,8 @@ export async function matchView(db, id) {
     .prepare(
       `SELECT m.slot,p.battletag,${countryColumns("p.id")},b.outcome AS reported_result,
     b.received_at,r.result,COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before) AS rating_change,
-    e.mmr_before,e.mmr_after,COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before) AS mmr_change
+    e.mmr_before,e.mmr_after,COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before) AS mmr_change,
+    ${w3cRating("m.match_id","p.battletag")}
     FROM match_players m JOIN players p ON p.id=m.player_id
     LEFT JOIN mmd_ballots b ON b.match_id=m.match_id AND b.sender_slot=m.slot
     LEFT JOIN reports r ON r.match_id=m.match_id AND r.player_id=m.player_id

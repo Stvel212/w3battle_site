@@ -38,6 +38,7 @@ export async function importW3Champions(db, fetcher = fetch, now = Date.now()) {
       .sort((a, b) => a.startedMs - b.startedMs || (a.id < b.id ? -1 : 1));
     const links = await findLinks(db, games);
     for (const game of games) await isolated(() => importGame(db, game, now, links.get(game.id)));
+    await isolated(() => recordRatings(db, [...found.values()], since));
     await isolated(() => attachLeftovers(db));
   } catch {
     console.error("w3ladder_w3c_import_failed");
@@ -68,7 +69,8 @@ async function fetchPage(fetcher, page) {
   return Array.isArray(body?.matches) ? body.matches : [];
 }
 
-// Only what the ladder needs: id, times, map, the four BattleTags, their countries and the winner.
+// Only what the ladder needs: id, times, map, the four BattleTags, their countries,
+// the winner, and W3Champions' own rating before and after the game.
 export function finishedGame(match) {
   if (!match || match.gameMode !== gameMode || typeof match.id !== "string" || !/^[0-9a-f]{24}$/.test(match.id))
     return null;
@@ -78,7 +80,7 @@ export function finishedGame(match) {
   if (teams.length !== 4 || teams.some((t) => !Array.isArray(t?.players) || t.players.length !== 1)) return null;
   const players = teams.map((t) => ({ battletag: t.players[0].battleTag, won: t.players[0].won === true,
     rank: Number.isInteger(t.players[0].matchRanking) ? t.players[0].matchRanking : null,
-    country: w3cCountry(t.players[0]) }));
+    country: w3cCountry(t.players[0]), rating: w3cRating(t.players[0]) }));
   if (!players.every((p) => isBattleTag(p.battletag))) return null;
   if (new Set(players.map((p) => p.battletag.toLowerCase())).size !== 4) return null;
   if (players.filter((p) => p.won).length !== 1) return null;
@@ -88,6 +90,26 @@ export function finishedGame(match) {
   players.sort((a, b) => a.battletag.toLowerCase() < b.battletag.toLowerCase() ? -1 : 1);
   const version = typeof match.map === "string" && /^[\w .+-]{1,80}$/.test(match.map) ? match.map : "w3c";
   return { id: match.id, startedMs, endedMs, version, players };
+}
+
+// The MMR W3Champions shows for the game, or null when either side is missing.
+export function w3cRating(player) {
+  const before = player?.oldMmr, after = player?.currentMmr;
+  const valid = (n) => Number.isFinite(n) && n >= 0 && n <= 10000;
+  return valid(before) && valid(after) ? { before: Math.round(before), after: Math.round(after) } : null;
+}
+
+// Every swept game the import table holds gets its ratings once; the sweep also
+// covers games imported before ratings were kept.
+async function recordRatings(db, games, since) {
+  const rated = new Set((await db.prepare(`SELECT DISTINCT r.w3c_id FROM w3c_import_ratings r
+    JOIN w3c_imports w ON w.w3c_id=r.w3c_id WHERE w.started_at>=?`)
+    .bind(new Date(since).toISOString()).all()).results.map((r) => r.w3c_id));
+  const statements = games.filter((g) => !rated.has(g.id)).flatMap((g) => g.players.filter((p) => p.rating)
+    .map((p) => db.prepare(`INSERT INTO w3c_import_ratings(w3c_id,battletag,mmr_before,mmr_after)
+      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM w3c_imports WHERE w3c_id=?) ON CONFLICT DO NOTHING`)
+      .bind(g.id, p.battletag, p.rating.before, p.rating.after, g.id)));
+  if (statements.length) await db.batch(statements);
 }
 
 // The flag W3Champions shows: the player's chosen country, else its estimate.

@@ -1,5 +1,5 @@
 import { ApiError, digest, json, security } from "./http.js";
-import { visibleMatches } from "./match-history.js";
+import { visibleMatches, w3cRating } from "./match-history.js";
 import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
@@ -59,8 +59,9 @@ async function daily(db, day) {
         WHERE gp.game_id=h.game_id AND gp.role='player' ORDER BY gp.slot)
     ) ELSE (
       SELECT json_group_array(json_object('slot',slot,'battletag',battletag,
-        'game_name',game_name,'battle_net_region',NULL,'result',result))
-      FROM (SELECT mp.slot,p.battletag,mp.game_name,r.result FROM match_players mp
+        'game_name',game_name,'battle_net_region',NULL,'result',result,
+        'w3c_mmr_before',w3c_mmr_before,'w3c_mmr_after',w3c_mmr_after))
+      FROM (SELECT mp.slot,p.battletag,mp.game_name,r.result,${w3cRating("mp.match_id","p.battletag")} FROM match_players mp
         JOIN players p ON p.id=mp.player_id
         LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
         WHERE mp.match_id=h.match_id ORDER BY mp.slot)

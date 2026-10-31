@@ -164,6 +164,7 @@
     "notFound": "Match not found. It may not be in the export yet.",
     "noStats": "Detailed statistics are unavailable. Only recorded results are shown.",
     "life": "How long each player lasted",
+    "w3cMmr": "W3Champions MMR",
     "rcPending": "after confirmation"
   },
   "ev": {

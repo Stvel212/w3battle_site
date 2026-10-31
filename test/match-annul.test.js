@@ -94,25 +94,17 @@ test("an admin annuls a ladder game: its results leave the records and the ratin
   assertReplayed(env);
 });
 
-test("annulling a W3Champions game changes only the W3Champions rating", async (t) => {
+test("a W3Champions game cannot be annulled, by an admin or a moderator", async (t) => {
   const env = await fixture(t);
-  const [first, second] = await w3cGames(env);
-  await ladderGame(env, "match-ladder-00001", 0);
+  const [, second] = await w3cGames(env);
   const before = players(env);
-  assert.equal((await act(env, "annul", { match_id: second, reason: "smurf" })).status, 200);
-  const p = players(env);
-  for (let i = 0; i < 4; i++) {
-    assert.equal(p[i].mmr, before[i].mmr, p[i].battletag);
-    assert.equal(p[i].w3c_mmr_games, 1, p[i].battletag);
-    assert.equal(p[i].wins + p[i].losses, 2, p[i].battletag);
-    assert.equal(p[i].w3c_wins + p[i].w3c_losses, 1, p[i].battletag);
-  }
-  assertReplayed(env);
-  const w3c = await (await worker.fetch(request("/v1/leaderboard?pool=w3c"), env)).json();
-  assert.equal(w3c.players.length, 0, "one W3Champions game is too few to rank");
-  assert.equal((await act(env, "restore", { match_id: second })).status, 200);
+  const refused = await act(env, "annul", { match_id: second, reason: "smurf" });
+  assert.equal(refused.status, 409);
+  assert.equal((await refused.json()).error, "match_w3c");
+  assert.notEqual((await act(env, "annul", { match_id: second, reason: "smurf" }, "moderator")).status, 200);
   assert.deepEqual(players(env), before);
-  assert.ok(first);
+  assert.equal(env.db.prepare("SELECT COUNT(*) AS n FROM match_annulments").get().n, 0);
+  assertReplayed(env);
 });
 
 test("an unfinished game can be annulled: it never counts, even for results that arrive later", async (t) => {

@@ -45,7 +45,7 @@ function annulRestoreWire(root, done) {
 // Match page: the annulment state of this game and the admin's buttons.
 async function matchAnnulPanel(m) {
   const el = $("#mannul");
-  if (!el || !isAdmin()) return;
+  if (!el || !isAdmin() || m.src === "w3c") return;
   let list;
   try {
     list = (await AAPI("annulments")).matches || [];

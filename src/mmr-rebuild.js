@@ -58,9 +58,12 @@ export async function rebuildPools(db, { now, actor, game, change = null }) {
   const model = modelFor(head.model);
   let target = null;
   if (change) {
-    target = await db.prepare(`SELECT m.id,m.status,m.ranked,a.previous_status FROM matches m
+    target = await db.prepare(`SELECT m.id,m.status,m.ranked,a.previous_status,
+      EXISTS(SELECT 1 FROM w3c_imports w WHERE w.match_id=m.id) AS w3c FROM matches m
       LEFT JOIN match_annulments a ON a.match_id=m.id WHERE m.id=?`).bind(change.match_id).first();
     if (!target) throw new ApiError(404, "match_not_found");
+    // W3Champions games are its own record: nobody here annuls them.
+    if (change.action === "annul" && target.w3c) throw new ApiError(409, "match_w3c");
     if (change.action === "annul" && target.previous_status != null) throw new ApiError(409, "match_already_annulled");
     if (change.action === "annul" && target.status === "void") throw new ApiError(409, "match_already_void");
     if (change.action === "restore" && target.previous_status == null) throw new ApiError(409, "match_not_annulled");

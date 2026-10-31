@@ -298,6 +298,7 @@
       "mmr_catching_up": "The server is still settling recent games. Try again in a minute.",
       "match_already_annulled": "This game is already annulled.",
       "match_not_annulled": "This game is not annulled.",
+      "match_w3c": "W3Champions games can't be annulled.",
       "match_already_void": "This game has no result — nothing to annul.",
       "match_not_found": "This game is not in the rating database.",
       "reason_required": "Give a reason.",

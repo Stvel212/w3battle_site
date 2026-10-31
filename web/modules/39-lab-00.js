@@ -287,10 +287,9 @@ async function labStats() {
     }
     function race() {
       const c = LAB.race && R[LAB.race] ? LAB.race : Object.entries(R).sort((a, b) => b[1].picks - a[1].picks)[0][0], r = R[c];
-      LAB.race = c, $("#labsb").querySelectorAll("[data-race]").forEach((a) => a.dataset.race === c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+      LAB.race = c, $("#labsb").querySelectorAll("[data-race]").forEach((a) => labCode(a.dataset.race) === c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
       const mine = ms.filter((m) => m.players.some((p) => p.race === c)), own = mine.map((m) => ({ ...m, players: m.players.filter((p) => p.race === c) }));
       const ownP = own.flatMap((m) => m.players), randomB = labItems(ownP, (p) => p.bonus[0], ownP.length), pickedB = labItems(ownP, (p) => p.bonus[1], ownP.length), aura = itemStats(own, "aura").sort((a, b) => b.picks - a.picks), ult = itemStats(own, "ult").sort((a, b) => b.picks - a.picks);
-      const { W, N } = matchupStats(ms), vs = Object.keys(G.races).filter((o) => o !== c && N[c + "|" + o]).map((o) => ({ c: o, n: N[c + "|" + o], wr: pct(W[c + "|" + o] || 0, N[c + "|" + o]) })).sort((a, b) => b.wr - a.wr);
       const share = (x) => ({ title: `${codeName(x.c)} — ${x.picks}, ${fmtPct(x.share)} · ${t("lab.wr")} ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: x.share, wr: x.wr });
       const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
       const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${labSlug(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
@@ -302,7 +301,6 @@ async function labStats() {
       $("#labrd").innerHTML = head + `<div class="labsubs">
         ${block(t("lab.bonusRandom"), randomB.map(share), ["pick", "wr"], labLegend([["lb-pick", t("lab.dropRate")], ["lb-wr", t("lab.wr")]]), 25)}
         ${block(t("lab.bonusPicked"), pickedB.map(share), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), 25)}
-        ${block(t("lab.vs"), vs.map((x) => ({ title: `${codeName(x.c)} — ${x.n}, ${fmtPct(x.wr)}`, icon: icon(x.c, 24), wr: x.wr })), ["wr"], labLegend([["lb-wr", t("lab.eff")]]), 50)}
         ${block(t("stats.itab.aura"), aura.map(item), ["pick", "wr"], "", 25)}
         ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], "", 25)}</div>`;
     }
@@ -316,7 +314,7 @@ async function labStats() {
     }, $("#labsort").onchange = (e) => {
       LAB.sort = e.target.value, races();
     }, $("#labsb").querySelectorAll("[data-race]").forEach((a) => a.onclick = (e) => {
-      e.preventDefault(), LAB.race = a.dataset.race, total && race();
+      e.preventDefault(), LAB.race = labCode(a.dataset.race), total && race();
     });
     total || ($("#labrd").innerHTML = `<div class="empty">${t("lab.noData")}</div>`);
   }

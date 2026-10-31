@@ -35,6 +35,14 @@ def declaration(record, sender=0, attempt=0, game=GAME):
         for part, chunk in enumerate(parts)]
 
 
+def short_declaration(record, sender=0, attempt=0, game=GAME):
+    # Split like the map since 1.59 (SCOpenSend): each 180-character part as r8
+    # pieces of 25 under kind d<part><parts>.
+    parts = [record[i:i + 180] for i in range(0, len(record), 180)]
+    return [f"r8-{sender}-d{part}{len(parts)}-{i}{(len(chunk) + 24) // 25}-{attempt}.z{chunk[i * 25:i * 25 + 25]}.{game}.{ZONE}"
+            for part, chunk in enumerate(parts) for i in range((len(chunk) + 24) // 25)]
+
+
 def reports(ticket):
     # One accepted name per r1..r6 grammar and its receipt.
     return {
@@ -630,6 +638,79 @@ class DeclarationTest(unittest.TestCase):
             finally:
                 service.close()
                 q.close()
+
+
+class ShortDeclarationTest(unittest.TestCase):
+    def setUp(self):
+        self.authority = Authority(ZONE, "ns1.w3battle.net")
+
+    def rows(self, hosts, kinds=(1, 28)):
+        with tempfile.TemporaryDirectory() as tmp:
+            q = Outbox(Path(tmp) / "short.sqlite")
+            try:
+                for host in hosts:
+                    for kind in kinds:
+                        self.assertEqual(self.authority.reply(query(host, kind), q.add)[3] & 15, 3, host)
+                return [json.loads(row[0]) for row in
+                        q.db.execute("SELECT body FROM queue ORDER BY json_extract(body,'$.part')")]
+            finally:
+                q.close()
+
+    def test_complete_pieces_become_the_long_names_receipts(self):
+        # Any order, upper case and three attempts: each part is queued once, exactly
+        # as its r7 name would be.
+        hosts = [h.upper() for attempt in range(3) for h in short_declaration(RECORD, 2, attempt)]
+        random.Random(7).shuffle(hosts)
+        self.assertEqual(max(len(h) for h in hosts), len(f"r8-2-d03-77-0.z{'v' * 25}.{GAME}.{ZONE}"))
+        self.assertEqual(self.rows(hosts), [{"ticket": GAME, "slot": 2, "event": "declaration", "version": 7,
+            "part": part, "header": "3", "payload": RECORD[part * 180:part * 180 + 180]} for part in range(3)])
+
+    def test_an_incomplete_part_waits_and_a_retry_fills_its_gap(self):
+        first, second = short_declaration(RECORD[:80]), short_declaration(RECORD[:80], attempt=1)
+        self.assertEqual(self.rows(first[:-1]), [])
+        self.assertEqual([r["payload"] for r in self.rows(first[:-1] + second[-1:])], [RECORD[:80]])
+
+    def test_malformed_pieces_and_bot_tickets_are_never_declared(self):
+        piece, short = "v" * 25, "v" * 5
+        bad = [f"r8-0-d11-01-0.z{piece}",  # part >= parts
+               f"r8-0-d01-22-0.z{short}",  # index >= count
+               f"r8-0-d01-99-0.z{short}",  # more than 8 pieces
+               f"r8-0-d01-02-0.z{short}",  # a non-last piece shorter than 25
+               f"r8-4-d01-01-0.z{short}", f"r8-0-d05-01-0.z{short}", f"r8-0-d01-01-3.z{short}",
+               f"r8-0-d01-01-0.z{'v' * 26}", f"r8-0-d01-01-0.z{short}w"]
+        for prefix in bad:
+            for kind in (1, 28, 2):
+                events = []
+                self.assertEqual(self.authority.reply(query(f"{prefix}.{GAME}.{ZONE}", kind), events.append)[3] & 15, 3, prefix)
+                self.assertEqual(events, [], prefix)
+        # A complete set under a bot ticket stays unknown.
+        events = []
+        for host in short_declaration(RECORD[:80], game=TICKET):
+            self.assertEqual(self.authority.reply(query(host), events.append)[3] & 15, 3)
+        self.assertEqual(events, [])
+        # A non-last part must hold 180 characters: 3 pieces declared as part 0 of 2.
+        self.assertEqual(self.rows([f"r8-0-d02-{i}3-0.z{(piece, piece, short)[i]}.{GAME}.{ZONE}" for i in range(3)]), [])
+
+    def test_pieces_answer_like_reports_and_their_parents_exist(self):
+        host = short_declaration(RECORD[:80])[0]
+        events = []
+        self.assertEqual(self.authority.reply(query(host, 2), events.append)[3] & 15, 0)
+        labels = host.split(".")
+        for start in (1, 2):
+            for kind in (1, 28, 2):
+                self.assertEqual(self.authority.reply(query(".".join(labels[start:]), kind), events.append)[3] & 15, 0)
+        self.assertEqual(events, [])
+
+    def test_a_queue_failure_is_servfail_and_the_next_attempt_queues_the_part(self):
+        def fail(_):
+            raise RuntimeError("disk unavailable")
+        hosts = short_declaration(RECORD[:80])
+        for host in hosts[:-1]:
+            self.assertEqual(self.authority.reply(query(host), fail)[3] & 15, 3)
+        self.assertEqual(self.authority.reply(query(hosts[-1]), fail)[3] & 15, 2)
+        events = []
+        self.authority.reply(query(short_declaration(RECORD[:80], attempt=1)[0]), events.append)
+        self.assertEqual([e["payload"] for e in events], [RECORD[:80]])
 
 
 if __name__ == "__main__":

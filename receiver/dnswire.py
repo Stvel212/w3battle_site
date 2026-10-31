@@ -1,6 +1,7 @@
 """Small authoritative DNS protocol surface; no recursion or remote lookups."""
 import re
 import struct
+import threading
 import time
 
 from ecs import read_ecs, with_ecs
@@ -43,6 +44,32 @@ class Authority:
                 raise ValueError("invalid DNS configuration")
         self.zone, self.nameserver = zone, nameserver
         self.countries = countries
+        # Short declaration fragments (r8 d) waiting for the rest of their part,
+        # keyed by game, sender, part, part count and fragment count.
+        self.fragments, self.fragment_lock = {}, threading.Lock()
+
+    def _declaration_part(self, ticket, slot, part, parts, index, count, piece):
+        # Retries resend identical pieces, so attempts fill each other's gaps; the
+        # first piece of an index wins. A complete part becomes the receipt its
+        # long r7 name carries, on every later fragment too: the outbox dedupes,
+        # and a queue failure is retried by the map's next attempt.
+        now = time.time()
+        key = (ticket, slot, part, parts, count)
+        with self.fragment_lock:
+            for stale in [k for k, (seen, _) in self.fragments.items() if seen < now - 900]:
+                del self.fragments[stale]
+            if key not in self.fragments and len(self.fragments) >= 4096:
+                return None
+            pieces = self.fragments.setdefault(key, (now, {}))[1]
+            pieces.setdefault(index, piece)
+            if len(pieces) < count:
+                return None
+            payload = "".join(pieces[i] for i in range(count))
+        # Only the last part may carry fewer than 180 characters, as for r7.
+        if part < parts - 1 and len(payload) != 180:
+            return None
+        return {"ticket": ticket, "slot": slot, "event": "declaration", "version": 7,
+                "part": part, "header": str(parts), "payload": payload}
 
     def reply(self, packet, accept):
         ident, flags, host, kind, cls, query = question(packet)
@@ -75,6 +102,9 @@ class Authority:
         declaration = re.fullmatch(r"r7-([0-3])-([0-3])-([1-4])-([0-2])\.((?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60})\.(g[0-9a-f]{15})", prefix)
         # The compact c02 card: sender, index, part count, attempt, one 1-25 char piece.
         card = re.fullmatch(r"r8-([0-3])-c02-([0-9])([0-9])-([0-2])\.z([0-9a-v]{1,25})\.(g?[0-9a-f]{15})", prefix)
+        # The same short grammar for a declaration part (kind d<part><parts>): the
+        # map sends its 180-digit parts as up to 8 pieces of 25. Game ids only.
+        fragment = re.fullmatch(r"r8-([0-3])-d([0-3])([1-4])-([0-9])([0-9])-([0-2])\.z([0-9a-v]{1,25})\.(g[0-9a-f]{15})", prefix)
         timeline = timeline6 or timeline
         if statistics and len(statistics[5]) != (45 if statistics[2] == "2" else 50):
             statistics = None
@@ -89,10 +119,16 @@ class Authority:
         if card and (int(card[2]) >= int(card[3]) or not 1 <= int(card[3]) <= 3
                      or (int(card[2]) < int(card[3]) - 1 and len(card[5]) != 25)):
             card = None
+        if fragment and (int(fragment[2]) >= int(fragment[3]) or int(fragment[4]) >= int(fragment[5])
+                         or int(fragment[5]) > 8 or (int(fragment[4]) < int(fragment[5]) - 1 and len(fragment[7]) != 25)):
+            fragment = None
         match = match or departure
-        if (match or statistics or final or timeline or declaration or card) and kind in (1, 28):
+        if (match or statistics or final or timeline or declaration or card or fragment) and kind in (1, 28):
             try:
-                if declaration:
+                if fragment:
+                    receipt = self._declaration_part(fragment[8], int(fragment[1]), int(fragment[2]), int(fragment[3]),
+                                                     int(fragment[4]), int(fragment[5]), fragment[7])
+                elif declaration:
                     receipt = {"ticket": declaration[6], "slot": int(declaration[1]), "event": "declaration",
                                "version": 7, "part": part, "header": declaration[3], "payload": payload}
                 elif timeline:
@@ -111,7 +147,9 @@ class Authority:
                     receipt = {"ticket": match[4], "slot": int(match[1]), "event": match[2]}
                 if departure and not statistics:
                     receipt["version"] = 2
-                accept(receipt)
+                # An incomplete declaration part has no receipt yet.
+                if receipt:
+                    accept(receipt)
             except (OSError, RuntimeError):
                 # Never acknowledge a receipt that could not be durably queued.
                 return struct.pack("!6H", ident, 0x8402 | (flags & 0x100), 1, 0, 0, 0) + query
@@ -132,5 +170,5 @@ class Authority:
             r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{52}\.){1,3}g?[0-9a-f]{15}", prefix) or re.fullmatch(
             r"(?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60}\.g[0-9a-f]{15}", prefix) or re.fullmatch(
             r"z[0-9a-v]{1,25}\.g?[0-9a-f]{15}", prefix)
-        rcode = 0 if host == self.zone or parent or ((match or statistics or final or timeline or declaration or card) and kind not in (1, 28)) else 3
+        rcode = 0 if host == self.zone or parent or ((match or statistics or final or timeline or declaration or card or fragment) and kind not in (1, 28)) else 3
         return struct.pack("!6H", ident, 0x8400 | (flags & 0x100) | rcode, 1, 0, 1, 0) + query + authority

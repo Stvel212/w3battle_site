@@ -1,6 +1,6 @@
 import { digest, isBattleTag } from "./http.js";
 import { countryCodes } from "./player-country.js";
-import { attachStaged, findLinks } from "./w3c-link.js";
+import { attachLate, attachStaged, findLinks } from "./w3c-link.js";
 
 // W3Champions hosts Survival Chaos Reborn as its own FFA mode. FLO renames every
 // player "Player N" in game, so the map can never declare BattleTags there: the
@@ -39,6 +39,7 @@ export async function importW3Champions(db, fetcher = fetch, now = Date.now()) {
     const links = await findLinks(db, games);
     for (const game of games) await isolated(() => importGame(db, game, now, links.get(game.id)));
     await isolated(() => recordRatings(db, [...found.values()], since));
+    await isolated(() => linkLate(db, [...found.values()].filter((g) => known.has(g.id))));
     await isolated(() => attachLeftovers(db));
   } catch {
     console.error("w3ladder_w3c_import_failed");
@@ -50,6 +51,21 @@ async function isolated(step) {
     await step();
   } catch {
     console.error("w3ladder_w3c_import_failed");
+  }
+}
+
+// Games imported before their declaration was linked (the map's card arrived in
+// a format the link did not read yet, or after the sweep) get its details now.
+async function linkLate(db, games) {
+  if (!games.length) return;
+  const open = new Set((await db.prepare(`SELECT w.w3c_id FROM w3c_imports w
+    WHERE NOT EXISTS(SELECT 1 FROM ladder_sessions s WHERE s.match_id=w.match_id) AND w.started_at>=?`)
+    .bind(new Date(Math.min(...games.map((g) => g.startedMs))).toISOString()).all()).results.map((r) => r.w3c_id));
+  const pending = games.filter((g) => open.has(g.id));
+  const links = await findLinks(db, pending);
+  for (const game of pending) {
+    const link = links.get(game.id);
+    if (link) await isolated(() => attachLate(db, "w3c-" + game.id, link));
   }
 }
 

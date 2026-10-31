@@ -129,3 +129,66 @@ test("anonymous names declared as a custom game stay refused", async (t) => {
   assert.equal(game(e, id).w3c_state, null);
   assert.equal(count(e, "matches"), 0);
 });
+
+// Independent c02 encoder (map 1.59 fix5 r8 card): per slot race, two bonuses,
+// aura, ultimate as table selectors (index + 2), place - 1, seconds alive, no rerolls.
+function c02(duration, place = places) {
+  let bits = [];
+  const put = (n, width) => { for (let i = 0; i < width; i++) bits.push((n >> i) & 1); };
+  for (let slot = 0; slot < 4; slot++) {
+    put(13, 5); put(79, 8); put(2, 8); put(12, 6); put(11, 4);
+    put(place[slot] - 1, 2); put(place[slot] === 1 ? duration : duration - 10 * place[slot], 17); put(0, 2);
+  }
+  const chars = [];
+  for (let i = 0; i < bits.length; i += 5)
+    chars.push("0123456789abcdefghijklmnopqrstuv"[bits.slice(i, i + 5).reduce((n, b, k) => n + (b << k), 0)]);
+  const payload = chars.join("");
+  return Array.from({ length: Math.ceil(payload.length / 25) }, (_, n) => payload.slice(n * 25, n * 25 + 25));
+}
+async function cards(env, id, duration = 90 * 60) {
+  const parts = c02(duration);
+  for (const slot of [0, 1]) for (const [part, payload] of parts.entries())
+    assert.equal((await receipt(env, id, slot, "card", { version: 8, part, parts: parts.length, payload })).status, 202);
+}
+async function started(env, t, id) {
+  for (const sender of [0, 1]) await declare(env, id, sender, record(id, { flags: 3, roster: anonymous }));
+  for (let slot = 0; slot < 4; slot++) assert.equal((await receipt(env, id, slot, "s")).status, 202);
+  t.mock.timers.tick(minute);
+  await history(env);
+}
+const statsOf = (env, matchId) => env.db.prepare("SELECT sender_slot,payload FROM match_statistics WHERE match_id=? ORDER BY sender_slot")
+  .all(matchId).map((r) => [r.sender_slot, JSON.parse(r.payload)]);
+
+test("the r8 card of map 1.59 fix5 links a W3Champions game like the r4 card", async (t) => {
+  const e = await clocked(t), id = gameId(47);
+  await started(e, t, id);
+  await cards(e, id);
+  await sweep(e, t, [w3cMatch(6, T0 - 3 * minute, 93)], 200 * minute);
+  const matchId = "w3c-" + "6".padStart(24, "0");
+  assert.equal(game(e, id).w3c_state, "linked");
+  assert.deepEqual(seats(e, matchId), [[0, tags[1]], [1, tags[3]], [2, tags[0]], [3, tags[2]]]);
+  const stats = statsOf(e, matchId);
+  assert.deepEqual(stats.map(([slot, s]) => [slot, s.winner_slot, s.players[2].race]), [[0, 2, "A19B"], [1, 2, "A19B"]]);
+  assert.equal(count(e, "mmd_ballots"), 4, "only the import votes");
+});
+
+test("a game imported before its r8 card is linked by a later sweep onto its import seats", async (t) => {
+  const e = await clocked(t), id = gameId(48), match = w3cMatch(7, T0 - 3 * minute, 93);
+  const matchId = "w3c-" + "7".padStart(24, "0");
+  await started(e, t, id);
+  await sweep(e, t, [match], 200 * minute);
+  assert.equal(game(e, id).w3c_state, "waiting", "no card yet: imported unlinked");
+  const before = seats(e, matchId);
+  await cards(e, id);
+  await sweep(e, t, [match], 260 * minute);
+  assert.equal(game(e, id).w3c_state, "linked");
+  assert.deepEqual(seats(e, matchId), before, "the import seats stay");
+  // Map slot 2 won; it is Rengo, seated 1 by BattleTag. Senders 0 and 1 are YobaDrake (2) and FobelendTV (0).
+  const stats = statsOf(e, matchId);
+  assert.deepEqual(stats.map(([slot, s]) => [slot, s.winner_slot, s.players.map((p) => p.slot)]), [[0, 1, [0, 1, 2, 3]], [2, 1, [0, 1, 2, 3]]]);
+  assert.equal(stats[0][1].players[1].place, 1);
+  assert.equal(count(e, "custom_receipts"), 0);
+  assert.equal(count(e, "mmd_ballots"), 4);
+  const [row] = await history(e);
+  assert.equal(row.winner, tags[0]);
+});

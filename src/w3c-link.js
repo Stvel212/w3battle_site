@@ -3,6 +3,7 @@ import { decodeStatistics, receiveStatistics } from "./match-statistics.js";
 import { decodeFinalStatistics, persistFinalStatistics } from "./final-statistics.js";
 import { receiveTimeline } from "./match-timeline.js";
 import { countryObservation, recordCountry } from "./player-country.js";
+import { decodeCardC02, receiveCard } from "./card-c02.js";
 
 // A W3Champions game is the declared game of the map when it began at most
 // startLead before the map's first valid declaration (native loading, mode
@@ -15,10 +16,15 @@ const playerEvents = new Set(["s", "l", "w0", "w1", "w2", "w3"]);
 // The map's final card, once every sender that sent one agrees on it.
 export async function stagedStatistics(db, id) {
   const { results } = await db.prepare("SELECT body FROM custom_receipts WHERE game_id=? ORDER BY seq").bind(id).all();
-  const cards = new Set(), parts = new Map();
+  const cards = new Set(), parts = new Map(), c02 = new Map();
   for (const { body } of results) {
     const data = JSON.parse(body);
     try {
+      // r8 c02 card (map 1.59 fix5 onward): fragments per sender, decoded once all arrive.
+      if (data.version === 8 && data.event === "card") {
+        const sender = c02.get(data.slot) ?? { parts: data.parts, payloads: new Map() };
+        if (sender.parts === data.parts) c02.set(data.slot, (sender.payloads.set(data.part, data.payload), sender));
+      }
       if (data.version === 4 && data.event === "final") cards.add(JSON.stringify(decodeFinalStatistics(data.payload)));
       if (data.version === 3 && data.event === "stats") {
         const sender = parts.get(data.slot) ?? new Map();
@@ -32,6 +38,14 @@ export async function stagedStatistics(db, id) {
     if (sender.size !== 3) continue;
     try {
       cards.add(JSON.stringify(decodeStatistics([0, 1, 2].map((part) => sender.get(part)).join(""))));
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+    }
+  }
+  for (const { parts: n, payloads } of c02.values()) {
+    if (payloads.size !== n) continue;
+    try {
+      cards.add(JSON.stringify(decodeCardC02(Array.from({ length: n }, (_, part) => payloads.get(part)).join(""))));
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
     }
@@ -97,6 +111,7 @@ export async function attachW3cReceipt(db, collector, data) {
   let result;
   if (data.version === 5 || data.version === 6) result = await receiveTimeline(db, collector, data);
   else if (data.version === 4) result = await persistFinalStatistics(db, collector, data);
+  else if (data.version === 8) result = await receiveCard(db, collector, data);
   else if (data.version === 3) result = await receiveStatistics(db, collector, data);
   else if ((data.version === undefined || data.version === 1) && playerEvents.has(data.event)) {
     const inserted = await db.batch([db.prepare(`INSERT INTO ladder_receipts(ticket,slot,event)
@@ -121,4 +136,50 @@ export async function attachStaged(db, id, collector) {
     }
     await db.batch([db.prepare("DELETE FROM custom_receipts WHERE seq=?").bind(row.seq)]);
   }
+}
+
+// A W3Champions game imported before its declaration could be linked keeps its
+// import seats (by BattleTag). Its map card and the players' start and end
+// receipts are moved onto those seats, so the site shows the races and bonuses;
+// the result and the rating stay W3Champions' own.
+export async function attachLate(db, matchId, link) {
+  const seats = new Map((await db.prepare(`SELECT mp.slot,p.battletag FROM match_players mp
+    JOIN players p ON p.id=mp.player_id WHERE mp.match_id=?`).bind(matchId).all()).results
+    .map((r) => [r.battletag.toLowerCase(), r.slot]));
+  const seat = new Map([...link.slots].map(([tag, slot]) => [slot, seats.get(tag.toLowerCase())]));
+  if (seat.size !== 4 || [...seat.values()].some((v) => !Number.isInteger(v))) return false;
+  const card = await stagedStatistics(db, link.id);
+  if (!card) return false;
+  const ticket = link.id.slice(1);
+  const moved = { ...card, winner_slot: seat.get(card.winner_slot),
+    players: card.players.map((p) => ({ ...p, slot: seat.get(p.slot) })).sort((a, b) => a.slot - b.slot) };
+  const payload = JSON.stringify({ ...moved, wire_version: 8 });
+  const { results } = await db.prepare("SELECT body FROM custom_receipts WHERE game_id=?").bind(link.id).all();
+  const senders = new Set(), events = [];
+  for (const { body } of results) {
+    const data = JSON.parse(body);
+    if (!seat.has(data.slot)) continue;
+    if (data.version === 8 && data.event === "card") senders.add(seat.get(data.slot));
+    if ((data.version === undefined || data.version === 1) && data.event === "s") events.push([seat.get(data.slot), "s"]);
+  }
+  // The card stands in for each sender's end receipt, as the map's own card does.
+  senders.forEach((slot) => events.push([slot, slot === moved.winner_slot ? "w" + slot : "l"]));
+  const claimed = "EXISTS(SELECT 1 FROM custom_games WHERE id=? AND w3c_state='waiting')";
+  await db.batch([
+    db.prepare(`INSERT INTO ladder_sessions(match_id,ticket,snapshot,expires_at) SELECT ?,?,?,? WHERE ${claimed}
+      AND NOT EXISTS(SELECT 1 FROM ladder_sessions WHERE match_id=?) ON CONFLICT DO NOTHING`)
+      .bind(matchId, ticket, JSON.stringify({ source: "w3c" }), Math.floor(Date.now() / 1000) + 86400, link.id, matchId),
+    ...[...senders].map((slot) => db.prepare(`INSERT INTO match_statistics(match_id,sender_slot,payload)
+      SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM ladder_sessions WHERE ticket=? AND match_id=?) ON CONFLICT DO NOTHING`)
+      .bind(matchId, slot, payload, ticket, matchId)),
+    ...events.map(([slot, event]) => db.prepare(`INSERT INTO ladder_receipts(ticket,slot,event)
+      SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM ladder_sessions WHERE ticket=? AND match_id=?) ON CONFLICT DO NOTHING`)
+      .bind(ticket, slot, event, ticket, matchId)),
+    db.prepare(`UPDATE custom_games SET w3c_state='linked',w3c_match_id=? WHERE id=? AND w3c_state='waiting'
+      AND EXISTS(SELECT 1 FROM ladder_sessions WHERE ticket=? AND match_id=?)`).bind(matchId, link.id, ticket, matchId),
+    // Its staged receipts carry map slots: they must never be attached as they are.
+    db.prepare(`DELETE FROM custom_receipts WHERE game_id=? AND EXISTS(SELECT 1 FROM custom_games
+      WHERE id=? AND w3c_match_id=?)`).bind(link.id, link.id, matchId),
+  ]);
+  return true;
 }

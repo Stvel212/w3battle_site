@@ -48,8 +48,11 @@ async function labDemoGames() {
   return LAB.demoGames = out;
 }
 const labRaceCodes = () => FACTIONS.flatMap((f) => Object.keys(G.races).filter((c) => G.races[c].f === f));
+// A race's address is its English name (/lab/race/night-elf); a rawcode still works.
+const labSlug = (c) => G.races[c].en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const labCode = (s) => G.races[s] ? s : labRaceCodes().find((c) => labSlug(c) === String(s || "").toLowerCase());
 function labStrip(cur, base) {
-  return `<nav class="labstrip" aria-label="${esc(t("nav.races"))}">${labRaceCodes().map((c) => `<a href="${base}${encodeURIComponent(c)}"${c === cur ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 40)}</a>`).join("")}</nav>`;
+  return `<nav class="labstrip" aria-label="${esc(t("nav.races"))}">${labRaceCodes().map((c) => `<a href="${base}${labSlug(c)}"${c === cur ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 40)}</a>`).join("")}</nav>`;
 }
 // An icon that shows its tooltip on hover and keeps it open on click (touch screens).
 function labIco(pack, o, html, size = 40) {
@@ -121,7 +124,8 @@ function labBonusStats(ms) {
 }
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
-  code = G.races[code] ? code : labRaceCodes()[0];
+  code = labCode(code) || labRaceCodes()[0];
+  curPath() !== "/lab/race/" + labSlug(code) && history.replaceState(history.state, "", "/lab/race/" + labSlug(code));
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
     <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a></p>
@@ -198,7 +202,7 @@ async function labStats() {
       <section class="labcard"><div class="labhead"><h2 class="labh">${t("lab.byRace")}</h2>${labToggle("labrm", LAB.rmode)}</div>
         ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
     function races() {
-      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${encodeURIComponent(c)}">${icon(c, 24)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
+      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 24)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
       list.sort((a, b) => LAB.sort === "pick" ? b.pick - a.pick : LAB.sort === "place" ? (a.r.place ?? 9) - (b.r.place ?? 9) : (b.wr ?? -1) - (a.wr ?? -1) || b.pick - a.pick);
       $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })])) :
         labColumns(list, ["pick", "wr"], 25) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]) + `<p class="muted small">${t("lab.pickHint", { n: total })}</p>`;
@@ -235,7 +239,7 @@ async function labStats() {
       const list = Object.keys(byRace).map((c) => ({ c, ...byRace[c], pick: pct(byRace[c].k, byRace[c].n) })).sort((a, b) => b.pick - a.pick);
       $("#labar").innerHTML = `<div class="labauras">${auras.map((a) => `<button type="button" class="labaura" data-aura="${esc(a.c)}" aria-pressed="${a.c === LAB.aura}" title="${esc(codeName(a.c) + " — " + fmtPct(a.share))}">${icon(a.c, 24)}</button>`).join("")}</div>
         <p class="labrhead">${icon(LAB.aura, 40)}<b>${esc(codeName(LAB.aura))}</b><span class="muted small">${t("lab.auraTotal", { p: fmtPct(pct(auras.find((a) => a.c === LAB.aura).picks, ps.length)) })}</span></p>` +
-        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${x.k} / ${x.n}`, icon: `<a href="/lab/race/${encodeURIComponent(x.c)}">${icon(x.c, 24)}</a>`, pick: x.pick })), ["pick"]) +
+        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${x.k} / ${x.n}`, icon: `<a href="/lab/race/${labSlug(x.c)}">${icon(x.c, 24)}</a>`, pick: x.pick })), ["pick"]) +
         labLegend([["lb-pick", t("lab.auraLeg")]]);
       $("#labar").querySelectorAll("[data-aura]").forEach((b) => b.onclick = () => {
         LAB.aura = b.dataset.aura, auraByRace();
@@ -249,7 +253,7 @@ async function labStats() {
       const { W, N } = matchupStats(ms), vs = Object.keys(G.races).filter((o) => o !== c && N[c + "|" + o]).map((o) => ({ c: o, n: N[c + "|" + o], wr: pct(W[c + "|" + o] || 0, N[c + "|" + o]) })).sort((a, b) => b.wr - a.wr);
       const share = (x) => ({ title: `${codeName(x.c)} — ${x.picks}, ${fmtPct(x.share)} · ${t("lab.wr")} ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: x.share, wr: x.wr });
       const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
-      const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${encodeURIComponent(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
+      const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${labSlug(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
       if (LAB.rmode === "places") {
         $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 24), places: r.places }]) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })]));
         return;

@@ -16,7 +16,7 @@ from serve import Service, deliver
 
 
 def api(path, key, data=None):
-    connection = http.client.HTTPSConnection("api.w3ladder.net", timeout=10)
+    connection = http.client.HTTPSConnection("api.w3battle.net", timeout=10)
     try:
         connection.request("POST" if data is not None else "GET", path,
                            json.dumps(data) if data is not None else None,
@@ -38,10 +38,10 @@ def run(folder):
         "mode": "test", "players": [{"slot": i, "battletag": f"LadderRelayTest{i}#900001"} for i in range(4)]})
     folder.mkdir(parents=True, exist_ok=False)
     queue = Outbox(folder / "outbox.sqlite")
-    service = Service("127.0.0.1", 0, Authority("results.w3ladder.net", "ns1.w3ladder.net"), queue)
+    service = Service("127.0.0.1", 0, Authority("results.w3battle.net", "ns1.w3battle.net"), queue)
     stop = threading.Event()
     sender = threading.Thread(target=deliver, args=(queue,
-        "https://api.w3ladder.net/v1/ladder/receipts", key, stop), daemon=True)
+        "https://api.w3battle.net/v1/ladder/receipts", key, stop), daemon=True)
     service.start()
     sender.start()
     result = None
@@ -50,7 +50,7 @@ def run(folder):
             # End before start deliberately exercises resolver reordering.
             for event in ("w0" if slot == 0 else "l", "s"):
                 for retry in range(3):
-                    host = f"r1-{slot}-{event}-{retry}.{session['ticket']}.results.w3ladder.net"
+                    host = f"r1-{slot}-{event}-{retry}.{session['ticket']}.results.w3battle.net"
                     query = struct.pack("!6H", 234, 256, 1, 0, 0, 0) + name(host) + struct.pack("!HH", 1, 1)
                     if retry == 1:
                         with socket.create_connection(service.tcp.server_address, timeout=3) as sock:

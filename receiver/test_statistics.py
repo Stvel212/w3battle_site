@@ -20,7 +20,7 @@ def host(part, attempt=0, payload=None):
 
 class StatisticsTest(unittest.TestCase):
     def test_single_final_bundle_and_its_dns_parents(self):
-        a, events = Authority(ZONE, "ns1.w3ladder.net"), []
+        a, events = Authority(ZONE, "ns1.w3battle.net"), []
         payload = "a" * 59 + "b" * 58 + "c" * 58
         full = f"r4-0-0.{payload[:59]}.{payload[59:117]}.{payload[117:]}.{TICKET}.{ZONE}"
         self.assertLessEqual(len(full), 253)
@@ -45,7 +45,7 @@ class StatisticsTest(unittest.TestCase):
         self.assertEqual(events, [])
 
     def test_parts_retries_case_and_minimization(self):
-        a, events = Authority(ZONE, "ns1.w3ladder.net"), []
+        a, events = Authority(ZONE, "ns1.w3battle.net"), []
         with tempfile.TemporaryDirectory() as tmp:
             q = Outbox(Path(tmp) / "stats.sqlite")
             try:
@@ -77,7 +77,7 @@ class StatisticsTest(unittest.TestCase):
     def test_native_udp_tcp_durably_queue_the_same_statistics(self):
         with tempfile.TemporaryDirectory() as tmp:
             q = Outbox(Path(tmp) / "stats.sqlite")
-            service = Service("127.0.0.1", 0, Authority(ZONE, "ns1.w3ladder.net"), q)
+            service = Service("127.0.0.1", 0, Authority(ZONE, "ns1.w3battle.net"), q)
             service.start()
             try:
                 address = service.udp.server_address

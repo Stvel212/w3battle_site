@@ -31,8 +31,8 @@ export async function forumEnvironment(t) {
   return env;
 }
 
-export function context(env, path, data, { user = '1', now = NOW, game, method, origin = 'https://w3ladder.net', headers = {}, raw } = {}) {
-  const url = new URL(path.startsWith('/') ? path : '/forum/' + path, 'https://w3ladder.net');
+export function context(env, path, data, { user = '1', now = NOW, game, method, origin = 'https://w3battle.net', headers = {}, raw } = {}) {
+  const url = new URL(path.startsWith('/') ? path : '/forum/' + path, 'https://w3battle.net');
   if (game) url.searchParams.set('game', game);
   const request = new Request(url, { method: method || (data === undefined && raw === undefined ? 'GET' : 'POST'),
     headers: { ...(origin === null ? {} : { Origin: origin }), 'Content-Type': 'application/json', ...headers },

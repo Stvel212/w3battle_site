@@ -55,7 +55,7 @@ test("one r4 question encodes the complete card losslessly within DNS limits", (
     assert.equal(decoded.players[0].race, race);
     assert.deepEqual(decoded.players[0].bonus, ["halt", "nefm"]);
     assert.deepEqual(decoded.players[0].reroll_races, [race]);
-    const hostname = `r4-0-0.${encoded.slice(0,59)}.${encoded.slice(59,117)}.${encoded.slice(117)}.0123456789abcde.results.w3ladder.net`;
+    const hostname = `r4-0-0.${encoded.slice(0,59)}.${encoded.slice(59,117)}.${encoded.slice(117)}.0123456789abcde.results.w3battle.net`;
     assert.ok(hostname.length <= 253);
     assert.ok(hostname.split(".").every((label) => label.length <= 63));
   }
@@ -125,7 +125,7 @@ test("second-phase timeline enriches the exported card without altering the imme
     if(i<packets.length-1) assert.ok(!("events" in m.survivalchaos.players[0]));
     else assert.equal(m.survivalchaos.players.reduce((n,p)=>n+p.events.length,0),31);
   }
-  const refreshed = await worker.fetch(new Request('https://w3ladder.net'+exportPath,{headers:{'If-None-Match':etag}}),e);
+  const refreshed = await worker.fetch(new Request('https://w3battle.net'+exportPath,{headers:{'If-None-Match':etag}}),e);
   assert.equal(refreshed.status,200);
   const bad = timelinePackets([{slot:0,type:3,id:'hfoo',time:130000}])[0];
   await event(e,s,1,'s'); await final(e,s,1);

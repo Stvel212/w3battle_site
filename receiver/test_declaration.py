@@ -131,7 +131,7 @@ class Outage:
         self.now, self.questions = EPOCH, sorted(questions, key=lambda question: question[0])
         self.worker, self.log, self.stored = worker, [], []
         self.queue = queue(":memory:")
-        self.authority = Authority(ZONE, "ns1.w3ladder.net", France())
+        self.authority = Authority(ZONE, "ns1.w3battle.net", France())
 
     def time(self):
         return self.now
@@ -231,7 +231,7 @@ def losing_first_declaration(loss, gap=0):
 
 class DeclarationTest(unittest.TestCase):
     def setUp(self):
-        self.authority = Authority(ZONE, "ns1.w3ladder.net")
+        self.authority = Authority(ZONE, "ns1.w3battle.net")
 
     def rcode(self, host, kind=1, events=None):
         return self.authority.reply(query(host, kind), (events if events is not None else []).append)[3] & 15
@@ -256,7 +256,7 @@ class DeclarationTest(unittest.TestCase):
 
     def test_bot_tickets_accept_and_reject_exactly_as_before(self):
         self.assert_reports(TICKET)
-        soa = name("ns1.w3ladder.net") + name("hostmaster." + ZONE) + struct.pack("!5I", 1, 3600, 600, 86400, 0)
+        soa = name("ns1.w3battle.net") + name("hostmaster." + ZONE) + struct.pack("!5I", 1, 3600, 600, 86400, 0)
         for host, kind, rcode in ((f"r1-0-s-0.{TICKET}.{ZONE}", 1, 3), (f"{TICKET}.{ZONE}", 2, 0)):
             packet = query(host, kind)
             self.assertEqual(self.authority.reply(packet, [].append),
@@ -605,7 +605,7 @@ class DeclarationTest(unittest.TestCase):
     def test_native_udp_tcp_queue_the_largest_declaration(self):
         with tempfile.TemporaryDirectory() as tmp:
             q = Outbox(Path(tmp) / "declaration.sqlite")
-            service = Service("127.0.0.1", 0, Authority(ZONE, "ns1.w3ladder.net"), q)
+            service = Service("127.0.0.1", 0, Authority(ZONE, "ns1.w3battle.net"), q)
             service.start()
             try:
                 address = service.udp.server_address

@@ -43,7 +43,7 @@ class CountryTest(unittest.TestCase):
                       "1.2.5.0,1.2.5.63,FR\n1.2.5.128,1.2.5.255,FR\n"
                       "2001:4860::,2001:4860:ffff:ffff:ffff:ffff:ffff:ffff,US\n")
         self.countries = Countries(self.path)
-        self.authority = Authority(ZONE, "ns1.w3ladder.net", self.countries)
+        self.authority = Authority(ZONE, "ns1.w3battle.net", self.countries)
 
     def test_lookup_requires_a_whole_public_unambiguous_subnet(self):
         for subnet, country in [("1.2.3.0/24", "FR"), ("1.2.3.64/26", "FR"),
@@ -71,7 +71,7 @@ class CountryTest(unittest.TestCase):
                 for host in (ZONE, f"{TICKET}.{ZONE}", f"unknown.{ZONE}", "outside.example"):
                     packet = ecs_query(host, subnet, kind)
                     ecs = read_ecs(packet, 12 + len(question(packet)[5]))
-                    for authority in (self.authority, Authority(ZONE, "ns1.w3ladder.net")):
+                    for authority in (self.authority, Authority(ZONE, "ns1.w3battle.net")):
                         response = authority.reply(packet, lambda _: None)
                         self.assertEqual(struct.unpack_from("!H", response, 10)[0], 1)
                         self.assertTrue(response.endswith(ecs[1]))

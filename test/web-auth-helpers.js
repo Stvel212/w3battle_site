@@ -4,7 +4,7 @@ import { authRoute, getWebUser } from '../src/web-auth.js';
 import { chatRoute } from '../src/web-chat.js';
 import { adminRoute } from '../src/web-admin.js';
 
-export const origin = 'https://w3ladder.net';
+export const origin = 'https://w3battle.net';
 export const accounts = Object.freeze({ owner: '101', admin: '102', moderator: '103', alice: '104', bob: '105' });
 
 export async function fixture(t) {

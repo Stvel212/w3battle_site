@@ -13,7 +13,7 @@ function shell() {
     <a href="/guide">${t("nav.guide")}</a>
     <a href="${DISCORD_URL}" target="_blank" rel="noopener">${t("common.ourDiscord")}</a>
     <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>
-    <a href="https://w3ladder.net/exports/daily/" target="_blank" rel="noopener">${t("common.exports")}</a></span>`, markNav();
+    <a href="https://w3battle.net/exports/daily/" target="_blank" rel="noopener">${t("common.exports")}</a></span>`, markNav();
 }
 function markNav() {
   const navKey = { match: "matches", player: "ladder", race: "races", tournament: "tournaments" }[route.current] || route.current, ab = $("#adminbtn");

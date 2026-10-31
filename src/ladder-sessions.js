@@ -46,7 +46,7 @@ export async function createSession(db, collector, data) {
     await registerMatch(db, collector, data);
     return sessionView(existing, true);
   }
-  const url = new URL("https://w3ladder.net/v1/profiles");
+  const url = new URL("https://w3battle.net/v1/profiles");
   if (mmr) url.searchParams.set("rating", "mmr");
   for (const p of roster.players)
     url.searchParams.append("battletag", p.battletag);

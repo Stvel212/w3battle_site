@@ -10,7 +10,7 @@ from test_receiver import query, ZONE, TICKET
 
 class CardTest(unittest.TestCase):
     def test_c02_card_fragments_and_parents(self):
-        a, events = Authority(ZONE, "ns1.w3ladder.net"), []
+        a, events = Authority(ZONE, "ns1.w3battle.net"), []
         frag0, frag1 = "a" * 25, "bcde"
         name0 = f"r8-0-c02-02-0.z{frag0}.{TICKET}.{ZONE}"
         name1 = f"r8-0-c02-12-0.z{frag1}.{TICKET}.{ZONE}"

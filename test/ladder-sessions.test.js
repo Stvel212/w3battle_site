@@ -84,7 +84,7 @@ test("expired tickets cannot be reused and profiles must fit without truncation"
   assert.equal(packetFits(Array(4).fill({ rank: 4095, wins: 4095, losses: 4095 })), false);
 });
 
-const as = (e, key, path, data) => worker.fetch(new Request("https://w3ladder.net" + path, {
+const as = (e, key, path, data) => worker.fetch(new Request("https://w3battle.net" + path, {
   method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
   body: JSON.stringify(data) }), e);
 

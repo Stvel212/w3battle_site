@@ -142,7 +142,7 @@ if __name__ == "__main__":
     if not re.fullmatch(r"[A-Za-z0-9_-]{43,128}", key):
         parser.error("W3LADDER_COLLECTOR_KEY is missing or invalid")
     queue = Outbox(Path(os.environ.get("W3LADDER_OUTBOX", "/var/lib/w3ladder/outbox.sqlite")))
-    authority = Authority("results.w3ladder.net", "ns1.w3ladder.net")
+    authority = Authority("results.w3battle.net", "ns1.w3battle.net")
     service = Service(args.listen, args.port, authority, queue)
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
@@ -156,7 +156,7 @@ if __name__ == "__main__":
         if notify:
             with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notification:
                 notification.sendto(b"READY=1", "\0" + notify[1:] if notify.startswith("@") else notify)
-        deliver(queue, "https://api.w3ladder.net/v1/ladder/receipts", key, stop)
+        deliver(queue, "https://api.w3battle.net/v1/ladder/receipts", key, stop)
     except KeyboardInterrupt:
         stop.set()
     finally:

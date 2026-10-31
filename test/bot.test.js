@@ -172,7 +172,7 @@ test("conflicting retries and collector/bot takeover never alter history or crea
     .run("other", await digest(other));
   const foreign = (data) =>
     worker.fetch(
-      new Request("https://w3ladder.net/v1/bot/games", {
+      new Request("https://w3battle.net/v1/bot/games", {
         method: "POST",
         headers: {
           Authorization: "Bearer " + other,
@@ -258,7 +258,7 @@ test("test mode is private, excluded from live counts, scoped to its collector a
   env.db
     .prepare("INSERT INTO ingestion_keys(id,token_hash) VALUES(?,?)")
     .run("other", await digest(other));
-  const url = "https://w3ladder.net" + playerPath + "&mode=test";
+  const url = "https://w3battle.net" + playerPath + "&mode=test";
   assert.equal(
     (
       await worker.fetch(

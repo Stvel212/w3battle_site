@@ -11,7 +11,7 @@ def host(attempt=0):
 
 class TimelineTest(unittest.TestCase):
     def test_r6_printable_rawcode_wire_and_minimization(self):
-        authority=Authority(ZONE,'ns1.w3ladder.net')
+        authority=Authority(ZONE,'ns1.w3battle.net')
         full=f"r6-0-0.{'0'*14}.{'a'*52}.{'b'*52}.{'c'*52}.{TICKET}.{ZONE}"
         events=[]
         authority.reply(query(full),events.append)
@@ -22,7 +22,7 @@ class TimelineTest(unittest.TestCase):
         self.assertEqual(len(events),1)
 
     def test_dns_parents_case_retry_and_durable_deduplication(self):
-        authority=Authority(ZONE,'ns1.w3ladder.net')
+        authority=Authority(ZONE,'ns1.w3battle.net')
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'q.sqlite'
             q=Outbox(path)

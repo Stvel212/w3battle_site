@@ -1,8 +1,8 @@
 #!/bin/sh
 # Run as root on the receiver VPS after copying this directory.
 # Supply the same collector key to Ghost and /etc/w3ladder-receiver.env (mode 600).
-# DNS delegation: results.w3ladder.net NS ns1.w3ladder.net;
-# ns1.w3ladder.net A <VPS IPv4>, DNS-only. Allow inbound UDP/TCP 53.
+# DNS delegation: results.w3battle.net NS ns1.w3battle.net;
+# ns1.w3battle.net A <VPS IPv4>, DNS-only. Allow inbound UDP/TCP 53.
 set -eu
 test "$(id -u)" = 0
 cd "$(dirname "$0")"

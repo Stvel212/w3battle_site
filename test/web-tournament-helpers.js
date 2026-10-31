@@ -21,7 +21,7 @@ export async function fixture(t) {
 }
 
 export async function call(env, path, user = null, data, options = {}) {
-  const url = new URL(path, 'https://w3ladder.net');
+  const url = new URL(path, 'https://w3battle.net');
   const request = new Request(url, { method: options.method || (data === undefined ? 'GET' : 'POST'),
     headers: { Origin: url.origin, ...(data === undefined ? {} : { 'Content-Type': 'application/json' }), ...options.headers },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }) });

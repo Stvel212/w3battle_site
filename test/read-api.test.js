@@ -71,11 +71,11 @@ test("public reads, redirects, HEAD, limits and content types remain bounded", a
     "",
   );
   const redirect = await worker.fetch(
-    new Request("https://www.w3ladder.net/a?q=b"),
+    new Request("https://www.w3battle.net/a?q=b"),
     e,
   );
   assert.equal(redirect.status, 308);
-  assert.equal(redirect.headers.get("Location"), "https://w3ladder.net/a?q=b");
+  assert.equal(redirect.headers.get("Location"), "https://w3battle.net/a?q=b");
   assert.equal(
     (await worker.fetch(request("/v1/reports", "PROPFIND"), e)).status,
     405,

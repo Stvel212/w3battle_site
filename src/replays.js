@@ -2,7 +2,7 @@ import { ApiError, isMatchId, json, security } from "./http.js";
 import { ascii, parseReplay } from "./w3g.js";
 
 export const replayLimit = 16 * 1024 * 1024;
-export const replayRoot = "https://w3ladder.net/replays/";
+export const replayRoot = "https://w3battle.net/replays/";
 const parsesPerSweep = 4;
 const maxParseAttempts = 3;
 const key = (row) => `replays/${row.game_id}/${row.sha256}.w3g`;

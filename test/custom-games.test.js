@@ -283,7 +283,7 @@ test("a game belongs to its first collector, and each sender's stored part varia
   e.db.prepare("INSERT INTO ingestion_keys(id,token_hash) VALUES(?,?)").run("other", await digest(key));
   const [part] = declaration(id, 0, encode(record(id)));
   assert.equal((await send(e, "/v1/ladder/receipts", part)).status, 201);
-  const foreign = await worker.fetch(new Request("https://w3ladder.net/v1/ladder/receipts", { method: "POST",
+  const foreign = await worker.fetch(new Request("https://w3battle.net/v1/ladder/receipts", { method: "POST",
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify({ ...part, slot: 1 }) }), e);
   assert.equal(foreign.status, 404);
@@ -629,7 +629,7 @@ test("a late bot start links only a custom game it preceded by at most 30 minute
   await history(e);
   assert.deepEqual([first, second, w3c, linked, next].map((id) => [game(e, id).status, game(e, id).number]),
     [["admitted", 1], ["admitted", 2], ["collecting", null], ["admitted", null], ["admitted", 3]]);
-  const foreign = (start) => worker.fetch(new Request("https://w3ladder.net/v1/bot/games", { method: "POST",
+  const foreign = (start) => worker.fetch(new Request("https://w3battle.net/v1/bot/games", { method: "POST",
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(start) }), e);
   const starts = [
     ["bot-late-test", 141, T0 - 60000, { mode: "test" }],

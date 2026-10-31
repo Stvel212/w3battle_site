@@ -69,7 +69,7 @@ export const page = modelId => `<!doctype html>
     <p id="refresh-status" class="statusline" role="status"></p>
   </div>
 </main>
-<footer><a class="footer-domain" href="/">w3ladder.net</a>
+<footer><a class="footer-domain" href="/">w3battle.net</a>
   <div class="footer-links"><button id="open-rules" class="text-button" type="button">Rules</button><a href="/health">Service status</a><a href="https://db-ip.com">IP Geolocation by DB-IP</a><span>v${VERSION}</span></div>
 </footer>
 </div>

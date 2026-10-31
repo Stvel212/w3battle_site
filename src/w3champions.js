@@ -62,7 +62,7 @@ async function attachLeftovers(db) {
 
 async function fetchPage(fetcher, page) {
   const url = `${endpoint}?offset=${page * pageSize}&gateway=20&pageSize=${pageSize}&gameMode=${gameMode}`;
-  const response = await fetcher(url, { headers: { Accept: "application/json", "User-Agent": "w3ladder.net match import" } });
+  const response = await fetcher(url, { headers: { Accept: "application/json", "User-Agent": "w3battle.net match import" } });
   if (!response.ok) throw new Error("w3c_api_status");
   const body = await response.json();
   return Array.isArray(body?.matches) ? body.matches : [];

@@ -33,7 +33,7 @@ export async function client(extra = {}) {
   if (extra.fetcher) window.fetch = extra.fetcher;
   const names = (await fs.readdir(moduleRoot)).filter(n => n.endsWith('.js') && !n.startsWith('99-')).sort();
   return modules(names, { window, document, localStorage: {getItem: () => null, setItem() {}},
-    location: {origin:'https://w3ladder.net', search:'', hostname:'w3ladder.net', hash:'#/', protocol:'https:'},
+    location: {origin:'https://w3battle.net', search:'', hostname:'w3battle.net', hash:'#/', protocol:'https:'},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: () => 0, matchMedia: () => ({matches: false}),
     GAMES, gameFromSearch, createGameFetch, createCountryHydrator, playerLabelHtml, applyCatalogBuild, timelineDisplayCode,

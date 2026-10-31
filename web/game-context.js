@@ -12,7 +12,7 @@ export function gameFromSearch(search) {
 export function scopedUrl(input, game, origin) {
   const url = new URL(input, origin);
   // Export indexes publish canonical URLs; use the same local/alias Worker for reads.
-  if (['w3ladder.net', 'www.w3ladder.net', 'api.w3ladder.net'].includes(url.hostname) && url.pathname.startsWith('/exports/daily/')) {
+  if (['w3battle.net', 'www.w3battle.net', 'api.w3battle.net'].includes(url.hostname) && url.pathname.startsWith('/exports/daily/')) {
     const local = new URL(origin);
     url.protocol = local.protocol;
     url.host = local.host;

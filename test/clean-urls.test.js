@@ -4,7 +4,7 @@ import { environment } from './helpers.js';
 import worker, { isPageRequest } from '../src/worker.js';
 
 const nav = { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', Accept: 'text/html' };
-const get = (env, path, headers = {}) => worker.fetch(new Request('https://w3ladder.net' + path, { headers }), env, { waitUntil() {} });
+const get = (env, path, headers = {}) => worker.fetch(new Request('https://w3battle.net' + path, { headers }), env, { waitUntil() {} });
 
 test('browser navigations to site pages get the page at a clean address', async t => {
   const env = await environment(t);
@@ -22,7 +22,7 @@ test('API calls and data files under the same names keep their JSON answers', as
   assert.match(forum.headers.get('Content-Type'), /application\/json/);
   for (const path of ['/v1/leaderboard', '/exports/daily/index.json'])
     assert.match((await get(env, path, nav)).headers.get('Content-Type'), /json/, path);
-  const req = (path, headers) => isPageRequest(new Request('https://w3ladder.net' + path, { headers }), new URL('https://w3ladder.net' + path));
+  const req = (path, headers) => isPageRequest(new Request('https://w3battle.net' + path, { headers }), new URL('https://w3battle.net' + path));
   assert.equal(req('/forum/index', {}), false);
   assert.equal(req('/forum/index', { Accept: 'text/html,application/xhtml+xml' }), true);
   assert.equal(req('/admin/overview', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors', Accept: 'text/html' }), false);

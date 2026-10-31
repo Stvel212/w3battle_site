@@ -14,7 +14,7 @@ from outbox import Outbox
 from serve import Service
 
 
-ZONE = "results.w3ladder.net"
+ZONE = "results.w3battle.net"
 TICKET = "0123456789abcde"
 
 
@@ -24,7 +24,7 @@ def query(host, kind=1):
 
 class ReceiverTest(unittest.TestCase):
     def test_peer_departures_have_a_separate_version_and_target(self):
-        a, events = Authority(ZONE, "ns1.w3ladder.net"), []
+        a, events = Authority(ZONE, "ns1.w3battle.net"), []
         with tempfile.TemporaryDirectory() as tmp:
             q = Outbox(str(Path(tmp) / "departures.sqlite"))
             try:
@@ -67,7 +67,7 @@ class ReceiverTest(unittest.TestCase):
                         child.communicate()
 
     def test_protocol_and_dns_case_folding(self):
-        a, events = Authority(ZONE, "ns1.w3ladder.net"), []
+        a, events = Authority(ZONE, "ns1.w3battle.net"), []
         for kind in (1, 28):
             response = a.reply(query(f"R1-3-W2-0.{TICKET.upper()}.{ZONE}", kind), events.append)
             ident, flags, qd, an, ns, ar = struct.unpack("!6H", response[:12])
@@ -116,13 +116,13 @@ class ReceiverTest(unittest.TestCase):
     def test_storage_failure_is_servfail(self):
         def fail(_):
             raise RuntimeError("disk unavailable")
-        response = Authority(ZONE, "ns1.w3ladder.net").reply(query(f"r1-0-s-0.{TICKET}.{ZONE}"), fail)
+        response = Authority(ZONE, "ns1.w3battle.net").reply(query(f"r1-0-s-0.{TICKET}.{ZONE}"), fail)
         self.assertEqual(struct.unpack("!6H", response[:12])[1] & 15, 2)
 
     def test_udp_and_fragmented_tcp_use_the_same_durable_queue(self):
         with tempfile.TemporaryDirectory() as tmp:
             q = Outbox(Path(tmp) / "outbox.sqlite")
-            service = Service("127.0.0.1", 0, Authority(ZONE, "ns1.w3ladder.net"), q)
+            service = Service("127.0.0.1", 0, Authority(ZONE, "ns1.w3battle.net"), q)
             service.start()
             try:
                 address = service.udp.server_address

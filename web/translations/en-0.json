@@ -444,7 +444,7 @@
     "send": "Send",
     "loginToWrite": "Players signed in with Battle.net can write.",
     "noService": "Chat starts working once the sign-in service (auth folder) is installed on the server.",
-    "preview": "Chat is off in this preview. On w3ladder.net every visitor sees the messages.",
+    "preview": "Chat is off in this preview. On w3battle.net every visitor sees the messages.",
     "del": "Delete message",
     "mute": "Mute for an hour",
     "media": {

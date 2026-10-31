@@ -14,7 +14,7 @@ from country import Countries, load_countries
 
 def download(url):
     request = urllib.request.Request(url, headers={
-        "User-Agent": "W3Ladder country-database updater (+https://w3ladder.net)"})
+        "User-Agent": "W3Ladder country-database updater (+https://w3battle.net)"})
     return urllib.request.urlopen(request, timeout=15)
 
 

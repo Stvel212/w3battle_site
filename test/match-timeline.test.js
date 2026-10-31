@@ -27,7 +27,7 @@ test("r5 encodes every type, exact rawcode and 10ms time, within native path lim
   assert.equal(decoded.length, input.length);
   assert.deepEqual(decoded.map(({ slot, id, time }) => ({ slot, id, time })), input.map(({ slot, id, time }) => ({ slot, id, time })));
   for (const p of packets) {
-    const host = `r5-0-0.${p.header}.${p.payload.slice(0,55)}.${p.payload.slice(55,110)}.${p.payload.slice(110)}.0123456789abcde.results.w3ladder.net`;
+    const host = `r5-0-0.${p.header}.${p.payload.slice(0,55)}.${p.payload.slice(55,110)}.${p.payload.slice(110)}.0123456789abcde.results.w3battle.net`;
     assert.ok(host.length <= 253);
     assert.ok(host.split(".").every((l) => l.length <= 63));
     assert.ok(("\\\\" + host + "\\ladder\\history.wav").length < 260);
@@ -114,7 +114,7 @@ test("r6 preserves generated IDs with punctuation and merges multiple senders", 
   for(const p of packets) {
     const decoded=decodeFragment(p.header,p.payload,6);
     assert.equal(p.payload.length,156);
-    const host=`r6-0-0.${p.header}.${p.payload.slice(0,52)}.${p.payload.slice(52,104)}.${p.payload.slice(104)}.0123456789abcde.results.w3ladder.net`;
+    const host=`r6-0-0.${p.header}.${p.payload.slice(0,52)}.${p.payload.slice(52,104)}.${p.payload.slice(104)}.0123456789abcde.results.w3battle.net`;
     assert.ok(("\\\\"+host+"\\ladder\\history.wav").length<260);
     for(const e of decoded.events) assert.equal(e.id,input[e.sequence].id);
   }

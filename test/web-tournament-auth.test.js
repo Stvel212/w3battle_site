@@ -8,7 +8,7 @@ test('session identity and current database authority gate every event managemen
   const f = await fixture(t), { env } = f;
   const token = 'A'.repeat(43);
   env.db.prepare('INSERT INTO web_sessions VALUES(?,?,?)').run(await digest(token), f.mod.id, Date.now() + 60000);
-  const request = new Request('https://w3ladder.net/tournaments/save', { headers: { Cookie: `__Host-w3l_session=${token}` } });
+  const request = new Request('https://w3battle.net/tournaments/save', { headers: { Cookie: `__Host-w3l_session=${token}` } });
   const user = await getWebUser(request, env, env.DB);
   assert.equal(user.id, f.mod.id);
   const writes = [

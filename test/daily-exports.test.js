@@ -5,7 +5,7 @@ import { environment, request, send, registration, ballot, scores } from "./help
 
 const root = "/exports/daily/";
 const map = "Survival Chaos Reforged Rank";
-const get = (e, path, headers = {}) => worker.fetch(new Request("https://w3ladder.net" + path, { headers }), e);
+const get = (e, path, headers = {}) => worker.fetch(new Request("https://w3battle.net" + path, { headers }), e);
 const body = async (e, path) => {
   const r = await get(e, path);
   assert.equal(r.status, 200, await r.clone().text());
@@ -207,7 +207,7 @@ test("public discovery, CORS, HEAD, date validation and limits work without coll
   }
   assert.equal((await get(e, root + "2024-02-29.json")).status, 200);
   assert.equal((await get(e, root + "unknown/path")).status, 404);
-  assert.ok((await worker.fetch(new Request("https://api.w3ladder.net/"), e)).status === 200);
+  assert.ok((await worker.fetch(new Request("https://api.w3battle.net/"), e)).status === 200);
 });
 
 

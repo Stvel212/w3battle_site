@@ -2,11 +2,11 @@
   "name": "w3rank-api",
   "main": "src/worker.js",
   "compatibility_date": "2026-10-13",
-  "account_id": "34a2a960bfafe20bbe05f5fc8cb6d694",
+  "account_id": "8af21be9e731aa65d7d6b1cdc2481a8d",
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "BNET_REDIRECT_URI": "https://w3ladder.net/auth/callback"
+    "BNET_REDIRECT_URI": "https://w3battle.net/auth/callback"
   },
   "assets": {
     "directory": "./public",
@@ -16,9 +16,9 @@
     "not_found_handling": "none"
   },
   "routes": [
-    { "pattern": "w3ladder.net", "custom_domain": true },
-    { "pattern": "api.w3ladder.net", "custom_domain": true },
-    { "pattern": "www.w3ladder.net", "custom_domain": true }
+    { "pattern": "w3battle.net", "custom_domain": true },
+    { "pattern": "api.w3battle.net", "custom_domain": true },
+    { "pattern": "www.w3battle.net", "custom_domain": true }
   ],
   "observability": { "enabled": true },
   // Decides map-declared custom games at T0 + 60 s without waiting for traffic;
@@ -27,7 +27,7 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "w3rank-production",
-    "database_id": "d6b327a5-a2bf-4d57-854c-c0e13b2a4c7c"
+    "database_id": "7d180ba1-d1d2-4be7-8e7d-9e60205b9b1a"
   }],
   // Native .w3g replays uploaded by the hosting bots (POST /v1/bot/games/{id}/replay).
   "r2_buckets": [{

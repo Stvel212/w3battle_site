@@ -23,7 +23,7 @@ test('country lookup returns only stored observations for bounded exact identiti
 test('configuration advertises only real supported games and no shop or secret', async t => {
   const e = await environment(t);
   e.BNET_CLIENT_ID='private-id'; e.BNET_CLIENT_SECRET='private-secret';
-  e.BNET_REDIRECT_URI='https://w3ladder.net/auth/callback';
+  e.BNET_REDIRECT_URI='https://w3battle.net/auth/callback';
   const text = await (await call(e,'/community/config')).text();
   assert.doesNotMatch(text,/private-/);
   const value=JSON.parse(text);

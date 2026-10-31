@@ -142,7 +142,7 @@ test("direct generic data remains supported while conflicting representations ar
 test("body size, media type, methods and private pagination are bounded", async (t) => {
   const e = await setup(t);
   assert.equal((await post(e, { ...validation(), memo: "x".repeat(16384) })).status, 413);
-  const wrongType = new Request("https://w3ladder.net" + root + "/webhook/" + hook, { method: "POST", body: "{}" });
+  const wrongType = new Request("https://w3battle.net" + root + "/webhook/" + hook, { method: "POST", body: "{}" });
   assert.equal((await worker.fetch(wrongType, e)).status, 415);
   const malformed = new Request(wrongType.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: "[]" });
   assert.equal((await worker.fetch(malformed, e)).status, 400);

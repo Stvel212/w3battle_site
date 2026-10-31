@@ -90,6 +90,6 @@ test("community page protects scripts and keeps the API host contract", async (t
   assert.match(html, /id="app"/);
   assert.match(html, /id="game-selector"/);
   assert.doesNotMatch(html, /Shideneyu|EmberClaw|#\/shop/);
-  const api = await worker.fetch(new Request("https://api.w3ladder.net/"), e);
+  const api = await worker.fetch(new Request("https://api.w3battle.net/"), e);
   assert.equal((await api.json()).service, "w3ladder");
 });

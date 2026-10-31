@@ -1,4 +1,4 @@
-export const exportRoot = "https://w3ladder.net/exports/daily/";
+export const exportRoot = "https://w3battle.net/exports/daily/";
 
 export const exportContract = {
   schema_version: 1,

@@ -21,7 +21,7 @@ test('Cloudflare runtime completes OAuth and rejects token/profile redirects wit
     script: bundle.outputFiles[0].text,
     d1Databases: { DB: 'auth-test' },
     bindings: { BNET_CLIENT_ID: 'test-client', BNET_CLIENT_SECRET: 'test-secret',
-      BNET_REDIRECT_URI: 'https://w3ladder.net/auth/callback' },
+      BNET_REDIRECT_URI: 'https://w3battle.net/auth/callback' },
     outboundService: async request => {
       const url = new URL(request.url);
       requests.push({ url: request.url, authorization: request.headers.get('Authorization') });
@@ -32,7 +32,7 @@ test('Cloudflare runtime completes OAuth and rejects token/profile redirects wit
         assert.equal(request.method, 'POST');
         const body = new URLSearchParams(await request.text());
         assert.equal(body.get('grant_type'), 'authorization_code');
-        assert.equal(body.get('redirect_uri'), 'https://w3ladder.net/auth/callback');
+        assert.equal(body.get('redirect_uri'), 'https://w3battle.net/auth/callback');
         assert.match(body.get('code_verifier'), /^[A-Za-z0-9_-]{43}$/);
         return Response.json({ access_token: 'test-token', token_type: 'bearer' });
       }
@@ -45,7 +45,7 @@ test('Cloudflare runtime completes OAuth and rejects token/profile redirects wit
   const db = await mf.getD1Database('DB');
   const schema = await fs.readFile(new URL('../migrations/0017_web_identity.sql', import.meta.url), 'utf8');
   for (const sql of schema.split(';').filter(sql => sql.trim())) await db.prepare(sql).run();
-  const origin = 'https://w3ladder.net';
+  const origin = 'https://w3battle.net';
   async function login() {
     const start = await mf.dispatchFetch(origin + '/auth/login', { redirect: 'manual' });
     assert.equal(start.status, 302);

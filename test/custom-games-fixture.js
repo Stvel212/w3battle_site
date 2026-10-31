@@ -43,7 +43,7 @@ export function declaration(id, sender, payload) {
 
 export const hostname = (receipt, attempt = 0) =>
   [`r7-${receipt.slot}-${receipt.part}-${receipt.header}-${attempt}`, ...receipt.payload.match(/.{1,60}/g),
-    receipt.ticket, "results.w3ladder.net"].join(".");
+    receipt.ticket, "results.w3battle.net"].join(".");
 
 export async function declare(env, id, sender, bytes, order) {
   const receipts = declaration(id, sender, encode(bytes));

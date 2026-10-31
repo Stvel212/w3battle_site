@@ -93,7 +93,7 @@ const game = (overrides = {}) => ({
   ...overrides,
 });
 const upload = (env, id, body, headers = {}) => worker.fetch(new Request(
-  `https://w3ladder.net/v1/bot/games/${id}/replay`, { method: "POST", body,
+  `https://w3battle.net/v1/bot/games/${id}/replay`, { method: "POST", body,
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/octet-stream", ...headers } }), env);
 async function setup(t) {
   const env = await environment(t);
@@ -129,7 +129,7 @@ test("the owning bot uploads a replay once; it is served, parsed and linked from
   const first = await upload(env, "bot-game-replay-0001", file);
   assert.equal(first.status, 201);
   const result = await first.json();
-  assert.equal(result.url, "https://w3ladder.net/replays/bot-game-replay-0001.w3g");
+  assert.equal(result.url, "https://w3battle.net/replays/bot-game-replay-0001.w3g");
   assert.equal(result.size, file.length);
   assert.equal((await upload(env, "bot-game-replay-0001", file)).status, 200);
   const other = replayFile({ durationMs: 130000 });
@@ -154,7 +154,7 @@ test("uploads are refused for other collectors, missing storage, test games' dow
   assert.equal((await upload(env, "bot-game-missing-01", file)).status, 404);
   assert.equal((await upload(env, "bot-game-replay-0001", new Uint8Array(64))).status, 400);
   assert.equal((await upload(env, "bot-game-replay-0001", file, { "Content-Type": "application/json" })).status, 415);
-  assert.equal((await worker.fetch(new Request("https://w3ladder.net/v1/bot/games/bot-game-replay-0001/replay",
+  assert.equal((await worker.fetch(new Request("https://w3battle.net/v1/bot/games/bot-game-replay-0001/replay",
     { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" } }), env)).status, 401);
   const { REPLAYS, ...bare } = env;
   assert.equal((await upload(bare, "bot-game-replay-0001", file)).status, 503);

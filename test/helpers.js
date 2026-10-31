@@ -70,7 +70,7 @@ export async function environment(t, { through } = {}) {
   return env;
 }
 export function request(path, method = "GET", data, authenticated = false) {
-  return new Request("https://w3ladder.net" + path, {
+  return new Request("https://w3battle.net" + path, {
     method,
     headers: {
       ...(authenticated ? { Authorization: "Bearer " + token } : {}),

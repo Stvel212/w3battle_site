@@ -4,11 +4,11 @@ import { environment } from './helpers.js';
 import { assertMutation, requireStaff, requirePosting, gameFrom, rateLimit } from '../src/web-common.js';
 
 test('web writes require a same-origin POST, including requests without fetch metadata', () => {
-  const req = (method,headers) => new Request('https://w3ladder.net/forum/new',{method,headers});
-  assert.doesNotThrow(()=>assertMutation(req('POST',{Origin:'https://w3ladder.net'})));
-  for(const headers of [{},{Origin:'https://attacker.invalid'},{Origin:'null'},{Origin:'https://w3ladder.net','Sec-Fetch-Site':'cross-site'}])
+  const req = (method,headers) => new Request('https://w3battle.net/forum/new',{method,headers});
+  assert.doesNotThrow(()=>assertMutation(req('POST',{Origin:'https://w3battle.net'})));
+  for(const headers of [{},{Origin:'https://attacker.invalid'},{Origin:'null'},{Origin:'https://w3battle.net','Sec-Fetch-Site':'cross-site'}])
     assert.throws(()=>assertMutation(req('POST',headers)),{status:403});
-  assert.throws(()=>assertMutation(req('DELETE',{Origin:'https://w3ladder.net'})),{status:405});
+  assert.throws(()=>assertMutation(req('DELETE',{Origin:'https://w3battle.net'})),{status:405});
 });
 
 test('staff checks reject forged and prototype-name roles and retain hierarchy', () => {
@@ -23,12 +23,12 @@ test('staff checks reject forged and prototype-name roles and retain hierarchy',
 });
 
 test('game contexts reject unimplemented games and global scope unless explicitly allowed', () => {
-  assert.equal(gameFrom(new URL('https://w3ladder.net/forum/index')),'survival-chaos');
-  const global = new URL('https://w3ladder.net/forum/index?game=global');
+  assert.equal(gameFrom(new URL('https://w3battle.net/forum/index')),'survival-chaos');
+  const global = new URL('https://w3battle.net/forum/index?game=global');
   assert.equal(gameFrom(global,{global:true}),'global');
   assert.throws(()=>gameFrom(global),{status:404});
   for(const id of ['unknown','constructor','__proto__'])
-    assert.throws(()=>gameFrom(new URL('https://w3ladder.net/?game='+id),{global:true}),{status:404});
+    assert.throws(()=>gameFrom(new URL('https://w3battle.net/?game='+id),{global:true}),{status:404});
 });
 
 test('rate limits are durable, isolate users and recover at the next window', async t => {

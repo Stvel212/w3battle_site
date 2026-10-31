@@ -52,8 +52,8 @@ export async function handle(request, env, ctx) {
     url.protocol = "https:";
     return Response.redirect(url.toString(), 308);
   }
-  if (url.hostname === "www.w3ladder.net") {
-    url.hostname = "w3ladder.net";
+  if (url.hostname === "www.w3battle.net") {
+    url.hostname = "w3battle.net";
     return Response.redirect(url.toString(), 308);
   }
   if (url.pathname.startsWith("/assets/") && ["GET", "HEAD"].includes(request.method)) {

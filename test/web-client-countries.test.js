@@ -18,7 +18,7 @@ test('country hydration batches at most 50 full tags, deduplicates and caches', 
   nodes.push(label('PLAYER#1'));
   const requests=[];
   const h=createCountryHydrator({now:()=>1000,fetcher:async input=>{
-    const tags=new URL(input,'https://w3ladder.net').searchParams.getAll('tag');
+    const tags=new URL(input,'https://w3battle.net').searchParams.getAll('tag');
     requests.push(tags);
     return {ok:true,json:async()=>({players:tags.filter(tag=>!tag.endsWith('#101')).map(battletag=>({battletag,country_code:'PL'}))})};
   }});
@@ -44,7 +44,7 @@ test('failed country lookup preserves existing flag and permits a later retry', 
 test('game scope applies only to community routes and defaults to the active game', () => {
   assert.equal(LIVE,true);
   assert.equal(gameFromSearch('?game=invalid'),'survival-chaos');
-  const origin='https://w3ladder.net';
+  const origin='https://w3battle.net';
   for(const url of ['/v1/leaderboard?page=2','/exports/daily/index.json','/auth/me','/community/players?tag=P%231'])
     assert.equal(scopedUrl(url,'survival-chaos',origin),origin+url);
   for(const url of ['/forum/index?lang=en','/tournaments/get?id=1','/admin/users','/season/prizes','/streams/list','/chat/send'])
@@ -53,6 +53,6 @@ test('game scope applies only to community routes and defaults to the active gam
 });
 
 test('canonical export URLs use the current Worker in local and alias previews', () => {
-  assert.equal(scopedUrl('https://w3ladder.net/exports/daily/2026-10-01.json','survival-chaos','http://localhost:8787'),'http://localhost:8787/exports/daily/2026-10-01.json');
+  assert.equal(scopedUrl('https://w3battle.net/exports/daily/2026-10-01.json','survival-chaos','http://localhost:8787'),'http://localhost:8787/exports/daily/2026-10-01.json');
   assert.equal(scopedUrl('https://example.com/exports/daily/data.json','survival-chaos','http://localhost:8787'),'https://example.com/exports/daily/data.json');
 });

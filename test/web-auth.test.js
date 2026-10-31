@@ -114,9 +114,9 @@ test('duplicate callback fields are rejected without accepting query-supplied id
 
 test('callback and login require the exact configured HTTPS origin and callback configuration', async t => {
   const env = await fixture(t); provider(t);
-  for (const value of ['http://w3ladder.net/auth/callback', 'https://w3ladder.net/wrong',
-    'https://user:pass@w3ladder.net/auth/callback', 'https://w3ladder.net/auth/callback?q=1',
-    'https://w3ladder.net/auth/callback#x', 'not a url']) {
+  for (const value of ['http://w3battle.net/auth/callback', 'https://w3battle.net/wrong',
+    'https://user:pass@w3battle.net/auth/callback', 'https://w3battle.net/auth/callback?q=1',
+    'https://w3battle.net/auth/callback#x', 'not a url']) {
     assert.equal((await call({ ...env, BNET_REDIRECT_URI: value }, '/auth/login')).status, 503);
   }
   assert.equal((await call(env, 'https://evil.test/auth/login')).status, 400);
@@ -242,7 +242,7 @@ test('expired, malformed, duplicate, forged and HTTP session cookies do not auth
     '__Host-w3l_session=%foo', '__Host-w3l_session=' + btoa('{"id":"101","role":"owner"}'),
     sessionCookie('alice') + '; ' + sessionCookie('owner')])
     assert.equal((await call(env, '/auth/me', { cookie })).status, 401);
-  assert.equal((await call(env, 'http://w3ladder.net/auth/me', { user: 'owner' })).status, 401);
+  assert.equal((await call(env, 'http://w3battle.net/auth/me', { user: 'owner' })).status, 401);
   env.db.prepare('UPDATE web_sessions SET expires_at=?').run(Date.now() - 1);
   assert.equal((await call(env, '/auth/me', { user: 'owner' })).status, 401);
 });

@@ -252,7 +252,7 @@ test("bounded JSON handling rejects malformed, oversized and wrong-content-type 
     assert.equal(
       (
         await worker.fetch(
-          new Request("https://w3ladder.net/v1/reports", {
+          new Request("https://w3battle.net/v1/reports", {
             method: "POST",
             headers,
             body,
@@ -266,7 +266,7 @@ test("bounded JSON handling rejects malformed, oversized and wrong-content-type 
   assert.equal(
     (
       await worker.fetch(
-        new Request("https://w3ladder.net/v1/reports", {
+        new Request("https://w3battle.net/v1/reports", {
           method: "POST",
           headers: { Authorization: "Bearer " + token },
           body: "FlagP 0 winner",

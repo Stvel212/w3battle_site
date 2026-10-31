@@ -2,7 +2,7 @@ function shell() {
   document.documentElement.lang = lang;
   gameSelector();
   const m = me();
-  $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "stats", "races", "lab", "discord"]), designButtons();
+  $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "stats", "races", "lab", "labstats", "discord"]), designButtons();
   const lb = $("#login"), uc = $("#userchip");
   if (lb) {
     const show = !AUTH.user && (AUTH.available || !1);
@@ -16,7 +16,7 @@ function shell() {
     <a href="https://w3battle.net/exports/daily/" target="_blank" rel="noopener">${t("common.exports")}</a></span>`, markNav();
 }
 function markNav() {
-  const navKey = { match: "matches", player: "ladder", race: "races", tournament: "tournaments" }[route.current] || route.current, ab = $("#adminbtn");
+  const navKey = route.current === "lab" && curPath().startsWith("/lab/stats") ? "labstats" : { match: "matches", player: "ladder", race: "races", tournament: "tournaments" }[route.current] || route.current, ab = $("#adminbtn");
   ab && (route.current === "admin" ? ab.setAttribute("aria-current", "page") : ab.removeAttribute("aria-current")), document.querySelectorAll("#nav a").forEach((a) => {
     a.dataset.k === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
@@ -31,7 +31,7 @@ function route() {
     }
   }), p = { "": "home", ladder: "ladder", matches: "matches", match: "match", player: "player", races: "races", race: "race", stats: "stats", guide: "guide", me: "me", forum: "forum", admin: "admin", tournaments: "tournaments", tournament: "tournament", lab: "lab" }[name] || "home";
   route.current = p, MS.onUpdate = null, markNav();
-  const titles = { ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: t("nav.lab") };
+  const titles = { ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: rest[0] === "stats" ? t("nav.labstats") : t("nav.lab") };
   document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`, window.scrollTo(0, 0), Promise.resolve(pages[p](...rest)).catch(() => {
     if (route.current === p) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';
   });

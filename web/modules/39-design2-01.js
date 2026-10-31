@@ -5,13 +5,14 @@ const NAV_ICO = {
   matches: '<path d="M4 5h16v14H4zM4 9h16M9 13h6"/>',
   races: '<path d="M12 3 4 7v6c0 4 3.5 7 8 8 4.5-1 8-4 8-8V7z"/>',
   stats: '<path d="M4 19h16M7 16v-5M12 16V6M17 16v-8"/>',
+  labstats: '<path d="M4 19h16M7 16v-5M12 16V6M17 16v-8"/><circle cx="18" cy="5" r="2"/>',
   lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M7.5 14h9"/>',
   guide: '<path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM17 7h2v13"/>',
   forum: '<path d="M4 5h12v9H8l-4 3zM20 9v10l-3-2h-6"/>',
   discord: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="15.5" cy="10" r="1"/>'
 // The forum stays reachable at /forum; the menu points the community to Discord.
-}, DISCORD_URL = "https://discord.gg/7jdMxxjhTu", NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "lab", "guide"]], ["community", ["discord"]]];
+}, DISCORD_URL = "https://discord.gg/7jdMxxjhTu", NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "lab", "labstats", "guide"]], ["community", ["discord"]]];
 function navHtml(keys) {
-  const a = (k) => k === "discord" ? `<a href="${DISCORD_URL}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO.discord}</svg>` : ""}<span>${t("nav.discord")}</span><i class="next" aria-hidden="true">↗</i></a>` : `<a href="/${k === "home" ? "" : k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;
+  const a = (k) => k === "discord" ? `<a href="${DISCORD_URL}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO.discord}</svg>` : ""}<span>${t("nav.discord")}</span><i class="next" aria-hidden="true">↗</i></a>` : `<a href="/${{ home: "", labstats: "lab/stats" }[k] ?? k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;
   return D2.on ? NAV_GROUPS.map(([g, ks]) => `<div class="ngroup"><span class="nglabel">${t("d2.ng." + g)}</span>${ks.map(a).join("")}</div>`).join("") : keys.map(a).join("");
 }

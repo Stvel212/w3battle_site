@@ -55,72 +55,84 @@ function labStrip(cur, base) {
   return `<nav class="labstrip" aria-label="${esc(t("nav.races"))}">${labRaceCodes().map((c) => `<a href="${base}${labSlug(c)}"${c === cur ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 40)}</a>`).join("")}</nav>`;
 }
 // An icon that shows its tooltip on hover and keeps it open on click (touch screens).
-function labIco(pack, o, html, size = 40) {
+// The command card's keys, row by row: a hotkey names its cell.
+const LAB_KEYS = ["Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"];
+function labIco(pack, o, html, size = 40, hotkey = o && o.hotkey) {
   if (!o || !o.id) return "";
-  const n = LAB.tips.push(html) - 1;
-  const pos = Array.isArray(o.pos) ? ` data-pos="${o.pos[0]},${o.pos[1]}"` : "";
-  return `<button type="button" class="labico" data-tip="${n}"${pos} aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
+  const n = LAB.tips.push(html) - 1, hk = String(hotkey || "").replace(/<[^>]*>/g, "").trim().toUpperCase();
+  return `<button type="button" class="labico" data-tip="${n}"${hk ? ` data-hk="${esc(hk)}"` : ""} aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
 }
-// Icons on the game's command card: four columns, each at its button position. Rows
-// keep the game's order without its empty ones; unplaced icons take the free cells.
-function labCells(items) {
-  const all = items.map((html) => ({ html, p: /data-pos="(\d),(\d)"/.exec(html) }));
-  // Positions from different buildings' cards can share a cell: such a group just flows.
-  const cells = all.filter((x) => x.p).map((x) => x.p[1] + "," + x.p[2]);
-  if (!cells.length || new Set(cells).size < cells.length) return { grid: items.some((x) => x.includes('class="labico"')), html: items.join("") };
-  const rows = [...new Set(all.filter((x) => x.p).map((x) => +x.p[2]))].sort((a, b) => a - b), taken = new Set(), out = [];
-  const put = (html, c, r) => {
-    taken.add(c + "," + r), out.push(html.replace('class="labico"', `class="labico" style="grid-column:${c + 1};grid-row:${r + 1}"`));
-  };
-  all.forEach((x) => {
-    if (!x.p) return;
-    let c = +x.p[1], r = rows.indexOf(+x.p[2]);
-    while (taken.has(c + "," + r)) (c = (c + 1) % 4) || r++;
-    put(x.html, c, r);
+// Icons on the game's 4x3 command card, as the game places them: each in its
+// hotkey's cell, one whose cell is taken further down the same column, icons
+// without a hotkey in the free cells; reserved cells stay empty unless a hotkey
+// names them, and rows left empty are dropped.
+function labCells(items, reserved = []) {
+  const cells = Array(LAB_KEYS.length).fill(void 0), loose = [], pushed = [];
+  reserved.forEach((k) => cells[LAB_KEYS.indexOf(k)] = null);
+  items.forEach((html) => {
+    const at = LAB_KEYS.indexOf(/data-hk="([^"]*)"/.exec(html)?.[1]);
+    if (at < 0) loose.push(html);
+    else if (cells[at]) pushed.push([at, html]);
+    else cells[at] = html;
   });
-  let free = 0;
-  all.forEach((x) => {
-    if (x.p) return;
-    while (taken.has(free % 4 + "," + Math.floor(free / 4))) free++;
-    put(x.html, free % 4, Math.floor(free / 4));
+  pushed.forEach(([at, html]) => {
+    let i = at % 4;
+    while (cells[i] !== void 0) i += 4;
+    cells[i] = html;
   });
-  return { grid: !0, html: out.join("") };
+  loose.forEach((html) => {
+    const i = cells.findIndex((c) => c === void 0);
+    i < 0 ? cells.push(html) : cells[i] = html;
+  });
+  const rows = [];
+  for (let i = 0; i < cells.length; i += 4) {
+    const row = [0, 1, 2, 3].map((c) => cells[i + c]);
+    row.some(Boolean) && rows.push(row.map((c) => c || '<span class="labgap"></span>').join(""));
+  }
+  return rows.join("");
 }
 const labTipSkill = (pack, s) => `<ul class="kbskills">${kbSkill(pack, s)}</ul>`;
-function labPanel(title, groups) {
-  const body = groups.filter(([, items]) => items.length).map(([label, items]) => {
-    const cells = labCells(items);
-    return `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons${cells.grid ? " labcmd" : ""}">${cells.html}</div>`;
-  }).join("");
-  return body ? `<section class="labcard"><h2 class="labh">${title}</h2>${body}</section>` : "";
+// A panel: its building's icon by the title, then labelled groups of command card
+// icons ([label, items, reserved cells]) or of plain entries ([label, html, null, true]).
+function labPanel(title, head, groups) {
+  const body = groups.filter(([, items]) => items.length).map(([label, items, reserved, plain]) =>
+    `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons${plain ? "" : " labcmd"}">${plain ? items.join("") : labCells(items, reserved)}</div>`).join("");
+  return body ? `<section class="labcard"><h2 class="labh">${head ? `<span class="labhico">${head}</span>` : ""}${title}</h2>${body}</section>` : "";
 }
 function labRaceBody(code, pack, R, B) {
   const d = pack.data, b = d.buildings || {}, idx = kbUpgradeIndex(d), r = G.races[code], s = R && R[code];
   LAB.tips = [];
   const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx);
-  const fortSkills = [], seen = new Set();
-  (b.fort || []).forEach((f) => (f.skills || []).forEach((x) => x && x.name && !seen.has(kbName(x)) && (seen.add(kbName(x)), fortSkills.push(x))));
   const bonusIco = (x) => {
     const st = B.get(x.id), badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
     return labIco(pack, x, card(x) + (st ? `<p class="kbmeta">${t("stats.col.picks")}: ${st.picks} · ${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>` : "")).replace("</button>", badge + "</button>");
   };
-  const order = ["melee", "range", "mage", "siege", "air", "catapult"], units = d.units || {};
-  const unitList = order.filter((k) => units[k]).concat(Object.keys(units).filter((k) => !order.includes(k))).map((k) => units[k]);
+  // The barracks train each kind of unit from its own key.
+  const unitKeys = { melee: "A", range: "S", mage: "D", siege: "F", air: "E", catapult: "R" }, units = d.units || {};
+  const barrackSkills = ((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || [];
+  const fort = (b.fort || [])[1] || (b.fort || [])[0], barrack = (b.barrack || [])[0];
   const left = `<section class="labcard labrace"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
     ${d.description ? `<div class="w3txt">${fmtW3(d.description)}</div>` : ""}
-    ${(d.magic || []).length ? `<div class="labmagic">${(d.magic || []).map((m) => labIco(pack, m, up(m), 32)).join("")}</div>` : ""}
     ${lang === "ru" ? `<p class="labtrait">${esc(r.tr.ru)}</p>
     <p>${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span></p>` : ""}
     <div class="labkv"><div><b>${s ? s.picks : "—"}</b><span>${t("races.k.picks")}</span></div><div><b>${s && s.picks ? fmtPct(s.wr) : "—"}</b><span>${t("races.k.wr")}</span></div>
       <div><b>${s ? fmtNum1(s.place) : "—"}</b><span>${t("races.k.place")}</span></div></div></section>`;
   const panels = [
-    labPanel(t("kb.tab.fort"), [[t("kb.h.auras"), (d.auras || []).map((a) => labIco(pack, a, card(a)))],
-      [t("kb.h.upgrades"), Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))],
-      [t("kb.h.skills"), fortSkills.map((x) => labIco(pack, x, labTipSkill(pack, x)))]]),
-    labPanel(t("kb.tab.towers"), [["", [b.tower && labIco(pack, b.tower, unit(b.tower)), ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))].filter(Boolean)]]),
-    labPanel(t("kb.tab.bonuses"), [["", (d.bonuses || []).map(bonusIco)],
-      [t("kb.h.bonusBld"), (d.bonusBuildings || []).map((x) => `<span class="labbld">${esc(kbName(x))}</span>`)]]),
-    labPanel(t("lab.barracks"), [[t("kb.h.units"), unitList.map((u) => labIco(pack, u, unit(u)))],
+    labPanel(t("kb.tab.fort"), fort && labIco(pack, fort, unit(fort), 24), [
+      [t("kb.h.auras"), (d.auras || []).map((a) => labIco(pack, a, card(a)))],
+      // The fortress researches its magic levels from the top row, then its base upgrades.
+      [t("kb.h.upgrades"), [...(d.magic || []).map((m, i) => labIco(pack, m, up(m), 40, LAB_KEYS[i])),
+        ...Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))]],
+      [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))]]),
+    labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), 24), [["",
+      [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), 40, x.hotkey || LAB_KEYS[i])),
+        ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
+    labPanel(t("kb.tab.bonuses"), "", [["", (d.bonuses || []).map(bonusIco)],
+      [t("kb.h.bonusBld"), (d.bonusBuildings || []).slice().sort((x, y) => kbName(x).localeCompare(kbName(y), "en"))
+        .map((x) => `<span class="labbld">${esc(kbName(x))}</span>`), null, !0]]),
+    labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), 24), [
+      [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
+        ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), 40, unitKeys[k]))]],
       [t("kb.h.heroes"), (d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h)))]])
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;

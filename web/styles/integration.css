@@ -389,3 +389,9 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
   html.d2 .tools > .skinseg { min-width: 0; }
   html.d2 .skinseg button { padding: 3px 8px; }
 }
+
+/* Race panels: the building's own icon sits at the title's left, empty command card cells keep their place */
+.labcard .labh { position: relative; }
+.labhico { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+.labhico .labico { line-height: 0; }
+.labgap { width: 40px; height: 40px; }

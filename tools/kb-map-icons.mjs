@@ -99,11 +99,13 @@ export async function decodeBlp(buf) {
     const head = buf.readUInt32LE(156);
     const jpg = Buffer.concat([buf.subarray(160, 160 + head), buf.subarray(off, off + size)]);
     const { data } = await sharp(jpg).pipelineColourspace('cmyk').toColourspace('cmyk').raw().toBuffer({ resolveWithObject: true });
+    // The JPEG is CMYK without Adobe's marker, so the decoder reads every channel
+    // inverted: the game's colours (and alpha) are 255 minus what it returns.
+    const inv = jpg.includes(Buffer.from('Adobe')) ? (v) => v : (v) => 255 - v;
     for (let i = 0; i < w * h; i++)
-      out[i * 4] = data[i * 4 + 2], out[i * 4 + 1] = data[i * 4 + 1], out[i * 4 + 2] = data[i * 4], out[i * 4 + 3] = alphaBits ? data[i * 4 + 3] : 255;
-    // Some exporters write the JPEG without Adobe's inverted-CMYK marker, so every
-    // channel comes out inverted: white colour and a (nearly) empty alpha.
-    if (!out.some((v, i) => i % 4 === 3 && v > 16)) for (let i = 0; i < out.length; i++) out[i] = 255 - out[i];
+      out[i * 4] = inv(data[i * 4 + 2]), out[i * 4 + 1] = inv(data[i * 4 + 1]), out[i * 4 + 2] = inv(data[i * 4]), out[i * 4 + 3] = alphaBits ? inv(data[i * 4 + 3]) : 255;
+    // A wholly transparent result would be an empty button: the game shows it opaque.
+    if (!out.some((v, i) => i % 4 === 3 && v > 16)) for (let i = 3; i < out.length; i += 4) out[i] = 255;
   } else {
     const px = buf.subarray(off, off + size);
     for (let i = 0; i < w * h; i++) {

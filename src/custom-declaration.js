@@ -114,8 +114,10 @@ export function parseRecord(body) {
     if (!names.every((name, slot) => isPlaceholder(name) ? name === placeholder(slot) : isBattleTag(name)))
       return invalid("invalid_battletag");
     if (names.some((name) => !isPlaceholder(name) && name.includes("?"))) return invalid("unencodable_name");
+    // The sender's own BattleTag only tells which W3Champions game this is (w3c-link).
     return { status: "valid", source, ...build, anonymous: true, canonical: true,
-      names: names.map((_, slot) => placeholder(slot)) };
+      names: names.map((_, slot) => placeholder(slot)),
+      revealed: names.flatMap((name, slot) => isPlaceholder(name) ? [] : [[slot, name]]) };
   }
   if (!names.every(isBattleTag)) return invalid("invalid_battletag");
   // The map sends 0x3F for a byte it cannot encode, so a name holding "?" is not

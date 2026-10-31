@@ -49,8 +49,8 @@ const at = (t, ms) => t.mock.timers.setTime(T0 + ms);
 
 // A W3Champions game as two clients of the map report it: anonymous roster,
 // starts, and the final card from both senders.
-async function played(env, t, id, duration = 90 * 60, options) {
-  for (const sender of [0, 1]) await declare(env, id, sender, record(id, { flags: 3, roster: anonymous }));
+async function played(env, t, id, duration = 90 * 60, options, roster = () => anonymous) {
+  for (const sender of [0, 1]) await declare(env, id, sender, record(id, { flags: 3, roster: roster(sender) }));
   for (let slot = 0; slot < 4; slot++) assert.equal((await receipt(env, id, slot, "s")).status, 202);
   t.mock.timers.tick(minute);
   await history(env);
@@ -109,6 +109,18 @@ test("two declarations that fit one game link neither", async (t) => {
   assert.deepEqual(ids.map((id) => game(e, id).w3c_state), ["waiting", "waiting"]);
   assert.equal(count(e, "w3c_imports"), 1);
   assert.equal(count(e, "custom_receipts"), 12);
+});
+
+test("the BattleTag each sender keeps tells apart W3Champions games of the same shape", async (t) => {
+  const e = await clocked(t), ids = [gameId(46), gameId(47)];
+  const others = ["Alpha#1111", "Bravo#2222", "Charlie#3333", "Delta#4444"];
+  // FLO renames the other seats only: each sender sees its own BattleTag in its slot.
+  const own = (players) => (sender) => anonymous.map((name, slot) => slot === sender ? [players[1], players[3], players[0], players[2]][slot] : name);
+  await played(e, t, ids[0], 90 * 60, undefined, own(tags));
+  await played(e, t, ids[1], 90 * 60, undefined, own(others));
+  await sweep(e, t, [w3cMatch(6, T0 - 3 * minute, 93), w3cMatch(7, T0 - 3 * minute, 93, others)], 200 * minute);
+  assert.deepEqual(ids.map((id) => [game(e, id).w3c_state, game(e, id).w3c_match_id]),
+    [["linked", "w3c-" + "6".padStart(24, "0")], ["linked", "w3c-" + "7".padStart(24, "0")]]);
 });
 
 test("a game that ended under ten minutes ago waits for the next sweep, which links it", async (t) => {

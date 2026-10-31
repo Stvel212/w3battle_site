@@ -4,6 +4,7 @@ import { decodeFinalStatistics, persistFinalStatistics } from "./final-statistic
 import { receiveTimeline } from "./match-timeline.js";
 import { countryObservation, recordCountry } from "./player-country.js";
 import { decodeCardC02, receiveCard } from "./card-c02.js";
+import { decodeDeclaration } from "./custom-declaration.js";
 
 // A W3Champions game is the declared game of the map when it began at most
 // startLead before the map's first valid declaration (native loading, mode
@@ -72,6 +73,30 @@ export function slotsByRank(card, game) {
   return slots.size === 4 && slots.get(winner.battletag) === card.winner_slot ? slots : null;
 }
 
+// FLO renames only the other seats, so each sender's declaration keeps its own
+// BattleTag: [slot, tag] for every one of them.
+async function declaredTags(db, id) {
+  const { results } = await db.prepare(`SELECT sender_slot,part_count,part,payload FROM custom_declaration_parts
+    WHERE game_id=? ORDER BY sender_slot,part_count,part,payload`).bind(id).all();
+  const senders = new Map();
+  for (const row of results) {
+    const key = row.sender_slot + "/" + row.part_count;
+    senders.set(key, [...(senders.get(key) ?? []), row]);
+  }
+  const tags = [];
+  for (const rows of senders.values()) {
+    let payloads = [""];
+    for (let part = 0; part < rows[0].part_count; part++)
+      payloads = payloads.flatMap((prefix) => rows.filter((r) => r.part === part).map((r) => prefix + r.payload));
+    for (const payload of payloads) tags.push(...(decodeDeclaration(id, payload).revealed ?? []));
+  }
+  return tags;
+}
+
+// Every declared tag sits in its slot among the game's players.
+const tagsAgree = (tags, slots) => tags.every(([slot, tag]) =>
+  [...slots].some(([battletag, s]) => s === slot && battletag.toLowerCase() === tag.toLowerCase()));
+
 const agrees = (candidate, card, game) =>
   candidate.first_valid_at >= game.startedMs - startSlack && candidate.first_valid_at <= game.startedMs + startLead &&
   card.duration_ms <= game.endedMs - game.startedMs + lengthSlack &&
@@ -92,9 +117,10 @@ export async function findLinks(db, games) {
   for (const candidate of results) {
     const card = await stagedStatistics(db, candidate.id);
     if (!card) continue;
+    const tags = await declaredTags(db, candidate.id);
     for (const game of games) {
       const slots = agrees(candidate, card, game) && slotsByRank(card, game);
-      if (!slots) continue;
+      if (!slots || !tagsAgree(tags, slots)) continue;
       fits.get(game.id).push({ id: candidate.id, collector: candidate.collector_id, slots });
       claims.set(candidate.id, (claims.get(candidate.id) ?? 0) + 1);
     }

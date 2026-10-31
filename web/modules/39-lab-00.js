@@ -1,7 +1,7 @@
 // Test pages, linked from nowhere: the knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
 // same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats.
-const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", ver: "", demo: !1, demoGames: null };
+const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", demo: !1, demoGames: null };
 function labDemoReroll(c, races, rnd, pick) {
   const n = rnd() < 0.35 ? (rnd() < 0.3 ? 2 : 1) : 0;
   if (!n) return { rerolls: 0, initRace: null, rerollRaces: [] };
@@ -201,18 +201,29 @@ async function labStats() {
     $("#labsb").innerHTML = errorBox();
     return;
   }
-  const real = all, vers = [...new Set(all.map((m) => m.ver).filter(Boolean))].sort().reverse();
-  $("#labf").innerHTML = `<label class="lablbl" for="labver">${t("match.version")}</label> <select id="labver"><option value="">${t("matches.allVer")}</option>${vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select>
+  const real = all, ofSrc = (m) => (m.src === "w3c") === (LAB.src === "w3c");
+  // W3Champions and W3Battle games apart first, then the versions of the chosen one, named as recorded.
+  const versions = () => {
+    const vers = [...new Set(all.filter(ofSrc).map((m) => m.ver).filter(Boolean))].sort().reverse();
+    vers.includes(LAB.ver) || (LAB.ver = "");
+    $("#labver").innerHTML = `<option value="">${t("matches.allVer")}</option>${vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}`, $("#labver").value = LAB.ver;
+  };
+  $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
+    <label class="lablbl" for="labver">${t("match.version")}</label> <select id="labver"></select>
     <span class="seg"><button type="button" id="labdemo" aria-pressed="${LAB.demo}">${t("lab.demo")}</button></span>`;
+  $("#labsrc").onclick = (e) => {
+    const b = e.target.closest("[data-src]");
+    b && (LAB.src = b.dataset.src, $("#labsrc").querySelectorAll("[data-src]").forEach((x) => x.setAttribute("aria-pressed", x === b)), versions(), render());
+  };
   $("#labdemo").onclick = async (e) => {
     LAB.demo = !LAB.demo, e.target.setAttribute("aria-pressed", LAB.demo), all = LAB.demo ? await labDemoGames().catch(() => real) : real, render();
   };
   LAB.demo && (all = await labDemoGames().catch(() => real));
-  $("#labver").value = LAB.ver, $("#labver").onchange = (e) => {
+  versions(), $("#labver").onchange = (e) => {
     LAB.ver = e.target.value, render();
   };
   function render() {
-    const ms = all.filter((m) => !LAB.ver || m.ver === LAB.ver), times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map((m) => m.demoMmr ?? lobbyMmr(m)).filter(Number.isFinite);
+    const ms = all.filter((m) => (LAB.demo || ofSrc(m)) && (!LAB.ver || m.ver === LAB.ver)), times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map((m) => m.demoMmr ?? lobbyMmr(m)).filter(Number.isFinite);
     const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     $("#labdemonote").hidden = !LAB.demo, $("#labkpi").innerHTML = `<div class="labkv wide"><div><b>${fmtInt(ms.length)}</b><span>${t("lab.k.matches")}</span></div>
       <div><b>${times.length ? fmtDate(new Date(times[0]).toISOString()) : "—"}</b><span>${t("lab.k.first")}</span></div>

@@ -2,7 +2,9 @@
 // from the map itself: the object data names each object's icon file, and the map's
 // imports, or any folder of game textures given after it, hold the image. New icons
 // are appended to the sprite of the file that shows the object.
-// Usage: node tools/kb-map-icons.mjs <map repo> [textures folder...] [--dry]
+// An object with no icon of its own shows its base object's, down to the game's stock
+// one (the *skin.txt tables of a stock data folder given with --stock).
+// Usage: node tools/kb-map-icons.mjs <map repo> [textures folder...] [--stock <dir>] [--dry]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,13 +16,48 @@ const kbDir = path.join(root, 'web/kb');
 const CELL = 64, GAP = 2;
 
 const ICON = ['setIconNormal', 'raw_aart', 'setIconGameInterface', 'raw_uico', 'setIconResearch', 'raw_arar', 'raw_gar1', 'setInterfaceIcon', 'raw_iico'];
-const iconPath = (ob) => {
+const ownIcon = (ob) => {
   for (const key of ICON) {
     const v = value(ob, key);
     if (v) return v.split(',')[0];
   }
   return null;
 };
+
+// Stock Art per rawcode from the game's skin tables.
+function stockIcons(dir) {
+  const art = new Map();
+  if (!dir) return art;
+  for (const file of fs.readdirSync(dir).filter((f) => /skin\.txt$/i.test(f))) {
+    let id = null;
+    for (const line of fs.readFileSync(path.join(dir, file), 'utf8').split(/\r?\n/)) {
+      const section = /^\[(.{4})\]$/.exec(line);
+      if (section) id = section[1];
+      else if (id && /^Art=/i.test(line) && !art.has(id)) art.set(id, line.slice(4).split(',')[0].trim());
+    }
+  }
+  return art;
+}
+// The stdlib's ability classes: AbilityDefinitionPhoenixFire -> 'Apxf'.
+export function abilityClasses(stdlib) {
+  const ids = new Map(), classes = new Map();
+  const read = (f) => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  for (const m of read(path.join(stdlib, '_wurst/assets/AbilityIds.wurst')).matchAll(/static constant (\w+)\s*=\s*'(.{4})'/g)) ids.set(m[1], m[2]);
+  for (const m of read(path.join(stdlib, 'objediting/AbilityObjEditing.wurst')).matchAll(/class (AbilityDefinition\w+) extends[^]*?super\(newAbilityId, (?:AbilityIds\.(\w+)|'(.{4})')\)/g))
+    classes.set(m[1], m[3] || ids.get(m[2]));
+  return classes;
+}
+// The icon an object shows: its own, else its base's, down to the stock one.
+function iconResolver(objs, stock, classes) {
+  return function iconPath(ob, depth = 0) {
+    const own = ownIcon(ob);
+    if (own || depth > 4) return own;
+    const base = ob.base || classes.get(ob.cls);
+    if (!base || base === ob.id) return stock.get(ob.id) || null;
+    const parent = objs.get(base);
+    return parent ? iconPath(parent, depth + 1) : stock.get(base) || null;
+  };
+}
 // The map reuses ids between versions: an icon is only taken while the id still names
 // the object the knowledge base describes.
 const NAMES = ['setName', 'setTooltipNormal', 'setTooltipBasic', 'setTooltipLearn', 'raw_anam', 'raw_atp1', 'raw_unam', 'raw_utip', 'raw_gnam', 'raw_gtp1'];
@@ -86,8 +123,9 @@ async function iconImage(file) {
   return sharp(fs.readFileSync(file)).resize(CELL, CELL).png().toBuffer();
 }
 
-export async function addIcons(mapRepo, textureDirs = [], { dry = false } = {}) {
+export async function addIcons(mapRepo, textureDirs = [], { dry = false, stock: stockDir = null } = {}) {
   const objs = readMapObjects(path.join(mapRepo, '_build/cache/objectEditingOutput'));
+  const stock = stockIcons(stockDir), iconPath = iconResolver(objs, stock, abilityClasses(path.join(mapRepo, '_build/dependencies/wurstStdlib2/wurst')));
   const find = texturesIndex([path.join(mapRepo, 'imports'), ...textureDirs]);
   const stats = { added: 0, noObject: 0, otherObject: 0, noIcon: 0, noFile: 0, failed: [], missing: [] };
   for (const file of fs.readdirSync(kbDir).filter((f) => f.endsWith('.json') && f !== 'index.json')) {
@@ -97,9 +135,9 @@ export async function addIcons(mapRepo, textureDirs = [], { dry = false } = {}) 
       if (Array.isArray(o)) return o.forEach(walk);
       if (!o || typeof o !== 'object') return;
       if (typeof o.id === 'string' && (o.name || o.description) && !pack.icons[o.id] && !pack.icons[o.id + '-1'] && !want.has(o.id)) {
-        const ob = objs.get(o.id), icon = ob && iconPath(ob), src = icon && find(icon);
-        if (!ob) stats.noObject++;
-        else if (!sameObject(o, ob)) stats.otherObject++;
+        const ob = objs.get(o.id), icon = ob ? iconPath(ob) : stock.get(o.id), src = icon && find(icon);
+        if (!ob && !icon) stats.noObject++;
+        else if (ob && !sameObject(o, ob)) stats.otherObject++;
         else if (!icon) stats.noIcon++;
         else if (!src) stats.noFile++, stats.missing.length < 400 && stats.missing.push(icon);
         else want.set(o.id, src);
@@ -140,8 +178,9 @@ export async function addIcons(mapRepo, textureDirs = [], { dry = false } = {}) 
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2).filter((a) => a !== '--dry');
+  const argv = process.argv.slice(2), at = argv.indexOf('--stock'), stock = at >= 0 ? argv.splice(at, 2)[1] : null;
+  const args = argv.filter((a) => a !== '--dry');
   if (!args[0]) throw new Error('usage: node tools/kb-map-icons.mjs <map repo> [textures folder...] [--dry]');
-  const s = await addIcons(args[0], args.slice(1), { dry: process.argv.includes('--dry') });
+  const s = await addIcons(args[0], args.slice(1), { dry: process.argv.includes('--dry'), stock });
   console.log(JSON.stringify({ ...s, missing: s.missing.length, missingSample: s.missing.slice(0, 20) }, null, 1));
 }

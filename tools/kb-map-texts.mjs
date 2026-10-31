@@ -26,9 +26,13 @@ export function readMapObjects(dir) {
       const str = (s) => JSON.parse(s.replace(/\t/g, '\\t'));
       for (const m of block.matchAll(/\.\.(set(?!LvlData|String|Int|Real|Unreal|Boolean)\w+)\((?:(\d+), )?("(?:[^"\\]|\\.)*")\)/g))
         put(m[1], +(m[2] || 0), str(m[3]));
+      for (const m of block.matchAll(/\.\.(setButtonPosition\w+)\((-?\d+)\)/g)) put(m[1], 0, +m[2]);
       for (const m of block.matchAll(/\.\.setLvlDataString\("(\w{4})", (\d+), \d+, ("(?:[^"\\]|\\.)*")\)/g)) put('raw_' + m[1], +m[2], str(m[3]));
       for (const m of block.matchAll(/\.\.setString\("(\w{4})", ("(?:[^"\\]|\\.)*")\)/g)) put('raw_' + m[1], 0, str(m[2]));
-      objs.set(id, { id, kind, fields });
+      // What the object derives from: a base rawcode, or a stdlib class naming one.
+      const head = /^create_\S+\(\)\s*\n\s*(.*)/.exec(block)?.[1] || '';
+      const derived = /'[^']{4}', '([^']{4})'\)/.exec(head)?.[1] || null, cls = /new (AbilityDefinition\w+)\(/.exec(head)?.[1] || null;
+      objs.set(id, { id, kind, fields, base: derived, cls });
     }
   }
   return objs;

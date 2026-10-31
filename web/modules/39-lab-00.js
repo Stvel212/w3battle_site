@@ -58,11 +58,38 @@ function labStrip(cur, base) {
 function labIco(pack, o, html, size = 40) {
   if (!o || !o.id) return "";
   const n = LAB.tips.push(html) - 1;
-  return `<button type="button" class="labico" data-tip="${n}" aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
+  const pos = Array.isArray(o.pos) ? ` data-pos="${o.pos[0]},${o.pos[1]}"` : "";
+  return `<button type="button" class="labico" data-tip="${n}"${pos} aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
+}
+// Icons on the game's command card: four columns, each at its button position. Rows
+// keep the game's order without its empty ones; a taken cell passes on to the next.
+function labCells(items) {
+  const all = items.map((html) => ({ html, p: /data-pos="(\d),(\d)"/.exec(html) }));
+  if (!all.some((x) => x.p)) return { grid: !1, html: items.join("") };
+  const rows = [...new Set(all.filter((x) => x.p).map((x) => +x.p[2]))].sort((a, b) => a - b), taken = new Set(), out = [];
+  const put = (html, c, r) => {
+    taken.add(c + "," + r), out.push(html.replace('class="labico"', `class="labico" style="grid-column:${c + 1};grid-row:${r + 1}"`));
+  };
+  all.forEach((x) => {
+    if (!x.p) return;
+    let c = +x.p[1], r = rows.indexOf(+x.p[2]);
+    while (taken.has(c + "," + r)) (c = (c + 1) % 4) || r++;
+    put(x.html, c, r);
+  });
+  let free = 0;
+  all.forEach((x) => {
+    if (x.p) return;
+    while (taken.has(free % 4 + "," + Math.floor(free / 4))) free++;
+    put(x.html, free % 4, Math.floor(free / 4));
+  });
+  return { grid: !0, html: out.join("") };
 }
 const labTipSkill = (pack, s) => `<ul class="kbskills">${kbSkill(pack, s)}</ul>`;
 function labPanel(title, groups) {
-  const body = groups.filter(([, items]) => items.length).map(([label, items]) => `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons">${items.join("")}</div>`).join("");
+  const body = groups.filter(([, items]) => items.length).map(([label, items]) => {
+    const cells = labCells(items);
+    return `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons${cells.grid ? " labcmd" : ""}">${cells.html}</div>`;
+  }).join("");
   return body ? `<section class="labcard"><h2 class="labh">${title}</h2>${body}</section>` : "";
 }
 function labRaceBody(code, pack, R, B) {

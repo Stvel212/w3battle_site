@@ -316,6 +316,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labtrait { font-size: .86rem; color: color-mix(in srgb, var(--lab-gold) 70%, var(--fg)); }
 .labmagic, .labicons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .labmagic { margin: 10px 0; justify-content: flex-start; }
+.labicons.labcmd { display: grid; grid-template-columns: repeat(4, 40px); grid-auto-rows: 40px; justify-content: center; }
 .lablbl { text-align: center; color: var(--muted); font-size: .75rem; margin: 8px 0 6px; border-top: 1px solid var(--line); padding-top: 6px; }
 .labcard > .lablbl:first-of-type { border-top: 0; padding-top: 0; }
 .labico { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; line-height: 0; }

@@ -25,7 +25,7 @@ const ownIcon = (ob) => {
 };
 
 // Stock Art per rawcode from the game's skin tables.
-function stockIcons(dir) {
+export function stockIcons(dir) {
   const art = new Map();
   if (!dir) return art;
   for (const file of fs.readdirSync(dir).filter((f) => /skin\.txt$/i.test(f))) {
@@ -48,7 +48,7 @@ export function abilityClasses(stdlib) {
   return classes;
 }
 // The icon an object shows: its own, else its base's, down to the stock one.
-function iconResolver(objs, stock, classes) {
+export function iconResolver(objs, stock, classes) {
   return function iconPath(ob, depth = 0) {
     const own = ownIcon(ob);
     if (own || depth > 4) return own;
@@ -68,7 +68,7 @@ const sameObject = (o, ob) => !o.name || NAMES.some((key) => {
 
 // Every image file under the folders, by lower-case path without extension, and by
 // bare file name for folders laid out differently from the game's own.
-function texturesIndex(dirs) {
+export function texturesIndex(dirs) {
   const byPath = new Map(), byName = new Map();
   const walk = (base, d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -115,7 +115,7 @@ export async function decodeBlp(buf) {
   return { data: out, width: w, height: h };
 }
 
-async function iconImage(file) {
+export async function iconImage(file) {
   if (/\.blp$/i.test(file)) {
     const { data, width, height } = await decodeBlp(fs.readFileSync(file));
     return sharp(data, { raw: { width, height, channels: 4 } }).resize(CELL, CELL).png().toBuffer();

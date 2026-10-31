@@ -53,7 +53,7 @@ const LAB_PICK = ["A196", "A198", "A193", "A19J", "A197", "A19A", "A194", "A19C"
 const labRaceCodes = () => FACTIONS.flatMap((f) => Object.keys(G.races).filter((c) => G.races[c].f === f))
   .sort((a, b) => (LAB_PICK.indexOf(a) + 1 || 99) - (LAB_PICK.indexOf(b) + 1 || 99));
 // A race's address is its English name (/lab/race/night-elf); a rawcode still works.
-const labSlug = (c) => G.races[c].en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const labSlug = raceSlug;
 const labCode = (s) => G.races[s] ? s : labRaceCodes().find((c) => labSlug(c) === String(s || "").toLowerCase());
 function labStrip(cur, base) {
   return `<nav class="labstrip" aria-label="${esc(t("nav.races"))}">${labRaceCodes().map((c) => `<a href="${base}${labSlug(c)}"${c === cur ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 40)}</a>`).join("")}</nav>`;

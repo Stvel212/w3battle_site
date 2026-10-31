@@ -19,7 +19,9 @@ function timeAgo(iso) {
 const flag = (cc) => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : "", nameOf = (tag) => esc(String(tag || "").split("#")[0]), tagNum = (tag) => {
   const i = String(tag || "").indexOf("#");
   return i > 0 ? esc(tag.slice(i)) : "";
-}, href = (...p) => "/" + p.map((x) => encodeURIComponent(x)).join("/"), curPath = () => location.pathname, regionKey = (r) => ({ eu: "eu", us: "us", americas: "us", kr: "kr", asia: "kr", cn: "cn" })[r] || "unknown";
+}, raceSlug = (c) => G.races[c].en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), raceCode = (s) => G.races && G.races[s] ? s : Object.keys(G.races || {}).find((c) => raceSlug(c) === String(s || "").toLowerCase()),
+  // Race pages are addressed by the race's English name, not its code.
+  href = (...p) => "/" + (p[0] === "race" && G.races && G.races[p[1]] ? [p[0], raceSlug(p[1]), ...p.slice(2)] : p).map((x) => encodeURIComponent(x)).join("/"), curPath = () => location.pathname, regionKey = (r) => ({ eu: "eu", us: "us", americas: "us", kr: "kr", asia: "kr", cn: "cn" })[r] || "unknown";
 
 const PAGE_ROOTS = ["ladder", "matches", "match", "player", "races", "race", "stats", "guide", "me", "forum", "admin", "tournaments", "tournament", "lab"];
 function isPagePath(path) {

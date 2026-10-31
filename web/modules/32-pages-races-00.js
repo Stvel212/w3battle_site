@@ -27,12 +27,16 @@ pages.races = async function(sec) {
   }
   render();
 }, pages.race = async function(code, tab) {
+  code = raceCode(code);
   const r = G.races[code];
   if (!r) {
     nav("/races");
     return;
   }
   tab = KB_RACE_TABS.includes(tab) ? tab : "overview";
+  // Old links by code keep working and show the name in the address.
+  const named = tab === "overview" ? href("race", code) : href("race", code, tab);
+  curPath() !== named && history.replaceState(history.state, "", named);
   const at = curPath(), here = () => route.current === "race" && curPath() === at;
   const tabs = kbTabs(KB_RACE_TABS.map((k) => [k, t("kb.tab." + k), k === "overview" ? href("race", code) : href("race", code, k)]), tab, codeName(code));
   const secs = ["Units", "Buildings", "Upgrades", "Magic"].filter((k) => r.sec[k] && r.sec[k].length);

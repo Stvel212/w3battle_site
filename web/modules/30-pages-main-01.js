@@ -172,7 +172,7 @@ pages.matches = async function() {
     <td>${placeBadge(p.place)}</td>
     <td><span class="who"><b>${playerLabel(p.tag)}</b><span class="tag">${tagNum(p.tag)}</span></span><div class="muted small">${esc(t("regions." + regionKey(p.region)))}${LB ? ((r) => r ? ` · MMR ${r.mmr}` : "")(LB.find((x) => sameTag(x.tag, p.tag))) : ""}</div></td>
     <td>${p.race ? `<span class="who">${icon(p.race, 32)}<span>${esc(codeName(p.race))}${p.rerolls ? `<div class="muted small">${t("match.from", { r: esc(codeName(p.initRace)) })}</div>` : ""}</span></span>` : "—"}</td>
-    <td><div class="named">${p.bonus.length ? p.bonus.map((b) => `<span class="nm">${icon(b, 32)}<span>${esc(codeName(b))}</span></span>`).join("") : "—"}</div></td>
+    <td><div class="named">${p.bonus.length ? p.bonus.map((b, i) => b ? `<span class="nm">${icon(b, 32, bonusTitle(b, i))}<span>${esc(codeName(b))}<div class="muted small">${bonusHow(i)}</div></span></span>` : "").join("") : "—"}</div></td>
     <td>${p.aura ? `<span class="nm">${icon(p.aura, 32)}<span>${esc(codeName(p.aura))}</span></span>` : "—"}</td>
     <td>${p.ult ? `<span class="nm">${icon(p.ult, 32)}<span>${esc(codeName(p.ult))}</span></span>` : `<span class="muted small">${t("lo.noUlt")}</span>`}</td>
     <td class="n num hide-sm">${p.alive ? fmtDur(p.alive) : "—"}</td>

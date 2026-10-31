@@ -7,10 +7,15 @@ function lobbyMmr(m) {
   });
   return v.every(Number.isFinite) ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
 }
+// The map gives the first foundation a random bonus and the second one the
+// player's pick (Bonuses/BonusMMD.wurst); the card keeps that order. A pick the
+// player let time out is random too, and still shows as a pick.
+const bonusHow = (i) => t(i ? "lo.pick" : "lo.random");
+const bonusTitle = (c, i) => `${codeName(c)} (${bonusHow(i)})`;
 function loadout(p, size = 24) {
   if (!p.race) return "";
-  const grp = (label, arr) => arr.filter(Boolean).length ? `<span class="lg" title="${esc(label)}">${arr.filter(Boolean).map((c) => icon(c, size)).join("")}</span>` : "";
-  return `<span class="lo">${grp(t("match.bonus"), p.bonus)}${grp(t("match.aura"), [p.aura])}${grp(t("match.ult"), [p.ult])}</span>`;
+  const grp = (label, arr, title = (c) => undefined) => arr.filter(Boolean).length ? `<span class="lg" title="${esc(label)}">${arr.map((c, i) => c ? icon(c, size, title(c, i)) : "").join("")}</span>` : "";
+  return `<span class="lo">${grp(t("match.bonus"), p.bonus, bonusTitle)}${grp(t("match.aura"), [p.aura])}${grp(t("match.ult"), [p.ult])}</span>`;
 }
 function matchCard(m, opts = {}) {
   const hi = opts.hi, pl = m.players.map((p) => `

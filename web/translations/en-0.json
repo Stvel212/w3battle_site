@@ -417,7 +417,9 @@
     "aura": "Aura",
     "ult": "Ultimate",
     "noUlt": "none",
-    "reroll": "Reroll"
+    "reroll": "Reroll",
+    "random": "random",
+    "pick": "pick"
   },
   "news": {
     "title": "What's new",

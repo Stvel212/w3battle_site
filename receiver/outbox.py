@@ -22,13 +22,13 @@ class Outbox:
         # Keep only wire fields and country metadata. IPs, ECS prefixes and raw
         # packets have no persistence path, even if a caller passes extra keys.
         country = data.get("country")
-        data = {k: data[k] for k in ("ticket", "slot", "event", "version", "part", "header", "payload") if k in data}
+        data = {k: data[k] for k in ("ticket", "slot", "event", "version", "part", "parts", "header", "payload") if k in data}
         if (isinstance(country, dict) and isinstance(country.get("code"), str) and
                 re.fullmatch(r"[A-Z]{2}", country["code"]) and country.get("source") == "dns_ecs" and
                 type(country.get("observed_at")) is int):
             data["country"] = {k: country[k] for k in ("code", "source", "observed_at")}
         key = f"{data['ticket']}/{data['slot']}/{data['event']}"
-        if data.get("version") == 3:
+        if data.get("version") in (3, 8):
             # Preserve conflicting fragments for the API to reject, and dedupe
             # ordinary A/AAAA/retry requests without dropping sibling parts.
             key += f"/{data['part']}/{data['payload']}"

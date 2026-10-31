@@ -452,6 +452,16 @@
     },
     "barracks": "Barracks",
     "demo": "Demo data",
-    "demoNote": "Demo data: 400 made-up games, only to show how the charts look. Nothing here is real."
+    "demoNote": "Demo data: 400 made-up games, only to show how the charts look. Nothing here is real.",
+    "rerolls": "Race rerolls",
+    "rerollShare": "{p} of players rerolled their race at least once ({n} players)",
+    "rerollTip": "offered {n} times, rerolled away {g}",
+    "rerollLeg": "Rerolled away when offered",
+    "auraByRace": "Aura picks by race",
+    "auraTotal": "{p} of all aura picks",
+    "auraLeg": "Share of the race's players who picked this aura",
+    "bonusRandom": "Random bonus (1st foundation)",
+    "bonusPicked": "Picked bonus (2nd foundation)",
+    "dropRate": "Drop rate"
   }
 }

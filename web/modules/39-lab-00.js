@@ -2,6 +2,27 @@
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
 // same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats.
 const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", ver: "", demo: !1, demoGames: null };
+function labDemoReroll(c, races, rnd, pick) {
+  const n = rnd() < 0.35 ? (rnd() < 0.3 ? 2 : 1) : 0;
+  if (!n) return { rerolls: 0, initRace: null, rerollRaces: [] };
+  const offered = Array.from({ length: n }, () => pick(races));
+  return { rerolls: n, initRace: offered[0], rerollRaces: [...offered.slice(1), c] };
+}
+// Every race a player was offered, in order; all but the last were rerolled away.
+function labOffers(p) {
+  return p.rerolls && p.initRace ? [p.initRace, ...p.rerollRaces].slice(0, p.rerolls + 1) : [p.race];
+}
+// Per item: picks, wins, pick share of `base` players and win rate. `code` picks the item.
+function labItems(players, code, base) {
+  const M = new Map();
+  players.forEach((p) => {
+    const c = code(p);
+    if (!c) return;
+    const r = M.get(c) || { c, picks: 0, wins: 0 };
+    r.picks++, p.place === 1 && r.wins++, M.set(c, r);
+  });
+  return [...M.values()].map((r) => ({ ...r, wr: pct(r.wins, r.picks), share: pct(r.picks, base || 1) })).sort((a, b) => b.picks - a.picks);
+}
 // Made-up games, only to judge the layout while few real games carry full statistics.
 async function labDemoGames() {
   if (LAB.demoGames) return LAB.demoGames;
@@ -22,7 +43,7 @@ async function labDemoGames() {
     }
     const order = rs.map((c) => ({ c, v: power[c] * rnd() })).sort((a, b) => b.v - a.v).map((x) => x.c), dur = (20 + rnd() * 50) * 6e4;
     out.push({ id: "demo-" + i, src: "bot", ver: "1.59", status: "validated", hasStats: !0, t: Date.now() - i * 36e5, dur, demoMmr: Math.round(1350 + rnd() * 350),
-      players: rs.map((c, slot) => ({ slot, tag: "Demo#" + slot, race: c, place: order.indexOf(c) + 1, bonus: [pick(bonus[c] || [""]) || null, pick(bonus[c] || [""]) || null], aura: pick(auras), ult: pick(ults), alive: dur * (0.4 + 0.6 * rnd()) })) });
+      players: rs.map((c, slot) => ({ slot, tag: "Demo#" + slot, race: c, ...labDemoReroll(c, races, rnd, pick), place: order.indexOf(c) + 1, bonus: [pick(bonus[c] || [""]) || null, pick(bonus[c] || [""]) || null], aura: pick(auras), ult: pick(ults), alive: dur * (0.4 + 0.6 * rnd()) })) });
   }
   return LAB.demoGames = out;
 }
@@ -171,6 +192,8 @@ async function labStats() {
         <div class="labctl"><label>${t("lab.min")} <input id="labmin" type="number" min="1" max="999" value="${LAB.min}"></label>
           <label>${t("lab.sort")} <select id="labsort">${["wr", "pick", "place"].map((k) => `<option value="${k}"${LAB.sort === k ? " selected" : ""}>${t("lab.s." + k)}</option>`).join("")}</select></label></div>
         <div id="labrc"></div></section>
+      <section class="labcard"><h2 class="labh">${t("lab.rerolls")}</h2><div id="labrr"></div></section>
+      <section class="labcard"><h2 class="labh">${t("lab.auraByRace")}</h2><div id="labar"></div></section>
       <section class="labcard"><h2 class="labh">${t("lab.byMmr")}</h2><div id="labmmr"></div></section>
       <section class="labcard"><div class="labhead"><h2 class="labh">${t("lab.byRace")}</h2>${labToggle("labrm", LAB.rmode)}</div>
         ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
@@ -189,12 +212,42 @@ async function labStats() {
       const ks = Object.keys(buckets).map(Number).sort((a, b) => a - b);
       $("#labmmr").innerHTML = ks.length ? columnChart(ks.map((k) => [String(k), buckets[k]]), t("lab.byMmr")) : `<div class="empty">${t("lab.noData")}</div>`;
     }
+    function rerolls() {
+      const ps = ms.flatMap((m) => m.players.filter((p) => p.race)), offers = {}, gone = {};
+      ps.forEach((p) => labOffers(p).forEach((c, i, a) => {
+        offers[c] = (offers[c] || 0) + 1, i < a.length - 1 && (gone[c] = (gone[c] || 0) + 1);
+      }));
+      const list = Object.keys(offers).map((c) => ({ c, n: offers[c], rr: pct(gone[c] || 0, offers[c]) })).sort((a, b) => b.rr - a.rr || b.n - a.n);
+      const any = ps.filter((p) => p.rerolls > 0).length;
+      $("#labrr").innerHTML = `<p class="muted small" style="text-align:center">${t("lab.rerollShare", { p: fmtPct(pct(any, ps.length || 1)), n: ps.length })}</p>` +
+        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${t("lab.rerollTip", { n: x.n, g: gone[x.c] || 0 })}`, icon: icon(x.c, 24), rr: x.rr })), ["rr"]) +
+        labLegend([["lb-rr", t("lab.rerollLeg")]]);
+    }
+    function auraByRace() {
+      const ps = ms.flatMap((m) => m.players.filter((p) => p.race && p.aura)), auras = labItems(ps, (p) => p.aura, ps.length);
+      if (!auras.length) return void ($("#labar").innerHTML = `<div class="empty">${t("lab.noData")}</div>`);
+      LAB.aura = auras.some((a) => a.c === LAB.aura) ? LAB.aura : auras[0].c;
+      const byRace = {};
+      ps.forEach((p) => {
+        const r = byRace[p.race] || (byRace[p.race] = { n: 0, k: 0 });
+        r.n++, p.aura === LAB.aura && r.k++;
+      });
+      const list = Object.keys(byRace).map((c) => ({ c, ...byRace[c], pick: pct(byRace[c].k, byRace[c].n) })).sort((a, b) => b.pick - a.pick);
+      $("#labar").innerHTML = `<div class="labauras">${auras.map((a) => `<button type="button" class="labaura" data-aura="${esc(a.c)}" aria-pressed="${a.c === LAB.aura}" title="${esc(codeName(a.c) + " — " + fmtPct(a.share))}">${icon(a.c, 24)}</button>`).join("")}</div>
+        <p class="labrhead">${icon(LAB.aura, 40)}<b>${esc(codeName(LAB.aura))}</b><span class="muted small">${t("lab.auraTotal", { p: fmtPct(pct(auras.find((a) => a.c === LAB.aura).picks, ps.length)) })}</span></p>` +
+        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${x.k} / ${x.n}`, icon: `<a href="/lab/race/${encodeURIComponent(x.c)}">${icon(x.c, 24)}</a>`, pick: x.pick })), ["pick"]) +
+        labLegend([["lb-pick", t("lab.auraLeg")]]);
+      $("#labar").querySelectorAll("[data-aura]").forEach((b) => b.onclick = () => {
+        LAB.aura = b.dataset.aura, auraByRace();
+      });
+    }
     function race() {
       const c = LAB.race && R[LAB.race] ? LAB.race : Object.entries(R).sort((a, b) => b[1].picks - a[1].picks)[0][0], r = R[c];
       LAB.race = c, $("#labsb").querySelectorAll("[data-race]").forEach((a) => a.dataset.race === c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
       const mine = ms.filter((m) => m.players.some((p) => p.race === c)), own = mine.map((m) => ({ ...m, players: m.players.filter((p) => p.race === c) }));
-      const bon = itemStats(own, "bonus").sort((a, b) => b.picks - a.picks), aura = itemStats(own, "aura").sort((a, b) => b.picks - a.picks), ult = itemStats(own, "ult").sort((a, b) => b.picks - a.picks);
+      const ownP = own.flatMap((m) => m.players), randomB = labItems(ownP, (p) => p.bonus[0], ownP.length), pickedB = labItems(ownP, (p) => p.bonus[1], ownP.length), aura = itemStats(own, "aura").sort((a, b) => b.picks - a.picks), ult = itemStats(own, "ult").sort((a, b) => b.picks - a.picks);
       const { W, N } = matchupStats(ms), vs = Object.keys(G.races).filter((o) => o !== c && N[c + "|" + o]).map((o) => ({ c: o, n: N[c + "|" + o], wr: pct(W[c + "|" + o] || 0, N[c + "|" + o]) })).sort((a, b) => b.wr - a.wr);
+      const share = (x) => ({ title: `${codeName(x.c)} — ${x.picks}, ${fmtPct(x.share)} · ${t("lab.wr")} ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: x.share, wr: x.wr });
       const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
       const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${encodeURIComponent(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
       if (LAB.rmode === "places") {
@@ -203,12 +256,13 @@ async function labStats() {
       }
       const block = (title, list, keys, legend, ref) => `<div class="labsub"><h4>${title}</h4>${labColumns(list, keys, ref)}${legend}</div>`;
       $("#labrd").innerHTML = head + `<div class="labsubs">
-        ${block(t("lab.bonuses"), bon.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), 25)}
+        ${block(t("lab.bonusRandom"), randomB.map(share), ["pick", "wr"], labLegend([["lb-pick", t("lab.dropRate")], ["lb-wr", t("lab.wr")]]), 25)}
+        ${block(t("lab.bonusPicked"), pickedB.map(share), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), 25)}
         ${block(t("lab.vs"), vs.map((x) => ({ title: `${codeName(x.c)} — ${x.n}, ${fmtPct(x.wr)}`, icon: icon(x.c, 24), wr: x.wr })), ["wr"], labLegend([["lb-wr", t("lab.eff")]]), 50)}
         ${block(t("stats.itab.aura"), aura.map(item), ["pick", "wr"], "", 25)}
         ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], "", 25)}</div>`;
     }
-    races(), mmrHist(), total && race();
+    races(), rerolls(), auraByRace(), mmrHist(), total && race();
     $("#labm").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {
       LAB.mode = b.dataset.m, $("#labm").querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)), races();
     }), $("#labrm").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {

@@ -417,8 +417,8 @@
   },
   "pool": {
     "label": "Rating",
-    "hint": "The W3Ladder and W3Champions ratings are counted separately",
-    "ladder": "W3Ladder",
+    "hint": "The W3Battle and W3Champions ratings are counted separately",
+    "ladder": "W3Battle",
     "w3c": "W3Champions"
   }
 }

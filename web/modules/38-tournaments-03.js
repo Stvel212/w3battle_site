@@ -13,7 +13,7 @@ pages.tournament = async function(id, tab) {
     return;
   }
   if (route.current !== "tournament") return;
-  document.title = `${x.title} — ${t("tour.title")} — W3 Ladder`;
+  document.title = `${x.title} — ${t("tour.title")} — W3Battle`;
   const tabs = TTABS.filter((k) => k !== "manage" || x.me && x.me.canManage);
   tabs.includes(tab) || (tab = "info");
   const n = x.status === "registration" || x.status === "upcoming" ? x.size : x.count;

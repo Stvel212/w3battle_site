@@ -13,7 +13,7 @@ pages.admin = async function(tab, sub) {
       <span class="adme">${`${playerLabel(me())} ${rolePill(AUTH.user.role)}`}</span></header>
 
     <nav class="adtabs" role="tablist">${ATABS.map((k) => `<a role="tab" href="/admin/${k}" aria-selected="${AD.tab === k}" data-at="${k}">${adIcon(k)}<span>${t("adm.tabs." + k)}</span></a>`).join("")}</nav>
-    <div id="adbody">${loadingBox()}</div></main></div>`, document.title = `${t("adm.title")} — W3 Ladder`;
+    <div id="adbody">${loadingBox()}</div></main></div>`, document.title = `${t("adm.title")} — W3Battle`;
   try {
     await { overview: adOverview, tours: adTours, season: adSeason, streams: adStreams, staff: adStaff, users: adUsers, forum: adForum, chat: adChat, log: adLog }[AD.tab]($("#adbody"));
   } catch (e) {

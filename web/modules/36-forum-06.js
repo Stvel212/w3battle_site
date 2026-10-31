@@ -9,7 +9,7 @@ async function forumTopic(id, pageArg) {
     return;
   }
   if (route.current !== "forum") return;
-  document.title = `${d.topic.title} — ${t("nav.forum")} — W3 Ladder`;
+  document.title = `${d.topic.title} — ${t("nav.forum")} — W3Battle`;
   const tp = d.topic, me_ = d.me, admin = me_ && me_.admin, mine = (bt) => me_ && sameTag(me_.battletag, bt), fresh = (at) => Date.now() - at < (d.editMinutes || 1440) * 6e4, author = (bt, a) => {
     const lb = LB && LB.find((x) => sameTag(x.tag, bt)), fav = FAV && FAV.get(bt.toLowerCase()), top = fav ? Object.entries(fav).sort((x, y) => y[1].n - x[1].n)[0] : null;
     return `<aside class="fauth">${avatar(bt, top ? [{ c: top[0] }] : null)}

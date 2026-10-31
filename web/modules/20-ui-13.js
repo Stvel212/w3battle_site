@@ -25,6 +25,6 @@ function replayBtn(m, big) {
   if (!REPLAYS.files && !m.replay) return "";
   const r = replayOf(m);
   if (!r) return `<span class="rpbtn off${big ? " big" : ""}" title="${esc(t("replay.none"))}">${RP_ICON}${big ? `<span>${t("replay.none")}</span>` : ""}</span>`;
-  const name = `w3ladder-${GAME_LABELS[m.src] ? m.src + "-" : ""}${m.num}.w3g`, tip = (GAME_LABELS[m.src] ? `${t("replay.dl")} · ${gameRef(m)}` : t("replay.get", { n: m.num })) + (r.size ? ` · ${fmtSize(r.size)}` : ""), attrs = `href="${esc(r.url)}" download="${esc(name)}"`;
+  const name = `w3battle-${GAME_LABELS[m.src] ? m.src + "-" : ""}${m.num}.w3g`, tip = (GAME_LABELS[m.src] ? `${t("replay.dl")} · ${gameRef(m)}` : t("replay.get", { n: m.num })) + (r.size ? ` · ${fmtSize(r.size)}` : ""), attrs = `href="${esc(r.url)}" download="${esc(name)}"`;
   return `<a class="rpbtn${big ? " big" : ""}" ${attrs} title="${esc(tip)}" aria-label="${esc(tip)}">${RP_ICON}${big ? `<span>${t("replay.dl")}${r.size ? ` <small>${fmtSize(r.size)}</small>` : ""}</span>` : ""}</a>`;
 }

@@ -32,7 +32,7 @@ function route() {
   }), p = { "": "home", ladder: "ladder", matches: "matches", match: "match", player: "player", races: "races", race: "race", stats: "stats", guide: "guide", me: "me", forum: "forum", admin: "admin", tournaments: "tournaments", tournament: "tournament" }[name] || "home";
   route.current = p, MS.onUpdate = null, markNav();
   const titles = { ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments") };
-  document.title = p === "home" ? "W3 Ladder — Survival Chaos Reborn" : `${titles[p]} — W3 Ladder`, window.scrollTo(0, 0), Promise.resolve(pages[p](...rest)).catch(() => {
+  document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`, window.scrollTo(0, 0), Promise.resolve(pages[p](...rest)).catch(() => {
     if (route.current === p) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';
   });
 }

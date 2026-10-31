@@ -85,7 +85,7 @@ test("public reads, redirects, HEAD, limits and content types remain bounded", a
     page.headers.get("Content-Security-Policy"),
     /script-src 'self'/,
   );
-  assert.match(await page.text(), /W3Ladder/);
+  assert.match(await page.text(), /W3Battle/);
   new Script(client);
   assert.match(
     (await worker.fetch(request("/app.js"), e)).headers.get("Content-Type"),

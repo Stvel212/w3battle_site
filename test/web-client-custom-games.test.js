@@ -55,5 +55,5 @@ test('numbered replay files belong to bot lobbies only', async () => {
   assert.equal(c.get('replayOf')(list[0]).url, '/replays/w3ladder-12.w3g');
   assert.equal(c.get('replayOf')(list[1]), null);
   assert.equal(c.get('replayOf')(list[2]), null);
-  assert.match(c.get('replayBtn')({ ...list[1], replay: 'https://example.com/r.w3g' }), /download="w3ladder-custom-12\.w3g"/);
+  assert.match(c.get('replayBtn')({ ...list[1], replay: 'https://example.com/r.w3g' }), /download="w3battle-custom-12\.w3g"/);
 });

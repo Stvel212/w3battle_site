@@ -125,7 +125,7 @@ export async function replayFile(request, env, db, url) {
   const row = gameId && isMatchId(gameId) ? await liveReplay(db, gameId) : null;
   const object = row && env.REPLAYS ? await env.REPLAYS.get(key(row)) : null;
   if (!object) return json({ error: "replay_not_found" }, 404);
-  const name = `w3ladder-${row.game_number ?? row.game_id}.w3g`;
+  const name = `w3battle-${row.game_number ?? row.game_id}.w3g`;
   return new Response(object.body, { headers: { ...security,
     "Content-Type": "application/octet-stream",
     "Content-Length": String(row.size),

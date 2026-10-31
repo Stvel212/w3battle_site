@@ -338,9 +338,9 @@
       "saved": "Streamer list saved"
     },
     "pools": {
-      "title": "W3Ladder and W3Champions ratings",
+      "title": "W3Battle and W3Champions ratings",
       "ok": "The ratings are separated: W3Champions games count only in the W3Champions rating.",
-      "need": "Recount needed: old W3Champions games are still in the W3Ladder MMR and the W3Champions rating is empty.",
+      "need": "Recount needed: old W3Champions games are still in the W3Battle MMR and the W3Champions rating is empty.",
       "counts": "matches: {m}, ranked: {r}",
       "hint": "The recount replays every validated game in order, each in its own rating. Seasons and match history follow. If a game finishes during the recount, nothing changes — press again.",
       "run": "Recount MMR",

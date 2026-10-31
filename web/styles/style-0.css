@@ -79,12 +79,14 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
+  /* rem is 14.4px: the whole site a tenth smaller than the browser default. */
+  font-size: 90%;
 }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 400 17px/1.55 var(--f-body);
+  font: 400 15px/1.55 var(--f-body);
   min-height: 100vh;
 }
 body::before {

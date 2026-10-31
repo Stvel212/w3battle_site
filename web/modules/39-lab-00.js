@@ -62,10 +62,12 @@ function labIco(pack, o, html, size = 40) {
   return `<button type="button" class="labico" data-tip="${n}"${pos} aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
 }
 // Icons on the game's command card: four columns, each at its button position. Rows
-// keep the game's order without its empty ones; a taken cell passes on to the next.
+// keep the game's order without its empty ones; unplaced icons take the free cells.
 function labCells(items) {
   const all = items.map((html) => ({ html, p: /data-pos="(\d),(\d)"/.exec(html) }));
-  if (!all.some((x) => x.p)) return { grid: !1, html: items.join("") };
+  // Positions from different buildings' cards can share a cell: such a group just flows.
+  const cells = all.filter((x) => x.p).map((x) => x.p[1] + "," + x.p[2]);
+  if (!cells.length || new Set(cells).size < cells.length) return { grid: !1, html: items.join("") };
   const rows = [...new Set(all.filter((x) => x.p).map((x) => +x.p[2]))].sort((a, b) => a - b), taken = new Set(), out = [];
   const put = (html, c, r) => {
     taken.add(c + "," + r), out.push(html.replace('class="labico"', `class="labico" style="grid-column:${c + 1};grid-row:${r + 1}"`));

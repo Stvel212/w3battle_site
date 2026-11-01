@@ -451,6 +451,9 @@
       "mmr": "Average match MMR"
     },
     "barracks": "Barracks",
+    "version": "Map version",
+    "latest": "latest",
+    "noRace": "This race is not in v{v} of the map.",
     "more": "More info",
     "demo": "Demo data",
     "demoNote": "Demo data: 400 made-up games, only to show how the charts look. Nothing here is real.",

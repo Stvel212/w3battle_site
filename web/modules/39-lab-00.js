@@ -194,24 +194,37 @@ function labBonusStats(ms) {
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
   code = labCode(code) || labRaceCodes()[0];
-  curPath() !== "/lab/race/" + labSlug(code) && history.replaceState(history.state, "", "/lab/race/" + labSlug(code));
+  // An earlier map version is chosen by ?v=1.57f; the latest has no parameter.
+  const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
+  const ver = vers.history.includes(want) ? want : "", q = ver ? "?v=" + encodeURIComponent(ver) : "";
+  const path = "/lab/race/" + labSlug(code) + q;
+  curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a></p>
+    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a>
+      <label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
+        ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></p>
     ${labStrip(code, "/lab/race/")}<div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
+  // The site's links keep the query, so the chosen version follows from race to race.
+  $("#labkbv").onchange = (e) => {
+    history.pushState(null, "", "/lab/race/" + labSlug(code) + (e.target.value ? "?v=" + encodeURIComponent(e.target.value) : "")), dispatchEvent(new Event("w3l:route"));
+  };
   let ms = [];
-  try {
+  // Recorded games are of the latest version: an earlier one shows the map data alone.
+  if (!ver) try {
     ms = (await loadMatches(!0)).filter((m) => m.hasStats);
   } catch {
   }
+  let pack;
   try {
-    const pack = await kbRace(code);
-    if (!here()) return;
-    $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labBonusStats(ms)) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
-    labTipWire($("#labbody"));
+    pack = await kbRace(code, ver);
   } catch {
-    here() && ($("#labbody").innerHTML = errorBox());
+    here() && ($("#labbody").innerHTML = ver ? `<div class="panel empty">${t("lab.noRace", { v: esc(ver) })}</div>` : errorBox());
+    return;
   }
+  if (!here()) return;
+  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labBonusStats(ms)) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
+  labTipWire($("#labbody"));
 };
 // Paired columns (two values per item, 0..100) with the item's icon under them.
 function labColumns(items, keys, ref) {

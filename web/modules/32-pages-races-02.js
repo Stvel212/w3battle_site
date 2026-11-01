@@ -1,19 +1,22 @@
 // Knowledge base: map data (races, artifacts, ultimates, general rules) loaded on demand
 // from the static files tools/kb-import.mjs writes to web/kb.
+// Earlier map versions (tools/kb-versions.mjs) are served from /assets/kb-v1/<version>; "" is the latest.
 const KB_ROOT = "__SITE_ASSETS__/kb", KB = { files: {} };
-function kbFetch(name) {
-  return KB.files[name] || (KB.files[name] = window.fetch(KB_ROOT + "/" + name + ".json", { headers: { Accept: "application/json" } }).then((r) => {
+const kbBase = (ver) => ver ? `/assets/kb-v1/${encodeURIComponent(ver)}` : KB_ROOT;
+function kbFetch(name, ver = "") {
+  const id = ver + "/" + name;
+  return KB.files[id] || (KB.files[id] = window.fetch(kbBase(ver) + "/" + name + ".json", { headers: { Accept: "application/json" } }).then((r) => {
     if (!r.ok) throw new Error("kb " + r.status);
     return r.json();
-  }).catch((e) => {
-    delete KB.files[name];
+  }).then((pack) => (pack.base = kbBase(ver), pack)).catch((e) => {
+    delete KB.files[id];
     throw e;
   }));
 }
-async function kbRace(code) {
-  const idx = await kbFetch("index"), key = idx.races[code];
+async function kbRace(code, ver = "") {
+  const idx = await kbFetch("index", ver), key = idx.races[code];
   if (!key) throw new Error("kb race " + code);
-  return kbFetch(key);
+  return kbFetch(key, ver);
 }
 // Map tooltips carry a small subset of HTML: line breaks, rules and colored spans.
 // Everything else is escaped; unresolved tooltip references (<AOw2,DataA1>) become an ellipsis.
@@ -43,7 +46,7 @@ function kbIcon(pack, id, size = 40, title) {
   const ic = pack && pack.icons || {}, key = kbIconId(pack, id), r = ic[key], tt = esc(title || id);
   if (!r || !pack.sprite) return `<span class="kbi blank" style="width:${size}px;height:${size}px" role="img" aria-label="${tt}" title="${tt}">${esc(initials(title || id))}</span>`;
   const k = size / r[2], px = (v) => +(v * k).toFixed(2) + "px";
-  return `<span class="kbi" role="img" aria-label="${tt}" title="${tt}" style="width:${size}px;height:${size}px;background-image:url(${KB_ROOT}/img/${esc(pack.key)}.webp);background-size:${px(pack.sprite.w)} ${px(pack.sprite.h)};background-position:-${px(r[0])} -${px(r[1])}"></span>`;
+  return `<span class="kbi" role="img" aria-label="${tt}" title="${tt}" style="width:${size}px;height:${size}px;background-image:url(${pack.base || KB_ROOT}/img/${esc(pack.key)}.webp);background-size:${px(pack.sprite.w)} ${px(pack.sprite.h)};background-position:-${px(r[0])} -${px(r[1])}"></span>`;
 }
 const kbNum = (v) => v == null || v === "" || v === " - " || /NaN|undefined/.test(String(v)) ? "—" : typeof v == "number" ? fmtNum(Math.round(v * 100) / 100) : esc(String(v).trim());
 function fmtNum(v) {

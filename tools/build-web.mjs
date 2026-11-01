@@ -25,8 +25,7 @@ export async function buildWeb() {
     const dir = path.join(web, sub);
     for (const file of (await fs.readdir(dir).catch(() => [])).sort())
       if (/\.(?:json|webp)$/.test(file)) kb.push([`${sub}/${file}`, await fs.readFile(path.join(dir, file))]);
-  }
-  const artworkRevision = digest(Buffer.concat([...images, ...kb].map(([, data]) => data)));
+  }  const artworkRevision = digest(Buffer.concat([...images, ...kb].map(([, data]) => data)));
   const assetRoot = '/assets/site-v1';
   const imageRoot = `${assetRoot}/art-${artworkRevision}`;
   const replaceAssets = s => s.replaceAll('__SITE_ASSETS__', imageRoot);

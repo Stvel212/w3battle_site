@@ -92,7 +92,7 @@ function leagueBadge(p){
   if(!league)return '<div class="muted small">'+(loc().startsWith("ru")?"Без лиги":"Unranked")+'</div>';
   const colors=["#d18a54","#c3d5e8","#ffca52","#57d8d0","#65bcff","#bc7aff","#ff6578","#ffb83e"],color=colors[index];
   const position=(index%4*100/3)+'% '+(index<4?'0%':'100%');
-  return '<div class="mmr-league-badge" style="display:flex;align-items:center;gap:8px;margin-top:4px;color:'+color+'"><span aria-hidden="true" style="display:inline-block;flex:0 0 48px;width:48px;height:64px;border-radius:10px;background-image:url(/img/league-emblems.png);background-size:400% 200%;background-position:'+position+';mix-blend-mode:screen;box-shadow:0 0 12px '+color+'28"></span><span class="small" style="font-weight:600;text-shadow:0 0 10px '+color+'70">'+league[1]+'</span></div>';
+  return '<div class="mmr-league-badge" style="display:flex;align-items:center;gap:8px;margin-top:4px;color:'+color+'"><span aria-hidden="true" style="display:inline-block;flex:0 0 48px;width:48px;height:64px;border-radius:10px;background-image:url(__SITE_ASSETS__/img/league-emblems.png);background-size:400% 200%;background-position:'+position+';mix-blend-mode:screen;box-shadow:0 0 12px '+color+'28"></span><span class="small" style="font-weight:600;text-shadow:0 0 10px '+color+'70">'+league[1]+'</span></div>';
 }
 function leagueLadderRows(rows) {
   return rows.map((p) => ladderRows([p]).replace(playerCell(p), playerCell(p) + leagueBadge(p))).join("");

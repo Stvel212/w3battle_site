@@ -2,7 +2,7 @@ function shell() {
   document.documentElement.lang = lang;
   gameSelector();
   const m = me();
-  $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "stats", "races", "lab", "labstats", "tiers", "discord"]), designButtons();
+  $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "stats", "races", "lab", "labstats", "tiers", "discord"]), (()=>{if(!D2.fan)return;const n=$("#nav");const primary=[...n.querySelectorAll('a')].filter(a=>{try{return new URL(a.href,location.origin).origin===location.origin}catch{return false}}).slice(0,8);n.replaceChildren(...primary);const links=[...n.children];const emblem=document.createElement('a');emblem.className='fan-nav-emblem';emblem.href='/';emblem.setAttribute('aria-label','W3Battle — главная');emblem.innerHTML='<img src="/assets/chaos/survival-chaos-emblem.svg" alt="Survival Chaos" width="64" height="64">';n.insertBefore(emblem,links[Math.floor(links.length/2)]||null);})(), designButtons();
   const lb = $("#login"), uc = $("#userchip");
   if (lb) {
     const show = !AUTH.user && (AUTH.available || !1);
@@ -30,7 +30,7 @@ function route() {
       return s;
     }
   }), p = { "": "home", ladder: "ladder", matches: "matches", match: "match", player: "player", races: "races", race: "race", stats: "stats", guide: "guide", me: "me", forum: "forum", admin: "admin", tournaments: "tournaments", tournament: "tournament", lab: "lab", tiers: "tiers" }[name] || "home";
-  route.current = p, MS.onUpdate = null, markNav();
+  route.current = p, MS.onUpdate = null, markNav();document.documentElement.setAttribute('data-page',p);if(app.animate&&!reducedMotion())app.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});
   const titles = { ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: rest[0] === "stats" ? t("nav.labstats") : t("nav.lab"), tiers: t("nav.tiers") };
   document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`, window.scrollTo(0, 0), Promise.resolve(pages[p](...rest)).catch(() => {
     if (route.current === p) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';

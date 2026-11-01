@@ -23,7 +23,7 @@ const flag = (cc) => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...c
   // Race pages are addressed by the race's English name, not its code.
   href = (...p) => "/" + (p[0] === "race" && G.races && G.races[p[1]] ? [p[0], raceSlug(p[1]), ...p.slice(2)] : p).map((x) => encodeURIComponent(x)).join("/"), curPath = () => location.pathname, regionKey = (r) => ({ eu: "eu", us: "us", americas: "us", kr: "kr", asia: "kr", cn: "cn" })[r] || "unknown";
 
-const PAGE_ROOTS = ["ladder", "matches", "match", "player", "races", "race", "stats", "guide", "me", "forum", "admin", "tournaments", "tournament", "lab", "tiers"];
+const PAGE_ROOTS = ["ladder", "matches", "match", "player", "races", "race", "stats", "guide", "me", "forum", "admin", "tournaments", "tournament", "lab", "tiers", "builds"];
 function isPagePath(path) {
   if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return !1;
   const root = path.slice(1).split(/[/?#]/)[0];

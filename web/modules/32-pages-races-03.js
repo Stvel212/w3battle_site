@@ -65,7 +65,10 @@ function kbHeroDesc(h) {
   const line = (key, label, v) => `<div class="kbhline" title="${esc(label)}">${kbStatIcon(key, label)}<span>${v}</span></div>`;
   const side = (m ? `<div class="kbhline">${fmtW3(m[0].replace(/^(?:<br\s*\/?>\s*)+|(?:<br\s*\/?>\s*)+$/gi, ""))}</div>` : "") +
     (h.cost ? line("cost", t("kb.s.cost"), kbNum(h.cost)) : "") + (h.bounty ? line("bounty", t("kb.s.bounty"), kbNum(h.bounty)) : "");
-  return body || side ? `<div class="kbhdesc"><div class="w3txt">${fmtW3(body)}</div>${side ? `<div class="w3txt kbhside">${side}</div>` : ""}</div>` : "";
+  // Only the lines before the first blank one sit beside the column, so it hugs them
+  // instead of the widest line further down.
+  const cut = /(?:<br\s*\/?>\s*){2,}/.exec(body), head = cut ? body.slice(0, cut.index) : body, rest = cut ? body.slice(cut.index + cut[0].length) : "";
+  return body || side ? `<div class="kbhdesc"><div class="w3txt">${fmtW3(head)}</div>${side ? `<div class="w3txt kbhside">${side}</div>` : ""}</div>${rest ? `<div class="w3txt kbhrest">${fmtW3(rest)}</div>` : ""}` : "";
 }
 function kbHeroCard(pack, h) {
   const skills = (h.skills || []).filter((s) => s && s.name);

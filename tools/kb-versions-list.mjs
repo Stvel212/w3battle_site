@@ -15,3 +15,11 @@ export async function addVersions(versions, fields = {}) {
   const history = [...new Set([...(old.history || []), ...versions])].sort(newer);
   await fs.writeFile(file, JSON.stringify({ ...old, ...fields, history }, null, 1) + '\n');
 }
+// Changelogs "<from>-<to>" ("_" for a space), by their newer version, then the older.
+export async function addChangelogs(names) {
+  const old = JSON.parse(await fs.readFile(file, 'utf8').catch(() => '{}'));
+  const ends = (n) => n.replace(/_/g, ' ').split('-');
+  const changelogs = [...new Set([...(old.changelogs || []), ...names])]
+    .sort((a, b) => newer(ends(a)[1], ends(b)[1]) || newer(ends(a)[0], ends(b)[0]));
+  await fs.writeFile(file, JSON.stringify({ ...old, changelogs }, null, 1) + '\n');
+}

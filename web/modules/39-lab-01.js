@@ -20,6 +20,8 @@ function clIco(p, change, hotkey) {
   const pic = same ? kbIcon(p, (after || before).iconId, 40, kbName(o)) : `<span class="clsplit">${kbIcon(p, before.iconId, 40, kbName(o))}${kbIcon(p, after.iconId, 40, kbName(o))}</span>`;
   return `<button type="button" class="labico" data-tip="${n}" data-id="${esc(o.id)}"${hk ? ` data-hk="${esc(hk)}"` : ""} aria-label="${esc(kbName(o))}">${pic}</button>`;
 }
+// A changelog's name: "<from>-<to>", "_" for a space in a version.
+const clName = (c) => c.replace("-", " → ").replace(/_/g, " ");
 const clList = (v) => !v ? [] : typeof v[0] === "string" ? [v] : Array.isArray(v) ? v : Object.entries(v).map(([k, c]) => Object.assign(c, { role: k }));
 function clRace(p, key, r, code) {
   const unitKeys = { melee: "A", range: "S", mage: "D", siege: "F", air: "E", catapult: "R" }, ico = (c) => clIco(p, c);
@@ -27,7 +29,7 @@ function clRace(p, key, r, code) {
     <div><div class="cllbl">${t("lab.cl.after")}</div><div class="w3txt">${fmtW3(r.description[2])}</div></div></div>` : "";
   const panels = [
     labPanel(t("kb.tab.fort"), "", [[t("kb.h.auras"), clList(r.auras).map(ico)],
-      [t("kb.h.upgrades"), [...clList(r.magic).map(ico), ...clList(r.upgrades).map(ico)]], [t("kb.h.skills"), clList(r.t2spell).map(ico)]]),
+      [t("kb.h.upgrades"), [...clList(r.magic).map(ico), ...clList(r.upgrades).map(ico)]], [t("kb.h.skills"), [...clList(r.t1spell), ...clList(r.t2spell)].map(ico)]]),
     labPanel(t("kb.tab.towers"), "", [["", clList(r.towerUpgrades).map(ico)]]),
     labPanel(t("kb.tab.bonuses"), "", [["", clList(r.bonuses).map(ico)]]),
     labPanel(t("lab.barracks"), "", [[t("kb.h.units"), clList(r.units).map((c) => clIco(p, c, unitKeys[c.role]))], [t("kb.h.heroes"), clList(r.heroes).map(ico)]])
@@ -44,8 +46,8 @@ async function labChangelog(name) {
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
     <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/stats">${t("nav.stats")}</a></p>
     <section class="labcard"><h1 class="labh big">${t("lab.changelog")}</h1>
-      <p class="clver">${name ? esc(name.replace("-", " → ")) : "—"}</p>
-      <label class="lablbl" for="labcl">${t("lab.cl.compare")}</label> <select id="labcl">${list.map((c) => `<option value="${esc(c)}"${c === name ? " selected" : ""}>${esc(c.replace("-", " → "))}</option>`).join("")}</select>
+      <p class="clver">${name ? esc(clName(name)) : "—"}</p>
+      <label class="lablbl" for="labcl">${t("lab.cl.compare")}</label> <select id="labcl">${list.map((c) => `<option value="${esc(c)}"${c === name ? " selected" : ""}>${esc(clName(c))}</option>`).join("")}</select>
       <p class="note">${t("lab.cl.note")}</p><nav class="clnav" id="clnav"></nav></section>
     <div id="clbody">${name ? loadingBox() : `<div class="panel empty">—</div>`}</div></main></div><div id="labtip" class="labtip cltip" role="tooltip" hidden></div></div>`;
   $("#labcl").onchange = (e) => {

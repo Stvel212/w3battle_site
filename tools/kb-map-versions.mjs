@@ -52,7 +52,7 @@ function identical(kind, o, n) {
 // Wiki nodes by id from each reference, kept only where the reference map has the same object.
 const refs = [];
 for (const [label, file, dir] of REFERENCES) {
-  const map = loadMap(path.join(mapDir, file)), nodes = {}, icons = {}, byId = {};
+  const map = loadMap(path.join(mapDir, file)), nodes = {}, all = {}, icons = {}, byId = {};
   for (const f of (await fs.readdir(path.join(root, dir))).filter((f) => f.endsWith('.json') && !['index.json', 'versions.json', 'archive.json'].includes(f))) {
     const pack = JSON.parse(await fs.readFile(path.join(root, dir, f), 'utf8'));
     if (!pack.icons || !pack.sprite) continue;
@@ -64,6 +64,7 @@ for (const [label, file, dir] of REFERENCES) {
       if (v.id && kind) {
         // An object the reference map leaves alone is the game's own, as the wiki shows it.
         const o = map[kind][v.id] ?? { base: null, mods: {} };
+        all[kind + ':' + v.id] ||= v;
         if (identical(kind, o, v)) {
           nodes[kind + ':' + v.id] ||= v;
           // The node's icon is the picture of the reference map's art for it.
@@ -78,7 +79,7 @@ for (const [label, file, dir] of REFERENCES) {
     };
     walk(pack.data);
   }
-  refs.push({ label, map, nodes, icons, byId });
+  refs.push({ label, map, nodes, all, icons, byId });
   console.log(`reference ${label}: ${Object.keys(nodes).length} objects, ${Object.keys(icons).length} icons`);
 }
 const artIcons = Object.assign({}, ...refs.map((r) => r.icons).reverse());
@@ -113,6 +114,11 @@ for (const [version, file] of VERSIONS) {
         const o = r.map[kind][id];
         if (o && src.every((s) => s in t || s in o.mods)) return compute({ ...o.mods, ...t });
       }
+    }
+    // The game's default: what a wiki version shows where its map does not set the field either.
+    for (const r of refs) {
+      const n = r.all[kind + ':' + id], m = r.map[kind][id]?.mods ?? {};
+      if (n && f in n && !src.some((s) => s in m)) return n[f];
     }
     for (const r of refs) { const n = r.nodes[kind + ':' + id]; if (n && f in n) return n[f]; }
     return undefined;
@@ -167,7 +173,8 @@ for (const [version, file] of VERSIONS) {
         if (!isNaN(b)) o.atk = `${b + d + prime * C.StrAttackBonus}-${b + d * s + prime * C.StrAttackBonus}`;
         if (m.ua1c) o.atkSpeed = m.ua1c / (1 + o.agi * C.AgiAttackSpeedBonus);
       }
-      if (hotkey) o.hotkey = hotkey;
+      // A hero keeps the key the wiki gives it; a new one takes its place in the list.
+      o.hotkey = refs.map((r) => r.all['unit:' + id]?.hotkey).find(Boolean) || hotkey || o.hotkey;
     }
     iconOf(id, 'unit', id);
     return o;

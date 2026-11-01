@@ -309,14 +309,17 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labstrip a:hover, .labstrip a[aria-current] { opacity: 1; }
 .labstrip a[aria-current] { outline-color: var(--lab-gold); }
 .labgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
-.labpanels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; align-items: start; }
+.labpanels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; align-items: start; }
 .labpanels .labcard { margin: 0; }
 .labrace h1 { margin: 0 0 10px; text-align: center; font-size: 2rem; }
-.labrace .w3txt { font-size: .86rem; }
-.labtrait { font-size: .86rem; color: color-mix(in srgb, var(--lab-gold) 70%, var(--fg)); }
+.labrace .w3txt, .labtip .w3txt, .labtip .kbstats, .labtip .kbmeta, .labtip .kbskill b { font-size: 1rem; }
+.labtip .kbtbl { font-size: .9rem; }
+/* An upgrade's cost table starts under its icon, not under its text */
+.labtip .kbcard .kbscroll { margin-left: -60px; }
+.labtrait { font-size: 1rem; color: color-mix(in srgb, var(--lab-gold) 70%, var(--fg)); }
 .labmagic, .labicons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .labmagic { margin: 10px 0; justify-content: flex-start; }
-.labicons.labcmd { display: grid; grid-template-columns: repeat(4, 40px); grid-auto-rows: 40px; justify-content: center; }
+.labicons.labcmd { display: grid; grid-template-columns: repeat(4, 60px); grid-auto-rows: 60px; justify-content: center; }
 .lablbl { text-align: center; color: var(--muted); font-size: .75rem; margin: 8px 0 6px; border-top: 1px solid var(--line); padding-top: 6px; }
 .labcard > .lablbl:first-of-type { border-top: 0; padding-top: 0; }
 .labico { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; line-height: 0; }
@@ -339,7 +342,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labtier > span { flex: 0 0 90px; color: var(--muted); font-size: .85rem; }
 .labtier .labicons { justify-content: flex-start; }
 @media (max-width: 640px) { .labshrines { grid-template-columns: 1fr; } }
-.labtip { position: fixed; z-index: 60; width: min(380px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
+.labtip { position: fixed; z-index: 60; width: min(420px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
 .labtip .kbcard { border: 0; box-shadow: none; background: none; }
 .labtip .kbskills { margin: 0; padding: 10px; }
 #labf { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 10px; }
@@ -406,11 +409,12 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labcard .labh { position: relative; }
 .labhico { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
 .labhico .labico { line-height: 0; }
-.labgap { width: 40px; height: 40px; }
+.labgap { width: 60px; height: 60px; }
 .labmore { display: flex; justify-content: center; margin: 0 0 12px; padding: 6px 12px; font-size: .85rem; }
 /* While an icon is hovered or held, what it does not work with steps back */
 .labico { transition: opacity .12s, filter .12s; }
 .labico.labdim { opacity: .3; filter: grayscale(.8); }
+.labico.labrel .kbi { box-shadow: 0 0 0 2px #3fd4a6; }
 .labver { margin-left: 10px; white-space: nowrap; }
 .labver select { margin-left: 4px; }
 /* Changelog: old and new side by side, split icons, removed and added text. */

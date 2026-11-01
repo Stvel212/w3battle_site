@@ -42,7 +42,9 @@ function labStrip(cur, base) {
 // An icon that shows its tooltip on hover and keeps it open on click (touch screens).
 // The command card's keys, row by row: a hotkey names its cell.
 const LAB_KEYS = ["Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"];
-function labIco(pack, o, html, size = 40, hotkey = o && o.hotkey) {
+// Command card icons, and the building icon by a panel's title.
+const LAB_ICO = 60, LAB_HEAD = 32;
+function labIco(pack, o, html, size = LAB_ICO, hotkey = o && o.hotkey) {
   if (!o || !o.id) return "";
   const n = LAB.tips.push(html) - 1, hk = String(hotkey || "").replace(/<[^>]*>/g, "").trim().toUpperCase();
   return `<button type="button" class="labico" data-tip="${n}" data-id="${esc(o.id)}"${hk ? ` data-hk="${esc(hk)}"` : ""} aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
@@ -84,16 +86,17 @@ function labPanel(title, head, groups) {
     `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons labcmd">${labCells(items, reserved)}</div>`).join("");
   return body ? `<section class="labcard"><h2 class="labh">${head ? `<span class="labhico">${head}</span>` : ""}${title}</h2>${body}</section>` : "";
 }
-function labRaceBody(code, pack, R, B) {
+function labRaceBody(code, pack, R, B, A) {
   const d = pack.data, b = d.buildings || {}, idx = kbUpgradeIndex(d), r = G.races[code], s = R && R[code];
   LAB.tips = [];
   const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx);
-  const bonusIco = (x) => {
-    const st = B.get(x.id), badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
-    // The picker's button position from the map wins: a tooltip may name the wrong key.
-    const key = Array.isArray(x.pos) ? LAB_KEYS[x.pos[1] * 4 + x.pos[0]] : x.hotkey;
-    return labIco(pack, x, card(x) + (st ? `<p class="kbmeta">${t("stats.col.picks")}: ${st.picks} · ${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>` : ""), 40, key).replace("</button>", badge + "</button>");
+  // A bonus or an aura with its picks and win rate in this version's recorded games.
+  const statIco = (x, stats, key) => {
+    const st = stats.get(x.id), badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
+    return labIco(pack, x, card(x) + (st ? `<p class="kbmeta">${t("stats.col.picks")}: ${st.picks} · ${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>` : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
   };
+  // The picker's button position from the map wins: a tooltip may name the wrong key.
+  const bonusIco = (x) => statIco(x, B, Array.isArray(x.pos) ? LAB_KEYS[x.pos[1] * 4 + x.pos[0]] : x.hotkey);
   // The barracks train each kind of unit from its own key.
   const unitKeys = { melee: "A", range: "S", mage: "D", siege: "F", air: "E", catapult: "R" }, units = d.units || {};
   const barrackSkills = ((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || [];
@@ -113,21 +116,30 @@ function labRaceBody(code, pack, R, B) {
   upAll.forEach((u) => LAB.rel[u.id] = [u.id, ...unitAll.filter((x) => (x.upgrades || []).includes(u.id)).map((x) => x.id),
     ...(d.bonuses || []).filter((x) => (x.relatedID || []).includes(u.id)).map((x) => x.id)]);
   unitAll.forEach((x) => LAB.rel[x.id] = [x.id, ...(x.upgrades || [])]);
-  (d.bonuses || []).forEach((x) => LAB.rel[x.id] = [x.id, ...(x.relatedID || [])]);
+  // A bonus that brings a unit names the upgrades that unit uses after "Upgrades used:".
+  const byName = new Map(upAll.map((u) => [kbName(u).toLowerCase(), u.id]));
+  const usedUps = (x) => {
+    const text = String(x.description || "").split(/Upgrades used:/i)[1];
+    if (!text) return [];
+    // Names are split by markup (line breaks, colour spans) and end at the next heading.
+    const names = text.split(/<[^>]*>|\r?\n/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+    return names.map((w) => byName.get(w)).filter(Boolean);
+  };
+  (d.bonuses || []).forEach((x) => LAB.rel[x.id] = [x.id, ...new Set([...(x.relatedID || []), ...usedUps(x)])]);
   const panels = [
-    labPanel(t("kb.tab.fort"), fort && labIco(pack, fort, unit(fort), 24), [
-      [t("kb.h.auras"), (d.auras || []).map((a) => labIco(pack, a, card(a)))],
+    labPanel(t("kb.tab.fort"), fort && labIco(pack, fort, unit(fort), LAB_HEAD), [
+      [t("kb.h.auras"), (d.auras || []).map((a) => statIco(a, A))],
       // The fortress researches its magic levels from the top row, then its base upgrades.
-      [t("kb.h.upgrades"), [...(d.magic || []).map((m, i) => labIco(pack, m, up(m), 40, LAB_KEYS[i])),
+      [t("kb.h.upgrades"), [...(d.magic || []).map((m, i) => labIco(pack, m, up(m), LAB_ICO, LAB_KEYS[i])),
         ...Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))]],
       [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))]]),
-    labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), 24), [["",
-      [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), 40, x.hotkey || LAB_KEYS[i])),
+    labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [["",
+      [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || LAB_KEYS[i])),
         ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
     labPanel(t("kb.tab.bonuses"), "", [["", (d.bonuses || []).map(bonusIco)]]),
-    labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), 24), [
+    labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), LAB_HEAD), [
       [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
-        ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), 40, unitKeys[k]))]],
+        ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), LAB_ICO, unitKeys[k]))]],
       [t("kb.h.heroes"), (d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h)))]])
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;
@@ -141,7 +153,10 @@ function labTipWire(root) {
     tip.style.left = x + "px", tip.style.top = y + "px";
   }, light = (btn) => {
     const rel = btn && (LAB.rel || {})[btn.dataset.id];
-    root.querySelectorAll(".labpanels .labico").forEach((b) => b.classList.toggle("labdim", !!rel && rel.length > 1 && !rel.includes(b.dataset.id)));
+    root.querySelectorAll(".labpanels .labico").forEach((b) => {
+      const on = !!rel && rel.length > 1;
+      b.classList.toggle("labdim", on && !rel.includes(b.dataset.id)), b.classList.toggle("labrel", on && b !== btn && rel.includes(b.dataset.id));
+    });
   }, hide = () => {
     LAB.pinned || (tip.hidden = !0, light(null));
   };
@@ -158,8 +173,8 @@ function labTipWire(root) {
   });
   addEventListener("scroll", () => LAB.pinned || (tip.hidden = !0), { passive: !0 });
 }
-function labBonusStats(ms) {
-  return new Map(itemStats(ms, "bonus").map((x) => [x.c, x]));
+function labItemStats(ms, kind) {
+  return new Map(itemStats(ms, kind).map((x) => [x.c, x]));
 }
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
@@ -195,7 +210,7 @@ pages.lab = async function(kind, code) {
     return;
   }
   if (!here()) return;
-  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labBonusStats(ms)) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
+  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(ms, "bonus"), labItemStats(ms, "aura")) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
   labTipWire($("#labbody"));
 };
 // Paired columns (two values per item, 0..100) with the item's icon under them.

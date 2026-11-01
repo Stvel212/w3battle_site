@@ -1,6 +1,6 @@
 function d2FanAccountCard(){
   const tag=AUTH.user?.battletag;
-  return tag ? `<a class="fan-join fan-profile" href="/me"><small>ЛИЧНЫЙ ПРОФИЛЬ</small><strong>${esc(tag.split('#')[0])}</strong><span>МОЙ КАБИНЕТ →</span></a>` : `<a class="fan-join" href="/me"><strong>ВСТУПАЙ В БИТВУ</strong><span>ВОЙТИ ЧЕРЕЗ BATTLE.NET →</span></a>`;
+  return tag ? `<a class="fan-join fan-profile" href="/me"><img class="fan-profile-crest" src="/assets/chaos/survival-chaos-emblem.svg" alt="" width="48" height="48"><small>ЛИЧНЫЙ ПРОФИЛЬ</small><strong>${esc(tag.split('#')[0])}</strong><span>МОЙ КАБИНЕТ →</span></a>` : `<a class="fan-join" href="/me"><strong>ВСТУПАЙ В БИТВУ</strong><span>ВОЙТИ ЧЕРЕЗ BATTLE.NET →</span></a>`;
 }
 function d2Title() {
   const tt = t("d2.heroTitle"), m = /^(\S+)\s+(.*?)(born)$/i.exec(tt);
@@ -44,13 +44,13 @@ function d2HomeShell(){return D2.fan ? d2FanHomeShell() : d2ModernHomeShell();}
 function d2FanHomeShell() {
 return `<div class="fan-home"><section class="fan-cover"><div class="fan-cover-art"></div><div class="fan-title"><span>WARCRAFT III COMMUNITY</span><h1>SURVIVAL<br><em>CHAOS</em></h1><p>Четыре армии. Одна арена. Один победитель.</p></div></section>
 <main class="fan-layout wrap page d2home"><div class="fan-primary">
-<a class="fan-feature" href="/guide"><div><span class="fan-tag">SURVIVAL CHAOS REBORN</span><h2>Твоя армия.<br>Твоя история.</h2><p>Вступай в битву за центр арены</p><span class="fan-feature-link">Начать играть →</span></div></a>
+<a class="fan-feature" href="/guide"><div><span class="fan-tag">SURVIVAL CHAOS REBORN</span><h2>Твоя армия.<br>Твоя история.</h2><p>Вступай в битву за центр арены</p><span class="fan-feature-link">Начать играть <b>↗</b></span><span class="fan-feature-chapter">01 / ВСТУПЛЕНИЕ В АРЕНУ</span></div></a>
 <div class="fan-ticker"><b>W3BATTLE</b><span>Рейтинг · Сезоны · Матчи · Сообщество</span><a href="/matches">Все матчи →</a></div>
 <section class="fan-block"><div class="sec-h"><h2>ПОСЛЕДНИЕ СРАЖЕНИЯ</h2><span class="seg" id="hrt"></span><a href="/matches">Все матчи →</a></div>${poolSwitch()}<div class="matches c2" id="h-recent">${loadingBox()}</div></section>
 <section class="fan-block"><div class="sec-h"><h2>ЛЕГЕНДЫ АРЕНЫ</h2><a href="/ladder">Рейтинг →</a></div>${poolSwitch()}<div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>
 <section class="fan-block fan-streams"><div class="sec-h"><h2>НАБЛЮДАЙ ЗА ИГРОЙ</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">Twitch ↗</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
 <section class="d2news" id="d2news" hidden></section><div class="d2chat fan-block">${chatPanel()}</div>
-</div><aside class="fan-sidebar">${d2FanAccountCard()}<div class="fan-side-links"><a href="/ladder">↗ Рейтинг</a><a href="/tournaments">⚑ Турниры</a><a href="/stats">◈ Статистика</a><a href="/guide">? Как играть</a></div>
+</div><aside class="fan-sidebar">${d2FanAccountCard()}<div class="fan-side-links"><a href="/ladder"><i>01</i><strong>Рейтинг</strong><small>Путь к вершине</small><b aria-hidden="true">↗</b></a><a href="/tournaments"><i>02</i><strong>Турниры</strong><small>Сражайся за титул</small><b aria-hidden="true">↗</b></a><a href="/stats"><i>03</i><strong>Статистика</strong><small>Изучи свою игру</small><b aria-hidden="true">↗</b></a><a href="/guide"><i>04</i><strong>Как играть</strong><small>Твой первый бой</small><b aria-hidden="true">↗</b></a></div>
 <div class="fan-race-art"><span>ЗНАЙ СВОЮ АРМИЮ</span><strong>Сила каждой расы</strong><a href="/stats">Исследовать →</a></div>
 <article class="panel d2card" id="d2season"><h2>СЕЗОН АРЕНЫ</h2>${loadingBox()}</article>
 <section class="fan-block"><div class="sec-h"><h2>РАСЫ НА АРЕНЕ</h2></div>${poolSwitch()}<div class="panel" id="h-meta">${loadingBox()}</div></section>

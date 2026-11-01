@@ -158,7 +158,7 @@ const windowRows = `(SELECT COUNT(*) FROM custom_declarations d WHERE d.game_id=
   AND d.received_at<custom_games.first_valid_at+${decisionDelay})`;
 // A game is due at T0 + 60 s. While its window holds a single declaration it
 // is due only once the grace has passed, so until then it takes no decision slot.
-const due = `status='collecting' AND w3c_state IS NULL AND first_valid_at<=? AND (first_valid_at<=? OR ${windowRows}>1)`;
+export const due = `status='collecting' AND w3c_state IS NULL AND first_valid_at<=? AND (first_valid_at<=? OR ${windowRows}>1)`;
 const dueBinds = (now) => [now - decisionDelay, now - decisionDelay - singleSenderGrace];
 
 // Lazy like settleMmr, and from the cron trigger. A failure is logged and the

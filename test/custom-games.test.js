@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
-import { routeReceipt } from "../src/custom-games.js";
+import { due, routeReceipt } from "../src/custom-games.js";
 import { recordBotGame } from "../src/bot-ingest.js";
 import { decodeDeclaration, parseRecord, recordBytes } from "../src/custom-declaration.js";
 import { digest } from "../src/http.js";
@@ -837,4 +837,13 @@ test("bot tickets resolve exactly as before while custom games are collecting or
   assert.deepEqual(tags, [["Alpha#1234", 1, 0], ["Beta#1234", 0, 1], ["Delta#1234", 0, 1], ["Gamma#1234", 0, 1]]);
   e.db.prepare("UPDATE ladder_sessions SET expires_at=0 WHERE match_id=?").run(s.match_id);
   assert.equal((await receipt(e, s.ticket, 0, "s")).status, 410);
+});
+
+test("the due check reads only games still waiting for a decision, not the linked W3Champions games", async (t) => {
+  const env = await environment(t);
+  const insert = env.db.prepare("INSERT INTO custom_games(id,collector_id,created_at,first_valid_at,w3c_state) VALUES(?,?,?,?,?)");
+  for (let i = 0; i < 200; i++) insert.run("g" + i.toString(16).padStart(15, "0"), "test", i, i, i % 2 ? "linked" : "waiting");
+  const plan = env.db.prepare(`EXPLAIN QUERY PLAN SELECT EXISTS(SELECT 1 FROM custom_games WHERE ${due})`).all(1000, 1000)
+    .map((r) => r.detail).join(" | ");
+  assert.match(plan, /custom_games_undecided/, plan);
 });

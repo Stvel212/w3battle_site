@@ -101,7 +101,8 @@
 .tlpinc { border-color: color-mix(in srgb, var(--ember) 45%, transparent); }
 .tlavgf { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 12px 14px; margin-bottom: 12px; }
 .tlavgf .tf { min-width: 130px; flex: 1 1 130px; }
-.tlavgn { margin: 0 0 8px; }
+.tlavgh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.tlavgn { margin: 0; }
 .tlavgt { margin-top: 14px; padding: 6px 10px; overflow-x: auto; }
 .tlavgt table { width: 100%; border-collapse: collapse; }
 .tlavgt th, .tlavgt td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }

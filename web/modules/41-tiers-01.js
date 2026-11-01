@@ -16,7 +16,7 @@ async function tlView(id) {
         <button type="button" class="btn ghost2" id="tlcopy">${t("tl.copy")}</button>
         ${tlPinBtn(l)}
         ${l.canDelete ? `<button type="button" class="btn ghost2 tldel" id="tldel">${t("tl.delete")}</button>` : ""}
-        ${l.mine ? "" : `<a class="btn ghost2" href="/tiers/new">${t("tl.makeOwn")}</a>`}</div>
+        ${l.mine ? "" : `<button type="button" class="btn ghost2" id="tlbase">${t("tl.useBase")}</button>`}</div>
       <span class="mgerr" role="alert" id="tlerr"></span></section>
     ${tlBoard(l.tiers, cat)}
     <p class="muted small"><a href="/tiers/by/${encodeURIComponent(l.by)}">${t("tl.moreBy", { name: esc(l.by.split("#")[0]) })}</a></p>`;
@@ -28,6 +28,7 @@ async function tlView(id) {
     }
   };
   tlBindPins($("#tlv"), [l]);
+  $("#tlbase") && ($("#tlbase").onclick = () => tlUseBase(l.kind, l.version, l.tiers));
   const del = $("#tldel");
   del && (del.onclick = async () => {
     if (!confirm(t(l.mine ? "tl.delConfirm" : "tl.delConfirmStaff", { name: l.by }))) return;
@@ -81,6 +82,10 @@ async function tlEditor(id, presetKind, presetVer) {
     Object.assign(ED, { kind: l.kind, race: l.kind === "race" ? ED.race : tlRaces(l)[0] || l.race || ED.race, ver: l.version || "", title: l.title, rows: l.tiers.map((r) => ({ ...r, items: [...r.items] })) });
     l.kind === "combo" && (ED.extra = l.tiers.flatMap((r) => r.items));
   }
+  // Rows taken from another list replace these until saved; items this version lacks drop.
+  const base = TL.base && TL.base.kind === ED.kind && TL.base.ver === ED.ver ? TL.base : null;
+  TL.base = null;
+  base && (ED.rows = base.rows, ED.kind === "combo" && (ED.extra = base.rows.flatMap((r) => r.items)), ED.kind === "race" || (ED.race = tlRaces(ED)[0] || ED.race));
   let races;
   try {
     ED.cat = tlCatalog(ED.kind, ED.ver), races = await tlRaceCodes(ED.ver);
@@ -90,6 +95,8 @@ async function tlEditor(id, presetKind, presetVer) {
     return;
   }
   if (!here()) return;
+  const alive = (c) => !ED.cat.find(c).lost;
+  base && (ED.rows.forEach((r) => r.items = r.items.filter(alive)), ED.extra = ED.extra.filter(alive));
   const placed = () => new Set(ED.rows.flatMap((r) => r.items)), curPool = () => ED.cat.pools[ED.kind === "race" ? "race" : ED.race] || [];
   // One race's list is named after it; a list of several races is not.
   const defTitle = () => {
@@ -241,7 +248,7 @@ async function tlEditor(id, presetKind, presetVer) {
   };
   // A saved list keeps its kind and version: another kind or version opens that list,
   // or starts it, so the player's other lists are never overwritten.
-  const saved = JSON.stringify([ED.title, ED.rows]), dirty = () => JSON.stringify([$("#tltitle").value.trim() || ED.title, ED.rows]) !== saved;
+  const saved = base ? "" : JSON.stringify([ED.title, ED.rows]), dirty = () => JSON.stringify([$("#tltitle").value.trim() || ED.title, ED.rows]) !== saved;
   const subject = async (kind, race, ver) => {
     if (kind === ED.kind && race === ED.race && ver === ED.ver) return;
     if (ED.id && (kind !== ED.kind || ver !== ED.ver)) {

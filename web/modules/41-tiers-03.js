@@ -17,6 +17,16 @@ function tlBindPins(root, lists, done) {
     b.disabled = !1;
   });
 }
+// Another list, or the averages, as the start of the player's own: the editor opens
+// their list of that kind and version (after asking), or a new one, with these rows unsaved.
+async function tlUseBase(kind, version, rows) {
+  if (!me()) return nav("/tiers/new");
+  const vers = await tlVersions(), ver = vers.includes(version) ? version : vers[0] || "";
+  const own = await tlOwn(kind, ver).catch(() => null);
+  if (own && !confirm(t("tl.baseReplace", { title: own.title }))) return;
+  TL.base = { kind, ver, rows: rows.map((r) => ({ name: r.name, color: r.color, items: [...r.items] })) };
+  nav(own ? `/tiers/${own.id}/edit` : `/tiers/new/${kind}/${encodeURIComponent(ver)}`);
+}
 function tlPinCard(l, cat) {
   const rows = l.tiers.filter((r) => r.items.length).slice(0, 5).map((r) => ({ ...r, items: r.items.slice(0, 10) }));
   return `<article class="panel tlcard tlpinc"><a class="tlcard-a" href="/tiers/${l.id}"><h2>${esc(l.title)}</h2></a>
@@ -81,7 +91,8 @@ async function tlAverage() {
     // A score of 1 is everyone's top row; the six default rows split the scale evenly.
     const rows = tlDefaultRows(), last = rows.length - 1;
     d.items.forEach((x) => rows[Math.min(last, Math.round((1 - x.score) * last))].items.push(x.c));
-    box.innerHTML = `<p class="muted small tlavgn">${t("tl.avgStats", { lists: d.lists, authors: d.authors })}</p>
+    box.innerHTML = `<div class="tlavgh"><p class="muted small tlavgn">${t("tl.avgStats", { lists: d.lists, authors: d.authors })}</p>
+        <button type="button" class="btn ghost2 small" id="tlabase">${t("tl.useBase")}</button></div>
       ${tlBoard(rows, cat)}
       <div class="panel tlavgt"><table><thead><tr><th>#</th><th>${t("tl.item")}</th><th>${t("tl.score")}</th><th>${t("tl.votes")}</th></tr></thead><tbody>
       ${d.items.map((x, i) => {
@@ -90,6 +101,7 @@ async function tlAverage() {
           <td><span class="tlbarv"><span style="width:${Math.round(x.score * 100)}%"></span></span> ${Math.round(x.score * 100)}%</td><td>${x.n}</td></tr>`;
       }).join("")}</tbody></table></div>
       <p class="muted small">${t("tl.avgHint")}</p>`;
+    $("#tlabase").onclick = () => tlUseBase(TLA.kind, TLA.ver, rows);
   };
   filters(), await load();
 }

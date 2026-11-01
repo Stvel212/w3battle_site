@@ -396,3 +396,6 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labhico .labico { line-height: 0; }
 .labgap { width: 40px; height: 40px; }
 .labmore { display: flex; justify-content: center; margin: 0 0 12px; padding: 6px 12px; font-size: .85rem; }
+/* While an icon is hovered or held, what it does not work with steps back */
+.labico { transition: opacity .12s, filter .12s; }
+.labico.labdim { opacity: .3; filter: grayscale(.8); }

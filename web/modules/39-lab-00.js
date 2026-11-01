@@ -64,7 +64,7 @@ const LAB_KEYS = ["Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"];
 function labIco(pack, o, html, size = 40, hotkey = o && o.hotkey) {
   if (!o || !o.id) return "";
   const n = LAB.tips.push(html) - 1, hk = String(hotkey || "").replace(/<[^>]*>/g, "").trim().toUpperCase();
-  return `<button type="button" class="labico" data-tip="${n}"${hk ? ` data-hk="${esc(hk)}"` : ""} aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
+  return `<button type="button" class="labico" data-tip="${n}" data-id="${esc(o.id)}"${hk ? ` data-hk="${esc(hk)}"` : ""} aria-label="${esc(kbName(o))}">${kbIcon(pack, o.id, size, kbName(o))}</button>`;
 }
 // Icons on the game's 4x3 command card, as the game places them: each in its
 // hotkey's cell, one whose cell is taken further down the same column, icons
@@ -124,6 +124,15 @@ function labRaceBody(code, pack, R, B) {
     <p>${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span></p>` : ""}
     <div class="labkv"><div><b>${s ? s.picks : "—"}</b><span>${t("races.k.picks")}</span></div><div><b>${s && s.picks ? fmtPct(s.wr) : "—"}</b><span>${t("races.k.wr")}</span></div>
       <div><b>${s ? fmtNum1(s.place) : "—"}</b><span>${t("races.k.place")}</span></div></div></section>`;
+  // What each icon works with, lit while it is hovered or held: an upgrade, the
+  // units it improves and the bonuses that unlock it; a unit and its upgrades;
+  // a bonus and the upgrades it unlocks.
+  const unitAll = Object.values(units), upAll = [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])];
+  LAB.rel = {};
+  upAll.forEach((u) => LAB.rel[u.id] = [u.id, ...unitAll.filter((x) => (x.upgrades || []).includes(u.id)).map((x) => x.id),
+    ...(d.bonuses || []).filter((x) => (x.relatedID || []).includes(u.id)).map((x) => x.id)]);
+  unitAll.forEach((x) => LAB.rel[x.id] = [x.id, ...(x.upgrades || [])]);
+  (d.bonuses || []).forEach((x) => LAB.rel[x.id] = [x.id, ...(x.relatedID || [])]);
   const panels = [
     labPanel(t("kb.tab.fort"), fort && labIco(pack, fort, unit(fort), 24), [
       [t("kb.h.auras"), (d.auras || []).map((a) => labIco(pack, a, card(a)))],
@@ -149,19 +158,22 @@ function labTipWire(root) {
     let x = r.right + 10, y = r.top;
     x + w > innerWidth - 8 && (x = Math.max(8, r.left - w - 10)), y + h > innerHeight - 8 && (y = Math.max(8, innerHeight - h - 8));
     tip.style.left = x + "px", tip.style.top = y + "px";
+  }, light = (btn) => {
+    const rel = btn && (LAB.rel || {})[btn.dataset.id];
+    root.querySelectorAll(".labpanels .labico").forEach((b) => b.classList.toggle("labdim", !!rel && rel.length > 1 && !rel.includes(b.dataset.id)));
   }, hide = () => {
-    LAB.pinned || (tip.hidden = !0);
+    LAB.pinned || (tip.hidden = !0, light(null));
   };
   root.querySelectorAll(".labico").forEach((btn) => {
-    btn.onmouseenter = () => LAB.pinned || show(btn), btn.onmouseleave = hide, btn.onclick = (e) => {
-      e.stopPropagation(), LAB.pinned = LAB.pinned === btn ? null : btn, LAB.pinned ? show(btn) : (tip.hidden = !0);
+    btn.onmouseenter = () => LAB.pinned || (show(btn), light(btn)), btn.onmouseleave = hide, btn.onclick = (e) => {
+      e.stopPropagation(), LAB.pinned = LAB.pinned === btn ? null : btn, LAB.pinned ? (show(btn), light(btn)) : (tip.hidden = !0, light(null));
     };
   });
   document.addEventListener("click", (e) => {
-    LAB.pinned && !tip.contains(e.target) && (LAB.pinned = null, tip.hidden = !0);
+    LAB.pinned && !tip.contains(e.target) && (LAB.pinned = null, tip.hidden = !0, light(null));
   });
   document.addEventListener("keydown", (e) => {
-    e.key === "Escape" && (LAB.pinned = null, tip.hidden = !0);
+    e.key === "Escape" && (LAB.pinned = null, tip.hidden = !0, light(null));
   });
   addEventListener("scroll", () => LAB.pinned || (tip.hidden = !0), { passive: !0 });
 }

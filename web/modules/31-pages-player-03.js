@@ -44,7 +44,7 @@ pages.player = async function(tag) {
         <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
         <div class="psec"><span class="lbl">${t("player.form")}</span>${a.form.length ? formStrip(a.form.slice().reverse()) : '<span class="muted">—</span>'}
           ${a.form.length ? `<span class="formbar"><i style="width:${pct(a.form.filter((x) => x.p.result === "WIN").length, a.form.length)}%"></i></span>` : ""}</div>
-        ${w3 ? `<span class="lbl">${t("pool.ladder")}</span>` : ""}
+        <span class="lbl profile-platform-title">W3Battle</span>
         <div class="slist">
           ${statRow("⇅", "MMR", p ? p.mmr : "…", "pmmr")}
           ${statRow("↶", t("player.prevMmr"), "…", "pprev")}
@@ -57,13 +57,14 @@ pages.player = async function(tag) {
         </div>
         ${w3 ? `<div class="psec pw3c"><span class="lbl">${t("pool.w3c")}</span><div class="slist">
           ${statRow("⇅", "MMR", w3.mmr)}
+          ${statRow("↶", t("player.prevMmr"), "…", "pw3prev")}
           ${statRow("#", t("player.rank"), w3.rank ? "#" + w3.rank : "—")}
           ${statRow("▲", t("ladder.wins"), w3.wins)}
           ${statRow("▼", t("ladder.losses"), w3.losses)}
           ${statRow("%", t("ladder.wr"), fmtPct(w3.wr))}
           ${statRow("Σ", t("ladder.games"), w3.games)}
           ${statRow("★", t("player.peakMmr"), "…", "pw3peak")}
-        </div>${w3.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}</div>` : ""}
+        </div>${w3.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}</div>` : `<div class="psec pw3c"><span class="lbl profile-platform-title">W3Champions</span><div class="slist">${statRow("⇅", "MMR", "—")}${statRow("#", t("player.rank"), "—")}</div><small class="muted">${lang === "ru" ? "Нет рейтинговых данных W3Champions" : "No W3Champions rating data"}</small></div>`}
         ${REG_OK ? `<div class="regline ${isReg(realTag) ? "yes" : "no"}">${isReg(realTag) ? `${VB_OK}<span><b>${t("reg.yes")}</b>${regSince(realTag) ? `<small>${t("reg.since", { d: regSince(realTag) })}</small>` : ""}</span>` : `${VB_NO}<span><b>${t("reg.noShort")}</b><small>${t("reg.no")}</small></span>`}</div>` : ""}
         ${isMe ? `<button class="btn ghost2 wide" id="plogout" type="button">${t("cab.logout")}</button>` : ""}
         ${p && p.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
@@ -78,6 +79,8 @@ pages.player = async function(tag) {
   </main></div>`;
   const hist = ratingHistory(realTag, ms.filter((m) => matchPool(m) === "ladder"));
   w3 && ratingHistory(realTag, ms.filter((m) => matchPool(m) === "w3c")).then((h) => {
+    const previous=$("#pw3prev"),last=h[h.length-1];
+    if(previous)previous.innerHTML=last?`${Math.round(last.before)} ${deltaBadge([last.before,last.change])}`:"—";
     const el = $("#pw3peak");
     el && (el.textContent = h.length ? Math.round(Math.max(...h.map((x) => x.after))) : "—");
   }).catch(() => {

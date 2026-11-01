@@ -97,6 +97,24 @@ function kbCard(pack, o, extra = "") {
     <h3>${esc(kbName(o))}${kbKey(o) ? ` <kbd>${kbKey(o)}</kbd>` : ""}</h3>
     ${o.description ? `<div class="w3txt">${fmtW3(o.description)}</div>` : ""}${extra}</div></article>`;
 }
+// The spells an upgrade lists are every ability that requires it, hidden copies the
+// map's triggers cast included: only those an object of the race has are shown, or
+// all of them when the race has none.
+function kbUsedSpells(pack, list) {
+  const spells = (list || []).filter((s) => s && (s.name || s.description));
+  if (!pack.usedIds) {
+    pack.usedIds = new Set();
+    const walk = (o, key) => {
+      if (Array.isArray(o)) return o.forEach((x) => walk(x, key));
+      if (!o || typeof o !== "object" || key === "spells") return;
+      typeof o.id === "string" && pack.usedIds.add(o.id);
+      for (const [k, v] of Object.entries(o)) walk(v, k);
+    };
+    walk(pack.data);
+  }
+  const used = spells.filter((s) => pack.usedIds.has(s.id));
+  return used.length ? used : spells;
+}
 function kbUpgrade(pack, u) {
   const n = Math.max((u.cost || []).length, (u.timers || []).length), lv = [];
   for (let i = 0; i < n; i++) lv.push(`<td class="n">${kbNum(u.cost && u.cost[i])}</td>`);
@@ -105,7 +123,7 @@ function kbUpgrade(pack, u) {
   const one = n === 1 ? `<div class="kbmeta">${t("kb.s.gold")}: ${kbNum(u.cost && u.cost[0])}${u.timers && u.timers.length ? ` · ${t("kb.s.time")}: ${kbNum(u.timers[0])} ${t("kb.s.sec")}` : ""}</div>` : "";
   const tbl = n > 1 ? `<div class="kbscroll"><table class="kbtbl"><thead><tr><th>${t("kb.s.lv")}</th>${Array.from({ length: n }, (_, i) => `<th class="n">${i + 1}</th>`).join("")}</tr></thead>
     <tbody><tr><th>${t("kb.s.gold")}</th>${lv.join("")}</tr>${u.timers && u.timers.length ? `<tr><th>${t("kb.s.time")}</th>${tm.join("")}</tr>` : ""}</tbody></table></div>` : "";
-  const spells = (u.spells || []).filter((s) => s.name || s.description);
+  const spells = kbUsedSpells(pack, u.spells);
   return kbCard(pack, u, one + tbl + (spells.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${spells.length})</summary><ul class="kbskills">${spells.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""));
 }
 function kbSection(title, body, hint) {

@@ -10,6 +10,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webpSize } from './kb-import.mjs';
+import { addVersions } from './kb-versions-list.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://screborn.uk', NUXT = SITE + '/_nuxt/';
@@ -140,5 +141,4 @@ for (const [version, chunk] of process.argv.includes('--changelogs') ? [] : vers
   done.push(version);
   console.log(`${version}: ${Object.keys(races).length} races`);
 }
-const history = done.length ? done.reverse() : JSON.parse(await fs.readFile(path.join(root, 'web/kb/versions.json'), 'utf8')).history;
-await fs.writeFile(path.join(root, 'web/kb/versions.json'), JSON.stringify({ current: CURRENT, history, changelogs: changelogs.reverse() }, null, 1) + '\n');
+await addVersions(done, { current: CURRENT, changelogs: changelogs.reverse() });

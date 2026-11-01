@@ -23,7 +23,7 @@ function labItems(players, code, base) {
   });
   return [...M.values()].map((r) => ({ ...r, wr: pct(r.wins, r.picks), share: pct(r.picks, base || 1) })).sort((a, b) => b.picks - a.picks);
 }
-// screborn's W3Champions games on Reborn 1.58 – 1.59 fix2, kept as an archive (tools/screborn-archive.mjs).
+// screborn's W3Champions games on Reborn 1.58 – 1.59a fix5, kept as an archive (tools/screborn-archive.mjs).
 function labArchive() {
   return LAB.archive ||= fetch(KB_ROOT + "/archive.json").then((r) => r.json()).then(({ versions, codes, games }) => games.map((g, i) => {
     const c = (k) => k < 0 ? null : codes[k];

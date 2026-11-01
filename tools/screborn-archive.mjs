@@ -1,6 +1,8 @@
 // Builds web/kb/archive.json, the Statistics (beta) archive of screborn's W3Champions
 // games, from the tables of its 2026-10-17 dump extracted to TSV. Reborn ("oz") map
-// versions only; the original Survival Chaos (4.3x) games are left out.
+// versions only; the original Survival Chaos (4.3x) games are left out. Games of the
+// versions after the dump (1.59a and its fixes) come from screborn's public match list,
+// which has no MMR, rerolls or fix number.
 // Usage: node tools/screborn-archive.mjs <dir with Match.tsv, Player.tsv, ...>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -62,6 +64,26 @@ for (const m of [...matches.values()].sort((a, b) => b.t - a.t)) {
   });
   games.push([m.v, m.t, m.dur, m.mmr ?? 0, ...ps]);
 }
+// Public match list of screborn, 25 games a page, leavers included like in the dump.
+const API = 'https://api.screborn.uk/match/filter', LATER = ['1.59a'];
+for (const version of LATER) {
+  const v = vers.push(version) - 1, later = [];
+  for (let page = 1, total = 1; (page - 1) * 25 < total; page++) {
+    const res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'oz', version, filters: [{}], page, perPage: 25, withLeavers: true }) });
+    if (!res.ok) throw new Error(`${API} page ${page}: ${res.status}`);
+    const body = await res.json();
+    total = body.total;
+    for (const m of body.data) {
+      if (m.players.length !== 4) continue;
+      later.push([v, Math.round(Date.parse(m.endAt) / 1000), Math.round(m.duration / 1000), 0, ...m.players.map((p) => {
+        const picked = p.bonus.find((b) => b !== p.bonusRandom) ?? p.bonus[1];
+        return [code(p.race), p.place ?? 0, Math.round((p.timeAlive || 0) / 1000), 0, 0, code(p.bonusRandom), code(picked), code(p.aura), code(p.ultimate), -1];
+      })]);
+    }
+  }
+  games.unshift(...later.sort((a, b) => b[1] - a[1]));
+  console.log(`${version}: ${later.length} games from ${API}`);
+}
 const out = path.join(root, 'web/kb/archive.json');
-fs.writeFileSync(out, JSON.stringify({ source: 'screborn W3Champions statistics, dump of 2026-10-17', versions: vers, codes, games }));
+fs.writeFileSync(out, JSON.stringify({ source: 'screborn W3Champions statistics: dump of 2026-10-17 and api.screborn.uk', versions: vers, codes, games }));
 console.log(`${games.length} games, ${codes.length} codes, ${vers.length} versions, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB`);

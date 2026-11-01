@@ -466,8 +466,6 @@
     "latest": "latest",
     "noRace": "This race is not in v{v} of the map.",
     "more": "More info",
-    "demo": "Demo data",
-    "demoNote": "Demo data: 400 made-up games, only to show how the charts look. Nothing here is real.",
     "archive": "Archive 1.58–1.59a",
     "archiveNote": "Archive: W3Champions games of Reborn 1.58 – 1.59a fix5 (June – October 2026) from screborn.uk statistics. Games of 1.59a (27–31 October) carry no MMR or rerolls.",
     "rerolls": "Race rerolls",

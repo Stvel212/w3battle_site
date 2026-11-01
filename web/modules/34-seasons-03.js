@@ -46,8 +46,7 @@ async function seasonView(box) {
   }
   const podium = state === "past" && !SV.league && q.length ? `<div class="podium">${[2, 1, 3].map((n) => q[n - 1] ? `<a class="pod p${n}" href="${href("player", q[n - 1].tag)}"><span class="medal m${n}">${n}</span><b>${playerLabel(q[n - 1].tag)}</b><span class="num">${Math.round(q[n - 1].pts)}</span><span class="small muted">${esc(prize(n))}</span></a>` : "").join("")}</div>` : "", row = (p, i) => `<tr data-go="${href("player", p.tag)}" tabindex="0" class="${p.rank && p.rank <= 3 ? "prizezone" : ""}${p.rank ? "" : " unq"}${me() && sameTag(me(), p.tag) ? " mine" : ""}">
     <td class="rank r${p.rank || 0}">${p.rank || "—"}</td>
-    <td><span class="who"><b>${playerLabel(p.tag)}</b>${regBadge(p.tag)}<span class="tag">${tagNum(p.tag)}</span>${p.rank && p.rank <= 3 ? `<span class="pill prize-pill" title="${esc(prize(p.rank))}">${esc(prizeShort(p.rank))}</span>` : ""}</span>
-      ${leagueBadge(leaguePlayer(p))}
+    <td><span class="who league-player-inline">${leagueBadge(leaguePlayer(p))}<b>${playerLabel(p.tag)}</b>${regBadge(p.tag)}<span class="tag">${tagNum(p.tag)}</span>${p.rank && p.rank <= 3 ? `<span class="pill prize-pill" title="${esc(prize(p.rank))}">${esc(prizeShort(p.rank))}</span>` : ""}</span>
       ${p.rank ? "" : `<div class="muted small">${t("season.needMore", { n: SEASON.MIN_GAMES - p.games })}</div>`}</td>
     <td class="hide-sm">${favCell(p.tag)}</td>
     <td class="n mmr">${Math.round(p.pts)}</td>

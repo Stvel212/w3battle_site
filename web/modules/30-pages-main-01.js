@@ -197,9 +197,7 @@ pages.matches = async function() {
       <th>${t("match.place")}</th><th>${t("match.player")}</th><th>${t("match.race")}</th><th>${t("match.bonus")}</th><th>${t("match.aura")}</th><th>${t("match.ult")}</th>
       <th class="n hide-sm">${t("match.alive")}</th><th>${t("match.result")} · MMR</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${life}
-    <section><div class="sec-h"><h2>${t("match.timeline")}</h2>${m.tl ? `<span class="pill ${m.tl.st === "complete" ? "ok" : "wait"}">${m.tl.st === "complete" ? t("match.tlComplete") : t("match.tlTruncated")}</span>` : ""}</div>
-      <div class="panel" id="tl">${m.tl ? "" : `<div class="empty">${t("match.tlNone")}</div>`}</div></section>
-  </main></div>`, m.tl && timeline(m), matchAnnulPanel(m);
+  </main></div>`, matchAnnulPanel(m);
 };
 function timeline(m) {
   const KEY = /* @__PURE__ */ new Set(["INITIAL_RACE", "REPICK_RACE", "RACE_BAN", "PICK_BONUS", "PICK_AURA", "PICK_ULTIMATE", "USE_ULTIMATE", "HERO_BUY", "UP_FORT2", "UP_FORT3", "UP_BARRACK2", "UP_BARRACK3", "UP_BARRACK4"]), slotTag = {};

@@ -44,7 +44,7 @@ pages.player = async function(tag) {
         <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
         <div class="psec"><span class="lbl">${t("player.form")}</span>${a.form.length ? formStrip(a.form.slice().reverse()) : '<span class="muted">—</span>'}
           ${a.form.length ? `<span class="formbar"><i style="width:${pct(a.form.filter((x) => x.p.result === "WIN").length, a.form.length)}%"></i></span>` : ""}</div>
-        <span class="lbl profile-platform-title">W3Battle</span>
+        <section class="profile-rating-switch"><div class="profile-rating-tabs" role="tablist" aria-label="MMR"><button type="button" role="tab" data-profile-pool="ladder" aria-selected="true" aria-controls="profile-mmr-ladder">W3Battle</button><button type="button" role="tab" data-profile-pool="w3c" aria-selected="false" aria-controls="profile-mmr-w3c">W3Champions</button></div><div id="profile-mmr-ladder" role="tabpanel">
         <div class="slist">
           ${statRow("⇅", "MMR", p ? p.mmr : "…", "pmmr")}
           ${statRow("↶", t("player.prevMmr"), "…", "pprev")}
@@ -55,6 +55,7 @@ pages.player = async function(tag) {
           ${statRow("Σ", t("ladder.games"), p ? p.games : a.mine.length)}
           ${statRow("★", t("player.peakMmr"), "…", "ppeak")}
         </div>
+        </div><div id="profile-mmr-w3c" role="tabpanel" hidden>
         ${w3 ? `<div class="psec pw3c"><span class="lbl">${t("pool.w3c")}</span><div class="slist">
           ${statRow("⇅", "MMR", w3.mmr)}
           ${statRow("↶", t("player.prevMmr"), "…", "pw3prev")}
@@ -65,6 +66,7 @@ pages.player = async function(tag) {
           ${statRow("Σ", t("ladder.games"), w3.games)}
           ${statRow("★", t("player.peakMmr"), "…", "pw3peak")}
         </div>${w3.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}</div>` : `<div class="psec pw3c"><span class="lbl profile-platform-title">W3Champions</span><div class="slist">${statRow("⇅", "MMR", "—")}${statRow("#", t("player.rank"), "—")}</div><small class="muted">${lang === "ru" ? "Нет рейтинговых данных W3Champions" : "No W3Champions rating data"}</small></div>`}
+        </div></section>
         ${REG_OK ? `<div class="regline ${isReg(realTag) ? "yes" : "no"}">${isReg(realTag) ? `${VB_OK}<span><b>${t("reg.yes")}</b>${regSince(realTag) ? `<small>${t("reg.since", { d: regSince(realTag) })}</small>` : ""}</span>` : `${VB_NO}<span><b>${t("reg.noShort")}</b><small>${t("reg.no")}</small></span>`}</div>` : ""}
         ${isMe ? `<button class="btn ghost2 wide" id="plogout" type="button">${t("cab.logout")}</button>` : ""}
         ${p && p.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
@@ -167,6 +169,9 @@ pages.player = async function(tag) {
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {
     PF.tab = b.dataset.tab, app.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)), tabs[PF.tab]();
   }), tabs[PF.tab]();
+  const chooseRating=(pool)=>{app.querySelectorAll('[data-profile-pool]').forEach(button=>button.setAttribute('aria-selected',button.dataset.profilePool===pool));const battle=$('#profile-mmr-ladder'),champ=$('#profile-mmr-w3c');if(battle)battle.hidden=pool!=='ladder';if(champ)champ.hidden=pool!=='w3c';PF.ratingPool=pool;};
+  app.querySelectorAll('[data-profile-pool]').forEach(button=>button.onclick=()=>chooseRating(button.dataset.profilePool));
+  chooseRating(PF.ratingPool||'ladder');
   mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);

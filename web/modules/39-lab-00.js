@@ -97,11 +97,15 @@ function labRaceBody(code, pack, R, B, A) {
   };
   // A bonus or an aura with its picks and win rate in this version's recorded games.
   const statIco = (x, stats, key) => {
-    const st = stats.get(x.id), total = Math.max(s ? s.picks : 0, st ? st.picks : 0, 1);
-    const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%"></i></div>
-      <p class="labbarl">${t("stats.col.picks")}: ${st.picks} / ${total} · ${fmtPct(pct(st.picks, total))}</p>
+    const st = stats.get(x.id), total = [...stats.values()].reduce((n, v) => n + v.picks, 0) || 1;
+    const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%">${st.rnd == null ? "" : `<u style="width:${(st.rnd / (st.picks || 1) * 100).toFixed(1)}%"></u>`}</i></div>
+      <p class="labbarl">${t("stats.col.picks")}: ${st.picks} / ${total} · ${fmtPct(pct(st.picks, total))}${st.rnd == null ? "" : ` · <span class="labrnd">${t("lab.rolled")}: ${st.rnd}</span> · ${t("lab.chosen")}: ${st.picks - st.rnd}`}</p>
       <div class="labbar" title="${esc(t("stats.col.wr"))}"><i class="wr" style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>
-      <p class="labbarl">${t("stats.col.wr")}: ${fmtPct(st.wr)}</p></div>`;
+      <p class="labbarl">${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>${st.rnd == null ? "" : `
+      <div class="labbar"><i class="rnd" style="width:${pct(st.rndWins, st.rnd)}%"></i></div>
+      <p class="labbarl">${t("lab.wrRandom")}:${st.rndWins} / ${st.rnd} · ${fmtPct(pct(st.rndWins, st.rnd))}</p>
+      <div class="labbar"><i class="wr" style="width:${pct(st.pickWins, st.pickN)}%"></i></div>
+      <p class="labbarl">${t("lab.wrPick")}: ${st.pickWins} / ${st.pickN} · ${fmtPct(pct(st.pickWins, st.pickN))}</p>`}</div>`;
     const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
     return labIco(pack, x, card(x) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
   };
@@ -188,7 +192,16 @@ function labTipWire(root) {
   addEventListener("scroll", () => LAB.pinned || (tip.hidden = !0), { passive: !0 });
 }
 function labItemStats(ms, kind) {
-  return new Map(itemStats(ms, kind).map((x) => [x.c, x]));
+  const rnd = new Map();
+  // A bonus is rolled first (bonus[0]) or chosen by the player second (bonus[1]).
+  const pick = new Map(), add = (M, c, p) => {
+    if (!c) return;
+    const r = M.get(c) || { n: 0, w: 0 };
+    r.n++, p.place === 1 && r.w++, M.set(c, r);
+  };
+  kind === "bonus" && ms.forEach((m) => m.players.forEach((p) => p.bonus && (add(rnd, p.bonus[0], p), add(pick, p.bonus[1], p))));
+  const g = (M, c) => M.get(c) || { n: 0, w: 0 };
+  return new Map(itemStats(ms, kind).map((x) => [x.c, kind === "bonus" ? { ...x, rnd: g(rnd, x.c).n, rndWins: g(rnd, x.c).w, pickN: g(pick, x.c).n, pickWins: g(pick, x.c).w } : { ...x, rnd: null }]));
 }
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();

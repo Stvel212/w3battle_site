@@ -384,7 +384,10 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labtip { position: fixed; z-index: 60; width: min(430px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
 .labtip .labstat { padding: 0 14px 12px; }
 .labbar { height: 8px; margin-top: 8px; background: #3a3e46; border-radius: 4px; overflow: hidden; }
-.labbar i { display: block; height: 100%; background: #8a8f99; }
+.labbar i { display: block; height: 100%; background: #2b95f0; }
+.labbar i u { display: block; height: 100%; background: #f0922b; text-decoration: none; }
+.labbar i.rnd { background: #f0922b; }
+.labrnd { color: #f0922b; }
 .labbar i.wr { background: #3fa04c; }
 .labbarl { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
 .labtip .kbcard { border: 0; box-shadow: none; background: none; }

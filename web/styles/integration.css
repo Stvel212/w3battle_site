@@ -319,7 +319,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labtrait { font-size: 1rem; color: color-mix(in srgb, var(--lab-gold) 70%, var(--fg)); }
 .labmagic, .labicons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .labmagic { margin: 10px 0; justify-content: flex-start; }
-.labicons.labcmd { display: grid; grid-template-columns: repeat(4, 60px); grid-auto-rows: 60px; justify-content: center; }
+.labicons.labcmd { display: grid; grid-template-columns: repeat(4, 50px); grid-auto-rows: 50px; justify-content: center; }
 .lablbl { text-align: center; color: var(--muted); font-size: .75rem; margin: 8px 0 6px; border-top: 1px solid var(--line); padding-top: 6px; }
 .labcard > .lablbl:first-of-type { border-top: 0; padding-top: 0; }
 .labico { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; line-height: 0; }
@@ -409,7 +409,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labcard .labh { position: relative; }
 .labhico { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
 .labhico .labico { line-height: 0; }
-.labgap { width: 60px; height: 60px; }
+.labgap { width: 50px; height: 50px; }
 .labmore { display: flex; justify-content: center; margin: 0 0 12px; padding: 6px 12px; font-size: .85rem; }
 /* While an icon is hovered or held, what it does not work with steps back */
 .labico { transition: opacity .12s, filter .12s; }

@@ -37,13 +37,13 @@ const labRaceCodes = () => FACTIONS.flatMap((f) => Object.keys(G.races).filter((
 const labSlug = raceSlug;
 const labCode = (s) => G.races[s] ? s : labRaceCodes().find((c) => labSlug(c) === String(s || "").toLowerCase());
 function labStrip(cur, base) {
-  return `<nav class="labstrip" aria-label="${esc(t("nav.races"))}">${labRaceCodes().map((c) => `<a href="${base}${labSlug(c)}"${c === cur ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 40)}</a>`).join("")}</nav>`;
+  return `<nav class="labstrip" aria-label="${esc(t("nav.races"))}">${labRaceCodes().map((c) => `<a href="${base}${labSlug(c)}"${c === cur ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}</a>`).join("")}</nav>`;
 }
 // An icon that shows its tooltip on hover and keeps it open on click (touch screens).
 // The command card's keys, row by row: a hotkey names its cell.
 const LAB_KEYS = ["Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"];
 // Command card icons, and the building icon by a panel's title.
-const LAB_ICO = 60, LAB_HEAD = 32;
+const LAB_ICO = 50, LAB_HEAD = 32;
 function labIco(pack, o, html, size = LAB_ICO, hotkey = o && o.hotkey) {
   if (!o || !o.id) return "";
   const n = LAB.tips.push(html) - 1, hk = String(hotkey || "").replace(/<[^>]*>/g, "").trim().toUpperCase();

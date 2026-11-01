@@ -405,6 +405,7 @@
       "mage": "Mage",
       "siege": "T2 melee",
       "air": "Air",
+      "summon": "Summon",
       "catapult": "Catapult",
       "hero": "Hero",
       "su": "Special unit",
@@ -451,6 +452,11 @@
       "dur": "Average match duration",
       "mmr": "Average match MMR"
     },
+    "misc": "Misc",
+    "allRacesCol": "All races",
+    "shrineTimes": "Shrine timings",
+    "shrineSpells": "Shrine abilities",
+    "noMisc": "There is no general data for v{v} of the map.",
     "barracks": "Barracks",
     "changelog": "Changelog",
     "cl": {

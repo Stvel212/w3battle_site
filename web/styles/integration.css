@@ -327,6 +327,18 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labkv.wide { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .labkv b { display: block; font: 700 1.15rem/1.2 var(--f-data); }
 .labkv span { font-size: .75rem; color: var(--muted); }
+.labmisc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; align-items: start; margin-bottom: 14px; }
+.labmisc .labcard { margin: 0; }
+.labtbl th, .labtbl td { padding: 6px 8px; }
+.labneutrals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 14px 10px; }
+.labneutral { text-align: center; }
+.labneutral h3 { margin: 0 0 6px; font-size: .95rem; }
+.labshrines { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; }
+.labtimes { list-style: none; margin: 0; padding: 0; line-height: 1.9; }
+.labtier { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.labtier > span { flex: 0 0 90px; color: var(--muted); font-size: .85rem; }
+.labtier .labicons { justify-content: flex-start; }
+@media (max-width: 640px) { .labshrines { grid-template-columns: 1fr; } }
 .labtip { position: fixed; z-index: 60; width: min(380px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
 .labtip .kbcard { border: 0; box-shadow: none; background: none; }
 .labtip .kbskills { margin: 0; padding: 10px; }

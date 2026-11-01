@@ -1,6 +1,6 @@
 // Test pages, linked from nowhere: the knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
-// same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats.
+// same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc.
 const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "" };
 // Every race a player was offered, in order; all but the last were rerolled away.
 function labOffers(p) {
@@ -164,6 +164,7 @@ function labBonusStats(ms) {
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
   if (kind === "changelog") return labChangelog(code);
+  if (kind === "misc") return labMisc();
   code = labCode(code) || labRaceCodes()[0];
   // An earlier map version is chosen by ?v=1.57f; the latest has no parameter.
   const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
@@ -172,7 +173,7 @@ pages.lab = async function(kind, code) {
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a> · <a href="/lab/changelog/">${t("lab.changelog")}</a>
+    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a> · <a href="/lab/misc${q}">${t("lab.misc")}</a> · <a href="/lab/changelog/">${t("lab.changelog")}</a>
       <label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
         ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></p>
     ${labStrip(code, "/lab/race/")}<div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
@@ -217,7 +218,7 @@ const labLegend = (keys) => `<div class="lablegend">${keys.map(([k, label]) => `
 const labToggle = (id, cur) => `<span class="seg labtoggle" id="${id}">${["metrics", "places"].map((k) => `<button type="button" data-m="${k}" aria-pressed="${cur === k}">${t("lab." + k)}</button>`).join("")}</span>`;
 async function labStats() {
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a></p>
+    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/misc">${t("lab.misc")}</a></p>
     <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p><div id="labkpi"></div></section>
     <div id="labsb">${loadingBox()}</div></main></div></div>`;
   let all;

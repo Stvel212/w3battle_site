@@ -124,9 +124,11 @@ function kbUpgrade(pack, u, gives) {
   for (let i = 0; i < n; i++) lv.push(`<td class="n">${kbNum(u.cost && u.cost[i])}</td>`);
   const tm = [];
   for (let i = 0; i < n; i++) tm.push(`<td class="n">${kbNum(u.timers && u.timers[i])}</td>`);
-  const one = n === 1 ? `<div class="kbmeta">${t("kb.s.gold")}: ${kbNum(u.cost && u.cost[0])}${u.timers && u.timers.length ? ` · ${t("kb.s.time")}: ${kbNum(u.timers[0])} ${t("kb.s.sec")}` : ""}</div>` : "";
+  // The gold and time labels are the small coin and book icons (title: the label).
+  const gold = kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"'), time = kbStatIcon("time", t("kb.s.time")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
+  const one = n === 1 ? `<div class="kbmeta">${gold} ${kbNum(u.cost && u.cost[0])}${u.timers && u.timers.length ? ` · ${time} ${kbNum(u.timers[0])} ${t("kb.s.sec")}` : ""}</div>` : "";
   const tbl = n > 1 ? `<div class="kbscroll"><table class="kbtbl"><thead><tr><th>${t("kb.s.lv")}</th>${Array.from({ length: n }, (_, i) => `<th class="n">${i + 1}</th>`).join("")}</tr></thead>
-    <tbody><tr><th>${t("kb.s.gold")}</th>${lv.join("")}</tr>${u.timers && u.timers.length ? `<tr><th>${t("kb.s.time")}</th>${tm.join("")}</tr>` : ""}</tbody></table></div>` : "";
+    <tbody><tr><th>${gold}</th>${lv.join("")}</tr>${u.timers && u.timers.length ? `<tr><th>${time}</th>${tm.join("")}</tr>` : ""}</tbody></table></div>` : "";
   if (gives && gives.length) return kbCard(pack, u, one + tbl + `<ul class="kbskills kbgives">${gives.map((s) => kbSkill(pack, s)).join("")}</ul>`);
   const spells = kbUsedSpells(pack, u.spells);
   return kbCard(pack, u, one + tbl + (spells.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${spells.length})</summary><ul class="kbskills">${spells.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""));

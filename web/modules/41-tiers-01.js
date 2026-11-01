@@ -46,15 +46,27 @@ async function tlRaceCodes(ver) {
   const idx = await kbFetch("index", tlKbVer(ver)).catch(() => null);
   return labRaceCodes().filter((c) => !idx || idx.races[c]);
 }
-async function tlEditor(id) {
-  app.innerHTML = `<div class="wrap"><main class="page tlpage"><a href="${id ? "/tiers/" + id : "/tiers"}" class="back">${t("tl.back")}</a><div id="tle">${loadingBox()}</div></main></div>`;
+// The author's list of a kind for a version: a player keeps one of each.
+async function tlOwn(kind, ver, except) {
+  const d = await TLAPI("list?" + new URLSearchParams({ by: me(), kind, version: ver }));
+  return d.lists.find((l) => l.id !== except);
+}
+// Opens the author's existing list of that kind and version instead of a second one.
+const tlOpenOwn = (l, ask) => (!ask || confirm(t("tl.existsOpen", { title: l.title }))) && (nav("/tiers/" + l.id + "/edit", !ask), !0);
+async function tlEditor(id, presetKind, presetVer) {
+  const home = me() ? "/tiers/by/" + encodeURIComponent(me()) : "/tiers";
+  app.innerHTML = `<div class="wrap"><main class="page tlpage"><a href="${home}" class="back">${t("tl.back")}</a><div id="tle">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
   if (!me()) {
     $("#tle").innerHTML = `<div class="panel empty tlsign"><p>${t("tl.signIn")}</p>${bnetButton(!0)}</div>`;
     return;
   }
   const vers = await tlVersions();
-  const ED = { id, kind: "race", race: labRaceCodes()[0], ver: vers[0] || "", title: "", rows: tlDefaultRows(), sel: null, gear: null, drag: null, cat: null, extra: [], part: null };
+  const ED = { id, kind: TL_KINDS.includes(presetKind) ? presetKind : "race", race: labRaceCodes()[0], ver: vers.includes(presetVer) ? presetVer : vers[0] || "", title: "", rows: tlDefaultRows(), sel: null, gear: null, drag: null, cat: null, extra: [], part: null };
+  if (!id) {
+    const own = await tlOwn(ED.kind, ED.ver).catch(() => null);
+    if (own) return void tlOpenOwn(own);
+  }
   if (id) {
     let l;
     try {
@@ -91,7 +103,7 @@ async function tlEditor(id) {
     </section>
     <p class="muted small tlhint">${t("tl.hint")}</p>
     <div id="tlb"></div>
-    <div class="tlsave"><span class="mgerr" role="alert" id="tlerr"></span><a class="btn ghost2" href="${id ? "/tiers/" + id : "/tiers"}">${t("tl.cancel")}</a><button type="button" class="btn primary" id="tlsavebtn">${t("tl.save")}</button></div>`;
+    <div class="tlsave"><span class="mgerr" role="alert" id="tlerr"></span><a class="btn ghost2" href="${home}">${t("tl.cancel")}</a><button type="button" class="btn primary" id="tlsavebtn">${t("tl.save")}</button></div>`;
   // The bar lives on the page body (a transformed ancestor would carry a fixed bar
   // along) and leaves with the editor.
   document.querySelectorAll(".tlbar").forEach((x) => x.remove());
@@ -227,6 +239,10 @@ async function tlEditor(id) {
   };
   const subject = async (kind, race, ver) => {
     if (kind === ED.kind && race === ED.race && ver === ED.ver) return;
+    if (kind !== ED.kind || ver !== ED.ver) {
+      const own = await tlOwn(kind, ver, ED.id).catch(() => null);
+      if (own) return tlOpenOwn(own, !0) || revert();
+    }
     const sameKind = kind === ED.kind, sameVer = ver === ED.ver;
     let cat = sameKind && sameVer ? ED.cat : tlCatalog(kind, ver), list = races;
     try {
@@ -253,9 +269,11 @@ async function tlEditor(id) {
     e.target.disabled = !0, err();
     try {
       const j = await TLAPI("save", { ...(ED.id ? { id: ED.id } : {}), kind: ED.kind, ...(ED.kind === "race" ? {} : { race: tlRaces(ED).length === 1 ? tlRaces(ED)[0] : "" }), version: ED.ver, title: $("#tltitle").value.trim() || defTitle(), tiers: rows });
-      nav("/tiers/" + j.list.id);
+      TL.tab = j.list.kind, TL.pver = j.list.version, nav(home);
     } catch (x) {
-      e.target.disabled = !1, err(TLERR(x.message));
+      e.target.disabled = !1;
+      if (x.message === "exists" && x.data && tlOpenOwn({ id: x.data.id, title: "" }, !0)) return;
+      err(TLERR(x.message));
     }
   };
   draw();

@@ -7,6 +7,8 @@ import { refreshIdentity } from './web-auth-identity.js';
 // pairs of bonuses ("doubles") of one race or several. Those items name their race:
 // "race:code" and "race:code+code" (lists saved before races could mix omit it).
 // Everyone reads them; the author edits and deletes, staff may delete any.
+// A player keeps one list of each kind per version (older duplicates stay), and
+// the site shows each player's lists together, one card per author.
 // Rows are the author's own: a name, a color and the items in order, top row best.
 const KINDS = ['race', 'bonus', 'tower', 'combo'], COLOR = /^#[0-9a-f]{6}$/;
 // A rawcode is four printable characters ("RM1}" exists); "+" joins a double, ":" follows the race.
@@ -102,6 +104,36 @@ async function list(ctx) {
   return { lists: results.slice(0, PAGE).map(row => view(ctx, row)), page, more: results.length > PAGE };
 }
 
+// Players, newest activity first, with how many lists of each kind they have and one
+// list to preview: of the kind asked for, else their races list, else the newest.
+async function authors(ctx) {
+  const q = ctx.url.searchParams, where = ['l.game_id=?', 'l.deleted_at IS NULL'], values = [ctx.game];
+  const kind = q.get('kind') || '', version = q.get('version');
+  if (kind && !KINDS.includes(kind)) throw new ApiError(400, 'bad_kind');
+  if (version) {
+    if (!VERSION.test(version)) throw new ApiError(400, 'bad_version');
+    where.push('l.version=?'); values.push(version);
+  }
+  const page = Math.max(1, Math.min(1000, Number.parseInt(q.get('page') || '1', 10) || 1));
+  const { results } = await ctx.db.prepare(`WITH f AS (SELECT l.* FROM web_tier_lists l WHERE ${where.join(' AND ')}),
+    a AS (SELECT user_id, MAX(updated_at) AS last, SUM(kind='race') AS n_race, SUM(kind='bonus') AS n_bonus,
+      SUM(kind='combo') AS n_combo, SUM(kind='tower') AS n_tower FROM f GROUP BY user_id
+      ${kind ? 'HAVING SUM(kind=?)>0' : ''}),
+    p AS (SELECT f.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY kind=? DESC, kind='race' DESC, updated_at DESC, id DESC) AS rn FROM f)
+    SELECT a.*, p.id, p.kind, p.race, p.version, p.title, p.tiers, p.created_at, p.updated_at, u.battletag
+    FROM a JOIN p ON p.user_id=a.user_id AND p.rn=1 JOIN web_users u ON u.id=a.user_id
+    ORDER BY a.last DESC, a.user_id LIMIT ? OFFSET ?`)
+    .bind(...values, ...(kind ? [kind] : []), kind, PAGE + 1, (page - 1) * PAGE).all();
+  return { authors: results.slice(0, PAGE).map(row => ({ by: row.battletag, updated: row.last,
+    counts: { race: row.n_race, bonus: row.n_bonus, combo: row.n_combo, tower: row.n_tower }, preview: view(ctx, row) })),
+  page, more: results.length > PAGE };
+}
+
+// The author's other list of this kind and version, if any.
+const duplicate = (ctx, kind, version, id = 0) => ctx.db.prepare(`SELECT id FROM web_tier_lists
+  WHERE game_id=? AND user_id=? AND kind=? AND version=? AND deleted_at IS NULL AND id<>?`)
+  .bind(ctx.game, ctx.user.id, kind, version, id).first();
+
 async function save(ctx, body) {
   requirePosting(ctx);
   const { kind, race, version } = cleanSubject(body), title = cleanTitle(body.title);
@@ -112,12 +144,16 @@ async function save(ctx, body) {
   if (body.id != null) {
     const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER));
     if (row.user_id !== ctx.user.id) throw new ApiError(403, 'forbidden');
+    const moved = (row.kind !== kind || row.version !== version) && await duplicate(ctx, kind, version, row.id);
+    if (moved) return { exists: moved.id };
     const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_tier_lists SET kind=?,race=?,version=?,title=?,tiers=?,updated_at=?
       WHERE id=? AND user_id=? AND deleted_at IS NULL AND ${guard.sql}`)
       .bind(kind, race, version, title, tiers, ctx.now, row.id, ctx.user.id, ...guard.values)]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
     return { ok: true, list: view(ctx, await record(ctx, row.id)) };
   }
+  const other = await duplicate(ctx, kind, version);
+  if (other) return { exists: other.id };
   const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_tier_lists(game_id,user_id,kind,race,version,title,tiers,created_at,updated_at)
     SELECT ?,?,?,?,?,?,?,?,? WHERE ${guard.sql} AND (SELECT COUNT(*) FROM web_tier_lists
       WHERE user_id=? AND deleted_at IS NULL) < ? RETURNING id`)
@@ -152,13 +188,17 @@ export async function tierListRoute(context) {
   const name = path.slice('/tierlists/'.length);
   if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
     if (name === 'list') return json(await list(ctx));
+    if (name === 'authors') return json(await authors(ctx));
     if (name === 'get') {
       const id = Number(ctx.url.searchParams.get('id'));
       return json({ list: view(ctx, await record(ctx, integer(id, 1, Number.MAX_SAFE_INTEGER))) });
     }
     throw new ApiError(404, 'not_found');
   }
-  if (name === 'save') return json(await save(ctx, await readJson(ctx.request)));
+  if (name === 'save') {
+    const result = await save(ctx, await readJson(ctx.request));
+    return result.exists ? json({ error: 'exists', id: result.exists }, 409) : json(result);
+  }
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
   throw new ApiError(404, 'not_found');
 }

@@ -85,3 +85,13 @@
 .tlpic { position: relative; display: inline-flex; line-height: 0; }
 .tlrb { position: absolute; right: -2px; bottom: -2px; line-height: 0; border-radius: 3px; box-shadow: 0 0 0 1px #000; }
 .tlracesel { display: inline-flex; align-items: center; gap: 4px; }
+/* Player cards on the list page and a player's tier list page. */
+.tlchips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.tlchip { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: .8rem; color: var(--muted); }
+.tlchip b { color: var(--fg); }
+.tlprevt { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.tlcount { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); font-size: .8em; }
+.tlsec { margin: 14px 0 22px; }
+.tlsec-h { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.tlsec-h h2 { margin: 0 0 4px; font-size: 1.15rem; overflow-wrap: anywhere; }
+.tlsec .tlboard { margin-top: 8px; }

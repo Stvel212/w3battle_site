@@ -492,12 +492,8 @@
   },
   "tl": {
     "title": "Tier lists",
-    "sub": "Players' tier lists of Survival Chaos Reborn races, bonuses, doubles and tower upgrades, by map version",
+    "sub": "One card per player: races, bonuses, doubles and tower upgrades of Survival Chaos Reborn, by map version",
     "create": "Create a tier list",
-    "mine": "My tier lists",
-    "by": "Tier lists by {name}",
-    "all": "All tier lists",
-    "myLists": "My tier lists",
     "f": {
       "all": "All",
       "races": "Races",
@@ -556,7 +552,8 @@
       "forbidden": "Only the author can change this tier list.",
       "tier_list_not_found": "The tier list was deleted.",
       "conflict": "The tier list changed meanwhile — reload the page.",
-      "other": "Something went wrong. Try again."
+      "other": "Something went wrong. Try again.",
+      "exists": "You already have a list of this kind for this version."
     },
     "rename": "Rename the row",
     "combos": "Bonus doubles",
@@ -572,6 +569,14 @@
     "poolRace": "Pool: race",
     "prevRace": "Previous race",
     "nextRace": "Next race",
+    "of": "{name}'s tier list",
+    "myCard": "My tier list",
+    "empty": "empty",
+    "link": "Link",
+    "fillHint": "You have not ranked this yet for this version.",
+    "notFilled": "Not ranked yet for this version.",
+    "fill": "Fill it in",
+    "existsOpen": "You already have a list of this kind for this version. Open it?",
     "defRacesAll": "Races tier list",
     "defBonusesAll": "Bonuses tier list",
     "defCombosAll": "Bonus doubles tier list",

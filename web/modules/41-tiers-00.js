@@ -16,7 +16,7 @@ async function TLAPI(pathq, body) {
   }
   if (!r.ok || !j) {
     const err = new Error(j && j.error || "other");
-    throw err.status = r.status, err;
+    throw err.status = r.status, err.data = j, err;
   }
   return j;
 }
@@ -85,39 +85,40 @@ function tlBoard(rows, cat, size = TL_ICO) {
   }).join("")}</div></div>`).join("")}</div>`;
 }
 const tlWho = (bt) => `<a class="fwho" href="${href("player", bt)}">${playerLabel(bt)}</a>`;
-function tlCard(l, cat) {
-  const rows = l.tiers.filter((r) => r.items.length).slice(0, 5);
-  const mini = rows.map((r) => ({ ...r, items: r.items.slice(0, 10) }));
-  return `<article class="panel tlcard"><a class="tlcard-a" href="/tiers/${l.id}"><h2>${esc(l.title)}</h2></a>
-    <p class="muted small tlmeta">${tlSubjectIco(l)}<span>${tlSubject(l)}</span> · ${tlWho(l.by)} · ${timeAgo(new Date(l.updated).toISOString())}</p>
-    <a class="tlcard-b" href="/tiers/${l.id}" tabindex="-1" aria-hidden="true">${tlBoard(mini, cat, TL_MINI)}</a></article>`;
+// The list page shows players: one card each, with what they ranked and a preview.
+function tlAuthorCard(a, cat) {
+  const l = a.preview, rows = l.tiers.filter((r) => r.items.length).slice(0, 5), mini = rows.map((r) => ({ ...r, items: r.items.slice(0, 10) }));
+  const kinds = TL_KINDS.filter((k) => a.counts[k]).map((k) => `<span class="tlchip">${tlKindName(k)}${a.counts[k] > 1 ? ` <b>×${a.counts[k]}</b>` : ""}</span>`).join("");
+  const page = "/tiers/by/" + encodeURIComponent(a.by);
+  return `<article class="panel tlcard"><a class="tlcard-a" href="${page}"><h2>${t("tl.of", { name: esc(a.by.split("#")[0]) })}</h2></a>
+    <p class="muted small tlmeta">${tlWho(a.by)} · ${timeAgo(new Date(a.updated).toISOString())}</p>
+    <p class="tlchips">${kinds}</p>
+    <a class="tlcard-b" href="${page}" tabindex="-1" aria-hidden="true"><span class="muted small tlprevt">${tlSubjectIco(l)}${tlSubject(l)}</span>${tlBoard(mini, cat, TL_MINI)}</a></article>`;
 }
-async function tlList(by) {
-  const mine = by && me() && sameTag(by, me());
+async function tlList() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage">
-    <header class="panel thead"><span class="thead-i tlhico">${tlSvg}</span><div><h1>${by ? t(mine ? "tl.mine" : "tl.by", { name: esc(by.split("#")[0]) }) : t("tl.title")}</h1><p>${t("tl.sub")}</p></div>
-      <a class="btn primary tlnew" href="/tiers/new">＋ ${t("tl.create")}</a></header>
+    <header class="panel thead"><span class="thead-i tlhico">${tlSvg}</span><div><h1>${t("tl.title")}</h1><p>${t("tl.sub")}</p></div>
+      <a class="btn primary tlnew" href="${me() ? "/tiers/by/" + encodeURIComponent(me()) : "/tiers/new"}">${me() ? t("tl.myCard") : "＋ " + t("tl.create")}</a></header>
     <div class="tfilter" role="tablist">${["", ...TL_KINDS].map((v) => `<button type="button" role="tab" data-tlk="${v}" aria-selected="${TL.kind === v}">${v ? tlKindName(v) : t("tl.f.all")}</button>`).join("")}
-      <select id="tlverf" aria-label="${esc(t("tl.version"))}"><option value="">${t("tl.allVersions")}</option></select>
-      ${by ? `<a class="tlback" href="/tiers">${t("tl.all")}</a>` : me() ? `<a class="tlback" href="/tiers/by/${encodeURIComponent(me())}">${t("tl.myLists")}</a>` : ""}</div>
+      <select id="tlverf" aria-label="${esc(t("tl.version"))}"><option value="">${t("tl.allVersions")}</option></select></div>
     <div id="tllist">${loadingBox()}</div><div class="tlmore" id="tlmore"></div></main></div>`;
   const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
-  let page = 1, lists = [];
+  let page = 1, n = 0;
   const load = async () => {
     const q = new URLSearchParams({ page: String(page) });
-    TL.kind && q.set("kind", TL.kind), TL.ver && q.set("version", TL.ver), by && q.set("by", by);
-    const d = await TLAPI("list?" + q), ls = d.lists.map(tlNorm), cats = await Promise.all(ls.map(tlListCatalog));
+    TL.kind && q.set("kind", TL.kind), TL.ver && q.set("version", TL.ver);
+    const d = await TLAPI("authors?" + q), ls = d.authors.map((a) => tlNorm(a.preview)), cats = await Promise.all(ls.map(tlListCatalog));
     if (!here()) return;
-    lists = lists.concat(d.lists);
-    const box = $("#tllist"), html = ls.map((l, i) => tlCard(l, cats[i])).join("");
-    page === 1 ? box.innerHTML = lists.length ? `<div class="tlcards">${html}</div>` : `<div class="panel empty">${t(by ? "tl.noneBy" : "tl.none")}</div>` : box.querySelector(".tlcards").insertAdjacentHTML("beforeend", html);
+    n += d.authors.length;
+    const box = $("#tllist"), html = d.authors.map((a, i) => tlAuthorCard({ ...a, preview: ls[i] }, cats[i])).join("");
+    page === 1 ? box.innerHTML = n ? `<div class="tlcards">${html}</div>` : `<div class="panel empty">${t("tl.none")}</div>` : box.querySelector(".tlcards").insertAdjacentHTML("beforeend", html);
     $("#tlmore").innerHTML = d.more ? `<button type="button" class="btn ghost2" id="tlmorebtn">${t("tl.more")}</button>` : "";
     d.more && ($("#tlmorebtn").onclick = (e) => {
       e.target.disabled = !0, page++, load().catch(() => e.target.disabled = !1);
     });
   };
   const reload = () => {
-    page = 1, lists = [], $("#tllist").innerHTML = loadingBox(), load().catch(() => here() && ($("#tllist").innerHTML = errorBox()));
+    page = 1, n = 0, $("#tllist").innerHTML = loadingBox(), load().catch(() => here() && ($("#tllist").innerHTML = errorBox()));
   };
   app.querySelectorAll("[data-tlk]").forEach((b) => b.onclick = () => {
     TL.kind = b.dataset.tlk, app.querySelectorAll("[data-tlk]").forEach((x) => x.setAttribute("aria-selected", x === b)), reload();
@@ -130,10 +131,10 @@ async function tlList(by) {
   });
   await load().catch(() => here() && ($("#tllist").innerHTML = errorBox()));
 }
-pages.tiers = async function(a, b) {
+pages.tiers = async function(a, b, c) {
   if (!a) return tlList();
-  if (a === "by" && b) return tlList(b);
-  if (a === "new") return tlEditor(null);
+  if (a === "by" && b) return tlPerson(b);
+  if (a === "new") return tlEditor(null, b, c);
   if (/^\d+$/.test(a)) return b === "edit" ? tlEditor(+a) : tlView(+a);
   return tlList();
 };

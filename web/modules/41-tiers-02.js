@@ -1,0 +1,61 @@
+// A player's card: everything they ranked for a map version, a tab per kind
+// (races, bonuses, doubles, towers). The author fills an empty kind from here.
+async function tlPerson(tag) {
+  app.innerHTML = `<div class="wrap"><main class="page tlpage"><a href="/tiers" class="back">${t("tl.back")}</a><div id="tlp">${loadingBox()}</div></main></div>`;
+  const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
+  const mine = !!me() && sameTag(tag, me());
+  let lists = [], vers;
+  try {
+    vers = await tlVersions();
+    for (let page = 1; page < 10; page++) {
+      const d = await TLAPI("list?" + new URLSearchParams({ by: tag, page: String(page) }));
+      if (lists = lists.concat(d.lists.map(tlNorm)), !d.more) break;
+    }
+  } catch {
+    here() && ($("#tlp").innerHTML = errorBox());
+    return;
+  }
+  if (!here()) return;
+  const name = esc((lists[0]?.by || tag).split("#")[0]), by = lists[0]?.by || tag;
+  document.title = `${t("tl.of", { name: (lists[0]?.by || tag).split("#")[0] })} — W3Battle`;
+  // The versions they ranked, newest first ("" last); the author may start any version.
+  const theirs = new Set(lists.map((l) => l.version)), order = (v) => v ? (vers.indexOf(v) + 1 || 999) : 1e4;
+  const options = [...new Set([...(mine ? vers : []), ...theirs])].sort((a, b) => order(a) - order(b));
+  if (!options.length) {
+    $("#tlp").innerHTML = `<div class="panel empty">${t("tl.noneBy")}</div>`;
+    return;
+  }
+  const newest = options.find((v) => theirs.has(v));
+  let ver = options.includes(TL.pver) && theirs.has(TL.pver) ? TL.pver : newest ?? options[0];
+  const draw = async () => {
+    const here2 = () => here() && $("#tlpb"), shown = lists.filter((l) => l.version === ver);
+    const count = (k) => shown.filter((l) => l.kind === k).length, tabs = TL_KINDS.filter((k) => mine || count(k));
+    TL.tab = tabs.includes(TL.tab) && (count(TL.tab) || mine) ? TL.tab : tabs.find(count) || tabs[0];
+    $("#tlp").innerHTML = `<section class="panel tlhead"><div class="tlhead-t"><h1>${t("tl.of", { name })}</h1>
+        <p class="muted small tlmeta">${tlWho(by)}</p></div>
+        <label class="tf"><span>${t("tl.version")}</span><select id="tlpv">${options.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>${v ? esc(v) : "—"}${theirs.has(v) ? "" : " · " + esc(t("tl.empty"))}</option>`).join("")}</select></label></section>
+      <div class="tfilter" role="tablist">${tabs.map((k) => `<button type="button" role="tab" data-tlt="${k}" aria-selected="${TL.tab === k}">${tlKindName(k)}${count(k) ? ` <b class="tlcount">${count(k)}</b>` : ""}</button>`).join("")}</div>
+      <div id="tlpb">${loadingBox()}</div>`;
+    $("#tlpv").onchange = (e) => (ver = TL.pver = e.target.value, draw());
+    app.querySelectorAll("[data-tlt]").forEach((b) => b.onclick = () => (TL.tab = b.dataset.tlt, draw()));
+    const own = shown.filter((l) => l.kind === TL.tab), cats = await Promise.all(own.map(tlListCatalog));
+    if (!here2()) return;
+    const fill = `/tiers/new/${TL.tab}/${encodeURIComponent(ver)}`;
+    $("#tlpb").innerHTML = own.length ? own.map((l, i) => `<section class="tlsec">
+        <div class="tlsec-h"><div><h2>${esc(l.title)}</h2><p class="muted small tlmeta">${tlSubjectIco(l)}<span>${tlSubject(l)}</span> · ${timeAgo(new Date(l.updated).toISOString())}</p></div>
+          <div class="tlacts">${l.mine ? `<a class="btn primary small" href="/tiers/${l.id}/edit">${t("tl.edit")}</a>` : ""}
+            <a class="btn ghost2 small" href="/tiers/${l.id}">${t("tl.link")}</a>
+            ${l.canDelete ? `<button type="button" class="btn ghost2 small tldel" data-tldel="${l.id}">${t("tl.delete")}</button>` : ""}</div></div>
+        ${tlBoard(l.tiers, cats[i])}</section>`).join("") : `<div class="panel empty tlsign"><p>${t(mine ? "tl.fillHint" : "tl.notFilled")}</p>${mine ? `<a class="btn primary" href="${fill}">${t("tl.fill")}</a>` : ""}</div>`;
+    $("#tlpb").querySelectorAll("[data-tldel]").forEach((b) => b.onclick = async () => {
+      const l = lists.find((x) => x.id === +b.dataset.tldel);
+      if (!confirm(t(l.mine ? "tl.delConfirm" : "tl.delConfirmStaff", { name: l.by }))) return;
+      try {
+        await TLAPI("delete", { id: l.id }), lists = lists.filter((x) => x !== l), draw();
+      } catch (e) {
+        alert(TLERR(e.message));
+      }
+    });
+  };
+  await draw();
+}

@@ -4,13 +4,17 @@ import { ApiError, json } from '../src/http.js';
 import { webRoute } from '../src/web-router.js';
 import { fixture, webRequest } from './web-auth-helpers.js';
 
+// The router reads the clock itself; `now` pins it for one request.
 async function call(env, path, options = {}) {
-  const request = webRequest(path, options);
+  const request = webRequest(path, options), clock = Date.now;
+  if (options.now) Date.now = () => options.now;
   try {
     return await webRoute(request, env, env.DB, new URL(request.url));
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     return json({ error: error.message }, error.status);
+  } finally {
+    Date.now = clock;
   }
 }
 const save = (env, user, body) => call(env, '/tierlists/save', { method: 'POST', user, body });
@@ -107,6 +111,31 @@ test('lists name their map version and rank tower upgrades and bonus doubles', a
   assert.deepEqual(await ids('kind=tower'), ['Orc towers']);
   assert.deepEqual(await ids('kind=combo&race=A193&version=1.58'), ['Orc doubles']);
   assert.equal((await call(env, '/tierlists/list?version=%3Cb%3E')).status, 400);
+});
+
+test('a player keeps one list of each kind per version; the site groups lists by author', async t => {
+  const env = await fixture(t);
+  let now = Date.now();
+  const v = '1.59a fix5', put = (user, body) => call(env, '/tierlists/save', { method: 'POST', user, body: { version: v, ...body }, now: now += 1000 });
+  const first = (await (await put('alice', races)).json()).list;
+  const again = await put('alice', { ...races, title: 'Second' });
+  assert.equal(again.status, 409);
+  assert.deepEqual(await again.json(), { error: 'exists', id: first.id });
+  assert.equal((await put('alice', { ...races, version: '1.58' })).status, 200, 'another version is another list');
+  const bonus = (await (await put('alice', { title: 'B', kind: 'bonus', tiers: [row('S', ['A193:obar'])] })).json()).list;
+  assert.deepEqual(await (await put('alice', { ...races, id: bonus.id })).json(), { error: 'exists', id: first.id }, 'an edit cannot make a second races list');
+  assert.equal((await put('alice', { ...races, id: first.id, title: 'Renamed' })).status, 200);
+  await put('bob', { title: 'T', kind: 'tower', race: 'A193', tiers: [row('S', ['Roen'])] });
+
+  const authors = async q => (await (await call(env, '/tierlists/authors' + q)).json()).authors;
+  const all = await authors('');
+  assert.deepEqual(all.map(a => [a.by, a.counts, a.preview.kind]), [
+    ['bob#1234', { race: 0, bonus: 0, combo: 0, tower: 1 }, 'tower'],
+    ['alice#1234', { race: 2, bonus: 1, combo: 0, tower: 0 }, 'race']]);
+  assert.equal(all[1].preview.title, 'Renamed', 'the newest races list previews the author');
+  assert.deepEqual((await authors('?kind=bonus')).map(a => [a.by, a.preview.kind]), [['alice#1234', 'bonus']]);
+  assert.deepEqual((await authors('?version=1.58')).map(a => [a.by, a.counts.race]), [['alice#1234', 1]]);
+  assert.equal((await call(env, '/tierlists/authors?kind=x')).status, 400);
 });
 
 test('everyone reads tier lists; any signed-in player makes them', async t => {

@@ -97,11 +97,11 @@ function labRaceBody(code, pack, R, B, A) {
   };
   // A bonus or an aura with its picks and win rate in this version's recorded games.
   const statIco = (x, stats, key) => {
-    const st = stats.get(x.id), total = [...stats.values()].reduce((n, v) => n + v.picks, 0) || 1;
-    const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%"><u style="width:${Math.min(100, st.wr).toFixed(1)}%"></u></i></div>
-      <p class="kbmeta">${t("stats.col.picks")}: ${st.picks} / ${total}</p>
-      <div class="labbar wr" title="${esc(t("stats.col.wr"))}"><i style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>
-      <p class="kbmeta">${t("stats.col.wr")}: ${fmtPct(st.wr)}</p></div>`;
+    const st = stats.get(x.id), total = Math.max(s ? s.picks : 0, st ? st.picks : 0, 1);
+    const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%"></i></div>
+      <p class="labbarl">${t("stats.col.picks")}: ${st.picks} / ${total} · ${fmtPct(pct(st.picks, total))}</p>
+      <div class="labbar" title="${esc(t("stats.col.wr"))}"><i class="wr" style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>
+      <p class="labbarl">${t("stats.col.wr")}: ${fmtPct(st.wr)}</p></div>`;
     const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
     return labIco(pack, x, card(x) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
   };
@@ -211,8 +211,7 @@ pages.lab = async function(kind, code) {
     history.pushState(null, "", "/lab/race/" + labSlug(code) + (e.target.value ? "?v=" + encodeURIComponent(e.target.value) : "")), dispatchEvent(new Event("w3l:route"));
   };
   let ms = [];
-  // Recorded games are of the latest version: an earlier one shows the map data alone.
-  if (!ver) try {
+  try {
     ms = (await loadMatches(!0)).filter((m) => m.hasStats);
   } catch {
   }
@@ -224,6 +223,9 @@ pages.lab = async function(kind, code) {
     return;
   }
   if (!here()) return;
+  // Only the games of the chosen map version count.
+  const mv = String(ver || vers.current || pack.version || "").replace(/^v/i, "");
+  mv && (ms = ms.filter((m) => String(m.ver || "").replace(/^v/i, "") === mv));
   $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(ms, "bonus"), labItemStats(ms, "aura")) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
   labTipWire($("#labbody"));
 };

@@ -215,7 +215,8 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbbar small { font-size: .85em; font-weight: 700; }
 .kbhdesc { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: start; column-gap: 10px; align-items: start; }
 .kbhrest { margin-top: 1.5em; }
-.kbmline { white-space: nowrap; }
+.kbmline { white-space: nowrap; font-family: "PT Serif", serif; font-size: .72rem; }
+.labtip .kbmeta.kbmline, .labrace .kbmeta.kbmline { font-size: .9rem; }
 .kbmline + .kbmline { margin-top: 2px; }
 .kbhside { padding-left: 10px; border-left: 1px solid #555a63; }
 .kbhline { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -380,7 +381,12 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labtier > span { flex: 0 0 90px; color: var(--muted); font-size: .85rem; }
 .labtier .labicons { justify-content: flex-start; }
 @media (max-width: 640px) { .labshrines { grid-template-columns: 1fr; } }
-.labtip { position: fixed; z-index: 60; width: min(420px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
+.labtip { position: fixed; z-index: 60; width: min(430px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
+.labtip .labstat { padding: 0 14px 12px; }
+.labbar { height: 8px; margin-top: 8px; background: #3a3e46; border-radius: 4px; overflow: hidden; }
+.labbar i { display: block; height: 100%; background: #8a8f99; }
+.labbar i.wr { background: #3fa04c; }
+.labbarl { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
 .labtip .kbcard { border: 0; box-shadow: none; background: none; }
 .labtip .kbskills { margin: 0; padding: 10px; }
 #labf { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 10px; }

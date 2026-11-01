@@ -18,7 +18,7 @@ const NAV_ICO = {
     paypal: ["PayPal", "https://www.paypal.com/donate/?business=lyapareyko%40gmail.com&currency_code=USD"] };
 // The old knowledge base and statistics stay in the menu for admins only; the
 // pages themselves still open by address.
-const NAV_ADMIN = ["races", "stats", "tiers"], navShown = (k) => !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
+const NAV_ADMIN = ["races", "stats"], navShown = (k) => !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
 function navHtml(keys) {
   keys = keys.filter(navShown);
   const a = (k) => SUPPORT_LINKS[k] ? `<a href="${SUPPORT_LINKS[k][1]}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>` : ""}<span>${SUPPORT_LINKS[k][0]}</span><i class="next" aria-hidden="true">↗</i></a>` : k === "discord" ? `<a href="${DISCORD_URL}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO.discord}</svg>` : ""}<span>${t("nav.discord")}</span><i class="next" aria-hidden="true">↗</i></a>` : `<a href="/${{ home: "", labstats: "lab/stats" }[k] ?? k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;

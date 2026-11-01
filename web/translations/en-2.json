@@ -492,7 +492,7 @@
   },
   "tl": {
     "title": "Tier lists",
-    "sub": "Players' tier lists of Survival Chaos Reborn races and bonuses",
+    "sub": "Players' tier lists of Survival Chaos Reborn races, bonuses, doubles and tower upgrades, by map version",
     "create": "Create a tier list",
     "mine": "My tier lists",
     "by": "Tier lists by {name}",
@@ -559,7 +559,16 @@
       "conflict": "The tier list changed meanwhile — reload the page.",
       "other": "Something went wrong. Try again."
     },
-    "soon": "Tier lists are coming soon.",
-    "rename": "Rename the row"
+    "rename": "Rename the row",
+    "combos": "Bonus doubles",
+    "towers": "Tower upgrades",
+    "version": "Map version",
+    "allVersions": "All versions",
+    "defCombos": "{race} bonus doubles tier list",
+    "defTowers": "{race} tower upgrades tier list",
+    "buildCombo": "Make a double: tap two bonuses — the pair joins the pool below. Doubles left in the pool are not saved.",
+    "comboEmpty": "No doubles yet — make one above",
+    "delCombo": "Remove double",
+    "versionConfirm": "{n} items are not in this version and will be removed. Continue?"
   }
 }

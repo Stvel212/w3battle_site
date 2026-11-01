@@ -22,7 +22,6 @@ const rows = (tiers, extra = {}) => ({ ...races, tiers, ...extra });
 
 test('signed-in players save tier lists that everyone reads', async t => {
   const env = await fixture(t);
-  env.TIER_LISTS_PUBLIC = '1';
   assert.equal((await save(env, undefined, races)).status, 401);
   const first = await (await save(env, 'alice', races)).json();
   assert.deepEqual(first.list.tiers, races.tiers);
@@ -48,13 +47,12 @@ test('signed-in players save tier lists that everyone reads', async t => {
 
 test('tier lists reject malformed content', async t => {
   const env = await fixture(t);
-  env.TIER_LISTS_PUBLIC = '1';
   for (const body of [
     { ...races, title: '' }, { ...races, title: 'x'.repeat(81) }, { ...races, title: 'a\nb' }, { ...races, kind: 'hero' },
     { ...bonuses, race: '' }, { ...bonuses, race: 'toolong' }, rows([]), rows({}), rows([row('S', [])]),
     rows(Array.from({ length: 11 }, (_, i) => row('T' + i, i ? [] : ['A196']))), rows([row('', ['A196'])]),
     rows([row('x'.repeat(33), ['A196'])]), rows([row('a\nb', ['A196'])]), rows([row('S', ['A196'], 'red')]),
-    rows([row('S', ['A196'], '#FF0000')]), rows([row('S', ['A196']), row('A', ['A196'])]), rows([row('S', ['<b>!'])]),
+    rows([row('S', ['A196'], '#FF0000')]), rows([row('S', ['A196']), row('A', ['A196'])]), rows([row('S', ['abc'])]), rows([row('S', ['ab+c'])]), rows([row('S', ['A196'])], { version: 'x'.repeat(25) }), rows([row('S', ['A196'])], { version: '<b>' }),
     rows([row('S', 'A196')]), rows([null]), rows([row('S', Array.from({ length: 61 }, (_, i) => 'x' + String(i).padStart(3, '0')))]),
   ]) assert.equal((await save(env, 'alice', body)).status, 400, JSON.stringify(body));
   const response = await call(env, '/tierlists/save', { method: 'POST', user: 'alice', body: races, originHeader: 'https://evil.example' });
@@ -65,7 +63,6 @@ test('tier lists reject malformed content', async t => {
 
 test('only the author edits a list; the author and staff delete it', async t => {
   const env = await fixture(t);
-  env.TIER_LISTS_PUBLIC = '1';
   const { list } = await (await save(env, 'alice', races)).json();
   assert.equal((await save(env, 'bob', { ...races, id: list.id, title: 'Hijack' })).status, 403);
   assert.equal((await save(env, 'admin', { ...races, id: list.id, title: 'Hijack' })).status, 403);
@@ -86,15 +83,31 @@ test('only the author edits a list; the author and staff delete it', async t => 
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM web_audit WHERE action='tierlist.delete'").get().n, 1);
 });
 
-test('until they open to everyone, only admins and the owner use tier lists', async t => {
+test('lists name their map version and rank tower upgrades and bonus doubles', async t => {
   const env = await fixture(t);
-  for (const user of [undefined, 'alice', 'moderator']) {
-    assert.equal((await call(env, '/tierlists/list', { user })).status, user ? 403 : 401, String(user));
-    assert.equal((await save(env, user, races)).status, user ? 403 : 401, String(user));
-  }
-  const { list } = await (await save(env, 'admin', races)).json();
-  assert.equal(list.by, 'admin#1234');
-  assert.deepEqual((await (await call(env, '/tierlists/list', { user: 'owner' })).json()).lists.map(l => l.id), [list.id]);
+  const tower = await (await save(env, 'alice', { title: 'Orc towers', kind: 'tower', race: 'A193', version: '1.59a fix5',
+    tiers: [row('S+', ['Roen', 'RM1}'])] })).json();
+  assert.deepEqual([tower.list.kind, tower.list.race, tower.list.version, tower.list.tiers[0].items], ['tower', 'A193', '1.59a fix5', ['Roen', 'RM1}']]);
+  const doubles = await (await save(env, 'alice', { title: 'Orc doubles', kind: 'combo', race: 'A193', version: '1.58',
+    tiers: [row('S+', ['ofrt+obar']), row('S', ['ncb1+obar'])] })).json();
+  assert.deepEqual(doubles.list.tiers.map(r => r.items), [['obar+ofrt'], ['ncb1+obar']], 'a double is stored in code order');
+  for (const items of [['obar'], ['obar+obar'], ['a+b'], ['obar+ofrt+ncb1'], ['obar+ofrt', 'ofrt+obar']])
+    assert.equal((await save(env, 'alice', { title: 'x', kind: 'combo', race: 'A193', tiers: [row('S', items)] })).status, 400, items.join());
+  assert.equal((await save(env, 'alice', { title: 'x', kind: 'tower', tiers: [row('S', ['Roen'])] })).status, 400, 'a race is required');
+  assert.equal((await save(env, 'alice', { ...races, kind: 'race', tiers: [row('S', ['obar+ofrt'])] })).status, 400, 'doubles only in double lists');
+  assert.equal((await (await save(env, 'alice', races)).json()).list.version, '');
+  const ids = async q => (await (await call(env, '/tierlists/list?' + q)).json()).lists.map(l => l.title);
+  assert.deepEqual(await ids('version=1.58'), ['Orc doubles']);
+  assert.deepEqual(await ids('kind=tower'), ['Orc towers']);
+  assert.deepEqual(await ids('kind=combo&race=A193&version=1.58'), ['Orc doubles']);
+  assert.equal((await call(env, '/tierlists/list?version=%3Cb%3E')).status, 400);
+});
+
+test('everyone reads tier lists; any signed-in player makes them', async t => {
+  const env = await fixture(t);
+  const { list } = await (await save(env, 'alice', races)).json();
+  assert.deepEqual((await (await call(env, '/tierlists/list')).json()).lists.map(l => l.id), [list.id]);
+  assert.equal((await (await call(env, `/tierlists/get?id=${list.id}`)).json()).list.by, 'alice#1234');
 });
 
 test('the tier list pages open at clean addresses', async t => {

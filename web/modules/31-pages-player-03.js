@@ -39,7 +39,7 @@ pages.player = async function(tag) {
       <aside class="panel pside">
         <div class="pname">${rankBadge(p && p.rank)}<div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>
         ${avatar(realTag, a.raceList)}
-        ${tlOpen() ? `<a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>` : ""}
+        <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
         <div class="psec"><span class="lbl">${t("player.form")}</span>${a.form.length ? formStrip(a.form.slice().reverse()) : '<span class="muted">—</span>'}
           ${a.form.length ? `<span class="formbar"><i style="width:${pct(a.form.filter((x) => x.p.result === "WIN").length, a.form.length)}%"></i></span>` : ""}</div>
         ${w3 ? `<span class="lbl">${t("pool.ladder")}</span>` : ""}

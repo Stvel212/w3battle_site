@@ -71,6 +71,29 @@ pages.home = async function() {
     top && (top.innerHTML = errorBox());
   }
 };
+// Site leagues use current pool MMR; these are not official W3Champions leagues.
+const MMR_LEAGUES = [
+  ["bronze", "Bronze", -Infinity, 1200], ["silver", "Silver", 1200, 1400],
+  ["gold", "Gold", 1400, 1600], ["platinum", "Platinum", 1600, 1800],
+  ["diamond", "Diamond", 1800, 2000], ["adept", "Adept", 2000, 2200],
+  ["master", "Master", 2200, 2400], ["grandmaster", "Grand Master", 2400, Infinity]
+];
+function mmrLeague(p) {
+  if (!p || p.prov || !Number.isFinite(p.mmr)) return "unranked";
+  return MMR_LEAGUES.find((l) => p.mmr >= l[2] && p.mmr < l[3])[0];
+}
+function leagueSelect(id, value = "") {
+  const ru = loc().startsWith("ru");
+  const options = [["", ru ? "Все лиги" : "All leagues"], ...MMR_LEAGUES.map((l) => [l[0], l[1] + " · " + (l[2] === -Infinity ? "<1200" : l[3] === Infinity ? "2400+" : l[2] + "–" + (l[3] - 1))]), ["unranked", ru ? "Без лиги" : "Unranked"]];
+  return '<label for="' + id + '">' + (ru ? "Лига по MMR" : "MMR league") + '</label><select id="' + id + '">' + options.map(([key, label]) => '<option value="' + key + '"' + (key === value ? ' selected' : '') + '>' + esc(label) + '</option>').join("") + '</select>';
+}
+function leagueBadge(p) {
+  const key = mmrLeague(p), league = MMR_LEAGUES.find((l) => l[0] === key);
+  return '<div class="muted small">' + (league ? league[1] : loc().startsWith("ru") ? "Без лиги" : "Unranked") + '</div>';
+}
+function leagueLadderRows(rows) {
+  return rows.map((p) => ladderRows([p]).replace(playerCell(p), playerCell(p) + leagueBadge(p))).join("");
+}
 let LTAB = "season";
 pages.ladder = async function() {
   app.innerHTML = `<div class="wrap"><main class="page">
@@ -83,6 +106,7 @@ pages.ladder = async function() {
       <label class="sr" for="lq">${t("ladder.search")}</label><input id="lq" type="search" placeholder="${t("ladder.search")}" autocomplete="off" spellcheck="false">
       <label class="sr" for="lr">${t("ladder.region")}</label>
       <select id="lr"><option value="">${t("ladder.allRegions")}</option>${["eu", "us", "kr", "cn", "unknown"].map((r) => `<option value="${r}">${t("regions." + r)}</option>`).join("")}</select>
+      ${leagueSelect("ll")}
       ${me() ? `<button class="chipbtn" id="lme" type="button">${t("cab.findMe")}</button>` : ""}
     </div>
     <div id="lvb"></div><div class="panel"><div class="tablewrap" id="lt">${loadingBox()}</div><div class="pager" id="lp"></div></div></div>
@@ -105,11 +129,13 @@ pages.ladder = async function() {
   });
   const per = 25;
   let page = 1;
+  const league = $("#ll");
+  league.onchange = () => { page = 1, render(); };
   const q = $("#lq"), reg = $("#lr"), saved = store.get("ladderRegion");
   saved && (reg.value = saved);
   const filtered = () => {
     const s = q.value.trim().toLowerCase(), r = reg.value;
-    return lb.filter((p) => (!s || p.tag.toLowerCase().includes(s)) && (!r || regionKey(p.region) === r) && vPass(p.tag));
+    return lb.filter((p) => (!s || p.tag.toLowerCase().includes(s)) && (!r || regionKey(p.region) === r) && vPass(p.tag) && (!league.value || mmrLeague(p) === league.value));
   };
   function render() {
     const vb = $("#lvb");
@@ -117,7 +143,7 @@ pages.ladder = async function() {
       page = 1, render();
     }));
     const rows = filtered(), pages_ = Math.max(1, Math.ceil(rows.length / per));
-    page > pages_ && (page = pages_), $("#lt").innerHTML = rows.length ? `<table class="lt">${ladderHead()}<tbody>${ladderRows(rows.slice((page - 1) * per, page * per))}</tbody></table>` : `<div class="empty">${t("ladder.none")}</div>`, $("#lp").innerHTML = pages_ > 1 ? `<button id="pp" ${page <= 1 ? "disabled" : ""}>${t("ladder.prev")}</button><span class="muted">${t("ladder.page", { p: page, n: pages_ })}</span><button id="pn" ${page >= pages_ ? "disabled" : ""}>${t("ladder.next")}</button>` : "";
+    page > pages_ && (page = pages_), $("#lt").innerHTML = rows.length ? `<table class="lt">${ladderHead()}<tbody>${leagueLadderRows(rows.slice((page - 1) * per, page * per))}</tbody></table>` : `<div class="empty">${t("ladder.none")}</div>`, $("#lp").innerHTML = pages_ > 1 ? `<button id="pp" ${page <= 1 ? "disabled" : ""}>${t("ladder.prev")}</button><span class="muted">${t("ladder.page", { p: page, n: pages_ })}</span><button id="pn" ${page >= pages_ ? "disabled" : ""}>${t("ladder.next")}</button>` : "";
     const pp = $("#pp"), pn = $("#pn");
     pp && (pp.onclick = () => {
       page--, render();
@@ -134,8 +160,8 @@ pages.ladder = async function() {
   };
   const lme = $("#lme");
   lme && (lme.onclick = () => {
-    q.value = "", reg.value = "";
-    const i = lb.findIndex((p) => sameTag(p.tag, me()));
+    q.value = "", reg.value = "", league.value = "";
+    const i = filtered().findIndex((p) => sameTag(p.tag, me()));
     page = i >= 0 ? Math.floor(i / per) + 1 : 1, render();
     const tr = $("#lt tr.mine");
     tr && tr.scrollIntoView({ block: "center" });

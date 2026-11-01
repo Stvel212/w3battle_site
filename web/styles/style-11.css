@@ -115,3 +115,52 @@
 .tljump:hover { border-color: var(--ember); }
 .tljmix { display: inline-flex; align-items: center; height: 28px; padding: 0 6px; font-size: .8rem; line-height: 1; color: var(--fg); }
 .tlsec { scroll-margin-top: 80px; }
+/* Race builds. */
+.bdcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.bdcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; color: inherit; text-decoration: none; min-width: 0; }
+.bdcard:hover h2 { color: var(--ember); }
+.bdcard-t { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.bdcard h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.bdcard p { margin: 2px 0 0; }
+.bdbons { display: flex; flex-wrap: wrap; gap: 4px; }
+.bdbon { line-height: 0; }
+.bdstages-s { margin: 0; }
+.bdbonsec, .bdnotep { padding: 12px 14px; margin-top: 14px; }
+.bdbonsec h2, .bdsec h2 { margin: 0 0 10px; font-size: 1rem; }
+.bdbonl { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0; padding-left: 20px; }
+.bdbonl li { display: inline-flex; align-items: center; gap: 8px; }
+.bdbonl li::marker { color: var(--ember); font-weight: 700; }
+.bdnote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bdline { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+.bdstage { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; min-width: 0; border-top: 3px solid var(--ember); }
+.bdstage-h { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
+.bdstage-h select { flex: 1; min-width: 0; }
+.bdclock { color: var(--ember); }
+.bditems { display: flex; flex-direction: column; gap: 6px; }
+.bditem { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; }
+.bditem .kbi, .bditem img { grid-row: span 1; }
+.bdlv { grid-column: 3; font-weight: 700; color: var(--ember); font-variant-numeric: tabular-nums; }
+.bdname { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
+.bditem.e { grid-template-columns: auto 1fr; }
+.bditem.e .bdstep { grid-column: 2; display: inline-flex; align-items: center; gap: 6px; }
+.bdstep button { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--fg); cursor: pointer; line-height: 1; }
+.bdstep button:hover { border-color: var(--ember); }
+.bdstep b { min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+.bdstep .bdrm { margin-left: auto; }
+.bdedit .bdstage { cursor: pointer; border-top-color: var(--line); }
+.bdedit .bdstage.on { border-top-color: var(--ember); box-shadow: 0 0 0 1px var(--ember) inset; cursor: default; }
+.bdsn, #bdnote { width: 100%; resize: vertical; }
+.bdadd { align-self: start; min-height: 60px; }
+.bdx { margin-left: auto; }
+.bdsec { padding: 12px 14px; margin-top: 14px; }
+.bdpalg { margin: 10px 0 6px; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted, #999); }
+.bdpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.bdpk { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--fg); cursor: pointer; text-align: left; max-width: 240px; }
+.bdpk:hover { border-color: var(--ember); }
+.bdpk.on { border-color: var(--ember); background: color-mix(in srgb, var(--ember) 14%, var(--surface-2)); }
+.bdpk span { overflow-wrap: anywhere; font-size: .85rem; }
+.bdn { position: absolute; top: -6px; left: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ember); color: #111; font-size: .75rem; line-height: 20px; text-align: center; }
+@media (max-width: 640px) {
+  .bdcards, .bdline { grid-template-columns: 1fr; }
+  .bdpk { max-width: 100%; }
+}

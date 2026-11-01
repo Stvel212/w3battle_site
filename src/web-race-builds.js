@@ -1,0 +1,142 @@
+import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting, requireStaff, requireUser,
+  textField } from './web-common.js';
+import { authority, moderatedWrite } from './web-admin-mutations.js';
+import { refreshIdentity } from './web-auth-identity.js';
+
+// Players' builds for one race and map version: the bonuses they take, in order, and
+// stages of the game ("by 20 minutes", "by 30", late game) each with the tower
+// upgrades, auras and base upgrades to have by then, at a level, and a note.
+// Everyone reads them; the author edits and deletes, staff may delete any.
+const CODE = /^[!-*,-9;-~]{4}$/, VERSION = /^[0-9A-Za-z. _-]{0,24}$/;
+const PAGE = 24, MAX_BONUSES = 4, MAX_STAGES = 8, MAX_ITEMS = 24, MAX_LEVEL = 20, MAX_MINUTE = 180, MAX_BUILDS = 30;
+const isStaff = user => ['moderator', 'admin', 'owner'].includes(user?.role);
+
+function cleanText(value, max, code, min = 0) {
+  if (!min && (value == null || value === '')) return '';
+  const text = textField(value, max, code, min);
+  if (/[\x00-\x09\x0b-\x1f\x7f]/.test(text)) throw new ApiError(400, code);
+  return text;
+}
+
+function cleanCode(value) {
+  if (typeof value !== 'string' || !CODE.test(value)) throw new ApiError(400, 'bad_build');
+  return value;
+}
+
+// A stage's minute is the time it is reached by; 0 is the late game, after the others.
+export function cleanBuild(body) {
+  const race = cleanCode(body.race), version = body.version ?? '';
+  if (typeof version !== 'string' || !VERSION.test(version)) throw new ApiError(400, 'bad_version');
+  const title = cleanText(body.title, 80, 'bad_title', 1);
+  if (title.includes('\n')) throw new ApiError(400, 'bad_title');
+  const bonuses = Array.isArray(body.bonuses) ? body.bonuses.map(cleanCode) : null;
+  if (!bonuses || bonuses.length > MAX_BONUSES || new Set(bonuses).size !== bonuses.length) throw new ApiError(400, 'bad_build');
+  if (!Array.isArray(body.stages) || !body.stages.length || body.stages.length > MAX_STAGES) throw new ApiError(400, 'bad_build');
+  const stages = body.stages.map(stage => {
+    if (!stage || typeof stage !== 'object' || Array.isArray(stage)) throw new ApiError(400, 'bad_build');
+    const until = integer(stage.until, 0, MAX_MINUTE, 'bad_build'), items = stage.items ?? [];
+    if (!Array.isArray(items) || items.length > MAX_ITEMS) throw new ApiError(400, 'bad_build');
+    const seen = new Set();
+    return { until, note: cleanText(stage.note, 500, 'bad_note'), items: items.map(item => {
+      if (!item || typeof item !== 'object') throw new ApiError(400, 'bad_build');
+      const c = cleanCode(item.c);
+      if (seen.has(c)) throw new ApiError(400, 'bad_build');
+      seen.add(c);
+      return { c, lv: integer(item.lv ?? 1, 1, MAX_LEVEL, 'bad_build') };
+    }) };
+  });
+  if (!bonuses.length && !stages.some(s => s.items.length || s.note)) throw new ApiError(400, 'empty_build');
+  return { race, version: version.trim(), title, bonuses, data: { note: cleanText(body.note, 2000, 'bad_note'), stages } };
+}
+
+const SELECT = `SELECT b.id,b.user_id,b.race,b.version,b.title,b.bonuses,b.data,b.created_at,b.updated_at,u.battletag
+  FROM web_race_builds b JOIN web_users u ON u.id=b.user_id`;
+
+function view(ctx, row) {
+  const mine = row.user_id === ctx.user?.id, data = JSON.parse(row.data);
+  return { id: row.id, race: row.race, version: row.version, title: row.title, bonuses: row.bonuses ? row.bonuses.split(',') : [],
+    note: data.note, stages: data.stages, by: row.battletag, at: row.created_at, updated: row.updated_at, mine,
+    canDelete: mine || isStaff(ctx.user) };
+}
+
+async function record(ctx, id) {
+  const row = await ctx.db.prepare(`${SELECT} WHERE b.id=? AND b.game_id=? AND b.deleted_at IS NULL`).bind(id, ctx.game).first();
+  if (!row) throw new ApiError(404, 'build_not_found');
+  return row;
+}
+
+async function list(ctx) {
+  const q = ctx.url.searchParams, where = ['b.game_id=?', 'b.deleted_at IS NULL'], values = [ctx.game];
+  const race = q.get('race'), version = q.get('version'), by = q.get('by'), bonus = q.get('bonus');
+  if (race) { where.push('b.race=?'); values.push(cleanCode(race)); }
+  if (version != null) {
+    if (!VERSION.test(version)) throw new ApiError(400, 'bad_version');
+    where.push('b.version=?'); values.push(version);
+  }
+  if (bonus) { where.push("(','||b.bonuses||',') LIKE ?"); values.push(`%,${cleanCode(bonus)},%`); }
+  if (by) { where.push('u.battletag=?'); values.push(textField(by, 64, 'bad_battletag')); }
+  const page = Math.max(1, Math.min(1000, Number.parseInt(q.get('page') || '1', 10) || 1));
+  const { results } = await ctx.db.prepare(`${SELECT} WHERE ${where.join(' AND ')}
+    ORDER BY b.updated_at DESC, b.id DESC LIMIT ? OFFSET ?`).bind(...values, PAGE + 1, (page - 1) * PAGE).all();
+  return { builds: results.slice(0, PAGE).map(row => view(ctx, row)), page, more: results.length > PAGE };
+}
+
+async function save(ctx, body) {
+  requirePosting(ctx);
+  const build = cleanBuild(body), bonuses = build.bonuses.join(','), data = JSON.stringify(build.data);
+  await rateLimit(ctx, 'builds', 20);
+  // The guard re-checks inside the write that the author still exists and is not muted.
+  const guard = authority(ctx, 0);
+  if (body.id != null) {
+    const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER));
+    if (row.user_id !== ctx.user.id) throw new ApiError(403, 'forbidden');
+    const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_race_builds SET race=?,version=?,title=?,bonuses=?,data=?,updated_at=?
+      WHERE id=? AND user_id=? AND deleted_at IS NULL AND ${guard.sql}`)
+      .bind(build.race, build.version, build.title, bonuses, data, ctx.now, row.id, ctx.user.id, ...guard.values)]);
+    if (!result.meta.changes) throw new ApiError(409, 'conflict');
+    return { ok: true, build: view(ctx, await record(ctx, row.id)) };
+  }
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_race_builds(game_id,user_id,race,version,title,bonuses,data,created_at,updated_at)
+    SELECT ?,?,?,?,?,?,?,?,? WHERE ${guard.sql} AND (SELECT COUNT(*) FROM web_race_builds
+      WHERE user_id=? AND deleted_at IS NULL) < ? RETURNING id`)
+    .bind(ctx.game, ctx.user.id, build.race, build.version, build.title, bonuses, data, ctx.now, ctx.now, ...guard.values, ctx.user.id, MAX_BUILDS)]);
+  if (!result.results.length) throw new ApiError(403, 'too_many_builds');
+  return { ok: true, build: view(ctx, await record(ctx, result.results[0].id)) };
+}
+
+async function remove(ctx, body) {
+  requireUser(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER));
+  if (row.user_id === ctx.user.id) {
+    const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_race_builds SET deleted_at=?
+      WHERE id=? AND user_id=? AND deleted_at IS NULL`).bind(ctx.now, row.id, ctx.user.id)]);
+    if (!result.meta.changes) throw new ApiError(409, 'conflict');
+    return { ok: true };
+  }
+  requireStaff(ctx);
+  requirePosting(ctx);
+  const guard = authority(ctx);
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_race_builds SET deleted_at=?
+    WHERE id=? AND deleted_at IS NULL AND ${guard.sql}`).bind(ctx.now, row.id, ...guard.values),
+  'build.delete', row.battletag, `${row.id}: ${row.title}`);
+  return { ok: true };
+}
+
+export async function raceBuildRoute(context) {
+  const path = context.url.pathname;
+  if (!path.startsWith('/racebuilds/')) return null;
+  const ctx = { ...context, game: gameFrom(context.url) };
+  await refreshIdentity(ctx);
+  const name = path.slice('/racebuilds/'.length);
+  if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
+    if (name === 'list') return json(await list(ctx));
+    if (name === 'get') {
+      const id = Number(ctx.url.searchParams.get('id'));
+      return json({ build: view(ctx, await record(ctx, integer(id, 1, Number.MAX_SAFE_INTEGER))) });
+    }
+    throw new ApiError(404, 'not_found');
+  }
+  if (name === 'save') return json(await save(ctx, await readJson(ctx.request)));
+  if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
+  throw new ApiError(404, 'not_found');
+}

@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ApiError, json } from '../src/http.js';
+import { webRoute } from '../src/web-router.js';
+import { fixture, webRequest } from './web-auth-helpers.js';
+
+async function call(env, path, options = {}) {
+  const request = webRequest(path, options);
+  try {
+    return await webRoute(request, env, env.DB, new URL(request.url));
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return json({ error: error.message }, error.status);
+  }
+}
+const save = (env, user, body) => call(env, '/racebuilds/save', { method: 'POST', user, body });
+const human = { race: 'A196', version: '1.59a fix5', title: 'Templar tower', bonuses: ['hwtw', 'hgtw'], note: 'Hold the line.',
+  stages: [{ until: 20, note: 'Crits first', items: [{ c: 'R000', lv: 2 }, { c: 'A0A9', lv: 1 }] },
+    { until: 30, items: [{ c: 'R000', lv: 4 }, { c: 'Rhme', lv: 3 }] }, { until: 0, note: 'Max armor', items: [] }] };
+
+test('players save race builds that everyone reads', async t => {
+  const env = await fixture(t);
+  assert.equal((await save(env, undefined, human)).status, 401);
+  const { build } = await (await save(env, 'alice', human)).json();
+  assert.deepEqual([build.race, build.version, build.bonuses, build.note, build.by, build.mine], ['A196', '1.59a fix5', ['hwtw', 'hgtw'], 'Hold the line.', 'alice#1234', true]);
+  assert.deepEqual(build.stages, [{ until: 20, note: 'Crits first', items: [{ c: 'R000', lv: 2 }, { c: 'A0A9', lv: 1 }] },
+    { until: 30, note: '', items: [{ c: 'R000', lv: 4 }, { c: 'Rhme', lv: 3 }] }, { until: 0, note: 'Max armor', items: [] }]);
+  await save(env, 'bob', { ...human, race: 'A193', bonuses: ['obar'], title: 'Orc rush' });
+
+  const list = async q => (await (await call(env, '/racebuilds/list' + q)).json()).builds.map(b => b.title);
+  assert.deepEqual(await list(''), ['Orc rush', 'Templar tower']);
+  assert.deepEqual(await list('?race=A196'), ['Templar tower']);
+  assert.deepEqual(await list('?bonus=hgtw'), ['Templar tower']);
+  assert.deepEqual(await list('?bonus=hwtx'), [], 'a bonus matches whole');
+  assert.deepEqual(await list('?version=1.58'), []);
+  assert.deepEqual(await list('?by=bob%231234'), ['Orc rush']);
+  const one = await (await call(env, `/racebuilds/get?id=${build.id}`)).json();
+  assert.deepEqual([one.build.title, one.build.mine, one.build.canDelete], ['Templar tower', false, false]);
+  assert.equal((await call(env, '/racebuilds/get?id=999')).status, 404);
+});
+
+test('race builds reject malformed content', async t => {
+  const env = await fixture(t);
+  const stage = (s) => ({ ...human, stages: [s] });
+  for (const body of [{ ...human, race: 'x' }, { ...human, title: '' }, { ...human, title: 'a\nb' }, { ...human, version: '<b>' },
+    { ...human, bonuses: 'hwtw' }, { ...human, bonuses: ['hwtw', 'hwtw'] }, { ...human, bonuses: ['a', 'b'] },
+    { ...human, bonuses: ['aaaa', 'bbbb', 'cccc', 'dddd', 'eeee'] }, { ...human, stages: [] },
+    { ...human, stages: Array.from({ length: 9 }, () => ({ until: 10, items: [] })) }, stage({ until: -1, items: [] }),
+    stage({ until: 181, items: [] }), stage({ until: 20, items: [{ c: 'R000', lv: 0 }] }), stage({ until: 20, items: [{ c: 'R000', lv: 21 }] }),
+    stage({ until: 20, items: [{ c: 'R000' }, { c: 'R000' }] }), stage({ until: 20, items: [{ c: 'R0' }] }),
+    stage({ until: 20, note: 'x'.repeat(501), items: [] }), { ...human, note: 'x'.repeat(2001) },
+    { ...human, bonuses: [], stages: [{ until: 20, items: [] }] }])
+    assert.equal((await save(env, 'alice', body)).status, 400, JSON.stringify(body).slice(0, 120));
+  assert.equal((await save(env, 'alice', { ...human, bonuses: [], stages: [{ until: 15, note: 'Just a note' }] })).status, 200);
+});
+
+test('only the author edits a build; the author and staff delete it', async t => {
+  const env = await fixture(t);
+  const { build } = await (await save(env, 'alice', human)).json();
+  assert.equal((await save(env, 'bob', { ...human, id: build.id })).status, 403);
+  const edited = await (await save(env, 'alice', { ...human, id: build.id, title: 'Renamed', bonuses: ['hwtw'] })).json();
+  assert.deepEqual([edited.build.title, edited.build.bonuses], ['Renamed', ['hwtw']]);
+  const del = (user, id) => call(env, '/racebuilds/delete', { method: 'POST', user, body: { id } });
+  assert.equal((await del('bob', build.id)).status, 403);
+  assert.equal((await del('moderator', build.id)).status, 200);
+  assert.equal((await call(env, `/racebuilds/get?id=${build.id}`)).status, 404);
+  const own = (await (await save(env, 'bob', human)).json()).build;
+  assert.equal((await del('bob', own.id)).status, 200);
+  const log = env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'build.%'").all().map(r => r.action);
+  assert.deepEqual(log, ['build.delete']);
+});
+
+test('the build pages open at clean addresses', async () => {
+  const { isPageRequest } = await import('../src/worker.js');
+  const headers = { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate' };
+  for (const path of ['/builds', '/builds/new', '/builds/12', '/builds/12/edit'])
+    assert.equal(isPageRequest(new Request('https://w3battle.net' + path, { headers }), new URL('https://w3battle.net' + path)), true, path);
+});

@@ -1,0 +1,95 @@
+// Pinned lists and the averages. Admins pin the best lists to the top of /tiers;
+// /tiers/avg blends every author's list of a kind and version into one, optionally
+// only players of one platform whose rating there is in a range.
+const TLA = { kind: "race", ver: null, plat: "", min: "", max: "", race: "" };
+const tlPinBtn = (l, cls = "") => l.canPin ? `<button type="button" class="btn ghost2 ${cls}" data-tlpin="${l.id}" aria-pressed="${l.pinned}">${t(l.pinned ? "tl.unpin" : "tl.pin")}</button>` : "";
+// Pin buttons under root toggle their list and call done(list) with the saved one.
+function tlBindPins(root, lists, done) {
+  root.querySelectorAll("[data-tlpin]").forEach((b) => b.onclick = async () => {
+    const l = lists.find((x) => x.id === +b.dataset.tlpin);
+    b.disabled = !0;
+    try {
+      const j = await TLAPI("pin", { id: l.id, pin: !l.pinned });
+      l.pinned = j.list.pinned, done ? done(l) : (b.textContent = t(l.pinned ? "tl.unpin" : "tl.pin"), b.setAttribute("aria-pressed", l.pinned));
+    } catch (e) {
+      alert(TLERR(e.message));
+    }
+    b.disabled = !1;
+  });
+}
+function tlPinCard(l, cat) {
+  const rows = l.tiers.filter((r) => r.items.length).slice(0, 5).map((r) => ({ ...r, items: r.items.slice(0, 10) }));
+  return `<article class="panel tlcard tlpinc"><a class="tlcard-a" href="/tiers/${l.id}"><h2>${esc(l.title)}</h2></a>
+    <p class="muted small tlmeta">${tlWho(l.by)} · ${tlSubjectIco(l)}<span>${tlSubject(l)}</span></p>
+    <a class="tlcard-b" href="/tiers/${l.id}" tabindex="-1" aria-hidden="true">${tlBoard(rows, cat, TL_MINI)}</a></article>`;
+}
+// The pinned lists of the list page's filters, above the players.
+async function tlPinned(box, q) {
+  const d = await TLAPI("pinned?" + q), ls = d.lists.map(tlNorm), cats = await Promise.all(ls.map(tlListCatalog));
+  box.innerHTML = ls.length ? `<section class="tlpinned"><h2 class="tlpin-h">${t("tl.pinned")}</h2><div class="tlcards">${ls.map((l, i) => tlPinCard(l, cats[i])).join("")}</div></section>` : "";
+}
+async function tlAverage() {
+  app.innerHTML = `<div class="wrap"><main class="page tlpage"><a href="/tiers" class="back">${t("tl.back")}</a>
+    <header class="panel thead"><span class="thead-i tlhico">${tlSvg}</span><div><h1>${t("tl.avg")}</h1><p>${t("tl.avgSub")}</p></div></header>
+    <div id="tlaf">${loadingBox()}</div><div id="tlab"></div></main></div>`;
+  const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
+  let vers, races;
+  try {
+    vers = await tlVersions();
+    TLA.ver = TLA.ver ?? vers[0] ?? "", races = await tlRaceCodes(TLA.ver);
+  } catch {
+    here() && ($("#tlaf").innerHTML = errorBox());
+    return;
+  }
+  if (!here()) return;
+  const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
+  const filters = () => {
+    $("#tlaf").innerHTML = `<div class="tfilter" role="tablist">${TL_KINDS.map((k) => `<button type="button" role="tab" data-tak="${k}" aria-selected="${TLA.kind === k}">${tlKindName(k)}</button>`).join("")}</div>
+      <section class="panel tlavgf">
+        <label class="tf"><span>${t("tl.version")}</span><select id="tlav">${vers.map((v) => opt(v, v, TLA.ver)).join("")}</select></label>
+        <label class="tf"><span>${t("tl.platform")}</span><select id="tlap">${[["", "tl.platAll"], ["bnet", "tl.platBnet"], ["w3c", "tl.platW3c"]].map(([v, k]) => opt(v, t(k), TLA.plat)).join("")}</select></label>
+        <label class="tf"><span>${t("tl.ratingMin")}</span><input id="tlamin" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${esc(TLA.min)}" placeholder="—"></label>
+        <label class="tf"><span>${t("tl.ratingMax")}</span><input id="tlamax" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${esc(TLA.max)}" placeholder="—"></label>
+        ${TLA.kind === "race" ? "" : `<label class="tf"><span>${t("tl.poolRace")}</span><select id="tlar">${opt("", t("tl.allRaces"), TLA.race)}${races.map((c) => opt(c, codeName(c), TLA.race)).join("")}</select></label>`}
+      </section>`;
+    app.querySelectorAll("[data-tak]").forEach((b) => b.onclick = () => (TLA.kind = b.dataset.tak, filters(), load()));
+    $("#tlav").onchange = async (e) => {
+      TLA.ver = e.target.value, races = await tlRaceCodes(TLA.ver).catch(() => races), races.includes(TLA.race) || (TLA.race = ""), filters(), load();
+    };
+    $("#tlap").onchange = (e) => (TLA.plat = e.target.value, load());
+    const rating = (key) => (e) => (TLA[key] = /^\d{1,5}$/.test(e.target.value) ? e.target.value : "", load());
+    $("#tlamin").onchange = rating("min"), $("#tlamax").onchange = rating("max");
+    $("#tlar") && ($("#tlar").onchange = (e) => (TLA.race = e.target.value, load()));
+  };
+  let seq = 0;
+  const load = async () => {
+    const mine = ++seq, box = $("#tlab"), q = new URLSearchParams({ kind: TLA.kind, version: TLA.ver });
+    TLA.plat && q.set("platform", TLA.plat), TLA.min && q.set("min", TLA.min), TLA.max && q.set("max", TLA.max);
+    box.innerHTML = loadingBox();
+    let d, cat;
+    try {
+      d = await TLAPI("average?" + q);
+      d.items = d.items.filter((x) => TLA.kind === "race" || !TLA.race || tlRaceOf(x.c) === TLA.race);
+      cat = tlCatalog(TLA.kind, TLA.ver);
+      await (TLA.kind === "race" ? cat.load("race") : cat.loadAll(d.items.map((x) => tlRaceOf(x.c)).filter(Boolean)));
+    } catch {
+      mine === seq && here() && (box.innerHTML = errorBox());
+      return;
+    }
+    if (mine !== seq || !here()) return;
+    if (!d.items.length) return void (box.innerHTML = `<div class="panel empty">${t("tl.avgNone")}</div>`);
+    // A score of 1 is everyone's top row; the six default rows split the scale evenly.
+    const rows = tlDefaultRows(), last = rows.length - 1;
+    d.items.forEach((x) => rows[Math.min(last, Math.round((1 - x.score) * last))].items.push(x.c));
+    box.innerHTML = `<p class="muted small tlavgn">${t("tl.avgStats", { lists: d.lists, authors: d.authors })}</p>
+      ${tlBoard(rows, cat)}
+      <div class="panel tlavgt"><table><thead><tr><th>#</th><th>${t("tl.item")}</th><th>${t("tl.score")}</th><th>${t("tl.votes")}</th></tr></thead><tbody>
+      ${d.items.map((x, i) => {
+        const it = cat.find(x.c);
+        return `<tr><td class="muted">${i + 1}</td><td><span class="tlavgi">${tlPic(it, TL_MINI, !1)}<span>${esc(tlTitle(it))}</span></span></td>
+          <td><span class="tlbarv"><span style="width:${Math.round(x.score * 100)}%"></span></span> ${Math.round(x.score * 100)}%</td><td>${x.n}</td></tr>`;
+      }).join("")}</tbody></table></div>
+      <p class="muted small">${t("tl.avgHint")}</p>`;
+  };
+  filters(), await load();
+}

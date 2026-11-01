@@ -1,7 +1,7 @@
 /* Tier lists (/tiers): TierMaker-style rows — a colored name, the icons, the row's controls. */
 .tlpage .thead { flex-wrap: wrap; }
 .tlhico svg, .tlctl svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tlnew { margin-left: auto; }
+.tlpage .thead > .tlacts { flex: 0 1 auto; min-width: 0; margin-left: auto; }
 .tlpage .tfilter { align-items: center; }
 .tlback { margin-left: auto; font-size: .9rem; }
 .tlcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
@@ -67,7 +67,7 @@
   .tlctl { padding: 0 4px; }
   .tlctl svg { width: 18px; height: 18px; }
   .tlcards { grid-template-columns: 1fr; }
-  .tlnew { margin-left: 0; }
+  .tlpage .thead > .tlacts { margin-left: 0; }
 }
 .tlboard.edit .tllabel { cursor: text; }
 .tlboard.edit .tllabel:hover span, .tlboard.edit .tllabel:focus-visible span { text-decoration: underline dotted; }
@@ -95,3 +95,16 @@
 .tlsec-h { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .tlsec-h h2 { margin: 0 0 4px; font-size: 1.15rem; overflow-wrap: anywhere; }
 .tlsec .tlboard { margin-top: 8px; }
+/* Pinned lists and the average tier list. */
+.tlpinned { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.tlpin-h { margin: 0; font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ember); }
+.tlpinc { border-color: color-mix(in srgb, var(--ember) 45%, transparent); }
+.tlavgf { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 12px 14px; margin-bottom: 12px; }
+.tlavgf .tf { min-width: 130px; flex: 1 1 130px; }
+.tlavgn { margin: 0 0 8px; }
+.tlavgt { margin-top: 14px; padding: 6px 10px; overflow-x: auto; }
+.tlavgt table { width: 100%; border-collapse: collapse; }
+.tlavgt th, .tlavgt td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tlavgi { display: inline-flex; align-items: center; gap: 8px; white-space: normal; }
+.tlbarv { display: inline-block; width: 80px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; overflow: hidden; }
+.tlbarv span { display: block; height: 100%; background: var(--ember); }

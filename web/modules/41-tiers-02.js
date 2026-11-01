@@ -45,8 +45,10 @@ async function tlPerson(tag) {
         <div class="tlsec-h"><div><h2>${esc(l.title)}</h2><p class="muted small tlmeta">${tlSubjectIco(l)}<span>${tlSubject(l)}</span> · ${timeAgo(new Date(l.updated).toISOString())}</p></div>
           <div class="tlacts">${l.mine ? `<a class="btn primary small" href="/tiers/${l.id}/edit">${t("tl.edit")}</a>` : ""}
             <a class="btn ghost2 small" href="/tiers/${l.id}">${t("tl.link")}</a>
+            ${tlPinBtn(l, "small")}
             ${l.canDelete ? `<button type="button" class="btn ghost2 small tldel" data-tldel="${l.id}">${t("tl.delete")}</button>` : ""}</div></div>
         ${tlBoard(l.tiers, cats[i])}</section>`).join("") : `<div class="panel empty tlsign"><p>${t(mine ? "tl.fillHint" : "tl.notFilled")}</p>${mine ? `<a class="btn primary" href="${fill}">${t("tl.fill")}</a>` : ""}</div>`;
+    tlBindPins($("#tlpb"), lists);
     $("#tlpb").querySelectorAll("[data-tldel]").forEach((b) => b.onclick = async () => {
       const l = lists.find((x) => x.id === +b.dataset.tldel);
       if (!confirm(t(l.mine ? "tl.delConfirm" : "tl.delConfirmStaff", { name: l.by }))) return;

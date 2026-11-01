@@ -1,7 +1,7 @@
 // Tier lists: players lay out, for a map version, the races or one race's bonuses,
 // tower upgrades or bonus doubles in rows like TierMaker (a colored name on the left,
 // icons to the right, the unranked pool below) and share them.
-// /tiers, /tiers/by/<tag>, /tiers/<id>, /tiers/<id>/edit, /tiers/new.
+// /tiers, /tiers/by/<tag>, /tiers/<id>, /tiers/<id>/edit, /tiers/new, /tiers/avg.
 const TL = { kind: "", ver: "" }, TL_ICO = 50, TL_MINI = 24, TL_KINDS = ["race", "bonus", "combo", "tower"];
 const TL_COLORS = ["#ff7f7f", "#ffbf7f", "#ffdf7f", "#ffff7f", "#bfff7f", "#7fff7f", "#7fffff", "#7fbfff", "#7f7fff", "#ff7fff", "#bf7fbf", "#cfcfcf"];
 const tlDefaultRows = () => ["S+", "S", "A", "B", "C", "D"].map((name, i) => ({ name, color: TL_COLORS[i], items: [] }));
@@ -98,15 +98,16 @@ function tlAuthorCard(a, cat) {
 async function tlList() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage">
     <header class="panel thead"><span class="thead-i tlhico">${tlSvg}</span><div><h1>${t("tl.title")}</h1><p>${t("tl.sub")}</p></div>
-      <a class="btn primary tlnew" href="${me() ? "/tiers/by/" + encodeURIComponent(me()) : "/tiers/new"}">${me() ? t("tl.myCard") : "＋ " + t("tl.create")}</a></header>
+      <div class="tlacts"><a class="btn ghost2" href="/tiers/avg">${t("tl.avg")}</a><a class="btn primary tlnew" href="${me() ? "/tiers/by/" + encodeURIComponent(me()) : "/tiers/new"}">${me() ? t("tl.myCard") : "＋ " + t("tl.create")}</a></div></header>
     <div class="tfilter" role="tablist">${["", ...TL_KINDS].map((v) => `<button type="button" role="tab" data-tlk="${v}" aria-selected="${TL.kind === v}">${v ? tlKindName(v) : t("tl.f.all")}</button>`).join("")}
       <select id="tlverf" aria-label="${esc(t("tl.version"))}"><option value="">${t("tl.allVersions")}</option></select></div>
-    <div id="tllist">${loadingBox()}</div><div class="tlmore" id="tlmore"></div></main></div>`;
+    <div id="tlpins"></div><div id="tllist">${loadingBox()}</div><div class="tlmore" id="tlmore"></div></main></div>`;
   const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
   let page = 1, n = 0;
   const load = async () => {
     const q = new URLSearchParams({ page: String(page) });
     TL.kind && q.set("kind", TL.kind), TL.ver && q.set("version", TL.ver);
+    page === 1 && tlPinned($("#tlpins"), new URLSearchParams([...q].filter(([k]) => k !== "page"))).catch(() => {});
     const d = await TLAPI("authors?" + q), ls = d.authors.map((a) => tlNorm(a.preview)), cats = await Promise.all(ls.map(tlListCatalog));
     if (!here()) return;
     n += d.authors.length;
@@ -135,6 +136,7 @@ pages.tiers = async function(a, b, c) {
   if (!a) return tlList();
   if (a === "by" && b) return tlPerson(b);
   if (a === "new") return tlEditor(null, b, c);
+  if (a === "avg") return tlAverage();
   if (/^\d+$/.test(a)) return b === "edit" ? tlEditor(+a) : tlView(+a);
   return tlList();
 };

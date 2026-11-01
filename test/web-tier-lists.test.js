@@ -138,6 +138,52 @@ test('a player keeps one list of each kind per version; the site groups lists by
   assert.equal((await call(env, '/tierlists/authors?kind=x')).status, 400);
 });
 
+test('admins pin tier lists to the top', async t => {
+  const env = await fixture(t);
+  const a = (await (await save(env, 'alice', races)).json()).list, b = (await (await save(env, 'bob', bonuses)).json()).list;
+  const pin = (user, body, now) => call(env, '/tierlists/pin', { method: 'POST', user, body, now });
+  assert.equal((await pin('moderator', { id: a.id })).status, 403);
+  assert.equal((await pin('alice', { id: a.id })).status, 403);
+  assert.equal((await pin('admin', { id: 999 })).status, 404);
+  const pinned = await (await pin('admin', { id: a.id }, 1000)).json();
+  assert.deepEqual([pinned.list.pinned, pinned.list.canPin], [true, true]);
+  assert.equal((await pin('admin', { id: a.id }, 1500)).status, 200, 'pinning twice is harmless');
+  await pin('owner', { id: b.id }, 2000);
+  const list = async q => (await (await call(env, '/tierlists/pinned' + q)).json()).lists.map(l => l.id);
+  assert.deepEqual(await list(''), [b.id, a.id]);
+  assert.deepEqual(await list('?kind=race'), [a.id]);
+  await pin('admin', { id: b.id, pin: false });
+  assert.deepEqual(await list(''), [a.id]);
+  const viewed = (await (await call(env, `/tierlists/get?id=${a.id}`, { user: 'alice' })).json()).list;
+  assert.deepEqual([viewed.pinned, viewed.canPin], [true, false]);
+  const log = env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'tierlist.%' ORDER BY id").all().map(r => r.action);
+  assert.deepEqual(log, ['tierlist.pin', 'tierlist.pin', 'tierlist.unpin']);
+});
+
+test('the averages blend authors by platform and rating', async t => {
+  const env = await fixture(t);
+  const player = env.db.prepare('INSERT INTO players(id,battletag,mmr,mmr_games,w3c_mmr,w3c_mmr_games) VALUES(?,?,?,?,?,?)');
+  player.run('p1', 'alice#1234', 1700, 20, 1500, 0);
+  player.run('p2', 'bob#1234', 1400, 5, 1900, 12);
+  const v = { version: '1.59' };
+  await save(env, 'alice', { ...races, ...v, tiers: [row('S', ['A196']), row('A', ['A198']), row('D', ['A193'])] });
+  await save(env, 'bob', { ...races, ...v, tiers: [row('S', ['A198']), row('A', []), row('D', ['A196'])] });
+  await save(env, 'moderator', { ...races, ...v, tiers: [row('S', ['A193'])] });
+  await save(env, 'alice', { ...races, version: '1.58', tiers: [row('S', ['A19J'])] });
+  const avg = async q => (await (await call(env, '/tierlists/average?kind=race&version=1.59' + q)).json());
+  const all = await avg('');
+  assert.deepEqual([all.lists, all.authors], [3, 3]);
+  assert.deepEqual(all.items, [{ c: 'A198', score: 0.75, n: 2 }, { c: 'A193', score: 0.5, n: 2 }, { c: 'A196', score: 0.5, n: 2 }]);
+  assert.deepEqual((await avg('&platform=bnet')).items.map(i => [i.c, i.score]), [['A198', 0.75], ['A196', 0.5], ['A193', 0]]);
+  const bnet = await avg('&platform=bnet&min=1600');
+  assert.deepEqual([bnet.authors, bnet.items.map(i => [i.c, i.score])], [1, [['A196', 1], ['A198', 0.5], ['A193', 0]]]);
+  const w3c = await avg('&platform=w3c');
+  assert.deepEqual([w3c.authors, w3c.items.map(i => [i.c, i.score])], [1, [['A198', 1], ['A196', 0]]]);
+  assert.equal((await avg('&min=1800')).authors, 1, 'without a platform the higher rating counts');
+  assert.equal((await avg('&max=1750')).authors, 1);
+  for (const q of ['&platform=x', '&min=abc', '&min=-1', '&max=20000']) assert.equal((await call(env, '/tierlists/average?kind=race' + q)).status, 400, q);
+});
+
 test('everyone reads tier lists; any signed-in player makes them', async t => {
   const env = await fixture(t);
   const { list } = await (await save(env, 'alice', races)).json();

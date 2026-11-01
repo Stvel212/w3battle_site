@@ -10,11 +10,16 @@ import { refreshIdentity } from './web-auth-identity.js';
 // A player keeps one list of each kind per version (older duplicates stay), and
 // the site shows each player's lists together, one card per author.
 // Rows are the author's own: a name, a color and the items in order, top row best.
+// Admins pin the best lists; the averages blend every author's lists of a kind and
+// version, optionally only players of one platform (Battle.net or W3Champions)
+// whose rating there is in a range.
 const KINDS = ['race', 'bonus', 'tower', 'combo'], COLOR = /^#[0-9a-f]{6}$/;
 // A rawcode is four printable characters ("RM1}" exists); "+" joins a double, ":" follows the race.
 const CODE = /^[!-*,-9;-~]{4}$/, VERSION = /^[0-9A-Za-z. _-]{0,24}$/;
 const PAGE = 24, MAX_ITEMS = 60, MAX_ROWS = 10, MAX_LISTS = 50;
 const isStaff = user => ['moderator', 'admin', 'owner'].includes(user?.role);
+const isAdmin = user => ['admin', 'owner'].includes(user?.role);
+const PLATFORMS = ['', 'bnet', 'w3c'], MAX_PINNED = 24, MAX_AVERAGED = 5000;
 
 function cleanTitle(value) {
   const title = textField(value, 80, 'bad_title');
@@ -66,13 +71,14 @@ function cleanSubject(body) {
   return { kind: body.kind, race, version: version.trim() };
 }
 
-const SELECT = `SELECT l.id,l.user_id,l.kind,l.race,l.version,l.title,l.tiers,l.created_at,l.updated_at,u.battletag
+const SELECT = `SELECT l.id,l.user_id,l.kind,l.race,l.version,l.title,l.tiers,l.created_at,l.updated_at,l.pinned_at,u.battletag
   FROM web_tier_lists l JOIN web_users u ON u.id=l.user_id`;
 
 function view(ctx, row) {
   const mine = row.user_id === ctx.user?.id;
   return { id: row.id, kind: row.kind, race: row.race, version: row.version, title: row.title, tiers: JSON.parse(row.tiers),
-    by: row.battletag, at: row.created_at, updated: row.updated_at, mine, canDelete: mine || isStaff(ctx.user) };
+    by: row.battletag, at: row.created_at, updated: row.updated_at, mine, canDelete: mine || isStaff(ctx.user),
+    pinned: row.pinned_at != null, canPin: isAdmin(ctx.user) };
 }
 
 async function record(ctx, id) {
@@ -120,13 +126,90 @@ async function authors(ctx) {
       SUM(kind='combo') AS n_combo, SUM(kind='tower') AS n_tower FROM f GROUP BY user_id
       ${kind ? 'HAVING SUM(kind=?)>0' : ''}),
     p AS (SELECT f.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY kind=? DESC, kind='race' DESC, updated_at DESC, id DESC) AS rn FROM f)
-    SELECT a.*, p.id, p.kind, p.race, p.version, p.title, p.tiers, p.created_at, p.updated_at, u.battletag
+    SELECT a.*, p.id, p.kind, p.race, p.version, p.title, p.tiers, p.created_at, p.updated_at, p.pinned_at, u.battletag
     FROM a JOIN p ON p.user_id=a.user_id AND p.rn=1 JOIN web_users u ON u.id=a.user_id
     ORDER BY a.last DESC, a.user_id LIMIT ? OFFSET ?`)
     .bind(...values, ...(kind ? [kind] : []), kind, PAGE + 1, (page - 1) * PAGE).all();
   return { authors: results.slice(0, PAGE).map(row => ({ by: row.battletag, updated: row.last,
     counts: { race: row.n_race, bonus: row.n_bonus, combo: row.n_combo, tower: row.n_tower }, preview: view(ctx, row) })),
   page, more: results.length > PAGE };
+}
+
+function filters(ctx) {
+  const q = ctx.url.searchParams, where = ['l.game_id=?', 'l.deleted_at IS NULL'], values = [ctx.game];
+  const kind = q.get('kind'), version = q.get('version');
+  if (kind) {
+    if (!KINDS.includes(kind)) throw new ApiError(400, 'bad_kind');
+    where.push('l.kind=?'); values.push(kind);
+  }
+  if (version != null) {
+    if (!VERSION.test(version)) throw new ApiError(400, 'bad_version');
+    where.push('l.version=?'); values.push(version);
+  }
+  return { where: where.join(' AND '), values };
+}
+
+// The pinned lists, latest pin first.
+async function pinned(ctx) {
+  const { where, values } = filters(ctx);
+  const { results } = await ctx.db.prepare(`${SELECT} WHERE ${where} AND l.pinned_at IS NOT NULL
+    ORDER BY l.pinned_at DESC, l.id DESC LIMIT ?`).bind(...values, MAX_PINNED).all();
+  return { lists: results.map(row => view(ctx, row)) };
+}
+
+async function pin(ctx, body) {
+  requireStaff(ctx, 'admin');
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), on = body.pin !== false;
+  const guard = authority(ctx, 2);
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_tier_lists SET pinned_at=?
+    WHERE id=? AND deleted_at IS NULL AND (pinned_at IS NULL)=? AND ${guard.sql}`)
+    .bind(on ? ctx.now : null, row.id, on ? 1 : 0, ...guard.values),
+  on ? 'tierlist.pin' : 'tierlist.unpin', row.battletag, `${row.id}: ${row.title}`, { allowEmpty: true });
+  return { ok: true, list: view(ctx, await record(ctx, row.id)) };
+}
+
+function rating(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0 || n > 10000) throw new ApiError(400, 'bad_rating');
+  return n;
+}
+
+// Each list scores an item by its row, 1 for the top row down to 0 for the last.
+// An author counts once per item (their duplicates average first), then the
+// authors average. A player's rating is the site's MMR on the platform asked
+// for; with no platform, the higher of the two. Without games there, none.
+async function average(ctx) {
+  const q = ctx.url.searchParams, { where, values } = filters(ctx), platform = q.get('platform') || '';
+  if (!PLATFORMS.includes(platform)) throw new ApiError(400, 'bad_platform');
+  const min = rating(q.get('min')), max = rating(q.get('max'));
+  const { results } = await ctx.db.prepare(`SELECT l.user_id,l.kind,l.race,l.tiers,
+      CASE WHEN p.mmr_games>0 THEN p.mmr END AS bnet, CASE WHEN p.w3c_mmr_games>0 THEN p.w3c_mmr END AS w3c
+    FROM web_tier_lists l JOIN web_users u ON u.id=l.user_id LEFT JOIN players p ON p.battletag=u.battletag
+    WHERE ${where} ORDER BY l.id LIMIT ?`).bind(...values, MAX_AVERAGED).all();
+  const authors = new Map();
+  let lists = 0;
+  for (const row of results) {
+    const known = [row.bnet, row.w3c].filter(r => r != null);
+    const mmr = platform ? row[platform] : known.length ? Math.max(...known) : null;
+    if ((platform || min != null || max != null) && mmr == null) continue;
+    if ((min != null && mmr < min) || (max != null && mmr > max)) continue;
+    const tiers = JSON.parse(row.tiers), own = authors.get(row.user_id) || new Map();
+    tiers.forEach((tier, i) => tier.items.forEach(c => {
+      const item = row.kind !== 'race' && row.race && !c.includes(':') ? row.race + ':' + c : c;
+      const [sum, n] = own.get(item) || [0, 0];
+      own.set(item, [sum + (tiers.length > 1 ? 1 - i / (tiers.length - 1) : 1), n + 1]);
+    }));
+    authors.set(row.user_id, own), lists++;
+  }
+  const items = new Map();
+  for (const own of authors.values()) for (const [c, [sum, n]] of own) {
+    const [total, votes] = items.get(c) || [0, 0];
+    items.set(c, [total + sum / n, votes + 1]);
+  }
+  return { lists, authors: authors.size, items: [...items].map(([c, [total, n]]) => ({ c, score: Math.round(total / n * 1000) / 1000, n }))
+    .sort((a, b) => b.score - a.score || b.n - a.n || (a.c < b.c ? -1 : 1)) };
 }
 
 // The author's other list of this kind and version, if any.
@@ -189,6 +272,8 @@ export async function tierListRoute(context) {
   if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
     if (name === 'list') return json(await list(ctx));
     if (name === 'authors') return json(await authors(ctx));
+    if (name === 'pinned') return json(await pinned(ctx));
+    if (name === 'average') return json(await average(ctx));
     if (name === 'get') {
       const id = Number(ctx.url.searchParams.get('id'));
       return json({ list: view(ctx, await record(ctx, integer(id, 1, Number.MAX_SAFE_INTEGER))) });
@@ -200,5 +285,6 @@ export async function tierListRoute(context) {
     return result.exists ? json({ error: 'exists', id: result.exists }, 409) : json(result);
   }
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
+  if (name === 'pin') return json(await pin(ctx, await readJson(ctx.request)));
   throw new ApiError(404, 'not_found');
 }

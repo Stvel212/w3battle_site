@@ -14,6 +14,7 @@ async function tlView(id) {
       <p class="muted small tlmeta">${tlSubjectIco(l)}<span>${tlSubject(l)}</span> · ${tlWho(l.by)} · <span title="${esc(fdateFull(l.at))}">${fdateFull(l.updated)}</span></p></div>
       <div class="tlacts">${l.mine ? `<a class="btn primary" href="/tiers/${l.id}/edit">${t("tl.edit")}</a>` : ""}
         <button type="button" class="btn ghost2" id="tlcopy">${t("tl.copy")}</button>
+        ${tlPinBtn(l)}
         ${l.canDelete ? `<button type="button" class="btn ghost2 tldel" id="tldel">${t("tl.delete")}</button>` : ""}
         ${l.mine ? "" : `<a class="btn ghost2" href="/tiers/new">${t("tl.makeOwn")}</a>`}</div>
       <span class="mgerr" role="alert" id="tlerr"></span></section>
@@ -26,6 +27,7 @@ async function tlView(id) {
       $("#tlerr").textContent = location.origin + "/tiers/" + l.id;
     }
   };
+  tlBindPins($("#tlv"), [l]);
   const del = $("#tldel");
   del && (del.onclick = async () => {
     if (!confirm(t(l.mine ? "tl.delConfirm" : "tl.delConfirmStaff", { name: l.by }))) return;
@@ -237,8 +239,16 @@ async function tlEditor(id, presetKind, presetVer) {
   const revert = () => {
     $("#tlrace").value = ED.race, $("#tlver").value = ED.ver;
   };
+  // A saved list keeps its kind and version: another kind or version opens that list,
+  // or starts it, so the player's other lists are never overwritten.
+  const saved = JSON.stringify([ED.title, ED.rows]), dirty = () => JSON.stringify([$("#tltitle").value.trim() || ED.title, ED.rows]) !== saved;
   const subject = async (kind, race, ver) => {
     if (kind === ED.kind && race === ED.race && ver === ED.ver) return;
+    if (ED.id && (kind !== ED.kind || ver !== ED.ver)) {
+      if (dirty() && !confirm(t("tl.unsaved"))) return revert();
+      const own = await tlOwn(kind, ver, ED.id).catch(() => null);
+      return own ? tlOpenOwn(own) : nav(`/tiers/new/${kind}/${encodeURIComponent(ver)}`);
+    }
     if (kind !== ED.kind || ver !== ED.ver) {
       const own = await tlOwn(kind, ver, ED.id).catch(() => null);
       if (own) return tlOpenOwn(own, !0) || revert();

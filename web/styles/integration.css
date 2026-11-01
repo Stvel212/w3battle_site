@@ -415,9 +415,17 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .cl-added { background: rgba(60, 200, 90, .25); }
 .clsplit { position: relative; display: inline-block; width: 40px; height: 40px; }
 .clsplit .kbi { position: absolute; inset: 0; }
-.clsplit .kbi:first-child { clip-path: inset(0 50% 0 0); }
-.clsplit .kbi:last-child { clip-path: inset(0 0 0 50%); }
-.clsplit::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(255, 255, 255, .8); }
+/* A changed picture: the new one wipes over the old one and back, in a loop. */
+.clsplit .kbi:last-child { clip-path: inset(0 0 0 100%); animation: clwipe 4s ease-in-out infinite; }
+.clsplit::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 1px; background: rgba(255, 255, 255, .85);
+  box-shadow: 0 0 4px rgba(255, 255, 255, .7); animation: clline 4s ease-in-out infinite; }
+@keyframes clwipe { 0%, 25% { clip-path: inset(0 0 0 100%); } 40%, 75% { clip-path: inset(0 0 0 0); } 90%, 100% { clip-path: inset(0 0 0 100%); } }
+@keyframes clline { 0%, 25% { left: 100%; opacity: 0; } 27% { opacity: 1; } 38% { opacity: 1; } 40%, 75% { left: 0; opacity: 0; } 77% { opacity: 1; } 88% { opacity: 1; } 90%, 100% { left: 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .clsplit .kbi:first-child { clip-path: inset(0 50% 0 0); }
+  .clsplit .kbi:last-child { clip-path: inset(0 0 0 50%); animation: none; }
+  .clsplit::after { left: 50%; opacity: 1; animation: none; }
+}
 .cltip { width: min(640px, calc(100vw - 16px)); padding: 10px 12px; }
 .clstats { margin: 6px 0 0; padding-left: 18px; }
 @media (max-width: 560px) { .clcols { grid-template-columns: 1fr; } }

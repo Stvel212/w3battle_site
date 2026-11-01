@@ -1,3 +1,7 @@
+function d2FanAccountCard(){
+  const tag=AUTH.user?.battletag;
+  return tag ? `<a class="fan-join fan-profile" href="/me"><small>ЛИЧНЫЙ ПРОФИЛЬ</small><strong>${esc(tag.split('#')[0])}</strong><span>МОЙ КАБИНЕТ →</span></a>` : `<a class="fan-join" href="/me"><strong>ВСТУПАЙ В БИТВУ</strong><span>ВОЙТИ ЧЕРЕЗ BATTLE.NET →</span></a>`;
+}
 function d2Title() {
   const tt = t("d2.heroTitle"), m = /^(\S+)\s+(.*?)(born)$/i.exec(tt);
   return m ? `${esc(m[1])}<br><span class="nw">${esc(m[2])}<span class="d2born">${esc(m[3])}<img class="d2dragon" src="__SITE_ASSETS__/img/dragon.webp" alt="" width="520" height="421" decoding="async"></span></span>` : esc(tt);
@@ -46,7 +50,7 @@ return `<div class="fan-home"><section class="fan-cover"><div class="fan-cover-a
 <section class="fan-block"><div class="sec-h"><h2>ЛЕГЕНДЫ АРЕНЫ</h2><a href="/ladder">Рейтинг →</a></div>${poolSwitch()}<div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>
 <section class="fan-block fan-streams"><div class="sec-h"><h2>НАБЛЮДАЙ ЗА ИГРОЙ</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">Twitch ↗</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
 <section class="d2news" id="d2news" hidden></section><div class="d2chat fan-block">${chatPanel()}</div>
-</div><aside class="fan-sidebar"><a class="fan-join" href="/me"><strong>ВСТУПАЙ В БИТВУ</strong><span>ВОЙТИ ЧЕРЕЗ BATTLE.NET →</span></a><div class="fan-side-links"><a href="/ladder">↗ Рейтинг</a><a href="/tournaments">⚑ Турниры</a><a href="/stats">◈ Статистика</a><a href="/guide">? Как играть</a></div>
+</div><aside class="fan-sidebar">${d2FanAccountCard()}<div class="fan-side-links"><a href="/ladder">↗ Рейтинг</a><a href="/tournaments">⚑ Турниры</a><a href="/stats">◈ Статистика</a><a href="/guide">? Как играть</a></div>
 <div class="fan-race-art"><span>ЗНАЙ СВОЮ АРМИЮ</span><strong>Сила каждой расы</strong><a href="/stats">Исследовать →</a></div>
 <article class="panel d2card" id="d2season"><h2>СЕЗОН АРЕНЫ</h2>${loadingBox()}</article>
 <section class="fan-block"><div class="sec-h"><h2>РАСЫ НА АРЕНЕ</h2></div>${poolSwitch()}<div class="panel" id="h-meta">${loadingBox()}</div></section>

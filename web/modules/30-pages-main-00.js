@@ -108,7 +108,6 @@ pages.ladder = async function() {
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("ladder.title")}</h1><p>${t("ladder.sub")}</p></header>
     ${snapNote()}
-    ${leagueRewardsPanel()}
     ${poolSwitch()}
     <div class="ptabs" role="tablist"><button type="button" role="tab" data-lt="season" aria-selected="${LTAB === "season"}">${t("season.tab")}</button><button type="button" role="tab" data-lt="all" aria-selected="${LTAB === "all"}">${t("season.allTime")}</button></div>
     <div id="lseason" ${LTAB === "season" ? "" : "hidden"}></div>
@@ -119,6 +118,7 @@ pages.ladder = async function() {
       ${leagueSelect("ll")}
       ${me() ? `<button class="chipbtn" id="lme" type="button">${t("cab.findMe")}</button>` : ""}
     </div>
+    <div id="league-rewards-all">${leagueRewardsPanel()}</div>
     <div id="lvb"></div><div class="panel"><div class="tablewrap" id="lt">${loadingBox()}</div><div class="pager" id="lp"></div></div></div>
   </main></div>`, app.querySelectorAll("[data-lt]").forEach((b) => b.onclick = () => {
     LTAB = b.dataset.lt, app.querySelectorAll("[data-lt]").forEach((x) => x.setAttribute("aria-selected", x === b)), $("#lseason").hidden = LTAB !== "season", $("#lall").hidden = LTAB !== "all", LTAB === "season" && !$("#lseason").innerHTML && seasonView($("#lseason"));
@@ -140,7 +140,7 @@ pages.ladder = async function() {
   const per = 25;
   let page = 1;
   const league = $("#ll");
-  league.onchange = () => { page = 1, render(); };
+  league.onchange = () => { page = 1; const rewards=$("#league-rewards-all"); if(rewards)rewards.innerHTML=league.value==="unranked"?"":leagueRewardsPanel(league.value); render(); };
   const q = $("#lq"), reg = $("#lr"), saved = store.get("ladderRegion");
   saved && (reg.value = saved);
   const filtered = () => {

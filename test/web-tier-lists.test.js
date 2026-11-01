@@ -49,7 +49,7 @@ test('tier lists reject malformed content', async t => {
   const env = await fixture(t);
   for (const body of [
     { ...races, title: '' }, { ...races, title: 'x'.repeat(81) }, { ...races, title: 'a\nb' }, { ...races, kind: 'hero' },
-    { ...bonuses, race: '' }, { ...bonuses, race: 'toolong' }, rows([]), rows({}), rows([row('S', [])]),
+    { ...bonuses, race: 5 }, { ...bonuses, race: 'toolong' }, rows([]), rows({}), rows([row('S', [])]),
     rows(Array.from({ length: 11 }, (_, i) => row('T' + i, i ? [] : ['A196']))), rows([row('', ['A196'])]),
     rows([row('x'.repeat(33), ['A196'])]), rows([row('a\nb', ['A196'])]), rows([row('S', ['A196'], 'red')]),
     rows([row('S', ['A196'], '#FF0000')]), rows([row('S', ['A196']), row('A', ['A196'])]), rows([row('S', ['abc'])]), rows([row('S', ['ab+c'])]), rows([row('S', ['A196'])], { version: 'x'.repeat(25) }), rows([row('S', ['A196'])], { version: '<b>' }),
@@ -93,7 +93,13 @@ test('lists name their map version and rank tower upgrades and bonus doubles', a
   assert.deepEqual(doubles.list.tiers.map(r => r.items), [['obar+ofrt'], ['ncb1+obar']], 'a double is stored in code order');
   for (const items of [['obar'], ['obar+obar'], ['a+b'], ['obar+ofrt+ncb1'], ['obar+ofrt', 'ofrt+obar']])
     assert.equal((await save(env, 'alice', { title: 'x', kind: 'combo', race: 'A193', tiers: [row('S', items)] })).status, 400, items.join());
-  assert.equal((await save(env, 'alice', { title: 'x', kind: 'tower', tiers: [row('S', ['Roen'])] })).status, 400, 'a race is required');
+  const mixed = await (await save(env, 'alice', { title: 'All bonuses', kind: 'bonus', tiers: [row('S', ['A193:obar', 'A196:obar', 'A196:nef0'])] })).json();
+  assert.deepEqual([mixed.list.race, mixed.list.tiers[0].items], ['', ['A193:obar', 'A196:obar', 'A196:nef0']], 'races mix; a shared bonus is one item per race');
+  const pairs = await (await save(env, 'alice', { title: 'Doubles', kind: 'combo', tiers: [row('S', ['A193:ofrt+obar', 'A196:obar+ofrt'])] })).json();
+  assert.deepEqual(pairs.list.tiers[0].items, ['A193:obar+ofrt', 'A196:obar+ofrt']);
+  for (const [kind, items] of [['combo', ['A193:obar+ofrt', 'A193:ofrt+obar']], ['bonus', ['bad:obar']], ['bonus', ['A193:']], ['race', ['A193:A196']], ['bonus', ['A193:ob:r']]])
+    assert.equal((await save(env, 'alice', { title: 'x', kind, tiers: [row('S', items)] })).status, 400, items.join());
+  assert.equal((await save(env, 'alice', { title: 'x', kind: 'tower', race: 'bad', tiers: [row('S', ['Roen'])] })).status, 400);
   assert.equal((await save(env, 'alice', { ...races, kind: 'race', tiers: [row('S', ['obar+ofrt'])] })).status, 400, 'doubles only in double lists');
   assert.equal((await (await save(env, 'alice', races)).json()).list.version, '');
   const ids = async q => (await (await call(env, '/tierlists/list?' + q)).json()).lists.map(l => l.title);

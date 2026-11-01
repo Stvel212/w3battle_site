@@ -26,8 +26,9 @@ async function tlVersions() {
   return TL.cur = v.current || "", [v.current, ...v.history || []].filter(Boolean);
 }
 const tlKbVer = (v) => !v || v === TL.cur ? "" : v;
-// What a list ranks, in the order the game shows it: { c, name, ico(size) }.
-// A doubles list draws from the race's bonuses; its items join two of them.
+// What a list ranks, in the order the game shows it: { c, name, race, ico(size) }.
+// A race's bonuses and tower upgrades are "race:code", so one list can mix races;
+// a doubles list draws from the bonuses and joins two of one race ("race:a+b").
 async function tlPool(kind, race, ver) {
   await tlVersions();
   const kv = tlKbVer(ver);
@@ -36,40 +37,60 @@ async function tlPool(kind, race, ver) {
     return labRaceCodes().filter((c) => !idx || idx.races[c]).map((c) => ({ c, name: codeName(c), ico: (s) => icon(c, s) }));
   }
   const pack = await kbRace(race, kv);
-  return ((kind === "tower" ? pack.data.towerUpgrades : pack.data.bonuses) || []).map((x) => ({ c: x.id, name: kbName(x), ico: (s) => kbIcon(pack, x.id, s, kbName(x)) }));
+  return ((kind === "tower" ? pack.data.towerUpgrades : pack.data.bonuses) || []).map((x) => ({ c: race + ":" + x.id, race, name: kbName(x), ico: (s) => kbIcon(pack, x.id, s, kbName(x)) }));
 }
 // An item the current data no longer has keeps its code and a blank icon.
-const tlLost = (c) => ({ c, name: c, ico: (s) => `<span class="kbi blank" style="width:${s}px;height:${s}px" role="img" aria-label="${esc(c)}" title="${esc(c)}">${esc(c.slice(0, 2))}</span>` });
-function tlFind(pool, c) {
-  if (!c.includes("+")) return pool.find((x) => x.c === c) || tlLost(c);
-  const [a, b] = c.split("+").map((x) => tlFind(pool, x));
-  return { c, name: a.name + " + " + b.name, ico: (s) => `<span class="tlcombo">${a.ico(s)}${b.ico(s)}</span>` };
+const tlLost = (c) => ({ c, lost: !0, race: c.split(":")[1] ? c.split(":")[0] : "", name: c, ico: (s) => `<span class="kbi blank" style="width:${s}px;height:${s}px" role="img" aria-label="${esc(c)}" title="${esc(c)}">${esc(c.split(":").pop().slice(0, 2))}</span>` });
+const tlRaceOf = (c) => c.includes(":") ? c.split(":")[0] : "";
+// The items of one kind and version, race by race as they are needed.
+function tlCatalog(kind, ver) {
+  const pools = {}, cat = { kind, ver, pools,
+    load: (race) => pools[race] ? Promise.resolve(pools[race]) : tlPool(kind === "combo" ? "bonus" : kind, race, ver).then((p) => pools[race] = p),
+    loadAll: (races) => Promise.all([...new Set(races)].map((r) => cat.load(r).catch(() => pools[r] = []))),
+    find(c) {
+      if (kind === "race") return (pools.race || []).find((x) => x.c === c) || tlLost(c);
+      const race = tlRaceOf(c), code = c.slice(race.length + 1);
+      if (!code.includes("+")) return (pools[race] || []).find((x) => x.c === c) || tlLost(c);
+      const [x, y] = code.split("+").map((k) => cat.find(race + ":" + k));
+      return { c, race, lost: x.lost || y.lost, name: x.name + " + " + y.name, ico: (s) => `<span class="tlcombo">${x.ico(s)}${y.ico(s)}</span>` };
+    } };
+  return cat;
+}
+// Lists saved before races could mix name the race once, on the list.
+function tlNorm(l) {
+  if (l.kind === "race" || !l.race) return l;
+  return { ...l, tiers: l.tiers.map((r) => ({ ...r, items: r.items.map((c) => c.includes(":") ? c : l.race + ":" + c) })) };
+}
+// The races of a list's items (a list's tiers, or the editor's rows).
+const tlRaces = (l) => [...new Set((l.tiers || l.rows).flatMap((r) => r.items.map(tlRaceOf)).filter(Boolean))];
+async function tlListCatalog(l) {
+  const cat = tlCatalog(l.kind, l.version);
+  await (l.kind === "race" ? cat.load("race").catch(() => cat.pools.race = []) : cat.loadAll(tlRaces(l)));
+  return cat;
 }
 const tlKindName = (k) => t({ race: "tl.races", bonus: "tl.bonuses", combo: "tl.combos", tower: "tl.towers" }[k] || "tl.races");
-const tlSubject = (l) => (l.kind === "race" ? tlKindName(l.kind) : `${tlKindName(l.kind)} · ${esc(codeName(l.race))}`) + (l.version ? ` · <span class="tlver">${esc(l.version)}</span>` : "");
-const tlSubjectIco = (l) => l.kind !== "race" && G.races[l.race] ? icon(l.race, TL_MINI) : "";
+// A list of one race's items names the race; a mixed one shows its races' icons.
+const tlSubject = (l) => (l.kind === "race" || !l.race ? tlKindName(l.kind) : `${tlKindName(l.kind)} · ${esc(codeName(l.race))}`) + (l.version ? ` · <span class="tlver">${esc(l.version)}</span>` : "");
+const tlSubjectIco = (l) => l.kind === "race" ? "" : tlRaces(l).slice(0, 8).filter((r) => G.races[r]).map((r) => icon(r, TL_MINI)).join("");
 // A label's text stays dark: every row color is light.
 const tlLabel = (r) => `<div class="tllabel" style="background:${/^#[0-9a-f]{6}$/.test(r.color) ? r.color : "#cfcfcf"}"><span>${esc(r.name)}</span></div>`;
-function tlBoard(rows, pool, size = TL_ICO) {
+// An item's picture; in a list of several races a small race icon marks its corner.
+const tlPic = (x, size, badge) => badge && x.race && G.races[x.race] ? `<span class="tlpic">${x.ico(size)}<span class="tlrb">${icon(x.race, 20)}</span></span>` : x.ico(size);
+const tlTitle = (x) => x.race && G.races[x.race] ? `${x.name} (${codeName(x.race)})` : x.name;
+function tlBoard(rows, cat, size = TL_ICO) {
+  const badge = size >= TL_ICO && new Set(rows.flatMap((r) => r.items.map(tlRaceOf)).filter(Boolean)).size > 1;
   return `<div class="tlboard${size < TL_ICO ? " mini" : ""}">${rows.map((r) => `<div class="tlrow">${tlLabel(r)}<div class="tldrop">${r.items.map((c) => {
-    const x = tlFind(pool, c);
-    return `<span class="tlitem" title="${esc(x.name)}">${x.ico(size)}</span>`;
+    const x = cat.find(c);
+    return `<span class="tlitem" title="${esc(tlTitle(x))}">${tlPic(x, size, badge)}</span>`;
   }).join("")}</div></div>`).join("")}</div>`;
 }
 const tlWho = (bt) => `<a class="fwho" href="${href("player", bt)}">${playerLabel(bt)}</a>`;
-// Every card needs its race's items in its version before it can draw them.
-const tlPoolKey = (l) => [l.kind === "combo" ? "bonus" : l.kind, l.race, l.version].join("|");
-async function tlPools(lists) {
-  const keys = [...new Set(lists.map(tlPoolKey))], out = {};
-  await Promise.all(keys.map((k) => tlPool(...k.split("|")).then((p) => out[k] = p, () => out[k] = [])));
-  return out;
-}
-function tlCard(l, pools) {
-  const pool = pools[tlPoolKey(l)] || [], rows = l.tiers.filter((r) => r.items.length).slice(0, 5);
+function tlCard(l, cat) {
+  const rows = l.tiers.filter((r) => r.items.length).slice(0, 5);
   const mini = rows.map((r) => ({ ...r, items: r.items.slice(0, 10) }));
   return `<article class="panel tlcard"><a class="tlcard-a" href="/tiers/${l.id}"><h2>${esc(l.title)}</h2></a>
     <p class="muted small tlmeta">${tlSubjectIco(l)}<span>${tlSubject(l)}</span> · ${tlWho(l.by)} · ${timeAgo(new Date(l.updated).toISOString())}</p>
-    <a class="tlcard-b" href="/tiers/${l.id}" tabindex="-1" aria-hidden="true">${tlBoard(mini, pool, TL_MINI)}</a></article>`;
+    <a class="tlcard-b" href="/tiers/${l.id}" tabindex="-1" aria-hidden="true">${tlBoard(mini, cat, TL_MINI)}</a></article>`;
 }
 async function tlList(by) {
   const mine = by && me() && sameTag(by, me());
@@ -85,10 +106,10 @@ async function tlList(by) {
   const load = async () => {
     const q = new URLSearchParams({ page: String(page) });
     TL.kind && q.set("kind", TL.kind), TL.ver && q.set("version", TL.ver), by && q.set("by", by);
-    const d = await TLAPI("list?" + q), pools = await tlPools(d.lists);
+    const d = await TLAPI("list?" + q), ls = d.lists.map(tlNorm), cats = await Promise.all(ls.map(tlListCatalog));
     if (!here()) return;
     lists = lists.concat(d.lists);
-    const box = $("#tllist"), html = d.lists.map((l) => tlCard(l, pools)).join("");
+    const box = $("#tllist"), html = ls.map((l, i) => tlCard(l, cats[i])).join("");
     page === 1 ? box.innerHTML = lists.length ? `<div class="tlcards">${html}</div>` : `<div class="panel empty">${t(by ? "tl.noneBy" : "tl.none")}</div>` : box.querySelector(".tlcards").insertAdjacentHTML("beforeend", html);
     $("#tlmore").innerHTML = d.more ? `<button type="button" class="btn ghost2" id="tlmorebtn">${t("tl.more")}</button>` : "";
     d.more && ($("#tlmorebtn").onclick = (e) => {

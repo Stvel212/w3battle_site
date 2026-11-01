@@ -81,3 +81,7 @@
 .tlbuild-i { display: flex; flex-wrap: wrap; gap: 4px; }
 .tlpart { display: inline-flex; padding: 0; border: 0; background: none; line-height: 0; border-radius: 4px; cursor: pointer; }
 .tlpart.sel { box-shadow: 0 0 0 3px var(--ember); }
+/* In a list of several races, a small race icon marks each item's corner. */
+.tlpic { position: relative; display: inline-flex; line-height: 0; }
+.tlrb { position: absolute; right: -2px; bottom: -2px; line-height: 0; border-radius: 3px; box-shadow: 0 0 0 1px #000; }
+.tlracesel { display: inline-flex; align-items: center; gap: 4px; }

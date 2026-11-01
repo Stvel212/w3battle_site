@@ -521,10 +521,9 @@
     "signIn": "Sign in with Battle.net to make and save your tier list.",
     "name": "Title",
     "what": "Ranks",
-    "race": "Race",
     "defRaces": "Races tier list",
     "defBonuses": "{race} bonuses tier list",
-    "hint": "Drag icons into the rows. On a phone, tap an icon and pick a row in the bar below. Click a row's name to rename it; the gear also changes its color, the arrows move it.",
+    "hint": "Drag icons into the rows. On a phone, tap an icon and pick a row in the bar below. Bonus, tower and doubles lists may mix races: switch the pool's race (‹ ›) and keep ranking — what is in the rows stays. Click a row's name to rename it; the gear also changes its color, the arrows move it.",
     "cancel": "Cancel",
     "save": "Save",
     "rowName": "Row name",
@@ -569,6 +568,13 @@
     "buildCombo": "Make a double: tap two bonuses — the pair joins the pool below. Doubles left in the pool are not saved.",
     "comboEmpty": "No doubles yet — make one above",
     "delCombo": "Remove double",
-    "versionConfirm": "{n} items are not in this version and will be removed. Continue?"
+    "versionConfirm": "{n} items are not in this version and will be removed. Continue?",
+    "poolRace": "Pool: race",
+    "prevRace": "Previous race",
+    "nextRace": "Next race",
+    "defRacesAll": "Races tier list",
+    "defBonusesAll": "Bonuses tier list",
+    "defCombosAll": "Bonus doubles tier list",
+    "defTowersAll": "Tower upgrades tier list"
   }
 }

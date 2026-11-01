@@ -601,6 +601,7 @@
     "avgHint": "Each list scores an item by its row: 100% for the top row, 0% for the last. A player counts once per item; the score is the players' average. The rating is the site's MMR on that platform (with all platforms, the higher one); players without games there are left out when a platform or rating is set.",
     "useBase": "Use as a base",
     "baseReplace": "You already have a list of this kind for this version (“{title}”). Replace its rows with this one? Nothing changes until you save.",
-    "addRace": "Add another race"
+    "addRace": "Add another race",
+    "mixed": "Mixed"
   }
 }

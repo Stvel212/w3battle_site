@@ -109,4 +109,9 @@
 .tlavgi { display: inline-flex; align-items: center; gap: 8px; white-space: normal; }
 .tlbarv { display: inline-block; width: 80px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; overflow: hidden; }
 .tlbarv span { display: block; height: 100%; background: var(--ember); }
-.tladd { margin: 4px 0 0; }
+.tlpbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 14px; }
+.tljumps { display: flex; flex-wrap: wrap; gap: 4px; }
+.tljump { padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; line-height: 0; }
+.tljump:hover { border-color: var(--ember); }
+.tljmix { display: inline-flex; align-items: center; height: 28px; padding: 0 6px; font-size: .8rem; line-height: 1; color: var(--fg); }
+.tlsec { scroll-margin-top: 80px; }

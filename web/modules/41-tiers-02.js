@@ -41,15 +41,24 @@ async function tlPerson(tag) {
     const own = shown.filter((l) => l.kind === TL.tab), cats = await Promise.all(own.map(tlListCatalog));
     if (!here2()) return;
     const fill = `/tiers/new/${TL.tab}/${encodeURIComponent(ver)}`;
-    $("#tlpb").innerHTML = own.length ? own.map((l, i) => `<section class="tlsec">
+    // Many lists of one kind (a list per race): an icon per list jumps to it, and adding
+    // the next race sits above them, not below the last.
+    const add = mine && TL.tab !== "race" ? `<a class="btn primary small" href="${fill}">＋ ${t("tl.addRace")}</a>` : "";
+    const jump = TL.tab !== "race" && own.length > 1 ? own.map((l) => {
+      const r = tlListRace(l), pic = r && G.races[r] ? icon(r, 28) : `<span class="tljmix">${esc(t("tl.mixed"))}</span>`;
+      return `<button type="button" class="tljump" data-tljump="${l.id}" title="${esc(r ? codeName(r) : l.title)}">${pic}</button>`;
+    }).join("") : "";
+    const bar = add || jump ? `<div class="panel tlpbar">${add}<div class="tljumps">${jump}</div></div>` : "";
+    $("#tlpb").innerHTML = own.length ? bar + own.map((l, i) => `<section class="tlsec" id="tl-${l.id}">
         <div class="tlsec-h"><div><h2>${esc(l.title)}</h2><p class="muted small tlmeta">${tlSubjectIco(l)}<span>${tlSubject(l)}</span> · ${timeAgo(new Date(l.updated).toISOString())}</p></div>
           <div class="tlacts">${l.mine ? `<a class="btn primary small" href="/tiers/${l.id}/edit">${t("tl.edit")}</a>` : ""}
             <a class="btn ghost2 small" href="/tiers/${l.id}">${t("tl.link")}</a>
             ${l.mine ? "" : `<button type="button" class="btn ghost2 small" data-tlbase="${l.id}">${t("tl.useBase")}</button>`}
             ${tlPinBtn(l, "small")}
             ${l.canDelete ? `<button type="button" class="btn ghost2 small tldel" data-tldel="${l.id}">${t("tl.delete")}</button>` : ""}</div></div>
-        ${tlBoard(l.tiers, cats[i])}</section>`).join("") + (mine && TL.tab !== "race" ? `<p class="tladd"><a class="btn primary" href="${fill}">＋ ${t("tl.addRace")}</a></p>` : "") : `<div class="panel empty tlsign"><p>${t(mine ? "tl.fillHint" : "tl.notFilled")}</p>${mine ? `<a class="btn primary" href="${fill}">${t("tl.fill")}</a>` : ""}</div>`;
+        ${tlBoard(l.tiers, cats[i])}</section>`).join("") : `<div class="panel empty tlsign"><p>${t(mine ? "tl.fillHint" : "tl.notFilled")}</p>${mine ? `<a class="btn primary" href="${fill}">${t("tl.fill")}</a>` : ""}</div>`;
     tlBindPins($("#tlpb"), lists);
+    $("#tlpb").querySelectorAll("[data-tljump]").forEach((b) => b.onclick = () => $("#tl-" + b.dataset.tljump)?.scrollIntoView({ behavior: "smooth", block: "start" }));
     $("#tlpb").querySelectorAll("[data-tlbase]").forEach((b) => b.onclick = () => {
       const l = lists.find((x) => x.id === +b.dataset.tlbase);
       tlUseBase(l.kind, l.version, l.tiers);

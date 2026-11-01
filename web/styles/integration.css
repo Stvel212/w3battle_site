@@ -215,10 +215,15 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbbar small { font-size: .85em; font-weight: 700; }
 .kbhdesc { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: start; column-gap: 10px; align-items: start; }
 .kbhrest { margin-top: 1.5em; }
+.kbmline { white-space: nowrap; }
+.kbmline + .kbmline { margin-top: 2px; }
 .kbhside { padding-left: 10px; border-left: 1px solid #555a63; }
 .kbhline { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kbcard .kbupt th, .kbcard .kbupt td { padding: 4px; }
+.kbcard .kbupt tbody td { font: 700 .72rem "PT Serif", serif; color: var(--muted); }
+.kbcard .kbupt th .kbinl { display: block; width: 16px; height: 16px; min-width: 16px; max-width: none; flex: none; margin: 0 auto; }
 .kbinl { width: 16px; height: 16px; vertical-align: -3px; image-rendering: auto; }
-.kbpair .kbsm { width: 16px; height: 16px; margin: 0 2px; border-radius: 0; image-rendering: auto; }
+.kbpair .kbsi.kbsm { width: 16px; height: 16px; margin: 0 2px; border-radius: 0; image-rendering: auto; }
 .kbhline .kbsi { width: 16px; height: 16px; flex: none; image-rendering: auto; }
 .kbbar.hp { background: #3fa04c; }
 .kbbar.mp { background: #2b95f0; }

@@ -81,13 +81,14 @@ function kbStats(u, icons) {
   return `<dl class="kbstats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 }
 function kbSpellMeta(s) {
-  const parts = [];
+  // Two fixed lines: cooldown and mana, then cast range and area.
+  const top = [], bottom = [];
   const cd = kbLevels(s.cooldown), cost = kbLevels(s.cost), area = kbLevels(s.area), range = kbLevels(s.range);
-  cd && cd !== "0" && !/cooldown/i.test(s.description || "") && parts.push(`${t("kb.s.cd")}: ${cd} ${t("kb.s.sec")}`);
-  cost && cost !== "0" && parts.push(`${t("kb.s.mana")}: ${cost}`);
-  range && range !== "0" && parts.push(`${t("kb.s.castRange")}: ${range}`);
-  area && area !== "0" && parts.push(`${t("kb.s.area")}: ${area}`);
-  return parts.length ? `<div class="kbmeta">${parts.join(" · ")}</div>` : "";
+  cd && cd !== "0" && !/cooldown/i.test(s.description || "") && top.push(`${kbStatIcon("time", t("kb.s.cd")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"')} ${cd} ${t("kb.s.sec")}`);
+  cost && cost !== "0" && top.push(`${kbStatIcon("mana", t("kb.s.mana")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"')} ${cost}`);
+  range && range !== "0" && bottom.push(`${kbStatIcon("weapon", t("kb.s.castRange")).replace('class="kbsi kbsm"', 'class="kbsi kbsm kbinl"')} ${range}`);
+  area && area !== "0" && bottom.push(`${kbStatIcon("area", t("kb.s.area")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"')} ${area}`);
+  return [top, bottom].filter((p) => p.length).map((p) => `<div class="kbmeta kbmline">${p.join(" · ")}</div>`).join("");
 }
 function kbSkill(pack, s) {
   if (!s || !s.name && !s.description) return "";
@@ -125,9 +126,9 @@ function kbUpgrade(pack, u, gives) {
   const tm = [];
   for (let i = 0; i < n; i++) tm.push(`<td class="n">${kbNum(u.timers && u.timers[i])}</td>`);
   // The gold and time labels are the small coin and book icons (title: the label).
-  const gold = kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"'), time = kbStatIcon("time", t("kb.s.time")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
+  const gold = kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"'), time = kbStatIcon("research", t("kb.s.time")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
   const one = n === 1 ? `<div class="kbmeta">${gold} ${kbNum(u.cost && u.cost[0])}${u.timers && u.timers.length ? ` · ${time} ${kbNum(u.timers[0])} ${t("kb.s.sec")}` : ""}</div>` : "";
-  const tbl = n > 1 ? `<div class="kbscroll"><table class="kbtbl"><thead><tr><th>${t("kb.s.lv")}</th>${Array.from({ length: n }, (_, i) => `<th class="n">${i + 1}</th>`).join("")}</tr></thead>
+  const tbl = n > 1 ? `<div class="kbscroll"><table class="kbtbl kbupt"><thead><tr><th>${t("kb.s.lv")}</th>${Array.from({ length: n }, (_, i) => `<th class="n">${i + 1}</th>`).join("")}</tr></thead>
     <tbody><tr><th>${gold}</th>${lv.join("")}</tr>${u.timers && u.timers.length ? `<tr><th>${time}</th>${tm.join("")}</tr>` : ""}</tbody></table></div>` : "";
   if (gives && gives.length) return kbCard(pack, u, one + tbl + `<ul class="kbskills kbgives">${gives.map((s) => kbSkill(pack, s)).join("")}</ul>`);
   const spells = kbUsedSpells(pack, u.spells);

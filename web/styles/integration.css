@@ -211,8 +211,8 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbstats dd { margin: 2px 0 0; font-family: var(--f-data); font-variant-numeric: tabular-nums; font-size: .9rem; }
 .kbhs { margin-top: 10px; display: grid; gap: 10px; }
 .kbbars { display: grid; gap: 6px; }
-.kbbar { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 6px; color: #fff; font: 700 .9rem/1.45 var(--f-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.kbbar small { font-size: .85em; font-weight: 600; }
+.kbbar { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 6px; color: #fff; font: 700 .9rem/1.45 "PT Serif", serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kbbar small { font-size: .85em; font-weight: 700; }
 .kbhdesc { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: start; column-gap: 10px; align-items: start; }
 .kbhrest { margin-top: 1.5em; }
 .kbhside { padding-left: 10px; border-left: 1px solid #555a63; }
@@ -222,12 +222,12 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbbar.hp { background: #3fa04c; }
 .kbbar.mp { background: #2b95f0; }
 .kbpairs { display: flex; flex-wrap: nowrap; gap: 6px 10px; }
-.kbpair { display: flex; align-items: center; gap: 6px; font: 600 .95rem/1 var(--f-data); font-variant-numeric: tabular-nums; }
+.kbpair { display: flex; align-items: center; gap: 6px; font: 700 .95rem/1 "PT Serif", serif; font-variant-numeric: tabular-nums; }
 .kbpair .kbsi { width: 28px; height: 28px; border-radius: 4px; flex: none; }
 .kbattrs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; padding-top: 4px; }
 .kbattr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .kbattr .kbsi { width: 44px; height: 44px; border-radius: 5px; }
-.kbattr b { font: 700 1rem/1 var(--f-data); font-variant-numeric: tabular-nums; }
+.kbattr b { font: 700 1rem/1 "PT Serif", serif; font-variant-numeric: tabular-nums; }
 .kbattr b small { font-size: 1em; font-weight: 700; }
 .kbattr.main b { color: var(--lab-gold, #f5c542); }
 .kbmain { padding: 0 5px; border-radius: 4px; background: var(--ember-soft); color: var(--ember); letter-spacing: 0; text-transform: none; }

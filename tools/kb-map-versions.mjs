@@ -145,7 +145,7 @@ for (const [version, file] of VERSIONS) {
   };
   const spell = (id, type = 'spell', hotkey) => {
     if (!T.ability[id] && !refs.some((r) => r.nodes['ability:' + id])) return null;
-    const o = { type, id, ...pick('ability', id, ['name', 'hotkey', 'description', 'area', 'cooldown', 'cost', 'targets']), duration: [], summonUnit: [] };
+    const o = { type, id, ...pick('ability', id, ['name', 'hotkey', 'description', 'area', 'range', 'cooldown', 'cost', 'targets']), duration: [], summonUnit: [] };
     if (type === 'spell' && o.name) o.name = P(o.name);
     // Hidden helpers (an upgrade's level counter) have no text to show.
     if (!o.name && !o.description) return null;

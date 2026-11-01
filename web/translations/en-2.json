@@ -362,6 +362,7 @@
       "cd": "Cooldown",
       "mana": "Mana",
       "area": "Area",
+      "castRange": "Cast range",
       "time": "Time",
       "gold": "Gold",
       "targets": "Targets",

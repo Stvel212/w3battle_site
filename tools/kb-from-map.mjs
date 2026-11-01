@@ -53,6 +53,7 @@ export const FIELDS = {
     hotkey: [['ahky'], (m) => m.ahky ?? ''],
     description: [['aub1'], (m, i) => fmt(lv(m.aub1, i))],
     area: [['aare'], (m) => levels(m.aare).map(num)],
+    range: [['aran'], (m) => levels(m.aran).map(num)],
     cooldown: [['acdn'], (m) => levels(m.acdn).map(num)],
     cost: [['amcs'], (m) => levels(m.amcs)],
     duration: [['adur'], (m) => levels(m.adur).map(num)],

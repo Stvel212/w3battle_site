@@ -87,9 +87,12 @@ function leagueSelect(id, value = "") {
   const options = [["", ru ? "Все лиги" : "All leagues"], ...MMR_LEAGUES.map((l) => [l[0], l[1] + " · " + (l[2] === -Infinity ? "<1200" : l[3] === Infinity ? "2400+" : l[2] + "–" + (l[3] - 1))]), ["unranked", ru ? "Без лиги" : "Unranked"]];
   return '<label for="' + id + '">' + (ru ? "Лига по MMR" : "MMR league") + '</label><select id="' + id + '">' + options.map(([key, label]) => '<option value="' + key + '"' + (key === value ? ' selected' : '') + '>' + esc(label) + '</option>').join("") + '</select>';
 }
-function leagueBadge(p) {
-  const key = mmrLeague(p), league = MMR_LEAGUES.find((l) => l[0] === key);
-  return '<div class="muted small">' + (league ? league[1] : loc().startsWith("ru") ? "Без лиги" : "Unranked") + '</div>';
+function leagueBadge(p){
+  const key=mmrLeague(p),index=MMR_LEAGUES.findIndex(l=>l[0]===key),league=MMR_LEAGUES[index];
+  if(!league)return '<div class="muted small">'+(loc().startsWith("ru")?"Без лиги":"Unranked")+'</div>';
+  const colors=["#d18a54","#c3d5e8","#ffca52","#57d8d0","#65bcff","#bc7aff","#ff6578","#ffb83e"],color=colors[index];
+  const position=(index%4*100/3)+'% '+(index<4?'0%':'100%');
+  return '<div class="mmr-league-badge" style="display:flex;align-items:center;gap:8px;margin-top:4px;color:'+color+'"><span aria-hidden="true" style="display:inline-block;flex:0 0 48px;width:48px;height:64px;border-radius:10px;background-image:url(/img/league-emblems.png);background-size:400% 200%;background-position:'+position+';mix-blend-mode:screen;box-shadow:0 0 12px '+color+'28"></span><span class="small" style="font-weight:600;text-shadow:0 0 10px '+color+'70">'+league[1]+'</span></div>';
 }
 function leagueLadderRows(rows) {
   return rows.map((p) => ladderRows([p]).replace(playerCell(p), playerCell(p) + leagueBadge(p))).join("");

@@ -298,6 +298,10 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .adpools { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .adpools > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
 .adpools-act { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.adrk { display: grid; gap: 8px; margin: 10px 0; }
+.adrk-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: center; }
+.adrk-row input, .adrk-row select { width: 100%; min-width: 0; }
+@media (max-width: 640px) { .adrk-row { grid-template-columns: 1fr auto; } .adrk-row .adrk-ver, .adrk-row .adrk-kind { grid-column: 1; } }
 
 /* Streamers: switch between channels, pick one from the list */
 .strnav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }

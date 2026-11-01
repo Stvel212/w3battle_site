@@ -267,7 +267,8 @@
       "streamers": "Streamers",
       "mmr_rebuild": "Recounted MMR",
       "match_annul": "annulled game",
-      "match_restore": "restored game"
+      "match_restore": "restored game",
+      "ranked_maps": "changed the ranked maps"
     },
     "done": {
       "role": "{n} is now {r}",
@@ -372,6 +373,21 @@
       "by": "{who} · {when}",
       "open": "Open match",
       "admin": "Administrator"
+    },
+    "ranked": {
+      "title": "Ranked maps",
+      "hint": "The bot reports the map name (as in war3map.w3i) and its version. A lobby gets its rating only when the name and version are listed here. Games of listed maps count for the ladder and season.",
+      "name": "Map name",
+      "versions": "Versions, comma separated",
+      "session": "Lobby",
+      "mmr": "MMR (packet v4)",
+      "legacy": "Old 1.59 packet",
+      "list": "Count games only",
+      "add": "Add map",
+      "save": "Save",
+      "saved": "Ranked maps saved",
+      "remove": "Remove",
+      "bad": "Check the names: no empty or repeated ones"
     }
   }
 }

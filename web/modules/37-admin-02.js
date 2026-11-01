@@ -18,5 +18,5 @@ async function adOverview(box) {
     const k = "adm.act." + e.action.replace(".", "_");
     return `<li><span>${adWho(e.by)} <b class="adact a-${esc(e.action.split(".")[0])}">${esc(t(k) !== k ? t(k) : e.action)}</b> ${e.target ? adTarget(e) : ""}</span><span class="muted small">${fdate(e.at)}${e.details ? " · " + esc(e.details) : ""}</span></li>`;
   }).join("")}</ul>` : `<p class="muted">${t("adm.logEmpty")}</p>`}</section>
-    </div>`, adPools(box), adAnnuls(box);
+    </div>`, adPools(box), adRanked(box), adAnnuls(box);
 }

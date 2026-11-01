@@ -4,6 +4,7 @@ import { refreshIdentity } from './web-auth-identity.js';
 import { changeMute, changeRole, clearChat } from './web-admin-mutations.js';
 import { logList, muteView, overview, permissions, staffList, userList } from './web-admin-read.js';
 import { chatMessages } from './web-chat.js';
+import { checkRankedMaps, rankedMaps } from './ranked-maps.js';
 import { getForumSections, setForumSections, recentForumPosts } from './web-forum-sections.js';
 
 export async function adminRoute(ctx) {
@@ -11,7 +12,7 @@ export async function adminRoute(ctx) {
   if (!['/admin/me', '/admin/overview', '/admin/staff', '/admin/users', '/admin/mutes',
     '/admin/chat', '/admin/log', '/admin/role', '/admin/mute', '/admin/chat/clear',
     '/admin/sections', '/admin/posts', '/admin/mmr-pools', '/admin/mmr-pools/rebuild',
-    '/admin/annulments', '/admin/matches/annul', '/admin/matches/restore'].includes(path)) return null;
+    '/admin/annulments', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
   ctx.game = gameFrom(ctx.url, { global: true });
   if (ctx.request.method !== 'GET') assertMutation(ctx.request);
   await refreshIdentity(ctx);
@@ -27,6 +28,7 @@ export async function adminRoute(ctx) {
       ctx.url.searchParams.get('page') || 1, ctx.url.searchParams.get('q') || ''));
     if (path === '/admin/chat') return json({ messages: await chatMessages(ctx, { admin: true }) });
     if (path === '/admin/mmr-pools') return json(await poolStatus(ctx.db));
+    if (path === '/admin/ranked-maps') return json({ maps: await rankedMaps(ctx.db) });
     if (path === '/admin/annulments') return json({ matches: await annulledMatches(ctx.db), perms: permissions(ctx.user) });
     if (path === '/admin/mutes') {
       const { results } = await ctx.db.prepare(`SELECT u.*,a.battletag AS muted_by_tag FROM web_users u
@@ -61,6 +63,19 @@ export async function adminRoute(ctx) {
     if (action === 'annul' && !reason) throw new ApiError(400, 'reason_required');
     return json({ ok: true, ...(await rebuildPools(ctx.db, { now: ctx.now, actor: ctx.user.id, game: ctx.game,
       change: { match_id: matchId, action, reason } })) });
+  }
+  // The maps a bot may host ranked, and which versions of each (the whole list).
+  if (path === '/admin/ranked-maps') {
+    requireStaff(ctx, 'admin');
+    requirePosting(ctx);
+    const maps = checkRankedMaps((await readJson(ctx.request))?.maps);
+    await ctx.db.batch([ctx.db.prepare('DELETE FROM ranked_maps'),
+      ...maps.map((m) => ctx.db.prepare('INSERT INTO ranked_maps(name,versions,session,updated_at) VALUES(?,?,?,?)')
+        .bind(m.name, m.versions.join(','), m.session, ctx.now)),
+      ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) VALUES(?,?,?,?,?,?)`)
+        .bind(ctx.user.id, ctx.game, 'ranked_maps', 'ranked maps',
+          maps.map((m) => `${m.name} [${m.session}] ${m.versions.join(', ')}`).join('; ').slice(0, 500), ctx.now)]);
+    return json({ ok: true, maps: await rankedMaps(ctx.db) });
   }
   if (path === '/admin/chat/clear') return clearChat(ctx, await readJson(ctx.request));
   if (path === '/admin/sections') {

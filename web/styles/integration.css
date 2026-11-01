@@ -219,8 +219,9 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbmline + .kbmline { margin-top: 2px; }
 .kbhside { padding-left: 10px; border-left: 1px solid #555a63; }
 .kbhline { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.kbcard .kbupt th, .kbcard .kbupt td { padding: 4px 2px; }
-.kbcard .kbupt tbody td { font: 700 .72rem "PT Serif", serif; color: var(--muted); }
+.kbcard .kbupt th, .kbcard .kbupt td { padding: 4px 1px; }
+.kbcard .kbupt thead th { font-family: "PT Serif", serif; }
+.kbcard .kbupt tbody td { font: 400 .72rem "PT Serif", serif; color: var(--muted); }
 .kbcard .kbupt th .kbinl { display: block; width: 16px; height: 16px; min-width: 16px; max-width: none; flex: none; margin: 0 auto; }
 .kbinl { width: 16px; height: 16px; vertical-align: -3px; image-rendering: auto; }
 .kbpair .kbsi.kbsm { width: 16px; height: 16px; margin: 0 2px; border-radius: 0; image-rendering: auto; }

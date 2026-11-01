@@ -35,7 +35,7 @@ pages.player = async function(tag) {
   const statRow = (ic, label, val, id) => `<div class="srow"><span class="si" aria-hidden="true">${ic}</span><span>${label}</span><b class="num"${id ? ` id="${id}"` : ""}>${val}</b></div>`;
   app.innerHTML = `<div class="wrap"><main class="page">
     ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${lang === "ru" ? "ЛИЧНЫЙ КАБИНЕТ" : "MY ACCOUNT"}</span><h1>${lang === "ru" ? "Мой профиль" : "My profile"}</h1><p>${lang === "ru" ? "Ваша история матчей, статистика и прогресс на арене." : "Your matches, statistics and arena progress."}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
-    <div class="profile">
+    <div class="profile" data-league="${mmrLeague(p) !== 'unranked' ? mmrLeague(p) : mmrLeague(w3)}">
       <aside class="panel pside">
         <div class="pname">${rankBadge(p && p.rank)}<div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>
         ${avatar(realTag, a.raceList)}

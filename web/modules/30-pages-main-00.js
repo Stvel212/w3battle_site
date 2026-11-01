@@ -108,6 +108,7 @@ pages.ladder = async function() {
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("ladder.title")}</h1><p>${t("ladder.sub")}</p></header>
     ${snapNote()}
+    ${leagueRewardsPanel()}
     ${poolSwitch()}
     <div class="ptabs" role="tablist"><button type="button" role="tab" data-lt="season" aria-selected="${LTAB === "season"}">${t("season.tab")}</button><button type="button" role="tab" data-lt="all" aria-selected="${LTAB === "all"}">${t("season.allTime")}</button></div>
     <div id="lseason" ${LTAB === "season" ? "" : "hidden"}></div>

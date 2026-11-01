@@ -211,14 +211,17 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbstats dd { margin: 2px 0 0; font-family: var(--f-data); font-variant-numeric: tabular-nums; font-size: .9rem; }
 .kbhs { margin-top: 10px; display: grid; gap: 10px; }
 .kbbars { display: grid; gap: 6px; }
-.kbbar { padding: 3px 12px; border-radius: 6px; text-align: center; color: #fff; font: 700 1rem/1.4 var(--f-data); font-variant-numeric: tabular-nums; }
+.kbbar { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 6px; color: #fff; font: 700 .9rem/1.45 var(--f-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kbbar small { font-size: .85em; font-weight: 600; }
+.kbhdesc { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: start; }
+.kbhside { justify-self: end; }
+.kbhline { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kbhline .kbsi { width: 16px; height: 16px; flex: none; image-rendering: auto; }
 .kbbar.hp { background: #e8453c; }
 .kbbar.mp { background: #2b95f0; }
 .kbpairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px 12px; }
 .kbpair { display: flex; align-items: center; gap: 8px; font: 600 .95rem/1 var(--f-data); font-variant-numeric: tabular-nums; }
 .kbpair .kbsi { width: 28px; height: 28px; border-radius: 4px; flex: none; }
-.kbsi[src$="stat-cost.png"], .kbsi[src$="stat-bounty.png"] { image-rendering: pixelated; }
 .kbattrs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; padding-top: 4px; }
 .kbattr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .kbattr .kbsi { width: 44px; height: 44px; border-radius: 5px; }
@@ -243,7 +246,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbbad { color: var(--bad); }
 .kbskills { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
 .kbskill { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
-.kbskill b { font-size: .9rem; }
+.kbskill b { font-family: var(--f-display); font-size: .9rem; }
 .kbmore { margin-top: 10px; }
 .kbmore summary { cursor: pointer; font-weight: 700; font-size: .85rem; color: var(--ember); }
 .kbups, .kbrec { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
@@ -433,7 +436,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labgap { width: 50px; height: 50px; }
 .labrhd { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
 .labrname { flex: 1 1 auto; min-width: 0; align-self: center; }
-.labrace .labrname h1 { margin: 0 0 4px; text-align: left; font-size: 2rem; line-height: 1.1; color: var(--lab-gold); }
+.labrace .labrname h1 { margin: 0 0 4px; text-align: left; font-size: 1.6rem; line-height: 1.1; color: var(--lab-gold); }
 .labrdiff { font-size: 1rem; }
 .labmore { flex: none; margin: 0; padding: 6px 12px; font-size: .85rem; }
 .labrico { flex: none; line-height: 0; }

@@ -52,19 +52,27 @@ function kbHeroStats(h) {
     pair("def", t("kb.s.def"), kbNum(h.def), `${t("kb.s.def")}: ${kbT("def", h.defType)}`),
     h.weaponType && h.weaponType !== "_" && pair("weapon", t("kb.s.weapon"), `${kbNum(h.atkRange)}`, `${kbT("weapon", h.weaponType)} · ${t("kb.s.range")}`),
     h.atkSpeed && pair("speed", t("kb.s.speed"), secs(h.atkSpeed)),
-    h.atkBase && pair("baseSpeed", t("kb.s.baseSpeed"), secs(h.atkBase)),
-    h.cost && pair("cost", t("kb.s.cost"), kbNum(h.cost)),
-    h.bounty && pair("bounty", t("kb.s.bounty"), kbNum(h.bounty))
+    h.atkBase && pair("baseSpeed", t("kb.s.baseSpeed"), secs(h.atkBase))
   ].filter(Boolean).join("");
   const attr = ["str", "agi", "int"].map((a) => `<div class="kbattr${h.stat === a ? " main" : ""}" title="${esc(t("kb.s." + a) + (h.stat === a ? " · " + t("kb.s.main") : ""))}">${kbStatIcon(a, t("kb.s." + a))}<b>${kbNum(h[a])}<small>+${kbNum(h[a + "Lvl"])}</small></b></div>`).join("");
   return `<div class="kbhs"><div class="kbbars">${bar("hp", "hp", t("kb.s.hp"), h.hp, h.hpReg)}${has(h.mp) ? bar("mp", "mp", t("kb.s.mp"), h.mp, h.mpReg) : ""}</div>
     <div class="kbpairs">${pairs}</div><div class="kbattrs">${attr}</div></div>`;
 }
+// The map's "Role: X" line sits beside the "Hero Unit" line; the cost and the bounty
+// follow it, one per line, in that right-hand column.
+const KB_ROLE_RE = /(?:<br\s*\/?>\s*)?<span class="w3-colored"[^>]*>\s*Roles?:\s*<\/span>(?:\s*<span class="w3-colored"[^>]*>[^<]*<\/span>)+\s*(?:<br\s*\/?>)?/i;
+function kbHeroDesc(h) {
+  const raw = String(h.description || ""), m = KB_ROLE_RE.exec(raw), body = m ? raw.slice(0, m.index) + raw.slice(m.index + m[0].length) : raw;
+  const line = (key, label, v) => `<div class="kbhline" title="${esc(label)}">${kbStatIcon(key, label)}<span>${v}</span></div>`;
+  const side = (m ? `<div class="kbhline">${fmtW3(m[0].replace(/^(?:<br\s*\/?>\s*)+|(?:<br\s*\/?>\s*)+$/gi, ""))}</div>` : "") +
+    (h.cost ? line("cost", t("kb.s.cost"), kbNum(h.cost)) : "") + (h.bounty ? line("bounty", t("kb.s.bounty"), kbNum(h.bounty)) : "");
+  return body || side ? `<div class="kbhdesc"><div class="w3txt">${fmtW3(body)}</div>${side ? `<div class="w3txt kbhside">${side}</div>` : ""}</div>` : "";
+}
 function kbHeroCard(pack, h) {
   const skills = (h.skills || []).filter((s) => s && s.name);
   return `<article class="kbcard kbhero">${kbIcon(pack, h.id, 64, kbName(h))}<div class="kbbody">
     <h3>${esc(h.fullName ? w3Plain(h.fullName) : kbName(h))}${kbKey(h) ? ` <kbd>${kbKey(h)}</kbd>` : ""}</h3>
-    ${h.description ? `<div class="w3txt">${fmtW3(h.description)}</div>` : ""}
+    ${kbHeroDesc(h)}
     ${kbHeroStats(h)}
     ${skills.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${skills.length})</summary><ul class="kbskills">${skills.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""}</div></article>`;
 }

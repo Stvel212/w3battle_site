@@ -574,6 +574,16 @@ test("a W3Champions game is never linked to a bot lobby: the bot hosts Battle.ne
   assert.equal((await worker.fetch(request("/v1/matches/" + w3c), e)).status, 404);
 });
 
+test("a W3Champions game with a single sender waits for the import with its staged receipts", async (t) => {
+  const e = await clocked(t), id = gameId(47);
+  await declare(e, id, 0, record(id, { flags: 3 }));
+  assert.equal((await receipt(e, id, 0, "s")).status, 202);
+  at(t, 60000 + grace);
+  await history(e);
+  assert.deepEqual([game(e, id).status, game(e, id).w3c_state, game(e, id).reason], ["collecting", "waiting", null]);
+  assert.equal(count(e, "custom_receipts"), 1);
+});
+
 test("a bot lobby whose start reaches the worker after the admission is linked then, and its custom number stays a gap", async (t) => {
   const e = await clocked(t), [own, queued, next] = [56, 57, 58].map(gameId);
   const [first, second, third] = [56, 57, 58].map((n) => names.map((name) => name.replace("#", n + "#")));

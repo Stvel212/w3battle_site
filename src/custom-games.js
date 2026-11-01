@@ -203,15 +203,16 @@ async function decide(db, id, now) {
     WHERE game_id=? AND received_at<?`).bind(id, game.first_valid_at + decisionDelay).all();
   if (results.some((d) => !d.valid)) return close(db, id, now, "refused", "invalid_declaration");
   if (new Set(results.map((d) => d.fingerprint)).size > 1) return close(db, id, now, "refused", "conflicting_declarations");
+  const fingerprint = results[0]?.fingerprint, w3c = !!fingerprint && parseRecord(recordBytes(fingerprint).slice(0, -3)).source === "w3c";
   if (new Set(results.map((d) => d.sender_slot)).size < 2) {
     // A request that read its clock before T0 + 60 s commits its vote a few
     // D1 round trips later: wait out the grace before closing the game.
     if (game.first_valid_at > now - decisionDelay - singleSenderGrace) return;
-    return close(db, id, now, "unconfirmed", "single_sender");
+    // W3Champions alone gives the roster and the result, and the link checks the
+    // sender's own BattleTag against it: one sender is enough to wait for it.
+    if (!w3c) return close(db, id, now, "unconfirmed", "single_sender");
   }
-  const fingerprint = results[0].fingerprint;
-  if (parseRecord(recordBytes(fingerprint).slice(0, -3)).source === "w3c")
-    return awaitW3Champions(db, game, fingerprint, now);
+  if (w3c) return awaitW3Champions(db, game, fingerprint, now);
   return admit(db, game, fingerprint, now);
 }
 

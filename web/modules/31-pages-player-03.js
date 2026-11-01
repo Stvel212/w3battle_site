@@ -69,6 +69,7 @@ pages.player = async function(tag) {
         ${p && p.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
       </aside>
       <section class="pmain">
+        ${profileCareerShowcase(a)}
         ${isMe && p ? progressBlock(p, LB || [], a) : ""}
         <div class="ptabs" role="tablist">${["history", "stats", "rivals", "info"].map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${t("player.tabs." + k)}</button>`).join("")}</div>
         <div id="ptab"></div>

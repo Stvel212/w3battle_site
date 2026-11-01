@@ -93,9 +93,18 @@ async function declaredTags(db, id) {
   return tags;
 }
 
-// Every declared tag sits in its slot among the game's players.
-const tagsAgree = (tags, slots) => tags.every(([slot, tag]) =>
-  [...slots].some(([battletag, s]) => s === slot && battletag.toLowerCase() === tag.toLowerCase()));
+// Every declared tag sits in its slot among the game's players. One sender may
+// play under a BattleTag W3Champions lists differently (a renamed or second
+// account) when at least two other senders confirm the seats and its tag is no
+// other player's of the game.
+export function tagsAgree(tags, slots) {
+  const seat = new Map([...slots].map(([battletag, s]) => [battletag.toLowerCase(), s]));
+  const wrong = tags.filter(([slot, tag]) => seat.get(tag.toLowerCase()) !== slot);
+  if (wrong.some(([, tag]) => seat.has(tag.toLowerCase()))) return false;
+  const off = new Set(wrong.map(([slot]) => slot));
+  const on = new Set(tags.map(([slot]) => slot).filter((slot) => !off.has(slot)));
+  return off.size === 0 || off.size === 1 && on.size >= 2;
+}
 
 const agrees = (candidate, card, game) =>
   candidate.first_valid_at >= game.startedMs - startSlack && candidate.first_valid_at <= game.startedMs + startLead &&

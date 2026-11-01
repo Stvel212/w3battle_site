@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { importW3Champions } from "../src/w3champions.js";
+import { tagsAgree } from "../src/w3c-link.js";
 import { environment } from "./helpers.js";
 import { T0, count, declare, game, gameId, history, receipt, record } from "./custom-games-fixture.js";
 
@@ -203,4 +204,14 @@ test("a game imported before its r8 card is linked by a later sweep onto its imp
   assert.equal(count(e, "mmd_ballots"), 4);
   const [row] = await history(e);
   assert.equal(row.winner, tags[0]);
+});
+
+test("one sender under another BattleTag still links when two others confirm the seats", () => {
+  const slots = new Map([["Smoker#1179", 0], ["zerchi#21926", 1], ["żŬŗȎŋ#2943", 2], ["f0restlzll#2373", 3]]);
+  const own = [[0, "smoker#1179"], [1, "zerchi#21926"], [2, "żŬŗȎŋ#2943"]];
+  assert.equal(tagsAgree([...own, [3, "f0restlzll#2373"]], slots), true);
+  assert.equal(tagsAgree([...own, [3, "Toasty#22404"]], slots), true, "renamed account");
+  assert.equal(tagsAgree([own[0], [3, "Toasty#22404"]], slots), false, "one confirming sender is not enough");
+  assert.equal(tagsAgree([own[0], own[1], [2, "Other#1"], [3, "Toasty#22404"]], slots), false, "two strangers");
+  assert.equal(tagsAgree([[0, "zerchi#21926"], own[1], own[2]], slots), false, "a tag in the wrong seat");
 });

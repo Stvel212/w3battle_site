@@ -129,3 +129,16 @@ test("new MMR map stays visible when a late bot start links its result", async (
     game_id: "mmr-unseeded-game-001", ladder_match_id: null })).status, 201);
   assert.equal((await history(e)).length, 2);
 });
+
+test("the 1.59a fix5 Ranked map opens an MMR session and its bot game is listed", async (t) => {
+  const e = await environment(t);
+  const map_name = "Survival Chaos Reborn 1.59a_fix5 Ranked", map_version = "1.59a_fix5";
+  const data = { ...registration("mmr-fix5-map-001"), map_name, map_version, packet_version: 4 };
+  const response = await send(e, "/v1/ladder/sessions", data);
+  assert.equal(response.status, 201);
+  const s = { ...data, ...(await response.json()) };
+  assert.equal(s.version, 3);
+  assert.equal((await send(e, "/v1/bot/games", start(s, { map_name, map_version }))).status, 201);
+  const rows = await history(e);
+  assert.deepEqual([rows.length, rows[0].map_name], [1, map_name]);
+});

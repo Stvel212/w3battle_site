@@ -1,6 +1,7 @@
 import { pageRequest, pageWindow, pageOffset } from "./pagination.js";
 import { countryColumns } from "./player-country.js";
 import { replayUrl } from "./replays.js";
+import { rankedMapsSql } from "./ranked-maps.js";
 
 // W3Champions serves an imported game's replay itself; it may take a while
 // after the game before the file exists there.
@@ -39,7 +40,7 @@ export const visibleMatches = `WITH history AS (
     'bot' AS time_source,COALESCE(m.status,'untracked') AS status,
     m.created_at,m.finalized_at,'bot' AS source,${replayUrl("g.id")} AS replay_url
   FROM bot_games g LEFT JOIN matches m ON m.id=g.ladder_match_id
-  WHERE g.is_test=0 AND g.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')
+  WHERE g.is_test=0 AND g.map_name IN ${rankedMapsSql}
   UNION ALL
   SELECT m.id,NULL,m.id,COALESCE(${customTitle("c")},'W3Champion game #'||w.number),COALESCE(c.number,w.number),
     m.map_name,m.map_version,

@@ -10,7 +10,11 @@ import { receiveTimeline } from "./match-timeline.js";
 import { countryObservation, recordCountry } from "./player-country.js";
 
 const mapName = "Survival Chaos Reforged Rank";
-const mmrMapName = "Survival Chaos Reforged 1.59a Ranked";
+// The MMR maps (packet v4) by name, each with the versions a bot may report.
+const mmrMaps = new Map([
+  ["Survival Chaos Reforged 1.59a Ranked", ["1.59a"]],
+  ["Survival Chaos Reborn 1.59a_fix5 Ranked", ["1.59a", "1.59a_fix5", "1.59a fix5", "1.59a-fix5"]],
+]);
 const events = new Set(["s", "l", "w0", "w1", "w2", "w3", "v"]);
 const bits = (n) => n === 0 ? 0 : Math.floor(Math.log2(n)) + 1;
 
@@ -35,7 +39,7 @@ export function mmrPacketFits(players) {
 }
 
 export async function createSession(db, collector, data) {
-  const mmr = data.map_name === mmrMapName && data.map_version === "1.59a" && data.packet_version === 4;
+  const mmr = !!mmrMaps.get(data.map_name)?.includes(data.map_version) && data.packet_version === 4;
   if (!mmr && (data.map_name !== mapName || data.map_version !== "1.59" || data.packet_version !== undefined))
     throw new ApiError(400, "unsupported_ranked_map");
   const roster = registration(data);

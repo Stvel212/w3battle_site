@@ -1,4 +1,5 @@
 import { ApiError, textField } from './web-common.js';
+import { rankedMapsSql } from './ranked-maps.js';
 
 // A linked match is evidence, never an instruction to mutate the ranking ledger.
 export async function tournamentMatch(ctx, t, lobby, reference, places) {
@@ -8,10 +9,10 @@ export async function tournamentMatch(ctx, t, lobby, reference, places) {
   const { results: matches } = await ctx.db.prepare(numeric
     ? `SELECT m.id,m.status,g.game_number FROM bot_games g JOIN matches m ON m.id=g.ladder_match_id
         WHERE g.game_number=? AND g.is_test=0
-          AND m.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked') LIMIT 2`
+          AND m.map_name IN ${rankedMapsSql} LIMIT 2`
     : `SELECT m.id,m.status,g.game_number FROM matches m LEFT JOIN bot_games g ON g.ladder_match_id=m.id
         WHERE m.id=? AND (g.id IS NULL OR g.is_test=0)
-          AND m.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')`)
+          AND m.map_name IN ${rankedMapsSql}`)
     .bind(numeric ? Number(game.replace('#', '')) : game).all();
   if (matches.length !== 1) throw new ApiError(400, matches.length ? 'ambiguous_game' : 'game_not_found');
   const match = matches[0];

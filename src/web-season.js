@@ -1,5 +1,6 @@
 import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson, requirePosting,
   requireStaff, textField } from './web-common.js';
+import { rankedMapsSql } from './ranked-maps.js';
 import { visibleMatches } from './match-history.js';
 import { poolFrom } from './queries.js';
 import { refreshIdentity } from './web-auth-identity.js';
@@ -25,7 +26,7 @@ async function seasonStandings(ctx) {
     SELECT m.id,COALESCE(h.started_at,m.created_at) AS played_at
     FROM matches m JOIN history h ON h.match_id=m.id
     WHERE m.status='validated' AND m.ranked=1
-      AND m.map_name IN ('Survival Chaos Reforged Rank','Survival Chaos Reborn','Survival Chaos Reforged 1.59a Ranked')
+      AND m.map_name IN ${rankedMapsSql}
       AND julianday(COALESCE(h.started_at,m.created_at))>=julianday(?)
       AND julianday(COALESCE(h.started_at,m.created_at))<julianday(?)
       AND m.mmr_pool=?

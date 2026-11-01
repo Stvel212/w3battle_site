@@ -1,6 +1,6 @@
 function d2FanAccountCard(){
   const tag=AUTH.user?.battletag;
-  return tag ? `<a class="fan-join fan-profile" href="/me"><img class="fan-profile-crest" src="/assets/chaos/survival-chaos-emblem.svg" alt="" width="48" height="48"><small>ЛИЧНЫЙ ПРОФИЛЬ</small><strong>${esc(tag.split('#')[0])}</strong><span>МОЙ КАБИНЕТ →</span></a>` : `<a class="fan-join" href="/me"><strong>ВСТУПАЙ В БИТВУ</strong><span>ВОЙТИ ЧЕРЕЗ BATTLE.NET →</span></a>`;
+  return tag ? `<a class="fan-join fan-profile" href="/me"><img class="fan-profile-crest" src="/assets/chaos/survival-chaos-emblem-v2.svg" alt="" width="48" height="48"><small>ЛИЧНЫЙ ПРОФИЛЬ</small><strong>${esc(tag.split('#')[0])}</strong><span>МОЙ КАБИНЕТ →</span></a>` : `<a class="fan-join" href="/me"><strong>ВСТУПАЙ В БИТВУ</strong><span>ВОЙТИ ЧЕРЕЗ BATTLE.NET →</span></a>`;
 }
 function d2Title() {
   const tt = t("d2.heroTitle"), m = /^(\S+)\s+(.*?)(born)$/i.exec(tt);

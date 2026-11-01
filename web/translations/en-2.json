@@ -454,6 +454,8 @@
     "more": "More info",
     "demo": "Demo data",
     "demoNote": "Demo data: 400 made-up games, only to show how the charts look. Nothing here is real.",
+    "archive": "Archive 1.58–1.59",
+    "archiveNote": "Archive: W3Champions games of Reborn 1.58 – 1.59 fix2 (June – October 2026) from screborn.uk statistics.",
     "rerolls": "Race rerolls",
     "rerollShare": "{p} of players rerolled their race at least once ({n} players)",
     "rerollTip": "offered {n} times, rerolled away {g}",

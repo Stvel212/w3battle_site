@@ -13,14 +13,13 @@ function d2HomeShell() {
         </div>
         <div class="d2hero-stats">
           <article class="panel d2card" id="d2season"><h2>${t("d2.season")}</h2>${loadingBox()}</article>
-          <section class="d2hero-races"><div class="sec-h"><h2>${t("home.meta")}</h2><a href="/stats">${t("nav.stats")}</a></div><div class="panel" id="h-meta">${loadingBox()}</div><p class="muted small">${t("home.metaNote", { n: 3 })}</p></section>
+          <section class="d2hero-races"><div class="sec-h"><h2>${t("home.meta")}</h2><a href="/stats">${t("nav.stats")}</a></div>${poolSwitch()}<div class="panel" id="h-meta">${loadingBox()}</div><p class="muted small">${t("home.metaNote", { n: 3 })}</p></section>
         </div>
       </div>
     </section>
     <div class="wrap"><main class="page d2home">
       ${snapNote()}
       <div id="h-me"></div>
-      <section class="d2news" id="d2news" hidden></section>
       <div class="d2row3 d2home-community">
         <article class="panel d2card" id="d2tour"><h2>${t("nav.tournaments")}</h2>${loadingBox()}</article>
         <article class="panel d2card d2discord" id="d2discord">${discordCard()}</article>
@@ -33,6 +32,7 @@ function d2HomeShell() {
         </div>
       </div>
       <section><div class="sec-h"><h2>${t("d2.recent")}</h2><span class="seg" id="hrt"></span><a href="/matches">${t("home.allm")}</a></div>${poolSwitch()}<div class="matches c2" id="h-recent">${loadingBox()}</div></section>
+      <section class="d2news" id="d2news" hidden></section>
     </main></div>`;
 }
 async function d2HomeExtras() {

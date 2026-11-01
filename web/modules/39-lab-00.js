@@ -89,7 +89,7 @@ function labPanel(title, head, groups) {
 function labRaceBody(code, pack, R, B, A) {
   const d = pack.data, b = d.buildings || {}, idx = kbUpgradeIndex(d), r = G.races[code], s = R && R[code];
   LAB.tips = [];
-  const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx);
+  const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx, true);
   // A magic level shows the spells it and the levels before it give, open.
   const magicUp = (m, i) => {
     const seen = new Set(), gives = (d.magic || []).slice(0, i + 1).flatMap((x) => x.gives || []).filter((s) => !seen.has(s.id) && seen.add(s.id));

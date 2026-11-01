@@ -92,7 +92,9 @@ function kbSpellMeta(s) {
 }
 function kbSkill(pack, s) {
   if (!s || !s.name && !s.description) return "";
-  return `<li class="kbskill">${kbIcon(pack, s.id, 28, kbName(s))}<div><b>${esc(kbName(s))}</b>${kbKey(s) ? ` <kbd>${kbKey(s)}</kbd>` : ""}
+  // A skill the map left unnamed shows its text alone, not its raw id.
+  const nm = s.name ? kbName(s) : "";
+  return `<li class="kbskill">${kbIcon(pack, s.id, 28, nm)}<div>${nm ? `<b>${esc(nm)}</b>` : ""}${kbKey(s) ? ` <kbd>${kbKey(s)}</kbd>` : ""}
     ${s.description ? `<div class="w3txt">${fmtW3(s.description)}</div>` : ""}${kbSpellMeta(s)}</div></li>`;
 }
 // One card per object: icon, name, hotkey, tooltip, then optional stats and extras.

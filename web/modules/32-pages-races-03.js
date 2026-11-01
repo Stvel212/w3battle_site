@@ -35,13 +35,19 @@ function kbUpgradeIcons(pack, ids, idx) {
   const list = (ids || []).filter((id) => idx[id]);
   return list.length ? `<div class="kbups"><span class="lbl">${t("kb.h.upgrades")}</span>${list.map((id) => kbIcon(pack, id, 28, kbName(idx[id]))).join("")}</div>` : "";
 }
-function kbUnitCard(pack, u, idx) {
+// `compact`: laid out as a hero card (cost and bounty beside the text, then bars and
+// icon pairs), as the Races (beta) tooltips show it.
+function kbUnitCard(pack, u, idx, compact) {
   const tags = (u.tags || []).filter((x) => typeof x == "string");
-  return kbCard(pack, u, kbStats(u) + (tags.length ? `<div class="kbmeta">${t("kb.s.tags")}: ${tags.map(esc).join(", ")}</div>` : "") + kbUpgradeIcons(pack, u.upgrades, idx) +
-    (kbSkillList(pack, u.skills) ? `<details class="kbmore"><summary>${t("kb.h.skills")}</summary>${kbSkillList(pack, u.skills)}</details>` : ""));
+  const more = (tags.length ? `<div class="kbmeta">${t("kb.s.tags")}: ${tags.map(esc).join(", ")}</div>` : "") + kbUpgradeIcons(pack, u.upgrades, idx) +
+    (kbSkillList(pack, u.skills) ? `<details class="kbmore"><summary>${t("kb.h.skills")}</summary>${kbSkillList(pack, u.skills)}</details>` : "");
+  if (!compact) return kbCard(pack, u, kbStats(u) + more);
+  return `<article class="kbcard kbunit">${kbIcon(pack, u.id, 48, kbName(u))}<div class="kbbody">
+    <h3>${esc(kbName(u))}${kbKey(u) ? ` <kbd>${kbKey(u)}</kbd>` : ""}</h3>${kbHeroDesc(u)}${kbHeroStats(u)}${more}</div></article>`;
 }
 // A hero's numbers as in the game's own panel: hit point and mana bars stacked, then
-// icon + value pairs, then the three attributes (the main one in gold).
+// icon + value pairs, then the three attributes (the main one in gold). A unit has no
+// attributes, and its attack cooldown is its own (a hero's grows with agility).
 function kbHeroStats(h) {
   const has = (v) => v != null && String(v).trim() !== "-" && kbNum(v) !== "—", reg = (v) => v && v !== " - " && +v ? ` <small>+${kbNum(v)}/${t("kb.s.sec")}</small>` : "";
   const bar = (cls, key, label, v, r) => `<div class="kbbar ${cls}" title="${esc(label)}">${kbNum(v)}${reg(r)}</div>`;
@@ -51,11 +57,11 @@ function kbHeroStats(h) {
     has(h.atk) && pair("atk", t("kb.s.atk"), kbNum(h.atk), `${t("kb.s.atk")}: ${kbT("atk", h.atkType)}`),
     pair("def", t("kb.s.def"), kbNum(h.def), `${t("kb.s.def")}: ${kbT("def", h.defType)}`),
     h.weaponType && h.weaponType !== "_" && pair("weapon", t("kb.s.weapon"), `${kbNum(h.atkRange)}`, `${kbT("weapon", h.weaponType)} · ${t("kb.s.range")}`),
-    h.atkBase && pair("baseSpeed", t("kb.s.baseSpeed"), secs(h.atkBase))
+    (h.atkBase || h.str == null && h.atkSpeed) && pair("baseSpeed", t("kb.s.baseSpeed"), secs(h.atkBase || h.atkSpeed))
   ].filter(Boolean).join("");
-  const attr = ["str", "agi", "int"].map((a) => `<div class="kbattr${h.stat === a ? " main" : ""}" title="${esc(t("kb.s." + a) + (h.stat === a ? " · " + t("kb.s.main") : ""))}">${kbStatIcon(a, t("kb.s." + a))}<b>${kbNum(h[a])}<small>+${kbNum(h[a + "Lvl"])}</small></b></div>`).join("");
+  const attr = h.str == null ? "" : ["str", "agi", "int"].map((a) => `<div class="kbattr${h.stat === a ? " main" : ""}" title="${esc(t("kb.s." + a) + (h.stat === a ? " · " + t("kb.s.main") : ""))}">${kbStatIcon(a, t("kb.s." + a))}<b>${kbNum(h[a])}<small>+${kbNum(h[a + "Lvl"])}</small></b></div>`).join("");
   return `<div class="kbhs"><div class="kbbars">${bar("hp", "hp", t("kb.s.hp"), h.hp, h.hpReg)}${has(h.mp) ? bar("mp", "mp", t("kb.s.mp"), h.mp, h.mpReg) : ""}</div>
-    <div class="kbpairs">${pairs}</div><div class="kbattrs">${attr}</div></div>`;
+    <div class="kbpairs">${pairs}</div>${attr ? `<div class="kbattrs">${attr}</div>` : ""}</div>`;
 }
 // The map's "Role: X" line sits beside the "Hero Unit" line; the cost and the bounty
 // follow it, one per line, in that right-hand column.

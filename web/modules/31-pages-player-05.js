@@ -1,6 +1,6 @@
 pages.me = async function() {
   if (AUTH.user) {
-    nav("/player/" + encodeURIComponent(AUTH.user.battletag), !0);
+    await pages.player(AUTH.user.battletag);
     return;
   }
   app.innerHTML = `<div class="wrap"><main class="page narrow">

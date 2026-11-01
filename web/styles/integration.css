@@ -346,9 +346,10 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labstrip a { flex: none; display: block; line-height: 0; border-radius: 6px; outline: 2px solid transparent; opacity: .72; transition: opacity .15s, outline-color .15s; }
 .labstrip a:hover, .labstrip a[aria-current] { opacity: 1; }
 .labstrip a[aria-current] { outline-color: var(--lab-gold); }
-.labgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
-.labpanels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; align-items: start; }
-.labpanels .labcard { margin: 0; }
+.labgrid { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 14px; align-items: start; }
+.labpanels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(254px, 100%), 254px)); gap: 14px; align-items: start; justify-content: start; }
+.labpanels .labcard { margin: 0; padding-left: 16px; padding-right: 16px; }
+.labpanels .labicons.labcmd { justify-content: start; }
 .labrace h1 { margin: 0 0 10px; text-align: center; font-size: 2rem; }
 .labrace .w3txt, .labtip .w3txt, .labtip .kbstats, .labtip .kbmeta, .labtip .kbskill b { font-size: 1rem; }
 .labtip .kbtbl { font-size: .9rem; }
@@ -387,8 +388,8 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labbar i { display: block; height: 100%; background: #2b95f0; }
 .labbar i u { display: block; height: 100%; background: #f0922b; text-decoration: none; }
 .labbar i.rnd { background: #f0922b; }
-.labpk { color: #f2d64b; }
-.labbar i.pk { background: #f2d64b; }
+.labpk { color: #2b95f0; }
+.labbar i.pk { background: #2b95f0; }
 .labrnd { color: #f0922b; }
 .labbar i.wr { background: #3fa04c; }
 .labbarl { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
@@ -459,11 +460,12 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labhico { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
 .labhico .labico { line-height: 0; }
 .labgap { width: 50px; height: 50px; }
-.labrhd { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
-.labrname { flex: 1 1 auto; min-width: 0; align-self: center; }
+.labrhd { position: relative; display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+.labrname { flex: 1 1 auto; min-width: 0; align-self: flex-start; }
+.labrace .labrname h1::before { content: ""; float: right; width: 86px; height: 34px; }
 .labrace .labrname h1 { margin: 0 0 4px; text-align: left; font-size: 1.6rem; line-height: 1.1; color: var(--lab-gold); }
 .labrdiff { font-size: 1rem; }
-.labmore { flex: none; margin: 0; padding: 6px 12px; font-size: .85rem; }
+.labmore { position: absolute; top: 0; right: 0; margin: 0; padding: 6px 12px; font-size: .85rem; }
 .labrico { flex: none; line-height: 0; }
 .ic.s75 { width: 75px; height: 75px; }
 /* While an icon is hovered or held, what it does not work with steps back */

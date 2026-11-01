@@ -473,7 +473,7 @@
     "latest": "последняя",
     "noRace": "Этой расы нет в версии карты v{v}.",
     "more": "Подробнее",
-    "rolled": "Выпал",
+    "rolled": "Randomed",
     "chosen": "Picked",
     "wrRandom": "Winrate as Random",
     "wrPick": "Winrate as Pick",

@@ -103,7 +103,7 @@ function labRaceBody(code, pack, R, B, A) {
       <div class="labbar" title="${esc(t("stats.col.wr"))}"><i class="wr" style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>
       <p class="labbarl">${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>${st.rnd == null ? "" : `
       <div class="labbar"><i class="rnd" style="width:${pct(st.rndWins, st.rnd)}%"></i></div>
-      <p class="labbarl">${t("lab.wrRandom")}:${st.rndWins} / ${st.rnd} · ${fmtPct(pct(st.rndWins, st.rnd))}</p>
+      <p class="labbarl">${t("lab.wrRandom")}: ${st.rndWins} / ${st.rnd} · ${fmtPct(pct(st.rndWins, st.rnd))}</p>
       <div class="labbar"><i class="pk" style="width:${pct(st.pickWins, st.pickN)}%"></i></div>
       <p class="labbarl">${t("lab.wrPick")}: ${st.pickWins} / ${st.pickN} · ${fmtPct(pct(st.pickWins, st.pickN))}</p>`}</div>`;
     const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";

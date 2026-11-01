@@ -473,7 +473,7 @@
     "latest": "latest",
     "noRace": "This race is not in v{v} of the map.",
     "more": "More",
-    "rolled": "Rolled",
+    "rolled": "Randomed",
     "chosen": "Picked",
     "wrRandom": "Winrate as Random",
     "wrPick": "Winrate as Pick",

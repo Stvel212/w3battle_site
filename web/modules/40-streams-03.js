@@ -2,14 +2,14 @@ async function adStreams(box) {
   let list = ((await AAPI("streamers")).list || []).map((x) => Object.assign({}, x));
   const P = ["twitch", "youtube", "kick"], draw = () => {
     box.innerHTML = `<div class="sec-h"><h2>${t("adm.st.title")}</h2></div><p class="muted small">${t("adm.st.hint")}</p>
-      <section class="panel adbox adst">
+      <section class="panel mgbox mgst">
         ${list.map((x, i) => `<div class="strow" data-i="${i}"><span class="strnum">${i + 1}</span>
           <label class="tf"><span>${t("adm.st.platform")}</span><select data-f="platform">${P.map((p) => `<option value="${p}"${p === x.platform ? " selected" : ""}>${p === "other" ? "—" : p[0].toUpperCase() + p.slice(1)}</option>`).join("")}</select></label>
           <label class="tf"><span>${t("adm.st.channel")}</span><input data-f="channel" maxlength="60" value="${esc(x.channel || x.url || "")}" placeholder="${t("adm.st.channelPh")}"></label>
           <label class="tf"><span>${t("adm.st.name")}</span><input data-f="name" maxlength="40" value="${esc(x.name || "")}"></label>
           <label class="tf"><span>${t("adm.st.note")}</span><input data-f="note" maxlength="120" value="${esc(x.note || "")}" placeholder="${t("adm.st.notePh")}"></label>
           <span class="stbtn">${i ? `<button type="button" class="btn ghost2 small" data-up title="${t("adm.st.up")}">↑</button>` : ""}<button type="button" class="btn ghost2 small" data-del title="${t("adm.st.del")}">✕</button></span></div>`).join("") || `<p class="muted">${t("str.empty")}</p>`}
-        <div class="adsave"><button type="button" class="btn ghost2" data-add>+ ${t("adm.st.add")}</button><span class="aderr" role="alert"></span><button type="button" class="btn primary" data-save>${t("adm.save")}</button></div>
+        <div class="mgsave"><button type="button" class="btn ghost2" data-add>+ ${t("adm.st.add")}</button><span class="mgerr" role="alert"></span><button type="button" class="btn primary" data-save>${t("adm.save")}</button></div>
       </section>`;
     const sync = () => box.querySelectorAll(".strow").forEach((r) => {
       const x = list[+r.dataset.i];
@@ -34,7 +34,7 @@ async function adStreams(box) {
       try {
         list = (await AAPI("streamers", { list: out })).list.map((x) => Object.assign({}, x)), STR.data = null, adminToast(t("adm.st.saved")), draw();
       } catch (e) {
-        box.querySelector(".aderr").textContent = AERR(e);
+        box.querySelector(".mgerr").textContent = AERR(e);
       }
     };
   };

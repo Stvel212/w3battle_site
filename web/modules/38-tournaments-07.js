@@ -42,7 +42,7 @@ async function tourManage(x, box) {
       ${locked ? `<p class="muted small wide">${t("tour.lockedNote")}</p>` : ""}
       <div class="tresa wide"><span class="terr" role="alert"></span><button class="btn primary" type="submit">${x ? t("adm.save") : t("tour.create")}</button></div></form>
     ${x && (st === "upcoming" || st === "registration") ? `<section class="panel tbox"><h3>${t("tour.participants")} · ${x.count}/${x.size}</h3>
-      <form class="adrow" id="tadd"><input id="tbt" list="tregs" placeholder="${t("adm.btPh")}" autocomplete="off"><button class="btn ghost2" type="submit">${t("tour.addPlayer")}</button></form><p class="terr" id="taerr" role="alert"></p>
+      <form class="mgrow" id="tadd"><input id="tbt" list="tregs" placeholder="${t("adm.btPh")}" autocomplete="off"><button class="btn ghost2" type="submit">${t("tour.addPlayer")}</button></form><p class="terr" id="taerr" role="alert"></p>
       <ul class="tplist">${x.players.map((p) => `<li>${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}<span class="muted small">${tdate(p.at)}</span><button type="button" class="linkbtn danger" data-rmp="${esc(p.bt)}">${t("adm.remove")}</button></li>`).join("")}</ul></section>` : ""}
     <datalist id="tregs">${[...REG.values()].map((u) => `<option value="${esc(u.bt)}">`).join("")}</datalist>`;
   const go = (id) => {

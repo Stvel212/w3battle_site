@@ -194,7 +194,7 @@ a.tchip:hover {
   white-space: nowrap;
   min-width: 0;
 }
-.tlob li.adv {
+.tlob li.mgv {
   background: color-mix(in srgb, var(--good) 14%, var(--surface-2));
   box-shadow: inset 3px 0 0 var(--good);
 }
@@ -522,8 +522,8 @@ a.tchip:hover {
   text-transform: uppercase;
   letter-spacing: .06em;
 }
-.tgrp .adt td,
-.tgrp .adt th {
+.tgrp .mgt td,
+.tgrp .mgt th {
   padding: 6px 8px;
 }
 .tgrp tr.q td {
@@ -555,7 +555,7 @@ a.tchip:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tgrp .adt {
+.tgrp .mgt {
   table-layout: auto;
   width: 100%;
 }
@@ -566,7 +566,7 @@ a.tchip:hover {
   left: 0;
   top: 0;
 }
-.adacts a.chipbtn,
+.mgacts a.chipbtn,
 .sec-h a.btn {
   text-decoration: none;
 }

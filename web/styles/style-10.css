@@ -21,11 +21,11 @@
 .prize .pbody small {
   font-size: .8rem;
 }
-.adsp {
+.mgsp {
   display: grid;
   gap: 14px;
 }
-.adsp > .tf {
+.mgsp > .tf {
   max-width: 360px;
 }
 .sprow {

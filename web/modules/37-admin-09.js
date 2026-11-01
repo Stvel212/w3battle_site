@@ -11,7 +11,7 @@ async function adSeason(box) {
   }, draw = () => {
     const k = AD.pkey, own = (SPZ.data || {})[k], base = own || k !== "default" && SPZ.data && SPZ.data.default || [], [y, q] = k === "default" ? [null, null] : k.split("-Q").map(Number);
     box.innerHTML = `<div class="sec-h"><h2>${t("adm.sp.title")}</h2></div><p class="muted small">${t("adm.sp.hint", { n: SEASON.MIN_GAMES })}</p>
-      <section class="panel adbox adsp">
+      <section class="panel mgbox mgsp">
         <label class="tf"><span>${t("adm.sp.for")}</span><select id="spkey">${keys.map((x) => `<option value="${x}"${x === k ? " selected" : ""}>${esc(keyLabel(x))}</option>`).join("")}</select></label>
         ${k !== "default" && !own ? `<p class="muted small">${t("adm.sp.inherits")}</p>` : ""}
         ${[1, 2, 3].map((p) => {
@@ -21,7 +21,7 @@ async function adSeason(box) {
           <label class="tf"><span>${t("adm.sp.note")}</span><input data-nt="${p - 1}" maxlength="160" value="${esc(v.note || "")}" placeholder="${t("adm.sp.notePh")}"></label></div>`;
     }).join("")}
         <div class="sppreview"><span class="small muted">${t("adm.sp.preview")}</span><div class="prizes" id="sppv"></div></div>
-        <div class="adsave"><span class="aderr" role="alert"></span>${k !== "default" && own ? `<button type="button" class="btn ghost2" data-reset>${t("adm.sp.reset")}</button>` : ""}<button type="button" class="btn primary" data-save>${t("adm.save")}</button></div>
+        <div class="mgsave"><span class="mgerr" role="alert"></span>${k !== "default" && own ? `<button type="button" class="btn ghost2" data-reset>${t("adm.sp.reset")}</button>` : ""}<button type="button" class="btn primary" data-save>${t("adm.save")}</button></div>
       </section>`;
     const read = () => [0, 1, 2].map((i) => ({ text: box.querySelector(`[data-tx="${i}"]`).value.trim(), skin: '', note: box.querySelector(`[data-nt="${i}"]`).value.trim() })), pv = () => {
       const places = read(), keep = SPZ.data;
@@ -30,7 +30,7 @@ async function adSeason(box) {
     box.querySelectorAll("input, select").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", pv)), pv(), $("#spkey").onchange = (e) => {
       AD.pkey = e.target.value, draw();
     };
-    const err = box.querySelector(".aderr");
+    const err = box.querySelector(".mgerr");
     box.querySelector("[data-save]").onclick = async () => {
       try {
         const r = await AAPI("season-prizes", { key: k, places: read() });

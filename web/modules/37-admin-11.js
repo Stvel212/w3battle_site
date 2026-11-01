@@ -85,8 +85,8 @@ async function matchAnnulPanel(m) {
 // Admin overview: every annulled game, with a restore button.
 async function adAnnuls(box) {
   if (!box || !isAdmin()) return;
-  let el = $("#adannul");
-  el || (el = document.createElement("section"), el.id = "adannul", el.className = "panel adbox", box.appendChild(el));
+  let el = $("#mgannul");
+  el || (el = document.createElement("section"), el.id = "mgannul", el.className = "panel mgbox", box.appendChild(el));
   let list;
   try {
     list = (await AAPI("annulments")).matches || [];

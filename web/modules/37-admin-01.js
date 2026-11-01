@@ -9,15 +9,15 @@ pages.admin = async function(tab, sub) {
     return;
   }
   app.innerHTML = `<div class="wrap"><main class="page admin">
-    <header class="adhead"><div><span class="eyebrow">${t("adm.eyebrow")}</span><h1>${t("adm.title")}</h1></div>
-      <span class="adme">${`${playerLabel(me())} ${rolePill(AUTH.user.role)}`}</span></header>
+    <header class="mghead"><div><span class="eyebrow">${t("adm.eyebrow")}</span><h1>${t("adm.title")}</h1></div>
+      <span class="mgme">${`${playerLabel(me())} ${rolePill(AUTH.user.role)}`}</span></header>
 
-    <nav class="adtabs" role="tablist">${ATABS.map((k) => `<a role="tab" href="/admin/${k}" aria-selected="${AD.tab === k}" data-at="${k}">${adIcon(k)}<span>${t("adm.tabs." + k)}</span></a>`).join("")}</nav>
-    <div id="adbody">${loadingBox()}</div></main></div>`, document.title = `${t("adm.title")} — W3Battle`;
+    <nav class="mgtabs" role="tablist">${ATABS.map((k) => `<a role="tab" href="/admin/${k}" aria-selected="${AD.tab === k}" data-at="${k}">${adIcon(k)}<span>${t("adm.tabs." + k)}</span></a>`).join("")}</nav>
+    <div id="mgbody">${loadingBox()}</div></main></div>`, document.title = `${t("adm.title")} — W3Battle`;
   try {
-    await { overview: adOverview, tours: adTours, season: adSeason, streams: adStreams, staff: adStaff, users: adUsers, forum: adForum, chat: adChat, log: adLog }[AD.tab]($("#adbody"));
+    await { overview: adOverview, tours: adTours, season: adSeason, streams: adStreams, staff: adStaff, users: adUsers, forum: adForum, chat: adChat, log: adLog }[AD.tab]($("#mgbody"));
   } catch (e) {
-    const b = $("#adbody");
+    const b = $("#mgbody");
     b && (b.innerHTML = e.message === "no_service" ? `<div class="panel empty">${t("adm.noService")}</div>` : e.status === 403 ? `<div class="panel empty">${t("adm.noAccess")}</div>` : errorBox());
   }
 };
@@ -27,6 +27,6 @@ function adIcon(k) {
 const adTime = (ms) => ms ? `<span title="${esc(fdateFull(ms))}">${fdate(ms)}</span>` : '<span class="muted">—</span>', adWho = (bt) => bt ? `<a href="${href("player", bt)}" class="fwho">${playerLabel(bt)}</a><span class="muted small">${esc(tagNum(bt))}</span>` : '<span class="muted">—</span>';
 function adAction(e) {
   const k = "adm.act." + e.action.replace(".", "_"), label = t(k) !== k ? t(k) : e.action;
-  return `<tr><td class="nowrap small">${adTime(e.at)}</td><td>${adWho(e.by)}</td><td><b class="adact a-${esc(e.action.split(".")[0])}">${esc(label)}</b></td><td>${e.target ? adTarget(e) : ""}</td><td class="small muted adwrap">${esc(e.details || "")}</td></tr>`;
+  return `<tr><td class="nowrap small">${adTime(e.at)}</td><td>${adWho(e.by)}</td><td><b class="mgact a-${esc(e.action.split(".")[0])}">${esc(label)}</b></td><td>${e.target ? adTarget(e) : ""}</td><td class="small muted mgwrap">${esc(e.details || "")}</td></tr>`;
 }
-const logTable = (list) => list.length ? `<div class="tablewrap"><table class="adt"><thead><tr><th>${t("adm.when")}</th><th>${t("adm.who")}</th><th>${t("adm.action")}</th><th>${t("adm.target")}</th><th>${t("adm.details")}</th></tr></thead><tbody>${list.map(adAction).join("")}</tbody></table></div>` : `<div class="empty">${t("adm.logEmpty")}</div>`, adPerms = { p: null };
+const logTable = (list) => list.length ? `<div class="tablewrap"><table class="mgt"><thead><tr><th>${t("adm.when")}</th><th>${t("adm.who")}</th><th>${t("adm.action")}</th><th>${t("adm.target")}</th><th>${t("adm.details")}</th></tr></thead><tbody>${list.map(adAction).join("")}</tbody></table></div>` : `<div class="empty">${t("adm.logEmpty")}</div>`, adPerms = { p: null };

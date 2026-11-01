@@ -128,7 +128,7 @@ html.d2 .eyebrow {
   color: var(--gold);
 }
 html.d2 th,
-html.d2 .adt th,
+html.d2 .mgt th,
 html.d2 .ftopics thead th {
   text-transform: none;
   letter-spacing: 0;

@@ -1,8 +1,8 @@
 async function adChat(box) {
   const d = await AAPI("chat"), P = adPerms.p || {};
-  box.innerHTML = `<section class="panel adbox"><div class="sec-h"><h2>${t("adm.chatTitle")}</h2><span class="muted small">${t("adm.chatHint")}</span></div>
-    ${d.messages.length ? `<ul class="adchat">${d.messages.map((m) => `<li><span class="small muted nowrap">${fdate(m.at)}</span>${adWho(m.bt)}<span class="adct">${esc(m.text)}</span>
-      <span class="adpa"><button type="button" class="chipbtn danger" data-cdel="${m.id}">${t("forum.delete")}</button>${P.ban ? `<button type="button" class="chipbtn" data-cclr="${esc(m.bt)}" title="${t("adm.clearHint")}">${t("adm.clearAll")}</button>` : ""}<a class="chipbtn" href="/admin/users" data-cmute="${esc(m.bt)}">${t("adm.muteBtn")}</a></span></li>`).join("")}</ul>` : `<p class="muted">${t("chat.empty")}</p>`}</section>`, box.querySelectorAll("[data-cdel]").forEach((b) => b.onclick = async () => {
+  box.innerHTML = `<section class="panel mgbox"><div class="sec-h"><h2>${t("adm.chatTitle")}</h2><span class="muted small">${t("adm.chatHint")}</span></div>
+    ${d.messages.length ? `<ul class="mgchat">${d.messages.map((m) => `<li><span class="small muted nowrap">${fdate(m.at)}</span>${adWho(m.bt)}<span class="mgct">${esc(m.text)}</span>
+      <span class="mgpa"><button type="button" class="chipbtn danger" data-cdel="${m.id}">${t("forum.delete")}</button>${P.ban ? `<button type="button" class="chipbtn" data-cclr="${esc(m.bt)}" title="${t("adm.clearHint")}">${t("adm.clearAll")}</button>` : ""}<a class="chipbtn" href="/admin/users" data-cmute="${esc(m.bt)}">${t("adm.muteBtn")}</a></span></li>`).join("")}</ul>` : `<p class="muted">${t("chat.empty")}</p>`}</section>`, box.querySelectorAll("[data-cdel]").forEach((b) => b.onclick = async () => {
     const r = await fetch("/chat/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: +b.dataset.cdel }) }).catch(() => null);
     r && r.ok ? (b.closest("li").remove(), adminToast(t("adm.done.deleted"))) : adminToast(t("adm.err.other"));
   }), box.querySelectorAll("[data-cclr]").forEach((b) => b.onclick = async () => {

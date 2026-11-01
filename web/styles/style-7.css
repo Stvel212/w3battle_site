@@ -134,30 +134,30 @@
   color: #3ea2ff;
   border-color: transparent;
 }
-.adhead {
+.mghead {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
 }
-.adhead h1 {
+.mghead h1 {
   margin: 4px 0 0;
 }
-.adme {
+.mgme {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-weight: 600;
 }
-.adtabs {
+.mgtabs {
   display: flex;
   gap: 4px;
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
   scrollbar-width: none;
 }
-.adtabs a {
+.mgtabs a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -169,15 +169,15 @@
   white-space: nowrap;
   font-weight: 600;
 }
-.adtabs a:hover {
+.mgtabs a:hover {
   color: var(--fg);
 }
-.adtabs a[aria-selected=true] {
+.mgtabs a[aria-selected=true] {
   color: var(--ember);
   border-bottom-color: var(--ember);
 }
-.adtabs svg,
-.adsi svg {
+.mgtabs svg,
+.mgsi svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -186,12 +186,12 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.adstats {
+.mgstats {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 12px;
 }
-.adstat {
+.mgstat {
   display: grid;
   gap: 2px;
   padding: 16px 18px;
@@ -199,17 +199,17 @@
   color: inherit;
   transition: border-color .15s;
 }
-.adstat:hover {
+.mgstat:hover {
   border-color: var(--ember);
 }
-.adstat b {
+.mgstat b {
   font-size: 1.8rem;
   line-height: 1.1;
 }
-.adstat small {
+.mgstat small {
   font-size: .8rem;
 }
-.adsi {
+.mgsi {
   display: inline-grid;
   place-items: center;
   width: 34px;
@@ -219,26 +219,26 @@
   color: var(--ember);
   margin-bottom: 6px;
 }
-.adbox {
+.mgbox {
   padding: 18px 20px;
 }
-.adbox h2 {
+.mgbox h2 {
   font-size: 1.15rem;
   margin: 0;
 }
-.adbox .sec-h {
+.mgbox .sec-h {
   margin-bottom: 12px;
 }
-.adteam,
-.adfeed,
-.adposts,
-.adchat {
+.mgteam,
+.mgfeed,
+.mgposts,
+.mgchat {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
 }
-.adteam li {
+.mgteam li {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -246,68 +246,68 @@
   border-bottom: 1px dashed var(--line);
   flex-wrap: wrap;
 }
-.adteam li > .muted {
+.mgteam li > .muted {
   margin-left: auto;
 }
-.adfeed li {
+.mgfeed li {
   display: grid;
   gap: 2px;
   padding: 8px 0;
   border-bottom: 1px dashed var(--line);
 }
-.adteam li:last-child,
-.adfeed li:last-child,
-.adposts li:last-child,
-.adchat li:last-child {
+.mgteam li:last-child,
+.mgfeed li:last-child,
+.mgposts li:last-child,
+.mgchat li:last-child {
   border-bottom: 0;
 }
 .fwho + .muted.small {
   margin-left: 2px;
 }
-.adact {
+.mgact {
   font-weight: 600;
 }
-.adact.a-ban,
-.adact.a-mute,
-.adact.a-chat {
+.mgact.a-ban,
+.mgact.a-mute,
+.mgact.a-chat {
   color: var(--bad);
 }
-.adact.a-role {
+.mgact.a-role {
   color: var(--gold);
 }
-.adact.a-forum {
+.mgact.a-forum {
   color: var(--ember);
 }
-.adact.a-unmute {
+.mgact.a-unmute {
   color: var(--good);
 }
-.adroles {
+.mgroles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
-.adrole {
+.mgrole {
   padding: 14px 16px;
 }
-.adrole p {
+.mgrole p {
   margin: 8px 0 0;
   color: var(--muted);
 }
-.adadd {
+.mgadd {
   padding: 18px 20px;
   display: grid;
   gap: 8px;
 }
-.adadd h2 {
+.mgadd h2 {
   font-size: 1.1rem;
   margin: 0;
 }
-.adrow {
+.mgrow {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
-.adrow input {
+.mgrow input {
   flex: 1 1 240px;
 }
 .admin input,
@@ -325,19 +325,19 @@
   outline: none;
   box-shadow: 0 0 0 3px var(--ember-soft);
 }
-.aderr {
+.mgerr {
   color: var(--bad);
   font-size: .9rem;
   margin: 0;
 }
-.aderr:empty {
+.mgerr:empty {
   display: none;
 }
-.adt {
+.mgt {
   width: 100%;
   border-collapse: collapse;
 }
-.adt th {
+.mgt th {
   text-align: left;
   padding: 10px 12px;
   font: 700 .72rem/1 var(--f-body);
@@ -346,29 +346,29 @@
   color: var(--muted);
   border-bottom: 1px solid var(--line);
 }
-.adt td {
+.mgt td {
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
-.adt tr:last-child td {
+.mgt tr:last-child td {
   border-bottom: 0;
 }
-.adt .n {
+.mgt .n {
   text-align: right;
 }
-.adwrap {
+.mgwrap {
   max-width: 360px;
   overflow-wrap: anywhere;
 }
-.adacts {
+.mgacts {
   text-align: right;
   white-space: nowrap;
 }
-.adacts > * + * {
+.mgacts > * + * {
   margin-left: 6px;
 }
-.adacts select {
+.mgacts select {
   padding: 6px 8px;
 }
 .pill.st-mute {
@@ -381,56 +381,56 @@
   color: var(--bad);
   border-color: transparent;
 }
-.adfilters {
+.mgfilters {
   flex-wrap: wrap;
   align-items: center;
 }
-.adfilters input {
+.mgfilters input {
   flex: 1 1 220px;
 }
-.admute td {
+.mgmute td {
   background: var(--surface-2);
 }
-.admuteform {
+.mgmuteform {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
 }
-.admuteform .seg {
+.mgmuteform .seg {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.admuteform label.chipbtn {
+.mgmuteform label.chipbtn {
   cursor: pointer;
 }
-.admuteform label.chipbtn:has(input:checked) {
+.mgmuteform label.chipbtn:has(input:checked) {
   border-color: var(--ember);
   color: var(--ember);
 }
-.admuteform input[type=radio] {
+.mgmuteform input[type=radio] {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
-.admuteform #mreason {
+.mgmuteform #mreason {
   flex: 1 1 200px;
 }
-.admute p {
+.mgmute p {
   margin: 6px 0 0;
 }
-.adsplit {
+.mgsplit {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
-.adsec {
+.mgsec {
   display: grid;
   gap: 12px;
 }
-.adcat {
+.mgcat {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px;
@@ -438,19 +438,19 @@
   display: grid;
   gap: 8px;
 }
-.adcath {
+.mgcath {
   display: flex;
   gap: 8px;
   align-items: center;
 }
-.adcath input[data-f=cru] {
+.mgcath input[data-f=cru] {
   flex: 1;
   font-weight: 700;
 }
-.adcath .aden {
+.mgcath .mgen {
   width: 140px;
 }
-.adsrow {
+.mgsrow {
   display: grid;
   grid-template-columns: 0 40px minmax(0, 1fr) auto auto;
   gap: 8px;
@@ -460,10 +460,10 @@
   background: var(--surface-2);
   position: relative;
 }
-.adsrow.err {
+.mgsrow.err {
   box-shadow: 0 0 0 2px var(--bad);
 }
-.adsrow .adico {
+.mgsrow .mgico {
   position: absolute;
   left: 8px;
   top: 8px;
@@ -473,36 +473,36 @@
   cursor: pointer;
   z-index: 1;
 }
-.adsrow .fico {
+.mgsrow .fico {
   grid-column: 2;
 }
-.adsf {
+.mgsf {
   display: grid;
   gap: 6px;
   min-width: 0;
 }
-.adsf input {
+.mgsf input {
   width: 100%;
 }
-.adsf details summary {
+.mgsf details summary {
   cursor: pointer;
 }
-.adsf details[open] {
+.mgsf details[open] {
   display: grid;
   gap: 6px;
 }
-.adro {
+.mgro {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   white-space: nowrap;
   padding-top: 10px;
 }
-.admove {
+.mgmove {
   display: inline-flex;
   gap: 2px;
 }
-.admove button {
+.mgmove button {
   width: 30px;
   height: 30px;
   border-radius: 7px;
@@ -511,61 +511,61 @@
   color: var(--fg);
   cursor: pointer;
 }
-.admove button:hover:not(:disabled) {
+.mgmove button:hover:not(:disabled) {
   border-color: var(--ember);
   color: var(--ember);
 }
-.admove button:disabled {
+.mgmove button:disabled {
   opacity: .35;
   cursor: default;
 }
-.adsrow .admove {
+.mgsrow .mgmove {
   padding-top: 5px;
 }
-.admoves {
+.mgmoves {
   display: grid;
   gap: 6px;
   padding: 10px 12px;
   border: 1px dashed var(--bad);
   border-radius: 10px;
 }
-.adsave {
+.mgsave {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
-.adsave .aderr {
+.mgsave .mgerr {
   margin-right: auto;
 }
 #apq {
   width: 100%;
   margin-bottom: 8px;
 }
-.adposts li {
+.mgposts li {
   display: grid;
   gap: 4px;
   padding: 10px 0;
   border-bottom: 1px dashed var(--line);
   min-width: 0;
 }
-.adph {
+.mgph {
   display: flex;
   gap: 4px;
   min-width: 0;
 }
-.adph a {
+.mgph a {
   color: var(--fg);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.adph a:hover {
+.mgph a:hover {
   color: var(--ember);
 }
-.adsnip {
+.mgsnip {
   margin: 0;
   color: var(--muted);
   overflow: hidden;

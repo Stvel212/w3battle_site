@@ -90,6 +90,11 @@ function labRaceBody(code, pack, R, B, A) {
   const d = pack.data, b = d.buildings || {}, idx = kbUpgradeIndex(d), r = G.races[code], s = R && R[code];
   LAB.tips = [];
   const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx);
+  // A magic level shows the spells it and the levels before it give, open.
+  const magicUp = (m, i) => {
+    const seen = new Set(), gives = (d.magic || []).slice(0, i + 1).flatMap((x) => x.gives || []).filter((s) => !seen.has(s.id) && seen.add(s.id));
+    return kbUpgrade(pack, m, gives);
+  };
   // A bonus or an aura with its picks and win rate in this version's recorded games.
   const statIco = (x, stats, key) => {
     const st = stats.get(x.id), badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
@@ -130,7 +135,7 @@ function labRaceBody(code, pack, R, B, A) {
     labPanel(t("kb.tab.fort"), fort && labIco(pack, fort, unit(fort), LAB_HEAD), [
       [t("kb.h.auras"), (d.auras || []).map((a) => statIco(a, A))],
       // The fortress researches its magic levels from the top row, then its base upgrades.
-      [t("kb.h.upgrades"), [...(d.magic || []).map((m, i) => labIco(pack, m, up(m), LAB_ICO, LAB_KEYS[i])),
+      [t("kb.h.upgrades"), [...(d.magic || []).map((m, i) => labIco(pack, m, magicUp(m, i), LAB_ICO, LAB_KEYS[i])),
         ...Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))]],
       [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))]]),
     labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [["",

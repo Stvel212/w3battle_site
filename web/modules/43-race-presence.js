@@ -1,0 +1,7 @@
+let racePresenceTicket=0;
+async function mountRacePresence(page){
+ const ticket=++racePresenceTicket;if(!D2.fan)return;const main=app.querySelector('main.page');if(!main||main.querySelector('.race-presence'))return;
+ const models={home:'blackrock-grunt',ladder:'demon-archer',matches:'satyr',match:'blackrock-grunt',player:'demon-archer',me:'demon-archer',lab:'satyr',race:'satyr',tiers:'blackrock-grunt',builds:'satyr',guide:'blackrock-grunt',forum:'satyr',stats:'demon-archer',tournaments:'blackrock-grunt'};const key=models[page]||'blackrock-grunt';const names={'blackrock-grunt':'Blackrock','demon-archer':'Demon Archer',satyr:'Satyr'};
+ const section=document.createElement('section');section.className='race-presence';section.setAttribute('aria-label','Survival Chaos — '+names[key]);section.innerHTML='<div class="race-presence-copy"><span>SURVIVAL CHAOS REBORN</span><strong>'+names[key]+'</strong><small>'+(lang==='ru'?'Персонаж из вашей карты':'Character from your map')+'</small></div><div class="race-presence-view chaos-stage" data-model="'+key+'"><div class="chaos-stage-label"><span></span><strong></strong></div><div class="chaos-controls"></div><p class="chaos-status"></p></div>';main.prepend(section);
+ try{const viewer=await import('/assets/chaos/race-model-viewer.js');if(ticket!==racePresenceTicket||!section.isConnected)return;await viewer.mountChaos(section.querySelector('.race-presence-view'));}catch{section.classList.add('race-presence-fallback');}
+}

@@ -213,11 +213,12 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbbars { display: grid; gap: 6px; }
 .kbbar { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 6px; color: #fff; font: 700 .9rem/1.45 var(--f-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kbbar small { font-size: .85em; font-weight: 600; }
-.kbhdesc { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: start; }
-.kbhside { justify-self: end; }
+.kbhdesc { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: start; column-gap: 10px; align-items: start; }
+.kbhside { padding-left: 10px; border-left: 1px solid #555a63; }
 .kbhline { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kbpair .kbsm { width: 16px; height: 16px; margin: 6px; border-radius: 0; image-rendering: auto; }
 .kbhline .kbsi { width: 16px; height: 16px; flex: none; image-rendering: auto; }
-.kbbar.hp { background: #e8453c; }
+.kbbar.hp { background: #3fa04c; }
 .kbbar.mp { background: #2b95f0; }
 .kbpairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px 12px; }
 .kbpair { display: flex; align-items: center; gap: 8px; font: 600 .95rem/1 var(--f-data); font-variant-numeric: tabular-nums; }

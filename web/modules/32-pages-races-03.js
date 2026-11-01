@@ -51,7 +51,6 @@ function kbHeroStats(h) {
     has(h.atk) && pair("atk", t("kb.s.atk"), kbNum(h.atk), `${t("kb.s.atk")}: ${kbT("atk", h.atkType)}`),
     pair("def", t("kb.s.def"), kbNum(h.def), `${t("kb.s.def")}: ${kbT("def", h.defType)}`),
     h.weaponType && h.weaponType !== "_" && pair("weapon", t("kb.s.weapon"), `${kbNum(h.atkRange)}`, `${kbT("weapon", h.weaponType)} · ${t("kb.s.range")}`),
-    h.atkSpeed && pair("speed", t("kb.s.speed"), secs(h.atkSpeed)),
     h.atkBase && pair("baseSpeed", t("kb.s.baseSpeed"), secs(h.atkBase))
   ].filter(Boolean).join("");
   const attr = ["str", "agi", "int"].map((a) => `<div class="kbattr${h.stat === a ? " main" : ""}" title="${esc(t("kb.s." + a) + (h.stat === a ? " · " + t("kb.s.main") : ""))}">${kbStatIcon(a, t("kb.s." + a))}<b>${kbNum(h[a])}<small>+${kbNum(h[a + "Lvl"])}</small></b></div>`).join("");

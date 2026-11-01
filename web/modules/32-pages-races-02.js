@@ -66,7 +66,7 @@ function kbLevels(arr, unit = "") {
   return (a.every((v) => v === a[0]) ? [a[0]] : a).map((v) => kbNum(v) + unit).join(" / ");
 }
 // Hero cards label each stat with the game's own icon (web/img/stat-*.png) instead of its name.
-const kbStatIcon = (key, label) => `<img class="kbsi" src="__SITE_ASSETS__/img/stat-${key}.png" alt="${esc(label)}" title="${esc(label)}">`;
+const kbStatIcon = (key, label) => `<img class="kbsi${key === "weapon" || key === "baseSpeed" ? " kbsm" : ""}" src="__SITE_ASSETS__/img/stat-${key}.png" alt="${esc(label)}" title="${esc(label)}">`;
 function kbStats(u, icons) {
   const rows = [], row = (key, label, v) => rows.push([icons ? kbStatIcon(key, label) : label, v]);
   u.cost && row("cost", t("kb.s.cost"), kbNum(u.cost));

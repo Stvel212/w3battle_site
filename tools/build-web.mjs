@@ -19,13 +19,15 @@ export async function buildWeb() {
   const cssCode = (await Promise.all(baseCss.map(f => fs.readFile(path.join(web, 'styles', f), 'utf8')))).join('\n');
   const images = [];
   for (const file of (await fs.readdir(path.join(web, 'img'))).sort()) images.push([file, await fs.readFile(path.join(web, 'img', file))]);
+  const fonts = [];
+  for (const file of (await fs.readdir(path.join(web, 'fonts')).catch(() => [])).sort()) fonts.push([file, await fs.readFile(path.join(web, 'fonts', file))]);
   // Knowledge-base data and icon sprites are fetched on demand by the knowledge-base pages.
   const kb = [];
   for (const sub of ['kb', 'kb/img']) {
     const dir = path.join(web, sub);
     for (const file of (await fs.readdir(dir).catch(() => [])).sort())
       if (/\.(?:json|webp)$/.test(file)) kb.push([`${sub}/${file}`, await fs.readFile(path.join(dir, file))]);
-  }  const artworkRevision = digest(Buffer.concat([...images, ...kb].map(([, data]) => data)));
+  }  const artworkRevision = digest(Buffer.concat([...images, ...fonts, ...kb].map(([, data]) => data)));
   const assetRoot = '/assets/site-v1';
   const imageRoot = `${assetRoot}/art-${artworkRevision}`;
   const replaceAssets = s => s.replaceAll('__SITE_ASSETS__', imageRoot);
@@ -46,6 +48,8 @@ export async function buildWeb() {
   const jsFile = `app-${digest(js)}.js`, cssFile = `style-${digest(css)}.css`;
   await fs.mkdir(path.join(output, `art-${artworkRevision}/img`), { recursive: true });
   for (const [name, data] of images) await fs.writeFile(path.join(output, `art-${artworkRevision}/img`, name), data);
+  if (fonts.length) await fs.mkdir(path.join(output, `art-${artworkRevision}/fonts`), { recursive: true });
+  for (const [name, data] of fonts) await fs.writeFile(path.join(output, `art-${artworkRevision}/fonts`, name), data);
   if (kb.length) await fs.mkdir(path.join(output, `art-${artworkRevision}/kb/img`), { recursive: true });
   for (const [name, data] of kb) await fs.writeFile(path.join(output, `art-${artworkRevision}`, name), data);
   await fs.writeFile(path.join(output, jsFile), js);

@@ -106,7 +106,7 @@ function labRaceBody(code, pack, R, B, A) {
   const unitKeys = { melee: "A", range: "S", mage: "D", siege: "F", air: "E", catapult: "R" }, units = d.units || {};
   const barrackSkills = ((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || [];
   const fort = (b.fort || [])[1] || (b.fort || [])[0], barrack = (b.barrack || [])[0];
-  const left = `<section class="labcard labrace"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
+  const left = `<section class="labcard labrace"><span class="labrico">${icon(code, 75)}</span><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
     <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")} →</a>
     ${d.description ? `<div class="w3txt">${fmtW3(d.description)}</div>` : ""}
     ${lang === "ru" ? `<p class="labtrait">${esc(r.tr.ru)}</p>

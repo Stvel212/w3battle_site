@@ -11,7 +11,7 @@ const NAV_ICO = {
   forum: '<path d="M4 5h12v9H8l-4 3zM20 9v10l-3-2h-6"/>',
   discord: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="15.5" cy="10" r="1"/>'
 // The forum stays reachable at /forum; the menu points the community to Discord.
-}, DISCORD_URL = "https://discord.gg/7jdMxxjhTu", NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "lab", "labstats", "guide"]], ["community", ["discord", "patreon", "boosty", "paypal"]]],
+}, DISCORD_URL = "https://discord.gg/y9JuVjhJZA", NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "lab", "labstats", "guide"]], ["community", ["discord", "patreon", "boosty", "paypal"]]],
   // Ways to support the map, opened outside the site.
   SUPPORT_LINKS = { patreon: ["Patreon", "https://www.patreon.com/c/SurvivalChaosReborn"], boosty: ["Boosty", "https://boosty.to/thepuppetmaster"],
     paypal: ["PayPal", "https://www.paypal.com/donate/?business=lyapareyko%40gmail.com&currency_code=USD"] };

@@ -7,7 +7,7 @@ pages.home = async function() {
     <p class="lead">${t("hero.lead")}</p>
     <div class="cta"><a class="btn primary" href="/guide">${t("hero.play")}</a><a class="btn ghost" href="/ladder">${t("hero.ladder")}</a></div>
     <div class="facts" id="facts">
-      <div><b>—</b><span>${t("hero.f.matches")}</span></div><div><b>—</b><span>${t("hero.f.players")}</span></div>
+      <div><b>—</b><span>${t("hero.f.players")}</span></div>
       <div><b>—</b><span>${t("hero.f.today")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div>
     </div>
     <p class="credit">${t("credits", { v: "1.59a" })}</p>
@@ -37,7 +37,7 @@ pages.home = async function() {
       dayStart = Math.floor(Date.now() / DAY) * DAY, todays = all.filter((m) => m.t >= dayStart),
       todayW3c = todays.filter((m) => matchPool(m) === "w3c").length, todayN = `${fmtInt(todayW3c)} · ${fmtInt(todays.length - todayW3c)}`, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
     f && (f.innerHTML = `
-      <div><b>${fmtInt(ms.length)}</b><span>${t("hero.f.matches")}</span></div><div><b>${fmtInt(lb.length)}</b><span>${t("hero.f.players")}</span></div>
+      <div><b>${fmtInt(lb.length)}</b><span>${t("hero.f.players")}</span></div>
       <div><b>${todayN}</b><span>${t("hero.f.today")}</span></div><div><b>${avg ? Math.round(avg / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
     const top = $("#h-top"), drawTop = () => {
       top && top.isConnected && (top.innerHTML = `<table class="lt lt-c">${ladderHead(!0)}<tbody>${ladderRows(lb.slice(0, 10), !0)}</tbody></table>`);

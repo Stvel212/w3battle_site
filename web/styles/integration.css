@@ -299,16 +299,16 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .pside .pw3c > .lbl { text-align: left; }
 
 /* Admin overview: ratings recount */
-#mgpools { margin-top: 16px; }
-#mgpools .mgok { color: var(--good); }
-#mgpools .mgwarn { color: var(--warn); font-weight: 600; }
-.mgpools { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-.mgpools > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
-.mgpools-act { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.mgrk { display: grid; gap: 8px; margin: 10px 0; }
-.mgrk-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: center; }
-.mgrk-row input, .mgrk-row select { width: 100%; min-width: 0; }
-@media (max-width: 640px) { .mgrk-row { grid-template-columns: 1fr auto; } .mgrk-row .mgrk-ver, .mgrk-row .mgrk-kind { grid-column: 1; } }
+#adpools { margin-top: 16px; }
+#adpools .adok { color: var(--good); }
+#adpools .adwarn { color: var(--warn); font-weight: 600; }
+.adpools { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.adpools > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.adpools-act { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.adrk { display: grid; gap: 8px; margin: 10px 0; }
+.adrk-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: center; }
+.adrk-row input, .adrk-row select { width: 100%; min-width: 0; }
+@media (max-width: 640px) { .adrk-row { grid-template-columns: 1fr auto; } .adrk-row .adrk-ver, .adrk-row .adrk-kind { grid-column: 1; } }
 
 /* Streamers: switch between channels, pick one from the list */
 .strnav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
@@ -380,12 +380,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labtier > span { flex: 0 0 90px; color: var(--muted); font-size: .85rem; }
 .labtier .labicons { justify-content: flex-start; }
 @media (max-width: 640px) { .labshrines { grid-template-columns: 1fr; } }
-.labtip { position: fixed; z-index: 60; width: min(430px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
-.labtip .labstat { padding: 0 14px 12px; }
-.labbar { height: 8px; margin-top: 8px; background: #3a3e46; border-radius: 4px; overflow: hidden; }
-.labbar i { display: block; height: 100%; background: #6b6f78; }
-.labbar i u { display: block; height: 100%; background: #3fa04c; text-decoration: none; }
-.labbar.wr i { background: #3fa04c; }
+.labtip { position: fixed; z-index: 60; width: min(420px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
 .labtip .kbcard { border: 0; box-shadow: none; background: none; }
 .labtip .kbskills { margin: 0; padding: 10px; }
 #labf { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 10px; }
@@ -495,3 +490,20 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .clstats { margin: 6px 0 0; padding-left: 18px; }
 @media (max-width: 560px) { .clcols { grid-template-columns: 1fr; } }
 .kbgives { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* Home hero: season standings and race form use the existing live data. */
+html.d2 .d2hero-stats { display: grid; gap: 24px; min-width: 0; }
+html.d2 .d2hero .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  html.d2 .d2hero .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html.d2 .d2hero-races { min-width: 0; }
+html.d2 .d2hero-races .sec-h { flex-wrap: wrap; gap: 8px 16px; }
+html.d2 .d2hero-races .sec-h h2 { font-size: 1.65rem; }
+html.d2 .d2hero-races > p { margin: 10px 0 0; }
+html.d2 .d2hero-stats .seg { flex-wrap: wrap; }
+html.d2 .d2home-community { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.d2 .d2home-community #d2discord { grid-column: auto; }
+@media (max-width: 600px) {
+  html.d2 .d2home-community { grid-template-columns: minmax(0, 1fr); }
+}

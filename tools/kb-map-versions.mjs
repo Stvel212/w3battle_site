@@ -95,7 +95,7 @@ const misc = (map) => {
 for (const [version, file] of VERSIONS) {
   const mapFile = path.join(mapDir, file), T = loadMap(mapFile);
   const mpq = openMpq(mapFile), C = misc(mpq.get('war3mapMisc.txt')?.toString());
-  const dir = path.join(root, 'public/assets/kb-v1', version);
+  const dir = path.join(root, 'public/assets/kb-v1', version.replace(/ /g, '-'));
   await fs.mkdir(path.join(dir, 'img'), { recursive: true });
   const missing = new Set(), index = {};
   // One field: from the map where it sets every source field; otherwise the

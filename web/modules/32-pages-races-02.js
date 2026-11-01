@@ -1,8 +1,9 @@
 // Knowledge base: map data (races, artifacts, ultimates, general rules) loaded on demand
 // from the static files tools/kb-import.mjs writes to web/kb.
-// Earlier map versions (tools/kb-versions.mjs) are served from /assets/kb-v1/<version>; "" is the latest.
+// Earlier map versions (tools/kb-versions.mjs) are served from /assets/kb-v1/<version>
+// ("1.58b fix2" from 1.58b-fix2); "" is the latest.
 const KB_ROOT = "__SITE_ASSETS__/kb", KB = { files: {} };
-const kbBase = (ver) => ver ? `/assets/kb-v1/${encodeURIComponent(ver)}` : KB_ROOT;
+const kbBase = (ver) => ver ? `/assets/kb-v1/${encodeURIComponent(ver.replace(/ /g, "-"))}` : KB_ROOT;
 function kbFetch(name, ver = "") {
   const id = ver + "/" + name;
   return KB.files[id] || (KB.files[id] = window.fetch(kbBase(ver) + "/" + name + ".json", { headers: { Accept: "application/json" } }).then((r) => {

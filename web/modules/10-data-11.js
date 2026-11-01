@@ -22,9 +22,8 @@ function poolSwitch() {
 function setPool(p) {
   if (!POOLS.includes(p) || p === POOL.cur) return;
   POOL.cur = p, store.set("pool", p);
-  const y = window.scrollY || 0;
-  route();
-  [60, 400, 1200].forEach((ms) => setTimeout(() => window.scrollY < y && window.scrollTo(0, y), ms));
+  if(route.current === "home"){pages.home(true);return;}
+  route({preserveScroll:true});
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-pool]");

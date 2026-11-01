@@ -46,10 +46,11 @@ return `<div class="fan-home"><section class="fan-cover"><div class="fan-cover-a
 <main class="fan-layout wrap page d2home"><div class="fan-primary">
 <a class="fan-feature" href="/guide"><div><span class="fan-tag">SURVIVAL CHAOS REBORN</span><h2>Твоя армия.<br>Твоя история.</h2><p>Вступай в битву за центр арены</p><span class="fan-feature-link">Начать играть <b>↗</b></span><span class="fan-feature-chapter">01 / ВСТУПЛЕНИЕ В АРЕНУ</span></div></a>
 <div class="fan-ticker"><b>W3BATTLE</b><span>Рейтинг · Сезоны · Матчи · Сообщество</span><a href="/matches">Все матчи →</a></div>
+<div class="d2chat fan-block fan-chat-priority">${chatPanel()}</div>
 <section class="fan-block"><div class="sec-h"><h2>ПОСЛЕДНИЕ СРАЖЕНИЯ</h2><span class="seg" id="hrt"></span><a href="/matches">Все матчи →</a></div>${poolSwitch()}<div class="matches c2" id="h-recent">${loadingBox()}</div></section>
 <section class="fan-block"><div class="sec-h"><h2>ЛЕГЕНДЫ АРЕНЫ</h2><a href="/ladder">Рейтинг →</a></div>${poolSwitch()}<div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>
 <section class="fan-block fan-streams"><div class="sec-h"><h2>НАБЛЮДАЙ ЗА ИГРОЙ</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">Twitch ↗</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
-<section class="d2news" id="d2news" hidden></section><div class="d2chat fan-block">${chatPanel()}</div>
+<section class="d2news" id="d2news" hidden></section>
 </div><aside class="fan-sidebar">${d2FanAccountCard()}<div class="fan-side-links"><a href="/ladder"><i>01</i><strong>Рейтинг</strong><small>Путь к вершине</small><b aria-hidden="true">↗</b></a><a href="/tournaments"><i>02</i><strong>Турниры</strong><small>Сражайся за титул</small><b aria-hidden="true">↗</b></a><a href="/stats"><i>03</i><strong>Статистика</strong><small>Изучи свою игру</small><b aria-hidden="true">↗</b></a><a href="/guide"><i>04</i><strong>Как играть</strong><small>Твой первый бой</small><b aria-hidden="true">↗</b></a></div>
 <div class="fan-race-art"><span>ЗНАЙ СВОЮ АРМИЮ</span><strong>Сила каждой расы</strong><a href="/stats">Исследовать →</a></div>
 <article class="panel d2card" id="d2season"><h2>СЕЗОН АРЕНЫ</h2>${loadingBox()}</article>
@@ -57,11 +58,13 @@ return `<div class="fan-home"><section class="fan-cover"><div class="fan-cover-a
 <article class="panel d2card" id="d2tour"><h2>ТУРНИРЫ</h2>${loadingBox()}</article><article class="panel d2card d2discord" id="d2discord">${discordCard()}</article>
 <div class="facts" id="facts"><div><b>—</b><span>игроков</span></div><div><b>—</b><span>матчей сегодня</span></div><div><b>—</b><span>минут в игре</span></div></div></aside><div class="fan-personal">${snapNote()}<div id="h-me"></div></div></main></div>`;
 }
-async function d2HomeExtras() {
+async function d2HomeExtras(poolOnly = false) {
+ if(!poolOnly){
   app.querySelectorAll("[data-pal]").forEach((b) => b.onclick = () => palette()), streamsPanel($("#h-streams")).catch(() => {
     const b = $("#h-streams");
     b && (b.innerHTML = errorBox());
   });
+  }
   let ms = [];
   try {
     ms = (await loadMatches(true)).filter(inPool), await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);

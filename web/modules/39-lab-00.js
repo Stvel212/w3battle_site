@@ -225,7 +225,9 @@ pages.lab = async function(kind, code) {
   if (!here()) return;
   // Only the games of the chosen map version count.
   const mv = String(ver || vers.current || pack.version || "").replace(/^v/i, "");
-  mv && (ms = ms.filter((m) => String(m.ver || "").replace(/^v/i, "") === mv));
+  const byVer = mv ? ms.filter((m) => String(m.ver || "").replace(/^v/i, "") === mv) : ms;
+  // The latest data version may not match any recorded game's name: then all the games count.
+  ms = byVer.length || ver ? byVer : ms;
   $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(ms, "bonus"), labItemStats(ms, "aura")) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
   labTipWire($("#labbody"));
 };

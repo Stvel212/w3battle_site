@@ -451,6 +451,16 @@
       "mmr": "Average match MMR"
     },
     "barracks": "Barracks",
+    "changelog": "Changelog",
+    "cl": {
+      "compare": "Compare versions",
+      "before": "Before",
+      "after": "After",
+      "was": "was",
+      "ult": "Ultimates",
+      "none": "No changes.",
+      "note": "Unofficial changelog from the Survival Chaos wiki (screborn.uk), parsed from the game data: it compares descriptions and base stats only. Hover or tap an icon; a split icon is the old picture on the left and the new one on the right."
+    },
     "version": "Map version",
     "latest": "latest",
     "noRace": "This race is not in v{v} of the map.",

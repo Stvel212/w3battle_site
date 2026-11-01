@@ -193,6 +193,7 @@ function labBonusStats(ms) {
 }
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
+  if (kind === "changelog") return labChangelog(code);
   code = labCode(code) || labRaceCodes()[0];
   // An earlier map version is chosen by ?v=1.57f; the latest has no parameter.
   const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
@@ -201,7 +202,7 @@ pages.lab = async function(kind, code) {
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a>
+    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a> · <a href="/lab/changelog/">${t("lab.changelog")}</a>
       <label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
         ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></p>
     ${labStrip(code, "/lab/race/")}<div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;

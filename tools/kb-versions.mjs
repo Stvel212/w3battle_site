@@ -5,7 +5,7 @@
 // artwork revision every build renews,
 // and lists them in web/kb/versions.json for the version picker. The latest version
 // stays the one in web/kb, which is checked against the map itself.
-// Usage: node tools/kb-versions.mjs
+// Usage: node tools/kb-versions.mjs [--changelogs]   (--changelogs: the changelogs alone)
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,8 +84,8 @@ async function load(chunk) {
   const m = /const (\w+)=/.exec(js);
   if (!m) throw new Error(`${chunk}: no data`);
   const [data, end] = literal(js, m.index + m[0].length);
-  // The icons follow as `,t={...}` unless the chunk has none.
-  const i = /^\s*,\s*(\w+)=(?=\{)/.exec(js.slice(end));
+  // The icons follow as `,t={...}` or `,t=JSON.parse(...)` unless the chunk has none.
+  const i = /^\s*,\s*(\w+)=(?=\{|JSON\.parse\()/.exec(js.slice(end));
   const icons = i && !js.slice(end + i[0].length).startsWith('{data:') ? literal(js, end + i[0].length)[0] : {};
   return { data, icons };
 }
@@ -99,8 +99,24 @@ for (const chunk of new Set(entry)) {
 }
 if (!registry) throw new Error('no version registry found');
 const versions = [...registry.matchAll(/"\.\/oz\/([^/"]+)\/index\.ts":\(\)=>\w+\(\(\)=>import\("\.\/([^"]+)"\)/g)].map((m) => [m[1], m[2]]);
+// Changelogs between neighbouring Reborn versions: changes and an icon sprite each,
+// written to public/assets/kb-v1/changelog/<from>-<to>.json and img/<from>-<to>.webp.
+const urls = {};
+for (const m of registry.matchAll(/(\w+)=""\+new URL\("([^"]+\.webp)",import\.meta\.url\)\.href/g)) urls[m[1]] = NUXT + m[2];
+// A small sprite is inlined as a data URI.
+for (const m of registry.matchAll(/(\w+)="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/g)) urls[m[1]] = Buffer.from(m[2], 'base64');
+const changelogs = [];
+await fs.mkdir(path.join(root, 'public/assets/kb-v1/changelog/img'), { recursive: true });
+for (const m of registry.matchAll(/"\.\/(1\.[\w.]+-1\.[\w.]+)\.json":\(\)=>\w+\(\(\)=>import\("\.\/([^"]+)"\)/g)) {
+  const [, name, chunk] = m, sprite = (new RegExp(`"\\./${name.replace(/\./g, '\\.')}\\.webp":(\\w+)`).exec(registry) || [])[1];
+  const { data, icons } = await load(chunk), img = Buffer.isBuffer(urls[sprite]) ? urls[sprite] : await bytes(urls[sprite]);
+  await fs.writeFile(path.join(root, 'public/assets/kb-v1/changelog/img', name + '.webp'), img);
+  await fs.writeFile(path.join(root, 'public/assets/kb-v1/changelog', name + '.json'), JSON.stringify({ ...data, sprite: webpSize(img), icons }));
+  changelogs.push(name);
+  console.log(`changelog ${name}`);
+}
 const done = [];
-for (const [version, chunk] of versions) {
+for (const [version, chunk] of process.argv.includes('--changelogs') ? [] : versions) {
   if (SKIP.has(version)) continue;
   const index = await text(NUXT + chunk);
   const sprites = {}, vars = {};
@@ -124,4 +140,5 @@ for (const [version, chunk] of versions) {
   done.push(version);
   console.log(`${version}: ${Object.keys(races).length} races`);
 }
-await fs.writeFile(path.join(root, 'web/kb/versions.json'), JSON.stringify({ current: CURRENT, history: done.reverse() }, null, 1) + '\n');
+const history = done.length ? done.reverse() : JSON.parse(await fs.readFile(path.join(root, 'web/kb/versions.json'), 'utf8')).history;
+await fs.writeFile(path.join(root, 'web/kb/versions.json'), JSON.stringify({ current: CURRENT, history, changelogs: changelogs.reverse() }, null, 1) + '\n');

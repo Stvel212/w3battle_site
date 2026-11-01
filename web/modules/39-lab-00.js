@@ -99,12 +99,12 @@ function labRaceBody(code, pack, R, B, A) {
   const statIco = (x, stats, key) => {
     const st = stats.get(x.id), total = [...stats.values()].reduce((n, v) => n + v.picks, 0) || 1;
     const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%">${st.rnd == null ? "" : `<u style="width:${(st.rnd / (st.picks || 1) * 100).toFixed(1)}%"></u>`}</i></div>
-      <p class="labbarl">${t("stats.col.picks")}: ${st.picks} / ${total} · ${fmtPct(pct(st.picks, total))}${st.rnd == null ? "" : ` · <span class="labrnd">${t("lab.rolled")}: ${st.rnd}</span> · ${t("lab.chosen")}: ${st.picks - st.rnd}`}</p>
+      <p class="labbarl">${t("stats.col.picks")}: ${st.picks} / ${total} · ${fmtPct(pct(st.picks, total))}${st.rnd == null ? "" : ` · <span class="labrnd">${t("lab.rolled")}: ${st.rnd}</span> · <span class="labpk">${t("lab.chosen")}: ${st.picks - st.rnd}</span>`}</p>
       <div class="labbar" title="${esc(t("stats.col.wr"))}"><i class="wr" style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>
       <p class="labbarl">${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>${st.rnd == null ? "" : `
       <div class="labbar"><i class="rnd" style="width:${pct(st.rndWins, st.rnd)}%"></i></div>
       <p class="labbarl">${t("lab.wrRandom")}:${st.rndWins} / ${st.rnd} · ${fmtPct(pct(st.rndWins, st.rnd))}</p>
-      <div class="labbar"><i class="wr" style="width:${pct(st.pickWins, st.pickN)}%"></i></div>
+      <div class="labbar"><i class="pk" style="width:${pct(st.pickWins, st.pickN)}%"></i></div>
       <p class="labbarl">${t("lab.wrPick")}: ${st.pickWins} / ${st.pickN} · ${fmtPct(pct(st.pickWins, st.pickN))}</p>`}</div>`;
     const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
     return labIco(pack, x, card(x) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
@@ -241,7 +241,8 @@ pages.lab = async function(kind, code) {
   const byVer = mv ? ms.filter((m) => String(m.ver || "").replace(/^v/i, "") === mv) : ms;
   // The latest data version may not match any recorded game's name: then all the games count.
   ms = byVer.length || ver ? byVer : ms;
-  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(ms, "bonus"), labItemStats(ms, "aura")) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
+  const own = ms.map((m) => ({ ...m, players: m.players.filter((p) => p.race === code) }));
+  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(own, "bonus"), labItemStats(own, "aura")) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
   labTipWire($("#labbody"));
 };
 // Paired columns (two values per item, 0..100) with the item's icon under them.

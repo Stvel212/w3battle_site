@@ -387,6 +387,8 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labbar i { display: block; height: 100%; background: #2b95f0; }
 .labbar i u { display: block; height: 100%; background: #f0922b; text-decoration: none; }
 .labbar i.rnd { background: #f0922b; }
+.labpk { color: #f2d64b; }
+.labbar i.pk { background: #f2d64b; }
 .labrnd { color: #f0922b; }
 .labbar i.wr { background: #3fa04c; }
 .labbarl { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }

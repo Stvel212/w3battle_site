@@ -1,7 +1,6 @@
-let racePresenceTicket=0;
-async function mountRacePresence(page){
- const ticket=++racePresenceTicket;if(!D2.fan)return;const main=app.querySelector('main.page');if(!main||main.querySelector('.race-presence'))return;
- const models={home:'blackrock-grunt',ladder:'demon-archer',matches:'satyr',match:'blackrock-grunt',player:'demon-archer',me:'demon-archer',lab:'satyr',race:'satyr',tiers:'blackrock-grunt',builds:'satyr',guide:'blackrock-grunt',forum:'satyr',stats:'demon-archer',tournaments:'blackrock-grunt'};const key=models[page]||'blackrock-grunt';const names={'blackrock-grunt':'Blackrock','demon-archer':'Demon Archer',satyr:'Satyr'};
- const section=document.createElement('section');section.className='race-presence';section.setAttribute('aria-label','Survival Chaos — '+names[key]);section.innerHTML='<div class="race-presence-copy"><span>SURVIVAL CHAOS REBORN</span><strong>'+names[key]+'</strong><small>'+(lang==='ru'?'Персонаж из вашей карты':'Character from your map')+'</small></div><div class="race-presence-view chaos-stage" data-model="'+key+'"><div class="chaos-stage-label"><span></span><strong></strong></div><div class="chaos-controls"></div><p class="chaos-status"></p></div>';main.prepend(section);
- try{const viewer=await import('/assets/chaos/race-model-viewer.js');if(ticket!==racePresenceTicket||!section.isConnected)return;await viewer.mountChaos(section.querySelector('.race-presence-view'));}catch{section.classList.add('race-presence-fallback');}
+function mountRacePresence(page){
+ if(!D2.fan)return;const main=app.querySelector('main.page');if(!main||main.querySelector('.race-presence'))return;
+ const theme=['ladder','matches','match','tiers','forum'].includes(page)?'undead':['lab','race','races','stats','labstats','builds'].includes(page)?'naga':'tauren';
+ const title={undead:lang==='ru'?'Власть над полем боя':'Command the battlefield',naga:lang==='ru'?'Сила древних глубин':'Power of the ancient depths',tauren:lang==='ru'?'Наследие великих воинов':'Legacy of great warriors'};
+ const section=document.createElement('section');section.className='race-presence race-illustration race-illustration-'+theme;section.setAttribute('aria-label','Survival Chaos');section.innerHTML='<div class="race-presence-copy"><span>SURVIVAL CHAOS REBORN</span><strong>'+title[theme]+'</strong><small>'+(lang==='ru'?'Нежить · Наги · Таурены':'Undead · Naga · Tauren')+'</small></div>';main.prepend(section);
 }

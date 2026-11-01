@@ -6,6 +6,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { addBaseAttack } from './kb-hero-attack.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'web/kb');
@@ -29,7 +30,8 @@ export async function importKnowledgeBase(file) {
   const pack = JSON.parse(await fs.readFile(file, 'utf8'));
   if (!pack.data || !pack.images || !pack.version) throw new Error('not a knowledge-base package');
   await fs.mkdir(path.join(out, 'img'), { recursive: true });
-  const races = {};
+  const races = {}, heroes = Object.values(pack.data).flatMap((d) => d?.heroes || []);
+  addBaseAttack(heroes);
   for (const [key, data] of Object.entries(pack.data)) {
     if (!KEY.test(key)) throw new Error('bad key ' + key);
     const uri = pack.images[key] || '';

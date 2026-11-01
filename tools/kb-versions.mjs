@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webpSize } from './kb-import.mjs';
 import { addChangelogs, addVersions } from './kb-versions-list.mjs';
+import { addBaseAttack } from './kb-hero-attack.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://screborn.uk', NUXT = SITE + '/_nuxt/';
@@ -132,6 +133,7 @@ for (const [version, chunk] of process.argv.includes('--changelogs') ? [] : vers
   for (const m of index.matchAll(/"\.\/([a-z_]+)\.json":\(\)=>\w+\(\(\)=>import\("\.\/([^"]+)"\)/g)) {
     const [, key, dataChunk] = m, mod = await load(dataChunk);
     if (!sprites[key]) { console.warn(`${version} ${key}: no sprite`); continue; }
+    if (mod.data?.heroes) addBaseAttack(mod.data.heroes);
     const img = await bytes(NUXT + sprites[key]);
     await fs.writeFile(path.join(dir, 'img', key + '.webp'), img);
     await fs.writeFile(path.join(dir, key + '.json'), JSON.stringify({ key, version, sprite: webpSize(img), icons: mod.icons || {}, data: mod.data }));

@@ -171,7 +171,7 @@ for (const [version, file] of VERSIONS) {
         o.mpReg = Math.round((m.umpr + o.int * C.IntRegenBonus) * 1000) / 1000;
         o.def = m.udef + C.AgiDefenseBase;
         if (!isNaN(b)) o.atk = `${b + d + prime * C.StrAttackBonus}-${b + d * s + prime * C.StrAttackBonus}`;
-        if (m.ua1c) o.atkSpeed = m.ua1c / (1 + o.agi * C.AgiAttackSpeedBonus);
+        if (m.ua1c) o.atkSpeed = m.ua1c / (1 + o.agi * C.AgiAttackSpeedBonus), o.atkBase = Math.round(m.ua1c * 100) / 100;
       }
       // A hero keeps the key the wiki gives it; a new one takes its place in the list.
       o.hotkey = refs.map((r) => r.all['unit:' + id]?.hotkey).find(Boolean) || hotkey || o.hotkey;

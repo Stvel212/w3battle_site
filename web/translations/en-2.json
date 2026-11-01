@@ -348,6 +348,7 @@
       "def": "Armor",
       "atk": "Damage",
       "range": "Range",
+      "baseSpeed": "Base attack speed",
       "speed": "Attack cooldown",
       "bounty": "Bounty",
       "reg": "regen",

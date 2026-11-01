@@ -73,6 +73,7 @@ function kbStats(u) {
   rows.push([t("kb.s.def"), `${kbNum(u.def)} <span class="muted">${kbT("def", u.defType)}</span>`]);
   u.atk && String(u.atk).trim() !== "-" && rows.push([t("kb.s.atk"), `${kbNum(u.atk)} <span class="muted">${kbT("atk", u.atkType)}</span>`]);
   u.weaponType && u.weaponType !== "_" && rows.push([t("kb.s.weapon"), kbT("weapon", u.weaponType) + (u.atkRange ? ` · ${t("kb.s.range")} ${kbNum(u.atkRange)}` : "")]);
+  u.atkBase && rows.push([t("kb.s.baseSpeed"), kbNum(u.atkBase) + " " + t("kb.s.sec")]);
   u.atkSpeed && rows.push([t("kb.s.speed"), kbNum(u.atkSpeed) + " " + t("kb.s.sec")]);
   u.bounty && rows.push([t("kb.s.bounty"), kbNum(u.bounty)]);
   return `<dl class="kbstats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;

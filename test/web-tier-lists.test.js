@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ApiError, json } from '../src/http.js';
+import { webRoute } from '../src/web-router.js';
+import { fixture, webRequest } from './web-auth-helpers.js';
+
+async function call(env, path, options = {}) {
+  const request = webRequest(path, options);
+  try {
+    return await webRoute(request, env, env.DB, new URL(request.url));
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return json({ error: error.message }, error.status);
+  }
+}
+const save = (env, user, body) => call(env, '/tierlists/save', { method: 'POST', user, body });
+const row = (name, items, color = '#ff7f7f') => ({ name, color, items });
+const races = { title: 'My races', kind: 'race',
+  tiers: [row('S', ['A196', 'A198']), row('Сильный', ['A193'], '#ffdf7f'), row('Жижа', ['A19J'], '#bfff7f'), row('D', [])] };
+const bonuses = { title: 'Orc bonuses', kind: 'bonus', race: 'A193', tiers: [row('Top', ['obar']), row('Meh', ['ncb1', 'ofrt', 'x00|'])] };
+const rows = (tiers, extra = {}) => ({ ...races, tiers, ...extra });
+
+test('signed-in players save tier lists that everyone reads', async t => {
+  const env = await fixture(t);
+  env.TIER_LISTS_PUBLIC = '1';
+  assert.equal((await save(env, undefined, races)).status, 401);
+  const first = await (await save(env, 'alice', races)).json();
+  assert.deepEqual(first.list.tiers, races.tiers);
+  assert.equal(first.list.by, 'alice#1234');
+  assert.equal(first.list.mine, true);
+  const second = await (await save(env, 'bob', bonuses)).json();
+  assert.equal(second.list.race, 'A193');
+
+  const all = await (await call(env, '/tierlists/list')).json();
+  assert.deepEqual(all.lists.map(l => [l.title, l.by, l.mine, l.canDelete]),
+    [['Orc bonuses', 'bob#1234', false, false], ['My races', 'alice#1234', false, false]]);
+  assert.equal(all.more, false);
+  assert.deepEqual((await (await call(env, '/tierlists/list?kind=race')).json()).lists.map(l => l.id), [first.list.id]);
+  assert.deepEqual((await (await call(env, '/tierlists/list?kind=bonus&race=A193')).json()).lists.map(l => l.id), [second.list.id]);
+  assert.deepEqual((await (await call(env, '/tierlists/list?by=ALICE%231234', { user: 'alice' })).json()).lists
+    .map(l => [l.id, l.mine]), [[first.list.id, true]]);
+  const one = await (await call(env, `/tierlists/get?id=${second.list.id}`, { user: 'moderator' })).json();
+  assert.deepEqual([one.list.title, one.list.mine, one.list.canDelete], ['Orc bonuses', false, true]);
+  assert.equal((await call(env, '/tierlists/get?id=999')).status, 404);
+  assert.equal((await call(env, '/tierlists/get?id=abc')).status, 400);
+  assert.equal((await call(env, '/tierlists/list?kind=hero')).status, 400);
+});
+
+test('tier lists reject malformed content', async t => {
+  const env = await fixture(t);
+  env.TIER_LISTS_PUBLIC = '1';
+  for (const body of [
+    { ...races, title: '' }, { ...races, title: 'x'.repeat(81) }, { ...races, title: 'a\nb' }, { ...races, kind: 'hero' },
+    { ...bonuses, race: '' }, { ...bonuses, race: 'toolong' }, rows([]), rows({}), rows([row('S', [])]),
+    rows(Array.from({ length: 11 }, (_, i) => row('T' + i, i ? [] : ['A196']))), rows([row('', ['A196'])]),
+    rows([row('x'.repeat(33), ['A196'])]), rows([row('a\nb', ['A196'])]), rows([row('S', ['A196'], 'red')]),
+    rows([row('S', ['A196'], '#FF0000')]), rows([row('S', ['A196']), row('A', ['A196'])]), rows([row('S', ['<b>!'])]),
+    rows([row('S', 'A196')]), rows([null]), rows([row('S', Array.from({ length: 61 }, (_, i) => 'x' + String(i).padStart(3, '0')))]),
+  ]) assert.equal((await save(env, 'alice', body)).status, 400, JSON.stringify(body));
+  const response = await call(env, '/tierlists/save', { method: 'POST', user: 'alice', body: races, originHeader: 'https://evil.example' });
+  assert.equal(response.status, 403);
+  env.db.prepare('UPDATE web_users SET mute_until=? WHERE battletag=?').run(Date.now() + 60000, 'alice#1234');
+  assert.equal((await save(env, 'alice', races)).status, 403);
+});
+
+test('only the author edits a list; the author and staff delete it', async t => {
+  const env = await fixture(t);
+  env.TIER_LISTS_PUBLIC = '1';
+  const { list } = await (await save(env, 'alice', races)).json();
+  assert.equal((await save(env, 'bob', { ...races, id: list.id, title: 'Hijack' })).status, 403);
+  assert.equal((await save(env, 'admin', { ...races, id: list.id, title: 'Hijack' })).status, 403);
+  const edited = await (await save(env, 'alice', { ...bonuses, id: list.id, title: 'Renamed' })).json();
+  assert.deepEqual([edited.list.id, edited.list.title, edited.list.kind, edited.list.race], [list.id, 'Renamed', 'bonus', 'A193']);
+  assert.equal((await save(env, 'alice', { ...races, id: 999 })).status, 404);
+
+  const remove = (user, id) => call(env, '/tierlists/delete', { method: 'POST', user, body: { id } });
+  assert.equal((await remove('bob', list.id)).status, 403);
+  assert.equal((await remove('moderator', list.id)).status, 200);
+  assert.equal((await call(env, `/tierlists/get?id=${list.id}`)).status, 404);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM web_audit WHERE action='tierlist.delete'").get().n, 1);
+  assert.equal((await remove('moderator', list.id)).status, 404);
+
+  const own = (await (await save(env, 'bob', races)).json()).list;
+  assert.equal((await remove('bob', own.id)).status, 200);
+  assert.deepEqual((await (await call(env, '/tierlists/list')).json()).lists, []);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM web_audit WHERE action='tierlist.delete'").get().n, 1);
+});
+
+test('until they open to everyone, only admins and the owner use tier lists', async t => {
+  const env = await fixture(t);
+  for (const user of [undefined, 'alice', 'moderator']) {
+    assert.equal((await call(env, '/tierlists/list', { user })).status, user ? 403 : 401, String(user));
+    assert.equal((await save(env, user, races)).status, user ? 403 : 401, String(user));
+  }
+  const { list } = await (await save(env, 'admin', races)).json();
+  assert.equal(list.by, 'admin#1234');
+  assert.deepEqual((await (await call(env, '/tierlists/list', { user: 'owner' })).json()).lists.map(l => l.id), [list.id]);
+});
+
+test('the tier list pages open at clean addresses', async t => {
+  const { isPageRequest } = await import('../src/worker.js');
+  const headers = { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate' };
+  for (const path of ['/tiers', '/tiers/new', '/tiers/12', '/tiers/12/edit'])
+    assert.equal(isPageRequest(new Request('https://w3battle.net' + path, { headers }), new URL('https://w3battle.net' + path)), true, path);
+  const api = new Request('https://w3battle.net/tierlists/list', { headers: { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors' } });
+  assert.equal(isPageRequest(api, new URL(api.url)), false);
+});

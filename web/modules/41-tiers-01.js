@@ -1,0 +1,224 @@
+async function tlView(id) {
+  app.innerHTML = `<div class="wrap"><main class="page tlpage"><a href="/tiers" class="back">${t("tl.back")}</a><div id="tlv">${loadingBox()}</div></main></div>`;
+  const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
+  let l, pool;
+  try {
+    l = (await TLAPI("get?id=" + id)).list, pool = await tlPool(l.kind, l.race).catch(() => []);
+  } catch (e) {
+    here() && ($("#tlv").innerHTML = e.status === 404 ? `<div class="panel empty">${t("tl.notFound")}</div>` : errorBox());
+    return;
+  }
+  if (!here()) return;
+  document.title = `${l.title} — W3Battle`;
+  $("#tlv").innerHTML = `<section class="panel tlhead"><div class="tlhead-t"><h1>${esc(l.title)}</h1>
+      <p class="muted small tlmeta">${tlSubjectIco(l)}<span>${tlSubject(l)}</span> · ${tlWho(l.by)} · <span title="${esc(fdateFull(l.at))}">${fdateFull(l.updated)}</span></p></div>
+      <div class="tlacts">${l.mine ? `<a class="btn primary" href="/tiers/${l.id}/edit">${t("tl.edit")}</a>` : ""}
+        <button type="button" class="btn ghost2" id="tlcopy">${t("tl.copy")}</button>
+        ${l.canDelete ? `<button type="button" class="btn ghost2 tldel" id="tldel">${t("tl.delete")}</button>` : ""}
+        ${l.mine ? "" : `<a class="btn ghost2" href="/tiers/new">${t("tl.makeOwn")}</a>`}</div>
+      <span class="mgerr" role="alert" id="tlerr"></span></section>
+    ${tlBoard(l.tiers, pool)}
+    <p class="muted small"><a href="/tiers/by/${encodeURIComponent(l.by)}">${t("tl.moreBy", { name: esc(l.by.split("#")[0]) })}</a></p>`;
+  $("#tlcopy").onclick = async (e) => {
+    try {
+      await navigator.clipboard.writeText(location.origin + "/tiers/" + l.id), e.target.textContent = t("tl.copied");
+    } catch {
+      $("#tlerr").textContent = location.origin + "/tiers/" + l.id;
+    }
+  };
+  const del = $("#tldel");
+  del && (del.onclick = async () => {
+    if (!confirm(t(l.mine ? "tl.delConfirm" : "tl.delConfirmStaff", { name: l.by }))) return;
+    try {
+      await TLAPI("delete", { id: l.id }), nav("/tiers");
+    } catch (e) {
+      $("#tlerr").textContent = TLERR(e.message);
+    }
+  });
+}
+// The editor: icons are dragged between rows and the pool on a desktop; a tap
+// selects an icon and the bar at the bottom moves it (phones). The gear opens a
+// row's name and color; the arrows move the row.
+async function tlEditor(id) {
+  app.innerHTML = `<div class="wrap"><main class="page tlpage"><a href="${id ? "/tiers/" + id : "/tiers"}" class="back">${t("tl.back")}</a><div id="tle">${loadingBox()}</div></main></div>`;
+  const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
+  if (!me()) {
+    $("#tle").innerHTML = `<div class="panel empty tlsign"><p>${t("tl.signIn")}</p>${bnetButton(!0)}</div>`;
+    return;
+  }
+  const ED = { id, kind: "race", race: labRaceCodes()[0], title: "", rows: tlDefaultRows(), sel: null, gear: null, drag: null, pool: [] };
+  if (id) {
+    let l;
+    try {
+      l = (await TLAPI("get?id=" + id)).list;
+    } catch (e) {
+      here() && ($("#tle").innerHTML = e.status === 404 ? `<div class="panel empty">${t("tl.notFound")}</div>` : errorBox());
+      return;
+    }
+    if (!l.mine) return nav("/tiers/" + id, !0);
+    Object.assign(ED, { kind: l.kind, race: l.kind === "bonus" ? l.race : ED.race, title: l.title, rows: l.tiers.map((r) => ({ ...r, items: [...r.items] })) });
+  }
+  try {
+    ED.pool = await tlPool(ED.kind, ED.race);
+  } catch {
+    here() && ($("#tle").innerHTML = errorBox());
+    return;
+  }
+  if (!here()) return;
+  const placed = () => new Set(ED.rows.flatMap((r) => r.items)), defTitle = () => ED.kind === "race" ? t("tl.defRaces") : t("tl.defBonuses", { race: codeName(ED.race) });
+  $("#tle").innerHTML = `<section class="panel tlhead tlform">
+      <label class="tf tltitle"><span>${t("tl.name")}</span><input id="tltitle" maxlength="80" value="${esc(ED.title)}" placeholder="${esc(defTitle())}"></label>
+      <div class="tf"><span>${t("tl.what")}</span><span class="seg" role="group">${["race", "bonus"].map((k) => `<button type="button" class="chipbtn" data-tlkind="${k}" aria-pressed="${ED.kind === k}">${t(k === "race" ? "tl.races" : "tl.bonuses")}</button>`).join("")}</span></div>
+      <label class="tf" id="tlracef"${ED.kind === "race" ? " hidden" : ""}><span>${t("tl.race")}</span><select id="tlrace">${labRaceCodes().map((c) => `<option value="${esc(c)}"${c === ED.race ? " selected" : ""}>${esc(codeName(c))}</option>`).join("")}</select></label>
+    </section>
+    <p class="muted small tlhint">${t("tl.hint")}</p>
+    <div id="tlb"></div>
+    <div class="tlsave"><span class="mgerr" role="alert" id="tlerr"></span><a class="btn ghost2" href="${id ? "/tiers/" + id : "/tiers"}">${t("tl.cancel")}</a><button type="button" class="btn primary" id="tlsavebtn">${t("tl.save")}</button></div>`;
+  // The bar lives on the page body (a transformed ancestor would carry a fixed bar
+  // along) and leaves with the editor.
+  document.querySelectorAll(".tlbar").forEach((x) => x.remove());
+  const tlbar = document.createElement("div"), leave = () => {
+    tlbar.remove(), removeEventListener("w3l:route", leave), removeEventListener("popstate", leave);
+  };
+  tlbar.className = "tlbar", tlbar.hidden = !0, document.body.appendChild(tlbar), addEventListener("w3l:route", leave), addEventListener("popstate", leave);
+  const box = $("#tlb"), item = (x) => `<button type="button" class="tlitem${ED.sel === x.c ? " sel" : ""}" draggable="true" data-c="${esc(x.c)}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-pressed="${ED.sel === x.c}">${x.ico(TL_ICO)}</button>`;
+  const chev = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d ? "M6 9l6 6 6-6" : "M6 15l6-6 6 6"}"/></svg>`;
+  const gearIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg>';
+  const gear = (r, i) => `<div class="tlgear">
+      <label class="tf"><span>${t("tl.rowName")}</span><input data-gname="${i}" maxlength="32" value="${esc(r.name)}"></label>
+      <div class="tf"><span>${t("tl.rowColor")}</span><span class="tlsw">${TL_COLORS.map((c) => `<button type="button" data-gcolor="${c}" style="background:${c}" aria-pressed="${c === r.color}" aria-label="${c}"></button>`).join("")}</span></div>
+      <div class="tlgbtn">${ED.rows.length < 10 ? `<button type="button" class="btn ghost2 small" data-gadd="0">${t("tl.addAbove")}</button><button type="button" class="btn ghost2 small" data-gadd="1">${t("tl.addBelow")}</button>` : ""}
+        <button type="button" class="btn ghost2 small" data-gclear>${t("tl.clearRow")}</button>
+        ${ED.rows.length > 1 ? `<button type="button" class="btn ghost2 small tldel" data-gdel>${t("tl.delRow")}</button>` : ""}
+        <button type="button" class="btn primary small" data-gclose>${t("tl.done")}</button></div></div>`;
+  const draw = () => {
+    const used = placed(), free = ED.pool.filter((x) => !used.has(x.c));
+    box.innerHTML = `<div class="tlboard edit">${ED.rows.map((r, i) => `<div class="tlrow${ED.gear === i ? " open" : ""}">${tlLabel(r).replace('class="tllabel"', `class="tllabel" role="button" tabindex="0" data-rename="${i}" title="${esc(t("tl.rename"))}"`)}
+        <div class="tldrop" data-drop="${i}">${r.items.map((c) => item(tlFind(ED.pool, c))).join("")}</div>
+        <div class="tlctl"><button type="button" class="tlgearb" data-gear="${i}" aria-label="${esc(t("tl.rowSettings"))}" aria-expanded="${ED.gear === i}">${gearIco}</button>
+          <span class="tlarr"><button type="button" data-move="-1" data-row="${i}" aria-label="${esc(t("tl.rowUp"))}"${i ? "" : " disabled"}>${chev(0)}</button><button type="button" data-move="1" data-row="${i}" aria-label="${esc(t("tl.rowDown"))}"${i < ED.rows.length - 1 ? "" : " disabled"}>${chev(1)}</button></span></div></div>
+        ${ED.gear === i ? gear(r, i) : ""}`).join("")}</div>
+      <div class="tlpoolh"><span>${t("tl.pool")} · ${free.length}</span>${ED.rows.length < 10 ? `<button type="button" class="btn ghost2 small" data-addrow>＋ ${t("tl.addRow")}</button>` : ""}</div>
+      <div class="tldrop tlpool" data-drop="pool">${free.map(item).join("") || `<span class="muted small">${t("tl.poolEmpty")}</span>`}</div>`;
+    drawBar();
+  };
+  const where = (c) => ED.rows.findIndex((r) => r.items.includes(c));
+  const drawBar = () => {
+    const bar = tlbar, x = ED.sel && tlFind(ED.pool, ED.sel);
+    bar.hidden = !x;
+    if (!x) return void (bar.innerHTML = "");
+    const row = where(ED.sel);
+    bar.innerHTML = `<span class="tlbar-i">${x.ico(TL_MINI)}<b>${esc(x.name)}</b></span>
+      <span class="tlbar-to">${ED.rows.map((r, i) => `<button type="button" data-to="${i}" style="background:${r.color}" aria-pressed="${row === i}">${esc(r.name)}</button>`).join("")}<button type="button" class="tlbar-pool" data-to="pool" aria-pressed="${row < 0}">${t("tl.unrank")}</button></span>
+      ${row < 0 ? "" : `<button type="button" class="chipbtn" data-shift="-1" aria-label="${esc(t("tl.left"))}">‹</button><button type="button" class="chipbtn" data-shift="1" aria-label="${esc(t("tl.right"))}">›</button>`}
+      <button type="button" class="chipbtn" data-unsel aria-label="${esc(t("tl.done"))}">✕</button>`;
+  };
+  // Takes `c` out of every row; a row gets it before (or after) `anchor`, or at its end.
+  const move = (c, dest, anchor, after) => {
+    ED.rows.forEach((r) => r.items = r.items.filter((x) => x !== c));
+    if (dest === "pool") return;
+    const items = ED.rows[dest].items, i = anchor && anchor !== c ? items.indexOf(anchor) : -1;
+    i < 0 ? items.push(c) : items.splice(i + (after ? 1 : 0), 0, c);
+  };
+  const err = (s) => $("#tlerr").textContent = s || "";
+  box.onclick = (e) => {
+    const el = e.target.closest("button,.tldrop,[data-rename]");
+    if (!el) return;
+    // A click on a row's name opens its settings with the name ready to type.
+    if (el.dataset.rename) {
+      ED.gear = +el.dataset.rename, draw();
+      const input = box.querySelector("[data-gname]");
+      return void (input && (input.focus(), input.select()));
+    }
+    if (el.matches(".tlitem")) ED.sel = ED.sel === el.dataset.c ? null : el.dataset.c;
+    else if (el.dataset.gear) ED.gear = ED.gear === +el.dataset.gear ? null : +el.dataset.gear;
+    else if (el.dataset.move) {
+      const i = +el.dataset.row, j = i + +el.dataset.move;
+      [ED.rows[i], ED.rows[j]] = [ED.rows[j], ED.rows[i]], ED.gear === i ? ED.gear = j : ED.gear === j && (ED.gear = i);
+    } else if (el.hasAttribute("data-addrow")) ED.rows.push({ name: "?", color: TL_COLORS[ED.rows.length % TL_COLORS.length], items: [] });
+    else if (el.dataset.gcolor) ED.rows[ED.gear].color = el.dataset.gcolor;
+    else if (el.dataset.gadd) {
+      const i = ED.gear + +el.dataset.gadd;
+      ED.rows.splice(i, 0, { name: "?", color: TL_COLORS[ED.rows.length % TL_COLORS.length], items: [] }), ED.gear = i;
+    } else if (el.hasAttribute("data-gclear")) ED.rows[ED.gear].items = [];
+    else if (el.hasAttribute("data-gdel")) ED.rows.splice(ED.gear, 1), ED.gear = null;
+    else if (el.hasAttribute("data-gclose")) ED.gear = null;
+    else if (el.matches(".tldrop") && ED.sel) move(ED.sel, el.dataset.drop === "pool" ? "pool" : +el.dataset.drop);
+    else return;
+    draw();
+  };
+  box.onkeydown = (e) => {
+    const el = (e.key === "Enter" || e.key === " ") && e.target.closest("[data-rename]");
+    el && (e.preventDefault(), el.click());
+  };
+  // A row's name changes as it is typed; a redraw would lose the cursor.
+  box.oninput = (e) => {
+    const i = e.target.dataset.gname;
+    if (i == null) return;
+    ED.rows[+i].name = e.target.value, box.querySelectorAll(".tlrow")[+i].querySelector(".tllabel span").textContent = e.target.value;
+  };
+  box.ondragstart = (e) => {
+    const el = e.target.closest && e.target.closest(".tlitem");
+    if (!el) return;
+    ED.drag = el.dataset.c, e.dataTransfer.effectAllowed = "move", e.dataTransfer.setData("text/plain", ED.drag), el.classList.add("dragging");
+  };
+  box.ondragover = (e) => {
+    const drop = ED.drag && e.target.closest(".tldrop");
+    if (!drop) return;
+    e.preventDefault(), e.dataTransfer.dropEffect = "move";
+    box.querySelectorAll(".tldrop.over").forEach((d) => d !== drop && d.classList.remove("over")), drop.classList.add("over");
+  };
+  box.ondrop = (e) => {
+    const drop = ED.drag && e.target.closest(".tldrop");
+    if (!drop) return;
+    e.preventDefault();
+    const on = e.target.closest(".tlitem"), rect = on && on.getBoundingClientRect();
+    move(ED.drag, drop.dataset.drop === "pool" ? "pool" : +drop.dataset.drop, on && on.dataset.c, rect && e.clientX > rect.left + rect.width / 2);
+    ED.drag = null, draw();
+  };
+  box.ondragend = () => {
+    ED.drag = null, box.querySelectorAll(".dragging,.over").forEach((x) => x.classList.remove("dragging", "over"));
+  };
+  tlbar.onclick = (e) => {
+    const el = e.target.closest("button");
+    if (!el || !ED.sel) return;
+    if (el.dataset.to) move(ED.sel, el.dataset.to === "pool" ? "pool" : +el.dataset.to);
+    else if (el.dataset.shift) {
+      const r = ED.rows[where(ED.sel)], i = r.items.indexOf(ED.sel), j = i + +el.dataset.shift;
+      j >= 0 && j < r.items.length && ([r.items[i], r.items[j]] = [r.items[j], r.items[i]]);
+    } else if (el.hasAttribute("data-unsel")) ED.sel = null;
+    draw();
+  };
+  // Another subject has other items: the rows keep their names and colors and empty.
+  const subject = async (kind, race) => {
+    if (kind === ED.kind && race === ED.race) return;
+    if (placed().size && !confirm(t("tl.resetConfirm"))) {
+      $("#tlrace").value = ED.race;
+      return;
+    }
+    let pool;
+    try {
+      pool = await tlPool(kind, race);
+    } catch {
+      $("#tlrace").value = ED.race;
+      return err(t("tl.err.other"));
+    }
+    Object.assign(ED, { kind, race, pool, sel: null }), ED.rows.forEach((r) => r.items = []);
+    app.querySelectorAll("[data-tlkind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tlkind === kind));
+    $("#tlracef").hidden = kind === "race", $("#tltitle").placeholder = defTitle(), err(), draw();
+  };
+  app.querySelectorAll("[data-tlkind]").forEach((b) => b.onclick = () => subject(b.dataset.tlkind, ED.race));
+  $("#tlrace").onchange = (e) => subject(ED.kind, e.target.value);
+  $("#tlsavebtn").onclick = async (e) => {
+    const rows = ED.rows.map((r) => ({ name: r.name.trim().slice(0, 32) || "?", color: r.color, items: r.items }));
+    if (!placed().size) return err(t("tl.err.empty"));
+    e.target.disabled = !0, err();
+    try {
+      const j = await TLAPI("save", { ...(ED.id ? { id: ED.id } : {}), kind: ED.kind, ...(ED.kind === "bonus" ? { race: ED.race } : {}), title: $("#tltitle").value.trim() || defTitle(), tiers: rows });
+      nav("/tiers/" + j.list.id);
+    } catch (x) {
+      e.target.disabled = !1, err(TLERR(x.message));
+    }
+  };
+  draw();
+}

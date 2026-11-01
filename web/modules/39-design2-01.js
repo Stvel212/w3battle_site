@@ -9,15 +9,16 @@ const NAV_ICO = {
   lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M7.5 14h9"/>',
   guide: '<path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM17 7h2v13"/>',
   forum: '<path d="M4 5h12v9H8l-4 3zM20 9v10l-3-2h-6"/>',
+  tiers: '<path d="M3 4h5v5H3zM10 6.5h11M3 10h5v5H3zM10 12.5h8M3 16h5v5H3zM10 18.5h5"/>',
   discord: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="15.5" cy="10" r="1"/>'
 // The forum stays reachable at /forum; the menu points the community to Discord.
-}, DISCORD_URL = "https://discord.gg/y9JuVjhJZA", NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "lab", "labstats", "guide"]], ["community", ["discord", "patreon", "boosty", "paypal"]]],
+}, DISCORD_URL = "https://discord.gg/y9JuVjhJZA", NAV_GROUPS = [["play", ["home", "ladder", "tournaments", "matches"]], ["know", ["races", "stats", "lab", "labstats", "tiers", "guide"]], ["community", ["discord", "patreon", "boosty", "paypal"]]],
   // Ways to support the map, opened outside the site.
   SUPPORT_LINKS = { patreon: ["Patreon", "https://www.patreon.com/c/SurvivalChaosReborn"], boosty: ["Boosty", "https://boosty.to/thepuppetmaster"],
     paypal: ["PayPal", "https://www.paypal.com/donate/?business=lyapareyko%40gmail.com&currency_code=USD"] };
 // The old knowledge base and statistics stay in the menu for admins only; the
 // pages themselves still open by address.
-const NAV_ADMIN = ["races", "stats"], navShown = (k) => !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
+const NAV_ADMIN = ["races", "stats", "tiers"], navShown = (k) => !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
 function navHtml(keys) {
   keys = keys.filter(navShown);
   const a = (k) => SUPPORT_LINKS[k] ? `<a href="${SUPPORT_LINKS[k][1]}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>` : ""}<span>${SUPPORT_LINKS[k][0]}</span><i class="next" aria-hidden="true">↗</i></a>` : k === "discord" ? `<a href="${DISCORD_URL}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO.discord}</svg>` : ""}<span>${t("nav.discord")}</span><i class="next" aria-hidden="true">↗</i></a>` : `<a href="/${{ home: "", labstats: "lab/stats" }[k] ?? k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;

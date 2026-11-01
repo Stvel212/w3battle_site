@@ -40,13 +40,32 @@ function kbUnitCard(pack, u, idx) {
   return kbCard(pack, u, kbStats(u) + (tags.length ? `<div class="kbmeta">${t("kb.s.tags")}: ${tags.map(esc).join(", ")}</div>` : "") + kbUpgradeIcons(pack, u.upgrades, idx) +
     (kbSkillList(pack, u.skills) ? `<details class="kbmore"><summary>${t("kb.h.skills")}</summary>${kbSkillList(pack, u.skills)}</details>` : ""));
 }
+// A hero's numbers as in the game's own panel: hit point and mana bars stacked, then
+// icon + value pairs, then the three attributes (the main one in gold).
+function kbHeroStats(h) {
+  const has = (v) => v != null && String(v).trim() !== "-" && kbNum(v) !== "—", reg = (v) => v && v !== " - " && +v ? ` <small>+${kbNum(v)}/${t("kb.s.sec")}</small>` : "";
+  const bar = (cls, key, label, v, r) => `<div class="kbbar ${cls}" title="${esc(label)}">${kbNum(v)}${reg(r)}</div>`;
+  const pair = (key, label, v, tip) => `<div class="kbpair" title="${esc(tip || label)}">${kbStatIcon(key, label)}<span>${v}</span></div>`;
+  const secs = (v) => kbNum(v) + " " + t("kb.s.sec");
+  const pairs = [
+    has(h.atk) && pair("atk", t("kb.s.atk"), kbNum(h.atk), `${t("kb.s.atk")}: ${kbT("atk", h.atkType)}`),
+    pair("def", t("kb.s.def"), kbNum(h.def), `${t("kb.s.def")}: ${kbT("def", h.defType)}`),
+    h.weaponType && h.weaponType !== "_" && pair("weapon", t("kb.s.weapon"), `${kbNum(h.atkRange)}`, `${kbT("weapon", h.weaponType)} · ${t("kb.s.range")}`),
+    h.atkSpeed && pair("speed", t("kb.s.speed"), secs(h.atkSpeed)),
+    h.atkBase && pair("baseSpeed", t("kb.s.baseSpeed"), secs(h.atkBase)),
+    h.cost && pair("cost", t("kb.s.cost"), kbNum(h.cost)),
+    h.bounty && pair("bounty", t("kb.s.bounty"), kbNum(h.bounty))
+  ].filter(Boolean).join("");
+  const attr = ["str", "agi", "int"].map((a) => `<div class="kbattr${h.stat === a ? " main" : ""}" title="${esc(t("kb.s." + a) + (h.stat === a ? " · " + t("kb.s.main") : ""))}">${kbStatIcon(a, t("kb.s." + a))}<b>${kbNum(h[a])}<small>+${kbNum(h[a + "Lvl"])}</small></b></div>`).join("");
+  return `<div class="kbhs"><div class="kbbars">${bar("hp", "hp", t("kb.s.hp"), h.hp, h.hpReg)}${has(h.mp) ? bar("mp", "mp", t("kb.s.mp"), h.mp, h.mpReg) : ""}</div>
+    <div class="kbpairs">${pairs}</div><div class="kbattrs">${attr}</div></div>`;
+}
 function kbHeroCard(pack, h) {
-  const attr = ["str", "agi", "int"].map((a) => `<div><dt>${t("kb.s." + a)}${h.stat === a ? ` <span class="kbmain">${t("kb.s.main")}</span>` : ""}</dt><dd>${kbNum(h[a])} <span class="muted">+${kbNum(h[a + "Lvl"])} ${t("kb.s.perLv")}</span></dd></div>`).join("");
   const skills = (h.skills || []).filter((s) => s && s.name);
   return `<article class="kbcard kbhero">${kbIcon(pack, h.id, 64, kbName(h))}<div class="kbbody">
     <h3>${esc(h.fullName ? w3Plain(h.fullName) : kbName(h))}${kbKey(h) ? ` <kbd>${kbKey(h)}</kbd>` : ""}</h3>
     ${h.description ? `<div class="w3txt">${fmtW3(h.description)}</div>` : ""}
-    ${kbStats(h)}<dl class="kbstats">${attr}</dl>
+    ${kbHeroStats(h)}
     ${skills.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${skills.length})</summary><ul class="kbskills">${skills.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""}</div></article>`;
 }
 function kbRaceTab(pack, tab) {

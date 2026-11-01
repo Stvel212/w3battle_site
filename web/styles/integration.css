@@ -209,6 +209,22 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbstats div { min-width: 0; }
 .kbstats dt { font: 700 .66rem/1.2 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .kbstats dd { margin: 2px 0 0; font-family: var(--f-data); font-variant-numeric: tabular-nums; font-size: .9rem; }
+.kbhs { margin-top: 10px; display: grid; gap: 10px; }
+.kbbars { display: grid; gap: 6px; }
+.kbbar { padding: 3px 12px; border-radius: 6px; text-align: center; color: #fff; font: 700 1rem/1.4 var(--f-data); font-variant-numeric: tabular-nums; }
+.kbbar small { font-size: .85em; font-weight: 600; }
+.kbbar.hp { background: #e8453c; }
+.kbbar.mp { background: #2b95f0; }
+.kbpairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px 12px; }
+.kbpair { display: flex; align-items: center; gap: 8px; font: 600 .95rem/1 var(--f-data); font-variant-numeric: tabular-nums; }
+.kbpair .kbsi { width: 28px; height: 28px; border-radius: 4px; flex: none; }
+.kbsi[src$="stat-cost.png"], .kbsi[src$="stat-bounty.png"] { image-rendering: pixelated; }
+.kbattrs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; padding-top: 4px; }
+.kbattr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.kbattr .kbsi { width: 44px; height: 44px; border-radius: 5px; }
+.kbattr b { font: 700 1rem/1 var(--f-data); font-variant-numeric: tabular-nums; }
+.kbattr b small { font-size: 1em; font-weight: 700; }
+.kbattr.main b { color: var(--lab-gold, #f5c542); }
 .kbmain { padding: 0 5px; border-radius: 4px; background: var(--ember-soft); color: var(--ember); letter-spacing: 0; text-transform: none; }
 .kbmeta { margin-top: 6px; font-size: .8rem; color: var(--muted); }
 .kbscroll { overflow-x: auto; }
@@ -317,6 +333,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labrace h1 { margin: 0 0 10px; text-align: center; font-size: 2rem; }
 .labrace .w3txt, .labtip .w3txt, .labtip .kbstats, .labtip .kbmeta, .labtip .kbskill b { font-size: 1rem; }
 .labtip .kbtbl { font-size: .9rem; }
+.labtip .kbcard h3 { font-size: 1.2rem; }
 /* An upgrade's cost table starts under its icon, not under its text */
 .labtip .kbcard .kbscroll { margin-left: -60px; }
 .labtrait { font-size: 1rem; color: color-mix(in srgb, var(--lab-gold) 70%, var(--fg)); }
@@ -419,7 +436,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labrdiff { font-size: 1rem; }
 .labmore { flex: none; margin: 0; padding: 6px 12px; font-size: .85rem; }
 .labrico { flex: none; line-height: 0; }
-.labrace h1, .labh { font-family: "Friz Quadrata Cyrillic", var(--f-display), serif; }
+html.d2 .labrace h1, html.d2 .labh { font-family: "Friz Quadrata Cyrillic", var(--f-display), serif; }
 .ic.s75 { width: 75px; height: 75px; }
 /* While an icon is hovered or held, what it does not work with steps back */
 .labico { transition: opacity .12s, filter .12s; }

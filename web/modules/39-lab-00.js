@@ -107,7 +107,8 @@ function labRaceBody(code, pack, R, B, A) {
   const barrackSkills = ((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || [];
   const fort = (b.fort || [])[1] || (b.fort || [])[0], barrack = (b.barrack || [])[0];
   // The map's trailing "Difficulty: X" line moves under the race name.
-  const diffRe = /(?:<br\s*\/?>\s*)*<span class="w3-colored"[^>]*>\s*Difficulty:\s*<\/span>\s*<span class="w3-colored"[^>]*>[^<]*<\/span>\s*$/i, descRaw = String(d.description || ""), diffM = diffRe.exec(descRaw), descText = diffM ? descRaw.slice(0, diffM.index) : descRaw;
+  // Some races misspell it ("Dificulty") or list "Created:" / "Reworked:" lines after it.
+  const diffRe = /(?:<br\s*\/?>\s*)*<span class="w3-colored"[^>]*>\s*Diff?icult?y:\s*<\/span>\s*<span class="w3-colored"[^>]*>[^<]*<\/span>/i, descRaw = String(d.description || ""), diffM = diffRe.exec(descRaw), descText = diffM ? descRaw.slice(0, diffM.index) + descRaw.slice(diffM.index + diffM[0].length) : descRaw;
   const left = `<section class="labcard labrace"><div class="labrhd"><span class="labrico">${icon(code, 75)}</span>
     <div class="labrname"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>${diffM ? `<div class="w3txt labrdiff">${fmtW3(diffM[0].replace(/^(?:<br\s*\/?>\s*)+/i, ""))}</div>` : ""}</div>
     <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")} →</a></div>

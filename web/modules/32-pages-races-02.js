@@ -65,17 +65,19 @@ function kbLevels(arr, unit = "") {
   if (!a.length) return "";
   return (a.every((v) => v === a[0]) ? [a[0]] : a).map((v) => kbNum(v) + unit).join(" / ");
 }
-function kbStats(u) {
-  const rows = [];
-  u.cost && rows.push([t("kb.s.cost"), kbNum(u.cost)]);
-  rows.push([t("kb.s.hp"), kbNum(u.hp) + (u.hpReg && u.hpReg !== " - " && +u.hpReg ? ` <span class="muted">+${kbNum(u.hpReg)} ${t("kb.s.reg")}</span>` : "")]);
-  u.mp != null && String(u.mp).trim() !== "-" && kbNum(u.mp) !== "—" && rows.push([t("kb.s.mp"), kbNum(u.mp) + (u.mpReg && +u.mpReg ? ` <span class="muted">+${kbNum(u.mpReg)} ${t("kb.s.reg")}</span>` : "")]);
-  rows.push([t("kb.s.def"), `${kbNum(u.def)} <span class="muted">${kbT("def", u.defType)}</span>`]);
-  u.atk && String(u.atk).trim() !== "-" && rows.push([t("kb.s.atk"), `${kbNum(u.atk)} <span class="muted">${kbT("atk", u.atkType)}</span>`]);
-  u.weaponType && u.weaponType !== "_" && rows.push([t("kb.s.weapon"), kbT("weapon", u.weaponType) + (u.atkRange ? ` · ${t("kb.s.range")} ${kbNum(u.atkRange)}` : "")]);
-  u.atkBase && rows.push([t("kb.s.baseSpeed"), kbNum(u.atkBase) + " " + t("kb.s.sec")]);
-  u.atkSpeed && rows.push([t("kb.s.speed"), kbNum(u.atkSpeed) + " " + t("kb.s.sec")]);
-  u.bounty && rows.push([t("kb.s.bounty"), kbNum(u.bounty)]);
+// Hero cards label each stat with the game's own icon (web/img/stat-*.png) instead of its name.
+const kbStatIcon = (key, label) => `<img class="kbsi" src="__SITE_ASSETS__/img/stat-${key}.png" alt="${esc(label)}" title="${esc(label)}">`;
+function kbStats(u, icons) {
+  const rows = [], row = (key, label, v) => rows.push([icons ? kbStatIcon(key, label) : label, v]);
+  u.cost && row("cost", t("kb.s.cost"), kbNum(u.cost));
+  row("hp", t("kb.s.hp"), kbNum(u.hp) + (u.hpReg && u.hpReg !== " - " && +u.hpReg ? ` <span class="muted">+${kbNum(u.hpReg)} ${t("kb.s.reg")}</span>` : ""));
+  u.mp != null && String(u.mp).trim() !== "-" && kbNum(u.mp) !== "—" && row("mp", t("kb.s.mp"), kbNum(u.mp) + (u.mpReg && +u.mpReg ? ` <span class="muted">+${kbNum(u.mpReg)} ${t("kb.s.reg")}</span>` : ""));
+  row("def", t("kb.s.def"), `${kbNum(u.def)} <span class="muted">${kbT("def", u.defType)}</span>`);
+  u.atk && String(u.atk).trim() !== "-" && row("atk", t("kb.s.atk"), `${kbNum(u.atk)} <span class="muted">${kbT("atk", u.atkType)}</span>`);
+  u.weaponType && u.weaponType !== "_" && row("weapon", t("kb.s.weapon"), kbT("weapon", u.weaponType) + (u.atkRange ? ` · ${t("kb.s.range")} ${kbNum(u.atkRange)}` : ""));
+  u.atkBase && row("baseSpeed", t("kb.s.baseSpeed"), kbNum(u.atkBase) + " " + t("kb.s.sec"));
+  u.atkSpeed && row("speed", t("kb.s.speed"), kbNum(u.atkSpeed) + " " + t("kb.s.sec"));
+  u.bounty && row("bounty", t("kb.s.bounty"), kbNum(u.bounty));
   return `<dl class="kbstats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 }
 function kbSpellMeta(s) {

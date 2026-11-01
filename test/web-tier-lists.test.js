@@ -113,7 +113,7 @@ test('lists name their map version and rank tower upgrades and bonus doubles', a
   assert.equal((await call(env, '/tierlists/list?version=%3Cb%3E')).status, 400);
 });
 
-test('a player keeps one list of each kind per version; the site groups lists by author', async t => {
+test('a player keeps one races list per version and one list per race of the others; the site groups lists by author', async t => {
   const env = await fixture(t);
   let now = Date.now();
   const v = '1.59a fix5', put = (user, body) => call(env, '/tierlists/save', { method: 'POST', user, body: { version: v, ...body }, now: now += 1000 });
@@ -125,6 +125,12 @@ test('a player keeps one list of each kind per version; the site groups lists by
   const bonus = (await (await put('alice', { title: 'B', kind: 'bonus', tiers: [row('S', ['A193:obar'])] })).json()).list;
   assert.deepEqual(await (await put('alice', { ...races, id: bonus.id })).json(), { error: 'exists', id: first.id }, 'an edit cannot make a second races list');
   assert.equal((await put('alice', { ...races, id: first.id, title: 'Renamed' })).status, 200);
+  const orc = { title: 'Orc', kind: 'bonus', race: 'A193', tiers: [row('S', ['A193:obar'])] };
+  assert.equal((await put('alice', orc)).status, 200, 'a list of one race beside the mixed one');
+  assert.equal((await put('alice', { ...orc, race: 'A196', tiers: [row('S', ['A196:hgtw'])] })).status, 200, 'and one per race');
+  assert.equal((await put('alice', orc)).status, 409, 'but not two of one race');
+  await call(env, '/tierlists/delete', { method: 'POST', user: 'alice', body: { id: (await (await call(env, '/tierlists/list?kind=bonus&race=A193', { user: 'alice' })).json()).lists[0].id } });
+  await call(env, '/tierlists/delete', { method: 'POST', user: 'alice', body: { id: (await (await call(env, '/tierlists/list?kind=bonus&race=A196', { user: 'alice' })).json()).lists[0].id } });
   await put('bob', { title: 'T', kind: 'tower', race: 'A193', tiers: [row('S', ['Roen'])] });
 
   const authors = async q => (await (await call(env, '/tierlists/authors' + q)).json()).authors;

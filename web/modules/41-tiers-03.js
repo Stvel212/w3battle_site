@@ -22,7 +22,7 @@ function tlBindPins(root, lists, done) {
 async function tlUseBase(kind, version, rows) {
   if (!me()) return nav("/tiers/new");
   const vers = await tlVersions(), ver = vers.includes(version) ? version : vers[0] || "";
-  const own = await tlOwn(kind, ver).catch(() => null);
+  const own = await tlOwn(kind, ver, 0, tlListRace({ kind, rows })).catch(() => null);
   if (own && !confirm(t("tl.baseReplace", { title: own.title }))) return;
   TL.base = { kind, ver, rows: rows.map((r) => ({ name: r.name, color: r.color, items: [...r.items] })) };
   nav(own ? `/tiers/${own.id}/edit` : `/tiers/new/${kind}/${encodeURIComponent(ver)}`);

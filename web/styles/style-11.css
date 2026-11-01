@@ -109,3 +109,4 @@
 .tlavgi { display: inline-flex; align-items: center; gap: 8px; white-space: normal; }
 .tlbarv { display: inline-block; width: 80px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; overflow: hidden; }
 .tlbarv span { display: block; height: 100%; background: var(--ember); }
+.tladd { margin: 4px 0 0; }

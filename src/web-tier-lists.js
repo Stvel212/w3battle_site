@@ -7,7 +7,8 @@ import { refreshIdentity } from './web-auth-identity.js';
 // pairs of bonuses ("doubles") of one race or several. Those items name their race:
 // "race:code" and "race:code+code" (lists saved before races could mix omit it).
 // Everyone reads them; the author edits and deletes, staff may delete any.
-// A player keeps one list of each kind per version (older duplicates stay), and
+// A player keeps one races list per version, and of the other kinds one list per race
+// and one of several races (older duplicates stay), and
 // the site shows each player's lists together, one card per author.
 // Rows are the author's own: a name, a color and the items in order, top row best.
 // Admins pin the best lists; the averages blend every author's lists of a kind and
@@ -212,10 +213,10 @@ async function average(ctx) {
     .sort((a, b) => b.score - a.score || b.n - a.n || (a.c < b.c ? -1 : 1)) };
 }
 
-// The author's other list of this kind and version, if any.
-const duplicate = (ctx, kind, version, id = 0) => ctx.db.prepare(`SELECT id FROM web_tier_lists
-  WHERE game_id=? AND user_id=? AND kind=? AND version=? AND deleted_at IS NULL AND id<>?`)
-  .bind(ctx.game, ctx.user.id, kind, version, id).first();
+// The author's other list of this kind, version and race ('' for races or several), if any.
+const duplicate = (ctx, kind, version, race, id = 0) => ctx.db.prepare(`SELECT id FROM web_tier_lists
+  WHERE game_id=? AND user_id=? AND kind=? AND version=? AND race=? AND deleted_at IS NULL AND id<>?`)
+  .bind(ctx.game, ctx.user.id, kind, version, race, id).first();
 
 async function save(ctx, body) {
   requirePosting(ctx);
@@ -227,7 +228,7 @@ async function save(ctx, body) {
   if (body.id != null) {
     const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER));
     if (row.user_id !== ctx.user.id) throw new ApiError(403, 'forbidden');
-    const moved = (row.kind !== kind || row.version !== version) && await duplicate(ctx, kind, version, row.id);
+    const moved = (row.kind !== kind || row.version !== version || row.race !== race) && await duplicate(ctx, kind, version, race, row.id);
     if (moved) return { exists: moved.id };
     const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_tier_lists SET kind=?,race=?,version=?,title=?,tiers=?,updated_at=?
       WHERE id=? AND user_id=? AND deleted_at IS NULL AND ${guard.sql}`)
@@ -235,7 +236,7 @@ async function save(ctx, body) {
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
     return { ok: true, list: view(ctx, await record(ctx, row.id)) };
   }
-  const other = await duplicate(ctx, kind, version);
+  const other = await duplicate(ctx, kind, version, race);
   if (other) return { exists: other.id };
   const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_tier_lists(game_id,user_id,kind,race,version,title,tiers,created_at,updated_at)
     SELECT ?,?,?,?,?,?,?,?,? WHERE ${guard.sql} AND (SELECT COUNT(*) FROM web_tier_lists

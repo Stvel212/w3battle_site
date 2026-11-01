@@ -49,10 +49,11 @@ async function tlRaceCodes(ver) {
   const idx = await kbFetch("index", tlKbVer(ver)).catch(() => null);
   return labRaceCodes().filter((c) => !idx || idx.races[c]);
 }
-// The author's list of a kind for a version: a player keeps one of each.
-async function tlOwn(kind, ver, except) {
-  const d = await TLAPI("list?" + new URLSearchParams({ by: me(), kind, version: ver }));
-  return d.lists.find((l) => l.id !== except);
+// The author's lists of a kind for a version. A player keeps one races list per
+// version; of the other kinds, one per race and one of several races ("").
+const tlOwnAll = async (kind, ver) => (await TLAPI("list?" + new URLSearchParams({ by: me(), kind, version: ver }))).lists;
+async function tlOwn(kind, ver, except, race = "") {
+  return (await tlOwnAll(kind, ver)).find((l) => l.id !== except && (kind === "race" || l.race === race));
 }
 // Opens the author's existing list of that kind and version instead of a second one.
 const tlOpenOwn = (l, ask) => (!ask || confirm(t("tl.existsOpen", { title: l.title }))) && (nav("/tiers/" + l.id + "/edit", !ask), !0);
@@ -66,9 +67,13 @@ async function tlEditor(id, presetKind, presetVer) {
   }
   const vers = await tlVersions();
   const ED = { id, kind: TL_KINDS.includes(presetKind) ? presetKind : "race", race: labRaceCodes()[0], ver: vers.includes(presetVer) ? presetVer : vers[0] || "", title: "", rows: tlDefaultRows(), sel: null, gear: null, drag: null, cat: null, extra: [], part: null };
+  // A new races list opens the existing one; a new list of another kind starts at the
+  // first race the player has no list of yet.
   if (!id) {
-    const own = await tlOwn(ED.kind, ED.ver).catch(() => null);
-    if (own) return void tlOpenOwn(own);
+    const own = await tlOwnAll(ED.kind, ED.ver).catch(() => []);
+    if (ED.kind === "race" && own[0]) return void tlOpenOwn(own[0]);
+    const codes = ED.kind === "race" ? [] : await tlRaceCodes(ED.ver);
+    ED.race = codes.find((c) => !own.some((l) => l.race === c)) || codes[0] || ED.race;
   }
   if (id) {
     let l;
@@ -253,10 +258,10 @@ async function tlEditor(id, presetKind, presetVer) {
     if (kind === ED.kind && race === ED.race && ver === ED.ver) return;
     if (ED.id && (kind !== ED.kind || ver !== ED.ver)) {
       if (dirty() && !confirm(t("tl.unsaved"))) return revert();
-      const own = await tlOwn(kind, ver, ED.id).catch(() => null);
+      const own = await tlOwn(kind, ver, ED.id, kind === ED.kind ? tlListRace(ED) : "").catch(() => null);
       return own ? tlOpenOwn(own) : nav(`/tiers/new/${kind}/${encodeURIComponent(ver)}`);
     }
-    if (kind !== ED.kind || ver !== ED.ver) {
+    if (kind === "race" && (kind !== ED.kind || ver !== ED.ver)) {
       const own = await tlOwn(kind, ver, ED.id).catch(() => null);
       if (own) return tlOpenOwn(own, !0) || revert();
     }

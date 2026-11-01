@@ -63,6 +63,8 @@ function tlNorm(l) {
 }
 // The races of a list's items (a list's tiers, or the editor's rows).
 const tlRaces = (l) => [...new Set((l.tiers || l.rows).flatMap((r) => r.items.map(tlRaceOf)).filter(Boolean))];
+// The race a list is saved under: its one race, or "" for the races list or several races.
+const tlListRace = (l) => l.kind === "race" || tlRaces(l).length !== 1 ? "" : tlRaces(l)[0];
 async function tlListCatalog(l) {
   const cat = tlCatalog(l.kind, l.version);
   await (l.kind === "race" ? cat.load("race").catch(() => cat.pools.race = []) : cat.loadAll(tlRaces(l)));

@@ -97,8 +97,13 @@ function labRaceBody(code, pack, R, B, A) {
   };
   // A bonus or an aura with its picks and win rate in this version's recorded games.
   const statIco = (x, stats, key) => {
-    const st = stats.get(x.id), badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
-    return labIco(pack, x, card(x) + (st ? `<p class="kbmeta">${t("stats.col.picks")}: ${st.picks} · ${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>` : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
+    const st = stats.get(x.id), total = [...stats.values()].reduce((n, v) => n + v.picks, 0) || 1;
+    const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%"><u style="width:${Math.min(100, st.wr).toFixed(1)}%"></u></i></div>
+      <p class="kbmeta">${t("stats.col.picks")}: ${st.picks} / ${total}</p>
+      <div class="labbar wr" title="${esc(t("stats.col.wr"))}"><i style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>
+      <p class="kbmeta">${t("stats.col.wr")}: ${fmtPct(st.wr)}</p></div>`;
+    const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
+    return labIco(pack, x, card(x) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
   };
   // The picker's button position from the map wins: a tooltip may name the wrong key.
   const bonusIco = (x) => statIco(x, B, Array.isArray(x.pos) ? LAB_KEYS[x.pos[1] * 4 + x.pos[0]] : x.hotkey);

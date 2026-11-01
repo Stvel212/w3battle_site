@@ -380,7 +380,12 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labtier > span { flex: 0 0 90px; color: var(--muted); font-size: .85rem; }
 .labtier .labicons { justify-content: flex-start; }
 @media (max-width: 640px) { .labshrines { grid-template-columns: 1fr; } }
-.labtip { position: fixed; z-index: 60; width: min(420px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
+.labtip { position: fixed; z-index: 60; width: min(430px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
+.labtip .labstat { padding: 0 14px 12px; }
+.labbar { height: 8px; margin-top: 8px; background: #3a3e46; border-radius: 4px; overflow: hidden; }
+.labbar i { display: block; height: 100%; background: #6b6f78; }
+.labbar i u { display: block; height: 100%; background: #3fa04c; text-decoration: none; }
+.labbar.wr i { background: #3fa04c; }
 .labtip .kbcard { border: 0; box-shadow: none; background: none; }
 .labtip .kbskills { margin: 0; padding: 10px; }
 #labf { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 10px; }

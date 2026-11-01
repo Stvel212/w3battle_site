@@ -32,10 +32,13 @@ pages.home = async function() {
     </div>
   </main></div>`, chatStart(), newsHome(), D2.on && d2HomeExtras();
   try {
-    const [lb, all] = await Promise.all([loadLadderPool(), loadMatches(true)]), ms = all.filter(inPool), ref = Date.now(), todayN = ms.filter((m) => ref - m.t < DAY).length, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
+    const [lb, all] = await Promise.all([loadLadderPool(), loadMatches(true)]), ms = all.filter(inPool),
+      // Today starts at 00:00 UTC (03:00 in UTC+3) and counts both sources apart.
+      dayStart = Math.floor(Date.now() / DAY) * DAY, todays = all.filter((m) => m.t >= dayStart),
+      todayW3c = todays.filter((m) => matchPool(m) === "w3c").length, todayN = `${fmtInt(todayW3c)} · ${fmtInt(todays.length - todayW3c)}`, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
     f && (f.innerHTML = `
       <div><b>${fmtInt(ms.length)}</b><span>${t("hero.f.matches")}</span></div><div><b>${fmtInt(lb.length)}</b><span>${t("hero.f.players")}</span></div>
-      <div><b>${fmtInt(todayN)}</b><span>${t("hero.f.today")}</span></div><div><b>${avg ? Math.round(avg / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
+      <div><b>${todayN}</b><span>${t("hero.f.today")}</span></div><div><b>${avg ? Math.round(avg / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
     const top = $("#h-top"), drawTop = () => {
       top && top.isConnected && (top.innerHTML = `<table class="lt lt-c">${ladderHead(!0)}<tbody>${ladderRows(lb.slice(0, 10), !0)}</tbody></table>`);
     };

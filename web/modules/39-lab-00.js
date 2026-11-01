@@ -106,9 +106,12 @@ function labRaceBody(code, pack, R, B, A) {
   const unitKeys = { melee: "A", range: "S", mage: "D", siege: "F", air: "E", catapult: "R" }, units = d.units || {};
   const barrackSkills = ((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || [];
   const fort = (b.fort || [])[1] || (b.fort || [])[0], barrack = (b.barrack || [])[0];
-  const left = `<section class="labcard labrace"><span class="labrico">${icon(code, 75)}</span><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
-    <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")} →</a>
-    ${d.description ? `<div class="w3txt">${fmtW3(d.description)}</div>` : ""}
+  // The map's trailing "Difficulty: X" line moves under the race name.
+  const diffRe = /(?:<br\s*\/?>\s*)*<span class="w3-colored"[^>]*>\s*Difficulty:\s*<\/span>\s*<span class="w3-colored"[^>]*>[^<]*<\/span>\s*$/i, descRaw = String(d.description || ""), diffM = diffRe.exec(descRaw), descText = diffM ? descRaw.slice(0, diffM.index) : descRaw;
+  const left = `<section class="labcard labrace"><div class="labrhd"><span class="labrico">${icon(code, 75)}</span>
+    <div class="labrname"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>${diffM ? `<div class="w3txt labrdiff">${fmtW3(diffM[0].replace(/^(?:<br\s*\/?>\s*)+/i, ""))}</div>` : ""}</div>
+    <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")} →</a></div>
+    ${descText ? `<div class="w3txt">${fmtW3(descText)}</div>` : ""}
     ${lang === "ru" ? `<p class="labtrait">${esc(r.tr.ru)}</p>
     <p>${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span></p>` : ""}
     <div class="labkv"><div><b>${s ? s.picks : "—"}</b><span>${t("races.k.picks")}</span></div><div><b>${s && s.picks ? fmtPct(s.wr) : "—"}</b><span>${t("races.k.wr")}</span></div>

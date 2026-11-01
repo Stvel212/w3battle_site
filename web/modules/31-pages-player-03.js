@@ -22,11 +22,11 @@ pages.player = async function(tag) {
     return;
   }
   const a = playerAgg(tag, ms);
-  if (!p && !a.mine.length) {
+  if (!p && !a.mine.length && !(AUTH.user && sameTag(AUTH.user.battletag,tag))) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
     return;
   }
-  const realTag = p ? p.tag : a.realTag;
+  const realTag = p ? p.tag : (a.realTag || tag);
   p && !p.region && a.rows.length && (p.region = a.rows[0].p.region);
   const isMe = me() && sameTag(me(), realTag);
   PF.tag !== realTag && (PF.tag = realTag, PF.page = 1, PF.q = "", PF.tab = "history");
@@ -39,6 +39,8 @@ pages.player = async function(tag) {
       <aside class="panel pside">
         <div class="pname">${rankBadge(p && p.rank)}<div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>
         ${avatar(realTag, a.raceList)}
+        ${profileLeagueCard(p, "W3Battle")}
+        ${p && p.w3c ? profileLeagueCard(p.w3c, "W3Champions") : ""}
         <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
         <div class="psec"><span class="lbl">${t("player.form")}</span>${a.form.length ? formStrip(a.form.slice().reverse()) : '<span class="muted">—</span>'}
           ${a.form.length ? `<span class="formbar"><i style="width:${pct(a.form.filter((x) => x.p.result === "WIN").length, a.form.length)}%"></i></span>` : ""}</div>
@@ -161,6 +163,7 @@ pages.player = async function(tag) {
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {
     PF.tab = b.dataset.tab, app.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)), tabs[PF.tab]();
   }), tabs[PF.tab]();
+  mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);
 };

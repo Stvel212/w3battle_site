@@ -2,6 +2,7 @@ import { ApiError, digest, json, security } from "./http.js";
 import { visibleMatches, w3cRating } from "./match-history.js";
 import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
+import { withScreborn } from "./screborn.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
 
 const history = `${visibleMatches}, export_history AS (
@@ -50,6 +51,7 @@ async function daily(db, day) {
         AND EXISTS(SELECT 1 FROM ladder_receipts r WHERE r.ticket=s.ticket AND r.slot=st.sender_slot AND r.event='s')
         AND EXISTS(SELECT 1 FROM ladder_receipts r WHERE r.ticket=s.ticket AND r.slot=st.sender_slot AND r.event IN ('l','w0','w1','w2','w3'))
         ORDER BY st.sender_slot)) AS statistics_json,
+    (SELECT payload FROM screborn_statistics WHERE match_id=h.match_id) AS screborn_json,
     CASE WHEN h.game_id IS NOT NULL THEN (
       SELECT json_group_array(json_object('slot',slot,'battletag',battletag,
         'game_name',display_name,'battle_net_region',battle_net_region,'result',result))
@@ -80,11 +82,11 @@ async function daily(db, day) {
         WHERE s.match_id=h.match_id ORDER BY d.received_at,d.sender_slot,d.leaver_slot)) AS departures_json
     FROM selected h ORDER BY h.id`).bind(day).all();
   return { schema_version: 1, date: day, timezone: "UTC", total_matches: results.length,
-    matches: results.map(({ players_json, ballots_json, receipts_json, departures_json, statistics_json, timeline_json,
+    matches: results.map(({ players_json, ballots_json, receipts_json, departures_json, statistics_json, screborn_json, timeline_json,
       day: ignoredDay, ...match }) => {
       const ballots = decode(ballots_json).map((b) => ({ ...b, received_at: iso(b.received_at) }));
       const receipts = decode(receipts_json).map((r) => ({ ...r, received_at: iso(r.received_at) }));
-      const reports = decode(statistics_json), players = decode(players_json), statistics = statisticsView(reports, players);
+      const reports = decode(statistics_json), players = decode(players_json), statistics = withScreborn(statisticsView(reports, players), screborn_json, players);
       const timeline = timelineView(decode(timeline_json), statistics);
       const complete = ["reported", "corroborated"].includes(statistics.status);
       const terminal = receipts.find((r) => r.event === "w" + statistics.winner_slot);

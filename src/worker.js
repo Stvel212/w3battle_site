@@ -26,6 +26,7 @@ import { createSession } from "./ladder-sessions.js";
 import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
 import { importW3Champions } from "./w3champions.js";
 import { fillW3cCountries } from "./w3c-countries.js";
+import { fillScrebornStatistics } from "./screborn.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
 import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
@@ -248,6 +249,7 @@ export default {
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));
       await fillW3cCountries(primary(env));
+      await fillScrebornStatistics(primary(env));
     }
   },
 };

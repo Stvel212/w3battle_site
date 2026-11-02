@@ -1,6 +1,6 @@
 import { ApiError, digest, json, security } from './http.js';
 import { assertMutation } from './web-common.js';
-import { verifiedProfile, webIdentity } from './web-auth-identity.js';
+import { balanceAccess, verifiedProfile, webIdentity } from './web-auth-identity.js';
 import { mirrorHosts } from './mirror.js';
 
 const SESSION_COOKIE = '__Host-w3l_session';
@@ -192,7 +192,7 @@ export async function authRoute(request, env, db, url) {
   if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
   if (path === '/auth/me') {
     const user = await getWebUser(request, env, db);
-    return user ? json({ battletag: user.bt, id: user.id, role: user.role })
+    return user ? json({ battletag: user.bt, id: user.id, role: user.role, balance: balanceAccess(user) })
       : json({ error: 'not_signed_in' }, 401);
   }
   const cfg = config(env, url);

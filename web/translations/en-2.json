@@ -433,7 +433,8 @@
     "sort": "Sort by",
     "s": {
       "wr": "Win rate",
-      "pick": "Pick rate",
+      "desc": "Bonus description",
+    "pick": "Pick rate",
       "place": "Avg place"
     },
     "allRaces": "All races data",
@@ -649,6 +650,72 @@
       "forbidden": "Only the author can change this build.",
       "muted": "You are muted and cannot post now.",
       "not_signed_in": "Sign in first."
+    }
+  },
+  "bal": {
+    "title": "Balance",
+    "sub": "Proposed balance changes for races and bonuses. Helpers vote for a week, then the votes decide.",
+    "signIn": "Sign in with Battle.net to open the balance page.",
+    "noAccess": "This page is for balance helpers only.",
+    "pick": "Choose a race above to propose a change to it or to one of its bonuses.",
+    "proposeRace": "Propose a change to {name}",
+    "proposeBonus": "Propose a change to the bonus {name}",
+    "textPh": "What to change and why",
+    "propose": "Propose",
+    "week": "Voting lasts one week.",
+    "state": {
+      "open": "Voting",
+      "all": "All",
+      "closed": "Closed"
+    },
+    "none": "No proposals here yet.",
+    "voting": "Voting",
+    "daysLeft": "{n} days left",
+    "hoursLeft": "{n} h left",
+    "result": {
+      "accepted": "Accepted by vote",
+      "rejected": "Rejected by vote"
+    },
+    "for": "For",
+    "against": "Against",
+    "withdraw": "Take my vote back",
+    "whyPh": "Why against? (required)",
+    "sendAgainst": "Vote against",
+    "mark": "Developer's mark",
+    "noMark": "No mark",
+    "markNote": "Comment (optional)",
+    "save": "Save",
+    "verdict": {
+      "wontfix": "Won't do",
+      "next": "In the next patch",
+      "backlog": "Backlog: good idea, hard to do"
+    },
+    "delConfirm": "Delete this proposal?",
+    "helpers": "Helpers",
+    "helpersHint": "Give access by BattleTag (Name#1234) or Battle.net account id. The player must have signed in to the site once.",
+    "role": {
+      "helper": "Helper",
+      "developer": "Developer"
+    },
+    "remove": "Remove",
+    "add": "Add",
+    "noHelpers": "No helpers yet.",
+    "whoPh": "BattleTag or account id",
+    "err": {
+      "bad_text": "Write the proposal (up to 2000 characters).",
+      "bad_subject": "This race or bonus is not valid.",
+      "reason_required": "Say why you vote against.",
+      "bad_comment": "The comment is too long.",
+      "own_proposal": "You cannot vote on your own proposal.",
+      "voting_closed": "Voting on this proposal is closed.",
+      "proposal_not_found": "This proposal was deleted.",
+      "user_not_found": "No such player on the site. They must sign in once first.",
+      "self": "You cannot change your own access.",
+      "forbidden": "You do not have access to do this.",
+      "muted": "You are muted and cannot post now.",
+      "not_signed_in": "Sign in first.",
+      "rate_limited": "Too fast. Wait a minute.",
+      "bad_battletag": "Enter a BattleTag or account id."
     }
   }
 }

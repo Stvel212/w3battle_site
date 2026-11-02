@@ -1,0 +1,200 @@
+import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting, requireUser, textField } from './web-common.js';
+import { balanceAccess, ownerIds, refreshIdentity, webIdentity } from './web-auth-identity.js';
+import { moderatedWrite } from './web-admin-mutations.js';
+
+// Balance proposals, for helpers only: a helper proposes a change to a race or one of
+// its bonuses; the other helpers vote for it, or against it with a reason, for a week.
+// Then the votes close it: more for is accepted, otherwise rejected. The developer
+// (ANIMON, admins, the owner) marks what becomes of it and grants helper access.
+export const VOTING_MS = 7 * 86400000;
+export const VERDICTS = Object.freeze(['wontfix', 'next', 'backlog']);
+const CODE = /^[!-*,-9;-~]{4}$/, LIMIT = 200;
+
+function requireAccess(ctx, level = 'helper') {
+  const access = balanceAccess(requireUser(ctx));
+  if (!access || (level === 'developer' && access !== 'developer')) throw new ApiError(403, 'forbidden');
+  return access;
+}
+
+// Re-checked inside each write, after any concurrent revocation or mute.
+function guard(ctx, level = 'helper') {
+  return { sql: `EXISTS(SELECT 1 FROM web_users actor WHERE actor.id=? AND actor.mute_until<=? AND
+    (?=1 OR actor.role='admin' OR actor.balance_role='developer'${level === 'developer' ? '' : " OR actor.balance_role='helper'"}))`,
+  values: [ctx.user.id, ctx.now, ownerIds(ctx.env).includes(ctx.user.id) ? 1 : 0] };
+}
+
+function cleanText(value, max, code, min) {
+  if (!min && (value == null || value === '')) return '';
+  const text = textField(value, max, code, min);
+  if (/[\x00-\x09\x0b-\x1f\x7f]/.test(text)) throw new ApiError(400, code);
+  return text;
+}
+
+function cleanCode(value) {
+  if (typeof value !== 'string' || !CODE.test(value)) throw new ApiError(400, 'bad_subject');
+  return value;
+}
+
+const SELECT = `SELECT p.*,u.battletag,v.battletag AS verdict_tag FROM web_balance_proposals p
+  JOIN web_users u ON u.id=p.user_id LEFT JOIN web_users v ON v.id=p.verdict_by`;
+
+function view(ctx, row, ballots) {
+  const open = ctx.now < row.closes_at, mine = row.user_id === ctx.user.id, access = balanceAccess(ctx.user);
+  const votes = { for: ballots.filter(b => b.vote === 1).length, against: ballots.filter(b => b.vote === -1).length };
+  const own = ballots.find(b => b.user_id === ctx.user.id);
+  return { id: row.id, kind: row.kind, race: row.race, code: row.code, text: row.text, by: row.battletag,
+    at: row.created_at, closes: row.closes_at, open, votes,
+    result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
+    verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
+    ballots: ballots.map(b => ({ by: b.battletag, vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
+    myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
+    canDelete: access === 'developer' || (mine && open) };
+}
+
+async function ballotsFor(ctx, ids) {
+  const { results } = await ctx.db.prepare(`SELECT b.proposal_id,b.user_id,b.vote,b.comment,b.updated_at,u.battletag
+    FROM web_balance_votes b JOIN web_users u ON u.id=b.user_id
+    WHERE b.proposal_id IN (SELECT value FROM json_each(?)) ORDER BY b.vote DESC, b.updated_at`).bind(JSON.stringify(ids)).all();
+  const by = new Map(ids.map(id => [id, []]));
+  for (const row of results) by.get(row.proposal_id)?.push(row);
+  return by;
+}
+
+async function record(ctx, id) {
+  const row = await ctx.db.prepare(`${SELECT} WHERE p.id=? AND p.game_id=? AND p.deleted_at IS NULL`).bind(id, ctx.game).first();
+  if (!row) throw new ApiError(404, 'proposal_not_found');
+  return row;
+}
+
+async function one(ctx, id) {
+  const row = await record(ctx, id);
+  return view(ctx, row, (await ballotsFor(ctx, [row.id])).get(row.id));
+}
+
+async function list(ctx) {
+  const q = ctx.url.searchParams, where = ['p.game_id=?', 'p.deleted_at IS NULL'], values = [ctx.game];
+  const race = q.get('race'), code = q.get('code'), state = q.get('state') || 'all';
+  if (race) { where.push('p.race=?'); values.push(cleanCode(race)); }
+  if (code) { where.push('p.code=?'); values.push(cleanCode(code)); }
+  if (state === 'open') { where.push('p.closes_at>?'); values.push(ctx.now); }
+  else if (state === 'closed') { where.push('p.closes_at<=?'); values.push(ctx.now); }
+  else if (state !== 'all') throw new ApiError(400, 'bad_state');
+  const { results } = await ctx.db.prepare(`${SELECT} WHERE ${where.join(' AND ')}
+    ORDER BY p.created_at DESC, p.id DESC LIMIT ?`).bind(...values, LIMIT).all();
+  const ballots = await ballotsFor(ctx, results.map(r => r.id));
+  return { proposals: results.map(row => view(ctx, row, ballots.get(row.id))), now: ctx.now };
+}
+
+async function propose(ctx, body) {
+  requirePosting(ctx);
+  const kind = body.kind, race = cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
+  if (!['race', 'bonus'].includes(kind) || (kind === 'race' && body.code != null && body.code !== race))
+    throw new ApiError(400, 'bad_subject');
+  const text = cleanText(body.text, 2000, 'bad_text', 1);
+  await rateLimit(ctx, 'balance', 10);
+  const g = guard(ctx);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,text,created_at,closes_at)
+    SELECT ?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
+    .bind(ctx.game, ctx.user.id, kind, race, code, text, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
+  if (!result.results.length) throw new ApiError(403, 'forbidden');
+  return { ok: true, proposal: await one(ctx, result.results[0].id) };
+}
+
+// A vote stays changeable while voting is open; null takes it back.
+async function vote(ctx, body) {
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER));
+  if (row.user_id === ctx.user.id) throw new ApiError(403, 'own_proposal');
+  if (ctx.now >= row.closes_at) throw new ApiError(409, 'voting_closed');
+  if (![null, 'for', 'against'].includes(body.vote ?? null)) throw new ApiError(400, 'bad_vote');
+  const comment = cleanText(body.comment, 1000, 'bad_comment', body.vote === 'against' ? 1 : 0);
+  if (body.vote === 'against' && !comment) throw new ApiError(400, 'reason_required');
+  await rateLimit(ctx, 'balance-vote', 30);
+  const g = guard(ctx), open = `EXISTS(SELECT 1 FROM web_balance_proposals p WHERE p.id=? AND p.deleted_at IS NULL
+    AND p.closes_at>? AND p.user_id<>?) AND ${g.sql}`, openValues = [row.id, ctx.now, ctx.user.id, ...g.values];
+  const statement = body.vote == null
+    ? ctx.db.prepare(`DELETE FROM web_balance_votes WHERE proposal_id=? AND user_id=? AND ${open}`)
+      .bind(row.id, ctx.user.id, ...openValues)
+    : ctx.db.prepare(`INSERT INTO web_balance_votes(proposal_id,user_id,vote,comment,created_at,updated_at)
+      SELECT ?,?,?,?,?,? WHERE ${open}
+      ON CONFLICT(proposal_id,user_id) DO UPDATE SET vote=excluded.vote,comment=excluded.comment,updated_at=excluded.updated_at`)
+      .bind(row.id, ctx.user.id, body.vote === 'for' ? 1 : -1, comment, ctx.now, ctx.now, ...openValues);
+  const [result] = await ctx.db.batch([statement]);
+  if (!result.meta.changes && body.vote != null) throw new ApiError(409, 'conflict');
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
+async function verdict(ctx, body) {
+  requireAccess(ctx, 'developer');
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), mark = body.verdict ?? null;
+  if (mark !== null && !VERDICTS.includes(mark)) throw new ApiError(400, 'bad_verdict');
+  const note = mark ? cleanText(body.note, 500, 'bad_note', 0) : '', g = guard(ctx, 'developer');
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET verdict=?,verdict_note=?,verdict_by=?,verdict_at=?
+    WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(mark, note, mark ? ctx.user.id : null, mark ? ctx.now : null, row.id, ...g.values),
+  mark ? `balance.${mark}` : 'balance.verdict_clear', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`);
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
+// The author takes a proposal back while it is being voted on; the developer any time.
+async function remove(ctx, body) {
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER));
+  if (balanceAccess(ctx.user) !== 'developer') {
+    if (row.user_id !== ctx.user.id) throw new ApiError(403, 'forbidden');
+    if (ctx.now >= row.closes_at) throw new ApiError(409, 'voting_closed');
+  }
+  const g = guard(ctx, row.user_id === ctx.user.id ? 'helper' : 'developer');
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET deleted_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(ctx.now, row.id, ...g.values), 'balance.delete', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`);
+  return { ok: true };
+}
+
+async function helpers(ctx) {
+  const { results } = await ctx.db.prepare(`SELECT id,battletag,balance_role FROM web_users
+    WHERE balance_role IS NOT NULL ORDER BY balance_role='developer' DESC, battletag`).all();
+  return { helpers: results.map(r => ({ bt: r.battletag, id: r.id, role: r.balance_role })) };
+}
+
+// A helper is granted by BattleTag or Battle.net account id, once the account has
+// signed in to the site. Only admins and the owner make or remove a developer.
+async function changeHelper(ctx, body) {
+  requireAccess(ctx, 'developer');
+  requirePosting(ctx);
+  const who = textField(body.battletag ?? (body.account == null ? undefined : String(body.account)), 64, 'bad_battletag');
+  const target = webIdentity(await ctx.db.prepare(/^[1-9]\d{0,19}$/.test(who)
+    ? 'SELECT * FROM web_users WHERE id=?' : 'SELECT * FROM web_users WHERE battletag=?').bind(who).first(), ctx.env);
+  if (!target) throw new ApiError(404, 'user_not_found');
+  const role = body.role ?? null;
+  if (![null, 'helper', 'developer'].includes(role)) throw new ApiError(400, 'bad_role');
+  if (target.id === ctx.user.id) throw new ApiError(403, 'self');
+  const staff = ['admin', 'owner'].includes(ctx.user.role);
+  if ((role === 'developer' || target.balance_role === 'developer') && !staff) throw new ApiError(403, 'forbidden');
+  const g = guard(ctx, 'developer');
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_users SET balance_role=? WHERE id=? AND balance_role IS ? AND ${g.sql}`)
+    .bind(role, target.id, target.balance_role ?? null, ...g.values),
+  role ? `balance_role.${role}` : 'balance_role.remove', target.bt, '', { allowEmpty: (target.balance_role ?? null) === role });
+  return { ok: true, battletag: target.bt, role };
+}
+
+export async function balanceRoute(context) {
+  const path = context.url.pathname;
+  if (!path.startsWith('/balancevotes/')) return null;
+  const ctx = { ...context, game: gameFrom(context.url) };
+  await refreshIdentity(ctx);
+  const access = requireAccess(ctx), name = path.slice('/balancevotes/'.length);
+  if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
+    if (name === 'list') return json({ ...(await list(ctx)), access });
+    if (name === 'get') return json({ proposal: await one(ctx, integer(Number(ctx.url.searchParams.get('id')), 1, Number.MAX_SAFE_INTEGER)), access });
+    if (name === 'helpers') return json(await helpers(ctx));
+    throw new ApiError(404, 'not_found');
+  }
+  const body = await readJson(ctx.request);
+  if (name === 'propose') return json(await propose(ctx, body));
+  if (name === 'vote') return json(await vote(ctx, body));
+  if (name === 'verdict') return json(await verdict(ctx, body));
+  if (name === 'delete') return json(await remove(ctx, body));
+  if (name === 'helper') return json(await changeHelper(ctx, body));
+  throw new ApiError(404, 'not_found');
+}

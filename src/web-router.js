@@ -8,6 +8,7 @@ import { seasonRoute } from './web-season.js';
 import { streamsRoute } from './web-streams.js';
 import { tierListRoute } from './web-tier-lists.js';
 import { raceBuildRoute } from './web-race-builds.js';
+import { balanceRoute } from './web-balance.js';
 import { assertMutation, gameFrom, json } from './web-common.js';
 import { publicWebRoute } from './web-public.js';
 
@@ -16,12 +17,12 @@ export async function webRoute(request, env, db, url) {
   if (publicResponse) return publicResponse;
   if (url.pathname.startsWith('/auth/')) return authRoute(request, env, db, url);
   const area = url.pathname.split('/')[1];
-  if (!['chat', 'forum', 'admin', 'tournaments', 'season', 'streams', 'tierlists', 'racebuilds', 'account-profile'].includes(area)) return null;
+  if (!['chat', 'forum', 'admin', 'tournaments', 'season', 'streams', 'tierlists', 'racebuilds', 'balancevotes', 'account-profile'].includes(area)) return null;
   if (!['GET', 'HEAD'].includes(request.method)) assertMutation(request);
   const game = gameFrom(url, { global: ['chat', 'forum', 'admin'].includes(area) });
   const ctx = { request, env, db, url, game, now: Date.now(), user: await getWebUser(request, env, db) };
   // The feature owners handle their administrative routes before the general admin router.
-  for (const route of [accountProfileRoute, tierListRoute, raceBuildRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, adminRoute]) {
+  for (const route of [accountProfileRoute, tierListRoute, raceBuildRoute, balanceRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, adminRoute]) {
     const response = await route(ctx);
     if (response) return response;
   }

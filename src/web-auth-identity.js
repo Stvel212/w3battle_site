@@ -17,6 +17,13 @@ export function webIdentity(row, env) {
   return { ...row, bt: row.battletag, role };
 }
 
+// Balance proposals: 'developer' (the map's developer, admins, the owner) or 'helper'.
+export function balanceAccess(user) {
+  if (!user) return null;
+  if (['admin', 'owner'].includes(user.role) || user.balance_role === 'developer') return 'developer';
+  return user.balance_role === 'helper' ? 'helper' : null;
+}
+
 // Re-read authority for direct feature calls and sessions issued before a role change.
 export async function refreshIdentity(ctx) {
   ctx.user = ctx.user ? webIdentity(await ctx.db.prepare('SELECT * FROM web_users WHERE id=?')

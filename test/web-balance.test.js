@@ -151,3 +151,19 @@ test('access granted before the first sign-in applies at that sign-in', async t 
   const actions = env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'balance_role.%' ORDER BY rowid").all().map(r => r.action);
   assert.deepEqual(actions, ['balance_role.invite_developer', 'balance_role.invite_helper', 'balance_role.invite_helper', 'balance_role.invite_developer']);
 });
+
+test('inviting a BattleTag offers registered accounts with the same number first', async t => {
+  const env = await fixture(t);
+  env.db.prepare('INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES(?,?,?,?)').run('900', 'АНИМОН#2194', 0, 0);
+  const offer = await (await grant(env, 'admin', 'ANIMON#2194', 'developer')).json();
+  assert.deepEqual([offer.ok, offer.similar.map(u => u.bt)], [false, ['АНИМОН#2194']]);
+  assert.deepEqual(env.db.prepare('SELECT who FROM web_balance_invites').all(), [], 'nothing is stored yet');
+  const users = async q => (await (await call(env, '/balancevotes/users?q=' + encodeURIComponent(q), { user: 'admin' })).json()).users.map(u => u.bt);
+  assert.deepEqual(await users('animon#2194'), ['АНИМОН#2194']);
+  assert.deepEqual(await users('ALI'), ['alice#1234']);
+  assert.deepEqual(await users('100%'), []);
+  assert.equal((await call(env, '/balancevotes/users?q=ali', { user: 'bob' })).status, 403);
+  await grant(env, 'admin', 'АНИМОН#2194', 'developer');
+  assert.equal(env.db.prepare("SELECT balance_role FROM web_users WHERE id='900'").get().balance_role, 'developer');
+  assert.equal((await (await post(env, 'admin', 'helper', { battletag: 'ANIMON#2194', role: 'helper', force: true })).json()).pending, true);
+});

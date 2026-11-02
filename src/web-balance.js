@@ -161,12 +161,31 @@ async function helpers(ctx) {
     ...invites.map(r => ({ bt: r.who, id: null, role: r.role, pending: true }))] };
 }
 
+// Registered players whose BattleTag contains the query, or has its number after "#",
+// or whose account id it is: SQLite's LIKE ignores case for Latin letters only, so a
+// name in another alphabet is still found by its number.
+async function similarUsers(ctx, query, limit = 10) {
+  const q = String(query || '').trim(), number = /#(\d{3,12})$/.exec(q)?.[1] || '';
+  if (!q || q.length > 64) return [];
+  const like = s => '%' + s.replace(/[\\%_]/g, c => '\\' + c) + '%';
+  const { results } = await ctx.db.prepare(`SELECT id,battletag,balance_role FROM web_users
+    WHERE battletag LIKE ? ESCAPE '\\' OR id=? OR (?<>'' AND battletag LIKE ?)
+    ORDER BY seen_at DESC LIMIT ?`).bind(like(q), q, number, '%#' + number, limit).all();
+  return results.map(r => ({ bt: r.battletag, id: r.id, role: r.balance_role }));
+}
+
 // Access for a player who has not signed in yet waits as an invite for that sign-in.
-async function changeInvite(ctx, who, role) {
+// A registered account with the same number after "#" is likely the same player under
+// another spelling, so it is offered instead unless the invite is confirmed (force).
+async function changeInvite(ctx, who, role, force) {
   if (!/^[1-9]\d{0,19}$/.test(who) && !/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(who)) throw new ApiError(400, 'bad_battletag');
   const row = await ctx.db.prepare('SELECT role FROM web_balance_invites WHERE who=?').bind(who).first();
   if (!role && !row) throw new ApiError(404, 'user_not_found');
   if ((role === 'developer' || row?.role === 'developer') && !['admin', 'owner'].includes(ctx.user.role)) throw new ApiError(403, 'forbidden');
+  if (role && !force) {
+    const similar = await similarUsers(ctx, who.includes('#') ? '#' + who.split('#').pop() : who, 5);
+    if (similar.length) return { ok: false, error: 'similar_account', similar };
+  }
   const g = guard(ctx, 'developer');
   await moderatedWrite(ctx, role
     ? ctx.db.prepare(`INSERT INTO web_balance_invites(who,role,granted_by,created_at) SELECT ?,?,?,? WHERE ${g.sql}
@@ -187,7 +206,7 @@ async function changeHelper(ctx, body) {
     ? 'SELECT * FROM web_users WHERE id=?' : 'SELECT * FROM web_users WHERE battletag=?').bind(who).first(), ctx.env);
   const role = body.role ?? null;
   if (![null, 'helper', 'developer'].includes(role)) throw new ApiError(400, 'bad_role');
-  if (!target) return changeInvite(ctx, who, role);
+  if (!target) return changeInvite(ctx, who, role, body.force === true);
   if (target.id === ctx.user.id) throw new ApiError(403, 'self');
   const staff = ['admin', 'owner'].includes(ctx.user.role);
   if ((role === 'developer' || target.balance_role === 'developer') && !staff) throw new ApiError(403, 'forbidden');
@@ -208,6 +227,10 @@ export async function balanceRoute(context) {
     if (name === 'list') return json({ ...(await list(ctx)), access });
     if (name === 'get') return json({ proposal: await one(ctx, integer(Number(ctx.url.searchParams.get('id')), 1, Number.MAX_SAFE_INTEGER)), access });
     if (name === 'helpers') return json(await helpers(ctx));
+    if (name === 'users') {
+      requireAccess(ctx, 'developer');
+      return json({ users: await similarUsers(ctx, ctx.url.searchParams.get('q')) });
+    }
     throw new ApiError(404, 'not_found');
   }
   const body = await readJson(ctx.request);

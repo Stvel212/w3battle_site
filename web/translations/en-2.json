@@ -731,6 +731,9 @@
     "beforePh": "How it is now (optional)",
     "reasonPh": "Why change it (optional)",
     "cost": "Cost by level",
-    "pending": "waits for the first sign-in"
+    "pending": "waits for the first sign-in",
+    "found": "Players on the site (click to give access):",
+    "similar": "{who} has not signed in, but the site has an account with the same number. Is it this player? Click to give access:",
+    "inviteAnyway": "No, wait for {who} to sign in"
   }
 }

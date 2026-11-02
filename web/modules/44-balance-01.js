@@ -99,17 +99,38 @@ async function blHelpers(el) {
         ${h.role === "helper" || staff ? `<button type="button" class="btn ghost2" data-rm="${esc(h.bt)}">${t("bal.remove")}</button>` : ""}</li>`).join("") || `<li class="muted">${t("bal.noHelpers")}</li>`}</ul>
       <div class="blformb"><input class="bdsn" id="blwho" maxlength="64" placeholder="${esc(t("bal.whoPh"))}">
         ${staff ? `<select class="bdsn" id="blrole"><option value="helper">${t("bal.role.helper")}</option><option value="developer">${t("bal.role.developer")}</option></select>` : ""}
-        <button type="button" class="btn primary" id="bladd">${t("bal.add")}</button><span class="mgerr" role="alert" id="blherr"></span></div></section>`;
-    const send = async (battletag, role) => {
+        <button type="button" class="btn primary" id="bladd">${t("bal.add")}</button><span class="mgerr" role="alert" id="blherr"></span></div>
+      <div class="blsugg" id="blsugg"></div></section>`;
+    const role = () => $("#blrole") ? $("#blrole").value : "helper", sugg = $("#blsugg");
+    // Registered players to pick from, so the BattleTag is the one the site knows.
+    const pick = (users, lead) => sugg.innerHTML = users.length ? `${lead ? `<p class="muted small">${lead}</p>` : ""}<div class="blsuggl">${users.map((u) =>
+      `<button type="button" class="btn ghost2" data-pick="${esc(u.bt)}">${esc(u.bt)} <span class="muted small">${esc(u.id)}${u.role ? " · " + t("bal.role." + u.role) : ""}</span></button>`).join("")}</div>` : "";
+    const send = async (battletag, r, force) => {
+      $("#blherr").textContent = "";
       try {
-        await BLAPI("helper", { battletag, role }), el.hidden = !0, blHelpers(el);
+        const j = await BLAPI("helper", { battletag, role: r, ...(force ? { force: !0 } : {}) });
+        if (j.similar) {
+          pick(j.similar, t("bal.similar", { who: battletag }));
+          return sugg.insertAdjacentHTML("beforeend", `<button type="button" class="btn ghost2" id="blforce">${t("bal.inviteAnyway", { who: esc(battletag) })}</button>`), $("#blforce").onclick = () => send(battletag, r, !0);
+        }
+        el.hidden = !0, blHelpers(el);
       } catch (x) {
         $("#blherr").textContent = BLERR(x.message);
       }
     };
+    sugg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pick]");
+      b && send(b.dataset.pick, role());
+    });
+    let timer = 0;
+    $("#blwho").oninput = (e) => {
+      clearTimeout(timer);
+      const q = e.target.value.trim();
+      timer = setTimeout(() => q.length < 2 ? pick([]) : BLAPI("users?q=" + encodeURIComponent(q)).then((d) => $("#blwho").value.trim() === q && pick(d.users, t("bal.found"))).catch(() => {}), 250);
+    };
     $("#bladd").onclick = () => {
       const who = $("#blwho").value.trim();
-      who && send(who, $("#blrole") ? $("#blrole").value : "helper");
+      who && send(who, role());
     };
     el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => send(b.dataset.rm, null));
   }

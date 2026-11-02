@@ -75,3 +75,7 @@ html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
   .blcmp { grid-template-columns: 1fr; }
   .blarrow { transform: rotate(90deg); justify-self: center; }
 }
+.blsugg { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.blsugg p { margin: 0; }
+.blsuggl { display: flex; flex-wrap: wrap; gap: 6px; }
+.blsugg .btn { text-align: left; }

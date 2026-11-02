@@ -15,10 +15,26 @@ document.addEventListener('click',async event=>{
   const id=Number(box.dataset.tierId),names=box.querySelector('[data-names]');
   if(action.hasAttribute('data-vote') && tlVotePending)return;
   if(action.hasAttribute('data-vote'))tlVotePending=true;
+  const restore=[];
   action.disabled=true;
   try{
     if(action.hasAttribute('data-vote')){
-      const {list}=await TLAPI('like',{id,on:action.getAttribute('aria-pressed')!=='true'});
+      const on=action.getAttribute('aria-pressed')!=='true';
+      for(const button of document.querySelectorAll('.tl-likes [data-vote]')){
+        const same=Number(button.closest('.tl-likes').dataset.tierId)===id;
+        const previous=button.getAttribute('aria-pressed')==='true';
+        const next=same ? on : (previous && !on);
+        if(previous===next)continue;
+        const label=button.textContent;
+        restore.push(()=>{button.setAttribute('aria-pressed',String(previous));button.textContent=label;});
+        button.setAttribute('aria-pressed',String(next));
+        button.textContent='♥ '+Math.max(0,Number(label.slice(1).trim())+(next?1:-1));
+      }
+      const {list}=await TLAPI('like',{id,on});
+      for(const button of document.querySelectorAll('.tl-likes [data-voters][aria-expanded="true"]')){
+        button.setAttribute('aria-expanded','false');
+        button.closest('.tl-likes').querySelector('[data-names]').hidden=true;
+      }
       for(const item of document.querySelectorAll('.tl-likes')){
         const key=Number(item.dataset.tierId),button=item.querySelector('[data-vote]');
         if(key===id)item.outerHTML=tlLikes(list);
@@ -39,6 +55,7 @@ document.addEventListener('click',async event=>{
       action.setAttribute('aria-expanded','true');
     }
   }catch(error){
+    for(const undo of restore)undo();
     names.textContent=TLERR(error.message);
     names.hidden=false;
   }finally{if(action.hasAttribute('data-vote'))tlVotePending=false;action.disabled=false}

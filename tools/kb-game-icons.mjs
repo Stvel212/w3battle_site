@@ -111,6 +111,12 @@ for (const [dir, mapFile] of VERSIONS) {
     if (inMap?.toString('latin1', 0, 4) === 'DDS ') return decodeDds(inMap);
     return gamePicture(art);
   };
+  // A unit whose art is missing from the map and the game (the Tavern's BTnef0ern)
+  // shows the button named after its model, as the game's own Tavern does.
+  const byModel = (id) => {
+    const mdl = [].concat(map?.unit?.[id]?.mods.umdl ?? [])[0];
+    return mdl && 'ReplaceableTextures\\CommandButtons\\BTN' + mdl.replace(/^.*[\\/]/, '').replace(/\.mdl$/i, '') + '.blp';
+  };
   let added = 0;
   const files = (await fs.readdir(path.join(root, dir))).filter((f) => f.endsWith('.json') && !['index.json', 'versions.json'].includes(f));
   for (const f of files) {
@@ -137,7 +143,7 @@ for (const [dir, mapFile] of VERSIONS) {
     // The sprite is read into memory: an image sharp holds open could not be written over.
     let moved = false, sprite = null;
     for (const [id, [kind, n]] of want) {
-      const art = artOf(kind, id, n), pic = art && await picture(art);
+      const art = artOf(kind, id, n), pic = (art && await picture(art)) || (byModel(id) && await picture(byModel(id)));
       if (!pic) continue;
       const had = pack.icons[id];
       if (had) {

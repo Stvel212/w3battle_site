@@ -1,5 +1,6 @@
 const MS = { all: null, done: !1, loading: null, daysTotal: 0, daysLoaded: 0, onUpdate: null };
-// Games without a winner (void) are shown to moderators and admins only. The
+// Games without a winner (void) and bot games the map never reported on (no
+// ranked session: lobbies that fell apart) are shown to moderators and admins only. The
 // list is filtered when read, since sign-in may finish after the games load.
 let visibleMemo = null;
 Object.defineProperty(MS, "list", {
@@ -7,7 +8,7 @@ Object.defineProperty(MS, "list", {
     if (!this.all) return this.all;
     const staff = typeof isStaff === "function" && isStaff();
     if (staff) return this.all;
-    if (!visibleMemo || visibleMemo.all !== this.all) visibleMemo = { all: this.all, list: this.all.filter((m) => m.status !== "void") };
+    if (!visibleMemo || visibleMemo.all !== this.all) visibleMemo = { all: this.all, list: this.all.filter((m) => m.status !== "void" && m.status !== "untracked") };
     return visibleMemo.list;
   },
   set(v) { this.all = v; }

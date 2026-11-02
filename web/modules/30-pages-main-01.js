@@ -17,7 +17,7 @@ pages.matches = async function() {
       </div>
       <div id="pickwrap"></div>
       <div class="mf-row">
-        <label class="mf-col"><span class="lbl">${t("match.status")}</span><select id="ms"><option value="">${t("matches.all")}</option>${["validated", "pending", "void", "untracked"].map((s) => `<option value="${s}">${t("status." + s)}</option>`).join("")}</select></label>
+        <label class="mf-col"><span class="lbl">${t("match.status")}</span><select id="ms"><option value="">${t("matches.all")}</option>${(isStaff() ? ["validated", "pending", "void", "untracked"] : ["validated", "pending"]).map((s) => `<option value="${s}">${t("status." + s)}</option>`).join("")}</select></label>
         <label class="mf-col"><span class="lbl">${t("match.version")}</span><select id="mv"><option value="">${t("matches.allVer")}</option></select></label>
         <label class="mf-col"><span class="lbl">${t("matches.sort")}</span><select id="mo">${["new", "old", "long", "short", "mmr"].map((s) => `<option value="${s}">${t("matches.sorts." + s)}</option>`).join("")}</select></label>
         <div class="mf-col range-col"><span class="lbl">${t("matches.lobby")} <b class="num" id="rlab"></b></span>

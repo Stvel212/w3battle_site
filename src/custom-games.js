@@ -240,15 +240,19 @@ const close = (db, id, now, status, reason) => db.batch([
 
 // An unseeded bot lobby g and an admitted custom game c are the same game when
 // they agree on everything the bot knows. The bot hosts Battle.net lobbies
-// only, so c is never a W3Champions game. Both have the same collector, map
-// and roster by slot. The bot records its start when native loading begins, so
+// only, so c is never a W3Champions game. Both have the same map and roster by
+// slot. The declaration belongs either to the bot's collector or to an enabled
+// trusted DNS relay, which also receives declarations from other host collectors.
+// Linking only attaches lobby metadata; it leaves the match/receipt owner intact.
+// The bot records its start when native loading begins, so
 // that start precedes T0 by at most botStartLead. Either one can reach the
 // worker first: the admission links the latest such start, and a start stored
 // after the admission links the earliest such T0.
 const botStartMs = "ROUND((julianday(g.started_at)-2440587.5)*86400000)";
 const hosted = `g.ladder_match_id IS NULL AND g.is_test=0 AND c.status='admitted' AND c.source='custom'
   AND NOT EXISTS(SELECT 1 FROM bot_games l WHERE l.ladder_match_id=c.id)
-  AND c.collector_id=(SELECT collector_id FROM bots WHERE id=g.bot_id)
+  AND (c.collector_id=(SELECT collector_id FROM bots WHERE id=g.bot_id)
+    OR EXISTS(SELECT 1 FROM ingestion_keys k WHERE k.id=c.collector_id AND k.relays_receipts=1 AND k.enabled=1))
   AND c.first_valid_at BETWEEN ${botStartMs} AND ${botStartMs}+${botStartLead}
   AND EXISTS(SELECT 1 FROM matches m WHERE m.id=c.id AND m.map_name=g.map_name AND m.map_version=g.map_version)
   AND (SELECT COUNT(*) FROM bot_game_players WHERE game_id=g.id AND role='player')=4

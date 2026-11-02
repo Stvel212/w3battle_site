@@ -717,6 +717,27 @@ test("the cron sweep links a bot start whose late link failed, without a retried
   assert.equal(botLink(e, "bot-unseeded-test"), null, "a test start is never linked");
 });
 
+test("unrelated unseeded starts cannot occupy the entire custom-link retry batch", async (t) => {
+  const e = await clocked(t), id = gameId(67);
+  for (const sender of [0, 1]) await declare(e, id, sender, record(id));
+  at(t, 60000);
+  await history(e);
+  const unrelated = names.map((name) => name.replace("#", "9#"));
+  for (let i = 0; i < 16; i++) {
+    assert.equal((await botGame(e, "bot-unmatched-" + i, 200 + i, T0 - 260000, { roster: unrelated })).status, 201);
+  }
+  e.db.exec(`CREATE TRIGGER lose_link BEFORE UPDATE OF ladder_match_id ON bot_games
+    BEGIN SELECT RAISE(ABORT,'unavailable'); END`);
+  t.mock.method(console, "error", () => {});
+  assert.equal((await botGame(e, "bot-unseeded-target", 216, T0 - 250000)).status, 201);
+  assert.equal(botLink(e, "bot-unseeded-target"), null);
+  e.db.exec("DROP TRIGGER lose_link");
+  await worker.scheduled({}, e);
+  assert.equal(botLink(e, "bot-unseeded-target"), id);
+  assert.equal(count(e, "bot_games", "ladder_match_id IS NOT NULL"), 1);
+  assert.equal(count(e, "mmr_settlements"), 0);
+});
+
 test("staging is bounded per id, retryable when full, and an admitted backlog keeps arrival order", async (t) => {
   const e = await clocked(t), id = gameId(22);
   const fill = (n) => receipt(e, id, n % 4, "timeline", { version: 5, header: "h" + n, payload: "p" });

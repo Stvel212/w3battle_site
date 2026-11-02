@@ -326,8 +326,11 @@ export const linkBotGame = (db, id) => isolated(() => db.batch([db.prepare(`UPDA
 // starts can still precede an admission by at most botStartLead.
 export async function relinkBotGames(db, now = Date.now()) {
   await isolated(async () => {
-    const { results } = await db.prepare(`SELECT id FROM bot_games WHERE is_test=0 AND ladder_match_id IS NULL
-      AND started_at>=? ORDER BY started_at,id LIMIT ?`)
+    // Apply the batch limit to starts with an eligible declaration. Otherwise the
+    // same unrelated lobbies can consume every retry while a later match waits.
+    const { results } = await db.prepare(`SELECT g.id FROM bot_games g WHERE g.is_test=0 AND g.ladder_match_id IS NULL
+      AND g.started_at>=? AND EXISTS(SELECT 1 FROM custom_games c WHERE ${hosted})
+      ORDER BY g.started_at,g.id LIMIT ?`)
       .bind(new Date(now - botStartLead - staleAfter).toISOString(), relinksPerSweep).all();
     for (const { id } of results) await linkBotGame(db, id);
   });

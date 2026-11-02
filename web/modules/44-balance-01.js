@@ -6,7 +6,7 @@ async function blPage(race, bonusCode) {
   if (!me()) return box.innerHTML = `<div class="panel empty tlsign"><p>${t("bal.signIn")}</p>${bnetButton(!0)}</div>`;
   if (!blAccess()) return box.innerHTML = `<div class="panel empty">${t("bal.noAccess")}</div>`;
   const races = labRaceCodes();
-  race = races.includes(race) ? race : "";
+  race = races.includes(raceCode(race)) ? raceCode(race) : "";
   let bonuses = [], list = [];
   try {
     [bonuses, list] = await Promise.all([race ? blBonuses(race).catch(() => []) : [], BLAPI("list?state=all").then((d) => d.proposals)]);
@@ -14,7 +14,7 @@ async function blPage(race, bonusCode) {
     return here() && (box.innerHTML = e.status === 403 ? `<div class="panel empty">${t("bal.noAccess")}</div>` : errorBox());
   }
   if (!here()) return;
-  const bonus = bonuses.find((b) => b.c === bonusCode) || null, dev = blAccess() === "developer";
+  const bonus = bonuses.find((b) => b.c === bonusCode || b.slug === bonusCode.toLowerCase()) || null, dev = blAccess() === "developer";
   const bonusMaps = new Map(), bonusOf = (p) => p.kind === "bonus" ? (bonusMaps.get(p.race) || new Map()).get(p.code) : null;
   bonusMaps.set(race, new Map(bonuses.map((b) => [b.c, b])));
   // Icons for bonuses of other races in the list, fetched once.
@@ -28,9 +28,9 @@ async function blPage(race, bonusCode) {
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
       ${dev ? `<div class="tlacts"><button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button></div>` : ""}</header>
     <div id="blhelpers" hidden></div>
-    <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${c}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}</nav>
-    ${race ? `<section class="panel bdsec"><h2>${icon(race, 24)} <a href="${base}/${race}">${esc(codeName(race))}</a>${bonus ? ` › ${esc(bonus.name)}` : ""}</h2>
-      ${bonuses.length ? `<div class="bdpick">${bonuses.map((b) => `<a class="bdpk${b === bonus ? " on" : ""}" href="${base}/${race}/${b.c}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => p.code === b.c))}</a>`).join("")}</div>` : ""}
+    <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}</nav>
+    ${race ? `<section class="panel bdsec"><h2>${icon(race, 24)} <a href="${base}/${raceSlug(race)}">${esc(codeName(race))}</a>${bonus ? ` › ${esc(bonus.name)}` : ""}</h2>
+      ${bonuses.length ? `<div class="bdpick">${bonuses.map((b) => `<a class="bdpk${b === bonus ? " on" : ""}" href="${base}/${raceSlug(race)}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => p.code === b.c))}</a>`).join("")}</div>` : ""}
       ${bonus && bonus.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(bonus.desc)}</p></details>` : ""}
       <div class="blform"><label class="muted small" for="bltext">${t(bonus ? "bal.proposeBonus" : "bal.proposeRace", { name: bonus ? bonus.name : codeName(race) })}</label>
         <textarea id="bltext" class="bdsn" rows="3" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea>
@@ -38,6 +38,9 @@ async function blPage(race, bonusCode) {
       : `<p class="muted blpick">${t("bal.pick")}</p>`}
     <div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
     <div class="blcards">${shown.map((p) => blCard(p, bonusOf(p))).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
+  // An address by rawcode becomes the one by names.
+  const named = race ? base + "/" + raceSlug(race) + (bonus ? "/" + bonus.slug : "") : base;
+  curPath() !== named && history.replaceState(history.state, "", named + location.search);
   const reload = () => {
     const y = window.scrollY;
     return blPage(race, bonusCode).then(() => window.scrollTo(0, y));

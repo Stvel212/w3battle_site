@@ -28,13 +28,23 @@ const blPlain = (s) => String(s || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[
 // A race's bonuses and tower upgrades from the latest knowledge base:
 // { kind, c, name, slug, desc, now, ico(size) }; one whose name is not unique in its
 // race keeps its rawcode as the slug.
+const blItem = (pack, kind) => (x) => ({ kind, c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "",
+  now: (blPlain(x.description) + (Array.isArray(x.cost) && x.cost.some((v) => v) ? "\n" + t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "")).trim(),
+  ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
+const blUnique = (list) => list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
 async function blItems(race) {
-  const pack = await kbRace(race), d = pack.data, item = (kind) => (x) => ({ kind, c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "",
-    now: (blPlain(x.description) + (x.cost && x.cost.length ? "\n" + t("bal.cost") + ": " + x.cost.join(" / ") : "")).trim(),
-    ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
-  const list = [...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map(item("upgrade"))];
-  return list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
+  const pack = await kbRace(race), d = pack.data, item = (kind) => blItem(pack, kind);
+  return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map(item("upgrade")),
+    ...(d.heroes || []).map(item("hero")), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
 }
+// What every race shares, by its address: /balance/shrines, /balance/ultimates.
+const BL_SHARED = { shrines: "shrine", ultimates: "ultimate" };
+async function blShared(kind) {
+  const pack = await kbFetch(kind === "shrine" ? "misc" : "ultimates");
+  return blUnique(((kind === "shrine" ? pack.data.shrines : pack.data.pickers) || []).map(blItem(pack, kind)));
+}
+// A proposal's items come from its race, or from the shared list of its kind.
+const blScopeOf = (p) => p.race || p.kind, blScopeItems = (scope) => BL_SHARED[scope + "s"] ? blShared(scope) : blItems(scope);
 const blCount = (n) => n ? `<span class="bdn">${n}</span>` : "";
 const blOpen = (list, f) => list.filter((p) => p.open && f(p)).length;
 function blLeft(p) {
@@ -45,7 +55,7 @@ function blLeft(p) {
 // the voting, verdict and delete controls the viewer has.
 function blCard(p, item) {
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
-    : `${item ? item.ico(32) : icon(p.race, 32)}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${esc(codeName(p.race))} · ${t("bal.kind." + p.kind)}</span>`;
+    : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + p.kind)}</span>`;
   const state = p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
   const verdict = p.verdict ? `<div class="blverdict v-${p.verdict.mark}"><b>${t("bal.verdict." + p.verdict.mark)}</b>${p.verdict.note ? `<span>${esc(p.verdict.note)}</span>` : ""}<span class="muted small">${playerLabel(p.verdict.by)}</span></div>` : "";
   const ballots = p.ballots.length ? `<ul class="blballots">${p.ballots.map((b) => `<li class="bl-${b.vote}"><span class="blv">${b.vote === "for" ? "▲" : "▼"}</span>${playerLabel(b.by)}${b.comment ? `<p>${esc(b.comment)}</p>` : ""}</li>`).join("")}</ul>` : "";

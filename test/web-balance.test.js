@@ -167,3 +167,30 @@ test('inviting a BattleTag offers registered accounts with the same number first
   assert.equal(env.db.prepare("SELECT balance_role FROM web_users WHERE id='900'").get().balance_role, 'developer');
   assert.equal((await (await post(env, 'admin', 'helper', { battletag: 'ANIMON#2194', role: 'helper', force: true })).json()).pending, true);
 });
+
+test('heroes, fortress skills, shrines and ultimates can be proposed on', async t => {
+  const env = await fixture(t);
+  await grant(env, 'admin', 'alice#1234', 'helper');
+  const make = async body => post(env, 'alice', 'propose', { text: 'Change it.', ...body });
+  for (const body of [{ kind: 'hero', race: 'A196', code: 'Hpal' }, { kind: 'skill', race: 'A196', code: 'A03S' },
+    { kind: 'shrine', code: 'A37V' }, { kind: 'ultimate', race: '', code: 'A0VV' }])
+    assert.equal((await make(body)).status, 200, JSON.stringify(body));
+  for (const bad of [{ kind: 'shrine', race: 'A196', code: 'A37V' }, { kind: 'hero', code: 'Hpal' }, { kind: 'ultimate' }])
+    assert.equal((await make(bad)).status, 400, JSON.stringify(bad));
+  const { proposals } = await read(env, 'alice');
+  assert.deepEqual(proposals.map(p => [p.kind, p.race, p.code]),
+    [['ultimate', '', 'A0VV'], ['shrine', '', 'A37V'], ['skill', 'A196', 'A03S'], ['hero', 'A196', 'Hpal']]);
+});
+
+test('the shared-kinds migration keeps proposals and their votes', async t => {
+  const env = await environment(t, { through: '0047_balance_invites.sql' });
+  env.db.exec("INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES('1','a#1',0,0),('2','b#1',0,0)");
+  env.db.exec(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,created_at,closes_at)
+    VALUES('survival-chaos','1','upgrade','A196','R000','+2','+3','why',1,2)`);
+  env.db.exec("INSERT INTO web_balance_votes VALUES(1,'2',1,'',1,1)");
+  env.db.exec(readFileSync(new URL('../migrations/0048_balance_kinds.sql', import.meta.url), 'utf8'));
+  assert.deepEqual({ ...env.db.prepare('SELECT kind,race,code,before,text,reason FROM web_balance_proposals').get() },
+    { kind: 'upgrade', race: 'A196', code: 'R000', before: '+2', text: '+3', reason: 'why' });
+  assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM web_balance_votes').get().n, 1);
+  assert.deepEqual(env.db.prepare('PRAGMA foreign_key_check').all(), []);
+});

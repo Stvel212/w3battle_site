@@ -3,11 +3,15 @@ import { balanceAccess, ownerIds, refreshIdentity, webIdentity } from './web-aut
 import { moderatedWrite } from './web-admin-mutations.js';
 
 // Balance proposals, for helpers only: a helper proposes a change to a race, one of
-// its bonuses or tower upgrades, as how it is now against how it should be, and why; the other helpers vote for it, or against it with a reason, for a week.
+// its bonuses, tower upgrades, heroes or fortress skills, or a shrine or ultimate, as
+// how it is now against how it should be, and why; the other helpers vote for it, or
+// against it with a reason, for a week.
 // Then the votes close it: more for is accepted, otherwise rejected. The developer
 // (ANIMON, admins, the owner) marks what becomes of it and grants helper access.
 export const VOTING_MS = 7 * 86400000;
 export const VERDICTS = Object.freeze(['wontfix', 'next', 'backlog']);
+// A proposal is about a race or one of its items, or about an item all races share.
+const RACE_KINDS = ['race', 'bonus', 'upgrade', 'hero', 'skill'], SHARED_KINDS = ['shrine', 'ultimate'];
 const CODE = /^[!-*,-9;-~]{4}$/, LIMIT = 200;
 
 function requireAccess(ctx, level = 'helper') {
@@ -87,9 +91,12 @@ async function list(ctx) {
 
 async function propose(ctx, body) {
   requirePosting(ctx);
-  const kind = body.kind, race = cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
-  if (!['race', 'bonus', 'upgrade'].includes(kind) || (kind === 'race' && body.code != null && body.code !== race))
-    throw new ApiError(400, 'bad_subject');
+  // Shrines and ultimates are shared by every race, so they have none.
+  const kind = body.kind, shared = SHARED_KINDS.includes(kind);
+  if (!RACE_KINDS.includes(kind) && !shared) throw new ApiError(400, 'bad_subject');
+  if (shared && body.race != null && body.race !== '') throw new ApiError(400, 'bad_subject');
+  const race = shared ? '' : cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
+  if (kind === 'race' && body.code != null && body.code !== race) throw new ApiError(400, 'bad_subject');
   const text = cleanText(body.text, 2000, 'bad_text', 1), before = cleanText(body.before, 2000, 'bad_text', 0);
   const reason = cleanText(body.reason, 2000, 'bad_text', 0);
   await rateLimit(ctx, 'balance', 10);

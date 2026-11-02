@@ -433,7 +433,6 @@
     "sort": "Sort by",
     "s": {
       "wr": "Win rate",
-      "desc": "Bonus description",
       "pick": "Pick rate",
       "place": "Avg place"
     },
@@ -657,7 +656,7 @@
     "sub": "Proposed balance changes for races and bonuses. Helpers vote for a week, then the votes decide.",
     "signIn": "Sign in with Battle.net to open the balance page.",
     "noAccess": "This page is for balance helpers only.",
-    "pick": "Choose a race above to propose a change to it, one of its bonuses or tower upgrades.",
+    "pick": "Choose a race to propose a change to it, its bonuses, tower upgrades, heroes or fortress skills, or the shrines and ultimates.",
     "textPh": "How it should be",
     "propose": "Propose",
     "week": "Voting lasts one week.",
@@ -718,12 +717,20 @@
     "proposeFor": {
       "race": "Propose a change to {name}",
       "bonus": "Propose a change to the bonus {name}",
-      "upgrade": "Propose a change to the tower upgrade {name}"
+      "upgrade": "Propose a change to the tower upgrade {name}",
+      "hero": "Propose a change to the hero {name}",
+      "skill": "Propose a change to the fortress skill {name}",
+      "shrine": "Propose a change to the shrine {name}",
+      "ultimate": "Propose a change to the ultimate {name}"
     },
     "kind": {
       "race": "race",
       "bonus": "bonus",
-      "upgrade": "tower upgrade"
+      "upgrade": "tower upgrade",
+      "hero": "hero",
+      "skill": "fortress skill",
+      "shrine": "shrine",
+      "ultimate": "ultimate"
     },
     "before": "Now",
     "after": "Proposed",
@@ -734,6 +741,13 @@
     "pending": "waits for the first sign-in",
     "found": "Players on the site (click to give access):",
     "similar": "{who} has not signed in, but the site has an account with the same number. Is it this player? Click to give access:",
-    "inviteAnyway": "No, wait for {who} to sign in"
+    "inviteAnyway": "No, wait for {who} to sign in",
+    "skills": "Fortress skills",
+    "shared": {
+      "shrine": "Shrines",
+      "ultimate": "Ultimates"
+    },
+    "pickShared": "Choose one above to propose a change to it.",
+    "desc": "Description"
   }
 }

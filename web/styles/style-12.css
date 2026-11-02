@@ -79,3 +79,6 @@ html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
 .blsugg p { margin: 0; }
 .blsuggl { display: flex; flex-wrap: wrap; gap: 6px; }
 .blsugg .btn { text-align: left; }
+/* Shared lists (shrines, ultimates) as tiles after the races. */
+.blraces .blshared { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; height: 50px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--fg); font-size: .85rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.blraces .blshared[aria-current="page"], .blraces .blshared:hover { border-color: var(--ember); color: var(--ember); }

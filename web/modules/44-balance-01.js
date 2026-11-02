@@ -1,52 +1,58 @@
-// The balance page: races, the chosen race's bonuses and tower upgrades, the proposal
-// form for the chosen subject, its proposals (a race shows its items' too); the developer also manages helpers here.
-async function blPage(race, itemCode) {
+// The balance page: races and the lists every race shares (shrines, ultimates); the
+// chosen one's items, the proposal form for the chosen subject and its proposals (a
+// race shows its items' too); the developer also manages helpers here.
+const BL_GROUPS = [["bonus", "bd.bonuses"], ["upgrade", "bd.towers"], ["hero", "kb.h.heroes"], ["skill", "bal.skills"], ["shrine", ""], ["ultimate", ""]];
+async function blPage(scopeSlug, itemCode) {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage"><div id="blbox">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "balance" && curPath() === at, box = $("#blbox");
   if (!me()) return box.innerHTML = `<div class="panel empty tlsign"><p>${t("bal.signIn")}</p>${bnetButton(!0)}</div>`;
   if (!blAccess()) return box.innerHTML = `<div class="panel empty">${t("bal.noAccess")}</div>`;
-  const races = labRaceCodes();
-  race = races.includes(raceCode(race)) ? raceCode(race) : "";
+  const races = labRaceCodes(), shared = BL_SHARED[String(scopeSlug).toLowerCase()] || "";
+  const race = !shared && races.includes(raceCode(scopeSlug)) ? raceCode(scopeSlug) : "", scope = race || shared;
   let items = [], list = [];
   try {
-    [items, list] = await Promise.all([race ? blItems(race).catch(() => []) : [], BLAPI("list?state=all").then((d) => d.proposals)]);
+    [items, list] = await Promise.all([scope ? blScopeItems(scope).catch(() => []) : [], BLAPI("list?state=all").then((d) => d.proposals)]);
   } catch (e) {
     return here() && (box.innerHTML = e.status === 403 ? `<div class="panel empty">${t("bal.noAccess")}</div>` : errorBox());
   }
   if (!here()) return;
   const item = items.find((b) => b.c === itemCode || b.slug === itemCode.toLowerCase()) || null, dev = blAccess() === "developer";
-  const itemMaps = new Map(), itemOf = (p) => p.kind !== "race" ? (itemMaps.get(p.race) || new Map()).get(p.code) : null;
-  itemMaps.set(race, new Map(items.map((b) => [b.c, b])));
-  // Icons for items of other races in the list, fetched once.
-  await Promise.all([...new Set(list.filter((p) => p.kind !== "race" && !itemMaps.has(p.race)).map((p) => p.race))]
-    .map((r) => blItems(r).then((bs) => itemMaps.set(r, new Map(bs.map((b) => [b.c, b])))).catch(() => {})));
+  const itemMaps = new Map(), itemOf = (p) => p.kind !== "race" ? (itemMaps.get(blScopeOf(p)) || new Map()).get(p.code) : null;
+  scope && itemMaps.set(scope, new Map(items.map((b) => [b.c, b])));
+  // Icons for items of other races and lists in the proposals, fetched once.
+  await Promise.all([...new Set(list.filter((p) => p.kind !== "race" && !itemMaps.has(blScopeOf(p))).map(blScopeOf))]
+    .map((s) => blScopeItems(s).then((bs) => itemMaps.set(s, new Map(bs.map((b) => [b.c, b])))).catch(() => {})));
   if (!here()) return;
-  const subject = race ? item ? { kind: item.kind, race, code: item.c } : { kind: "race", race, code: race } : null;
-  const shown = list.filter((p) => (!subject || p.race === race && (subject.kind === "race" || p.code === subject.code))
+  const subject = item ? { kind: item.kind, ...(race ? { race } : {}), code: item.c } : race ? { kind: "race", race, code: race } : null;
+  const shown = list.filter((p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared))
     && (BL.state === "all" || (BL.state === "open") === p.open));
-  const base = "/balance";
+  const base = "/balance", scopePath = race ? base + "/" + raceSlug(race) : shared ? base + "/" + shared + "s" : base;
+  const title = race ? `${icon(race, 24)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
+  const formFor = item || race;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
       ${dev ? `<div class="tlacts"><button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button></div>` : ""}</header>
     <div id="blhelpers" hidden></div>
-    <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}</nav>
-    ${race ? `<section class="panel bdsec"><h2>${icon(race, 24)} <a href="${base}/${raceSlug(race)}">${esc(codeName(race))}</a>${item ? ` › ${esc(item.name)}` : ""}</h2>
-      ${[["bonus", "bd.bonuses"], ["upgrade", "bd.towers"]].map(([k, h]) => items.some((b) => b.kind === k) ? `<h3 class="bdpalg">${t(h)}</h3><div class="bdpick">${items.filter((b) => b.kind === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${base}/${raceSlug(race)}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => p.code === b.c))}</a>`).join("")}</div>` : "").join("")}
+    <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
+      ${Object.entries(BL_SHARED).map(([s, k]) => `<a class="blshared" href="${base}/${s}"${k === shared ? ' aria-current="page"' : ""}><span>${t("bal.shared." + k)}</span>${blCount(blOpen(list, (p) => p.kind === k))}</a>`).join("")}</nav>
+    ${scope ? `<section class="panel bdsec"><h2>${title}${item ? ` › ${esc(item.name)}` : ""}</h2>
+      ${BL_GROUPS.map(([k, h]) => items.some((b) => b.kind === k) ? `${h ? `<h3 class="bdpalg">${t(h)}</h3>` : ""}<div class="bdpick">${items.filter((b) => b.kind === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${scopePath}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => blScopeOf(p) === scope && p.code === b.c))}</a>`).join("")}</div>` : "").join("")}
       ${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}
-      <div class="blform"><h3 class="bdpalg">${t(item ? "bal.proposeFor." + item.kind : "bal.proposeFor.race", { name: item ? item.name : codeName(race) })}</h3>
+      ${formFor ? `<div class="blform"><h3 class="bdpalg">${t(item ? "bal.proposeFor." + item.kind : "bal.proposeFor.race", { name: item ? item.name : codeName(race) })}</h3>
         <div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}">${esc(item ? item.now : "")}</textarea></label>
           <span class="blarrow" aria-hidden="true">→</span>
           <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>
         <label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" maxlength="2000" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
-        <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div></div></section>`
+        <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div></div>`
+        : `<p class="muted">${t("bal.pickShared")}</p>`}</section>`
       : `<p class="muted blpick">${t("bal.pick")}</p>`}
     <div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
     <div class="blcards">${shown.map((p) => blCard(p, itemOf(p))).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
   // An address by rawcode becomes the one by names.
-  const named = race ? base + "/" + raceSlug(race) + (item ? "/" + item.slug : "") : base;
+  const named = scope ? scopePath + (item ? "/" + item.slug : "") : base;
   curPath() !== named && history.replaceState(history.state, "", named + location.search);
   const reload = () => {
     const y = window.scrollY;
-    return blPage(race, itemCode).then(() => window.scrollTo(0, y));
+    return blPage(scopeSlug, itemCode).then(() => window.scrollTo(0, y));
   };
   box.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => (BL.state = b.dataset.st, reload()));
   $("#blsend") && ($("#blsend").onclick = async (e) => {

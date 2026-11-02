@@ -1,9 +1,10 @@
 // A copy of the database a day, in the replay bucket under backups/d1/ (never
 // served: replays are read by their keys in the database only). D1's own Time
-// Travel restores the last week; these reach a month back. One gzip of JSON lines,
-// {"table":…,"row":{…}} per row; sessions and sign-in states are left out.
+// Travel restores the last 30 days (Workers Paid); these reach three months back.
+// One gzip of JSON lines, {"table":…,"row":{…}} per row; sessions and sign-in
+// states are left out.
 const prefix = "backups/d1/";
-const keepDays = 30;
+const keepDays = 90;
 const pageRows = 1000;
 const skipped = new Set(["web_sessions", "web_oauth_states"]);
 

@@ -30,7 +30,7 @@ async function blPage(scopeSlug, itemCode) {
   const title = race ? `${icon(race, 24)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
   const formFor = item || race;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
-      ${dev ? `<div class="tlacts"><button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button></div>` : ""}</header>
+      ${dev ? `<div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a><button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button></div>` : ""}</header>
     <div id="blhelpers" hidden></div>
     <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
       ${Object.entries(BL_SHARED).map(([s, k]) => `<a class="blshared" href="${base}/${s}"${k === shared ? ' aria-current="page"' : ""}><span>${t("bal.shared." + k)}</span>${blCount(blOpen(list, (p) => p.kind === k))}</a>`).join("")}</nav>
@@ -141,4 +141,4 @@ async function blHelpers(el) {
     el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => send(b.dataset.rm, null));
   }
 }
-pages.balance = (a, b) => blPage(a || "", b || "");
+pages.balance = (a, b) => a === "comments" ? blComments() : blPage(a || "", b || "");

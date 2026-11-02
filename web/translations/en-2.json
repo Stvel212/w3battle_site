@@ -751,6 +751,10 @@
       "ultimate": "Ultimates"
     },
     "pickShared": "Choose one above to propose a change to it.",
-    "desc": "Description"
+    "desc": "Description",
+    "comments": "All comments",
+    "commentsSub": "Every comment helpers left with their votes, newest first.",
+    "noComments": "No comments yet.",
+    "devOnly": "This page is for the developer and admins only."
   }
 }

@@ -194,3 +194,18 @@ test('the shared-kinds migration keeps proposals and their votes', async t => {
   assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM web_balance_votes').get().n, 1);
   assert.deepEqual(env.db.prepare('PRAGMA foreign_key_check').all(), []);
 });
+
+test('the developer reads every vote comment on one page', async t => {
+  const env = await fixture(t);
+  for (const name of ['alice', 'bob']) await grant(env, 'admin', name + '#1234', 'helper');
+  const { proposal } = await (await post(env, 'alice', 'propose', human)).json();
+  await post(env, 'bob', 'vote', { id: proposal.id, vote: 'against', comment: 'Too cheap.' });
+  await post(env, 'admin', 'vote', { id: proposal.id, vote: 'for' });
+  assert.equal((await call(env, '/balancevotes/comments', { user: 'bob' })).status, 403, 'helpers do not');
+  const d = await (await call(env, '/balancevotes/comments', { user: 'admin' })).json();
+  assert.deepEqual(d.comments.map(c => [c.by, c.vote, c.comment, c.proposal.code, c.proposal.by, c.proposal.open]),
+    [['bob#1234', 'against', 'Too cheap.', 'A196', 'alice#1234', true]], 'votes without a comment are left out');
+  assert.equal(d.more, false);
+  await post(env, 'alice', 'delete', { id: proposal.id });
+  assert.deepEqual((await (await call(env, '/balancevotes/comments', { user: 'admin' })).json()).comments, []);
+});

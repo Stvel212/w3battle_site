@@ -12,7 +12,7 @@ export const VOTING_MS = 7 * 86400000;
 export const VERDICTS = Object.freeze(['wontfix', 'next', 'backlog']);
 // A proposal is about a race or one of its items, or about an item all races share.
 const RACE_KINDS = ['race', 'bonus', 'upgrade', 'hero', 'skill'], SHARED_KINDS = ['shrine', 'ultimate'];
-const CODE = /^[!-*,-9;-~]{4}$/, LIMIT = 200;
+const CODE = /^[!-*,-9;-~]{4}$/, LIMIT = 200, COMMENTS_PAGE = 100;
 
 function requireAccess(ctx, level = 'helper') {
   const access = balanceAccess(requireUser(ctx));
@@ -159,6 +159,27 @@ async function remove(ctx, body) {
   return { ok: true };
 }
 
+// Every vote with a comment, newest first, with what it is about: for the developer to
+// read all the helpers' arguments on one page.
+async function comments(ctx) {
+  requireAccess(ctx, 'developer');
+  const page = Math.max(1, Math.min(1000, Number.parseInt(ctx.url.searchParams.get('page') || '1', 10) || 1));
+  const { results } = await ctx.db.prepare(`SELECT b.proposal_id,b.vote,b.comment,b.updated_at,u.battletag,
+      p.kind,p.race,p.code,p.text,p.closes_at,p.verdict,a.battletag AS author,
+      (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=1) AS yes,
+      (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=-1) AS no
+    FROM web_balance_votes b JOIN web_balance_proposals p ON p.id=b.proposal_id
+    JOIN web_users u ON u.id=b.user_id JOIN web_users a ON a.id=p.user_id
+    WHERE p.game_id=? AND p.deleted_at IS NULL AND b.comment<>''
+    ORDER BY b.updated_at DESC, b.proposal_id DESC LIMIT ? OFFSET ?`).bind(ctx.game, COMMENTS_PAGE + 1, (page - 1) * COMMENTS_PAGE).all();
+  return { comments: results.slice(0, COMMENTS_PAGE).map(r => {
+    const open = ctx.now < r.closes_at;
+    return { by: r.battletag, vote: r.vote === 1 ? 'for' : 'against', comment: r.comment, at: r.updated_at,
+      proposal: { id: r.proposal_id, kind: r.kind, race: r.race, code: r.code, text: r.text, by: r.author, open,
+        result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict } };
+  }), page, more: results.length > COMMENTS_PAGE };
+}
+
 async function helpers(ctx) {
   const { results } = await ctx.db.prepare(`SELECT id,battletag,balance_role FROM web_users
     WHERE balance_role IS NOT NULL ORDER BY balance_role='developer' DESC, battletag`).all();
@@ -234,6 +255,7 @@ export async function balanceRoute(context) {
     if (name === 'list') return json({ ...(await list(ctx)), access });
     if (name === 'get') return json({ proposal: await one(ctx, integer(Number(ctx.url.searchParams.get('id')), 1, Number.MAX_SAFE_INTEGER)), access });
     if (name === 'helpers') return json(await helpers(ctx));
+    if (name === 'comments') return json(await comments(ctx));
     if (name === 'users') {
       requireAccess(ctx, 'developer');
       return json({ users: await similarUsers(ctx, ctx.url.searchParams.get('q')) });

@@ -56,7 +56,7 @@ async function tlPerson(tag) {
             ${l.mine ? "" : `<button type="button" class="btn ghost2 small" data-tlbase="${l.id}">${t("tl.useBase")}</button>`}
             ${tlPinBtn(l, "small")}
             ${l.canDelete ? `<button type="button" class="btn ghost2 small tldel" data-tldel="${l.id}">${t("tl.delete")}</button>` : ""}</div></div>
-        ${tlBoard(l.tiers, cats[i])}</section>`).join("") : `<div class="panel empty tlsign"><p>${t(mine ? "tl.fillHint" : "tl.notFilled")}</p>${mine ? `<a class="btn primary" href="${fill}">${t("tl.fill")}</a>` : ""}</div>`;
+        ${tlLikes(l)}${tlBoard(l.tiers, cats[i])}</section>`).join("") : `<div class="panel empty tlsign"><p>${t(mine ? "tl.fillHint" : "tl.notFilled")}</p>${mine ? `<a class="btn primary" href="${fill}">${t("tl.fill")}</a>` : ""}</div>`;
     tlBindPins($("#tlpb"), lists);
     $("#tlpb").querySelectorAll("[data-tljump]").forEach((b) => b.onclick = () => $("#tl-" + b.dataset.tljump)?.scrollIntoView({ behavior: "smooth", block: "start" }));
     $("#tlpb").querySelectorAll("[data-tlbase]").forEach((b) => b.onclick = () => {

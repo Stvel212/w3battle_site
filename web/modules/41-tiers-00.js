@@ -95,7 +95,7 @@ function tlAuthorCard(a, cat) {
   return `<article class="panel tlcard"><a class="tlcard-a" href="${page}"><h2>${t("tl.of", { name: esc(a.by.split("#")[0]) })}</h2></a>
     <p class="muted small tlmeta">${tlWho(a.by)} · ${timeAgo(new Date(a.updated).toISOString())}</p>
     <p class="tlchips">${kinds}</p>
-    <a class="tlcard-b" href="${page}" tabindex="-1" aria-hidden="true"><span class="muted small tlprevt">${tlSubjectIco(l)}${tlSubject(l)}</span>${tlBoard(mini, cat, TL_MINI)}</a></article>`;
+    <a class="tlcard-b" href="${page}" tabindex="-1" aria-hidden="true"><span class="muted small tlprevt">${tlSubjectIco(l)}${tlSubject(l)}</span>${tlBoard(mini, cat, TL_MINI)}</a>${tlLikes(l)}</article>`;
 }
 async function tlList() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage">

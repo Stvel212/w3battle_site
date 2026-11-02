@@ -18,7 +18,7 @@ async function tlView(id) {
         ${l.canDelete ? `<button type="button" class="btn ghost2 tldel" id="tldel">${t("tl.delete")}</button>` : ""}
         ${l.mine ? "" : `<button type="button" class="btn ghost2" id="tlbase">${t("tl.useBase")}</button>`}</div>
       <span class="mgerr" role="alert" id="tlerr"></span></section>
-    ${tlBoard(l.tiers, cat)}
+    ${tlLikes(l)}${tlBoard(l.tiers, cat)}
     <p class="muted small"><a href="/tiers/by/${encodeURIComponent(l.by)}">${t("tl.moreBy", { name: esc(l.by.split("#")[0]) })}</a></p>`;
   $("#tlcopy").onclick = async (e) => {
     try {

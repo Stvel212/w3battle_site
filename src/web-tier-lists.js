@@ -72,19 +72,21 @@ function cleanSubject(body) {
   return { kind: body.kind, race, version: version.trim() };
 }
 
-const SELECT = `SELECT l.id,l.user_id,l.kind,l.race,l.version,l.title,l.tiers,l.created_at,l.updated_at,l.pinned_at,u.battletag
+const likeFields = `(SELECT COUNT(*) FROM web_tier_likes v WHERE v.list_id=l.id) AS likes,
+  EXISTS(SELECT 1 FROM web_tier_likes v WHERE v.list_id=l.id AND v.user_id=?) AS liked`;
+const SELECT = `SELECT ${likeFields}, l.id,l.user_id,l.kind,l.race,l.version,l.title,l.tiers,l.created_at,l.updated_at,l.pinned_at,u.battletag
   FROM web_tier_lists l JOIN web_users u ON u.id=l.user_id`;
 
 function view(ctx, row) {
   const mine = row.user_id === ctx.user?.id;
-  return { id: row.id, kind: row.kind, race: row.race, version: row.version, title: row.title, tiers: JSON.parse(row.tiers),
+  return { id: row.id, likes: row.likes, liked: Boolean(row.liked), kind: row.kind, race: row.race, version: row.version, title: row.title, tiers: JSON.parse(row.tiers),
     by: row.battletag, at: row.created_at, updated: row.updated_at, mine, canDelete: mine || isStaff(ctx.user),
     pinned: row.pinned_at != null, canPin: isAdmin(ctx.user) };
 }
 
 async function record(ctx, id) {
   const row = await ctx.db.prepare(`${SELECT} WHERE l.id=? AND l.game_id=? AND l.deleted_at IS NULL`)
-    .bind(id, ctx.game).first();
+    .bind(ctx.user?.id ?? null, id, ctx.game).first();
   if (!row) throw new ApiError(404, 'tier_list_not_found');
   return row;
 }
@@ -107,7 +109,7 @@ async function list(ctx) {
   if (by) { where.push('u.battletag=?'); values.push(textField(by, 64, 'bad_battletag')); }
   const page = Math.max(1, Math.min(1000, Number.parseInt(q.get('page') || '1', 10) || 1));
   const { results } = await ctx.db.prepare(`${SELECT} WHERE ${where.join(' AND ')}
-    ORDER BY l.updated_at DESC, l.id DESC LIMIT ? OFFSET ?`).bind(...values, PAGE + 1, (page - 1) * PAGE).all();
+    ORDER BY likes DESC, l.updated_at DESC, l.id DESC LIMIT ? OFFSET ?`).bind(ctx.user?.id ?? null, ...values, PAGE + 1, (page - 1) * PAGE).all();
   return { lists: results.slice(0, PAGE).map(row => view(ctx, row)), page, more: results.length > PAGE };
 }
 
@@ -122,15 +124,15 @@ async function authors(ctx) {
     where.push('l.version=?'); values.push(version);
   }
   const page = Math.max(1, Math.min(1000, Number.parseInt(q.get('page') || '1', 10) || 1));
-  const { results } = await ctx.db.prepare(`WITH f AS (SELECT l.* FROM web_tier_lists l WHERE ${where.join(' AND ')}),
+  const { results } = await ctx.db.prepare(`WITH f AS (SELECT l.*, ${likeFields} FROM web_tier_lists l WHERE ${where.join(' AND ')}),
     a AS (SELECT user_id, MAX(updated_at) AS last, SUM(kind='race') AS n_race, SUM(kind='bonus') AS n_bonus,
       SUM(kind='combo') AS n_combo, SUM(kind='tower') AS n_tower FROM f GROUP BY user_id
       ${kind ? 'HAVING SUM(kind=?)>0' : ''}),
-    p AS (SELECT f.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY kind=? DESC, kind='race' DESC, updated_at DESC, id DESC) AS rn FROM f)
-    SELECT a.*, p.id, p.kind, p.race, p.version, p.title, p.tiers, p.created_at, p.updated_at, p.pinned_at, u.battletag
+    p AS (SELECT f.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY kind=? DESC, likes DESC, kind='race' DESC, updated_at DESC, id DESC) AS rn FROM f)
+    SELECT a.*, p.likes,p.liked,p.id, p.kind, p.race, p.version, p.title, p.tiers, p.created_at, p.updated_at, p.pinned_at, u.battletag
     FROM a JOIN p ON p.user_id=a.user_id AND p.rn=1 JOIN web_users u ON u.id=a.user_id
-    ORDER BY a.last DESC, a.user_id LIMIT ? OFFSET ?`)
-    .bind(...values, ...(kind ? [kind] : []), kind, PAGE + 1, (page - 1) * PAGE).all();
+    ORDER BY p.likes DESC, a.last DESC, a.user_id LIMIT ? OFFSET ?`)
+    .bind(ctx.user?.id ?? null, ...values, ...(kind ? [kind] : []), kind, PAGE + 1, (page - 1) * PAGE).all();
   return { authors: results.slice(0, PAGE).map(row => ({ by: row.battletag, updated: row.last,
     counts: { race: row.n_race, bonus: row.n_bonus, combo: row.n_combo, tower: row.n_tower }, preview: view(ctx, row) })),
   page, more: results.length > PAGE };
@@ -154,7 +156,7 @@ function filters(ctx) {
 async function pinned(ctx) {
   const { where, values } = filters(ctx);
   const { results } = await ctx.db.prepare(`${SELECT} WHERE ${where} AND l.pinned_at IS NOT NULL
-    ORDER BY l.pinned_at DESC, l.id DESC LIMIT ?`).bind(...values, MAX_PINNED).all();
+    ORDER BY likes DESC, l.pinned_at DESC, l.id DESC LIMIT ?`).bind(ctx.user?.id ?? null, ...values, MAX_PINNED).all();
   return { lists: results.map(row => view(ctx, row)) };
 }
 
@@ -275,11 +277,30 @@ export async function tierListRoute(context) {
     if (name === 'authors') return json(await authors(ctx));
     if (name === 'pinned') return json(await pinned(ctx));
     if (name === 'average') return json(await average(ctx));
+    if (name === 'likers') {
+      const row = await record(ctx, integer(Number(ctx.url.searchParams.get('id')), 1, Number.MAX_SAFE_INTEGER));
+      const { results } = await ctx.db.prepare(`SELECT u.battletag FROM web_tier_likes v
+        JOIN web_users u ON u.id=v.user_id WHERE v.list_id=? ORDER BY u.battletag`).bind(row.id).all();
+      return json({ players: results.map(user => user.battletag) });
+    }
     if (name === 'get') {
       const id = Number(ctx.url.searchParams.get('id'));
       return json({ list: view(ctx, await record(ctx, integer(id, 1, Number.MAX_SAFE_INTEGER))) });
     }
     throw new ApiError(404, 'not_found');
+  }
+  if (name === 'like') {
+    const user = requireUser(ctx);
+    requirePosting(ctx);
+    const body = await readJson(ctx.request);
+    if (typeof body.on !== 'boolean') throw new ApiError(400,'bad_like');
+    const id = integer(body.id,1,Number.MAX_SAFE_INTEGER);
+    await record(ctx,id);
+    await rateLimit(ctx,'tier-likes',60);
+    const statement = body.on ? 'INSERT OR IGNORE INTO web_tier_likes(list_id,user_id) VALUES(?,?)'
+    : 'DELETE FROM web_tier_likes WHERE list_id=? AND user_id=?';
+    await ctx.db.batch([ctx.db.prepare(statement).bind(id,user.id)]);
+    return json({list:view(ctx,await record(ctx,id))});
   }
   if (name === 'save') {
     const result = await save(ctx, await readJson(ctx.request));

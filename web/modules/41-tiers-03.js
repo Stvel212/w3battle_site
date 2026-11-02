@@ -31,7 +31,7 @@ function tlPinCard(l, cat) {
   const rows = l.tiers.filter((r) => r.items.length).slice(0, 5).map((r) => ({ ...r, items: r.items.slice(0, 10) }));
   return `<article class="panel tlcard tlpinc"><a class="tlcard-a" href="/tiers/${l.id}"><h2>${esc(l.title)}</h2></a>
     <p class="muted small tlmeta">${tlWho(l.by)} · ${tlSubjectIco(l)}<span>${tlSubject(l)}</span></p>
-    <a class="tlcard-b" href="/tiers/${l.id}" tabindex="-1" aria-hidden="true">${tlBoard(rows, cat, TL_MINI)}</a></article>`;
+    <a class="tlcard-b" href="/tiers/${l.id}" tabindex="-1" aria-hidden="true">${tlBoard(rows, cat, TL_MINI)}</a>${tlLikes(l)}</article>`;
 }
 // The pinned lists of the list page's filters, above the players.
 async function tlPinned(box, q) {

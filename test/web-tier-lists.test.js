@@ -205,3 +205,17 @@ test('the tier list pages open at clean addresses', async t => {
   const api = new Request('https://w3battle.net/tierlists/list', { headers: { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors' } });
   assert.equal(isPageRequest(api, new URL(api.url)), false);
 });
+test('one vote per account ranks lists and exposes only actual voters',async t=>{
+  const env=await fixture(t);
+  const a=(await (await save(env,'alice',races)).json()).list;
+  await save(env,'bob',bonuses);
+  const vote=(user,on)=>call(env,'/tierlists/like',{method:'POST',user,body:{id:a.id,on}});
+  assert.equal((await vote(undefined,true)).status,401);
+  for(const user of ['bob','bob','alice'])assert.equal((await vote(user,true)).status,200);
+  const data=await (await call(env,'/tierlists/authors',{user:'bob'})).json();
+  assert.equal(data.authors[0].preview.id,a.id);
+  assert.equal(data.authors[0].preview.likes,2);
+  assert.equal(data.authors[0].preview.liked,true);
+  assert.equal((await (await vote('bob',false)).json()).list.likes,1);
+  assert.deepEqual((await (await call(env,'/tierlists/likers?id='+a.id)).json()).players,['alice#1234']);
+});

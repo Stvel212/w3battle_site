@@ -214,3 +214,15 @@ test('admin sections delegate persistent forum configuration with staff and orig
   assert.equal(env.db.prepare('SELECT action FROM web_audit').get().action, 'forum.sections');
   assert.deepEqual(await (await call(env, '/admin/posts', { user: 'moderator' })).json(), { posts: [], page: 1, pages: 1, total: 0 });
 });
+
+test('moderators and admins manage streamer badges without granting staff access', async t => {
+  const env = await fixture(t);
+  const grant = (user, enabled) => post(env, 'streamer', user, { battletag: 'alice#1234', enabled });
+  assert.equal((await grant('alice', true)).status, 403);
+  assert.equal((await grant('moderator', true)).status, 200);
+  assert.equal((await call(env, '/admin/users', {user:'alice'})).status, 403);
+  const users = async () => (await (await call(env, '/chat/users')).json()).users;
+  assert.equal((await users()).find(u => u.bt === 'alice#1234').streamer, 1);
+  assert.equal((await grant('admin', false)).status, 200);
+  assert.equal((await users()).find(u => u.bt === 'alice#1234').streamer, 0);
+});

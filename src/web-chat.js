@@ -63,7 +63,7 @@ export async function chatRoute(ctx) {
   if (ctx.request.method !== 'GET') assertMutation(ctx.request);
   await refreshIdentity(ctx);
   if (path === '/chat/users' && ctx.request.method === 'GET') {
-    const { results } = await ctx.db.prepare(`SELECT u.battletag AS bt,u.created_at AS since,${countryColumns('p.id')}
+    const { results } = await ctx.db.prepare(`SELECT u.battletag AS bt,u.streamer,u.created_at AS since,${countryColumns('p.id')}
       FROM web_users u LEFT JOIN players p ON p.battletag=u.battletag ORDER BY u.created_at,u.id`).all();
     return json({ users: results });
   }

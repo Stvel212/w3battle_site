@@ -1,0 +1,1 @@
+ALTER TABLE web_users ADD COLUMN streamer INTEGER NOT NULL DEFAULT 0 CHECK(streamer IN (0,1));

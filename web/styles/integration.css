@@ -696,3 +696,5 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .tl-likes button,.tl-likes>a{border:1px solid #94734d66;padding:6px 10px;border-radius:5px;background:#232126;color:#d6c7b2;cursor:pointer;font:inherit}
 .tl-likes button[aria-pressed=true]{color:#ffc4ab;background:#522921}
 .tl-likes [data-names]{flex-basis:100%;overflow-wrap:anywhere;font-size:.9em}
+
+.streamer-mark{display:inline-flex;align-items:center;vertical-align:middle;gap:.35em;padding:.22em .55em;margin-inline:.3em;border:1px solid #ae77dc;border-radius:4px;background:linear-gradient(115deg,#392446,#502952);color:#f4d5ff;font:700 11px/1.2 system-ui;letter-spacing:.04em}.streamer-mark::before{content:"";width:.55em;height:.55em;background:#f9b0ff;border-radius:50%;box-shadow:0 0 6px #ec77ed}@media(prefers-reduced-motion:no-preference){.streamer-mark::before{animation:streamer-glimmer 2.8s ease-in-out infinite alternate}}@keyframes streamer-glimmer{to{box-shadow:0 0 10px 2px #ed71cf}}

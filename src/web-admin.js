@@ -1,7 +1,7 @@
 import { ApiError, assertMutation, gameFrom, json, readJson, requirePosting, requireStaff } from './web-common.js';
 import { annulledMatches, poolStatus, rebuildPools } from './mmr-rebuild.js';
 import { refreshIdentity } from './web-auth-identity.js';
-import { changeMute, changeRole, clearChat } from './web-admin-mutations.js';
+import { authority, moderatedWrite, targetUser, changeMute, changeRole, clearChat } from './web-admin-mutations.js';
 import { logList, muteView, overview, permissions, staffList, userList } from './web-admin-read.js';
 import { chatMessages } from './web-chat.js';
 import { checkRankedMaps, rankedMaps } from './ranked-maps.js';
@@ -9,7 +9,7 @@ import { getForumSections, setForumSections, recentForumPosts } from './web-foru
 
 export async function adminRoute(ctx) {
   const path = ctx.url.pathname;
-  if (!['/admin/me', '/admin/overview', '/admin/staff', '/admin/users', '/admin/mutes',
+  if (!['/admin/streamer', '/admin/me', '/admin/overview', '/admin/staff', '/admin/users', '/admin/mutes',
     '/admin/chat', '/admin/log', '/admin/role', '/admin/mute', '/admin/chat/clear',
     '/admin/sections', '/admin/posts', '/admin/mmr-pools', '/admin/mmr-pools/rebuild',
     '/admin/annulments', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
@@ -36,6 +36,16 @@ export async function adminRoute(ctx) {
       return json({ mutes: results.map(u => muteView(u, ctx.now)) });
     }
     throw new ApiError(405, 'method_not_allowed');
+  }
+  if (path === '/admin/streamer') {
+    requirePosting(ctx);
+    const body = await readJson(ctx.request);
+    if (typeof body.enabled !== 'boolean') throw new ApiError(400, 'bad_streamer');
+    const target = await targetUser(ctx, body.battletag);
+    const guard = authority(ctx);
+    await moderatedWrite(ctx, ctx.db.prepare('UPDATE web_users SET streamer=? WHERE id=? AND '+guard.sql)
+      .bind(Number(body.enabled), target.id, ...guard.values), body.enabled ? 'streamer.grant' : 'streamer.remove', target.bt);
+    return json({ok:true});
   }
   if (path === '/admin/role') {
     await changeRole(ctx, await readJson(ctx.request));

@@ -68,7 +68,7 @@ export async function userList(ctx) {
     .bind(ctx.game, ctx.game, ...values, (page - 1) * 30).all();
   return { users: results.map(row => {
     const user = webIdentity(row, ctx.env);
-    return { bt: user.bt, since: user.created_at, seen: user.seen_at, role: user.role,
+    return { bt: user.bt, streamer: Boolean(row.streamer), since: user.created_at, seen: user.seen_at, role: user.role,
       posts: user.posts, chat: user.chat, mute: muteView(user, ctx.now) };
   }), total, page, pages, perms: permissions(ctx.user) };
 }

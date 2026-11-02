@@ -15,7 +15,7 @@ test('public chat and registered-user responses preserve client contracts and st
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   const { users } = await (await call(env, '/chat/users')).json();
   const alice = users.find(u => u.bt === 'alice#1234');
-  assert.deepEqual(Object.keys(alice).sort(), ['bt', 'country_code', 'country_observed_at', 'country_source', 'since']);
+  assert.deepEqual(Object.keys(alice).sort(), ['bt', 'country_code', 'country_observed_at', 'country_source', 'since', 'streamer']);
   assert.equal(alice.country_code, 'PL'); assert.equal(alice.country_source, 'dns_ecs');
   assert.equal(users.find(u => u.bt === 'bob#1234').country_code, null);
   assert.doesNotMatch(JSON.stringify(users), /token|mute_reason|client_secret|ip_address/);

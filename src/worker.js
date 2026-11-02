@@ -27,6 +27,7 @@ import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.
 import { importW3Champions } from "./w3champions.js";
 import { fillW3cCountries } from "./w3c-countries.js";
 import { fillScrebornStatistics } from "./screborn.js";
+import { mirrorRequest } from "./mirror.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
 import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
@@ -229,7 +230,7 @@ export default {
   async fetch(request, env, ctx) {
     let response;
     try {
-      response = await handle(request, env, ctx);
+      response = await handle(mirrorRequest(request, env), env, ctx);
     } catch (error) {
       if (error instanceof ApiError)
         response = json({ error: error.message }, error.status);

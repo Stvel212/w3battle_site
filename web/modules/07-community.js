@@ -6,9 +6,10 @@ function playerLabel(tag, cc) {
   countries.remember(tag, known);
   return playerLabelHtml(tag, countries.lookup(tag)?.code, lang);
 }
+// Our own links (replays) open on the address in use, which may be a mirror.
 function safeWebUrl(value) {
   try {
-    const url = new URL(value, location.origin);
+    const url = new URL(String(value).replace(/^https:\/\/w3battle\.net\//, "/"), location.origin);
     return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
   } catch { return ''; }
 }

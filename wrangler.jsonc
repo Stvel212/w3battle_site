@@ -8,7 +8,9 @@
   "vars": {
     "BNET_REDIRECT_URI": "https://w3battle.net/auth/callback",
     // /health asks a public resolver about this zone (src/receiver-probe.js).
-    "RECEIVER_ZONE": "results.w3battle.net"
+    "RECEIVER_ZONE": "results.w3battle.net",
+    // Mirrors outside Cloudflare that the worker answers as themselves (src/mirror.js).
+    "MIRROR_HOSTS": "ru.w3battle.net"
   },
   "assets": {
     "directory": "./public",

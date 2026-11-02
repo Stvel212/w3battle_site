@@ -1,6 +1,7 @@
 import { ApiError, digest, json, security } from './http.js';
 import { assertMutation } from './web-common.js';
 import { verifiedProfile, webIdentity } from './web-auth-identity.js';
+import { mirrorHosts } from './mirror.js';
 
 const SESSION_COOKIE = '__Host-w3l_session';
 const STATE_COOKIE = '__Host-w3l_oauth';
@@ -33,7 +34,7 @@ export function safeReturnPath(value) {
   return '/me';
 }
 
-function config(env) {
+function config(env, url) {
   const missing = ['BNET_CLIENT_ID', 'BNET_CLIENT_SECRET', 'BNET_REDIRECT_URI']
     .filter(key => typeof env[key] !== 'string' || !env[key].trim());
   if (missing.length) return { error: json({ error: 'oauth_not_configured',
@@ -46,6 +47,8 @@ function config(env) {
       redirect.href !== env.BNET_REDIRECT_URI)
     return { error: json({ error: 'invalid_oauth_callback',
       message: 'Set BNET_REDIRECT_URI to the exact registered https://your-host/auth/callback URL.' }, 503) };
+  // A mirror signs in through its own callback, registered beside the main one.
+  if (mirrorHosts(env).includes(url.hostname)) redirect = new URL("/auth/callback", url.origin);
   return { redirect, id: env.BNET_CLIENT_ID, secret: env.BNET_CLIENT_SECRET };
 }
 
@@ -192,7 +195,7 @@ export async function authRoute(request, env, db, url) {
     return user ? json({ battletag: user.bt, id: user.id, role: user.role })
       : json({ error: 'not_signed_in' }, 401);
   }
-  const cfg = config(env);
+  const cfg = config(env, url);
   if (cfg.error) return cfg.error;
   return path === '/auth/login' ? login(request, db, url, cfg) : callback(request, env, db, url, cfg);
 }

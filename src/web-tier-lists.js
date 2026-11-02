@@ -9,7 +9,8 @@ import { refreshIdentity } from './web-auth-identity.js';
 // Everyone reads them; the author edits and deletes, staff may delete any.
 // A player keeps one races list per version, and of the other kinds one list per race
 // and one of several races (older duplicates stay), and
-// the site shows each player's lists together, one card per author.
+// the site shows each player's lists together, one card per author, named by the author
+// (staff may take a name away).
 // Rows are the author's own: a name, a color and the items in order, top row best.
 // Admins pin the best lists; the averages blend every author's lists of a kind and
 // version, optionally only players of one platform (Battle.net or W3Champions)
@@ -129,11 +130,12 @@ async function authors(ctx) {
       SUM(kind='combo') AS n_combo, SUM(kind='tower') AS n_tower FROM f GROUP BY user_id
       ${kind ? 'HAVING SUM(kind=?)>0' : ''}),
     p AS (SELECT f.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY kind=? DESC, likes DESC, kind='race' DESC, updated_at DESC, id DESC) AS rn FROM f)
-    SELECT a.*, p.likes,p.liked,p.id, p.kind, p.race, p.version, p.title, p.tiers, p.created_at, p.updated_at, p.pinned_at, u.battletag
+    SELECT a.*, p.likes,p.liked,p.id, p.kind, p.race, p.version, p.title, p.tiers, p.created_at, p.updated_at, p.pinned_at, u.battletag, c.title AS card
     FROM a JOIN p ON p.user_id=a.user_id AND p.rn=1 JOIN web_users u ON u.id=a.user_id
+    LEFT JOIN web_tier_cards c ON c.game_id=? AND c.user_id=a.user_id
     ORDER BY p.likes DESC, a.last DESC, a.user_id LIMIT ? OFFSET ?`)
-    .bind(ctx.user?.id ?? null, ...values, ...(kind ? [kind] : []), kind, PAGE + 1, (page - 1) * PAGE).all();
-  return { authors: results.slice(0, PAGE).map(row => ({ by: row.battletag, updated: row.last,
+    .bind(ctx.user?.id ?? null, ...values, ...(kind ? [kind] : []), kind, ctx.game, PAGE + 1, (page - 1) * PAGE).all();
+  return { authors: results.slice(0, PAGE).map(row => ({ by: row.battletag, name: row.card, updated: row.last,
     counts: { race: row.n_race, bonus: row.n_bonus, combo: row.n_combo, tower: row.n_tower }, preview: view(ctx, row) })),
   page, more: results.length > PAGE };
 }
@@ -215,6 +217,38 @@ async function average(ctx) {
     .sort((a, b) => b.score - a.score || b.n - a.n || (a.c < b.c ? -1 : 1)) };
 }
 
+// A player's card name, by BattleTag (null without one).
+async function card(ctx) {
+  const by = textField(ctx.url.searchParams.get('by'), 64, 'bad_battletag');
+  const row = await ctx.db.prepare(`SELECT c.title FROM web_tier_cards c JOIN web_users u ON u.id=c.user_id
+    WHERE c.game_id=? AND u.battletag=?`).bind(ctx.game, by).first();
+  return { name: row?.title ?? null };
+}
+
+// The author names their card ('' takes the name away); staff only take another's away.
+async function nameCard(ctx, body) {
+  requirePosting(ctx);
+  const title = body.title === '' ? '' : cleanTitle(body.title);
+  if (body.by != null && String(body.by).toLowerCase() !== ctx.user.battletag.toLowerCase()) {
+    requireStaff(ctx);
+    if (title) throw new ApiError(403, 'forbidden');
+    const user = await ctx.db.prepare(`SELECT u.id,u.battletag,c.title FROM web_users u
+      LEFT JOIN web_tier_cards c ON c.game_id=? AND c.user_id=u.id WHERE u.battletag=?`).bind(ctx.game, textField(body.by, 64, 'bad_battletag')).first();
+    if (!user) throw new ApiError(404, 'user_not_found');
+    const guard = authority(ctx);
+    await moderatedWrite(ctx, ctx.db.prepare(`DELETE FROM web_tier_cards WHERE game_id=? AND user_id=? AND ${guard.sql}`)
+      .bind(ctx.game, user.id, ...guard.values), 'tiercard.clear', user.battletag, user.title ?? '', { allowEmpty: true });
+    return { ok: true, name: null };
+  }
+  await rateLimit(ctx, 'tierlists', 20);
+  const guard = authority(ctx, 0);
+  await ctx.db.batch([title
+    ? ctx.db.prepare(`INSERT INTO web_tier_cards(game_id,user_id,title,updated_at) SELECT ?,?,?,? WHERE ${guard.sql}
+      ON CONFLICT(game_id,user_id) DO UPDATE SET title=excluded.title, updated_at=excluded.updated_at`).bind(ctx.game, ctx.user.id, title, ctx.now, ...guard.values)
+    : ctx.db.prepare('DELETE FROM web_tier_cards WHERE game_id=? AND user_id=?').bind(ctx.game, ctx.user.id)]);
+  return { ok: true, name: title || null };
+}
+
 // The author's other list of this kind, version and race ('' for races or several), if any.
 const duplicate = (ctx, kind, version, race, id = 0) => ctx.db.prepare(`SELECT id FROM web_tier_lists
   WHERE game_id=? AND user_id=? AND kind=? AND version=? AND race=? AND deleted_at IS NULL AND id<>?`)
@@ -276,6 +310,7 @@ export async function tierListRoute(context) {
     if (name === 'list') return json(await list(ctx));
     if (name === 'authors') return json(await authors(ctx));
     if (name === 'pinned') return json(await pinned(ctx));
+    if (name === 'card') return json(await card(ctx));
     if (name === 'average') return json(await average(ctx));
     if (name === 'likers') {
       const row = await record(ctx, integer(Number(ctx.url.searchParams.get('id')), 1, Number.MAX_SAFE_INTEGER));
@@ -308,5 +343,6 @@ export async function tierListRoute(context) {
   }
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
   if (name === 'pin') return json(await pin(ctx, await readJson(ctx.request)));
+  if (name === 'card') return json(await nameCard(ctx, await readJson(ctx.request)));
   throw new ApiError(404, 'not_found');
 }

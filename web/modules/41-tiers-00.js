@@ -87,12 +87,14 @@ function tlBoard(rows, cat, size = TL_ICO) {
   }).join("")}</div></div>`).join("")}</div>`;
 }
 const tlWho = (bt) => `<a class="fwho" href="${href("player", bt)}">${playerLabel(bt)}</a>`;
-// The list page shows players: one card each, with what they ranked and a preview.
+// The list page shows players: one card each, with what they ranked and a preview,
+// under the name the player gave it, else "<name>'s tier list"; the nickname is below it.
+const tlCardName = (name, by) => name ? esc(name) : t("tl.of", { name: esc(by.split("#")[0]) });
 function tlAuthorCard(a, cat) {
   const l = a.preview, rows = l.tiers.filter((r) => r.items.length).slice(0, 5), mini = rows.map((r) => ({ ...r, items: r.items.slice(0, 10) }));
   const kinds = TL_KINDS.filter((k) => a.counts[k]).map((k) => `<span class="tlchip">${tlKindName(k)}${a.counts[k] > 1 ? ` <b>×${a.counts[k]}</b>` : ""}</span>`).join("");
   const page = "/tiers/by/" + encodeURIComponent(a.by);
-  return `<article class="panel tlcard"><a class="tlcard-a" href="${page}"><h2>${t("tl.of", { name: esc(a.by.split("#")[0]) })}</h2></a>
+  return `<article class="panel tlcard"><a class="tlcard-a" href="${page}"><h2>${tlCardName(a.name, a.by)}</h2></a>
     <p class="muted small tlmeta">${tlWho(a.by)} · ${timeAgo(new Date(a.updated).toISOString())}</p>
     <p class="tlchips">${kinds}</p>
     <a class="tlcard-b" href="${page}" tabindex="-1" aria-hidden="true"><span class="muted small tlprevt">${tlSubjectIco(l)}${tlSubject(l)}</span>${tlBoard(mini, cat, TL_MINI)}</a>${tlLikes(l)}</article>`;

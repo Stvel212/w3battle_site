@@ -222,3 +222,24 @@ test('one vote per account ranks lists and exposes only actual voters',async t=>
   assert.equal((await (await vote('bob',false,b.id)).json()).list.likes,0);
   assert.deepEqual((await (await call(env,'/tierlists/likers?id='+a.id)).json()).players,['alice#1234']);
 });
+
+test('a player names their card; the nickname stays beside it and staff may take the name away', async t => {
+  const env = await fixture(t);
+  await save(env, 'alice', races);
+  const name = (user, body) => call(env, '/tierlists/card', { method: 'POST', user, body });
+  const shown = async () => (await (await call(env, '/tierlists/authors')).json()).authors.map(a => [a.by, a.name]);
+  assert.deepEqual(await shown(), [['alice#1234', null]]);
+  assert.equal((await name(undefined, { title: 'Meta' })).status, 401);
+  for (const title of ['x'.repeat(81), 'a\nb', 5]) assert.equal((await name('alice', { title })).status, 400);
+  assert.deepEqual(await (await name('alice', { title: '  Patch 1.59 meta ' })).json(), { ok: true, name: 'Patch 1.59 meta' });
+  assert.deepEqual(await shown(), [['alice#1234', 'Patch 1.59 meta']]);
+  assert.deepEqual(await (await call(env, '/tierlists/card?by=alice%231234')).json(), { name: 'Patch 1.59 meta' });
+  assert.equal((await name('bob', { by: 'alice#1234', title: '' })).status, 403);
+  assert.equal((await name('moderator', { by: 'alice#1234', title: 'Mine now' })).status, 403);
+  assert.deepEqual(await (await name('moderator', { by: 'alice#1234', title: '' })).json(), { ok: true, name: null });
+  assert.deepEqual(await shown(), [['alice#1234', null]]);
+  assert.equal(env.db.prepare("SELECT details FROM web_audit WHERE action='tiercard.clear'").get().details, 'Patch 1.59 meta');
+  await name('alice', { title: 'Again' });
+  assert.deepEqual(await (await name('alice', { title: '' })).json(), { ok: true, name: null });
+  assert.deepEqual(await (await call(env, '/tierlists/card?by=alice%231234')).json(), { name: null });
+});

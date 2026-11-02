@@ -1,12 +1,13 @@
 // A player's card: everything they ranked for a map version, a tab per kind
-// (races, bonuses, doubles, towers). The author fills an empty kind from here.
+// (races, bonuses, doubles, towers). The author fills an empty kind from here and names
+// the card; staff may take a name away.
 async function tlPerson(tag) {
   app.innerHTML = `<div class="wrap"><main class="page tlpage"><a href="/tiers" class="back">${t("tl.back")}</a><div id="tlp">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
   const mine = !!me() && sameTag(tag, me());
-  let lists = [], vers;
+  let lists = [], vers, card = null;
   try {
-    vers = await tlVersions();
+    [vers, card] = await Promise.all([tlVersions(), TLAPI("card?" + new URLSearchParams({ by: tag })).then((d) => d.name).catch(() => null)]);
     for (let page = 1; page < 10; page++) {
       const d = await TLAPI("list?" + new URLSearchParams({ by: tag, page: String(page) }));
       if (lists = lists.concat(d.lists.map(tlNorm)), !d.more) break;
@@ -16,8 +17,9 @@ async function tlPerson(tag) {
     return;
   }
   if (!here()) return;
-  const name = esc((lists[0]?.by || tag).split("#")[0]), by = lists[0]?.by || tag;
-  document.title = `${t("tl.of", { name: (lists[0]?.by || tag).split("#")[0] })} — W3Battle`;
+  const by = lists[0]?.by || tag;
+  const title = () => document.title = `${card || t("tl.of", { name: by.split("#")[0] })} — W3Battle`;
+  title();
   // The versions they ranked, newest first ("" last); the author may start any version.
   const theirs = new Set(lists.map((l) => l.version)), order = (v) => v ? (vers.indexOf(v) + 1 || 999) : 1e4;
   const options = [...new Set([...(mine ? vers : []), ...theirs])].sort((a, b) => order(a) - order(b));
@@ -31,12 +33,27 @@ async function tlPerson(tag) {
     const here2 = () => here() && $("#tlpb"), shown = lists.filter((l) => l.version === ver);
     const count = (k) => shown.filter((l) => l.kind === k).length, tabs = TL_KINDS.filter((k) => mine || count(k));
     TL.tab = tabs.includes(TL.tab) && (count(TL.tab) || mine) ? TL.tab : tabs.find(count) || tabs[0];
-    $("#tlp").innerHTML = `<section class="panel tlhead"><div class="tlhead-t"><h1>${t("tl.of", { name })}</h1>
-        <p class="muted small tlmeta">${tlWho(by)}</p></div>
+    const named = mine ? `<button type="button" class="btn ghost2 small" id="tlcn">✎ ${t(card ? "tl.cardRename" : "tl.cardName")}</button>`
+      : card && isStaff() ? `<button type="button" class="btn ghost2 small tldel" id="tlcnx">${t("tl.cardClear")}</button>` : "";
+    $("#tlp").innerHTML = `<section class="panel tlhead"><div class="tlhead-t"><h1>${tlCardName(card, by)}</h1>
+        <p class="muted small tlmeta">${tlWho(by)}${named}</p>
+        <div class="tlcnf" id="tlcnf" hidden><input class="bdsn" id="tlcni" maxlength="80" value="${esc(card || "")}" placeholder="${esc(t("tl.of", { name: by.split("#")[0] }))}" aria-label="${esc(t("tl.cardName"))}">
+          <button type="button" class="btn primary small" id="tlcns">${t("tl.save")}</button><span class="mgerr" role="alert" id="tlcne"></span></div></div>
         <label class="tf"><span>${t("tl.version")}</span><select id="tlpv">${options.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>${v ? esc(v) : "—"}${theirs.has(v) ? "" : " · " + esc(t("tl.empty"))}</option>`).join("")}</select></label></section>
       <div class="tfilter" role="tablist">${tabs.map((k) => `<button type="button" role="tab" data-tlt="${k}" aria-selected="${TL.tab === k}">${tlKindName(k)}${count(k) ? ` <b class="tlcount">${count(k)}</b>` : ""}</button>`).join("")}</div>
       <div id="tlpb">${loadingBox()}</div>`;
     $("#tlpv").onchange = (e) => (ver = TL.pver = e.target.value, draw());
+    const rename = async (body) => {
+      try {
+        card = (await TLAPI("card", body)).name, title(), draw();
+      } catch (e) {
+        $("#tlcne") ? $("#tlcne").textContent = TLERR(e.message) : alert(TLERR(e.message));
+      }
+    };
+    $("#tlcn") && ($("#tlcn").onclick = () => ($("#tlcnf").hidden = !$("#tlcnf").hidden, $("#tlcni").focus()));
+    $("#tlcns") && ($("#tlcns").onclick = () => rename({ title: $("#tlcni").value.trim() }));
+    $("#tlcni") && ($("#tlcni").onkeydown = (e) => e.key === "Enter" && rename({ title: $("#tlcni").value.trim() }));
+    $("#tlcnx") && ($("#tlcnx").onclick = () => confirm(t("tl.cardClearConfirm", { name: by })) && rename({ by, title: "" }));
     app.querySelectorAll("[data-tlt]").forEach((b) => b.onclick = () => (TL.tab = b.dataset.tlt, draw()));
     const own = shown.filter((l) => l.kind === TL.tab), cats = await Promise.all(own.map(tlListCatalog));
     if (!here2()) return;

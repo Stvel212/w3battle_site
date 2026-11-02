@@ -173,3 +173,8 @@
   .bdcards, .bdline { grid-template-columns: 1fr; }
   .bdpk { max-width: 100%; }
 }
+/* A player's card name: the author's form under the heading. */
+.tlmeta #tlcn, .tlmeta #tlcnx { margin-left: 6px; }
+.tlcnf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.tlcnf input { flex: 1 1 220px; min-width: 0; }
+.tlcard h2 { overflow-wrap: anywhere; }

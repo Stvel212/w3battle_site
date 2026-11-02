@@ -32,6 +32,15 @@ pages.player = async function(tag) {
   PF.tag !== realTag && (PF.tag = realTag, PF.page = 1, PF.q = "", PF.tab = "history");
   // The W3Champions rating is a separate record: its own block, never mixed into the main one.
   const w3 = p && p.w3c;
+  const recentPanels = ['ladder','w3c'].map(pool => {
+    const games = a.rows.filter(({m,p}) => matchPool(m) === pool && ['WIN','LOSS'].includes(p.result)).slice(0,10);
+    const wins = games.filter(({p}) => p.result === 'WIN').length;
+    const content = games.length
+      ? formStrip(games.reverse()) + '<span class="formbar"><i style="width:'+pct(wins,games.length)+'%"></i></span>'
+      : '<small class="muted">'+(lang==='ru'?'Нет завершённых игр':'No completed games')+'</small>';
+    return '<div id="profile-form-'+pool+'" class="psec"'+(pool==='w3c'?' hidden':'')+'><span class="lbl">'+t('player.form')+'</span>'+content+'</div>';
+  }).join('');
+
   const statRow = (ic, label, val, id) => `<div class="srow"><span class="si" aria-hidden="true">${ic}</span><span>${label}</span><b class="num"${id ? ` id="${id}"` : ""}>${val}</b></div>`;
   app.innerHTML = `<div class="wrap"><main class="page">
     ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${lang === "ru" ? "ЛИЧНЫЙ КАБИНЕТ" : "MY ACCOUNT"}</span><h1>${lang === "ru" ? "Мой профиль" : "My profile"}</h1><p>${lang === "ru" ? "Ваша история матчей, статистика и прогресс на арене." : "Your matches, statistics and arena progress."}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
@@ -42,9 +51,8 @@ pages.player = async function(tag) {
         ${profileLeagueCard(p, "W3Battle")}
         ${p && p.w3c ? profileLeagueCard(p.w3c, "W3Champions") : ""}
         <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
-        <div class="psec"><span class="lbl">${t("player.form")}</span>${a.form.length ? formStrip(a.form.slice().reverse()) : '<span class="muted">—</span>'}
-          ${a.form.length ? `<span class="formbar"><i style="width:${pct(a.form.filter((x) => x.p.result === "WIN").length, a.form.length)}%"></i></span>` : ""}</div>
-        <section class="profile-rating-switch"><div class="profile-rating-tabs" role="tablist" aria-label="MMR"><button type="button" role="tab" data-profile-pool="ladder" aria-selected="true" aria-controls="profile-mmr-ladder">W3Battle</button><button type="button" role="tab" data-profile-pool="w3c" aria-selected="false" aria-controls="profile-mmr-w3c">W3Champions</button></div><div id="profile-mmr-ladder" role="tabpanel">
+        <section class="profile-rating-switch"><div class="profile-rating-tabs" role="tablist" aria-label="${t("player.form")} / MMR"><button type="button" role="tab" data-profile-pool="ladder" aria-selected="true" aria-controls="profile-form-ladder profile-mmr-ladder">W3Battle</button><button type="button" role="tab" data-profile-pool="w3c" aria-selected="false" aria-controls="profile-form-w3c profile-mmr-w3c">W3Champions</button></div>${recentPanels}
+        <div id="profile-mmr-ladder" role="tabpanel">
         <div class="slist">
           ${statRow("⇅", "MMR", p ? p.mmr : "…", "pmmr")}
           ${statRow("↶", t("player.prevMmr"), "…", "pprev")}
@@ -169,7 +177,7 @@ pages.player = async function(tag) {
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {
     PF.tab = b.dataset.tab, app.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)), tabs[PF.tab]();
   }), tabs[PF.tab]();
-  const chooseRating=(pool)=>{app.querySelectorAll('[data-profile-pool]').forEach(button=>button.setAttribute('aria-selected',button.dataset.profilePool===pool));const battle=$('#profile-mmr-ladder'),champ=$('#profile-mmr-w3c');if(battle)battle.hidden=pool!=='ladder';if(champ)champ.hidden=pool!=='w3c';PF.ratingPool=pool;};
+  const chooseRating=(pool)=>{app.querySelectorAll('[data-profile-pool]').forEach(button=>button.setAttribute('aria-selected',button.dataset.profilePool===pool));const battle=$('#profile-mmr-ladder'),champ=$('#profile-mmr-w3c');if(battle)battle.hidden=pool!=='ladder';if(champ)champ.hidden=pool!=='w3c';for(const key of ['ladder','w3c'])$('#profile-form-'+key).hidden=key!==pool;PF.ratingPool=pool;};
   app.querySelectorAll('[data-profile-pool]').forEach(button=>button.onclick=()=>chooseRating(button.dataset.profilePool));
   chooseRating(PF.ratingPool||'ladder');
   mountFavoriteRotation();

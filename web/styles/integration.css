@@ -648,3 +648,9 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labbunit { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .labbunit > b { color: var(--gold, #f5c542); font: 700 1rem/1.2 "PT Serif", serif; }
 .labbunit .kbhs { margin-top: 6px; }
+
+/* Statistics: games of both sources side by side. */
+#sact { display: grid; gap: 12px; margin-bottom: 26px; }
+.actdot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+.actdot.ladder { background: var(--ember); }
+.actdot.w3c { background: var(--gold); }

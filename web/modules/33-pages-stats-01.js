@@ -3,15 +3,35 @@ function descLine(c) {
   return d && d.split(`
 `).map((x) => x.trim()).find((x) => x && !/:$/.test(x) && !/^\+?\d+ level of/i.test(x)) || "";
 }
+// Games of both sources side by side, whatever the rating switch shows below:
+// W3Champions and our own Battle.net lobbies (bot and Custom), by UTC day.
+function activity(ms) {
+  // The last 30 days, from the first day with a game when that is later.
+  const now = Date.now(), first = ms.reduce((d, m) => m.start && m.start.slice(0, 10) < d ? m.start.slice(0, 10) : d, new Date(now).toISOString().slice(0, 10)),
+    span = Math.min(30, Math.round((Date.parse(new Date(now).toISOString().slice(0, 10)) - Date.parse(first)) / DAY) + 1),
+    days = Array.from({ length: span }, (_, i) => new Date(now - (span - 1 - i) * DAY).toISOString().slice(0, 10)), src = ["ladder", "w3c"];
+  const per = Object.fromEntries(src.map((p) => [p, Object.fromEntries(days.map((d) => [d, 0]))]));
+  ms.forEach((m) => { const d = (m.start || "").slice(0, 10), p = matchPool(m); d in per[p] && per[p][d]++; });
+  const within = (p, n) => ms.filter((m) => matchPool(m) === p && now - m.t < n * DAY), row = (p) => {
+    const m30 = within(p, 30);
+    return `<tr><th><i class="actdot ${p}"></i>${t("pool." + p)}</th><td class="n">${fmtInt(per[p][days[days.length - 1]])}</td><td class="n">${fmtInt(within(p, 7).length)}</td><td class="n">${fmtInt(m30.length)}</td>
+      <td class="n">${fmtInt(new Set(m30.flatMap((m) => m.players.map((x) => x.tag))).size)}</td></tr>`;
+  };
+  return `<div class="sec-h"><h2>${t("stats.act.title")}</h2><span class="muted small">${t("stats.act.hint")}</span></div>
+    <div class="panel tablewrap"><table class="rtable"><thead><tr><th></th><th class="n">${t("stats.act.today")}</th><th class="n">${t("stats.act.d7")}</th><th class="n">${t("stats.act.d30")}</th><th class="n">${t("stats.act.players")}</th></tr></thead>
+      <tbody>${src.map(row).join("")}</tbody></table></div>
+    <div class="panel">${pairChart(days.map((d) => [fmtDate(d + "T12:00:00Z", !1), per.ladder[d], per.w3c[d]]), t("stats.act.title"))}</div>`;
+}
 pages.stats = async function() {
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("stats.title")}</h1><p>${t("stats.sub")}</p></header>${snapNote()}
+    <section id="sact"></section>
     ${poolSwitch()}
     <div class="filters seg" id="sper"></div>
     <div id="sb">${loadingBox()}</div></main></div>`;
   let all, lb;
   try {
-    [all, lb] = await Promise.all([loadMatches(!0), loadLadderPool()]), all = all.filter(inPool);
+    [all, lb] = await Promise.all([loadMatches(!0), loadLadderPool()]), $("#sact").innerHTML = activity(all), all = all.filter(inPool);
   } catch {
     $("#sb").innerHTML = errorBox();
     return;

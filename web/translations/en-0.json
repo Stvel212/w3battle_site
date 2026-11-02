@@ -330,7 +330,15 @@
     "mxHi": "more often above",
     "mxN": "Faded cells have few games",
     "noItems": "No data for this filter.",
-    "showAll": "Show all ({n})"
+    "showAll": "Show all ({n})",
+    "act": {
+      "title": "Activity",
+      "hint": "Games of both sources by UTC day, whatever the rating switch below shows",
+      "today": "Today",
+      "d7": "7 days",
+      "d30": "30 days",
+      "players": "Players, 30 days"
+    }
   },
   "guide": {
     "title": "How to play",

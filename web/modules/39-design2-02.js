@@ -1,6 +1,47 @@
+const languageOptions = [
+  ['en','EN','gb','English'], ['ru','RU','ru','Русский'], ['ko','KR','kr','한국어'],
+  ['zh','ZH','cn','中文'], ['de','DE','de','Deutsch'], ['pl','PL','pl','Polski'],
+  ['uk','UA','ua','Українська'], ['pt-BR','PT','br','Português (Brasil)'],
+  ['fr','FR','fr','Français'], ['sr','SR','rs','Српски']
+];
+function languageLabel([,code,flag]) {
+  return '<img width="18" height="18" alt="" src="/assets/flags-v1/'+flag+'.svg"> '+code;
+}
 function d2Lang() {
-  const b = $("#lang");
-  !b || !D2.on || (b.innerHTML = `<span class="lseg"><b class="${lang === "ru" ? "on" : ""}">Русский</b><b class="${lang === "en" ? "on" : ""}">English</b></span>`);
+  const button = $('#lang');
+  button.hidden = D2.fan;
+  if (D2.fan) return;
+  const current = languageOptions.find(option => option[0] === lang);
+  button.innerHTML = languageLabel(current)+' ▾';
+  button.title = current[3];
+  button.setAttribute('aria-label','🌐 '+current[3]);
+  button.setAttribute('aria-haspopup','dialog');
+  button.setAttribute('popovertarget','language-menu');
+  if (document.getElementById('language-menu')) return;
+  const menu = document.createElement('div');
+  menu.id = 'language-menu';
+  menu.popover = 'auto';
+  menu.setAttribute('role','dialog');
+  menu.setAttribute('aria-label','🌐');
+  menu.innerHTML = languageOptions.map(option => '<button type="button" data-locale="'+option[0]+'" title="'+option[3]+'" aria-label="'+option[3]+'">'+languageLabel(option)+'</button>').join('');
+  menu.addEventListener('beforetoggle',event=>{
+    if(event.newState !== 'open')return;
+    const rect = button.getBoundingClientRect();
+    menu.style.right = Math.max(4,innerWidth-rect.right)+'px';
+    menu.style.top = Math.min(rect.bottom+4,innerHeight/2)+'px';
+    for(const choice of menu.children)choice.setAttribute('aria-pressed',String(choice.dataset.locale===lang));
+  });
+  menu.onclick = event=>{
+    const choice = event.target.closest('[data-locale]');
+    if(!choice)return;
+    menu.hidePopover();
+    lang = choice.dataset.locale;
+    store.set('lang',lang);
+    shell();
+    route();
+    button.focus();
+  };
+  document.body.append(menu);
 }
 function designButtons() {
   const tools = document.querySelector(".top .tools");

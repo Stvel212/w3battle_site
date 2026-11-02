@@ -42,9 +42,7 @@ route.current = "home", document.addEventListener("click", (e) => {
 }), document.addEventListener("keydown", (e) => {
   const tr = e.target.closest && e.target.closest("tr[data-go]");
   tr && e.key === "Enter" && nav(tr.dataset.go);
-}), $("#lang").onclick = () => {
-  lang = lang === "ru" ? "en" : "ru", store.set("lang", lang), shell(), route();
-}, $("#theme").onclick = () => {
+}), $("#theme").onclick = () => {
   theme = THEMES[(THEMES.indexOf(theme) + 1) % 3], store.set("theme", theme), applyTheme(), shell();
 };
 const onRoute = () => {

@@ -46,7 +46,7 @@ pages.races = async function(sec) {
       <div class="muted">${esc(t("factions." + r.f))} · ${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span>
       ${r.by ? " · " + esc(t("races.by", { a: r.by })) : ""}${r.rw ? ", " + esc(t("races.rw", { a: r.rw })) : ""}</div></div></header>
     <div class="panel kv" id="rk">${["picks", "wr", "place", "alive"].map((k) => `<div><b>—</b><span>${t("races.k." + k)}</span></div>`).join("")}</div>
-    ${tabs}${tab === "overview" ? `<div class="panel"><p class="trait">${esc(r.tr[lang])}</p>
+    ${tabs}${tab === "overview" ? `<div class="panel"><p class="trait">${esc(r.tr[lang] ?? r.tr.en)}</p>
       <div class="cols">${secs.map((k) => `<section><h3>${esc((lang === "ru" ? { Units: "Юниты", Buildings: "Здания", Upgrades: "Улучшения", Magic: "Магия" } : { Units: "Units", Buildings: "Buildings", Upgrades: "Upgrades", Magic: "Magic" })[k])}</h3>
         <ul>${r.sec[k].map((l) => `<li>${esc(raceLine(l))}</li>`).join("")}</ul></section>`).join("")}</div>
     </div>` : ""}

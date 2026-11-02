@@ -3,7 +3,7 @@ pages.guide = async function() {
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("guide.title")}</h1><p>${t("guide.sub")}</p></header>
     <div class="guide"><nav aria-label="${t("guide.title")}">${ids.map((id, i) => `<a href="#g-${id}" data-jump="g-${id}">${names[i]}</a>`).join("")}</nav>
-    <article class="prose">${window.GUIDE[lang]}</article></div>
+    <article class="prose">${window.GUIDE[lang] ?? window.GUIDE.en}</article></div>
   </main></div>`, app.querySelectorAll("[data-jump]").forEach((a) => a.onclick = (e) => {
     e.preventDefault();
     const el = document.getElementById(a.dataset.jump);

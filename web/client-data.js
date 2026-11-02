@@ -42,3 +42,6 @@ window.I18N["en"] = Object.assign({}, translations3, translations4, translations
 import guideEn from './games/survival-chaos/guide-en.html';
 import guideRu from './games/survival-chaos/guide-ru.html';
 window.GUIDE = { en: guideEn, ru: guideRu };
+
+import navigation from './translations/navigation.json';
+for (const [locale, nav] of Object.entries(navigation)) window.I18N[locale] = {...window.I18N.en, nav: {...window.I18N.en.nav, ...nav}};

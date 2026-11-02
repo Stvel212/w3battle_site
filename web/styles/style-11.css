@@ -141,12 +141,21 @@
 .bditem .kbi, .bditem img { grid-row: span 1; }
 .bdlv { grid-column: 3; font-weight: 700; color: var(--ember); font-variant-numeric: tabular-nums; }
 .bdname { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
-.bditem.e { grid-template-columns: auto 1fr; }
-.bditem.e .bdstep { grid-column: 2; display: inline-flex; align-items: center; gap: 6px; }
-.bdstep button { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--fg); cursor: pointer; line-height: 1; }
-.bdstep button:hover { border-color: var(--ember); }
-.bdstep b { min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
-.bdstep .bdrm { margin-left: auto; }
+.bditem.e { grid-template-columns: auto 1fr auto; padding: 4px; border: 1px solid transparent; border-radius: 8px; cursor: grab; }
+.bditem.e:hover { border-color: var(--line); background: var(--surface-2); }
+.bditem.e.dragging { opacity: .4; }
+.bditem.e .bdname { grid-column: auto; grid-row: auto; }
+.bdico { position: relative; padding: 0; border: 0; border-radius: 6px; background: none; line-height: 0; cursor: pointer; }
+.bdico:disabled { cursor: grab; opacity: 1; }
+.bdico:not(:disabled):hover { box-shadow: 0 0 0 2px var(--ember); }
+.bdico .bdn { top: auto; left: auto; right: -6px; bottom: -6px; }
+.bdrm { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--fg); cursor: pointer; line-height: 1; }
+.bdrm:hover { border-color: var(--ember); }
+.bdedit .bdstage.over, .bdpal.over { box-shadow: 0 0 0 2px var(--ember) inset; }
+.bdpk.dragging { opacity: .4; }
+.bdstage-h select, .bdsn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; color: var(--fg); font: inherit; font-size: .95rem; }
+.bdstage-h select:focus, .bdsn:focus { border-color: var(--ember); outline: none; box-shadow: 0 0 0 3px var(--ember-soft); }
+.bdstage-h select option { background: var(--surface-2); color: var(--fg); }
 .bdedit .bdstage { cursor: pointer; border-top-color: var(--line); }
 .bdedit .bdstage.on { border-top-color: var(--ember); box-shadow: 0 0 0 1px var(--ember) inset; cursor: default; }
 .bdsn, #bdnote { width: 100%; resize: vertical; }

@@ -1,7 +1,8 @@
 // Balance: for helpers only. Every race and its bonuses from the knowledge base; a
 // helper opens one and proposes a change, the other helpers vote for it or against it
 // with a reason for a week, then the votes close it (green: accepted, red: rejected).
-// The developer marks what becomes of it and grants helpers. /balance, /balance/<race>, /balance/<race>/<bonus>.
+// The developer marks what becomes of it and grants helpers. /balance, /balance/<race>, /balance/<race>/<bonus>,
+// by English names (/balance/night-elf/moonwell); a rawcode still works.
 const BL = { state: "open", data: null }, BL_VERDICTS = ["next", "backlog", "wontfix"];
 const blSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M4 8h16M4 8l-2.5 6h5zM20 8l-2.5 6h5z"/></svg>';
 const BLERR = (e) => t("bal.err." + e) !== "bal.err." + e ? t("bal.err." + e) : t("tl.err.other");
@@ -19,10 +20,12 @@ async function BLAPI(pathq, body) {
   }
   return j;
 }
-// A race's bonuses from the latest knowledge base: { c, name, desc, ico(size) }.
+const blSlug = (s) => String(s || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// A race's bonuses from the latest knowledge base: { c, name, slug, desc, ico(size) };
+// a bonus whose name is not unique in its race keeps its rawcode as the slug.
 async function blBonuses(race) {
-  const pack = await kbRace(race);
-  return (pack.data.bonuses || []).map((x) => ({ c: x.id, name: kbName(x), desc: x.description || "", ico: (s) => kbIcon(pack, x.id, s, kbName(x)) }));
+  const pack = await kbRace(race), list = (pack.data.bonuses || []).map((x) => ({ c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "", ico: (s) => kbIcon(pack, x.id, s, kbName(x)) }));
+  return list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
 }
 const blCount = (n) => n ? `<span class="bdn">${n}</span>` : "";
 const blOpen = (list, f) => list.filter((p) => p.open && f(p)).length;

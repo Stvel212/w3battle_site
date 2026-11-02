@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ApiError, json } from '../src/http.js';
 import { webRoute } from '../src/web-router.js';
 import { VOTING_MS } from '../src/web-balance.js';
-import { fixture, webRequest } from './web-auth-helpers.js';
+import { begin, call as authCall, finish, fixture, provider, webRequest } from './web-auth-helpers.js';
 import { environment } from './helpers.js';
 
 async function call(env, path, options = {}) {
@@ -36,7 +36,8 @@ test('only helpers and the developer see balance proposals', async t => {
   assert.equal((await grant(env, 'alice', '105', 'helper')).status, 200, 'a developer grants by account id');
   assert.equal((await read(env, 'bob')).access, 'helper');
   assert.equal((await grant(env, 'alice', 'moderator#1234', 'developer')).status, 403, 'only staff make developers');
-  assert.equal((await grant(env, 'alice', 'nobody#1234', 'helper')).status, 404);
+  assert.equal((await grant(env, 'alice', 'nobody', 'helper')).status, 400, 'not a BattleTag or account id');
+  assert.equal((await grant(env, 'alice', 'nobody#1234', null)).status, 404);
   assert.equal((await grant(env, 'alice', 'alice#1234', null)).status, 403);
   const { helpers } = await (await call(env, '/balancevotes/helpers', { user: 'bob' })).json();
   assert.deepEqual(helpers.map(h => [h.bt, h.role]), [['alice#1234', 'developer'], ['bob#1234', 'helper']]);
@@ -125,4 +126,28 @@ test('the comparison migration keeps proposals and their votes', async t => {
   env.db.exec(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,text,created_at,closes_at)
     VALUES('survival-chaos','1','upgrade','A196','R000','x',1,2)`);
   assert.equal(env.db.prepare('SELECT MAX(id) AS id FROM web_balance_proposals').get().id, 2);
+});
+
+test('access granted before the first sign-in applies at that sign-in', async t => {
+  const env = await fixture(t);
+  assert.equal((await grant(env, 'admin', 'Animon#2194', 'developer')).status, 200);
+  assert.equal((await grant(env, 'admin', '777', 'helper')).status, 200);
+  const { helpers } = await (await call(env, '/balancevotes/helpers', { user: 'admin' })).json();
+  assert.deepEqual(helpers.map(h => [h.bt, h.role, !!h.pending]), [['Animon#2194', 'developer', true], ['777', 'helper', true]]);
+  assert.equal((await grant(env, 'admin', 'animon#2194', 'helper')).status, 200, 'the BattleTag matches in any case');
+  await grant(env, 'admin', 'Animon#2194', 'developer');
+  const me = async profile => {
+    provider(t, profile);
+    const response = await finish(env, await begin(env));
+    const cookie = response.headers.getSetCookie().find(c => c.startsWith('__Host-w3l_session=')).split(';')[0];
+    return (await (await authCall(env, '/auth/me', { cookie })).json()).balance;
+  };
+  assert.equal(await me({ id: 555, battletag: 'ANIMON#2194' }), 'developer');
+  t.mock.restoreAll();
+  assert.equal(await me({ id: 777, battletag: 'Someone#1111' }), 'helper');
+  t.mock.restoreAll();
+  assert.equal(await me({ id: 888, battletag: 'Other#1111' }), null);
+  assert.deepEqual(env.db.prepare('SELECT who FROM web_balance_invites').all(), []);
+  const actions = env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'balance_role.%' ORDER BY rowid").all().map(r => r.action);
+  assert.deepEqual(actions, ['balance_role.invite_developer', 'balance_role.invite_helper', 'balance_role.invite_helper', 'balance_role.invite_developer']);
 });

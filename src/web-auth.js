@@ -153,6 +153,13 @@ async function callback(request, env, db, url, cfg) {
       db.prepare(`DELETE FROM web_sessions WHERE token_hash=?
         AND EXISTS(SELECT 1 FROM web_sessions WHERE token_hash=?)`)
         .bind(previous ? await digest(previous) : '', tokenHash),
+      // Balance access granted before this first sign-in, by BattleTag or account id.
+      db.prepare(`UPDATE web_users SET balance_role=(SELECT role FROM web_balance_invites WHERE who IN (?,?)
+        ORDER BY role='developer' DESC LIMIT 1) WHERE id=? AND battletag=? AND balance_role IS NOT 'developer'
+        AND EXISTS(SELECT 1 FROM web_balance_invites WHERE who IN (?,?))`)
+        .bind(user.id, user.battletag, user.id, user.battletag, user.id, user.battletag),
+      db.prepare(`DELETE FROM web_balance_invites WHERE who IN (?,?)
+        AND EXISTS(SELECT 1 FROM web_users WHERE id=? AND battletag=?)`).bind(user.id, user.battletag, user.id, user.battletag),
     ]);
     if (!results[1].meta.changes) throw new ApiError(409, 'account_identity_conflict');
     return redirectResponse(safeReturnPath(saved.return_path), [clear, cookie(SESSION_COOKIE, token, SESSION_SECONDS)]);

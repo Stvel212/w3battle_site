@@ -155,20 +155,39 @@ async function remove(ctx, body) {
 async function helpers(ctx) {
   const { results } = await ctx.db.prepare(`SELECT id,battletag,balance_role FROM web_users
     WHERE balance_role IS NOT NULL ORDER BY balance_role='developer' DESC, battletag`).all();
-  return { helpers: results.map(r => ({ bt: r.battletag, id: r.id, role: r.balance_role })) };
+  const invites = (await ctx.db.prepare(`SELECT who,role FROM web_balance_invites
+    ORDER BY role='developer' DESC, who`).all()).results;
+  return { helpers: [...results.map(r => ({ bt: r.battletag, id: r.id, role: r.balance_role })),
+    ...invites.map(r => ({ bt: r.who, id: null, role: r.role, pending: true }))] };
 }
 
-// A helper is granted by BattleTag or Battle.net account id, once the account has
-// signed in to the site. Only admins and the owner make or remove a developer.
+// Access for a player who has not signed in yet waits as an invite for that sign-in.
+async function changeInvite(ctx, who, role) {
+  if (!/^[1-9]\d{0,19}$/.test(who) && !/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(who)) throw new ApiError(400, 'bad_battletag');
+  const row = await ctx.db.prepare('SELECT role FROM web_balance_invites WHERE who=?').bind(who).first();
+  if (!role && !row) throw new ApiError(404, 'user_not_found');
+  if ((role === 'developer' || row?.role === 'developer') && !['admin', 'owner'].includes(ctx.user.role)) throw new ApiError(403, 'forbidden');
+  const g = guard(ctx, 'developer');
+  await moderatedWrite(ctx, role
+    ? ctx.db.prepare(`INSERT INTO web_balance_invites(who,role,granted_by,created_at) SELECT ?,?,?,? WHERE ${g.sql}
+      ON CONFLICT(who) DO UPDATE SET role=excluded.role,granted_by=excluded.granted_by,created_at=excluded.created_at`)
+      .bind(who, role, ctx.user.id, ctx.now, ...g.values)
+    : ctx.db.prepare(`DELETE FROM web_balance_invites WHERE who=? AND ${g.sql}`).bind(who, ...g.values),
+  role ? `balance_role.invite_${role}` : 'balance_role.invite_remove', who);
+  return { ok: true, battletag: who, role, pending: true };
+}
+
+// A helper is granted by BattleTag or Battle.net account id; one who has not signed
+// in yet gets it at the first sign-in. Only admins and the owner make or remove a developer.
 async function changeHelper(ctx, body) {
   requireAccess(ctx, 'developer');
   requirePosting(ctx);
   const who = textField(body.battletag ?? (body.account == null ? undefined : String(body.account)), 64, 'bad_battletag');
   const target = webIdentity(await ctx.db.prepare(/^[1-9]\d{0,19}$/.test(who)
     ? 'SELECT * FROM web_users WHERE id=?' : 'SELECT * FROM web_users WHERE battletag=?').bind(who).first(), ctx.env);
-  if (!target) throw new ApiError(404, 'user_not_found');
   const role = body.role ?? null;
   if (![null, 'helper', 'developer'].includes(role)) throw new ApiError(400, 'bad_role');
+  if (!target) return changeInvite(ctx, who, role);
   if (target.id === ctx.user.id) throw new ApiError(403, 'self');
   const staff = ['admin', 'owner'].includes(ctx.user.role);
   if ((role === 'developer' || target.balance_role === 'developer') && !staff) throw new ApiError(403, 'forbidden');

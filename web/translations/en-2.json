@@ -690,7 +690,7 @@
     },
     "delConfirm": "Delete this proposal?",
     "helpers": "Helpers",
-    "helpersHint": "Give access by BattleTag (Name#1234) or Battle.net account id. The player must have signed in to the site once.",
+    "helpersHint": "Give access by BattleTag (Name#1234, exactly as in Battle.net) or Battle.net account id. A player who has not signed in to the site yet gets it at the first sign-in.",
     "role": {
       "helper": "Helper",
       "developer": "Developer"
@@ -707,7 +707,7 @@
       "own_proposal": "You cannot vote on your own proposal.",
       "voting_closed": "Voting on this proposal is closed.",
       "proposal_not_found": "This proposal was deleted.",
-      "user_not_found": "No such player on the site. They must sign in once first.",
+      "user_not_found": "No such invite.",
       "self": "You cannot change your own access.",
       "forbidden": "You do not have access to do this.",
       "muted": "You are muted and cannot post now.",
@@ -730,6 +730,7 @@
     "reason": "Why",
     "beforePh": "How it is now (optional)",
     "reasonPh": "Why change it (optional)",
-    "cost": "Cost by level"
+    "cost": "Cost by level",
+    "pending": "waits for the first sign-in"
   }
 }

@@ -95,7 +95,7 @@ async function blHelpers(el) {
     }
     const staff = (ROLE_RANK[AUTH.user.role] || 0) >= 2;
     el.innerHTML = `<section class="panel bdsec blhelpers"><h2>${t("bal.helpers")}</h2><p class="muted small">${t("bal.helpersHint")}</p>
-      <ul>${d.helpers.map((h) => `<li>${playerLabel(h.bt)}<span class="pill">${t("bal.role." + h.role)}</span><span class="muted small">${esc(h.id)}</span>
+      <ul>${d.helpers.map((h) => `<li>${h.pending ? esc(h.bt) : playerLabel(h.bt)}<span class="pill">${t("bal.role." + h.role)}</span><span class="muted small">${h.pending ? t("bal.pending") : esc(h.id)}</span>
         ${h.role === "helper" || staff ? `<button type="button" class="btn ghost2" data-rm="${esc(h.bt)}">${t("bal.remove")}</button>` : ""}</li>`).join("") || `<li class="muted">${t("bal.noHelpers")}</li>`}</ul>
       <div class="blformb"><input class="bdsn" id="blwho" maxlength="64" placeholder="${esc(t("bal.whoPh"))}">
         ${staff ? `<select class="bdsn" id="blrole"><option value="helper">${t("bal.role.helper")}</option><option value="developer">${t("bal.role.developer")}</option></select>` : ""}

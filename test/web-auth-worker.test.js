@@ -45,6 +45,10 @@ test('Cloudflare runtime completes OAuth and rejects token/profile redirects wit
   const db = await mf.getD1Database('DB');
   const schema = await fs.readFile(new URL('../migrations/0017_web_identity.sql', import.meta.url), 'utf8');
   for (const sql of schema.split(';').filter(sql => sql.trim())) await db.prepare(sql).run();
+  // Sign-in also applies balance access granted before it (0043, 0047).
+  const balance = await fs.readFile(new URL('../migrations/0043_balance_proposals.sql', import.meta.url), 'utf8');
+  await db.prepare(balance.match(/ALTER TABLE web_users ADD COLUMN balance_role[^;]*/)[0]).run();
+  await db.prepare((await fs.readFile(new URL('../migrations/0047_balance_invites.sql', import.meta.url), 'utf8')).replace(/^--.*$/gm, '')).run();
   const origin = 'https://w3battle.net';
   async function login() {
     const start = await mf.dispatchFetch(origin + '/auth/login', { redirect: 'manual' });

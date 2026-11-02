@@ -32,10 +32,12 @@ const blItem = (pack, kind) => (x) => ({ kind, c: x.id, name: kbName(x), slug: b
   now: (blPlain(x.description) + (Array.isArray(x.cost) && x.cost.some((v) => v) ? "\n" + t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "")).trim(),
   ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
 const blUnique = (list) => list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
+// The fourth hero, trained in the barracks, is the race's Super Unit: still a hero to the
+// server, shown in a group of its own (group).
 async function blItems(race) {
   const pack = await kbRace(race), d = pack.data, item = (kind) => blItem(pack, kind);
   return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map(item("upgrade")),
-    ...(d.heroes || []).map(item("hero")), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
+    ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
 }
 // What every race shares, by its address: /balance/shrines, /balance/ultimates.
 const BL_SHARED = { shrines: "shrine", ultimates: "ultimate" };
@@ -55,7 +57,7 @@ function blLeft(p) {
 // the voting, verdict and delete controls the viewer has.
 function blCard(p, item) {
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
-    : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + p.kind)}</span>`;
+    : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
   const state = p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
   const verdict = p.verdict ? `<div class="blverdict v-${p.verdict.mark}"><b>${t("bal.verdict." + p.verdict.mark)}</b>${p.verdict.note ? `<span>${esc(p.verdict.note)}</span>` : ""}<span class="muted small">${playerLabel(p.verdict.by)}</span></div>` : "";
   const ballots = p.ballots.length ? `<ul class="blballots">${p.ballots.map((b) => `<li class="bl-${b.vote}"><span class="blv">${b.vote === "for" ? "▲" : "▼"}</span>${playerLabel(b.by)}${b.comment ? `<p>${esc(b.comment)}</p>` : ""}</li>`).join("")}</ul>` : "";

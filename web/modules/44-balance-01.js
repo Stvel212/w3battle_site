@@ -1,7 +1,7 @@
 // The balance page: races and the lists every race shares (shrines, ultimates); the
 // chosen one's items, the proposal form for the chosen subject and its proposals (a
 // race shows its items' too); the developer also manages helpers here.
-const BL_GROUPS = [["bonus", "bd.bonuses"], ["upgrade", "bd.towers"], ["hero", "kb.h.heroes"], ["skill", "bal.skills"], ["shrine", ""], ["ultimate", ""]];
+const BL_GROUPS = [["bonus", "bd.bonuses"], ["upgrade", "bd.towers"], ["hero", "kb.h.heroes"], ["super", "bal.kind.superH"], ["skill", "bal.skills"], ["shrine", ""], ["ultimate", ""]];
 async function blPage(scopeSlug, itemCode) {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage"><div id="blbox">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "balance" && curPath() === at, box = $("#blbox");
@@ -35,9 +35,9 @@ async function blPage(scopeSlug, itemCode) {
     <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
       ${Object.entries(BL_SHARED).map(([s, k]) => `<a class="blshared" href="${base}/${s}"${k === shared ? ' aria-current="page"' : ""}><span>${t("bal.shared." + k)}</span>${blCount(blOpen(list, (p) => p.kind === k))}</a>`).join("")}</nav>
     ${scope ? `<section class="panel bdsec"><h2>${title}${item ? ` › ${esc(item.name)}` : ""}</h2>
-      ${BL_GROUPS.map(([k, h]) => items.some((b) => b.kind === k) ? `${h ? `<h3 class="bdpalg">${t(h)}</h3>` : ""}<div class="bdpick">${items.filter((b) => b.kind === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${scopePath}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => blScopeOf(p) === scope && p.code === b.c))}</a>`).join("")}</div>` : "").join("")}
+      ${BL_GROUPS.map(([k, h]) => items.some((b) => (b.group || b.kind) === k) ? `${h ? `<h3 class="bdpalg">${t(h)}</h3>` : ""}<div class="bdpick">${items.filter((b) => (b.group || b.kind) === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${scopePath}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => blScopeOf(p) === scope && p.code === b.c))}</a>`).join("")}</div>` : "").join("")}
       ${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}
-      ${formFor ? `<div class="blform"><h3 class="bdpalg">${t(item ? "bal.proposeFor." + item.kind : "bal.proposeFor.race", { name: item ? item.name : codeName(race) })}</h3>
+      ${formFor ? `<div class="blform"><h3 class="bdpalg">${t(item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item ? item.name : codeName(race) })}</h3>
         <div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}">${esc(item ? item.now : "")}</textarea></label>
           <span class="blarrow" aria-hidden="true">→</span>
           <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>

@@ -656,7 +656,7 @@
     "sub": "Proposed balance changes for races and bonuses. Helpers vote for a week, then the votes decide.",
     "signIn": "Sign in with Battle.net to open the balance page.",
     "noAccess": "This page is for balance helpers only.",
-    "pick": "Choose a race to propose a change to it, its bonuses, tower upgrades, heroes or fortress skills, or the shrines and ultimates.",
+    "pick": "Choose a race to propose a change to it, its bonuses, tower upgrades, heroes, Super Unit or fortress skills, or the shrines and ultimates.",
     "textPh": "How it should be",
     "propose": "Propose",
     "week": "Voting lasts one week.",
@@ -721,7 +721,8 @@
       "hero": "Propose a change to the hero {name}",
       "skill": "Propose a change to the fortress skill {name}",
       "shrine": "Propose a change to the shrine {name}",
-      "ultimate": "Propose a change to the ultimate {name}"
+      "ultimate": "Propose a change to the ultimate {name}",
+      "super": "Propose a change to the Super Unit {name}"
     },
     "kind": {
       "race": "race",
@@ -730,7 +731,9 @@
       "hero": "hero",
       "skill": "fortress skill",
       "shrine": "shrine",
-      "ultimate": "ultimate"
+      "ultimate": "ultimate",
+      "super": "Super Unit",
+      "superH": "Super Unit"
     },
     "before": "Now",
     "after": "Proposed",

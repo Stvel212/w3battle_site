@@ -434,7 +434,7 @@
     "s": {
       "wr": "Win rate",
       "desc": "Bonus description",
-    "pick": "Pick rate",
+      "pick": "Pick rate",
       "place": "Avg place"
     },
     "allRaces": "All races data",
@@ -657,10 +657,8 @@
     "sub": "Proposed balance changes for races and bonuses. Helpers vote for a week, then the votes decide.",
     "signIn": "Sign in with Battle.net to open the balance page.",
     "noAccess": "This page is for balance helpers only.",
-    "pick": "Choose a race above to propose a change to it or to one of its bonuses.",
-    "proposeRace": "Propose a change to {name}",
-    "proposeBonus": "Propose a change to the bonus {name}",
-    "textPh": "What to change and why",
+    "pick": "Choose a race above to propose a change to it, one of its bonuses or tower upgrades.",
+    "textPh": "How it should be",
     "propose": "Propose",
     "week": "Voting lasts one week.",
     "state": {
@@ -716,6 +714,22 @@
       "not_signed_in": "Sign in first.",
       "rate_limited": "Too fast. Wait a minute.",
       "bad_battletag": "Enter a BattleTag or account id."
-    }
+    },
+    "proposeFor": {
+      "race": "Propose a change to {name}",
+      "bonus": "Propose a change to the bonus {name}",
+      "upgrade": "Propose a change to the tower upgrade {name}"
+    },
+    "kind": {
+      "race": "race",
+      "bonus": "bonus",
+      "upgrade": "tower upgrade"
+    },
+    "before": "Now",
+    "after": "Proposed",
+    "reason": "Why",
+    "beforePh": "How it is now (optional)",
+    "reasonPh": "Why change it (optional)",
+    "cost": "Cost by level"
   }
 }

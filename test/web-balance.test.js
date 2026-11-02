@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ApiError, json } from '../src/http.js';
 import { webRoute } from '../src/web-router.js';
 import { VOTING_MS } from '../src/web-balance.js';
 import { fixture, webRequest } from './web-auth-helpers.js';
+import { environment } from './helpers.js';
 
 async function call(env, path, options = {}) {
   const request = webRequest(path, options);
@@ -52,6 +54,12 @@ test('helpers vote for a week; against needs a reason; the votes close it', asyn
   assert.deepEqual([proposal.kind, proposal.code, proposal.open, proposal.mine, proposal.canVote], ['race', 'A196', true, true, false]);
   assert.ok(Math.abs(proposal.closes - proposal.at - VOTING_MS) < 1);
   const bonus = (await (await post(env, 'bob', 'propose', { kind: 'bonus', race: 'A196', code: 'hwtw', text: 'Too strong.' })).json()).proposal;
+  const upgrade = (await (await post(env, 'bob', 'propose', { kind: 'upgrade', race: 'A196', code: 'R000',
+    before: '+2 armor per level', text: '+3 armor per level', reason: 'Towers fall too fast.' })).json()).proposal;
+  assert.deepEqual([upgrade.kind, upgrade.code, upgrade.before, upgrade.text, upgrade.reason],
+    ['upgrade', 'R000', '+2 armor per level', '+3 armor per level', 'Towers fall too fast.']);
+  assert.deepEqual([proposal.before, proposal.reason], ['', '']);
+  await post(env, 'bob', 'delete', { id: upgrade.id });
   for (const bad of [{ ...human, kind: 'hero' }, { ...human, race: 'x' }, { ...human, text: '' }, { kind: 'bonus', race: 'A196', text: 'x' }])
     assert.equal((await post(env, 'alice', 'propose', bad)).status, 400, JSON.stringify(bad));
 
@@ -100,4 +108,21 @@ test('the developer marks proposals and removes them', async t => {
   assert.deepEqual((await read(env, 'bob')).proposals, []);
   const actions = env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'balance.%' ORDER BY rowid").all().map(r => r.action);
   assert.deepEqual(actions, ['balance.backlog', 'balance.verdict_clear', 'balance.delete', 'balance.delete']);
+});
+
+test('the comparison migration keeps proposals and their votes', async t => {
+  const env = await environment(t, { through: '0044_tier_likes.sql' });
+  env.db.exec("INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES('1','a#1',0,0),('2','b#1',0,0)");
+  env.db.exec(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,text,created_at,closes_at,verdict,verdict_by,verdict_at)
+    VALUES('survival-chaos','1','race','A196','A196','Cheaper footmen',1,2,'next','2',3)`);
+  env.db.exec("INSERT INTO web_balance_votes VALUES(1,'2',-1,'No',1,1)");
+  env.db.exec(readFileSync(new URL('../migrations/0045_balance_upgrades.sql', import.meta.url), 'utf8'));
+  assert.deepEqual({ ...env.db.prepare('SELECT id,kind,before,text,reason,verdict FROM web_balance_proposals').get() },
+    { id: 1, kind: 'race', before: '', text: 'Cheaper footmen', reason: '', verdict: 'next' });
+  assert.deepEqual({ ...env.db.prepare('SELECT * FROM web_balance_votes').get() },
+    { proposal_id: 1, user_id: '2', vote: -1, comment: 'No', created_at: 1, updated_at: 1 });
+  assert.deepEqual(env.db.prepare('PRAGMA foreign_key_check').all(), []);
+  env.db.exec(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,text,created_at,closes_at)
+    VALUES('survival-chaos','1','upgrade','A196','R000','x',1,2)`);
+  assert.equal(env.db.prepare('SELECT MAX(id) AS id FROM web_balance_proposals').get().id, 2);
 });

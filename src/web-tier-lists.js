@@ -297,7 +297,7 @@ export async function tierListRoute(context) {
     const id = integer(body.id,1,Number.MAX_SAFE_INTEGER);
     await record(ctx,id);
     await rateLimit(ctx,'tier-likes',60);
-    const statement = body.on ? 'INSERT OR IGNORE INTO web_tier_likes(list_id,user_id) VALUES(?,?)'
+    const statement = body.on ? 'INSERT INTO web_tier_likes(list_id,user_id) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET list_id=excluded.list_id'
     : 'DELETE FROM web_tier_likes WHERE list_id=? AND user_id=?';
     await ctx.db.batch([ctx.db.prepare(statement).bind(id,user.id)]);
     return json({list:view(ctx,await record(ctx,id))});

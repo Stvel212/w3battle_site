@@ -1,23 +1,29 @@
 function tlLikes(list) {
   const ru = lang === 'ru';
   const button = me()
-    ? '<button type="button" data-vote aria-pressed="'+Boolean(list.liked)+'" aria-label="'+(ru?'Нравится':'Like')+'">♥ '+list.likes+'</button>'
+    ? '<button type="button" data-vote title="'+(ru?'Один голос на все тир-листы':'One vote across all tier lists')+'" aria-pressed="'+Boolean(list.liked)+'" aria-label="'+(ru?'Нравится':'Like')+'">♥ '+list.likes+'</button>'
     : '<a href="/auth/login?return='+encodeURIComponent(curPath())+'">♡ '+list.likes+' · '+(ru?'Войти':'Sign in')+'</a>';
   return '<div class="tl-likes" data-tier-id="'+list.id+'">'+button+
     '<button type="button" data-voters aria-expanded="false">'+(ru?'Кто лайкнул':'Liked by')+'</button><div data-names hidden></div></div>';
 }
 
+let tlVotePending=false;
 document.addEventListener('click',async event=>{
   const action=event.target.closest?.('[data-vote],[data-voters]');
   const box=action?.closest('.tl-likes');
   if(!box)return;
   const id=Number(box.dataset.tierId),names=box.querySelector('[data-names]');
+  if(action.hasAttribute('data-vote') && tlVotePending)return;
+  if(action.hasAttribute('data-vote'))tlVotePending=true;
   action.disabled=true;
   try{
     if(action.hasAttribute('data-vote')){
       const {list}=await TLAPI('like',{id,on:action.getAttribute('aria-pressed')!=='true'});
-      for(const item of document.querySelectorAll('.tl-likes[data-tier-id="'+id+'"]')){
-        item.outerHTML=tlLikes(list);
+      for(const item of document.querySelectorAll('.tl-likes')){
+        const key=Number(item.dataset.tierId),button=item.querySelector('[data-vote]');
+        if(key===id)item.outerHTML=tlLikes(list);
+        else if(list.liked && button?.getAttribute('aria-pressed')==='true')
+          item.outerHTML=tlLikes({id:key, liked:false, likes:Math.max(0,Number(button.textContent.slice(1).trim())-1)});
       }
       for(const grid of document.querySelectorAll('.tlcards')){
         const count=card=>Number(card.querySelector('[data-vote]')?.textContent.slice(1).trim())||0;
@@ -35,5 +41,5 @@ document.addEventListener('click',async event=>{
   }catch(error){
     names.textContent=TLERR(error.message);
     names.hidden=false;
-  }finally{action.disabled=false}
+  }finally{if(action.hasAttribute('data-vote'))tlVotePending=false;action.disabled=false}
 });

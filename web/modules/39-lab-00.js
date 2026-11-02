@@ -164,7 +164,8 @@ function labRaceBody(code, pack, R, B, A) {
 }
 function labTipWire(root) {
   const tip = $("#labtip"), show = (btn) => {
-    tip.innerHTML = LAB.tips[+btn.dataset.tip] || "", tip.hidden = !1;
+    tip.innerHTML = LAB.tips[+btn.dataset.tip] || "", tip.hidden = !1, tip.scrollTop = 0, place(btn);
+  }, place = (btn) => {
     const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     const vw = document.documentElement.clientWidth;
     let x = r.right + 10, y = r.top;
@@ -180,6 +181,9 @@ function labTipWire(root) {
   }, hide = () => {
     LAB.pinned || (tip.hidden = !0, light(null));
   };
+  // Opening the skill list makes a held tooltip taller: it moves up to stay in the
+  // window, and past the window height it scrolls.
+  tip.addEventListener("toggle", () => LAB.pinned && place(LAB.pinned), !0);
   root.querySelectorAll(".labico").forEach((btn) => {
     btn.onmouseenter = () => LAB.pinned || (show(btn), light(btn)), btn.onmouseleave = hide, btn.onclick = (e) => {
       e.stopPropagation(), LAB.pinned = LAB.pinned === btn ? null : btn, LAB.pinned ? (show(btn), light(btn)) : (tip.hidden = !0, light(null));

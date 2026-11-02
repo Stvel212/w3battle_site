@@ -23,7 +23,7 @@ const PROFILE_RACE_ART={"A196":"human","A198":"dwarf","A193":"rogue","A19J":"kul
 function profileFavoriteRace(race){
  if(!race)return '';
  const ru=lang==='ru',key=PROFILE_RACE_ART[race.c],name=esc(codeName(race.c));
- return `<div class="profile-favorite" data-race="${esc(race.c)}"><div class="profile-favorite-copy"><span class="favorite-eyebrow">${ru?'САМАЯ ЛЮБИМАЯ РАСА':'SIGNATURE RACE'} <b>01</b></span><h3>${name}</h3><p>${ru?'Твоя сила на арене':'Your strength in the arena'}</p><div class="favorite-record"><span><b>${race.n}</b>${ru?'матчей':'matches'}</span><span><b>${fmtPct(race.wr)}</b>${ru?'побед':'wins'}</span></div><a class="favorite-explore" href="${href('race',race.c)}">${ru?'ИЗУЧИТЬ РАСУ':'EXPLORE RACE'} ↗</a></div><div class="profile-favorite-stage"><div class="favorite-aura"></div>${key?`<img class="favorite-character" draggable="false" src="/assets/chaos/featured/${key}-v1.webp" alt="${name}" width="640" height="800" decoding="async">`:icon(race.c,96)}<span class="favorite-pedestal"></span></div></div>`;
+ return `<div class="profile-favorite" data-race="${esc(race.c)}"><div class="profile-favorite-copy"><span class="favorite-eyebrow">${ru?'САМАЯ ЛЮБИМАЯ РАСА':'SIGNATURE RACE'} <b>01</b></span><h3>${name}</h3><p>${ru?'Твоя сила на арене':'Your strength in the arena'}</p><div class="favorite-record"><span><b>${race.n}</b>${ru?'матчей':'matches'}</span><span><b>${fmtPct(race.wr)}</b>${ru?'побед':'wins'}</span></div><a class="favorite-explore" href="${href('race',race.c)}">${ru?'ИЗУЧИТЬ РАСУ':'EXPLORE RACE'} ↗</a></div><div class="profile-favorite-stage"><div class="favorite-aura"></div>${key?`<small class="unit-status" role="status">${ru?'Загрузка 3D-модели…':'Loading 3D model…'}</small>`:icon(race.c,96)}<span class="favorite-pedestal"></span></div></div>`;
 }
 function profileCareerShowcase(aggregate){
  const ru=lang==='ru',favorite=aggregate.raceList[0],races=aggregate.raceList.slice(1,4),results=aggregate.form.slice(-10),wins=aggregate.rows.filter(x=>x.p.result==='WIN').length,decided=aggregate.rows.filter(x=>['WIN','LOSS'].includes(x.p.result)).length;
@@ -38,5 +38,10 @@ function mountFavoriteRotation(){
  const unit=PROFILE_RACE_ART[stage?.closest('[data-race]')?.dataset.race];
  if(!unit)return;
  const viewer='/assets/chaos/profile-unit-v2.js';
- import(viewer).then(module=>module.mount(stage,unit,lang)).catch(console.warn);
+  const status=stage.querySelector('.unit-status');
+ function unavailable(){if(status)status.textContent=lang==='ru'?'3D-модель недоступна':'3D model unavailable'}
+ import(viewer).then(module=>module.mount(stage,unit,lang)).then(()=>{
+  if(stage.classList.contains('unit-ready'))status?.remove();
+  else unavailable();
+ }).catch(unavailable);
 }

@@ -1,10 +1,10 @@
-// All the helpers' vote comments on one page, newest first, for the developer and
-// admins: /balance/comments. Each shows what it is about and opens that subject.
+// All the helpers' comments, with their votes or in the discussion, on one page, newest first, for every helper:
+// /balance/comments. Each shows what it is about and opens that subject.
 async function blComments() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage"><a href="/balance" class="back">‹ ${t("bal.title")}</a><div id="blbox">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "balance" && curPath() === at, box = $("#blbox");
   if (!me()) return box.innerHTML = `<div class="panel empty tlsign"><p>${t("bal.signIn")}</p>${bnetButton(!0)}</div>`;
-  if (blAccess() !== "developer") return box.innerHTML = `<div class="panel empty">${t("bal.devOnly")}</div>`;
+  if (!blAccess()) return box.innerHTML = `<div class="panel empty">${t("bal.noAccess")}</div>`;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.comments")}</h1><p>${t("bal.commentsSub")}</p></div></header>
     <div class="blcards" id="blclist"></div><div class="tlmore" id="blcmore"></div>`;
   const maps = new Map(), list = $("#blclist");
@@ -23,7 +23,7 @@ async function blComments() {
       return `<article class="panel blcard blcomment${p.open ? "" : " " + p.result}">
         <div class="blhead"><a class="blsubj" href="${href}">${subj}</a>${state}</div>
         <p class="blquote muted small">${playerLabel(p.by)}: ${esc(p.text.length > 240 ? p.text.slice(0, 240) + "…" : p.text)}</p>
-        <ul class="blballots"><li class="bl-${c.vote}"><span class="blv">${c.vote === "for" ? "▲" : "▼"}</span>${playerLabel(c.by)}<span class="muted small">${fdate(c.at)}</span><p>${esc(c.comment)}</p></li></ul>
+        <ul class="blballots"><li class="bl-${c.vote || "note"}"><span class="blv">${c.vote ? c.vote === "for" ? "▲" : "▼" : "💬"}</span>${playerLabel(c.by)}<span class="muted small">${fdate(c.at)}</span><p>${esc(c.comment)}</p></li></ul>
         ${p.verdict ? `<div class="blverdict v-${p.verdict}"><b>${t("bal.verdict." + p.verdict)}</b></div>` : ""}</article>`;
     }).join("");
     page === 1 ? list.innerHTML = html || `<div class="panel empty">${t("bal.noComments")}</div>` : list.insertAdjacentHTML("beforeend", html);

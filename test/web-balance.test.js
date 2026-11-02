@@ -195,17 +195,40 @@ test('the shared-kinds migration keeps proposals and their votes', async t => {
   assert.deepEqual(env.db.prepare('PRAGMA foreign_key_check').all(), []);
 });
 
-test('the developer reads every vote comment on one page', async t => {
+test('helpers and the developer read every vote comment on one page', async t => {
   const env = await fixture(t);
   for (const name of ['alice', 'bob']) await grant(env, 'admin', name + '#1234', 'helper');
   const { proposal } = await (await post(env, 'alice', 'propose', human)).json();
   await post(env, 'bob', 'vote', { id: proposal.id, vote: 'against', comment: 'Too cheap.' });
   await post(env, 'admin', 'vote', { id: proposal.id, vote: 'for' });
-  assert.equal((await call(env, '/balancevotes/comments', { user: 'bob' })).status, 403, 'helpers do not');
+  assert.equal((await call(env, '/balancevotes/comments', { user: 'moderator' })).status, 403, 'not without balance access');
+  assert.equal((await (await call(env, '/balancevotes/comments', { user: 'bob' })).json()).comments.length, 1, 'helpers read them too');
   const d = await (await call(env, '/balancevotes/comments', { user: 'admin' })).json();
   assert.deepEqual(d.comments.map(c => [c.by, c.vote, c.comment, c.proposal.code, c.proposal.by, c.proposal.open]),
     [['bob#1234', 'against', 'Too cheap.', 'A196', 'alice#1234', true]], 'votes without a comment are left out');
   assert.equal(d.more, false);
   await post(env, 'alice', 'delete', { id: proposal.id });
   assert.deepEqual((await (await call(env, '/balancevotes/comments', { user: 'admin' })).json()).comments, []);
+});
+
+test('helpers discuss a proposal in comments apart from their votes', async t => {
+  const env = await fixture(t);
+  for (const name of ['alice', 'bob', 'moderator']) await grant(env, 'admin', name + '#1234', 'helper');
+  const { proposal } = await (await post(env, 'alice', 'propose', human)).json();
+  const say = (user, text) => post(env, user, 'comment', { id: proposal.id, text });
+  assert.equal((await say('bob', '  ')).status, 400);
+  assert.equal((await say('carol', 'hi')).status, 401);
+  await say('bob', 'What about late game?');
+  const answered = (await (await say('alice', 'It only matters early.')).json()).proposal;
+  assert.deepEqual(answered.notes.map(n => [n.by, n.text, n.canDelete]), [['bob#1234', 'What about late game?', false], ['alice#1234', 'It only matters early.', true]]);
+  assert.deepEqual(answered.votes, { for: 0, against: 0 }, 'a comment is not a vote');
+  const [bobs, alices] = answered.notes;
+  assert.equal((await post(env, 'moderator', 'uncomment', { id: bobs.id })).status, 403, 'only its author or the developer');
+  assert.equal((await post(env, 'alice', 'uncomment', { id: alices.id })).status, 200);
+  await post(env, 'moderator', 'vote', { id: proposal.id, vote: 'against', comment: 'No.' });
+  const all = (await (await call(env, '/balancevotes/comments', { user: 'moderator' })).json()).comments;
+  assert.deepEqual(all.map(c => [c.by, c.vote, c.comment]), [['moderator#1234', 'against', 'No.'], ['bob#1234', null, 'What about late game?']]);
+  assert.equal((await post(env, 'admin', 'uncomment', { id: bobs.id })).status, 200);
+  assert.deepEqual((await (await call(env, `/balancevotes/get?id=${proposal.id}`, { user: 'bob' })).json()).proposal.notes, []);
+  assert.deepEqual(env.db.prepare("SELECT action FROM web_audit WHERE action='balance.comment_delete'").all().length, 1);
 });

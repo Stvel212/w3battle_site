@@ -712,7 +712,8 @@
       "muted": "You are muted and cannot post now.",
       "not_signed_in": "Sign in first.",
       "rate_limited": "Too fast. Wait a minute.",
-      "bad_battletag": "Enter a BattleTag or account id."
+      "bad_battletag": "Enter a BattleTag or account id.",
+      "comment_not_found": "That comment is gone."
     },
     "proposeFor": {
       "race": "Propose a change to {name}",
@@ -753,8 +754,11 @@
     "pickShared": "Choose one above to propose a change to it.",
     "desc": "Description",
     "comments": "All comments",
-    "commentsSub": "Every comment helpers left with their votes, newest first.",
+    "commentsSub": "Every comment helpers left, with their votes and in discussions, newest first.",
     "noComments": "No comments yet.",
-    "devOnly": "This page is for the developer and admins only."
+    "discussion": "Discussion",
+    "notePh": "Comment on this proposal…",
+    "send": "Send",
+    "noteDelConfirm": "Delete this comment?"
   }
 }

@@ -86,3 +86,12 @@ html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
 .blcomment .blsubj { color: inherit; text-decoration: none; }
 .blcomment .blsubj:hover b { color: var(--ember); }
 .blquote { margin: 0; overflow-wrap: anywhere; }
+/* The discussion under a proposal. */
+.blnotes { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.blnotes ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.blnotes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: .9rem; }
+.blnotes li p { flex-basis: 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.blnotes .blunnote { margin-left: auto; padding: 0 8px; min-height: 0; font-size: .8rem; }
+.blnotef { display: flex; gap: 8px; align-items: flex-start; }
+.blnotef textarea { flex: 1; min-width: 0; resize: vertical; }
+.blballots .bl-note { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }

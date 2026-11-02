@@ -54,7 +54,7 @@ function blLeft(p) {
   return h >= 48 ? t("bal.daysLeft", { n: Math.ceil(h / 24) }) : t("bal.hoursLeft", { n: Math.max(1, h) });
 }
 // One proposal: subject, text, the tally, ballots (reasons against stand out), and
-// the voting, verdict and delete controls the viewer has.
+// the discussion, and the voting, verdict and delete controls the viewer has.
 function blCard(p, item) {
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
     : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
@@ -67,12 +67,15 @@ function blCard(p, item) {
       <div class="blwhy" hidden><textarea class="bdsn" rows="2" maxlength="1000" placeholder="${esc(t("bal.whyPh"))}"></textarea><button type="button" class="btn primary" data-v="against!">${t("bal.sendAgainst")}</button></div></div>` : "";
   const devbox = dev ? `<details class="bldev"><summary>${t("bal.mark")}</summary><div class="bldevf"><select class="bdsn" aria-label="${esc(t("bal.mark"))}"><option value="">${t("bal.noMark")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>
       <input class="bdsn" maxlength="500" placeholder="${esc(t("bal.markNote"))}" value="${esc(p.verdict ? p.verdict.note : "")}"><button type="button" class="btn primary" data-mark>${t("bal.save")}</button></div></details>` : "";
+  // The discussion: any helper, its author too, comments on it apart from voting.
+  const notes = `<div class="blnotes"><span class="blcmph">${t("bal.discussion")}${p.notes.length ? " · " + p.notes.length : ""}</span>${p.notes.length ? `<ul>${p.notes.map((n) => `<li><span class="blv" aria-hidden="true">💬</span>${playerLabel(n.by)}<span class="muted small">${fdate(n.at)}</span>${n.canDelete ? `<button type="button" class="btn ghost2 blunnote" data-unnote="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}<p>${esc(n.text)}</p></li>`).join("")}</ul>` : ""}
+      <div class="blnotef"><textarea class="bdsn" rows="1" maxlength="1000" placeholder="${esc(t("bal.notePh"))}"></textarea><button type="button" class="btn ghost2" data-note>${t("bal.send")}</button></div></div>`;
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span>${state}</div>
     <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}</p>
     ${p.before ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><p>${esc(p.before)}</p></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><p>${esc(p.text)}</p></div></div>` : `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}
     <div class="bltally"><span class="blfor">▲ ${p.votes.for}</span><span class="blag">▼ ${p.votes.against}</span></div>
-    ${ballots}${verdict}${voting}${devbox}
+    ${ballots}${verdict}${voting}${notes}${devbox}
     <div class="blfoot"><span class="mgerr" role="alert"></span>${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</div></article>`;
 }

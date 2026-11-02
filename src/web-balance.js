@@ -42,7 +42,7 @@ function cleanCode(value) {
 const SELECT = `SELECT p.*,u.battletag,v.battletag AS verdict_tag FROM web_balance_proposals p
   JOIN web_users u ON u.id=p.user_id LEFT JOIN web_users v ON v.id=p.verdict_by`;
 
-function view(ctx, row, ballots) {
+function view(ctx, row, ballots, notes = []) {
   const open = ctx.now < row.closes_at, mine = row.user_id === ctx.user.id, access = balanceAccess(ctx.user);
   const votes = { for: ballots.filter(b => b.vote === 1).length, against: ballots.filter(b => b.vote === -1).length };
   const own = ballots.find(b => b.user_id === ctx.user.id);
@@ -52,13 +52,25 @@ function view(ctx, row, ballots) {
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
     ballots: ballots.map(b => ({ by: b.battletag, vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
-    canDelete: access === 'developer' || (mine && open) };
+    canDelete: access === 'developer' || (mine && open),
+    notes: notes.map(n => ({ id: n.id, by: n.battletag, text: n.text, at: n.created_at,
+      canDelete: n.user_id === ctx.user.id || access === 'developer' })) };
 }
 
 async function ballotsFor(ctx, ids) {
   const { results } = await ctx.db.prepare(`SELECT b.proposal_id,b.user_id,b.vote,b.comment,b.updated_at,u.battletag
     FROM web_balance_votes b JOIN web_users u ON u.id=b.user_id
     WHERE b.proposal_id IN (SELECT value FROM json_each(?)) ORDER BY b.vote DESC, b.updated_at`).bind(JSON.stringify(ids)).all();
+  const by = new Map(ids.map(id => [id, []]));
+  for (const row of results) by.get(row.proposal_id)?.push(row);
+  return by;
+}
+
+// The discussion under each proposal, oldest first.
+async function notesFor(ctx, ids) {
+  const { results } = await ctx.db.prepare(`SELECT c.id,c.proposal_id,c.user_id,c.text,c.created_at,u.battletag
+    FROM web_balance_comments c JOIN web_users u ON u.id=c.user_id
+    WHERE c.proposal_id IN (SELECT value FROM json_each(?)) AND c.deleted_at IS NULL ORDER BY c.created_at, c.id`).bind(JSON.stringify(ids)).all();
   const by = new Map(ids.map(id => [id, []]));
   for (const row of results) by.get(row.proposal_id)?.push(row);
   return by;
@@ -72,7 +84,8 @@ async function record(ctx, id) {
 
 async function one(ctx, id) {
   const row = await record(ctx, id);
-  return view(ctx, row, (await ballotsFor(ctx, [row.id])).get(row.id));
+  const [ballots, notes] = await Promise.all([ballotsFor(ctx, [row.id]), notesFor(ctx, [row.id])]);
+  return view(ctx, row, ballots.get(row.id), notes.get(row.id));
 }
 
 async function list(ctx) {
@@ -85,8 +98,8 @@ async function list(ctx) {
   else if (state !== 'all') throw new ApiError(400, 'bad_state');
   const { results } = await ctx.db.prepare(`${SELECT} WHERE ${where.join(' AND ')}
     ORDER BY p.created_at DESC, p.id DESC LIMIT ?`).bind(...values, LIMIT).all();
-  const ballots = await ballotsFor(ctx, results.map(r => r.id));
-  return { proposals: results.map(row => view(ctx, row, ballots.get(row.id))), now: ctx.now };
+  const ids = results.map(r => r.id), [ballots, notes] = await Promise.all([ballotsFor(ctx, ids), notesFor(ctx, ids)]);
+  return { proposals: results.map(row => view(ctx, row, ballots.get(row.id), notes.get(row.id))), now: ctx.now };
 }
 
 async function propose(ctx, body) {
@@ -132,6 +145,36 @@ async function vote(ctx, body) {
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
+// Any helper, the author included, comments on a proposal while it exists.
+async function note(ctx, body) {
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), text = cleanText(body.text, 1000, 'bad_comment', 1);
+  await rateLimit(ctx, 'balance-note', 20);
+  const g = guard(ctx);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_comments(proposal_id,user_id,text,created_at)
+    SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM web_balance_proposals WHERE id=? AND deleted_at IS NULL) AND ${g.sql}`)
+    .bind(row.id, ctx.user.id, text, ctx.now, row.id, ...g.values)]);
+  if (!result.meta.changes) throw new ApiError(409, 'conflict');
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
+// Its author takes a comment back; the developer removes any.
+async function unnote(ctx, body) {
+  requirePosting(ctx);
+  const id = integer(body.id, 1, Number.MAX_SAFE_INTEGER);
+  const row = await ctx.db.prepare(`SELECT c.*,u.battletag FROM web_balance_comments c JOIN web_users u ON u.id=c.user_id
+    JOIN web_balance_proposals p ON p.id=c.proposal_id WHERE c.id=? AND c.deleted_at IS NULL AND p.game_id=?`).bind(id, ctx.game).first();
+  if (!row) throw new ApiError(404, 'comment_not_found');
+  const own = row.user_id === ctx.user.id;
+  if (!own && balanceAccess(ctx.user) !== 'developer') throw new ApiError(403, 'forbidden');
+  const g = guard(ctx, own ? 'helper' : 'developer'), sql = `UPDATE web_balance_comments SET deleted_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`;
+  if (own) {
+    const [result] = await ctx.db.batch([ctx.db.prepare(sql).bind(ctx.now, id, ...g.values)]);
+    if (!result.meta.changes) throw new ApiError(409, 'conflict');
+  } else await moderatedWrite(ctx, ctx.db.prepare(sql).bind(ctx.now, id, ...g.values), 'balance.comment_delete', row.battletag, `${row.proposal_id}: ${row.text.slice(0, 120)}`);
+  return { ok: true, proposal: await one(ctx, row.proposal_id) };
+}
+
 async function verdict(ctx, body) {
   requireAccess(ctx, 'developer');
   requirePosting(ctx);
@@ -159,22 +202,24 @@ async function remove(ctx, body) {
   return { ok: true };
 }
 
-// Every vote with a comment, newest first, with what it is about: for the developer to
-// read all the helpers' arguments on one page.
+// Every vote with a comment and every discussion comment, newest first, with what it
+// is about: all the helpers' arguments on one page, for every helper (the route
+// already requires access). vote is 'for', 'against', or null for a discussion comment.
 async function comments(ctx) {
-  requireAccess(ctx, 'developer');
   const page = Math.max(1, Math.min(1000, Number.parseInt(ctx.url.searchParams.get('page') || '1', 10) || 1));
-  const { results } = await ctx.db.prepare(`SELECT b.proposal_id,b.vote,b.comment,b.updated_at,u.battletag,
+  const { results } = await ctx.db.prepare(`SELECT c.*,u.battletag,
       p.kind,p.race,p.code,p.text,p.closes_at,p.verdict,a.battletag AS author,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=1) AS yes,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=-1) AS no
-    FROM web_balance_votes b JOIN web_balance_proposals p ON p.id=b.proposal_id
-    JOIN web_users u ON u.id=b.user_id JOIN web_users a ON a.id=p.user_id
-    WHERE p.game_id=? AND p.deleted_at IS NULL AND b.comment<>''
-    ORDER BY b.updated_at DESC, b.proposal_id DESC LIMIT ? OFFSET ?`).bind(ctx.game, COMMENTS_PAGE + 1, (page - 1) * COMMENTS_PAGE).all();
+    FROM (SELECT proposal_id,user_id,vote,comment,updated_at FROM web_balance_votes WHERE comment<>''
+      UNION ALL SELECT proposal_id,user_id,NULL,text,created_at FROM web_balance_comments WHERE deleted_at IS NULL) c
+    JOIN web_balance_proposals p ON p.id=c.proposal_id
+    JOIN web_users u ON u.id=c.user_id JOIN web_users a ON a.id=p.user_id
+    WHERE p.game_id=? AND p.deleted_at IS NULL
+    ORDER BY c.updated_at DESC, c.proposal_id DESC LIMIT ? OFFSET ?`).bind(ctx.game, COMMENTS_PAGE + 1, (page - 1) * COMMENTS_PAGE).all();
   return { comments: results.slice(0, COMMENTS_PAGE).map(r => {
     const open = ctx.now < r.closes_at;
-    return { by: r.battletag, vote: r.vote === 1 ? 'for' : 'against', comment: r.comment, at: r.updated_at,
+    return { by: r.battletag, vote: r.vote == null ? null : r.vote === 1 ? 'for' : 'against', comment: r.comment, at: r.updated_at,
       proposal: { id: r.proposal_id, kind: r.kind, race: r.race, code: r.code, text: r.text, by: r.author, open,
         result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict } };
   }), page, more: results.length > COMMENTS_PAGE };
@@ -265,6 +310,8 @@ export async function balanceRoute(context) {
   const body = await readJson(ctx.request);
   if (name === 'propose') return json(await propose(ctx, body));
   if (name === 'vote') return json(await vote(ctx, body));
+  if (name === 'comment') return json(await note(ctx, body));
+  if (name === 'uncomment') return json(await unnote(ctx, body));
   if (name === 'verdict') return json(await verdict(ctx, body));
   if (name === 'delete') return json(await remove(ctx, body));
   if (name === 'helper') return json(await changeHelper(ctx, body));

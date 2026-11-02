@@ -107,7 +107,9 @@ function labRaceBody(code, pack, R, B, A) {
       <div class="labbar"><i class="pk" style="width:${pct(st.pickWins, st.pickN)}%"></i></div>
       <p class="labbarl">${t("lab.wrPick")}: ${st.pickWins} / ${st.pickN} · ${fmtPct(pct(st.pickWins, st.pickN))}</p>`}</div>`;
     const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
-    return labIco(pack, x, card(x) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
+    // A bonus that brings a unit ("Wizard replaces Mage") shows that unit's numbers.
+    const brought = x.unit ? `<div class="labbunit"><b>${esc(kbName(x.unit))}</b>${kbHeroStats(x.unit)}</div>` : "";
+    return labIco(pack, x, kbCard(pack, x, brought) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
   };
   // The picker's button position from the map wins: a tooltip may name the wrong key.
   const bonusIco = (x) => statIco(x, B, Array.isArray(x.pos) ? LAB_KEYS[x.pos[1] * 4 + x.pos[0]] : x.hotkey);

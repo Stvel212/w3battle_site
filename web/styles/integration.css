@@ -643,3 +643,8 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 
 /* Retire decorative race cutouts from every page. */
 .race-presence,.race-character-cutout{display:none!important}
+
+/* The unit a bonus brings, under the bonus text in the Races (beta) tooltip. */
+.labbunit { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.labbunit > b { color: var(--gold, #f5c542); font: 700 1rem/1.2 "PT Serif", serif; }
+.labbunit .kbhs { margin-top: 6px; }

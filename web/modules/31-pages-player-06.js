@@ -37,6 +37,6 @@ function mountFavoriteRotation(){
  const stage=app.querySelector('.profile-favorite-stage');
  const unit=PROFILE_RACE_ART[stage?.closest('[data-race]')?.dataset.race];
  if(!unit)return;
- const viewer='/assets/chaos/profile-unit.js';
+ const viewer='/assets/chaos/profile-unit-v2.js';
  import(viewer).then(module=>module.mount(stage,unit,lang)).catch(console.warn);
 }

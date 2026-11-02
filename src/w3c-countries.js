@@ -1,6 +1,6 @@
 import { w3cCountry } from "./w3champions.js";
 
-// Players of any game we know no country for (Custom games carry none) take the
+// Players of any game we know no country for (Custom and bot games carry none) take the
 // one W3Champions shows: the flag of their profile, else its own estimate, as for
 // imported games. A few each hour, each at most once a week; a player
 // W3Champions does not know is asked again a week later.
@@ -14,7 +14,8 @@ export async function fillW3cCountries(db, fetcher = fetch, now = Date.now()) {
     const { results } = await db.prepare(`SELECT p.id,p.battletag FROM players p
       WHERE NOT EXISTS(SELECT 1 FROM player_countries c WHERE c.player_id=p.id)
         AND NOT EXISTS(SELECT 1 FROM w3c_country_lookups l WHERE l.player_id=p.id AND l.looked_up_at>?)
-        AND EXISTS(SELECT 1 FROM match_players mp WHERE mp.player_id=p.id)
+        AND (EXISTS(SELECT 1 FROM match_players mp WHERE mp.player_id=p.id)
+          OR EXISTS(SELECT 1 FROM bot_game_players gp WHERE gp.player_id=p.id AND gp.role='player'))
       ORDER BY p.rowid DESC LIMIT ?`).bind(at - retryAfter, perSweep).all();
     for (const player of results) {
       const response = await fetcher(endpoint + encodeURIComponent(player.battletag), {

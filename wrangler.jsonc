@@ -3,7 +3,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-10-13",
   "account_id": "8af21be9e731aa65d7d6b1cdc2481a8d",
-  "workers_dev": true,
+  // Only w3battle.net and its subdomains: no second address past their rules.
+  "workers_dev": false,
   "preview_urls": false,
   "vars": {
     "BNET_REDIRECT_URI": "https://w3battle.net/auth/callback",

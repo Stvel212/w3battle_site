@@ -114,6 +114,23 @@ async function daily(db, day) {
     }) };
 }
 
+// Every write to the exported tables bumps export_revision, so a document is kept
+// at the edge under the revision it was read at: visitors between two writes share
+// one database read, and a write is never served stale. A change no trigger counts
+// (an admin's ranked map list) shows within cacheSeconds.
+const cacheSeconds = 600;
+async function cached(db, url, read) {
+  const edge = globalThis.caches?.default;
+  if (!edge) return read();
+  const { revision } = await db.prepare("SELECT revision FROM export_revision WHERE id=1").first();
+  const key = new Request(`https://w3battle.net${url.pathname}?revision=${revision}`);
+  const hit = await edge.match(key);
+  if (hit) return hit.text();
+  const body = await read();
+  await edge.put(key, new Response(body, { headers: { "Cache-Control": `public, max-age=${cacheSeconds}` } }));
+  return body;
+}
+
 export async function exportRoute(request, db, url) {
   if (!url.pathname.startsWith("/exports/daily")) return null;
   const headers = { ...security, "Access-Control-Allow-Origin": "*",
@@ -127,15 +144,16 @@ export async function exportRoute(request, db, url) {
   try {
     if (["limit", "after", "before", "page", "offset"].some((key) => url.searchParams.has(key)))
       throw new ApiError(400, "exports_are_not_paginated");
-    let data;
-    if (["/exports/daily", "/exports/daily/"].includes(url.pathname)) data = exportContract;
-    else if (url.pathname === "/exports/daily/index.json") data = await index(db);
+    let body;
+    if (["/exports/daily", "/exports/daily/"].includes(url.pathname)) body = JSON.stringify(exportContract);
+    else if (url.pathname === "/exports/daily/index.json") body = await cached(db, url, async () => JSON.stringify(await index(db)));
     else {
       const day = /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
       if (!day) throw new ApiError(404, "not_found");
-      data = await daily(db, day);
+      if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
+      body = await cached(db, url, async () => JSON.stringify(await daily(db, day)));
     }
-    const body = JSON.stringify(data), etag = '"' + await digest(body) + '"';
+    const etag = '"' + await digest(body) + '"';
     headers.ETag = etag;
     const validators = request.headers.get("If-None-Match")?.split(",").map((s) => s.trim().replace(/^W\//, "")) ?? [];
     if (validators.includes("*") || validators.includes(etag))

@@ -383,6 +383,12 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labtier .labicons { justify-content: flex-start; }
 @media (max-width: 640px) { .labshrines { grid-template-columns: 1fr; } }
 .labtip { position: fixed; z-index: 60; width: min(430px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; background: var(--surface); border: 1px solid var(--lab-gold); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); padding: 2px; }
+/* A hero tooltip on a wide screen: its text on the left, bars, stats and skills on the right */
+@media (min-width: 900px) {
+  .labtip:has(.kbhcols) { width: min(780px, calc(100vw - 16px)); }
+  .labtip .kbhcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 18px; align-items: start; }
+  .labtip .kbhnums > .kbhs { margin-top: 0; }
+}
 .labtip .labstat { padding: 0 14px 12px; }
 .labbar { height: 8px; margin-top: 8px; background: #3a3e46; border-radius: 4px; overflow: hidden; }
 .labbar i { display: block; height: 100%; background: #2b95f0; }

@@ -166,8 +166,10 @@ function labTipWire(root) {
   const tip = $("#labtip"), show = (btn) => {
     tip.innerHTML = LAB.tips[+btn.dataset.tip] || "", tip.hidden = !1;
     const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const vw = document.documentElement.clientWidth;
     let x = r.right + 10, y = r.top;
-    x + w > innerWidth - 8 && (x = Math.max(8, r.left - w - 10)), y + h > innerHeight - 8 && (y = Math.max(8, innerHeight - h - 8));
+    // Beside the icon, else on its left, else as far right as the window lets it.
+    x + w > vw - 8 && (x = r.left - w - 10 >= 8 ? r.left - w - 10 : Math.max(8, vw - w - 8)), y + h > innerHeight - 8 && (y = Math.max(8, innerHeight - h - 8));
     tip.style.left = x + "px", tip.style.top = y + "px";
   }, light = (btn) => {
     const rel = btn && (LAB.rel || {})[btn.dataset.id];

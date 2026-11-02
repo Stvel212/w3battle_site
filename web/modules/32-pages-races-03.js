@@ -76,13 +76,13 @@ function kbHeroDesc(h) {
   const cut = /(?:<br\s*\/?>\s*){2,}/.exec(body), head = cut ? body.slice(0, cut.index) : body, rest = cut ? body.slice(cut.index + cut[0].length) : "";
   return body || side ? `<div class="kbhdesc"><div class="w3txt">${fmtW3(head)}</div>${side ? `<div class="w3txt kbhside">${side}</div>` : ""}</div>${rest ? `<div class="w3txt kbhrest">${fmtW3(rest)}</div>` : ""}` : "";
 }
+// The text and the numbers sit in two columns in the Races (beta) tooltip on wide screens.
 function kbHeroCard(pack, h) {
   const skills = (h.skills || []).filter((s) => s && s.name);
   return `<article class="kbcard kbhero">${kbIcon(pack, h.id, 64, kbName(h))}<div class="kbbody">
     <h3>${esc(h.fullName ? w3Plain(h.fullName) : kbName(h))}${kbKey(h) ? ` <kbd>${kbKey(h)}</kbd>` : ""}</h3>
-    ${kbHeroDesc(h)}
-    ${kbHeroStats(h)}
-    ${skills.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${skills.length})</summary><ul class="kbskills">${skills.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""}</div></article>`;
+    <div class="kbhcols"><div class="kbhtext">${kbHeroDesc(h)}</div><div class="kbhnums">${kbHeroStats(h)}
+    ${skills.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${skills.length})</summary><ul class="kbskills">${skills.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""}</div></div></div></article>`;
 }
 function kbRaceTab(pack, tab) {
   const d = pack.data, idx = kbUpgradeIndex(d), b = d.buildings || {};

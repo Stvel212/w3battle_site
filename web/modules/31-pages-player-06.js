@@ -35,22 +35,8 @@ function leagueRewardsPanel(selected = ""){
 
 function mountFavoriteRotation(){
  const stage=app.querySelector('.profile-favorite-stage');
- if(!stage?.querySelector('.favorite-character'))return;
- const ru=lang==='ru';
- const control=document.createElement('input');
- control.type='range';control.min=-35;control.max=35;control.value=0;
- control.className='favorite-rotation';control.setAttribute('aria-label',ru?'Поворот персонажа':'Rotate character');
- control.title=ru?'Потяни персонажа или используй стрелки':'Drag the character or use the arrow keys';
- stage.append(control);
- const paint=()=>stage.style.setProperty('--turn',control.value+'deg');
- control.oninput=paint;
- let drag=null;
- stage.onpointerdown=e=>{
-  if(e.button!==0||e.target===control||drag)return;
-  drag={id:e.pointerId,x:e.clientX,start:Number(control.value)};
-  stage.setPointerCapture(e.pointerId);
- };
- stage.onpointermove=e=>{if(drag?.id===e.pointerId){control.value=drag.start+(e.clientX-drag.x)*.32;paint();}};
- stage.onlostpointercapture=()=>{drag=null};
- stage.ondblclick=()=>{control.value=0;paint()};
+ const unit=PROFILE_RACE_ART[stage?.closest('[data-race]')?.dataset.race];
+ if(!unit)return;
+ const viewer='/assets/chaos/profile-unit.js';
+ import(viewer).then(module=>module.mount(stage,unit,lang)).catch(console.warn);
 }

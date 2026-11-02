@@ -172,6 +172,7 @@ pages.player = async function(tag) {
   const chooseRating=(pool)=>{app.querySelectorAll('[data-profile-pool]').forEach(button=>button.setAttribute('aria-selected',button.dataset.profilePool===pool));const battle=$('#profile-mmr-ladder'),champ=$('#profile-mmr-w3c');if(battle)battle.hidden=pool!=='ladder';if(champ)champ.hidden=pool!=='w3c';PF.ratingPool=pool;};
   app.querySelectorAll('[data-profile-pool]').forEach(button=>button.onclick=()=>chooseRating(button.dataset.profilePool));
   chooseRating(PF.ratingPool||'ladder');
+  mountFavoriteRotation();
   mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);

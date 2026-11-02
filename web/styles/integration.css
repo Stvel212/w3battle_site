@@ -682,3 +682,8 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .actdot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
 .actdot.ladder { background: var(--ember); }
 .actdot.w3c { background: var(--gold); }
+
+.profile-favorite-stage{touch-action:pan-y;cursor:grab;user-select:none}
+.profile-favorite-stage:active{cursor:grabbing}
+.profile-favorite-stage .favorite-character,.profile-favorite:hover .profile-favorite-stage .favorite-character{transform:perspective(850px) rotateY(var(--turn,0deg));transition:filter .25s;filter:drop-shadow(0 0 7px rgba(var(--favorite-rgb),.42));pointer-events:none}
+.favorite-rotation{position:absolute;z-index:3;bottom:1px;left:50%;transform:translateX(-50%);width:82px;height:14px;accent-color:#c9a46e;cursor:pointer}

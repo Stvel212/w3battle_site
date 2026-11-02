@@ -23,7 +23,7 @@ const PROFILE_RACE_ART={"A196":"human","A198":"dwarf","A193":"rogue","A19J":"kul
 function profileFavoriteRace(race){
  if(!race)return '';
  const ru=lang==='ru',key=PROFILE_RACE_ART[race.c],name=esc(codeName(race.c));
- return `<a class="profile-favorite" href="${href('race',race.c)}" data-race="${esc(race.c)}"><div class="profile-favorite-copy"><span class="favorite-eyebrow">${ru?'САМАЯ ЛЮБИМАЯ РАСА':'SIGNATURE RACE'} <b>01</b></span><h3>${name}</h3><p>${ru?'Твоя сила на арене':'Your strength in the arena'}</p><div class="favorite-record"><span><b>${race.n}</b>${ru?'матчей':'matches'}</span><span><b>${fmtPct(race.wr)}</b>${ru?'побед':'wins'}</span></div><span class="favorite-explore">${ru?'ИЗУЧИТЬ РАСУ':'EXPLORE RACE'} ↗</span></div><div class="profile-favorite-stage"><div class="favorite-aura"></div>${key?`<img class="favorite-character" src="/assets/chaos/featured/${key}-v1.webp" alt="${name}" width="640" height="800" decoding="async">`:icon(race.c,96)}<span class="favorite-pedestal"></span></div></a>`;
+ return `<div class="profile-favorite" data-race="${esc(race.c)}"><div class="profile-favorite-copy"><span class="favorite-eyebrow">${ru?'САМАЯ ЛЮБИМАЯ РАСА':'SIGNATURE RACE'} <b>01</b></span><h3>${name}</h3><p>${ru?'Твоя сила на арене':'Your strength in the arena'}</p><div class="favorite-record"><span><b>${race.n}</b>${ru?'матчей':'matches'}</span><span><b>${fmtPct(race.wr)}</b>${ru?'побед':'wins'}</span></div><a class="favorite-explore" href="${href('race',race.c)}">${ru?'ИЗУЧИТЬ РАСУ':'EXPLORE RACE'} ↗</a></div><div class="profile-favorite-stage"><div class="favorite-aura"></div>${key?`<img class="favorite-character" draggable="false" src="/assets/chaos/featured/${key}-v1.webp" alt="${name}" width="640" height="800" decoding="async">`:icon(race.c,96)}<span class="favorite-pedestal"></span></div></div>`;
 }
 function profileCareerShowcase(aggregate){
  const ru=lang==='ru',favorite=aggregate.raceList[0],races=aggregate.raceList.slice(1,4),results=aggregate.form.slice(-10),wins=aggregate.rows.filter(x=>x.p.result==='WIN').length,decided=aggregate.rows.filter(x=>['WIN','LOSS'].includes(x.p.result)).length;
@@ -31,4 +31,26 @@ function profileCareerShowcase(aggregate){
 }
 function leagueRewardsPanel(selected = ""){
  const ru=lang==='ru';return `<details class="league-rewards" open><summary><span>${ru?'Награды лиг MMR':'MMR league rewards'}</span><small>${ru?'Эмблемы и оформление профиля':'Emblems and profile styles'} ↓</small></summary><p>${ru?'Лига определяется текущим MMR. Её эмблема отображается рядом с ником, а цвет лиги оформляет профиль. W3Battle и W3Champions считаются отдельно.':'Your current MMR determines the emblem beside your name and profile frame color. W3Battle and W3Champions are counted separately.'}</p><div class="league-rewards-grid">${MMR_LEAGUES.filter(l=>!selected||l[0]===selected).map((l,i)=>`<article data-league="${l[0]}">${leagueBadge({mmr:l[2]===-Infinity?1199:l[2]})}<strong>${l[1]}</strong><span>${l[2]===-Infinity?'до 1199':l[3]===Infinity?'2400+':l[2]+'–'+(l[3]-1)} MMR</span><small>${['adept','master','grandmaster'].includes(l[0])?(ru?'Эмблема + огненная рамка':'Emblem + flame frame'):(ru?'Эмблема + рамка профиля':'Emblem + profile frame')}</small></article>`).join('')}</div></details>`;
+}
+
+function mountFavoriteRotation(){
+ const stage=app.querySelector('.profile-favorite-stage');
+ if(!stage?.querySelector('.favorite-character'))return;
+ const ru=lang==='ru';
+ const control=document.createElement('input');
+ control.type='range';control.min=-35;control.max=35;control.value=0;
+ control.className='favorite-rotation';control.setAttribute('aria-label',ru?'Поворот персонажа':'Rotate character');
+ control.title=ru?'Потяни персонажа или используй стрелки':'Drag the character or use the arrow keys';
+ stage.append(control);
+ const paint=()=>stage.style.setProperty('--turn',control.value+'deg');
+ control.oninput=paint;
+ let drag=null;
+ stage.onpointerdown=e=>{
+  if(e.button!==0||e.target===control||drag)return;
+  drag={id:e.pointerId,x:e.clientX,start:Number(control.value)};
+  stage.setPointerCapture(e.pointerId);
+ };
+ stage.onpointermove=e=>{if(drag?.id===e.pointerId){control.value=drag.start+(e.clientX-drag.x)*.32;paint();}};
+ stage.onlostpointercapture=()=>{drag=null};
+ stage.ondblclick=()=>{control.value=0;paint()};
 }

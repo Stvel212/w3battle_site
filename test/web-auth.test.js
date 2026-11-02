@@ -56,7 +56,7 @@ test('verified callback creates opaque hashed sessions and ignores all client id
   for (const c of calls) assert.equal(c.options.redirect, 'manual');
   assert.equal(calls[1].options.headers.Authorization, 'Bearer provider-token');
   const me = await call({ ...env }, '/auth/me', { cookie: session.split(';')[0] });
-  assert.deepEqual(await me.json(), { id: '999', battletag: 'Verified#1234', role: null });
+  assert.deepEqual(await me.json(), { id: '999', battletag: 'Verified#1234', role: null, balance: null });
   assert.equal(me.headers.get('Cache-Control'), 'no-store');
   assert.ok(!JSON.stringify(env.db.prepare('SELECT * FROM web_users WHERE id=?').get('999')).includes('provider-token'));
 });
@@ -201,7 +201,7 @@ test('provider role claims are ignored and string subject IDs retain their full 
   assert.equal(response.status, 302);
   const cookie = response.headers.getSetCookie().find(c => c.startsWith('__Host-w3l_session=')).split(';')[0];
   assert.deepEqual(await (await call(env, '/auth/me', { cookie })).json(),
-    { id: '99999999999999999999', battletag: 'Verified#1234', role: null });
+    { id: '99999999999999999999', battletag: 'Verified#1234', role: null, balance: null });
 });
 
 test('session storage failure rolls back verified identity changes without reusing the consumed state', async t => {

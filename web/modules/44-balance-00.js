@@ -1,0 +1,54 @@
+// Balance: for helpers only. Every race and its bonuses from the knowledge base; a
+// helper opens one and proposes a change, the other helpers vote for it or against it
+// with a reason for a week, then the votes close it (green: accepted, red: rejected).
+// The developer marks what becomes of it and grants helpers. /balance, /balance/<race>, /balance/<race>/<bonus>.
+const BL = { state: "open", data: null }, BL_VERDICTS = ["next", "backlog", "wontfix"];
+const blSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M4 8h16M4 8l-2.5 6h5zM20 8l-2.5 6h5z"/></svg>';
+const BLERR = (e) => t("bal.err." + e) !== "bal.err." + e ? t("bal.err." + e) : t("tl.err.other");
+const blAccess = () => AUTH.user && AUTH.user.balance || null;
+async function BLAPI(pathq, body) {
+  const r = await fetch("/balancevotes/" + pathq, body ? { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) } : { headers: { Accept: "application/json" }, cache: "no-store" });
+  let j = null;
+  try {
+    j = await r.json();
+  } catch {
+  }
+  if (!r.ok || !j) {
+    const err = new Error(j && j.error || "other");
+    throw err.status = r.status, err;
+  }
+  return j;
+}
+// A race's bonuses from the latest knowledge base: { c, name, desc, ico(size) }.
+async function blBonuses(race) {
+  const pack = await kbRace(race);
+  return (pack.data.bonuses || []).map((x) => ({ c: x.id, name: kbName(x), desc: x.description || "", ico: (s) => kbIcon(pack, x.id, s, kbName(x)) }));
+}
+const blCount = (n) => n ? `<span class="bdn">${n}</span>` : "";
+const blOpen = (list, f) => list.filter((p) => p.open && f(p)).length;
+function blLeft(p) {
+  const h = Math.max(0, Math.ceil((p.closes - Date.now()) / 36e5));
+  return h >= 48 ? t("bal.daysLeft", { n: Math.ceil(h / 24) }) : t("bal.hoursLeft", { n: Math.max(1, h) });
+}
+// One proposal: subject, text, the tally, ballots (reasons against stand out), and
+// the voting, verdict and delete controls the viewer has.
+function blCard(p, bonus) {
+  const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
+    : `${bonus ? bonus.ico(32) : icon(p.race, 32)}<b>${esc(bonus ? bonus.name : p.code)}</b><span class="muted small">${esc(codeName(p.race))}</span>`;
+  const state = p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
+  const verdict = p.verdict ? `<div class="blverdict v-${p.verdict.mark}"><b>${t("bal.verdict." + p.verdict.mark)}</b>${p.verdict.note ? `<span>${esc(p.verdict.note)}</span>` : ""}<span class="muted small">${playerLabel(p.verdict.by)}</span></div>` : "";
+  const ballots = p.ballots.length ? `<ul class="blballots">${p.ballots.map((b) => `<li class="bl-${b.vote}"><span class="blv">${b.vote === "for" ? "▲" : "▼"}</span>${playerLabel(b.by)}${b.comment ? `<p>${esc(b.comment)}</p>` : ""}</li>`).join("")}</ul>` : "";
+  const voting = p.canVote ? `<div class="blvote"><button type="button" class="btn ${p.myVote === "for" ? "primary" : "ghost2"}" data-v="for">▲ ${t("bal.for")}</button>
+      <button type="button" class="btn ${p.myVote === "against" ? "primary blagainst" : "ghost2"}" data-v="against">▼ ${t("bal.against")}</button>
+      ${p.myVote ? `<button type="button" class="btn ghost2" data-v="">${t("bal.withdraw")}</button>` : ""}
+      <div class="blwhy" hidden><textarea class="bdsn" rows="2" maxlength="1000" placeholder="${esc(t("bal.whyPh"))}"></textarea><button type="button" class="btn primary" data-v="against!">${t("bal.sendAgainst")}</button></div></div>` : "";
+  const devbox = dev ? `<details class="bldev"><summary>${t("bal.mark")}</summary><div class="bldevf"><select class="bdsn" aria-label="${esc(t("bal.mark"))}"><option value="">${t("bal.noMark")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>
+      <input class="bdsn" maxlength="500" placeholder="${esc(t("bal.markNote"))}" value="${esc(p.verdict ? p.verdict.note : "")}"><button type="button" class="btn primary" data-mark>${t("bal.save")}</button></div></details>` : "";
+  return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
+    <div class="blhead"><span class="blsubj">${subj}</span>${state}</div>
+    <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}</p>
+    <p class="bltext">${esc(p.text)}</p>
+    <div class="bltally"><span class="blfor">▲ ${p.votes.for}</span><span class="blag">▼ ${p.votes.against}</span></div>
+    ${ballots}${verdict}${voting}${devbox}
+    <div class="blfoot"><span class="mgerr" role="alert"></span>${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</div></article>`;
+}

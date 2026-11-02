@@ -1,0 +1,57 @@
+/* Balance proposals. */
+.blraces { margin: 14px 0; }
+.blraces a { position: relative; }
+.blraces .bdn, .bdpk .bdn { top: -6px; left: auto; right: -6px; }
+.blpick { margin: 14px 0; }
+.blpage .bdpk { text-decoration: none; }
+.bldesc { margin: 10px 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+.bldesc summary { cursor: pointer; color: var(--muted, #999); }
+.bldesc p { margin: 8px 0 0; }
+.blform { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.blform textarea, .blwhy textarea { width: 100%; resize: vertical; }
+.blformb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.blformb .btn { margin-left: auto; }
+.blformb .bdsn { flex: 1 1 200px; min-width: 0; }
+.bltabs { margin: 14px 0; gap: 6px; }
+.blcards { display: flex; flex-direction: column; gap: 14px; }
+.blcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; min-width: 0; }
+/* The theme layers restyle .panel borders; the result colour wins over them. */
+html .blcards > .blcard.panel { border-left: 4px solid var(--ember); }
+html .blcards > .blcard.panel.accepted { border-left-color: var(--good); }
+html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
+.blhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.blsubj { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.blstate { padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; border: 1px solid currentColor; }
+.blstate.open { color: var(--ember); }
+.blstate.accepted { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.blstate.rejected { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.blmeta, .bltext { margin: 0; }
+.bltext { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bltally { display: flex; gap: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.blfor { color: var(--good); }
+.blag { color: var(--bad); }
+.blballots { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.blballots li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: .9rem; }
+.blballots p { flex-basis: 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.blballots .bl-for .blv { color: var(--good); }
+.blballots .bl-against { padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--bad) 55%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.blballots .bl-against .blv { color: var(--bad); }
+.blverdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--line); }
+.blverdict.v-next { border-color: var(--good); }
+.blverdict.v-next b { color: var(--good); }
+.blverdict.v-backlog { border-color: var(--ember); }
+.blverdict.v-backlog b { color: var(--ember); }
+.blverdict.v-wontfix { border-color: var(--bad); }
+.blverdict.v-wontfix b { color: var(--bad); }
+.blvote { display: flex; flex-wrap: wrap; gap: 8px; }
+.blvote .blagainst { background: var(--bad); border-color: var(--bad); }
+.blwhy { display: flex; flex-direction: column; gap: 6px; flex-basis: 100%; }
+.blwhy .btn { align-self: flex-start; }
+.bldev summary { cursor: pointer; font-size: .9rem; color: var(--muted, #999); }
+.bldevf { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bldevf input { flex: 1 1 200px; min-width: 0; }
+.blfoot { display: flex; align-items: center; gap: 10px; }
+.blfoot .tldel { margin-left: auto; }
+.blhelpers ul { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.blhelpers li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.blhelpers li .btn { margin-left: auto; }

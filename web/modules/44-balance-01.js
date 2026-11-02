@@ -1,0 +1,111 @@
+// The balance page: races, the chosen race's bonuses, the proposal form for the chosen
+// subject, its proposals (a race shows its bonuses' too); the developer also manages helpers here.
+async function blPage(race, bonusCode) {
+  app.innerHTML = `<div class="wrap"><main class="page tlpage blpage"><div id="blbox">${loadingBox()}</div></main></div>`;
+  const at = curPath(), here = () => route.current === "balance" && curPath() === at, box = $("#blbox");
+  if (!me()) return box.innerHTML = `<div class="panel empty tlsign"><p>${t("bal.signIn")}</p>${bnetButton(!0)}</div>`;
+  if (!blAccess()) return box.innerHTML = `<div class="panel empty">${t("bal.noAccess")}</div>`;
+  const races = labRaceCodes();
+  race = races.includes(race) ? race : "";
+  let bonuses = [], list = [];
+  try {
+    [bonuses, list] = await Promise.all([race ? blBonuses(race).catch(() => []) : [], BLAPI("list?state=all").then((d) => d.proposals)]);
+  } catch (e) {
+    return here() && (box.innerHTML = e.status === 403 ? `<div class="panel empty">${t("bal.noAccess")}</div>` : errorBox());
+  }
+  if (!here()) return;
+  const bonus = bonuses.find((b) => b.c === bonusCode) || null, dev = blAccess() === "developer";
+  const bonusMaps = new Map(), bonusOf = (p) => p.kind === "bonus" ? (bonusMaps.get(p.race) || new Map()).get(p.code) : null;
+  bonusMaps.set(race, new Map(bonuses.map((b) => [b.c, b])));
+  // Icons for bonuses of other races in the list, fetched once.
+  await Promise.all([...new Set(list.filter((p) => p.kind === "bonus" && !bonusMaps.has(p.race)).map((p) => p.race))]
+    .map((r) => blBonuses(r).then((bs) => bonusMaps.set(r, new Map(bs.map((b) => [b.c, b])))).catch(() => {})));
+  if (!here()) return;
+  const subject = race ? bonus ? { kind: "bonus", race, code: bonus.c } : { kind: "race", race, code: race } : null;
+  const shown = list.filter((p) => (!subject || p.race === race && (subject.kind === "race" || p.code === subject.code))
+    && (BL.state === "all" || (BL.state === "open") === p.open));
+  const base = "/balance";
+  box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
+      ${dev ? `<div class="tlacts"><button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button></div>` : ""}</header>
+    <div id="blhelpers" hidden></div>
+    <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${c}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}</nav>
+    ${race ? `<section class="panel bdsec"><h2>${icon(race, 24)} <a href="${base}/${race}">${esc(codeName(race))}</a>${bonus ? ` › ${esc(bonus.name)}` : ""}</h2>
+      ${bonuses.length ? `<div class="bdpick">${bonuses.map((b) => `<a class="bdpk${b === bonus ? " on" : ""}" href="${base}/${race}/${b.c}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => p.code === b.c))}</a>`).join("")}</div>` : ""}
+      ${bonus && bonus.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(bonus.desc)}</p></details>` : ""}
+      <div class="blform"><label class="muted small" for="bltext">${t(bonus ? "bal.proposeBonus" : "bal.proposeRace", { name: bonus ? bonus.name : codeName(race) })}</label>
+        <textarea id="bltext" class="bdsn" rows="3" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea>
+        <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div></div></section>`
+      : `<p class="muted blpick">${t("bal.pick")}</p>`}
+    <div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
+    <div class="blcards">${shown.map((p) => blCard(p, bonusOf(p))).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
+  const reload = () => {
+    const y = window.scrollY;
+    return blPage(race, bonusCode).then(() => window.scrollTo(0, y));
+  };
+  box.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => (BL.state = b.dataset.st, reload()));
+  $("#blsend") && ($("#blsend").onclick = async (e) => {
+    const text = $("#bltext").value.trim();
+    if (!text) return $("#blerr").textContent = t("bal.err.bad_text");
+    e.target.disabled = !0;
+    try {
+      await BLAPI("propose", { ...subject, text }), BL.state = "open", reload();
+    } catch (x) {
+      e.target.disabled = !1, $("#blerr").textContent = BLERR(x.message);
+    }
+  });
+  box.querySelectorAll(".blcard").forEach((card) => {
+    const id = +card.dataset.id, err = card.querySelector(".mgerr"), act = async (name, body) => {
+      try {
+        await BLAPI(name, { id, ...body }), reload();
+      } catch (x) {
+        err.textContent = BLERR(x.message);
+      }
+    };
+    card.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => {
+      const v = b.dataset.v, why = card.querySelector(".blwhy");
+      if (v === "against") return why.hidden = !why.hidden, why.hidden || why.querySelector("textarea").focus();
+      if (v === "against!") {
+        const comment = why.querySelector("textarea").value.trim();
+        return comment ? act("vote", { vote: "against", comment }) : err.textContent = t("bal.err.reason_required");
+      }
+      act("vote", { vote: v || null });
+    });
+    const mark = card.querySelector("[data-mark]");
+    mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".bldev input").value.trim() }));
+    const del = card.querySelector("[data-del]");
+    del && (del.onclick = () => confirm(t("bal.delConfirm")) && act("delete", {}));
+  });
+  $("#blhelp") && ($("#blhelp").onclick = () => blHelpers($("#blhelpers")));
+}
+// Helpers and developers; admins grant developers, developers grant helpers.
+async function blHelpers(el) {
+  if (!(el.hidden = !el.hidden)) {
+    el.innerHTML = `<section class="panel bdsec">${loadingBox()}</section>`;
+    let d;
+    try {
+      d = await BLAPI("helpers");
+    } catch {
+      return el.innerHTML = `<section class="panel bdsec">${errorBox()}</section>`;
+    }
+    const staff = (ROLE_RANK[AUTH.user.role] || 0) >= 2;
+    el.innerHTML = `<section class="panel bdsec blhelpers"><h2>${t("bal.helpers")}</h2><p class="muted small">${t("bal.helpersHint")}</p>
+      <ul>${d.helpers.map((h) => `<li>${playerLabel(h.bt)}<span class="pill">${t("bal.role." + h.role)}</span><span class="muted small">${esc(h.id)}</span>
+        ${h.role === "helper" || staff ? `<button type="button" class="btn ghost2" data-rm="${esc(h.bt)}">${t("bal.remove")}</button>` : ""}</li>`).join("") || `<li class="muted">${t("bal.noHelpers")}</li>`}</ul>
+      <div class="blformb"><input class="bdsn" id="blwho" maxlength="64" placeholder="${esc(t("bal.whoPh"))}">
+        ${staff ? `<select class="bdsn" id="blrole"><option value="helper">${t("bal.role.helper")}</option><option value="developer">${t("bal.role.developer")}</option></select>` : ""}
+        <button type="button" class="btn primary" id="bladd">${t("bal.add")}</button><span class="mgerr" role="alert" id="blherr"></span></div></section>`;
+    const send = async (battletag, role) => {
+      try {
+        await BLAPI("helper", { battletag, role }), el.hidden = !0, blHelpers(el);
+      } catch (x) {
+        $("#blherr").textContent = BLERR(x.message);
+      }
+    };
+    $("#bladd").onclick = () => {
+      const who = $("#blwho").value.trim();
+      who && send(who, $("#blrole") ? $("#blrole").value : "helper");
+    };
+    el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => send(b.dataset.rm, null));
+  }
+}
+pages.balance = (a, b) => blPage(a || "", b || "");

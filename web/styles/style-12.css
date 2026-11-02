@@ -55,3 +55,23 @@ html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
 .blhelpers ul { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .blhelpers li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .blhelpers li .btn { margin-left: auto; }
+/* A proposal as a comparison: how it is now → how it should be, then why. */
+.blcmp { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.blcmp > div, .blcmp > label { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); }
+.blcmp p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.blbefore { background: var(--surface-2); }
+.blbefore p { opacity: .85; }
+.blafter { border-color: color-mix(in srgb, var(--good) 55%, transparent) !important; background: color-mix(in srgb, var(--good) 8%, transparent); }
+.blarrow { align-self: center; font-size: 1.3rem; color: var(--ember); }
+.blcmpf > label { padding: 0; border: 0; background: none; }
+.blcmpf > label.blafter { border: 0 !important; background: none; }
+.blcmpf textarea { flex: 1; width: 100%; resize: vertical; }
+.blcmph { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted, #999); }
+.blreason { margin: 0; display: flex; flex-direction: column; gap: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.blreasonf { display: flex; flex-direction: column; gap: 4px; }
+.blreasonf textarea { width: 100%; resize: vertical; }
+.blform h3.bdpalg { margin-top: 4px; }
+@media (max-width: 640px) {
+  .blcmp { grid-template-columns: 1fr; }
+  .blarrow { transform: rotate(90deg); justify-self: center; }
+}

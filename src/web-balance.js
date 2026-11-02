@@ -2,8 +2,8 @@ import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting,
 import { balanceAccess, ownerIds, refreshIdentity, webIdentity } from './web-auth-identity.js';
 import { moderatedWrite } from './web-admin-mutations.js';
 
-// Balance proposals, for helpers only: a helper proposes a change to a race or one of
-// its bonuses; the other helpers vote for it, or against it with a reason, for a week.
+// Balance proposals, for helpers only: a helper proposes a change to a race, one of
+// its bonuses or tower upgrades, as how it is now against how it should be, and why; the other helpers vote for it, or against it with a reason, for a week.
 // Then the votes close it: more for is accepted, otherwise rejected. The developer
 // (ANIMON, admins, the owner) marks what becomes of it and grants helper access.
 export const VOTING_MS = 7 * 86400000;
@@ -42,7 +42,7 @@ function view(ctx, row, ballots) {
   const open = ctx.now < row.closes_at, mine = row.user_id === ctx.user.id, access = balanceAccess(ctx.user);
   const votes = { for: ballots.filter(b => b.vote === 1).length, against: ballots.filter(b => b.vote === -1).length };
   const own = ballots.find(b => b.user_id === ctx.user.id);
-  return { id: row.id, kind: row.kind, race: row.race, code: row.code, text: row.text, by: row.battletag,
+  return { id: row.id, kind: row.kind, race: row.race, code: row.code, before: row.before, text: row.text, reason: row.reason, by: row.battletag,
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
@@ -88,14 +88,15 @@ async function list(ctx) {
 async function propose(ctx, body) {
   requirePosting(ctx);
   const kind = body.kind, race = cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
-  if (!['race', 'bonus'].includes(kind) || (kind === 'race' && body.code != null && body.code !== race))
+  if (!['race', 'bonus', 'upgrade'].includes(kind) || (kind === 'race' && body.code != null && body.code !== race))
     throw new ApiError(400, 'bad_subject');
-  const text = cleanText(body.text, 2000, 'bad_text', 1);
+  const text = cleanText(body.text, 2000, 'bad_text', 1), before = cleanText(body.before, 2000, 'bad_text', 0);
+  const reason = cleanText(body.reason, 2000, 'bad_text', 0);
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx);
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,text,created_at,closes_at)
-    SELECT ?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
-    .bind(ctx.game, ctx.user.id, kind, race, code, text, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,created_at,closes_at)
+    SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
+    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
   if (!result.results.length) throw new ApiError(403, 'forbidden');
   return { ok: true, proposal: await one(ctx, result.results[0].id) };
 }

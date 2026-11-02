@@ -1,5 +1,6 @@
-// Balance: for helpers only. Every race and its bonuses from the knowledge base; a
-// helper opens one and proposes a change, the other helpers vote for it or against it
+// Balance: for helpers only. Every race with its bonuses and tower upgrades from the
+// knowledge base; a helper opens one and proposes a change (how it is now, how it
+// should be, why), the other helpers vote for it or against it
 // with a reason for a week, then the votes close it (green: accepted, red: rejected).
 // The developer marks what becomes of it and grants helpers. /balance, /balance/<race>, /balance/<race>/<bonus>,
 // by English names (/balance/night-elf/moonwell); a rawcode still works.
@@ -21,10 +22,17 @@ async function BLAPI(pathq, body) {
   return j;
 }
 const blSlug = (s) => String(s || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-// A race's bonuses from the latest knowledge base: { c, name, slug, desc, ico(size) };
-// a bonus whose name is not unique in its race keeps its rawcode as the slug.
-async function blBonuses(race) {
-  const pack = await kbRace(race), list = (pack.data.bonuses || []).map((x) => ({ c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "", ico: (s) => kbIcon(pack, x.id, s, kbName(x)) }));
+// A tooltip as plain text with its line breaks, to start "how it is now" from.
+const blPlain = (s) => String(s || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").split("\n")
+  .map((l) => l.replace(/\s+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+// A race's bonuses and tower upgrades from the latest knowledge base:
+// { kind, c, name, slug, desc, now, ico(size) }; one whose name is not unique in its
+// race keeps its rawcode as the slug.
+async function blItems(race) {
+  const pack = await kbRace(race), d = pack.data, item = (kind) => (x) => ({ kind, c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "",
+    now: (blPlain(x.description) + (x.cost && x.cost.length ? "\n" + t("bal.cost") + ": " + x.cost.join(" / ") : "")).trim(),
+    ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
+  const list = [...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map(item("upgrade"))];
   return list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
 }
 const blCount = (n) => n ? `<span class="bdn">${n}</span>` : "";
@@ -35,9 +43,9 @@ function blLeft(p) {
 }
 // One proposal: subject, text, the tally, ballots (reasons against stand out), and
 // the voting, verdict and delete controls the viewer has.
-function blCard(p, bonus) {
+function blCard(p, item) {
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
-    : `${bonus ? bonus.ico(32) : icon(p.race, 32)}<b>${esc(bonus ? bonus.name : p.code)}</b><span class="muted small">${esc(codeName(p.race))}</span>`;
+    : `${item ? item.ico(32) : icon(p.race, 32)}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${esc(codeName(p.race))} · ${t("bal.kind." + p.kind)}</span>`;
   const state = p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
   const verdict = p.verdict ? `<div class="blverdict v-${p.verdict.mark}"><b>${t("bal.verdict." + p.verdict.mark)}</b>${p.verdict.note ? `<span>${esc(p.verdict.note)}</span>` : ""}<span class="muted small">${playerLabel(p.verdict.by)}</span></div>` : "";
   const ballots = p.ballots.length ? `<ul class="blballots">${p.ballots.map((b) => `<li class="bl-${b.vote}"><span class="blv">${b.vote === "for" ? "▲" : "▼"}</span>${playerLabel(b.by)}${b.comment ? `<p>${esc(b.comment)}</p>` : ""}</li>`).join("")}</ul>` : "";
@@ -50,7 +58,8 @@ function blCard(p, bonus) {
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span>${state}</div>
     <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}</p>
-    <p class="bltext">${esc(p.text)}</p>
+    ${p.before ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><p>${esc(p.before)}</p></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><p>${esc(p.text)}</p></div></div>` : `<p class="bltext">${esc(p.text)}</p>`}
+    ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}
     <div class="bltally"><span class="blfor">▲ ${p.votes.for}</span><span class="blag">▼ ${p.votes.against}</span></div>
     ${ballots}${verdict}${voting}${devbox}
     <div class="blfoot"><span class="mgerr" role="alert"></span>${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</div></article>`;

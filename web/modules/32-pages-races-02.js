@@ -138,10 +138,12 @@ function kbUpgrade(pack, u, gives) {
   // The gold and time labels are the small coin and book icons (title: the label).
   const gold = kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"'), time = kbStatIcon("time", t("kb.s.researchTime")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
   const one = n === 1 ? `<div class="kbmeta">${gold} ${esc(t("kb.s.gold"))}: ${kbNum(u.cost && u.cost[0])}${u.timers && u.timers.length ? ` · ${time} ${esc(t("kb.s.researchTime"))}: ${kbNum(u.timers[0])} ${t("kb.s.sec")}` : ""}</div>` : "";
-  // A spell the upgrade's text names takes the colour it is named in there.
+  // A spell the upgrade's text names takes the colour it is named in there; a spell an
+  // earlier magic level gave (Lv3 lists Lv1's too), the colour of that level's text.
+  const named = [u.description, ...((pack.data || {}).magic || []).map((m) => m.description)].join(" ");
   const colorOf = (sp) => {
     const nm = kbName(sp).replace(/\s*\((?:Lv\s*)?\d+\)\s*$/i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return nm ? new RegExp(`color:\\s*#([0-9a-f]{6})[0-9a-f]{0,2}"[^>]*>\\s*${nm}\\s*<`, "i").exec(u.description || "")?.[1] : null;
+    return nm ? new RegExp(`color:\\s*#([0-9a-f]{6})[0-9a-f]{0,2}"[^>]*>\\s*${nm}\\s*<`, "i").exec(named || "")?.[1] : null;
   };
   const tbl = n > 1 ? `<div class="kbscroll"><table class="kbtbl kbupt"><thead><tr><th>${t("kb.s.lv")}</th>${Array.from({ length: n }, (_, i) => `<th class="n">${i + 1}</th>`).join("")}</tr></thead>
     <tbody><tr><th>${gold}</th>${lv.join("")}</tr>${u.timers && u.timers.length ? `<tr><th>${time}</th>${tm.join("")}</tr>` : ""}</tbody></table></div>` : "";

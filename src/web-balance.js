@@ -12,6 +12,8 @@ export const VOTING_MS = 7 * 86400000;
 export const VERDICTS = Object.freeze(['wontfix', 'next', 'backlog']);
 // A proposal is about a race or one of its items, or about an item all races share.
 const RACE_KINDS = ['race', 'bonus', 'upgrade', 'hero', 'skill'], SHARED_KINDS = ['shrine', 'ultimate'];
+// Rebalance changes what is there, rework builds it anew, concept is something new.
+export const MODES = Object.freeze(['rebalance', 'rework', 'concept']);
 const CODE = /^[!-*,-9;-~]{4}$/, LIMIT = 200, COMMENTS_PAGE = 100;
 
 function requireAccess(ctx, level = 'helper') {
@@ -46,7 +48,7 @@ function view(ctx, row, ballots, notes = []) {
   const open = ctx.now < row.closes_at, mine = row.user_id === ctx.user.id, access = balanceAccess(ctx.user);
   const votes = { for: ballots.filter(b => b.vote === 1).length, against: ballots.filter(b => b.vote === -1).length };
   const own = ballots.find(b => b.user_id === ctx.user.id);
-  return { id: row.id, kind: row.kind, race: row.race, code: row.code, before: row.before, text: row.text, reason: row.reason, by: row.battletag,
+  return { id: row.id, kind: row.kind, mode: row.mode, race: row.race, code: row.code, before: row.before, text: row.text, reason: row.reason, by: row.battletag,
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
@@ -111,12 +113,13 @@ async function propose(ctx, body) {
   const race = shared ? '' : cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
   if (kind === 'race' && body.code != null && body.code !== race) throw new ApiError(400, 'bad_subject');
   const text = cleanText(body.text, 2000, 'bad_text', 1), before = cleanText(body.before, 2000, 'bad_text', 0);
-  const reason = cleanText(body.reason, 2000, 'bad_text', 0);
+  const reason = cleanText(body.reason, 2000, 'bad_text', 0), mode = body.mode ?? 'rebalance';
+  if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx);
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,created_at,closes_at)
-    SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
-    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,mode,created_at,closes_at)
+    SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
+    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, mode, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
   if (!result.results.length) throw new ApiError(403, 'forbidden');
   return { ok: true, proposal: await one(ctx, result.results[0].id) };
 }
@@ -208,7 +211,7 @@ async function remove(ctx, body) {
 async function comments(ctx) {
   const page = Math.max(1, Math.min(1000, Number.parseInt(ctx.url.searchParams.get('page') || '1', 10) || 1));
   const { results } = await ctx.db.prepare(`SELECT c.*,u.battletag,
-      p.kind,p.race,p.code,p.text,p.closes_at,p.verdict,a.battletag AS author,
+      p.kind,p.mode,p.race,p.code,p.text,p.closes_at,p.verdict,a.battletag AS author,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=1) AS yes,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=-1) AS no
     FROM (SELECT proposal_id,user_id,vote,comment,updated_at FROM web_balance_votes WHERE comment<>''
@@ -220,7 +223,7 @@ async function comments(ctx) {
   return { comments: results.slice(0, COMMENTS_PAGE).map(r => {
     const open = ctx.now < r.closes_at;
     return { by: r.battletag, vote: r.vote == null ? null : r.vote === 1 ? 'for' : 'against', comment: r.comment, at: r.updated_at,
-      proposal: { id: r.proposal_id, kind: r.kind, race: r.race, code: r.code, text: r.text, by: r.author, open,
+      proposal: { id: r.proposal_id, kind: r.kind, mode: r.mode, race: r.race, code: r.code, text: r.text, by: r.author, open,
         result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict } };
   }), page, more: results.length > COMMENTS_PAGE };
 }

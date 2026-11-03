@@ -4,7 +4,8 @@
 // with a reason for a week, then the votes close it (green: accepted, red: rejected).
 // The developer marks what becomes of it and grants helpers. /balance, /balance/<race>, /balance/<race>/<bonus>,
 // by English names (/balance/night-elf/moonwell); a rawcode still works.
-const BL = { state: "open", data: null }, BL_VERDICTS = ["next", "backlog", "wontfix"];
+// mode: what the proposal form builds (rebalance, rework, concept); cat: the proposals shown.
+const BL = { state: "open", data: null, mode: "rebalance", cat: "all" }, BL_VERDICTS = ["next", "backlog", "wontfix"], BL_MODES = ["rebalance", "rework", "concept"];
 const blSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M4 8h16M4 8l-2.5 6h5zM20 8l-2.5 6h5z"/></svg>';
 const BLERR = (e) => t("bal.err." + e) !== "bal.err." + e ? t("bal.err." + e) : t("tl.err.other");
 const blAccess = () => AUTH.user && AUTH.user.balance || null;
@@ -30,7 +31,9 @@ const blPlain = (s) => String(s || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[
 // race keeps its rawcode as the slug.
 const blItem = (pack, kind) => (x) => ({ kind, c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "",
   now: (blPlain(x.description) + (Array.isArray(x.cost) && x.cost.some((v) => v) ? "\n" + t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "")).trim(),
-  ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
+  ico: (s) => kbIcon(pack, x.id, s, kbName(x)),
+  // The card as the Races tab shows it.
+  card: () => kind === "hero" ? kbHeroCard(pack, x) : kind === "upgrade" ? kbUpgrade(pack, x) : kbCard(pack, x) });
 const blUnique = (list) => list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
 // The fourth hero, trained in the barracks, is the race's Super Unit: still a hero to the
 // server, shown in a group of its own (group).
@@ -38,6 +41,11 @@ async function blItems(race) {
   const pack = await kbRace(race), d = pack.data, item = (kind) => blItem(pack, kind);
   return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map(item("upgrade")),
     ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
+}
+// The units and heroes of a race a reworked or new bonus can replace.
+async function blRaceInfo(race) {
+  const d = (await kbRace(race)).data, units = d.units || {};
+  return { units: ["melee", "range", "mage", "siege", "air", "catapult"].filter((k) => units[k]).map((k) => ({ k, name: kbName(units[k]) })), heroes: (d.heroes || []).map(kbName) };
 }
 // What every race shares, by its address: /balance/shrines, /balance/ultimates.
 const BL_SHARED = { shrines: "shrine", ultimates: "ultimate" };
@@ -71,7 +79,7 @@ function blCard(p, item) {
   const notes = `<div class="blnotes"><span class="blcmph">${t("bal.discussion")}${p.notes.length ? " · " + p.notes.length : ""}</span>${p.notes.length ? `<ul>${p.notes.map((n) => `<li><span class="blv" aria-hidden="true">💬</span>${playerLabel(n.by)}<span class="muted small">${fdate(n.at)}</span>${n.canDelete ? `<button type="button" class="btn ghost2 blunnote" data-unnote="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}<p>${esc(n.text)}</p></li>`).join("")}</ul>` : ""}
       <div class="blnotef"><textarea class="bdsn" rows="1" maxlength="1000" placeholder="${esc(t("bal.notePh"))}"></textarea><button type="button" class="btn ghost2" data-note>${t("bal.send")}</button></div></div>`;
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
-    <div class="blhead"><span class="blsubj">${subj}</span>${state}</div>
+    <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}</div>
     <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}</p>
     ${p.before ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><p>${esc(p.before)}</p></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><p>${esc(p.text)}</p></div></div>` : `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}

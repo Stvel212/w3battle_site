@@ -712,6 +712,11 @@
     "pick": "Choose a race to propose a change to it, its bonuses, tower upgrades, heroes, Super Unit or fortress skills, or the shrines and ultimates.",
     "textPh": "How it should be",
     "propose": "Propose",
+    "mode": { "rebalance": "Rebalance", "rework": "Rework", "concept": "Concept" },
+    "cat": "Category",
+    "conceptFor": "A concept for {name}",
+    "type": { "t1": "Tier 1 bonus", "t2": "Tier 2 bonus", "t3": "Tier 3 bonus", "t4": "Tier 4 bonus", "unique": "Unique bonus", "hero": "Hero bonus", "su": "Super Unit bonus", "orb": "Orb" },
+    "b": { "type": "Bonus type", "name": "Name", "namePh": "Name of the bonus", "nameReq": "Give it a name.", "replaces": "Replaces", "stats": "Bonus numbers", "statsPh": "One per line, e.g. +10% damage", "abil": "New abilities", "abilPh": "One per line: name - what it does" },
     "week": "Voting lasts one week.",
     "state": {
       "open": "Voting",
@@ -752,6 +757,8 @@
     "noHelpers": "No helpers yet.",
     "whoPh": "BattleTag or account id",
     "err": {
+      "too_long": "The text is over 2000 characters.",
+      "bad_mode": "Unknown kind of proposal.",
       "bad_text": "Write the proposal (up to 2000 characters).",
       "bad_subject": "This race or bonus is not valid.",
       "reason_required": "Say why you vote against.",

@@ -910,3 +910,33 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .labrbon, .labstats .labsub h4 { font-family: "Friz Quadrata", "Friz Quadrata Cyrillic", serif; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 /* A separator under each race card's title, like the ones between its groups */
 .labpanels .labcard > .labh { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+/* The title is positioned against the whole grid, not its second column */
+.labstats .labtitle { grid-column: 1 / -1; grid-row: 1; }
+/* Balance: the race's categories in two columns on the left, the proposal on the right */
+.blsech { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.blsech h2 { margin: 0; }
+.blmodes { display: inline-flex; gap: 6px; }
+.blsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.blcats { column-count: 2; column-gap: 14px; }
+.blgrp { break-inside: avoid; margin-bottom: 8px; }
+.blgrp .bdpalg { margin-top: 0; }
+.blside .blform { margin-top: 0; }
+.blnow .kbcard { border: 0; box-shadow: none; background: none; padding: 0; }
+.blcardedit { padding: 8px; border: 1px dashed var(--ember); border-radius: 8px; outline: none; cursor: text; }
+.blcardedit:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ember) 40%, transparent); }
+.blsolo { grid-template-columns: minmax(0, 1fr); max-width: 620px; }
+@media (max-width: 1000px) { .blsplit { grid-template-columns: minmax(0, 1fr); } .blcats { column-count: 1; } }
+.bltypes { display: flex; flex-wrap: wrap; gap: 6px; }
+.bltype { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--muted); font: 700 .8rem/1 var(--f-display); cursor: pointer; }
+.bltype:hover { border-color: var(--ember); }
+.bltype.on { border-color: var(--lab-gold, #f5c542); color: var(--lab-gold, #f5c542); background: color-mix(in srgb, var(--ember) 14%, var(--surface-2)); }
+.bltype.big { flex: none; cursor: default; }
+.blbuild { display: flex; flex-direction: column; gap: 8px; }
+.blbf { display: flex; flex-direction: column; gap: 3px; }
+.blbf .bdsn { width: 100%; }
+.blprev { display: flex; gap: 10px; align-items: flex-start; }
+.blbul { margin: 4px 0; padding-left: 18px; }
+.blmode { margin-left: auto; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: .7rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.blmode.m-rework { color: #f0922b; border-color: #f0922b; }
+.blmode.m-concept { color: #2b95f0; border-color: #2b95f0; }
+.blcatabs { margin-top: -6px; }

@@ -25,27 +25,38 @@ async function blPage(scopeSlug, itemCode) {
   if (!here()) return;
   const subject = item ? { kind: item.kind, ...(race ? { race } : {}), code: item.c } : race ? { kind: "race", race, code: race } : null;
   const shown = list.filter((p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared))
-    && (BL.state === "all" || (BL.state === "open") === p.open));
+    && (BL.state === "all" || (BL.state === "open") === p.open) && (BL.cat === "all" || (p.mode || "rebalance") === BL.cat));
   const base = "/balance", scopePath = race ? base + "/" + raceSlug(race) : shared ? base + "/" + shared + "s" : base;
   const title = race ? `${icon(race, 24)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
-  const formFor = item || race;
+  const formFor = item || race, mode = race ? BL.mode : "rebalance";
+  // Rework and concept build a card from the race's units and heroes.
+  const info = race && mode !== "rebalance" ? await blRaceInfo(race).catch(() => ({ units: [], heroes: [] })) : null;
+  if (!here()) return;
+  const modeBar = race ? `<div class="blmodes" role="tablist">${BL_MODES.map((m) => `<button type="button" role="tab" class="btn ${mode === m ? "primary" : "ghost2"}" data-mode="${m}" aria-selected="${mode === m}">${t("bal.mode." + m)}</button>`).join("")}</div>` : "";
+  const cats = BL_GROUPS.map(([k, h]) => items.some((b) => (b.group || b.kind) === k) ? `<div class="blgrp">${h ? `<h3 class="bdpalg">${t(h)}</h3>` : ""}<div class="bdpick">${items.filter((b) => (b.group || b.kind) === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${scopePath}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => blScopeOf(p) === scope && p.code === b.c))}</a>`).join("")}</div></div>` : "").join("");
+  const head = `<h3 class="bdpalg">${t(mode === "concept" ? "bal.conceptFor" : item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item && mode !== "concept" ? item.name : race ? codeName(race) : "" })}</h3>`;
+  const foot = `<label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" maxlength="2000" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
+    <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;
+  const now = item ? `<div class="blnow">${item.card()}</div>` : "";
+  // Rebalance edits the item's own card in place; rework and concept use the constructor.
+  const form = !formFor ? `<p class="muted">${t("bal.pickShared")}</p>` : mode === "rebalance" && item
+    ? `<div class="blform">${head}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>
+        <div class="blafter"><span class="blcmph">${t("bal.after")}</span><div id="bledit" class="blnow blcardedit" contenteditable="true" spellcheck="false" aria-label="${esc(t("bal.after"))}">${item.card()}</div></div></div>${foot}</div>`
+    : mode === "rebalance" ? `<div class="blform">${head}<div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}"></textarea></label>
+        <span class="blarrow" aria-hidden="true">→</span>
+        <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>${foot}</div>`
+    : `<div class="blform">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
+        <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "")}</div></div>${foot}</div>`;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
       <div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div>
     <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
       ${Object.entries(BL_SHARED).map(([s, k]) => `<a class="blshared" href="${base}/${s}"${k === shared ? ' aria-current="page"' : ""}><span>${t("bal.shared." + k)}</span>${blCount(blOpen(list, (p) => p.kind === k))}</a>`).join("")}</nav>
-    ${scope ? `<section class="panel bdsec"><h2>${title}${item ? ` › ${esc(item.name)}` : ""}</h2>
-      ${BL_GROUPS.map(([k, h]) => items.some((b) => (b.group || b.kind) === k) ? `${h ? `<h3 class="bdpalg">${t(h)}</h3>` : ""}<div class="bdpick">${items.filter((b) => (b.group || b.kind) === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${scopePath}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => blScopeOf(p) === scope && p.code === b.c))}</a>`).join("")}</div>` : "").join("")}
-      ${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}
-      ${formFor ? `<div class="blform"><h3 class="bdpalg">${t(item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item ? item.name : codeName(race) })}</h3>
-        <div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}">${esc(item ? item.now : "")}</textarea></label>
-          <span class="blarrow" aria-hidden="true">→</span>
-          <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>
-        <label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" maxlength="2000" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
-        <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div></div>`
-        : `<p class="muted">${t("bal.pickShared")}</p>`}</section>`
+    ${scope ? `<section class="panel bdsec"><div class="blsech"><h2>${title}${item ? ` › ${esc(item.name)}` : ""}</h2>${modeBar}</div>
+      ${mode === "concept" ? form : `<div class="blsplit"><div class="blcats">${cats}${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}</div><div class="blside">${form}</div></div>`}</section>`
       : `<p class="muted blpick">${t("bal.pick")}</p>`}
     <div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
+    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : "bal.mode." + m)}</button>`).join("")}</div>
     <div class="blcards">${shown.map((p) => blCard(p, itemOf(p))).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
   // An address by rawcode becomes the one by names.
   const named = scope ? scopePath + (item ? "/" + item.slug : "") : base;
@@ -55,12 +66,18 @@ async function blPage(scopeSlug, itemCode) {
     return blPage(scopeSlug, itemCode).then(() => window.scrollTo(0, y));
   };
   box.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => (BL.state = b.dataset.st, reload()));
+  box.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => (BL.mode = b.dataset.mode, reload()));
+  box.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => (BL.cat = b.dataset.cat, reload()));
+  // What the form holds: the edited card, the constructor's card, or the two text fields.
+  const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => el.innerText.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   $("#blsend") && ($("#blsend").onclick = async (e) => {
-    const text = $("#bltext").value.trim();
+    const text = builder ? builder() : edit ? plain(edit) : $("#bltext").value.trim(), before = builder || edit ? (item && mode !== "concept" ? item.now : "") : $("#blbefore").value.trim();
     if (!text) return $("#blerr").textContent = t("bal.err.bad_text");
+    if (builder && !$("#blbname").value.trim()) return $("#blerr").textContent = t("bal.b.nameReq");
+    if (text.length > 2000) return $("#blerr").textContent = t("bal.err.too_long");
     e.target.disabled = !0;
     try {
-      await BLAPI("propose", { ...subject, before: $("#blbefore").value.trim(), text, reason: $("#blreason").value.trim() }), BL.state = "open", reload();
+      await BLAPI("propose", { ...(mode === "concept" && race ? { kind: "race", race, code: race } : subject), mode, before, text, reason: $("#blreason").value.trim() }), BL.state = "open", reload();
     } catch (x) {
       e.target.disabled = !1, $("#blerr").textContent = BLERR(x.message);
     }

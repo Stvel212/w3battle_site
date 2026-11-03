@@ -60,6 +60,12 @@ test('helpers vote for a week; against needs a reason; the votes close it', asyn
   assert.deepEqual([upgrade.kind, upgrade.code, upgrade.before, upgrade.text, upgrade.reason],
     ['upgrade', 'R000', '+2 armor per level', '+3 armor per level', 'Towers fall too fast.']);
   assert.deepEqual([proposal.before, proposal.reason], ['', '']);
+  // The mode it was made in is kept; none given is a rebalance, an unknown one is refused.
+  assert.equal(proposal.mode, 'rebalance');
+  const concept = (await (await post(env, 'bob', 'propose', { ...human, mode: 'concept' })).json()).proposal;
+  assert.equal(concept.mode, 'concept');
+  assert.equal((await post(env, 'bob', 'propose', { ...human, mode: 'nope' })).status, 400);
+  await post(env, 'bob', 'delete', { id: concept.id });
   await post(env, 'bob', 'delete', { id: upgrade.id });
   for (const bad of [{ ...human, kind: 'hero' }, { ...human, race: 'x' }, { ...human, text: '' }, { kind: 'bonus', race: 'A196', text: 'x' }])
     assert.equal((await post(env, 'alice', 'propose', bad)).status, 400, JSON.stringify(bad));

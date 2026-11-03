@@ -782,6 +782,10 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .mgact.a-tierlist, .mgact.a-tiercard, .mgact.a-build { color: #7fd1b9; }
 .mgact.a-tour, .mgact.a-season_prizes { color: var(--gold); }
 /* Artifacts: a row per level, the crafting path drawn over them */
+.labartsgrid { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 14px; align-items: start; }
+.labdock { position: sticky; top: 12px; width: auto; min-height: 120px; box-shadow: none; max-height: calc(100vh - 24px); }
+.labdock:empty { border-style: dashed; border-color: var(--line); }
+@media (max-width: 1000px) { .labartsgrid { grid-template-columns: minmax(0, 1fr); } .labdock { position: static; order: -1; } }
 .labarts { position: relative; padding: 8px 18px 18px; }
 .labpath { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
 .labarts .labico { z-index: 2; }

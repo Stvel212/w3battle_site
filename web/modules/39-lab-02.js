@@ -57,8 +57,9 @@ function labArtsBody(pack) {
     LAB.edges[x.id] = [...[x.id, ...down].flatMap((a) => parts(a).map((p) => [a, p])), ...[...up].flatMap((a) => parts(a).filter((p) => path.has(p)).map((p) => [a, p]))];
   });
   const rows = [4, 3, 2, 1].map((lv) => [lv, items.filter((x) => x.level === lv)]).filter(([, list]) => list.length);
-  return `<section class="labcard labarts"><svg class="labpath" aria-hidden="true"></svg>${rows.map(([lv, list]) =>
-    `<div class="labartrow"><h2 class="lablv">${t("kb.h.level", { n: lv })}</h2><div class="labicons">${list.map((x) => labIco(pack, x, kbCard(pack, x, recipes(x)))).join("")}</div></div>`).join("")}</section>`;
+  return `<div class="labartsgrid"><section class="labcard labarts"><svg class="labpath" aria-hidden="true"></svg>${rows.map(([lv, list]) =>
+    `<div class="labartrow"><h2 class="lablv">${t("kb.h.level", { n: lv })}</h2><div class="labicons">${list.map((x) => labIco(pack, x, kbCard(pack, x, recipes(x)))).join("")}</div></div>`).join("")}</section>
+    <aside id="labdock" class="labtip labdock" aria-live="polite"></aside></div>`;
 }
 // The general rules and the artifacts share one page shell: /lab/misc, /lab/artifacts.
 async function labKbPage(kind) {

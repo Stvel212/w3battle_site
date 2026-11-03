@@ -42,13 +42,18 @@ for (const name of game.names().filter((n) => /_locales\/enus\.w3mod:units\/[^/]
 for (const [dir, mapFile] of VERSIONS) {
   const map = loadMap(path.join(mapDir, mapFile));
   // Abilities by the one upgrade they require and its level.
+  // Abilities by the one upgrade they require and its level; those that leave the
+  // level unset (Goblin's Rage) under 0, placed later by the level that names them.
   const byReq = {};
   for (const [id, a] of Object.entries(map.ability)) {
     const req = split([].concat(a.mods.areq ?? []).join(',')), lvl = split(a.mods.arqa);
-    if (req.length !== 1 || !req[0] || !(+lvl[0] > 0)) continue;
-    ((byReq[req[0]] ||= {})[+lvl[0]] ||= []).push(id);
+    if (req.length !== 1 || !req[0]) continue;
+    ((byReq[req[0]] ||= {})[+lvl[0] > 0 ? +lvl[0] : 0] ||= []).push(id);
   }
-  const fromMap = (id) => {
+  // `named`: the spell as the magic level's text gives it ("can cast Fire Wave", then
+  // its effect), for a copy of a standard ability the map leaves without text
+  // (Vulpera's Fire Wave is a Shockwave).
+  const fromMap = (id, named) => {
     const m = map.ability[id].mods, o = { type: 'spell', id };
     for (const [f, [, read]] of Object.entries(FIELDS.ability)) {
       if (f === 'duration' || f === 'targets') continue;
@@ -56,13 +61,23 @@ for (const [dir, mapFile] of VERSIONS) {
       if (v != null && v !== '' && !(Array.isArray(v) && !v.length)) o[f] = v;
     }
     if (o.name) o.name = strip(o.name);
+    if (!o.name && !o.description && named) o.name = named.name, o.description = named.effect;
     return o.name || o.description ? o : null;
   };
+  const castIn = (text) => {
+    const m = /can (?:cast|use)\s*<span[^>]*>([^<]+)<\/span>\s*(?:<br\s*\/?>\s*)?(?:<span[^>]*>([^<]+)<\/span>)?/i.exec(text || '');
+    return m ? { name: m[1].trim(), effect: (m[2] || '').trim() } : null;
+  };
+  const named = (text, id) => {
+    const n = strip(fmtName(id));
+    return n && strip(text).toLowerCase().includes(n.toLowerCase().replace(/\s*\(\d+\)$/, ''));
+  };
+  const fmtName = (id) => [].concat(map.ability[id]?.mods.atp1 ?? map.ability[id]?.mods.anam ?? [])[0] || '';
   let levels = 0, read = 0;
   const files = (await fs.readdir(path.join(root, dir))).filter((f) => f.endsWith('.json') && !['index.json', 'versions.json'].includes(f));
   for (const f of files) {
     const file = path.join(root, dir, f), pack = JSON.parse(await fs.readFile(file, 'utf8')), d = pack.data;
-    if (!d?.magic?.length || !byReq[d.magic[0].id]) continue;
+    if (!d?.magic?.length) continue;
     // The race's own nodes with text, by id.
     const own = new Map();
     const walk = (o, key) => {
@@ -81,17 +96,26 @@ for (const [dir, mapFile] of VERSIONS) {
       for (const [k, v] of Object.entries(o)) has(v, k);
     };
     has(d);
-    const req = byReq[d.magic[0].id];
+    const req = byReq[d.magic[0].id] || {};
     d.magic.forEach((m, i) => {
       // A hidden copy beside the spell a unit has is left out.
-      const ids = req[i + 1] || [], mine = ids.filter((id) => used.has(id));
+      let ids = req[i + 1] || [];
+      if (!ids.length) ids = (req[0] || []).filter((id) => named(m.description, id));
+      const mine = ids.filter((id) => used.has(id));
       const gives = (mine.length ? mine : ids).map((id) => {
-        let o = own.has(id) ? { ...own.get(id) } : fromMap(id);
+        let o = own.has(id) ? { ...own.get(id) } : fromMap(id, castIn(m.description));
         if (o && !own.has(id)) read++;
         const base = map.ability[id]?.base;
         if (o && !strip(o.name)) o.name = gameName[id] || gameName[base] || o.name;
         return o;
       }).filter(Boolean);
+      // A magic no ability requires (Rogue's Black Magic): the race's skill its text
+      // names ("Wizard can use Curse").
+      const cast = castIn(m.description), nm = (s) => strip(s.name).replace(/\s*-?\s*\[.*$/, '').toLowerCase();
+      if (!gives.length && cast) {
+        const skill = [...own.values()].find((o) => o.type === 'spell' && used.has(o.id) && nm(o) === cast.name.toLowerCase());
+        skill && gives.push({ ...skill });
+      }
       if (gives.length) m.gives = gives, levels++;
       else delete m.gives;
     });

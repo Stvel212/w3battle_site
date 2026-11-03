@@ -76,3 +76,18 @@ test('the build pages open at clean addresses', async () => {
   for (const path of ['/builds', '/builds/new', '/builds/12', '/builds/12/edit'])
     assert.equal(isPageRequest(new Request('https://w3battle.net' + path, { headers }), new URL('https://w3battle.net' + path)), true, path);
 });
+
+test('a build keeps variants for the bonuses a player takes', async t => {
+  const env = await fixture(t);
+  const variant = { bonuses: ['hgtw'], note: 'Crits matter less', stages: [{ until: 20, items: [{ c: 'Rhme', lv: 2 }] }] };
+  const { build } = await (await save(env, 'alice', { ...human, variants: [variant, { bonuses: ['hwtw', 'hgtw'], stages: [{ until: 0, items: [] }] }] })).json();
+  assert.deepEqual(build.variants, [{ bonuses: ['hgtw'], note: 'Crits matter less', stages: [{ until: 20, note: '', items: [{ c: 'Rhme', lv: 2 }] }] },
+    { bonuses: ['hwtw', 'hgtw'], note: '', stages: [{ until: 0, note: '', items: [] }] }]);
+  assert.deepEqual((await (await save(env, 'alice', human)).json()).build.variants, [], 'a build without variants has none');
+  const just = await save(env, 'alice', { ...human, bonuses: [], stages: [{ until: 20, items: [] }], variants: [variant] });
+  assert.equal(just.status, 200, 'variants alone are content');
+  for (const variants of [[{ ...variant, bonuses: [] }], [{ ...variant, bonuses: ['hgtw', 'hwtw', 'obar'] }], [variant, { ...variant, bonuses: ['hgtw'] }],
+    [{ bonuses: ['hwtw', 'hgtw'], stages: [{ until: 0 }] }, { bonuses: ['hgtw', 'hwtw'], stages: [{ until: 0 }] }], [{ ...variant, stages: [] }],
+    Array.from({ length: 7 }, (_, i) => ({ bonuses: ['b00' + i], stages: [{ until: 0 }] })), 'x', [null]])
+    assert.equal((await save(env, 'alice', { ...human, variants })).status, 400, JSON.stringify(variants).slice(0, 100));
+});

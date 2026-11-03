@@ -9,7 +9,7 @@ import { refreshIdentity } from './web-auth-identity.js';
 // Everyone reads them; the author edits and deletes, staff may delete any.
 const CODE = /^[!-*,-9;-~]{4}$/, VERSION = /^[0-9A-Za-z. _-]{0,24}$/;
 const PAGE = 24, MAX_BONUSES = 4, MAX_STAGES = 8, MAX_ITEMS = 24, MAX_LEVEL = 20, MAX_MINUTE = 180, MAX_BUILDS = 30;
-const MAX_VARIANTS = 6, MAX_VARIANT_BONUSES = 2;
+const MAX_VARIANTS = 30, MAX_VARIANT_BONUSES = 2;
 const isStaff = user => ['moderator', 'admin', 'owner'].includes(user?.role);
 
 function cleanText(value, max, code, min = 0) {
@@ -161,7 +161,7 @@ export async function raceBuildRoute(context) {
     throw new ApiError(404, 'not_found');
   }
   // A build with its bonus variants runs larger than other posts.
-  if (name === 'save') return json(await save(ctx, await readJson(ctx.request, 65536)));
+  if (name === 'save') return json(await save(ctx, await readJson(ctx.request, 131072)));
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
   throw new ApiError(404, 'not_found');
 }

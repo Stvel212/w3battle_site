@@ -88,6 +88,6 @@ test('a build keeps variants for the bonuses a player takes', async t => {
   assert.equal(just.status, 200, 'variants alone are content');
   for (const variants of [[{ ...variant, bonuses: [] }], [{ ...variant, bonuses: ['hgtw', 'hwtw', 'obar'] }], [variant, { ...variant, bonuses: ['hgtw'] }],
     [{ bonuses: ['hwtw', 'hgtw'], stages: [{ until: 0 }] }, { bonuses: ['hgtw', 'hwtw'], stages: [{ until: 0 }] }], [{ ...variant, stages: [] }],
-    Array.from({ length: 7 }, (_, i) => ({ bonuses: ['b00' + i], stages: [{ until: 0 }] })), 'x', [null]])
+    Array.from({ length: 31 }, (_, i) => ({ bonuses: ['b' + String(i).padStart(3, '0')], stages: [{ until: 0 }] })), 'x', [null]])
     assert.equal((await save(env, 'alice', { ...human, variants })).status, 400, JSON.stringify(variants).slice(0, 100));
 });

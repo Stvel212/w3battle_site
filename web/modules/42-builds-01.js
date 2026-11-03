@@ -67,7 +67,7 @@ async function bdEditor(id) {
   const drawTabs = () => {
     const tab = (i, label, cls = "") => `<button type="button" class="bdtab${cls}" role="tab" data-tab="${i}" aria-selected="${ED.cur === i}">${label}</button>`;
     $("#bdtabs").innerHTML = tab(-1, esc(t("bd.vBase"))) + ED.variants.map((v, i) => tab(i, bdWhen(v, ED.cat))).join("")
-      + (ED.variants.length < 6 ? `<button type="button" class="bdtab add" id="bdvadd">＋ ${t("bd.vAdd")}</button>` : "");
+      + (ED.variants.length < 30 ? `<button type="button" class="bdtab add" id="bdvadd">＋ ${t("bd.vAdd")}</button>` : "");
     $("#bdtabs").querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => open(+b.dataset.tab));
     const add = $("#bdvadd");
     add && (add.onclick = () => (ED.variants.push({ bonuses: [], note: "", stages: dup(ED.base) }), open(ED.variants.length - 1)));

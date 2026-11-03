@@ -505,7 +505,11 @@
       "rr": "Rerolled away",
       "buy": "Bought by a reroll",
       "wrp": "Winrate as Picked",
-      "wrr": "Winrate as Random"
+      "wrr": "Winrate as Random",
+      "p1": "1st place",
+      "p2": "2nd place",
+      "p3": "3rd place",
+      "p4": "4th place"
     }
   },
   "tl": {

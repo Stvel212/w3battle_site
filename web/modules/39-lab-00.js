@@ -285,18 +285,17 @@ pages.lab = async function(kind, code) {
 function labColumns(items, keys, ref) {
   if (!items.length) return `<div class="empty">${t("lab.noData")}</div>`;
   return `<div class="labchart"><div class="labaxis">${[100, 75, 50, 25, 0].map((v) => `<span style="bottom:${v}%">${v}%</span>`).join("")}</div>
-    <div class="labcols">${ref != null ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / 100} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, keys.map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]))}>
+    <div class="labcols k${keys.length}">${ref != null ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / 100} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, keys.map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]))}>
       <div class="labbars">${keys.map((k) => `<i class="lb-${k}${LAB.off.has("lb-" + k) ? " off" : ""}" style="height:${Math.max(0.5, Math.min(100, x[k] || 0))}%"><span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
 }
-// One 100% column per item, split into the share of each finishing place.
-function labPlaces(items) {
-  if (!items.length) return `<div class="empty">${t("lab.noData")}</div>`;
-  return `<div class="labchart"><div class="labaxis">${[100, 75, 50, 25, 0].map((v) => `<span style="bottom:${v}%">${v}%</span>`).join("")}</div>
-    <div class="labcols">${items.map((x) => {
+// Four columns per item, the share of its games finished in each place.
+function labPlaces(items, ref) {
+  return labColumns(items.map((x) => {
     const n = x.places.reduce((a, b) => a + b, 0) || 1;
-    return `<div class="labcol"${labColTip(x, x.places.map((v, i) => [`lp-${i + 1}`, t("lab.place", { n: i + 1 }), `${fmtPct(pct(v, n))} · ${v}`]))}><div class="labbars stack">${x.places.map((v, i) => `<i class="lp-${i + 1}${LAB.off.has("lp-" + (i + 1)) ? " off" : ""}" style="height:${v / n * 100}%"></i>`).join("")}</div>${x.icon}</div>`;
-  }).join("")}</div></div>`;
+    return { ...x, ...Object.fromEntries(x.places.map((v, i) => ["p" + (i + 1), pct(v, n)])) };
+  }), ["p1", "p2", "p3", "p4"], ref);
 }
+const labPlaceLegend = () => labLegend([1, 2, 3, 4].map((i) => ["lb-p" + i, String(i)]));
 // A column's card on hover (or tap): the item's name and icon, each value by its
 // colour, and the counts its title gives after the name ("Orc — 584 picks, 28.8%").
 function labColTip(x, rows) {
@@ -344,7 +343,14 @@ document.addEventListener("click", (e) => {
   document.querySelectorAll(`.labbars i.${k}`).forEach((i) => i.classList.toggle("off", off));
   document.querySelectorAll(`.lablegend [data-lk="${k}"]`).forEach((x) => x.setAttribute("aria-pressed", !off));
 });
-const labToggle = (id, cur) => `<span class="seg labtoggle" id="${id}">${["metrics", "places"].map((k) => `<button type="button" data-m="${k}" aria-pressed="${cur === k}">${t("lab." + k)}</button>`).join("")}</span>`;
+// Metrics or places, as a switch between its two names (either name also picks it).
+const labToggle = (id, cur) => `<span class="labswitchw" id="${id}"><button type="button" class="labswl" data-m="metrics">${t("lab.metrics")}</button><button type="button" class="labsw" role="switch" aria-checked="${cur === "places"}" aria-label="${esc(t("lab.places"))}"></button><button type="button" class="labswl" data-m="places">${t("lab.places")}</button></span>`;
+const labToggleWire = (id, cur, set) => $("#" + id).onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const m = b.dataset.m || (cur() === "places" ? "metrics" : "places");
+  $("#" + id + " .labsw").setAttribute("aria-checked", m === "places"), set(m);
+};
 async function labStats() {
   labColTipWire();
   app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
@@ -399,6 +405,7 @@ async function labStats() {
     const { R, total } = raceStats(ms), games = ms.length || 1;
     $("#labsb").innerHTML = `<section class="labcard"><div class="labhead"><h2 class="labh">${t("lab.allRaces")}</h2>${labToggle("labm", LAB.mode)}</div>
         <div class="labctl"><label>${t("lab.min")} <input id="labmin" type="number" min="1" max="999" value="${LAB.min}"></label>
+          <label>${t("lab.ref")} <input id="labrref" type="number" min="0" max="100" value="${LAB.ref}"></label>
           <label>${t("lab.sort")} <select id="labsort">${["wr", "pick", "place"].map((k) => `<option value="${k}"${LAB.sort === k ? " selected" : ""}>${t("lab.s." + k)}</option>`).join("")}</select></label></div>
         <div id="labrc"></div></section>
       <section class="labcard"><h2 class="labh">${t("lab.rerolls")}</h2><div id="labrr"></div></section>
@@ -407,8 +414,8 @@ async function labStats() {
     function races() {
       const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 32)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
       list.sort((a, b) => LAB.sort === "pick" ? b.pick - a.pick : LAB.sort === "place" ? (a.r.place ?? 9) - (b.r.place ?? 9) : (b.wr ?? -1) - (a.wr ?? -1) || b.pick - a.pick);
-      $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })])) :
-        labColumns(list, ["pick", "wr"], 25) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]) + `<p class="muted small">${t("lab.pickHint", { n: total })}</p>`;
+      $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list, LAB.ref) + labPlaceLegend() :
+        labColumns(list, ["pick", "wr"], LAB.ref) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]) + `<p class="muted small">${t("lab.pickHint", { n: total })}</p>`;
     }
     // All games of the source and version, the chosen percentile range brighter.
     function mmrHist() {
@@ -461,7 +468,7 @@ async function labStats() {
       const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 32), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
       const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${labSlug(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
       if (LAB.rmode === "places") {
-        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 32), places: r.places }]) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })]));
+        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 32), places: r.places }], LAB.ref) + labPlaceLegend();
         return;
       }
       // Every bonus once: how often it was picked (2nd foundation), and its win rate
@@ -489,11 +496,10 @@ async function labStats() {
       };
     }
     races(), rerolls(), mmrHist(), percentiles(), total && race();
-    $("#labm").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {
-      LAB.mode = b.dataset.m, $("#labm").querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)), races();
-    }), $("#labrm").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {
-      LAB.rmode = b.dataset.m, $("#labrm").querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)), total && race();
-    }), $("#labmin").onchange = (e) => {
+    labToggleWire("labm", () => LAB.mode, (m) => (LAB.mode = m, races())), labToggleWire("labrm", () => LAB.rmode, (m) => (LAB.rmode = m, total && race()));
+    $("#labrref").onchange = (e) => {
+      LAB.ref = Math.max(0, Math.min(100, +e.target.value || 0)), races();
+    }, $("#labmin").onchange = (e) => {
       LAB.min = Math.max(1, +e.target.value || 1), races();
     }, $("#labsort").onchange = (e) => {
       LAB.sort = e.target.value, races();

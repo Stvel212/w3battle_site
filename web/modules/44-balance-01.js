@@ -43,7 +43,7 @@ async function blPage(scopeSlug, itemCode) {
   const now = item ? `<div class="blnow">${item.card()}</div>` : "";
   // Rebalance edits the item's own card in place; rework and concept use the constructor.
   const form = !formFor ? `<p class="muted">${t("bal.pickShared")}</p>` : mode === "rebalance" && item
-    ? `<div class="blform">${head}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>
+    ? `<div class="blform">${head}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><div id="blnowedit" class="blnow blcardedit" contenteditable="true" spellcheck="false" aria-label="${esc(t("bal.before"))}">${item.card()}</div></div><span class="blarrow" aria-hidden="true">→</span>
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span><div id="bledit" class="blnow blcardedit" contenteditable="true" spellcheck="false" aria-label="${esc(t("bal.after"))}">${item.card()}</div></div></div>${foot}</div>`
     : mode === "rebalance" ? `<div class="blform">${head}<div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}"></textarea></label>
         <span class="blarrow" aria-hidden="true">→</span>
@@ -74,7 +74,7 @@ async function blPage(scopeSlug, itemCode) {
   // What the form holds: the edited card, the constructor's card, or the two text fields.
   const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => el.innerText.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   $("#blsend") && ($("#blsend").onclick = async (e) => {
-    const text = builder ? builder() : edit ? plain(edit) : $("#bltext").value.trim(), before = builder || edit ? (item && mode !== "concept" ? item.now : "") : $("#blbefore").value.trim();
+    const text = builder ? builder() : edit ? plain(edit) : $("#bltext").value.trim(), before = $("#blnowedit") ? plain($("#blnowedit")) : builder ? (item && mode !== "concept" ? item.now : "") : $("#blbefore").value.trim();
     if (!text) return $("#blerr").textContent = t("bal.err.bad_text");
     if (builder && !$("#blbname").value.trim()) return $("#blerr").textContent = t("bal.b.nameReq");
     if (text.length > 2000) return $("#blerr").textContent = t("bal.err.too_long");

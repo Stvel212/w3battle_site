@@ -52,7 +52,7 @@ function view(ctx, row, ballots, notes = []) {
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
-    ballots: ballots.map(b => ({ by: b.battletag, vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
+    ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
     notes: notes.map(n => ({ id: n.id, by: n.battletag, text: n.text, at: n.created_at,
@@ -60,7 +60,7 @@ function view(ctx, row, ballots, notes = []) {
 }
 
 async function ballotsFor(ctx, ids) {
-  const { results } = await ctx.db.prepare(`SELECT b.proposal_id,b.user_id,b.vote,b.comment,b.updated_at,u.battletag
+  const { results } = await ctx.db.prepare(`SELECT b.proposal_id,b.user_id,b.vote,b.comment,b.updated_at,u.battletag,u.role AS urole,u.balance_role AS brole
     FROM web_balance_votes b JOIN web_users u ON u.id=b.user_id
     WHERE b.proposal_id IN (SELECT value FROM json_each(?)) ORDER BY b.vote DESC, b.updated_at`).bind(JSON.stringify(ids)).all();
   const by = new Map(ids.map(id => [id, []]));

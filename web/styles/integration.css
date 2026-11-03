@@ -995,7 +995,7 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 /* A proposal's Now card is cut short, the rest by scrolling */
 .blcard .blnow { max-height: 150px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--lab-gold, #f5c542) transparent; padding-right: 6px; }
 /* Voters in one wrapping row; the arrows are green and red everywhere */
-.blcard .blballots.blrow { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; font-size: .85rem; }
+.blcard .blballots.blrow { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; font-size: .85rem; }
 .blballots.blrow li { display: inline-flex; align-items: baseline; gap: 4px; padding: 0; }
 .blwhyv { color: var(--muted); font-style: italic; }
 .blwhyv::before { content: "“"; }
@@ -1005,3 +1005,18 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .bl-against .blv, .blvb.dn, .blag { color: #e05555; }
 .blvb.up:hover, .blvb.up.on { background: color-mix(in srgb, var(--good, #3fa04c) 18%, var(--surface-2)); }
 .blvb.dn:hover, .blvb.dn.on { background: color-mix(in srgb, #e05555 18%, var(--surface-2)); }
+.blcard .blballots.blrow li { flex-wrap: nowrap; }
+.blcard .blballots.blrow .bl-against { padding: 0 8px; border-radius: 999px; }
+/* Voters: a role icon and the name in the colour of the vote */
+.blballots.blrow .bl-for { color: var(--good, #3fa04c); }
+.blballots.blrow .bl-against { color: #e05555; }
+.blballots.blrow .blvn { color: inherit; font-weight: 600; text-decoration: none; }
+.blballots.blrow .blvn:hover { text-decoration: underline; }
+.blri { width: 16px; height: 16px; flex: none; align-self: center; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Edit and Delete in the top right; the tag and the voting state sit to their left */
+.blcard .blhead { display: flex; align-items: center; gap: 8px; }
+.blcard .blhead .blmode { margin-left: auto; }
+.blacts { display: inline-flex; gap: 6px; margin-left: 4px; }
+.blacts .btn { padding: 2px 10px; font-size: .8rem; }
+.blnotes .blcmph { display: block; margin-bottom: 4px; }
+.blcard .blfoot:has(.mgerr:empty) { display: none; }

@@ -99,7 +99,8 @@ const tlTint = () => {
     });
   });
 };
-new MutationObserver(() => tlTintQueued || (tlTintQueued = !0, requestAnimationFrame(tlTint))).observe(document.documentElement, { childList: !0, subtree: !0 });
+// Not in every runtime the modules load in (the tests have no DOM observer).
+typeof MutationObserver === "function" && new MutationObserver(() => tlTintQueued || (tlTintQueued = !0, requestAnimationFrame(tlTint))).observe(document.documentElement, { childList: !0, subtree: !0 });
 const tlWho = (bt) => `<a class="fwho" href="${href("player", bt)}">${playerLabel(bt)}</a>`;
 // The list page shows players: one card each, with what they ranked and a preview,
 // under the name the player gave it, else "<name>'s tier list"; the nickname is below it.

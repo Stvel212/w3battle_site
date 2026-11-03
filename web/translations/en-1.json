@@ -268,7 +268,33 @@
       "mmr_rebuild": "Recounted MMR",
       "match_annul": "annulled game",
       "match_restore": "restored game",
-      "ranked_maps": "changed the ranked maps"
+      "ranked_maps": "changed the ranked maps",
+      "streamer_grant": "gave the streamer badge",
+      "streamer_remove": "took the streamer badge",
+      "lobby_admin_grant": "made lobby admin",
+      "lobby_admin_revoke": "removed lobby admin",
+      "name_style": "styled the name of",
+      "name_clear": "cleared the name style of",
+      "balance_delete": "deleted the balance proposal of",
+      "balance_comment_delete": "deleted a balance comment of",
+      "balance_verdict_clear": "cleared the verdict on the proposal of",
+      "balance_wontfix": "marked “won't do” on the proposal of",
+      "balance_next": "marked “next patch” on the proposal of",
+      "balance_backlog": "sent to backlog the proposal of",
+      "balance_role_helper": "made balance helper",
+      "balance_role_developer": "made balance developer",
+      "balance_role_remove": "removed from balance helpers",
+      "balance_role_invite_helper": "invited as balance helper",
+      "balance_role_invite_developer": "invited as balance developer",
+      "balance_role_invite_remove": "cancelled the balance invite of",
+      "tour_join": "joined a tournament",
+      "tour_leave": "left a tournament",
+      "news_delete": "deleted a news post",
+      "build_delete": "deleted the race build of",
+      "tierlist_delete": "deleted the tier list of",
+      "tierlist_pin": "pinned the tier list of",
+      "tierlist_unpin": "unpinned the tier list of",
+      "tiercard_clear": "cleared the tier list card of"
     },
     "done": {
       "role": "{n} is now {r}",
@@ -388,6 +414,17 @@
       "saved": "Ranked maps saved",
       "remove": "Remove",
       "bad": "Check the names: no empty or repeated ones"
+    },
+    "logKind": {
+      "all": "All",
+      "team": "Team",
+      "moderation": "Moderation",
+      "balance": "Balance",
+      "forum": "Forum",
+      "tours": "Tournaments",
+      "names": "Names",
+      "tiers": "Tier lists & builds",
+      "games": "Games"
     }
   }
 }

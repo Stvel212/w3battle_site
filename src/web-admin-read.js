@@ -73,15 +73,31 @@ export async function userList(ctx) {
   }), total, page, pages, perms: permissions(ctx.user) };
 }
 
+// The log's kinds of action, by the actions or the prefixes ("role." etc.) they hold.
+export const LOG_KINDS = Object.freeze({
+  team: ['role.', 'streamer.', 'lobby_admin.'],
+  moderation: ['mute', 'unmute', 'ban', 'chat.'],
+  balance: ['balance.', 'balance_role.'],
+  forum: ['forum.', 'news.'],
+  tours: ['tour.', 'season_prizes'],
+  names: ['name.'],
+  tiers: ['tierlist.', 'tiercard.', 'build.'],
+  games: ['match.', 'mmr.', 'ranked_maps'],
+});
+
 export async function logList(ctx, limit) {
-  const query = search(ctx);
-  const where = `a.game_id=? AND instr(lower(COALESCE(u.battletag,'')||' '||a.action||' '||a.target||' '||a.details),lower(?))>0`;
+  const query = search(ctx), kind = ctx.url.searchParams.get('kind') || '';
+  if (kind && !LOG_KINDS[kind]) throw new ApiError(400, 'invalid_kind');
+  const prefixes = LOG_KINDS[kind] || [];
+  const where = `a.game_id=? AND instr(lower(COALESCE(u.battletag,'')||' '||a.action||' '||a.target||' '||a.details),lower(?))>0`
+    + (prefixes.length ? ` AND (${prefixes.map((p) => p.endsWith('.') ? 'substr(a.action,1,?)=?' : 'a.action=?').join(' OR ')})` : '');
+  const values = [ctx.game, query, ...prefixes.flatMap((p) => p.endsWith('.') ? [p.length, p] : [p])];
   const { total } = await ctx.db.prepare(`SELECT COUNT(*) AS total FROM web_audit a
-    LEFT JOIN web_users u ON u.id=a.actor_id WHERE ${where}`).bind(ctx.game, query).first();
+    LEFT JOIN web_users u ON u.id=a.actor_id WHERE ${where}`).bind(...values).first();
   const { page, pages } = pageNumber(ctx, total, 50);
   const { results } = await ctx.db.prepare(`SELECT a.id,a.created_at AS at,u.battletag AS by,a.action,a.target,a.details
     FROM web_audit a LEFT JOIN web_users u ON u.id=a.actor_id WHERE ${where}
-    ORDER BY a.id DESC LIMIT ? OFFSET ?`).bind(ctx.game, query, limit || 50, limit ? 0 : (page - 1) * 50).all();
+    ORDER BY a.id DESC LIMIT ? OFFSET ?`).bind(...values, limit || 50, limit ? 0 : (page - 1) * 50).all();
   return { log: results, page, pages, total };
 }
 

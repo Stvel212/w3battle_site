@@ -774,3 +774,9 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
   html.d2.railmin .top, html.d2.railmin.red .top::after { display: none; }
   html.d2.railmin .railbtn { left: 12px; top: 12px; }
 }
+/* Admin log: kinds of action as filters, and their colours */
+.mglogkinds { flex-wrap: wrap; margin-bottom: 8px; }
+.mgact.a-balance, .mgact.a-balance_role { color: #6cb6ff; }
+.mgact.a-name, .mgact.a-streamer, .mgact.a-lobby_admin { color: #c792ea; }
+.mgact.a-tierlist, .mgact.a-tiercard, .mgact.a-build { color: #7fd1b9; }
+.mgact.a-tour, .mgact.a-season_prizes { color: var(--gold); }

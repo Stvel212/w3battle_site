@@ -133,6 +133,10 @@ test('admin overview, filters, bounded pages, mute list and audit search retain 
   const log = await (await call(env, '/admin/log?q=SPAM', { user: 'admin' })).json();
   assert.equal(log.total, 1); assert.equal(log.log[0].by, 'admin#1234');
   assert.equal((await (await call(env, '/admin/log?game=global', { user: 'admin' })).json()).total, 0);
+  const kind = async (k) => (await (await call(env, '/admin/log?kind=' + k, { user: 'admin' })).json()).log.map((e) => e.action);
+  assert.deepEqual(await kind('moderation'), ['ban']);
+  assert.ok((await kind('team')).every((a) => /^(role|streamer|lobby_admin)\./.test(a)));
+  assert.equal((await call(env, '/admin/log?kind=nope', { user: 'admin' })).status, 400);
   for (const query of ['filter=invalid', 'sort=invalid', 'page=-1', 'page=1e2', 'q=' + 'x'.repeat(201)])
     assert.equal((await call(env, '/admin/users?' + query, { user: 'admin' })).status, 400);
   assert.equal((await call(env, '/admin/overview?game=invalid', { user: 'admin' })).status, 404);

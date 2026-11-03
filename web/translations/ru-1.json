@@ -268,7 +268,33 @@
       "mmr_rebuild": "Пересчитал MMR",
       "match_annul": "аннулировал игру",
       "match_restore": "вернул игру",
-      "ranked_maps": "изменил ранкед-карты"
+      "ranked_maps": "изменил ранкед-карты",
+      "streamer_grant": "выдал значок стримера",
+      "streamer_remove": "снял значок стримера",
+      "lobby_admin_grant": "сделал админом лобби",
+      "lobby_admin_revoke": "снял админа лобби",
+      "name_style": "оформил ник",
+      "name_clear": "сбросил оформление ника",
+      "balance_delete": "удалил предложение по балансу от",
+      "balance_comment_delete": "удалил комментарий по балансу от",
+      "balance_verdict_clear": "снял пометку с предложения от",
+      "balance_wontfix": "пометил «не будет» предложение от",
+      "balance_next": "пометил «в следующем патче» предложение от",
+      "balance_backlog": "отправил в бэклог предложение от",
+      "balance_role_helper": "сделал помогатором",
+      "balance_role_developer": "сделал разработчиком баланса",
+      "balance_role_remove": "убрал из помогаторов",
+      "balance_role_invite_helper": "пригласил в помогаторы",
+      "balance_role_invite_developer": "пригласил в разработчики баланса",
+      "balance_role_invite_remove": "отменил приглашение",
+      "tour_join": "записался на турнир",
+      "tour_leave": "вышел из турнира",
+      "news_delete": "удалил новость",
+      "build_delete": "удалил билд расы от",
+      "tierlist_delete": "удалил тир-лист от",
+      "tierlist_pin": "закрепил тир-лист от",
+      "tierlist_unpin": "открепил тир-лист от",
+      "tiercard_clear": "очистил карточку тир-листов от"
     },
     "done": {
       "role": "{n} теперь {r}",
@@ -388,6 +414,17 @@
       "saved": "Список ранкед-карт сохранён",
       "remove": "Убрать",
       "bad": "Проверьте имена: пустые и повторы не допускаются"
+    },
+    "logKind": {
+      "all": "Все",
+      "team": "Команда",
+      "moderation": "Модерация",
+      "balance": "Баланс",
+      "forum": "Форум",
+      "tours": "Турниры",
+      "names": "Ники",
+      "tiers": "Тир-листы и билды",
+      "games": "Игры"
     }
   }
 }

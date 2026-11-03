@@ -27,13 +27,16 @@ async function blPage(scopeSlug, itemCode) {
   const shown = list.filter((p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared))
     && (BL.state === "all" || (BL.state === "open") === p.open) && (BL.cat === "all" || (p.mode || "rebalance") === BL.cat));
   const base = "/balance", scopePath = race ? base + "/" + raceSlug(race) : shared ? base + "/" + shared + "s" : base;
-  const title = race ? `${icon(race, 24)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
+  const title = race ? `${icon(race, 72)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
   const formFor = item || race, mode = race ? BL.mode : "rebalance";
   // Rework and concept build a card from the race's units and heroes.
   const info = race && mode !== "rebalance" ? await blRaceInfo(race).catch(() => ({ units: [], heroes: [] })) : null;
   if (!here()) return;
   const modeBar = race ? `<div class="blmodes" role="tablist">${BL_MODES.map((m) => `<button type="button" role="tab" class="btn ${mode === m ? "primary" : "ghost2"}" data-mode="${m}" aria-selected="${mode === m}">${t("bal.mode." + m)}</button>`).join("")}</div>` : "";
-  const cats = BL_GROUPS.map(([k, h]) => items.some((b) => (b.group || b.kind) === k) ? `<div class="blgrp">${h ? `<h3 class="bdpalg">${t(h)}</h3>` : ""}<div class="bdpick">${items.filter((b) => (b.group || b.kind) === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${scopePath}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => blScopeOf(p) === scope && p.code === b.c))}</a>`).join("")}</div></div>` : "").join("");
+  const grp = ([k, h]) => items.some((b) => (b.group || b.kind) === k) ? `<div class="blgrp g-${k}">${h ? `<h3 class="bdpalg">${t(h)}</h3>` : ""}<div class="bdpick">${items.filter((b) => (b.group || b.kind) === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${scopePath}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => blScopeOf(p) === scope && p.code === b.c))}</a>`).join("")}</div></div>` : "";
+  // Bonuses and fortress skills in the left column, towers, heroes and the Super Unit in the right.
+  const side = (keys, inn) => BL_GROUPS.filter(([k]) => keys.includes(k) === inn).sort((a, b) => keys.indexOf(a[0]) - keys.indexOf(b[0])).map(grp).join(""), right = ["upgrade", "hero", "super"];
+  const cats = `<div class="blcol">${side(right, !1)}</div><div class="blcol">${side(right, !0)}</div>`;
   const head = `<h3 class="bdpalg">${t(mode === "concept" ? "bal.conceptFor" : item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item && mode !== "concept" ? item.name : race ? codeName(race) : "" })}</h3>`;
   const foot = `<label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" maxlength="2000" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;
@@ -45,8 +48,8 @@ async function blPage(scopeSlug, itemCode) {
     : mode === "rebalance" ? `<div class="blform">${head}<div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}"></textarea></label>
         <span class="blarrow" aria-hidden="true">→</span>
         <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>${foot}</div>`
-    : `<div class="blform">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
-        <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "")}</div></div>${foot}</div>`;
+    : `<div class="blform${mode === "concept" ? " blconcept" : ""}">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
+        <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "")}</div></div>${mode === "concept" ? `<div class="blwhyside">${foot}</div>` : foot}</div>`;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
       <div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div>

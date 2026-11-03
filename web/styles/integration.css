@@ -940,3 +940,50 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .blmode.m-rework { color: #f0922b; border-color: #f0922b; }
 .blmode.m-concept { color: #2b95f0; border-color: #2b95f0; }
 .blcatabs { margin-top: -6px; }
+/* Concept: the constructor on the left, why and propose on the right */
+.blconcept { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); column-gap: 18px; align-items: start; }
+.blconcept > .bdpalg { grid-column: 1 / -1; }
+.blconcept .blwhyside { display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 1000px) { .blconcept { grid-template-columns: minmax(0, 1fr); } }
+/* Constructor: plain lists, ability modules, extra info */
+.blbul { list-style: none; padding-left: 0; }
+.blabh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.blabm { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.blabmh { display: flex; gap: 6px; align-items: center; }
+.blabmh .blabcat { flex: 0 0 auto; width: auto; max-width: 52%; }
+.blabmh .blabname { flex: 1 1 auto; min-width: 0; }
+.blabm .blabdesc { width: 100%; resize: vertical; }
+.blabp { margin: 6px 0; }
+.blabc { color: #6c7b8b; }
+.blabd { color: #ffdead; padding-left: 6px; }
+.blinfo { margin: 8px 0 0; color: var(--muted); }
+/* The chosen race on the balance page: a bigger icon and name */
+.ic.s72 { width: 72px; height: 72px; border-radius: 8px; }
+.blsech h2 { display: flex; align-items: center; gap: 14px; font-size: 1.5rem; }
+/* The mode buttons in the middle of the card header */
+.blsech { display: grid; grid-template-columns: 1fr auto 1fr; }
+.blsech .blmodes { grid-column: 2; justify-self: center; }
+@media (max-width: 900px) { .blsech { grid-template-columns: minmax(0, 1fr); } .blsech .blmodes { grid-column: 1; justify-self: start; } }
+/* Two equal columns of categories; the bonuses in two equal columns of their own */
+.blcats { column-count: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.blcats .bldesc { grid-column: 1 / -1; }
+.blgrp.g-bonus .bdpick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.blgrp.g-bonus .bdpk { max-width: none; }
+@media (max-width: 1000px) { .blcats { grid-template-columns: minmax(0, 1fr); } }
+/* Proposals: two to a row (one alone keeps the left half), compact votes and discussion */
+.blcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+@media (max-width: 1000px) { .blcards { grid-template-columns: minmax(0, 1fr); } }
+.blcards .blcard { padding: 10px 12px; margin: 0; }
+.blcards .blcmp .blnow .kbcard { padding: 0; }
+.blvrow { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.blvb { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--fg); font: 700 .85rem/1.4 var(--f-data); cursor: pointer; }
+.blvb.static { cursor: default; }
+.blvb.up:hover, .blvb.up.on, .blvb.blfor { border-color: var(--good); color: var(--good); }
+.blvb.dn:hover, .blvb.dn.on, .blvb.blag { border-color: #e05555; color: #e05555; }
+.blcomp { margin-top: 6px; font-size: .85rem; }
+.blcomp > summary { cursor: pointer; color: var(--muted); list-style-position: inside; }
+.blcomp ul { margin: 4px 0 0; padding-left: 0; list-style: none; }
+.blcomp li { padding: 3px 0; }
+.blcomp li p { margin: 0 0 0 18px; }
+.blcomp .blnotef { display: flex; gap: 6px; margin-top: 6px; }
+.blcomp .blnotef textarea { flex: 1; min-width: 0; }

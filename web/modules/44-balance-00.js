@@ -66,24 +66,26 @@ function blLeft(p) {
 function blCard(p, item) {
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
     : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
+  // A rebalance of an item shows its card from the Races tab as "Now".
+  const cardNow = item && item.card && (p.mode || "rebalance") === "rebalance";
   const state = p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
   const verdict = p.verdict ? `<div class="blverdict v-${p.verdict.mark}"><b>${t("bal.verdict." + p.verdict.mark)}</b>${p.verdict.note ? `<span>${esc(p.verdict.note)}</span>` : ""}<span class="muted small">${playerLabel(p.verdict.by)}</span></div>` : "";
-  const ballots = p.ballots.length ? `<ul class="blballots">${p.ballots.map((b) => `<li class="bl-${b.vote}"><span class="blv">${b.vote === "for" ? "▲" : "▼"}</span>${playerLabel(b.by)}${b.comment ? `<p>${esc(b.comment)}</p>` : ""}</li>`).join("")}</ul>` : "";
-  const voting = p.canVote ? `<div class="blvote"><button type="button" class="btn ${p.myVote === "for" ? "primary" : "ghost2"}" data-v="for">▲ ${t("bal.for")}</button>
-      <button type="button" class="btn ${p.myVote === "against" ? "primary blagainst" : "ghost2"}" data-v="against">▼ ${t("bal.against")}</button>
-      ${p.myVote ? `<button type="button" class="btn ghost2" data-v="">${t("bal.withdraw")}</button>` : ""}
-      <div class="blwhy" hidden><textarea class="bdsn" rows="2" maxlength="1000" placeholder="${esc(t("bal.whyPh"))}"></textarea><button type="button" class="btn primary" data-v="against!">${t("bal.sendAgainst")}</button></div></div>` : "";
-  const devbox = dev ? `<details class="bldev"><summary>${t("bal.mark")}</summary><div class="bldevf"><select class="bdsn" aria-label="${esc(t("bal.mark"))}"><option value="">${t("bal.noMark")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>
+  // Votes: a compact row of the two buttons with their counts; the reasons fold away.
+  const ballots = p.ballots.length ? `<details class="blcomp"><summary>${t("bal.votes")} · ${p.ballots.length}</summary><ul class="blballots">${p.ballots.map((b) => `<li class="bl-${b.vote}"><span class="blv">${b.vote === "for" ? "▲" : "▼"}</span>${playerLabel(b.by)}${b.comment ? `<p>${esc(b.comment)}</p>` : ""}</li>`).join("")}</ul></details>` : "";
+  const voting = p.canVote ? `<div class="blvrow"><button type="button" class="blvb up${p.myVote === "for" ? " on" : ""}" data-v="for" title="${esc(t("bal.for"))}">▲ ${p.votes.for}</button>
+      <button type="button" class="blvb dn${p.myVote === "against" ? " on" : ""}" data-v="against" title="${esc(t("bal.against"))}">▼ ${p.votes.against}</button>
+      ${p.myVote ? `<button type="button" class="blvb" data-v="" title="${esc(t("bal.withdraw"))}" aria-label="${esc(t("bal.withdraw"))}">↺</button>` : ""}</div>
+      <div class="blwhy" hidden><textarea class="bdsn" rows="2" maxlength="1000" placeholder="${esc(t("bal.whyPh"))}"></textarea><button type="button" class="btn primary" data-v="against!">${t("bal.sendAgainst")}</button></div>`
+    : `<div class="blvrow"><span class="blvb static blfor">▲ ${p.votes.for}</span><span class="blvb static blag">▼ ${p.votes.against}</span></div>`;  const devbox = dev ? `<details class="bldev"><summary>${t("bal.mark")}</summary><div class="bldevf"><select class="bdsn" aria-label="${esc(t("bal.mark"))}"><option value="">${t("bal.noMark")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>
       <input class="bdsn" maxlength="500" placeholder="${esc(t("bal.markNote"))}" value="${esc(p.verdict ? p.verdict.note : "")}"><button type="button" class="btn primary" data-mark>${t("bal.save")}</button></div></details>` : "";
   // The discussion: any helper, its author too, comments on it apart from voting.
-  const notes = `<div class="blnotes"><span class="blcmph">${t("bal.discussion")}${p.notes.length ? " · " + p.notes.length : ""}</span>${p.notes.length ? `<ul>${p.notes.map((n) => `<li><span class="blv" aria-hidden="true">💬</span>${playerLabel(n.by)}<span class="muted small">${fdate(n.at)}</span>${n.canDelete ? `<button type="button" class="btn ghost2 blunnote" data-unnote="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}<p>${esc(n.text)}</p></li>`).join("")}</ul>` : ""}
-      <div class="blnotef"><textarea class="bdsn" rows="1" maxlength="1000" placeholder="${esc(t("bal.notePh"))}"></textarea><button type="button" class="btn ghost2" data-note>${t("bal.send")}</button></div></div>`;
+  const notes = `<details class="blcomp blnotes"${p.notes.length ? "" : ""}><summary>${t("bal.discussion")}${p.notes.length ? " · " + p.notes.length : ""}</summary>${p.notes.length ? `<ul>${p.notes.map((n) => `<li><span class="blv" aria-hidden="true">💬</span>${playerLabel(n.by)}<span class="muted small">${fdate(n.at)}</span>${n.canDelete ? `<button type="button" class="btn ghost2 blunnote" data-unnote="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}<p>${esc(n.text)}</p></li>`).join("")}</ul>` : ""}
+      <div class="blnotef"><textarea class="bdsn" rows="1" maxlength="1000" placeholder="${esc(t("bal.notePh"))}"></textarea><button type="button" class="btn ghost2" data-note>${t("bal.send")}</button></div></details>`;
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}</div>
     <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}</p>
-    ${p.before ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><p>${esc(p.before)}</p></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><p>${esc(p.text)}</p></div></div>` : `<p class="bltext">${esc(p.text)}</p>`}
+    ${p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><p>${esc(p.text)}</p></div></div>` : `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}
-    <div class="bltally"><span class="blfor">▲ ${p.votes.for}</span><span class="blag">▼ ${p.votes.against}</span></div>
-    ${ballots}${verdict}${voting}${notes}${devbox}
+    ${voting}${ballots}${verdict}${notes}${devbox}
     <div class="blfoot"><span class="mgerr" role="alert"></span>${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</div></article>`;
 }

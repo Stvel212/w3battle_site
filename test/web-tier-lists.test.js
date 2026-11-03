@@ -57,7 +57,7 @@ test('tier lists reject malformed content', async t => {
     rows(Array.from({ length: 11 }, (_, i) => row('T' + i, i ? [] : ['A196']))), rows([row('', ['A196'])]),
     rows([row('x'.repeat(33), ['A196'])]), rows([row('a\nb', ['A196'])]), rows([row('S', ['A196'], 'red')]),
     rows([row('S', ['A196'], '#FF0000')]), rows([row('S', ['A196']), row('A', ['A196'])]), rows([row('S', ['abc'])]), rows([row('S', ['ab+c'])]), rows([row('S', ['A196'])], { version: 'x'.repeat(25) }), rows([row('S', ['A196'])], { version: '<b>' }),
-    rows([row('S', 'A196')]), rows([null]), rows([row('S', Array.from({ length: 61 }, (_, i) => 'x' + String(i).padStart(3, '0')))]),
+    rows([row('S', 'A196')]), rows([null]), rows([row('S', Array.from({ length: 301 }, (_, i) => 'x' + String(i).padStart(3, '0')))]),
   ]) assert.equal((await save(env, 'alice', body)).status, 400, JSON.stringify(body));
   const response = await call(env, '/tierlists/save', { method: 'POST', user: 'alice', body: races, originHeader: 'https://evil.example' });
   assert.equal(response.status, 403);
@@ -95,6 +95,12 @@ test('lists name their map version and rank tower upgrades and bonus doubles', a
   const doubles = await (await save(env, 'alice', { title: 'Orc doubles', kind: 'combo', race: 'A193', version: '1.58',
     tiers: [row('S+', ['ofrt+obar']), row('S', ['ncb1+obar'])] })).json();
   assert.deepEqual(doubles.list.tiers.map(r => r.items), [['obar+ofrt'], ['ncb1+obar']], 'a double is stored in code order');
+  // Every double of a race's twelve bonuses (66) fits in one list.
+  const codes = Array.from({ length: 12 }, (_, i) => 'bn' + String(i).padStart(2, '0'));
+  const all = codes.flatMap((a, i) => codes.slice(i + 1).map(b => a + '+' + b));
+  assert.equal((await save(env, 'alice', { title: 'Every double', kind: 'combo', race: 'A196', version: '1.59a fix5', tiers: [row('S', all.slice(0, 30)), row('A', all.slice(30))] })).status, 200);
+  const many = Array.from({ length: 301 }, (_, i) => 'A193:b' + String(i).padStart(3, '0'));
+  assert.deepEqual(await (await save(env, 'alice', { title: 'x', kind: 'bonus', tiers: [row('S', many)] })).json(), { error: 'too_many_items' });
   for (const items of [['obar'], ['obar+obar'], ['a+b'], ['obar+ofrt+ncb1'], ['obar+ofrt', 'ofrt+obar']])
     assert.equal((await save(env, 'alice', { title: 'x', kind: 'combo', race: 'A193', tiers: [row('S', items)] })).status, 400, items.join());
   const mixed = await (await save(env, 'alice', { title: 'All bonuses', kind: 'bonus', tiers: [row('S', ['A193:obar', 'A196:obar', 'A196:nef0'])] })).json();

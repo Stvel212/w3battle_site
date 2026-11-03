@@ -18,7 +18,7 @@ import { refreshIdentity } from './web-auth-identity.js';
 const KINDS = ['race', 'bonus', 'tower', 'combo'], COLOR = /^#[0-9a-f]{6}$/;
 // A rawcode is four printable characters ("RM1}" exists); "+" joins a double, ":" follows the race.
 const CODE = /^[!-*,-9;-~]{4}$/, VERSION = /^[0-9A-Za-z. _-]{0,24}$/;
-const PAGE = 24, MAX_ITEMS = 60, MAX_ROWS = 10, MAX_LISTS = 50;
+const PAGE = 24, MAX_ITEMS = 300, MAX_ROWS = 10, MAX_LISTS = 50;
 const isStaff = user => ['moderator', 'admin', 'owner'].includes(user?.role);
 const isAdmin = user => ['admin', 'owner'].includes(user?.role);
 const PLATFORMS = ['', 'bnet', 'w3c'], MAX_PINNED = 24, MAX_AVERAGED = 5000;
@@ -59,7 +59,8 @@ export function cleanTiers(value, kind = 'race') {
     });
     return { name, color: row.color, items };
   });
-  if (!seen.size || seen.size > MAX_ITEMS) throw new ApiError(400, 'bad_tiers');
+  if (!seen.size) throw new ApiError(400, 'bad_tiers');
+  if (seen.size > MAX_ITEMS) throw new ApiError(400, 'too_many_items');
   return rows;
 }
 

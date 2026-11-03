@@ -142,7 +142,10 @@ function labRaceBody(code, pack, R, B, A) {
     const ic = pack.icons || {};
     return ic[x.unit.id] || ic[x.unit.id + "-1"] ? x.unit : { ...x.unit, id: x.id, icon: x.unit.id };
   });
-  const unitAll = [...Object.values(units), fort, b.tower, barrack, ...extra].filter(Boolean), upAll = [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])];
+  // The barracks' extra unit (Human: the Rifleman Call to Arms brings), in the cell the
+  // command card leaves free.
+  const dops = d.extraUnits || [];
+  const unitAll = [...Object.values(units), fort, b.tower, barrack, ...extra, ...dops].filter(Boolean), upAll = [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])];
   LAB.rel = {};
   upAll.forEach((u) => LAB.rel[u.id] = [u.id, ...unitAll.filter((x) => (x.upgrades || []).includes(u.id)).map((x) => x.id),
     ...(d.bonuses || []).filter((x) => [...(x.relatedID || []), ...(x.unit && x.unit.upgrades || [])].includes(u.id)).map((x) => x.id)]);
@@ -157,7 +160,7 @@ function labRaceBody(code, pack, R, B, A) {
     return names.map((w) => byName.get(w)).filter(Boolean);
   };
   (d.bonuses || []).forEach((x) => LAB.rel[x.id] = [x.id, ...new Set([...(x.relatedID || []), ...usedUps(x),
-    ...(x.unit ? [x.unit.id, ...(x.unit.upgrades || [])] : [])])]);
+    ...(x.unit ? [x.unit.id, ...(x.unit.upgrades || [])] : []), ...dops.filter((u) => (x.relatedID || []).includes(u.research)).map((u) => u.id)])]);
   const panels = [
     labPanel(t("kb.tab.fort"), fort && labIco(pack, fort, unit(fort), LAB_HEAD), [
       [t("kb.h.auras"), (d.auras || []).map((a) => statIco(a, A))],
@@ -171,7 +174,11 @@ function labRaceBody(code, pack, R, B, A) {
     labPanel(t("kb.tab.bonuses"), "", [["", (d.bonuses || []).map(bonusIco)]]),
     labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), LAB_HEAD), [
       [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
-        ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), LAB_ICO, unitKeys[k]))]],
+        ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), LAB_ICO, unitKeys[k])),
+        ...dops.map((u, i) => {
+          const by = upAll.find((x) => x.id === u.research);
+          return labIco(pack, u, unit(u) + `<p class="note">${t(by ? "lab.extraBy" : "lab.extra", { u: esc(kbName(by || {})) })}</p>`, LAB_ICO, i ? "" : "W");
+        })]],
       [t("lab.bonusUnits"), extra.map((u) => labIco(pack, u, /^[A-Z]/.test(u.icon || u.id) ? kbHeroCard(pack, u) : unit(u), LAB_ICO, ""))],
       [t("kb.h.heroes"), (d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h)))]])
   ];

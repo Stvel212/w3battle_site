@@ -364,6 +364,7 @@
       "area": "Area",
       "castRange": "Cast range",
       "time": "Time",
+      "researchTime": "Research time",
       "gold": "Gold",
       "targets": "Targets",
       "tags": "Traits",

@@ -368,8 +368,10 @@ async function labStats() {
   labColTipWire();
   app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
     <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/misc">${t("lab.misc")}</a> · <a href="/lab/artifacts">${t("kb.sec.artifacts")}</a></p>
-    <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p>
-      <div class="labtop"><div><div id="labkpi"></div><div id="labpc"></div></div><div><h2 class="labh">${t("lab.byMmr")}</h2><div id="labmmr"></div></div></div></section>
+    <section class="labcard"><div class="labtop"><div><div id="labf"></div><div id="labkpi"></div></div>
+      <div class="labtm"><h1 class="labh big">${t("nav.stats")}</h1><div id="labpc"></div></div>
+      <div><h2 class="labh">${t("lab.byMmr")}</h2><div id="labmmr"></div></div></div>
+      <p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p></section>
     <div id="labsb">${loadingBox()}</div></main></div></div>`;
   let all;
   try {
@@ -443,15 +445,19 @@ async function labStats() {
     function percentiles() {
       if (!sorted.length) return void ($("#labpc").innerHTML = "");
       const top = Math.round(to === Infinity ? sorted[sorted.length - 1] : to), bottom = Math.round(from === -Infinity ? sorted[0] : from);
-      $("#labpc").innerHTML = `<div class="labpc"><span>${t("lab.pc")}</span><div class="labrange">
-        <input type="range" id="labpc0" min="0" max="100" step="5" value="${lo}" aria-label="${esc(t("lab.pcFrom"))}"><input type="range" id="labpc1" min="0" max="100" step="5" value="${hi}" aria-label="${esc(t("lab.pcTo"))}"></div>
-        <b>${lo}–${hi}</b><span class="muted">MMR ${bottom}–${top}</span></div>`;
-      // The label follows the handles; the page is drawn again when one is let go.
-      const a = $("#labpc0"), b = $("#labpc1");
+      $("#labpc").innerHTML = `<div class="labpc"><span>${t("lab.pcShort")} <i class="labinfo" tabindex="0" title="${esc(`${t("lab.pc")}: ${lo}–${hi} · MMR ${bottom}–${top}`)}">i</i></span><div class="labrange">
+        <b class="labpv" id="labpv0"></b><b class="labpv" id="labpv1"></b>
+        <input type="range" id="labpc0" min="0" max="100" step="5" value="${lo}" aria-label="${esc(t("lab.pcFrom"))}"><input type="range" id="labpc1" min="0" max="100" step="5" value="${hi}" aria-label="${esc(t("lab.pcTo"))}"></div></div>`;
+      // The values sit over the handles and follow them; the page is drawn again when one is let go.
+      const a = $("#labpc0"), b = $("#labpc1"), mark = () => [a, b].forEach((el, i) => {
+        const v = $("#labpv" + i);
+        v.textContent = el.value, v.style.left = `calc(8px + (100% - 16px) * ${el.value / 100})`;
+      });
+      mark();
       [a, b].forEach((el) => {
         el.oninput = () => {
           el === a ? +a.value > +b.value && (a.value = b.value) : +b.value < +a.value && (b.value = a.value);
-          $("#labpc b").textContent = `${a.value}–${b.value}`;
+          mark();
         }, el.onchange = () => {
           LAB.pc = [+a.value, +b.value], render();
         };

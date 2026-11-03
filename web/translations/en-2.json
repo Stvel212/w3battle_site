@@ -492,6 +492,7 @@
     "buyTip": "bought by a reroll in {b} of {n} games",
     "buyLeg": "Bought by a reroll (−150 gold), share of the race's games",
     "pc": "Lobby MMR percentile",
+    "pcShort": "Avg percentile",
     "pcFrom": "From percentile",
     "pcTo": "To percentile",
     "ref": "Reference",

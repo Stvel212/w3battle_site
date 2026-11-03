@@ -470,9 +470,9 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labstats .labrhead .muted, .labstats #labf, .labstats .labswl { font-size: 1rem; }
 .labstats .chart text { font-size: 13px; }
 /* The header: figures and the percentile range on the left, the MMR chart on the right */
-.labtop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; }
+.labtop { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; }
 .labtop .labkv.wide { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-@media (max-width: 900px) { .labtop { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .labtop { grid-template-columns: minmax(0, 1fr); } }
 .labpc { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 16px; font-size: 1rem; }
 .labpc b { font: 700 1.1rem/1 var(--f-data); min-width: 64px; text-align: center; }
 .labrange { position: relative; width: min(260px, 100%); height: 24px; }
@@ -797,4 +797,14 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 @media (max-width: 640px) { .labartrow { flex-direction: column; align-items: stretch; gap: 10px; } .lablv { flex: none; } }
 
 /* The lobby MMR histogram at 1/2.5 of the page width */
-#labmmr .chart svg { width: 40%; min-width: 0 !important; height: auto; aspect-ratio: 720 / 220; }
+#labmmr .chart svg { width: 100%; min-width: 0 !important; height: auto; aspect-ratio: 720 / 220; }
+
+.labtop #labf { justify-content: flex-start; flex-wrap: wrap; }
+.labtop .labkv.wide { grid-template-columns: repeat(5, auto); justify-content: space-between; }
+.labtm { text-align: center; }
+.labtm .labh.big { margin: 0 0 16px; }
+.labtm .labpc { margin-top: 0; flex-wrap: nowrap; }
+.labtm .labrange { padding-top: 26px; box-sizing: content-box; }
+.labpv { position: absolute; top: 0; transform: translateX(-50%); padding: 2px 8px; font: 700 .85rem/1.2 var(--f-data); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.labinfo { display: inline-block; width: 14px; height: 14px; line-height: 14px; text-align: center; font: 700 .7rem/14px var(--f-data); font-style: normal; color: var(--muted); border: 1px solid var(--muted); border-radius: 50%; cursor: help; }
+.labtm .labrange input { top: 26px; bottom: auto; height: 24px; }

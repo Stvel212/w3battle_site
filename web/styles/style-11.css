@@ -72,8 +72,8 @@
 .tlboard.edit .tllabel { cursor: text; }
 .tlboard.edit .tllabel:hover span, .tlboard.edit .tllabel:focus-visible span { text-decoration: underline dotted; }
 /* A double is its two bonus icons side by side. */
-.tlcombo { display: inline-flex; gap: 0; padding: 0; border: 3px solid var(--ember); border-radius: 6px; }
-.tlitem:nth-child(even) .tlcombo { border-color: color-mix(in srgb, var(--ember) 50%, #000); }
+.tlcombo { display: inline-flex; gap: 0; padding: 0; margin-right: 3px; border: 4px solid color-mix(in srgb, var(--ember) 60%, #000); border-radius: 6px; }
+.tlitem:nth-child(even) .tlcombo { border-color: #8a6d12; }
 .tlcombo > :first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .tlcombo > :last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .tlboard.mini .tlcombo { border-width: 1px; gap: 0; }

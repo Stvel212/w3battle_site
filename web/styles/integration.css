@@ -436,10 +436,43 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
   .labsubs { grid-template-columns: minmax(0, 1fr); }
 }
 .lb-rr { background: #f97316; }
-.labauras { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 8px; }
-.labaura { padding: 2px; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; line-height: 0; opacity: .7; }
-.labaura[aria-pressed=true] { border-color: var(--lab-gold); opacity: 1; }
-.labaura:hover { opacity: 1; }
+.lb-buy { background: #a855f7; }
+.lb-wrp { background: #22c55e; }
+.lb-wrr { background: #f97316; }
+/* Statistics (beta): larger type and charts than the race pages */
+.labstats { --lab-h: 300px; --lab-ico: 38px; }
+.labstats .labnote { font-size: 1rem; }
+.labstats .labh { font-size: 1.3rem; }
+.labstats .labh.big { font-size: 2rem; }
+.labstats .labkv b { font-size: 1.6rem; }
+.labstats .labkv span { font-size: .95rem; }
+.labstats .labctl, .labstats .lablegend { font-size: .95rem; }
+.labstats .lablegend i { width: 22px; height: 12px; }
+.labstats .labaxis, .labstats .labbars { height: var(--lab-h); }
+.labstats .labaxis { font-size: .8rem; }
+.labstats .labchart { grid-template-columns: 42px minmax(0, 1fr); }
+.labstats .labcols { background-image: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 75px); background-size: 100% var(--lab-h); }
+.labstats .labcol { flex-basis: 38px; }
+.labstats .labcol > a, .labstats .labcol > .ic { height: 32px; }
+.labstats .labbars i { max-width: 20px; }
+.labstats .labbars i span { top: -16px; font-size: .72rem; }
+.labstats .labsub h4 { font-size: 1.1rem; }
+.labstats .labrhead h3 { font-size: 1.4rem; }
+.labstats .labrhead .muted, .labstats #labf, .labstats .labtoggle button { font-size: 1rem; }
+.labstats .chart text { font-size: 13px; }
+/* The header: figures and the percentile range on the left, the MMR chart on the right */
+.labtop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; }
+.labtop .labkv.wide { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+@media (max-width: 900px) { .labtop { grid-template-columns: minmax(0, 1fr); } }
+.labpc { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 16px; font-size: 1rem; }
+.labpc b { font: 700 1.1rem/1 var(--f-data); min-width: 64px; text-align: center; }
+.labrange { position: relative; width: min(260px, 100%); height: 24px; }
+.labrange input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.labrange input::-webkit-slider-runnable-track { height: 4px; background: var(--line); border-radius: 2px; }
+.labrange input:last-child::-webkit-slider-runnable-track { background: none; }
+.labrange input::-moz-range-track { height: 4px; background: var(--line); border-radius: 2px; }
+.labrange input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--ember); border: 2px solid var(--fg); cursor: pointer; }
+.labrange input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: var(--ember); border: 2px solid var(--fg); cursor: pointer; }
 
 /* Phones held sideways and small tablets (761–1199px): the header stays as
    compact as on a phone, one scrolling row of links and small controls. */

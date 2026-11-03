@@ -1,21 +1,10 @@
 // Test pages, linked from nowhere: the knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
 // same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc.
-const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "" };
+const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], ref: 25, bsort: "wrp" };
 // Every race a player was offered, in order; all but the last were rerolled away.
 function labOffers(p) {
   return p.rerolls && p.initRace ? [p.initRace, ...p.rerollRaces].slice(0, p.rerolls + 1) : [p.race];
-}
-// Per item: picks, wins, pick share of `base` players and win rate. `code` picks the item.
-function labItems(players, code, base) {
-  const M = new Map();
-  players.forEach((p) => {
-    const c = code(p);
-    if (!c) return;
-    const r = M.get(c) || { c, picks: 0, wins: 0 };
-    r.picks++, p.place === 1 && r.wins++, M.set(c, r);
-  });
-  return [...M.values()].map((r) => ({ ...r, wr: pct(r.wins, r.picks), share: pct(r.picks, base || 1) })).sort((a, b) => b.picks - a.picks);
 }
 // screborn's W3Champions games on Reborn 1.58 – 1.59a fix5, kept as an archive (tools/screborn-archive.mjs).
 function labArchive() {
@@ -259,7 +248,7 @@ pages.lab = async function(kind, code) {
 function labColumns(items, keys, ref) {
   if (!items.length) return `<div class="empty">${t("lab.noData")}</div>`;
   return `<div class="labchart"><div class="labaxis">${[100, 75, 50, 25, 0].map((v) => `<span style="bottom:${v}%">${v}%</span>`).join("")}</div>
-    <div class="labcols">${ref != null ? `<i class="labref" style="bottom:calc(30px + ${ref * 2.2}px)"></i>` : ""}${items.map((x) => `<div class="labcol" title="${esc(x.title)}">
+    <div class="labcols">${ref != null ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / 100} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol" title="${esc(x.title)}">
       <div class="labbars">${keys.map((k) => `<i class="lb-${k}" style="height:${Math.max(0.5, Math.min(100, x[k] || 0))}%"><span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
 }
 // One 100% column per item, split into the share of each finishing place.
@@ -274,9 +263,10 @@ function labPlaces(items) {
 const labLegend = (keys) => `<div class="lablegend">${keys.map(([k, label]) => `<span><i class="${k}"></i>${label}</span>`).join("")}</div>`;
 const labToggle = (id, cur) => `<span class="seg labtoggle" id="${id}">${["metrics", "places"].map((k) => `<button type="button" data-m="${k}" aria-pressed="${cur === k}">${t("lab." + k)}</button>`).join("")}</span>`;
 async function labStats() {
-  app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
+  app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
     <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/misc">${t("lab.misc")}</a></p>
-    <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p><div id="labkpi"></div></section>
+    <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p>
+      <div class="labtop"><div><div id="labkpi"></div><div id="labpc"></div></div><div><h2 class="labh">${t("lab.byMmr")}</h2><div id="labmmr"></div></div></div></section>
     <div id="labsb">${loadingBox()}</div></main></div></div>`;
   let all;
   try {
@@ -307,7 +297,16 @@ async function labStats() {
     LAB.ver = e.target.value, render();
   };
   function render() {
-    const ms = all.filter((m) => ofSrc(m) && (!LAB.ver || m.ver === LAB.ver)), times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map((m) => m.mmr ?? lobbyMmr(m)).filter(Number.isFinite);
+    const base = all.filter((m) => ofSrc(m) && (!LAB.ver || m.ver === LAB.ver)), mmrOf = (m) => m.mmr ?? lobbyMmr(m);
+    // The chosen percentiles of the average lobby MMR, as MMR bounds among these games;
+    // a narrower range leaves out the games without MMR.
+    const sorted = base.map(mmrOf).filter(Number.isFinite).sort((a, b) => a - b), at = (p) => sorted[Math.min(sorted.length - 1, Math.floor(p / 100 * sorted.length))];
+    const [lo, hi] = LAB.pc, whole = lo === 0 && hi === 100 || !sorted.length, from = whole || !lo ? -Infinity : at(lo), to = whole || hi === 100 ? Infinity : at(hi);
+    const ms = whole ? base : base.filter((m) => {
+      const v = mmrOf(m);
+      return Number.isFinite(v) && v >= from && v <= to;
+    });
+    const times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map(mmrOf).filter(Number.isFinite);
     const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     $("#labarchnote").hidden = LAB.src !== "archive", $("#labkpi").innerHTML = `<div class="labkv wide"><div><b>${fmtInt(ms.length)}</b><span>${t("lab.k.matches")}</span></div>
       <div><b>${times.length ? fmtDate(new Date(times[0]).toISOString()) : "—"}</b><span>${t("lab.k.first")}</span></div>
@@ -319,74 +318,93 @@ async function labStats() {
           <label>${t("lab.sort")} <select id="labsort">${["wr", "pick", "place"].map((k) => `<option value="${k}"${LAB.sort === k ? " selected" : ""}>${t("lab.s." + k)}</option>`).join("")}</select></label></div>
         <div id="labrc"></div></section>
       <section class="labcard"><h2 class="labh">${t("lab.rerolls")}</h2><div id="labrr"></div></section>
-      <section class="labcard"><h2 class="labh">${t("lab.auraByRace")}</h2><div id="labar"></div></section>
-      <section class="labcard"><h2 class="labh">${t("lab.byMmr")}</h2><div id="labmmr"></div></section>
       <section class="labcard"><div class="labhead"><h2 class="labh">${t("lab.byRace")}</h2>${labToggle("labrm", LAB.rmode)}</div>
         ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
     function races() {
-      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 24)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
+      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 32)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
       list.sort((a, b) => LAB.sort === "pick" ? b.pick - a.pick : LAB.sort === "place" ? (a.r.place ?? 9) - (b.r.place ?? 9) : (b.wr ?? -1) - (a.wr ?? -1) || b.pick - a.pick);
       $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })])) :
         labColumns(list, ["pick", "wr"], 25) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]) + `<p class="muted small">${t("lab.pickHint", { n: total })}</p>`;
     }
+    // All games of the source and version, the chosen percentile range brighter.
     function mmrHist() {
       const buckets = {};
-      mmrs.forEach((v) => {
+      sorted.forEach((v) => {
         const b = Math.floor(v / 50) * 50;
         buckets[b] = (buckets[b] || 0) + 1;
       });
       const ks = Object.keys(buckets).map(Number).sort((a, b) => a - b);
-      $("#labmmr").innerHTML = ks.length ? columnChart(ks.map((k) => [String(k), buckets[k]]), t("lab.byMmr")) : `<div class="empty">${t("lab.noData")}</div>`;
+      $("#labmmr").innerHTML = ks.length ? columnChart(ks.map((k) => [String(k), buckets[k], k + 50 > from && k <= to]), t("lab.byMmr")) : `<div class="empty">${t("lab.noData")}</div>`;
     }
+    function percentiles() {
+      if (!sorted.length) return void ($("#labpc").innerHTML = "");
+      const top = Math.round(to === Infinity ? sorted[sorted.length - 1] : to), bottom = Math.round(from === -Infinity ? sorted[0] : from);
+      $("#labpc").innerHTML = `<div class="labpc"><span>${t("lab.pc")}</span><div class="labrange">
+        <input type="range" id="labpc0" min="0" max="100" step="5" value="${lo}" aria-label="${esc(t("lab.pcFrom"))}"><input type="range" id="labpc1" min="0" max="100" step="5" value="${hi}" aria-label="${esc(t("lab.pcTo"))}"></div>
+        <b>${lo}–${hi}</b><span class="muted">MMR ${bottom}–${top}</span></div>`;
+      // The label follows the handles; the page is drawn again when one is let go.
+      const a = $("#labpc0"), b = $("#labpc1");
+      [a, b].forEach((el) => {
+        el.oninput = () => {
+          el === a ? +a.value > +b.value && (a.value = b.value) : +b.value < +a.value && (b.value = a.value);
+          $("#labpc b").textContent = `${a.value}–${b.value}`;
+        }, el.onchange = () => {
+          LAB.pc = [+a.value, +b.value], render();
+        };
+      });
+    }
+    // Per race: how often it was rerolled away when offered, and how many of its games
+    // it was bought by a reroll (150 gold).
     function rerolls() {
-      const ps = ms.flatMap((m) => m.players.filter((p) => p.race)), offers = {}, gone = {};
-      ps.forEach((p) => labOffers(p).forEach((c, i, a) => {
-        offers[c] = (offers[c] || 0) + 1, i < a.length - 1 && (gone[c] = (gone[c] || 0) + 1);
-      }));
-      const list = Object.keys(offers).map((c) => ({ c, n: offers[c], rr: pct(gone[c] || 0, offers[c]) })).sort((a, b) => b.rr - a.rr || b.n - a.n);
-      const any = ps.filter((p) => p.rerolls > 0).length;
-      $("#labrr").innerHTML = `<p class="muted small" style="text-align:center">${t("lab.rerollShare", { p: fmtPct(pct(any, ps.length || 1)), n: ps.length })}</p>` +
-        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${t("lab.rerollTip", { n: x.n, g: gone[x.c] || 0 })}`, icon: icon(x.c, 24), rr: x.rr })), ["rr"]) +
-        labLegend([["lb-rr", t("lab.rerollLeg")]]);
-    }
-    function auraByRace() {
-      const ps = ms.flatMap((m) => m.players.filter((p) => p.race && p.aura)), auras = labItems(ps, (p) => p.aura, ps.length);
-      if (!auras.length) return void ($("#labar").innerHTML = `<div class="empty">${t("lab.noData")}</div>`);
-      LAB.aura = auras.some((a) => a.c === LAB.aura) ? LAB.aura : auras[0].c;
-      const byRace = {};
+      const ps = ms.flatMap((m) => m.players.filter((p) => p.race)), offers = {}, gone = {}, bought = {}, played = {};
       ps.forEach((p) => {
-        const r = byRace[p.race] || (byRace[p.race] = { n: 0, k: 0 });
-        r.n++, p.aura === LAB.aura && r.k++;
+        played[p.race] = (played[p.race] || 0) + 1;
+        labOffers(p).forEach((c, i, a) => {
+          offers[c] = (offers[c] || 0) + 1, i < a.length - 1 ? gone[c] = (gone[c] || 0) + 1 : i && (bought[c] = (bought[c] || 0) + 1);
+        });
       });
-      const list = Object.keys(byRace).map((c) => ({ c, ...byRace[c], pick: pct(byRace[c].k, byRace[c].n) })).sort((a, b) => b.pick - a.pick);
-      $("#labar").innerHTML = `<div class="labauras">${auras.map((a) => `<button type="button" class="labaura" data-aura="${esc(a.c)}" aria-pressed="${a.c === LAB.aura}" title="${esc(codeName(a.c) + " — " + fmtPct(a.share))}">${icon(a.c, 24)}</button>`).join("")}</div>
-        <p class="labrhead">${icon(LAB.aura, 40)}<b>${esc(codeName(LAB.aura))}</b><span class="muted small">${t("lab.auraTotal", { p: fmtPct(pct(auras.find((a) => a.c === LAB.aura).picks, ps.length)) })}</span></p>` +
-        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${x.k} / ${x.n}`, icon: `<a href="/lab/race/${labSlug(x.c)}">${icon(x.c, 24)}</a>`, pick: x.pick })), ["pick"]) +
-        labLegend([["lb-pick", t("lab.auraLeg")]]);
-      $("#labar").querySelectorAll("[data-aura]").forEach((b) => b.onclick = () => {
-        LAB.aura = b.dataset.aura, auraByRace();
-      });
+      const list = Object.keys(offers).map((c) => ({ c, n: offers[c], rr: pct(gone[c] || 0, offers[c]), buy: pct(bought[c] || 0, played[c] || 1) })).sort((a, b) => b.rr - a.rr || b.n - a.n);
+      const any = ps.filter((p) => p.rerolls > 0).length;
+      $("#labrr").innerHTML = `<p class="muted" style="text-align:center">${t("lab.rerollShare", { p: fmtPct(pct(any, ps.length || 1)), n: ps.length })}</p>` +
+        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${t("lab.rerollTip", { n: x.n, g: gone[x.c] || 0 })} · ${t("lab.buyTip", { b: bought[x.c] || 0, n: played[x.c] || 0 })}`, icon: icon(x.c, 32), rr: x.rr, buy: x.buy })), ["rr", "buy"]) +
+        labLegend([["lb-rr", t("lab.rerollLeg")], ["lb-buy", t("lab.buyLeg")]]);
     }
     function race() {
       const c = LAB.race && R[LAB.race] ? LAB.race : Object.entries(R).sort((a, b) => b[1].picks - a[1].picks)[0][0], r = R[c];
       LAB.race = c, $("#labsb").querySelectorAll("[data-race]").forEach((a) => labCode(a.dataset.race) === c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
       const mine = ms.filter((m) => m.players.some((p) => p.race === c)), own = mine.map((m) => ({ ...m, players: m.players.filter((p) => p.race === c) }));
-      const ownP = own.flatMap((m) => m.players), randomB = labItems(ownP, (p) => p.bonus[0], ownP.length), pickedB = labItems(ownP, (p) => p.bonus[1], ownP.length), aura = itemStats(own, "aura").sort((a, b) => b.picks - a.picks), ult = itemStats(own, "ult").sort((a, b) => b.picks - a.picks);
-      const share = (x) => ({ title: `${codeName(x.c)} — ${x.picks}, ${fmtPct(x.share)} · ${t("lab.wr")} ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: x.share, wr: x.wr });
-      const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 24), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
+      const ownP = own.flatMap((m) => m.players), aura = itemStats(own, "aura").sort((a, b) => b.picks - a.picks), ult = itemStats(own, "ult").sort((a, b) => b.picks - a.picks);
+      const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 32), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
       const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${labSlug(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
       if (LAB.rmode === "places") {
-        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 24), places: r.places }]) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })]));
+        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 32), places: r.places }]) + labLegend([1, 2, 3, 4].map((i) => ["lp-" + i, t("lab.place", { n: i })]));
         return;
       }
+      // Every bonus once: how often it was picked (2nd foundation), and its win rate
+      // when picked and when it came at random (1st foundation).
+      const B = new Map(), bonusOf = (c) => B.get(c) || (B.set(c, { c, pick: 0, pickW: 0, rnd: 0, rndW: 0 }), B.get(c));
+      ownP.forEach((p) => {
+        const won = p.place === 1, [rnd, picked] = p.bonus;
+        rnd && (bonusOf(rnd).rnd++, won && bonusOf(rnd).rndW++), picked && (bonusOf(picked).pick++, won && bonusOf(picked).pickW++);
+      });
+      const bonuses = [...B.values()].map((b) => ({ title: `${codeName(b.c)} — ${t("lab.chosen")}: ${b.pick}, ${fmtPct(pct(b.pickW, b.pick))} · ${t("lab.rolled")}: ${b.rnd}, ${fmtPct(pct(b.rndW, b.rnd))}`,
+        icon: icon(b.c, 32), pick: pct(b.pick, ownP.length || 1), wrp: b.pick ? pct(b.pickW, b.pick) : null, wrr: b.rnd ? pct(b.rndW, b.rnd) : null }))
+        .sort((x, y) => (y[LAB.bsort] ?? -1) - (x[LAB.bsort] ?? -1) || y.pick - x.pick);
       const block = (title, list, keys, legend, ref) => `<div class="labsub"><h4>${title}</h4>${labColumns(list, keys, ref)}${legend}</div>`;
-      $("#labrd").innerHTML = head + `<div class="labsubs">
-        ${block(t("lab.bonusRandom"), randomB.map(share), ["pick", "wr"], labLegend([["lb-pick", t("lab.dropRate")], ["lb-wr", t("lab.wr")]]), 25)}
-        ${block(t("lab.bonusPicked"), pickedB.map(share), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), 25)}
-        ${block(t("stats.itab.aura"), aura.map(item), ["pick", "wr"], "", 25)}
-        ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], "", 25)}</div>`;
+      $("#labrd").innerHTML = head + `<div class="labsub"><div class="labhead"><h4>${t("lab.bonuses")}</h4></div>
+          <div class="labctl"><label>${t("lab.ref")} <input id="labbref" type="number" min="0" max="100" value="${LAB.ref}"></label>
+            <label>${t("lab.sort")} <select id="labbsort">${["pick", "wrp", "wrr"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${t("lab.b." + k)}</option>`).join("")}</select></label></div>
+          ${labColumns(bonuses, ["pick", "wrp", "wrr"], LAB.ref)}${labLegend([["lb-pick", t("lab.b.pick")], ["lb-wrp", t("lab.b.wrp")], ["lb-wrr", t("lab.b.wrr")]])}</div>
+        <div class="labsubs">
+        ${block(t("stats.itab.aura"), aura.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}
+        ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}</div>`;
+      $("#labbref").onchange = (e) => {
+        LAB.ref = Math.max(0, Math.min(100, +e.target.value || 0)), race();
+      }, $("#labbsort").onchange = (e) => {
+        LAB.bsort = e.target.value, race();
+      };
     }
-    races(), rerolls(), auraByRace(), mmrHist(), total && race();
+    races(), rerolls(), mmrHist(), percentiles(), total && race();
     $("#labm").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {
       LAB.mode = b.dataset.m, $("#labm").querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)), races();
     }), $("#labrm").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {

@@ -122,10 +122,16 @@ function labRaceBody(code, pack, R, B, A) {
   // a bonus and the upgrades it unlocks.
   // The buildings in the panel headers count as units: Steel Arrowheads lights the
   // castle, the tower and the barracks it gives damage to.
-  const unitAll = [...Object.values(units), fort, b.tower, barrack].filter(Boolean), upAll = [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])];
+  // The units bonuses bring stand in the barracks after its own; one with no
+  // picture of its own shows its bonus's.
+  const extra = (d.bonuses || []).filter((x) => x.unit && x.unit.id).map((x) => {
+    const ic = pack.icons || {};
+    return ic[x.unit.id] || ic[x.unit.id + "-1"] ? x.unit : { ...x.unit, id: x.id, icon: x.unit.id };
+  });
+  const unitAll = [...Object.values(units), fort, b.tower, barrack, ...extra].filter(Boolean), upAll = [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])];
   LAB.rel = {};
   upAll.forEach((u) => LAB.rel[u.id] = [u.id, ...unitAll.filter((x) => (x.upgrades || []).includes(u.id)).map((x) => x.id),
-    ...(d.bonuses || []).filter((x) => (x.relatedID || []).includes(u.id)).map((x) => x.id)]);
+    ...(d.bonuses || []).filter((x) => [...(x.relatedID || []), ...(x.unit && x.unit.upgrades || [])].includes(u.id)).map((x) => x.id)]);
   unitAll.forEach((x) => LAB.rel[x.id] = [x.id, ...(x.upgrades || [])]);
   // A bonus that brings a unit names the upgrades that unit uses after "Upgrades used:".
   const byName = new Map(upAll.map((u) => [kbName(u).toLowerCase(), u.id]));
@@ -136,7 +142,8 @@ function labRaceBody(code, pack, R, B, A) {
     const names = text.split(/<[^>]*>|\r?\n/).map((s) => s.trim().toLowerCase()).filter(Boolean);
     return names.map((w) => byName.get(w)).filter(Boolean);
   };
-  (d.bonuses || []).forEach((x) => LAB.rel[x.id] = [x.id, ...new Set([...(x.relatedID || []), ...usedUps(x)])]);
+  (d.bonuses || []).forEach((x) => LAB.rel[x.id] = [x.id, ...new Set([...(x.relatedID || []), ...usedUps(x),
+    ...(x.unit ? [x.unit.id, ...(x.unit.upgrades || [])] : [])])]);
   const panels = [
     labPanel(t("kb.tab.fort"), fort && labIco(pack, fort, unit(fort), LAB_HEAD), [
       [t("kb.h.auras"), (d.auras || []).map((a) => statIco(a, A))],
@@ -151,6 +158,7 @@ function labRaceBody(code, pack, R, B, A) {
     labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), LAB_HEAD), [
       [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
         ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), LAB_ICO, unitKeys[k]))]],
+      [t("lab.bonusUnits"), extra.map((u) => labIco(pack, u, /^[A-Z]/.test(u.icon || u.id) ? kbHeroCard(pack, u) : unit(u), LAB_ICO, ""))],
       [t("kb.h.heroes"), (d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h)))]])
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;

@@ -795,3 +795,6 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labartrow .labicons { flex: 1 1 auto; justify-content: center; gap: 10px 14px; }
 .lablv { flex: 0 0 90px; margin: 0; font: 700 1.1rem/1.2 var(--f-body); color: var(--lab-gold); }
 @media (max-width: 640px) { .labartrow { flex-direction: column; align-items: stretch; gap: 10px; } .lablv { flex: none; } }
+
+/* The lobby MMR histogram at 1/2.5 of the page width */
+#labmmr .chart svg { width: 40%; min-width: 0 !important; height: auto; aspect-ratio: 720 / 220; }

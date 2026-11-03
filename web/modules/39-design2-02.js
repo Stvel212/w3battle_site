@@ -47,7 +47,7 @@ function designButtons() {
   const tools = document.querySelector(".top .tools");
   if (!tools) return;
   let b = $("#design");
-  b || (b = document.createElement("button"), b.id = "design", b.type = "button", b.onclick = () => setDesign(D2.fan)), D2.on ? (b.className = "chipbtn designbtn", tools.insertBefore(b, $("#lang"))) : (b.className = "designfab", document.body.appendChild(b)), b.innerHTML = !D2.fan ? `<span class="db-l">${t("d2.back")}</span><span class="db-s">${t("d2.backShort")}</span>` : `<span class="spark" aria-hidden="true">✦</span><span>${t("d2.try")}</span>`, b.title = !D2.fan ? t("d2.backHint") : t("d2.tryHint");
+  b || (b = document.createElement("button"), b.id = "design", b.type = "button", b.onclick = () => setDesign(D2.fan)), D2.on ? (b.className = "chipbtn designbtn", tools.insertBefore(b, $("#theme"))) : (b.className = "designfab", document.body.appendChild(b)), b.innerHTML = !D2.fan ? `<span class="db-l">${t("d2.back")}</span><span class="db-s">${t("d2.backShort")}</span>` : `<span class="spark" aria-hidden="true">✦</span><span>${t("d2.try")}</span>`, b.title = !D2.fan ? t("d2.backHint") : t("d2.tryHint");
   // The style changes only when a person picks one of the three; nothing cycles on its own.
   let k = $("#skin");
   D2.on ? (k || (k = document.createElement("div"), k.id = "skin", k.className = "chipbtn skinseg", k.setAttribute("role", "radiogroup"), k.onclick = (e) => {

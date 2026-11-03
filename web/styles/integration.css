@@ -856,3 +856,35 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labstats #labrc .labcols.k4 .labcol { flex-basis: 64px; }
 .labstats #labrc .labcol > a, .labstats #labrc .labcol > .ic { height: 43px; }
 @media (max-width: 1100px) { .labstats .labtitle { position: static; transform: none; justify-content: center; } }
+/* The same column width in both modes, so the icons keep their places when it is switched */
+.labstats #labrc .labcols, .labstats #labrc .labcols.k4 { gap: 0; }
+.labstats #labrc .labcol, .labstats #labrc .labcols.k4 .labcol { flex-basis: 64px; }
+/* Metrics: blue, places: green like the first place */
+.labsw { background: #2b95f0; }
+.labsw[aria-checked=true] { background: #6fbf73; }
+/* Race rerolls and Data by Race: the All Races chart's offset and icon size */
+.labrrn { grid-column: 3; grid-row: 1; justify-self: end; margin: 0; text-align: right; }
+.labstats #labrr .labchart { margin: 0 -6px 0 -10px; grid-template-columns: 34px minmax(0, 1fr); }
+.labstats #labrr, .labstats #labrd > .labsub { --lab-ico: 49px; }
+.labstats #labrr .labcols, .labstats #labrd > .labsub .labcols { gap: 0; }
+.labstats #labrr .labcol, .labstats #labrd > .labsub .labcol { flex-basis: 64px; }
+.labstats #labrr .labcol > a, .labstats #labrr .labcol > .ic, .labstats #labrd > .labsub .labcol > a, .labstats #labrd > .labsub .labcol > .ic { height: 43px; }
+.labrhead { position: relative; }
+.labrbon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; color: var(--lab-gold); font-size: 1.1rem; }
+/* Auras and ultimates: a shorter chart, the full scale kept */
+.labstats .labsubs { --lab-h: 170px; --lab-step: 42.5px; }
+@media (max-width: 700px) { .labrbon { position: static; transform: none; } }
+/* The community links: icons in one row */
+@media (min-width: 1200px) {
+  html.d2 .ngroup.nsocial { display: flex; flex-wrap: wrap; gap: 6px; }
+  html.d2 .ngroup.nsocial .nglabel { flex: 0 0 100%; }
+  html.d2 .nav .nsocial a.nico { padding: 8px 10px; justify-content: center; }
+}
+/* The brand: letters only, capitals, left-aligned */
+html.d2 .brand { justify-content: flex-start; text-align: left; }
+html.d2 .brand b { font-size: 1.85rem; text-transform: uppercase; }
+html.d2 .nglabel { text-transform: uppercase; }
+/* The language button sits at the right of the brand, at the top */
+.brandrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: auto; }
+.brandrow .brand { margin-right: 0; }
+html.d2 .brandrow #lang { width: auto; min-width: 0; padding: 4px 8px; font-size: .8rem; flex: none; }

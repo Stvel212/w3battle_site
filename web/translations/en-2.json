@@ -218,7 +218,8 @@
     "backHint": "Return to the previous look",
     "ng": {
       "play": "Play",
-      "know": "Learn",
+      "know": "Knowledge Base",
+      "meta": "Meta",
       "community": "Community"
     },
     "search": "Search",

@@ -350,6 +350,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 @font-face { font-family: "Friz Quadrata"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-bold.otf) format("opentype"); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: "Friz Quadrata Cyrillic"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-cyrillic.ttf) format("truetype"); font-display: swap; }
 .w3txt { font-family: "PT Serif", var(--f-body), serif; }
+.ic.s28 { width: 28px; height: 28px; border-radius: 4px; }
 .ic.s50 { width: 50px; height: 50px; }
 .labstrip a { flex: none; display: block; line-height: 0; border-radius: 6px; outline: 2px solid transparent; opacity: .72; transition: opacity .15s, outline-color .15s; }
 .labstrip a:hover, .labstrip a[aria-current] { opacity: 1; }

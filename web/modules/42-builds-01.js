@@ -1,7 +1,9 @@
 // The build editor: the race's bonuses are picked in the order they are taken (up to
 // four). Stages are the build's timeline; one is active, and a click on an upgrade or
 // aura below adds it there or raises its level, or it is dragged into any stage. A
-// click on an item's icon in a stage steps its level.
+// click on an item's icon in a stage steps its level. The base build can have variants
+// for a bonus the player takes: each starts as a copy of the base stages and is edited
+// on its own tab, which marks what it changes from the base.
 async function bdEditor(id) {
   app.innerHTML = `<div class="wrap"><main class="page tlpage"><a href="${id ? "/builds/" + id : "/builds"}" class="back">${t("bd.back")}</a><div id="bde">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "builds" && curPath() === at;
@@ -11,8 +13,11 @@ async function bdEditor(id) {
   }
   const vers = await tlVersions(), races = await tlRaceCodes(vers[0] || "").catch(() => labRaceCodes());
   const fresh = () => [20, 30, 0].map((until) => ({ until, note: "", items: [] }));
-  const ED = { id, race: BD.race && races.includes(BD.race) ? BD.race : races[0], ver: vers[0] || "", title: "", note: "", bonuses: [], stages: fresh(), active: 0, cat: null };
-  const copy = (b) => Object.assign(ED, { race: b.race, ver: b.version || ED.ver, note: b.note || "", bonuses: [...b.bonuses], stages: b.stages.map((s) => ({ until: s.until, note: s.note || "", items: s.items.map((i) => ({ ...i })) })) });
+  // ED.stages is the tab being edited: the base stages (ED.base) or a variant's.
+  const ED = { id, race: BD.race && races.includes(BD.race) ? BD.race : races[0], ver: vers[0] || "", title: "", note: "", bonuses: [], base: fresh(), variants: [], cur: -1, active: 0, cat: null };
+  const dup = (st) => st.map((s) => ({ until: s.until, note: s.note || "", items: s.items.map((i) => ({ ...i })) }));
+  const copy = (b) => Object.assign(ED, { race: b.race, ver: b.version || ED.ver, note: b.note || "", bonuses: [...b.bonuses], base: dup(b.stages),
+    variants: (b.variants || []).map((v) => ({ bonuses: [...v.bonuses], note: v.note || "", stages: dup(v.stages) })) });
   if (id) {
     let b;
     try {
@@ -24,6 +29,7 @@ async function bdEditor(id) {
     if (!b.mine) return nav("/builds/" + id, !0);
     copy(b), ED.title = b.title;
   } else if (BD.base) copy(BD.base), BD.base = null;
+  ED.stages = ED.base;
   try {
     ED.cat = await bdCatalog(ED.race, ED.ver);
   } catch {
@@ -40,6 +46,7 @@ async function bdEditor(id) {
       <label class="tf"><span>${t("tl.version")}</span><select id="bdver">${[...new Set([...vers, ED.ver])].map((v) => opt(v, v || "—", ED.ver)).join("")}</select></label></section>
     <section class="panel bdsec"><h2>${t("bd.bonuses")} <span class="muted small">${t("bd.bonusHint")}</span></h2><div class="bdpick" id="bdbon"></div></section>
     <section class="panel bdsec"><label class="tf"><span>${t("bd.note")}</span><textarea id="bdnote" maxlength="2000" rows="3" placeholder="${esc(t("bd.notePh"))}">${esc(ED.note)}</textarea></label></section>
+    <section class="panel bdsec bdvars"><div class="bdtabs" id="bdtabs" role="tablist"></div><div id="bdvar"></div></section>
     <div class="bdline bdedit" id="bdst"></div>
     <section class="panel bdsec bdpal"><h2 id="bdpalh"></h2><p class="muted small">${t("bd.palHint")}</p><div id="bdpal"></div></section>
     <div class="tlsave"><span class="mgerr" role="alert" id="bderr"></span><a class="btn ghost2" href="${id ? "/builds/" + id : "/builds"}">${t("tl.cancel")}</a><button type="button" class="btn primary" id="bdsave">${t("tl.save")}</button></div>`;
@@ -56,19 +63,56 @@ async function bdEditor(id) {
       err(), drawBonuses();
     });
   };
+  // The tabs: the base build, each variant by its bonuses, and one to add a variant.
+  const drawTabs = () => {
+    const tab = (i, label, cls = "") => `<button type="button" class="bdtab${cls}" role="tab" data-tab="${i}" aria-selected="${ED.cur === i}">${label}</button>`;
+    $("#bdtabs").innerHTML = tab(-1, esc(t("bd.vBase"))) + ED.variants.map((v, i) => tab(i, bdWhen(v, ED.cat))).join("")
+      + (ED.variants.length < 6 ? `<button type="button" class="bdtab add" id="bdvadd">＋ ${t("bd.vAdd")}</button>` : "");
+    $("#bdtabs").querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => open(+b.dataset.tab));
+    const add = $("#bdvadd");
+    add && (add.onclick = () => (ED.variants.push({ bonuses: [], note: "", stages: dup(ED.base) }), open(ED.variants.length - 1)));
+    const v = ED.variants[ED.cur];
+    $("#bdvar").innerHTML = v ? `<p class="muted small">${t("bd.vHint")}</p><h3 class="bdpalg">${t("bd.vIf")}</h3>
+      <div class="bdpick" id="bdvbon">${ED.cat.bonuses.map((x) => {
+        const on = v.bonuses.includes(x.c);
+        return `<button type="button" class="bdpk${on ? " on" : ""}" data-vbon="${esc(x.c)}" title="${esc(x.tip)}" aria-pressed="${on}">${x.ico(32)}<span>${esc(x.name)}</span></button>`;
+      }).join("")}</div>
+      <label class="tf bdvnote"><span>${t("bd.vNote")}</span><textarea id="bdvnote" maxlength="500" rows="2">${esc(v.note)}</textarea></label>
+      <div class="bdvact"><button type="button" class="btn ghost2 small" id="bdvreset">${t("bd.vReset")}</button><button type="button" class="btn ghost2 small tldel" id="bdvdel">${t("bd.vDel")}</button></div>`
+      : `<p class="muted small">${t(ED.variants.length ? "bd.vBaseHint" : "bd.vNone")}</p>`;
+    if (!v) return;
+    $("#bdvar").querySelectorAll("[data-vbon]").forEach((b) => b.onclick = () => {
+      const c = b.dataset.vbon, i = v.bonuses.indexOf(c);
+      if (i >= 0) v.bonuses.splice(i, 1);
+      else if (v.bonuses.length < 2) v.bonuses.push(c);
+      else return err(t("bd.err.vTwo"));
+      err(), drawTabs();
+    });
+    $("#bdvnote").oninput = (e) => v.note = e.target.value;
+    $("#bdvreset").onclick = () => confirm(t("bd.vResetConfirm")) && (v.stages = dup(ED.base), open(ED.cur));
+    $("#bdvdel").onclick = () => confirm(t("bd.vDelConfirm")) && (ED.variants.splice(ED.cur, 1), open(-1));
+  };
+  const open = (i) => {
+    ED.cur = i, ED.stages = i < 0 ? ED.base : ED.variants[i].stages, ED.active = 0, err(), drawTabs(), drawStages(), drawPalette();
+  };
   const drawStages = () => {
     ED.active = Math.min(ED.active, ED.stages.length - 1);
-    $("#bdst").innerHTML = ED.stages.map((s, si) => `<section class="panel bdstage${si === ED.active ? " on" : ""}" data-st="${si}">
+    const vs = ED.cur >= 0;
+    $("#bdst").innerHTML = ED.stages.map((s, si) => {
+      const df = bdDiff(s, vs && ED.base);
+      return `<section class="panel bdstage${si === ED.active ? " on" : ""}" data-st="${si}">
       <div class="bdstage-h"><select data-until="${si}" aria-label="${esc(t("bd.stageTime"))}">${[...new Set([...BD_STAGES, s.until])].sort((a, b) => (a || 1e3) - (b || 1e3)).map((m) => opt(m, bdStageName(m), s.until)).join("")}</select>
         ${ED.stages.length > 1 ? `<button type="button" class="bdrm bdx" data-delst="${si}" title="${esc(t("bd.delStage"))}" aria-label="${esc(t("bd.delStage"))}">×</button>` : ""}</div>
       <div class="bditems">${s.items.map((i, ii) => {
         const x = ED.cat.item(i.c), lv = x.max > 1 ? t("bd.lvTip", { lv: i.lv, max: x.max }) : "";
-        return `<span class="bditem e" draggable="true" data-it="${si}:${ii}" data-c="${esc(i.c)}" title="${esc(x.tip + (lv ? "\n\n" + lv : ""))}">
+        return `<span class="bditem e${df.cls(i)}" draggable="true" data-it="${si}:${ii}" data-c="${esc(i.c)}" title="${esc(x.tip + (lv ? "\n\n" + lv : ""))}">
           <button type="button" class="bdico" data-lv="${si}:${ii}"${x.max > 1 ? ` aria-label="${esc(x.name + ": " + lv)}"` : ` aria-label="${esc(x.name)}" disabled`}>${x.ico(BD_ICO)}<b class="bdn">${x.max > 1 ? i.lv : "✓"}</b></button>
-          <span class="bdname">${esc(x.name)}${x.max > 1 ? ` <span class="muted small">${i.lv}/${x.max}</span>` : ""}</span>
+          <span class="bdname">${esc(x.name)}${x.max > 1 ? ` <span class="muted small">${i.lv}/${x.max}</span>` : ""}${df.note(i)}</span>
           <button type="button" class="bdrm" data-rm="${si}:${ii}" aria-label="${esc(t("bd.remove"))}">×</button></span>`;
       }).join("") || `<span class="muted small">${t(si === ED.active ? "bd.stageEmptyOn" : "bd.stageEmpty")}</span>`}</div>
-      <textarea class="bdsn" data-note="${si}" maxlength="500" rows="2" placeholder="${esc(t("bd.stageNote"))}">${esc(s.note)}</textarea></section>`).join("")
+      ${df.gone(ED.cat, 28)}
+      <textarea class="bdsn" data-note="${si}" maxlength="500" rows="2" placeholder="${esc(t("bd.stageNote"))}">${esc(s.note)}</textarea></section>`;
+    }).join("")
       + (ED.stages.length < 8 ? `<button type="button" class="btn ghost2 bdadd" id="bdaddst">＋ ${t("bd.addStage")}</button>` : "");
     const box = $("#bdst");
     box.querySelectorAll("[data-st]").forEach((el) => el.addEventListener("click", (e) => {
@@ -155,7 +199,8 @@ async function bdEditor(id) {
     ED.active = ti, err(), drawStages(), drawPalette();
   });
   editor.addEventListener("dragend", () => (drag = null, clear()));
-  const used = () => ED.bonuses.length + ED.stages.reduce((n, s) => n + s.items.length, 0);
+  const sets = () => [ED.base, ...ED.variants.map((v) => v.stages)];
+  const used = () => ED.bonuses.length + ED.variants.length + sets().flat().reduce((n, s) => n + s.items.length, 0);
   // Another race starts over; another version keeps what it still has.
   const subject = async (race, ver) => {
     if (race !== ED.race && used() && !confirm(t("bd.raceConfirm"))) return $("#bdrace").value = ED.race, $("#bdver").value = ED.ver;
@@ -165,23 +210,28 @@ async function bdEditor(id) {
     } catch {
       return $("#bdrace").value = ED.race, $("#bdver").value = ED.ver, err(t("tl.err.other"));
     }
-    if (race !== ED.race) ED.bonuses = [], ED.stages.forEach((s) => s.items = []);
-    else ED.bonuses = ED.bonuses.filter((c) => cat.bonuses.some((x) => x.c === c)), ED.stages.forEach((s) => s.items = s.items.filter((i) => cat.items.has(i.c)));
-    Object.assign(ED, { race, ver, cat }), $("#bdtitle").placeholder = defTitle(), drawBonuses(), drawStages(), drawPalette();
+    const has = (c) => cat.bonuses.some((x) => x.c === c), other = race !== ED.race;
+    if (other) ED.bonuses = [], ED.variants = [], ED.base.forEach((s) => s.items = []);
+    else ED.bonuses = ED.bonuses.filter(has), ED.variants.forEach((v) => v.bonuses = v.bonuses.filter(has)), sets().flat().forEach((s) => s.items = s.items.filter((i) => cat.items.has(i.c)));
+    Object.assign(ED, { race, ver, cat }), $("#bdtitle").placeholder = defTitle(), drawBonuses(), open(other ? -1 : Math.min(ED.cur, ED.variants.length - 1));
   };
   $("#bdrace").onchange = (e) => subject(e.target.value, ED.ver);
   $("#bdver").onchange = (e) => subject(ED.race, e.target.value);
   $("#bdnote").oninput = (e) => ED.note = e.target.value;
   $("#bdsave").onclick = async (e) => {
-    const stages = [...ED.stages].sort((a, b) => (a.until || 1e3) - (b.until || 1e3)).map((s) => ({ until: s.until, note: s.note.trim(), items: s.items }));
-    if (!ED.bonuses.length && !stages.some((s) => s.items.length || s.note)) return err(t("bd.err.empty_build"));
+    const tidy = (st) => [...st].sort((a, b) => (a.until || 1e3) - (b.until || 1e3)).map((s) => ({ until: s.until, note: s.note.trim(), items: s.items }));
+    const stages = tidy(ED.base), keys = ED.variants.map((v) => [...v.bonuses].sort().join("+"));
+    if (!ED.bonuses.length && !ED.variants.length && !stages.some((s) => s.items.length || s.note)) return err(t("bd.err.empty_build"));
+    const bad = ED.variants.findIndex((v, i) => !v.bonuses.length || keys.indexOf(keys[i]) !== i);
+    if (bad >= 0) return open(bad), err(t(ED.variants[bad].bonuses.length ? "bd.err.vSame" : "bd.err.vNeedBonus"));
+    const variants = ED.variants.map((v) => ({ bonuses: v.bonuses, note: v.note.trim(), stages: tidy(v.stages) }));
     e.target.disabled = !0, err();
     try {
-      const j = await BDAPI("save", { ...(ED.id ? { id: ED.id } : {}), race: ED.race, version: ED.ver, title: $("#bdtitle").value.trim() || defTitle(), bonuses: ED.bonuses, note: ED.note.trim(), stages });
+      const j = await BDAPI("save", { ...(ED.id ? { id: ED.id } : {}), race: ED.race, version: ED.ver, title: $("#bdtitle").value.trim() || defTitle(), bonuses: ED.bonuses, note: ED.note.trim(), stages, variants });
       BD.race = ED.race, nav("/builds/" + j.build.id);
     } catch (x) {
       e.target.disabled = !1, err(BDERR(x.message));
     }
   };
-  drawBonuses(), drawStages(), drawPalette();
+  drawBonuses(), open(-1);
 }

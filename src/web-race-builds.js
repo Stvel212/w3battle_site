@@ -9,6 +9,7 @@ import { refreshIdentity } from './web-auth-identity.js';
 // Everyone reads them; the author edits and deletes, staff may delete any.
 const CODE = /^[!-*,-9;-~]{4}$/, VERSION = /^[0-9A-Za-z. _-]{0,24}$/;
 const PAGE = 24, MAX_BONUSES = 4, MAX_STAGES = 8, MAX_ITEMS = 24, MAX_LEVEL = 20, MAX_MINUTE = 180, MAX_BUILDS = 30;
+const MAX_VARIANTS = 6, MAX_VARIANT_BONUSES = 2;
 const isStaff = user => ['moderator', 'admin', 'owner'].includes(user?.role);
 
 function cleanText(value, max, code, min = 0) {
@@ -29,10 +30,35 @@ export function cleanBuild(body) {
   if (typeof version !== 'string' || !VERSION.test(version)) throw new ApiError(400, 'bad_version');
   const title = cleanText(body.title, 80, 'bad_title', 1);
   if (title.includes('\n')) throw new ApiError(400, 'bad_title');
-  const bonuses = Array.isArray(body.bonuses) ? body.bonuses.map(cleanCode) : null;
-  if (!bonuses || bonuses.length > MAX_BONUSES || new Set(bonuses).size !== bonuses.length) throw new ApiError(400, 'bad_build');
-  if (!Array.isArray(body.stages) || !body.stages.length || body.stages.length > MAX_STAGES) throw new ApiError(400, 'bad_build');
-  const stages = body.stages.map(stage => {
+  const bonuses = cleanBonuses(body.bonuses, 0, MAX_BONUSES), stages = cleanStages(body.stages);
+  // A variant is the build for when the player takes some bonus: its own stages, which
+  // start as a copy of the base ones, and a note.
+  const variants = body.variants ?? [];
+  if (!Array.isArray(variants) || variants.length > MAX_VARIANTS) throw new ApiError(400, 'bad_build');
+  const seen = new Set();
+  const cleanVariants = variants.map(v => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw new ApiError(400, 'bad_build');
+    const when = cleanBonuses(v.bonuses, 1, MAX_VARIANT_BONUSES), key = [...when].sort().join('+');
+    if (seen.has(key)) throw new ApiError(400, 'bad_build');
+    seen.add(key);
+    return { bonuses: when, note: cleanText(v.note, 500, 'bad_note'), stages: cleanStages(v.stages) };
+  });
+  const content = s => s.some(x => x.items.length || x.note);
+  if (!bonuses.length && !content(stages) && !cleanVariants.length) throw new ApiError(400, 'empty_build');
+  const data = { note: cleanText(body.note, 2000, 'bad_note'), stages };
+  cleanVariants.length && (data.variants = cleanVariants);
+  return { race, version: version.trim(), title, bonuses, data };
+}
+
+function cleanBonuses(value, min, max) {
+  const bonuses = Array.isArray(value) ? value.map(cleanCode) : null;
+  if (!bonuses || bonuses.length < min || bonuses.length > max || new Set(bonuses).size !== bonuses.length) throw new ApiError(400, 'bad_build');
+  return bonuses;
+}
+
+function cleanStages(value) {
+  if (!Array.isArray(value) || !value.length || value.length > MAX_STAGES) throw new ApiError(400, 'bad_build');
+  return value.map(stage => {
     if (!stage || typeof stage !== 'object' || Array.isArray(stage)) throw new ApiError(400, 'bad_build');
     const until = integer(stage.until, 0, MAX_MINUTE, 'bad_build'), items = stage.items ?? [];
     if (!Array.isArray(items) || items.length > MAX_ITEMS) throw new ApiError(400, 'bad_build');
@@ -45,8 +71,6 @@ export function cleanBuild(body) {
       return { c, lv: integer(item.lv ?? 1, 1, MAX_LEVEL, 'bad_build') };
     }) };
   });
-  if (!bonuses.length && !stages.some(s => s.items.length || s.note)) throw new ApiError(400, 'empty_build');
-  return { race, version: version.trim(), title, bonuses, data: { note: cleanText(body.note, 2000, 'bad_note'), stages } };
 }
 
 const SELECT = `SELECT b.id,b.user_id,b.race,b.version,b.title,b.bonuses,b.data,b.created_at,b.updated_at,u.battletag
@@ -55,7 +79,7 @@ const SELECT = `SELECT b.id,b.user_id,b.race,b.version,b.title,b.bonuses,b.data,
 function view(ctx, row) {
   const mine = row.user_id === ctx.user?.id, data = JSON.parse(row.data);
   return { id: row.id, race: row.race, version: row.version, title: row.title, bonuses: row.bonuses ? row.bonuses.split(',') : [],
-    note: data.note, stages: data.stages, by: row.battletag, at: row.created_at, updated: row.updated_at, mine,
+    note: data.note, stages: data.stages, variants: data.variants || [], by: row.battletag, at: row.created_at, updated: row.updated_at, mine,
     canDelete: mine || isStaff(ctx.user) };
 }
 
@@ -136,7 +160,8 @@ export async function raceBuildRoute(context) {
     }
     throw new ApiError(404, 'not_found');
   }
-  if (name === 'save') return json(await save(ctx, await readJson(ctx.request)));
+  // A build with its bonus variants runs larger than other posts.
+  if (name === 'save') return json(await save(ctx, await readJson(ctx.request, 65536)));
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
   throw new ApiError(404, 'not_found');
 }

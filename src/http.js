@@ -22,13 +22,13 @@ export function json(data, status = 200, headers = {}) {
     },
   });
 }
-export async function readJson(request) {
+export async function readJson(request, limit = 16384) {
   if (
     request.headers.get("Content-Type")?.split(";")[0].trim() !==
     "application/json"
   )
     throw new ApiError(415, "json_required");
-  if (Number(request.headers.get("Content-Length")) > 16384)
+  if (Number(request.headers.get("Content-Length")) > limit)
     throw new ApiError(413, "report_too_large");
   const reader = request.body?.getReader();
   if (!reader) throw new ApiError(400, "empty_body");
@@ -38,7 +38,7 @@ export async function readJson(request) {
     const { value, done } = await reader.read();
     if (done) break;
     length += value.byteLength;
-    if (length > 16384) {
+    if (length > limit) {
       await reader.cancel();
       throw new ApiError(413, "report_too_large");
     }

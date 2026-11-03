@@ -178,3 +178,23 @@
 .tlcnf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .tlcnf input { flex: 1 1 220px; min-width: 0; }
 .tlcard h2 { overflow-wrap: anywhere; }
+/* Race build variants for a bonus: tabs over the stages; what a variant changes is marked. */
+.bdtabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.bdtab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--muted); font: 600 .9rem/1.2 var(--f-body); cursor: pointer; }
+.bdtab:hover { color: var(--fg); border-color: var(--ember); }
+.bdtab[aria-selected=true] { color: var(--fg); border-color: var(--ember); background: color-mix(in srgb, var(--ember) 18%, var(--surface-2)); }
+.bdtab.add { border-style: dashed; }
+.bdwhen { display: inline-flex; align-items: center; gap: 5px; line-height: 1; }
+.bdwhen .kbi, .bdwhen img { border-radius: 4px; }
+.bdplus { color: var(--muted); }
+.bdvars > p { margin: 10px 0 0; }
+.bdvnote { margin-top: 10px; }
+.bdvnote textarea { width: 100%; }
+.bdvact { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.bditem.new { box-shadow: inset 3px 0 0 #4caf50; padding-left: 6px; }
+.bditem.chg { box-shadow: inset 3px 0 0 var(--ember); padding-left: 6px; }
+.bdtag { display: inline-block; padding: 0 6px; border-radius: 6px; font-size: .72rem; font-weight: 700; line-height: 1.5; vertical-align: middle; }
+.bdtag.new { background: color-mix(in srgb, #4caf50 25%, transparent); color: #8fd694; }
+.bdtag.chg { background: color-mix(in srgb, var(--ember) 25%, transparent); color: var(--fg); }
+.bdgone { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; }
+.bdgone span { line-height: 0; opacity: .55; filter: grayscale(1); }

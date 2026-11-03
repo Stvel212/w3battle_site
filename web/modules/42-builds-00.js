@@ -35,20 +35,44 @@ const bdBonusIcons = (b, cat, size) => b.bonuses.map((c) => {
   const x = cat.bonus(c);
   return `<span class="bdbon" title="${esc(x.tip)}">${x.ico(size)}</span>`;
 }).join("");
-// A stage as read: its time, the items at their level, and the note.
-function bdStage(s, cat) {
+// A variant's label: the bonuses it is for.
+const bdWhen = (v, cat) => v.bonuses.length ? v.bonuses.map((c) => {
+  const x = cat.bonus(c);
+  return `<span class="bdwhen" title="${esc(x.tip)}">${x.ico(22)}<span>${esc(x.name)}</span></span>`;
+}).join('<span class="bdplus">+</span>') : `<span class="muted">${esc(t("bd.vPick"))}</span>`;
+// How a variant's stage differs from the base stage of the same time: the items it
+// adds, those at another level (with the base one), and base items it leaves out.
+// With no base, nothing is marked.
+function bdDiff(s, base) {
+  const b = base && base.find((x) => x.until === s.until), was = new Map(b ? b.items.map((i) => [i.c, i.lv]) : []);
+  const mark = (i) => !base ? "" : !was.has(i.c) ? "new" : was.get(i.c) !== i.lv ? "chg" : "";
+  return {
+    cls: (i) => mark(i) ? " " + mark(i) : "",
+    note: (i) => mark(i) === "new" ? ` <span class="bdtag new">${t("bd.vNew")}</span>` : mark(i) === "chg" ? ` <span class="bdtag chg">${t("bd.vWas", { lv: was.get(i.c) })}</span>` : "",
+    gone: (cat, size) => {
+      const xs = b ? b.items.filter((i) => !s.items.some((x) => x.c === i.c)) : [];
+      return xs.length ? `<p class="bdgone muted small">${t("bd.vGone")} ${xs.map((i) => `<span title="${esc(cat.item(i.c).name)}">${cat.item(i.c).ico(size)}</span>`).join("")}</p>` : "";
+    },
+  };
+}
+// A stage as read: its time, the items at their level, and the note; in a variant,
+// what it changes from the base.
+function bdStage(s, cat, base) {
+  const df = bdDiff(s, base);
   return `<section class="panel bdstage"><h3 class="bdstage-h"><span class="bdclock" aria-hidden="true">◷</span>${esc(bdStageName(s.until))}</h3>
     ${s.items.length ? `<div class="bditems">${s.items.map((i) => {
       const x = cat.item(i.c);
-      return `<span class="bditem" title="${esc(x.tip)}">${x.ico(BD_ICO)}<span class="bdlv">${x.max > 1 ? `${i.lv}/${x.max}` : "✓"}</span><span class="bdname">${esc(x.name)}</span></span>`;
+      return `<span class="bditem${df.cls(i)}" title="${esc(x.tip)}">${x.ico(BD_ICO)}<span class="bdlv">${x.max > 1 ? `${i.lv}/${x.max}` : "✓"}</span><span class="bdname">${esc(x.name)}${df.note(i)}</span></span>`;
     }).join("")}</div>` : ""}
+    ${df.gone(cat, 28)}
     ${s.note ? `<p class="bdnote">${esc(s.note)}</p>` : ""}</section>`;
 }
 function bdCard(b, cat) {
   return `<a class="panel bdcard" href="/builds/${b.id}"><div class="bdcard-t">${icon(b.race, 32)}<div><h2>${esc(b.title)}</h2>
       <p class="muted small">${esc(codeName(b.race))}${b.version ? ` · <span class="tlver">${esc(b.version)}</span>` : ""} · ${playerLabel(b.by)} · ${timeAgo(new Date(b.updated).toISOString())}</p></div></div>
     ${b.bonuses.length ? `<div class="bdbons">${bdBonusIcons(b, cat, 30)}</div>` : ""}
-    <p class="muted small bdstages-s">${b.stages.filter((s) => s.items.length || s.note).map((s) => esc(bdStageName(s.until))).join(" → ")}</p></a>`;
+    <p class="muted small bdstages-s">${b.stages.filter((s) => s.items.length || s.note).map((s) => esc(bdStageName(s.until))).join(" → ")}</p>
+    ${b.variants.length ? `<p class="muted small bdstages-s">${t("bd.vCount", { n: b.variants.length })}</p>` : ""}</a>`;
 }
 async function bdList() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage">
@@ -104,7 +128,18 @@ async function bdView(id) {
       return `<li title="${esc(x.tip)}">${x.ico(BD_ICO)}<span>${esc(x.name)}</span></li>`;
     }).join("")}</ol></section>` : ""}
     ${b.note ? `<section class="panel bdnotep"><p class="bdnote">${esc(b.note)}</p></section>` : ""}
-    <div class="bdline">${b.stages.filter((s) => s.items.length || s.note).map((s) => bdStage(s, cat)).join("")}</div>`;
+    ${b.variants.length ? `<section class="panel bdsec bdvars"><div class="bdtabs" id="bdtabs" role="tablist"></div><p class="muted small bdvnotev" id="bdvn"></p></section>` : ""}
+    <div class="bdline" id="bdline"></div>`;
+  // The base build, or a variant with what it changes.
+  const show = (i) => {
+    const v = b.variants[i], st = v ? v.stages : b.stages;
+    $("#bdline").innerHTML = st.filter((s) => s.items.length || s.note).map((s) => bdStage(s, cat, v && b.stages)).join("");
+    if (!b.variants.length) return;
+    $("#bdtabs").innerHTML = [-1, ...b.variants.keys()].map((k) => `<button type="button" class="bdtab" role="tab" data-tab="${k}" aria-selected="${k === i}">${k < 0 ? esc(t("bd.vBase")) : bdWhen(b.variants[k], cat)}</button>`).join("");
+    $("#bdtabs").querySelectorAll("[data-tab]").forEach((x) => x.onclick = () => show(+x.dataset.tab));
+    $("#bdvn").textContent = v ? v.note || t("bd.vShowHint") : t("bd.vBaseShow");
+  };
+  show(-1);
   $("#bdcopy").onclick = async (e) => {
     try {
       await navigator.clipboard.writeText(location.origin + "/builds/" + b.id), e.target.textContent = t("tl.copied");

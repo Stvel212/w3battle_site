@@ -744,3 +744,9 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labct-r i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .labct-r b { margin-left: auto; font-family: var(--f-data); }
 .labct p { margin: 6px 0 0; font-size: .82rem; color: var(--muted); }
+/* Legend entries switch their series on and off */
+.lablegend button { display: inline-flex; align-items: center; padding: 2px 6px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.lablegend button:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); }
+.lablegend button[aria-pressed=false] { opacity: .45; text-decoration: line-through; }
+.lablegend button[aria-pressed=false] i { background: var(--line); }
+.labbars i.off { display: none; }

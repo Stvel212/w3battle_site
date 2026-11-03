@@ -131,7 +131,9 @@ function labRaceBody(code, pack, R, B, A) {
   // What each icon works with, lit while it is hovered or held: an upgrade, the
   // units it improves and the bonuses that unlock it; a unit and its upgrades;
   // a bonus and the upgrades it unlocks.
-  const unitAll = Object.values(units), upAll = [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])];
+  // The buildings in the panel headers count as units: Steel Arrowheads lights the
+  // castle, the tower and the barracks it gives damage to.
+  const unitAll = [...Object.values(units), fort, b.tower, barrack].filter(Boolean), upAll = [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])];
   LAB.rel = {};
   upAll.forEach((u) => LAB.rel[u.id] = [u.id, ...unitAll.filter((x) => (x.upgrades || []).includes(u.id)).map((x) => x.id),
     ...(d.bonuses || []).filter((x) => (x.relatedID || []).includes(u.id)).map((x) => x.id)]);

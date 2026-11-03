@@ -124,7 +124,21 @@ function labRaceBody(code, pack, R, B, A) {
   // castle, the tower and the barracks it gives damage to.
   // The units bonuses bring stand in the barracks after its own; one with no
   // picture of its own shows its bonus's.
-  const extra = (d.bonuses || []).filter((x) => x.unit && x.unit.id).map((x) => {
+  // They go in the order of the units they replace ("Marksman replaces Crossbowman"):
+  // melee, ranged, casters, then tiers 2 to 4, and a hero last.
+  // The replaced unit is the one most of whose name opens the text after "replaces"
+  // (the map writes "Snap Dragon" for "Train Snap Dragon").
+  const tier = Object.keys(unitKeys), spaced = (s) => String(s || "").replace(/<[^>]*>/g, " "), words = (s) => spaced(s).toLowerCase().replace(/[^a-z' ]/g, " ").split(" ").filter((w) => w && w !== "train" && w !== "team");
+  const rank = (x) => {
+    const after = /replaces\s+(.*)/i.exec(spaced(x.description)), head = after ? words(after[1]).slice(0, 3) : [];
+    let best = -1, score = 0;
+    tier.forEach((k, i) => {
+      const w = units[k] ? words(kbName(units[k])) : [], s = w.length ? w.filter((v) => head.includes(v)).length / w.length + (head[0] === w[0] ? 0.01 : 0) : 0;
+      s > score && (score = s, best = i);
+    });
+    return score >= 0.5 ? best : /^[A-Z]/.test(x.unit.id) ? tier.length + 1 : tier.length;
+  };
+  const extra = (d.bonuses || []).filter((x) => x.unit && x.unit.id).map((x) => [rank(x), x]).sort((p, q) => p[0] - q[0]).map(([, x]) => {
     const ic = pack.icons || {};
     return ic[x.unit.id] || ic[x.unit.id + "-1"] ? x.unit : { ...x.unit, id: x.id, icon: x.unit.id };
   });

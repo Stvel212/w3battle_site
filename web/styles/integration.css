@@ -840,3 +840,19 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labhr .labctl select { height: 22px; padding: 0 4px; }
 .labhead3:not(:has(.labhint)) .labh { grid-column: 2; }
 @media (max-width: 1100px) { .labstats .labtitle, .labtop .labmmh { margin-bottom: 8px; } }
+/* Round 2 of the statistics header and charts */
+.labstats .labmmh { font: 600 .95rem/1.2 "IBM Plex Sans", var(--f-body), sans-serif; color: #fff; text-transform: none; letter-spacing: 0; display: flex; align-items: center; justify-content: center; min-height: 40px; }
+.labtop { position: relative; }
+.labtop #labf { min-height: 40px; }
+.labstats .labtitle { position: absolute; top: 0; left: 50%; transform: translateX(-50%); height: 40px; display: flex; align-items: center; margin: 0; white-space: nowrap; }
+#labmmr .chart svg { aspect-ratio: 720 / 130; }
+.labcols.k4 { gap: 0; }
+.labstats #labrc .labchart { margin: 0 -6px 0 -10px; grid-template-columns: 34px minmax(0, 1fr); }
+.labhr .labctl input { box-sizing: border-box; width: 34px; padding: 0 2px; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.labhr .labctl input::-webkit-inner-spin-button, .labhr .labctl input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ic.s43 { width: 43px; height: 43px; border-radius: 5px; }
+.labstats #labrc { --lab-ico: 49px; }
+.labstats #labrc .labcol { flex-basis: 49px; }
+.labstats #labrc .labcols.k4 .labcol { flex-basis: 64px; }
+.labstats #labrc .labcol > a, .labstats #labrc .labcol > .ic { height: 43px; }
+@media (max-width: 1100px) { .labstats .labtitle { position: static; transform: none; justify-content: center; } }

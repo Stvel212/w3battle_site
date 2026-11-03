@@ -11,9 +11,9 @@ function pairChart(items, label) {
   }).join("");
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(label)}" style="min-width:${Math.min(480, items.length * 22)}px">${g}${cols}</svg></div>`;
 }
-function columnChart(items, label) {
+function columnChart(items, label, compact) {
   if (!items.length) return '<div class="empty">—</div>';
-  const W = 720, H = 220, pl = 34, pr = 10, pt = 14, pb = 34, max = Math.max(1, ...items.map((x) => x[1])), step = Math.max(1, Math.ceil(max / 4)), top = step * Math.ceil(max / step), bw = (W - pl - pr) / items.length, y = (v) => pt + (H - pt - pb) * (1 - v / top), every = items.length > 16 ? Math.ceil(items.length / 12) : 1;
+  const W = 720, H = compact ? 130 : 220, pl = 34, pr = 10, pt = compact ? 10 : 14, pb = compact ? 26 : 34, max = Math.max(1, ...items.map((x) => x[1])), step = compact ? max : Math.max(1, Math.ceil(max / 4)), top = step * Math.ceil(max / step), bw = (W - pl - pr) / items.length, y = (v) => pt + (H - pt - pb) * (1 - v / top), every = items.length > 16 ? Math.ceil(items.length / 12) : 1;
   let g = "";
   for (let v = 0; v <= top; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-data)">${v}</text>`;
   // A third value false dims the column (outside a chosen range).

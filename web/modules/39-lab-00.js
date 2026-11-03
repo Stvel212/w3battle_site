@@ -431,7 +431,7 @@ async function labStats() {
           <label>${t("lab.sort")} <select id="labbsort">${["pick", "wrp", "wrr"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${t("lab.b." + k)}</option>`).join("")}</select></label></div>${labToggle("labrm", LAB.rmode)}</div></div>
         ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
     function races() {
-      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 48)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
+      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 43)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
       list.sort((a, b) => LAB.sort === "pick" ? b.pick - a.pick : LAB.sort === "place" ? (a.r.place ?? 9) - (b.r.place ?? 9) : (b.wr ?? -1) - (a.wr ?? -1) || b.pick - a.pick);
       $("#labhint").textContent = LAB.mode === "places" ? "" : t("lab.pickHint", { n: total });
       $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list, LAB.ref, !0) + labPlaceLegend() :
@@ -445,7 +445,7 @@ async function labStats() {
         buckets[b] = (buckets[b] || 0) + 1;
       });
       const ks = Object.keys(buckets).map(Number).sort((a, b) => a - b);
-      $("#labmmr").innerHTML = ks.length ? columnChart(ks.map((k) => [String(k), buckets[k], k + 50 > from && k <= to]), t("lab.byMmr")) : `<div class="empty">${t("lab.noData")}</div>`;
+      $("#labmmr").innerHTML = ks.length ? columnChart(ks.map((k) => [String(k), buckets[k], k + 50 > from && k <= to]), t("lab.byMmr"), !0) : `<div class="empty">${t("lab.noData")}</div>`;
     }
     function percentiles() {
       if (!sorted.length) return void ($("#labpc").innerHTML = "");
@@ -482,7 +482,7 @@ async function labStats() {
       const list = Object.keys(offers).map((c) => ({ c, n: offers[c], rr: pct(gone[c] || 0, offers[c]), buy: pct(bought[c] || 0, played[c] || 1) })).sort((a, b) => b.rr - a.rr || b.n - a.n);
       const any = ps.filter((p) => p.rerolls > 0).length;
       $("#labrr").innerHTML = `<p class="muted" style="text-align:center">${t("lab.rerollShare", { p: fmtPct(pct(any, ps.length || 1)), n: ps.length })}</p>` +
-        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${t("lab.rerollTip", { n: x.n, g: gone[x.c] || 0 })} · ${t("lab.buyTip", { b: bought[x.c] || 0, n: played[x.c] || 0 })}`, icon: icon(x.c, 32), rr: x.rr, buy: x.buy })), ["rr", "buy"]) +
+        labColumns(list.map((x) => ({ title: `${codeName(x.c)} — ${t("lab.rerollTip", { n: x.n, g: gone[x.c] || 0 })} · ${t("lab.buyTip", { b: bought[x.c] || 0, n: played[x.c] || 0 })}`, icon: icon(x.c, 32), rr: x.rr, buy: x.buy })), ["rr", "buy"], null, !0) +
         labLegend([["lb-rr", t("lab.rerollLeg")], ["lb-buy", t("lab.buyLeg")]]);
     }
     function race() {
@@ -493,7 +493,15 @@ async function labStats() {
       const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 32), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
       const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${labSlug(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
       if (LAB.rmode === "places") {
-        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 32), places: r.places }], LAB.ref, !0) + labPlaceLegend();
+        // Each bonus of the race with the places of the games it was in (rolled or picked).
+        const bp = new Map();
+        ownP.forEach((p) => new Set((p.bonus || []).filter(Boolean)).forEach((b) => {
+          const x = bp.get(b) || { c: b, n: 0, places: [0, 0, 0, 0] };
+          x.n++, p.place >= 1 && p.place <= 4 && x.places[p.place - 1]++, bp.set(b, x);
+        }));
+        const bl = [...bp.values()].sort((a, b) => b.n - a.n).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 32), places: x.places }));
+        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 32), places: r.places }], LAB.ref, !0) +
+          `<div class="labsub"><div class="labhead"><h4>${t("lab.bonuses")}</h4></div>${labPlaces(bl, LAB.ref, !0)}</div>` + labPlaceLegend();
         return;
       }
       // Every bonus once: how often it was picked (2nd foundation), and its win rate

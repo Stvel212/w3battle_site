@@ -434,7 +434,7 @@ async function labStats() {
       // Place 1-4: the share of the race's games finished in that place.
       const share = (x, i) => x.places[i] / (x.places.reduce((s, v) => s + v, 0) || 1), pi = /^p\d$/.test(LAB.sort) ? LAB.sort[1] - 1 : -1;
       list.sort((a, b) => pi >= 0 ? share(b, pi) - share(a, pi) : LAB.sort === "pick" ? b.pick - a.pick : LAB.sort === "place" ? (a.r.place ?? 9) - (b.r.place ?? 9) : (b.wr ?? -1) - (a.wr ?? -1) || b.pick - a.pick);
-      $("#labhint").textContent = LAB.mode === "places" ? "" : t("lab.pickHint", { n: total });
+      $("#labhint").textContent = t("lab.pickHint", { n: total });
       $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list, LAB.ref, !0) + labPlaceLegend() :
         labColumns(list, ["pick", "wr"], LAB.ref, !0) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]);
     }
@@ -502,8 +502,18 @@ async function labStats() {
           x.n++, p.place >= 1 && p.place <= 4 && x.places[p.place - 1]++, bp.set(b, x);
         }));
         const bl = [...bp.values()].sort((a, b) => b.n - a.n).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 43), places: x.places }));
-        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 32), places: r.places }], LAB.ref, !0) +
-          `<div class="labsub">${labPlaces(bl, LAB.ref, !0)}</div>` + labPlaceLegend();
+        // The same for the auras and ultimates the race's players took.
+        const placesOf = (key) => {
+          const m = new Map();
+          ownP.forEach((p) => {
+            const c = p[key], x = c && (m.get(c) || { c, n: 0, places: [0, 0, 0, 0] });
+            x && (x.n++, p.place >= 1 && p.place <= 4 && x.places[p.place - 1]++, m.set(c, x));
+          });
+          return [...m.values()].sort((a, b) => b.n - a.n).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 32), places: x.places }));
+        };
+        const sub = (title, list) => `<div class="labsub"><h4>${title}</h4>${labPlaces(list, LAB.ref)}</div>`;
+        $("#labrd").innerHTML = head + `<div class="labsub">${labPlaces(bl, LAB.ref, !0)}</div>` +
+          `<div class="labsubs">${sub(t("stats.itab.aura"), placesOf("aura"))}${sub(t("stats.itab.ult"), placesOf("ult"))}</div>` + labPlaceLegend();
         return;
       }
       // Every bonus once: how often it was picked (2nd foundation), and its win rate
@@ -534,7 +544,9 @@ async function labStats() {
     }, $("#labmin").onchange = (e) => {
       LAB.min = Math.max(1, +e.target.value || 1), races();
     }, $("#labsort").onchange = (e) => {
-      LAB.sort = e.target.value, races();
+      // Sorting by a place shows the places, by pick or win rate the metrics.
+      LAB.sort = e.target.value, /^p\d$/.test(LAB.sort) ? LAB.mode = "places" : LAB.sort !== "place" && (LAB.mode = "metrics");
+      $("#labm .labsw").setAttribute("aria-checked", LAB.mode === "places"), races();
     }, $("#labsb").querySelectorAll("[data-race]").forEach((a) => a.onclick = (e) => {
       e.preventDefault(), LAB.race = labCode(a.dataset.race), total && race();
     });

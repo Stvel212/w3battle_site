@@ -863,7 +863,7 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labsw { background: #2b95f0; }
 .labsw[aria-checked=true] { background: #6fbf73; }
 /* Race rerolls and Data by Race: the All Races chart's offset and icon size */
-.labrrn { grid-column: 3; grid-row: 1; justify-self: end; margin: 0; text-align: right; }
+.labrrn { grid-column: 1; grid-row: 1; justify-self: start; margin: 0; text-align: left; }
 .labstats #labrr .labchart { margin: 0 -6px 0 -10px; grid-template-columns: 34px minmax(0, 1fr); }
 .labstats #labrr, .labstats #labrd > .labsub { --lab-ico: 49px; }
 .labstats #labrr .labcols, .labstats #labrd > .labsub .labcols { gap: 0; }
@@ -888,3 +888,25 @@ html.d2 .nglabel { text-transform: uppercase; }
 .brandrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: auto; }
 .brandrow .brand { margin-right: 0; }
 html.d2 .brandrow #lang { width: auto; min-width: 0; padding: 4px 8px; font-size: .8rem; flex: none; }
+/* Rail: roomier groups, the language toggle, brand icons, the hide button lower */
+@media (min-width: 1200px) {
+  html.d2 .top .wrap .nav { gap: 20px; }
+  html.d2 .railbtn { top: 78px; }
+  html.d2.railmin .railbtn { top: 12px; }
+}
+.brandrow { gap: 6px; }
+.langtog { display: inline-flex; margin-left: auto; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; }
+.langtog button { display: grid; place-items: center; padding: 3px 5px; border: 0; border-radius: 999px; background: none; cursor: pointer; opacity: .5; }
+.langtog button[aria-pressed=true] { opacity: 1; background: var(--ember-soft); box-shadow: inset 0 0 0 1px var(--ember); }
+.langtog img { display: block; border-radius: 50%; }
+html.d2 .brandrow #lang { padding: 4px 6px; margin-left: 0; }
+html.d2 .nav a.nico svg { fill: currentColor; stroke: none; }
+html.d2 .nav a.nico:hover { background: none; }
+html.d2 .nav a.nico:hover .brand-discord { color: #5865f2; }
+html.d2 .nav a.nico:hover .brand-patreon { color: #ff424d; }
+html.d2 .nav a.nico:hover .brand-boosty { color: #f15f2c; }
+html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
+/* Data by Race section titles */
+.labrbon, .labstats .labsub h4 { font-family: "Friz Quadrata", "Friz Quadrata Cyrillic", serif; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+/* A separator under each race card's title, like the ones between its groups */
+.labpanels .labcard > .labh { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }

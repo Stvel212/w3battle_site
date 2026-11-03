@@ -7,12 +7,36 @@ const languageOptions = [
 function languageLabel([,code,flag]) {
   return '<img width="18" height="18" alt="" src="/assets/flags-v1/'+flag+'.svg"> '+code;
 }
+// EN and RU as a two-flag toggle; the button beside it opens the other languages.
+function langSet(code) {
+  lang = code;
+  store.set('lang',lang);
+  shell();
+  route();
+}
 function d2Lang() {
   const button = $('#lang');
   button.hidden = D2.fan;
+  let tog = $('#langtog');
+  tog && (tog.hidden = D2.fan);
   if (D2.fan) return;
-  const current = languageOptions.find(option => option[0] === lang);
-  button.innerHTML = languageLabel(current)+' ▾';
+  const current = languageOptions.find(option => option[0] === lang), main = ['en','ru'];
+  if (!tog) {
+    tog = document.createElement('span');
+    tog.id = 'langtog';
+    tog.className = 'langtog';
+    tog.setAttribute('role','group');
+    tog.onclick = event => {
+      const choice = event.target.closest('[data-locale]');
+      choice && choice.dataset.locale !== lang && langSet(choice.dataset.locale);
+    };
+    button.before(tog);
+  }
+  tog.innerHTML = main.map(code => {
+    const o = languageOptions.find(option => option[0] === code);
+    return '<button type="button" data-locale="'+code+'" aria-pressed="'+(code === lang)+'" title="'+o[3]+'" aria-label="'+o[3]+'"><img width="16" height="16" alt="" src="/assets/flags-v1/'+o[2]+'.svg"></button>';
+  }).join('');
+  button.innerHTML = (main.includes(lang) ? '' : '<img width="16" height="16" alt="" src="/assets/flags-v1/'+current[2]+'.svg"> ')+'▾';
   button.title = current[3];
   button.setAttribute('aria-label','🌐 '+current[3]);
   button.setAttribute('aria-haspopup','dialog');
@@ -35,11 +59,9 @@ function d2Lang() {
     const choice = event.target.closest('[data-locale]');
     if(!choice)return;
     menu.hidePopover();
-    lang = choice.dataset.locale;
-    store.set('lang',lang);
-    shell();
-    route();
+    langSet(choice.dataset.locale);
     button.focus();
+
   };
   document.body.append(menu);
 }

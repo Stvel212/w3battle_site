@@ -90,7 +90,7 @@ function labRaceBody(code, pack, R, B, A) {
     const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%">${st.rnd == null ? "" : `<u style="width:${(st.rnd / (st.picks || 1) * 100).toFixed(1)}%"></u>`}</i></div>
       <p class="labbarl">${t("stats.col.picks")}: ${st.picks} / ${total} · ${fmtPct(pct(st.picks, total))}${st.rnd == null ? "" : ` · <span class="labrnd">${t("lab.rolled")}: ${st.rnd}</span> · <span class="labpk">${t("lab.chosen")}: ${st.picks - st.rnd}</span>`}</p>
       <div class="labbar" title="${esc(t("stats.col.wr"))}"><i class="wr" style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>
-      <p class="labbarl">${t("stats.col.wr")}: ${fmtPct(st.wr)}</p>${st.rnd == null ? "" : `
+      <p class="labbarl">${t("lab.wrAll")}: ${st.wins} / ${st.picks} · ${fmtPct(st.wr)}</p>${st.rnd == null ? "" : `
       <div class="labbar"><i class="rnd" style="width:${pct(st.rndWins, st.rnd)}%"></i></div>
       <p class="labbarl">${t("lab.wrRandom")}: ${st.rndWins} / ${st.rnd} · ${fmtPct(pct(st.rndWins, st.rnd))}</p>
       <div class="labbar"><i class="pk" style="width:${pct(st.pickWins, st.pickN)}%"></i></div>
@@ -108,7 +108,7 @@ function labRaceBody(code, pack, R, B, A) {
   const fort = (b.fort || [])[1] || (b.fort || [])[0], barrack = (b.barrack || [])[0];
   // The map's trailing "Difficulty: X" line moves under the race name.
   // Some races misspell it ("Dificulty") or list "Created:" / "Reworked:" lines after it.
-  const diffRe = /(?:<br\s*\/?>\s*)*<span class="w3-colored"[^>]*>\s*Diff?icult?y:\s*<\/span>\s*<span class="w3-colored"[^>]*>[^<]*<\/span>/i, descRaw = String(d.description || ""), diffM = diffRe.exec(descRaw), descText = diffM ? descRaw.slice(0, diffM.index) + descRaw.slice(diffM.index + diffM[0].length) : descRaw;
+  const diffRe = /(?:<br\s*\/?>\s*)*<span class="w3-colored"[^>]*>\s*Diff?icult?y:\s*<\/span>\s*<span class="w3-colored"[^>]*>[^<]*<\/span>/i, descRaw = String(d.description || ""), diffM = diffRe.exec(descRaw), descNoDiff = diffM ? descRaw.slice(0, diffM.index) + descRaw.slice(diffM.index + diffM[0].length) : descRaw, descText = descNoDiff.replace(/^\s*[^<\n]*?\s-\s[^<\n]*?\[\w\]\s*(?:<br\s*\/?>\s*)?/i, "");
   const left = `<section class="labcard labrace"><div class="labrhd"><span class="labrico">${icon(code, 75)}</span>
     <div class="labrname"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>${diffM ? `<div class="w3txt labrdiff">${fmtW3(diffM[0].replace(/^(?:<br\s*\/?>\s*)+/i, ""))}</div>` : ""}</div>
     <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")} →</a></div>

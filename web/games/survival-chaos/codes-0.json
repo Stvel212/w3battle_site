@@ -343,7 +343,7 @@
   },
   "A19J": {
     "k": "race",
-    "n": "Admiralty of Kul'Tiras",
+    "n": "Kul'Tiras",
     "d": "Units:\n+2 armor\n\nBuildings:\nImproved main building Auras\n\nUpgrades:\n-5% cost\n+1 start Amulet of Vitality level\n\nMagic:\nTidal Weight (Slows enemy unit by 15%)\nWater Bomb (Deals 150 dmg to a unit after 5s)\nTidal Burst (Deals 150 damage in 200 AoE)\n\nTraits: Kul'Tiras is deeply connected with the sea, so even in ground battles they rely on their knowledge of sea power. Admiralty is akin to a wave, the more power they gain against their foes, the higher they will rise\n\nDifficulty: Advanced\nCreated: by Snupi",
     "i": 53
   },

@@ -86,6 +86,20 @@ function tlBoard(rows, cat, size = TL_ICO) {
     return `<span class="tlitem" title="${esc(tlTitle(x))}">${tlPic(x, size, badge)}</span>`;
   }).join("")}</div></div>`).join("")}</div>`;
 }
+// A double's border shifts along its row: the first pair takes the row's color, each next
+// one moves toward the color of the row below (the last row's own color for the bottom row).
+let tlTintQueued = !1;
+const tlTint = () => {
+  tlTintQueued = !1;
+  document.querySelectorAll(".tlboard").forEach((board) => {
+    const rows = [...board.querySelectorAll(".tlrow")], color = (r) => r && r.querySelector(".tllabel") ? getComputedStyle(r.querySelector(".tllabel")).backgroundColor : "";
+    rows.forEach((r, i) => {
+      const own = color(r), next = color(rows[i + 1]) || own, combos = [...r.querySelectorAll(".tlcombo")];
+      combos.forEach((c, k) => c.style.borderColor = own ? `color-mix(in srgb, ${own}, ${next} ${combos.length > 1 ? Math.round(k / (combos.length - 1) * 100) : 0}%)` : "");
+    });
+  });
+};
+new MutationObserver(() => tlTintQueued || (tlTintQueued = !0, requestAnimationFrame(tlTint))).observe(document.documentElement, { childList: !0, subtree: !0 });
 const tlWho = (bt) => `<a class="fwho" href="${href("player", bt)}">${playerLabel(bt)}</a>`;
 // The list page shows players: one card each, with what they ranked and a preview,
 // under the name the player gave it, else "<name>'s tier list"; the nickname is below it.

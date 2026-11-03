@@ -459,6 +459,7 @@
     "shrineTimes": "Shrine timings",
     "shrineSpells": "Shrine abilities",
     "noMisc": "There is no general data for v{v} of the map.",
+    "noArts": "There are no artifacts for v{v} of the map.",
     "barracks": "Barracks",
     "bonusUnits": "From bonuses",
     "extra": "Extra unit: the barracks spawn it too.",

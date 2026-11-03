@@ -1,6 +1,6 @@
 // Test pages, linked from nowhere: the knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
-// same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc.
+// same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc, /lab/artifacts.
 const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], ref: 25, bsort: "wrp", off: new Set() };
 // Every race a player was offered, in order; all but the last were rerolled away.
 function labOffers(p) {
@@ -204,10 +204,21 @@ function labTipWire(root) {
     tip.style.left = x + "px", tip.style.top = y + "px";
   }, light = (btn) => {
     const rel = btn && (LAB.rel || {})[btn.dataset.id];
-    root.querySelectorAll(".labpanels .labico").forEach((b) => {
+    root.querySelectorAll(".labpanels .labico, .labarts .labico").forEach((b) => {
       const on = !!rel && rel.length > 1;
       b.classList.toggle("labdim", on && !rel.includes(b.dataset.id)), b.classList.toggle("labrel", on && b !== btn && rel.includes(b.dataset.id));
     });
+    // The artifacts' lines: from the bottom of each recipe to the top of its parts.
+    const svg = root.querySelector(".labpath");
+    if (svg) {
+      const box = svg.getBoundingClientRect(), at = (id) => root.querySelector(`.labarts .labico[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      svg.innerHTML = (btn && (LAB.edges || {})[btn.dataset.id] || []).map(([a, p]) => {
+        const r = at(a), q = at(p);
+        if (!r || !q) return "";
+        const x1 = r.left + r.width / 2 - box.left, y1 = r.bottom - box.top, x2 = q.left + q.width / 2 - box.left, y2 = q.top - box.top, m = (y1 + y2) / 2;
+        return `<path d="M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}"/>`;
+      }).join("");
+    }
   }, hide = () => {
     LAB.pinned || (tip.hidden = !0, light(null));
   };
@@ -242,7 +253,7 @@ function labItemStats(ms, kind) {
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
   if (kind === "changelog") return labChangelog(code);
-  if (kind === "misc") return labMisc();
+  if (kind === "misc" || kind === "artifacts") return labKbPage(kind);
   code = labCode(code) || labRaceCodes()[0];
   // An earlier map version is chosen by ?v=1.57f; the latest has no parameter.
   const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
@@ -251,7 +262,7 @@ pages.lab = async function(kind, code) {
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a> · <a href="/lab/misc${q}">${t("lab.misc")}</a> · <a href="/lab/changelog/">${t("lab.changelog")}</a>
+    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a> · <a href="/lab/misc${q}">${t("lab.misc")}</a> · <a href="/lab/artifacts${q}">${t("kb.sec.artifacts")}</a> · <a href="/lab/changelog/">${t("lab.changelog")}</a>
       <label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
         ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></p>
     ${labStrip(code, "/lab/race/")}<div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
@@ -354,7 +365,7 @@ const labToggleWire = (id, cur, set) => $("#" + id).onclick = (e) => {
 async function labStats() {
   labColTipWire();
   app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/misc">${t("lab.misc")}</a></p>
+    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/misc">${t("lab.misc")}</a> · <a href="/lab/artifacts">${t("kb.sec.artifacts")}</a></p>
     <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p>
       <div class="labtop"><div><div id="labkpi"></div><div id="labpc"></div></div><div><h2 class="labh">${t("lab.byMmr")}</h2><div id="labmmr"></div></div></div></section>
     <div id="labsb">${loadingBox()}</div></main></div></div>`;

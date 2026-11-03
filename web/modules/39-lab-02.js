@@ -41,27 +41,47 @@ function labMiscBody(pack) {
   return `<div class="labmisc">${damage}${bountyCard}${triggers}</div>
     ${neutrals ? `<section class="labcard"><h2 class="labh">${t("kb.h.neutrals")}</h2><div class="labneutrals">${neutrals}</div></section>` : ""}${shrineCard}`;
 }
-async function labMisc() {
+// The artifacts laid out like screborn.uk/oz/artifacts: a row per level, the highest
+// on top. A hovered or held artifact lights what it is made of and what it goes into,
+// and lines join each recipe on that path to its parts.
+function labArtsBody(pack) {
+  const items = pack.data.items || [], cm = pack.data.combineMap || {}, recipes = kbArtRecipes(pack);
+  const parts = (id) => [...new Set((cm[id] || []).flat())], into = {};
+  items.forEach((x) => parts(x.id).forEach((p) => (into[p] ||= []).push(x.id)));
+  const walk = (id, next, seen = new Set()) => (next(id) || []).forEach((n) => seen.has(n) || (seen.add(n), walk(n, next, seen))) || seen;
+  LAB.tips = [], LAB.rel = {}, LAB.edges = {};
+  items.forEach((x) => {
+    const down = walk(x.id, parts), up = walk(x.id, (id) => into[id]), path = new Set([x.id, ...up]);
+    LAB.rel[x.id] = [x.id, ...down, ...up];
+    // Every recipe under it, and the recipes above it only as far as this artifact's own line.
+    LAB.edges[x.id] = [...[x.id, ...down].flatMap((a) => parts(a).map((p) => [a, p])), ...[...up].flatMap((a) => parts(a).filter((p) => path.has(p)).map((p) => [a, p]))];
+  });
+  const rows = [4, 3, 2, 1].map((lv) => [lv, items.filter((x) => x.level === lv)]).filter(([, list]) => list.length);
+  return `<section class="labcard labarts"><svg class="labpath" aria-hidden="true"></svg>${rows.map(([lv, list]) =>
+    `<div class="labartrow"><h2 class="lablv">${t("kb.h.level", { n: lv })}</h2><div class="labicons">${list.map((x) => labIco(pack, x, kbCard(pack, x, recipes(x)))).join("")}</div></div>`).join("")}</section>`;
+}
+// The general rules and the artifacts share one page shell: /lab/misc, /lab/artifacts.
+async function labKbPage(kind) {
   const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
-  const ver = vers.history.includes(want) ? want : "", path = "/lab/misc" + (ver ? "?v=" + encodeURIComponent(ver) : "");
+  const ver = vers.history.includes(want) ? want : "", path = "/lab/" + kind + (ver ? "?v=" + encodeURIComponent(ver) : "");
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath() + location.search, here = () => route.current === "lab" && curPath() + location.search === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/stats">${t("nav.stats")}</a> · <a href="/lab/changelog/">${t("lab.changelog")}</a>
+    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/stats">${t("nav.stats")}</a> · ${kind === "misc" ? `<a href="/lab/artifacts">${t("kb.sec.artifacts")}</a>` : `<a href="/lab/misc">${t("lab.misc")}</a>`} · <a href="/lab/changelog/">${t("lab.changelog")}</a>
       <label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
         ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></p>
-    <h1 class="labh big">${t("lab.misc")}</h1><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
+    <h1 class="labh big">${kind === "misc" ? t("lab.misc") : t("kb.sec.artifacts")}</h1><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
   $("#labkbv").onchange = (e) => {
-    history.pushState(null, "", "/lab/misc" + (e.target.value ? "?v=" + encodeURIComponent(e.target.value) : "")), dispatchEvent(new Event("w3l:route"));
+    history.pushState(null, "", "/lab/" + kind + (e.target.value ? "?v=" + encodeURIComponent(e.target.value) : "")), dispatchEvent(new Event("w3l:route"));
   };
   let pack;
   try {
-    pack = await kbFetch("misc", ver);
+    pack = await kbFetch(kind, ver);
   } catch {
-    here() && ($("#labbody").innerHTML = ver ? `<div class="panel empty">${t("lab.noMisc", { v: esc(ver) })}</div>` : errorBox());
+    here() && ($("#labbody").innerHTML = ver ? `<div class="panel empty">${t(kind === "misc" ? "lab.noMisc" : "lab.noArts", { v: esc(ver) })}</div>` : errorBox());
     return;
   }
   if (!here()) return;
-  $("#labbody").innerHTML = labMiscBody(pack) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
+  $("#labbody").innerHTML = (kind === "misc" ? labMiscBody(pack) : labArtsBody(pack)) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
   labTipWire($("#labbody"));
 }

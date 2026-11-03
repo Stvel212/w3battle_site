@@ -3,13 +3,17 @@ const KB_SECTIONS = ["races", "artifacts", "ultimates", "misc"];
 const KB_ATK = ["normal", "pierce", "siege", "magic", "chaos", "hero", "spells"], KB_DEF = ["small", "medium", "large", "fort", "normal", "hero", "divine", "none"];
 // The late-game schedule is set by map triggers, not object data: [minute, building armor, unit speed, unit damage].
 const KB_TRIGGERS = [[70, "-10", "", ""], [80, "-20", "", ""], [90, "-30", "+10%", ""], [100, "-40", "+20%", "+30%"], [110, "-50", "+30%", "+60%"], [120, "-60", "+40%", "+90%"]];
-function kbArtifacts(pack) {
+// An artifact's recipes and what it goes into, as the lines under its card.
+function kbArtRecipes(pack) {
   const items = pack.data.items || [], by = Object.fromEntries(items.map((x) => [x.id, x])), cm = pack.data.combineMap || {};
   const usedIn = {};
   Object.entries(cm).forEach(([id, recipes]) => recipes.forEach((r) => r.forEach((p) => (usedIn[p] = usedIn[p] || new Set()).add(id))));
   const chip = (id) => by[id] ? `<span class="kbchip">${kbIcon(pack, id, 24, kbName(by[id]))}${esc(kbName(by[id]))}</span>` : "";
-  const card = (x) => kbCard(pack, x, (cm[x.id] || []).map((r) => `<div class="kbrec"><span class="lbl">${t("kb.h.recipes")}</span>${r.map(chip).join('<span class="kbplus">+</span>')}</div>`).join("") +
-    (usedIn[x.id] ? `<div class="kbrec"><span class="lbl">${t("kb.h.usedIn")}</span>${[...usedIn[x.id]].map(chip).join("")}</div>` : ""));
+  return (x) => (cm[x.id] || []).map((r) => `<div class="kbrec"><span class="lbl">${t("kb.h.recipes")}</span>${r.map(chip).join('<span class="kbplus">+</span>')}</div>`).join("") +
+    (usedIn[x.id] ? `<div class="kbrec"><span class="lbl">${t("kb.h.usedIn")}</span>${[...usedIn[x.id]].map(chip).join("")}</div>` : "");
+}
+function kbArtifacts(pack) {
+  const items = pack.data.items || [], recipes = kbArtRecipes(pack), card = (x) => kbCard(pack, x, recipes(x));
   return [1, 2, 3, 4].map((lv) => kbSection(t("kb.h.level", { n: lv }), kbGrid(items.filter((x) => x.level === lv).map(card)))).join("");
 }
 function kbUltimates(pack) {

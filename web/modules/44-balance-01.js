@@ -102,6 +102,13 @@ async function blPage(scopeSlug, itemCode) {
       }
       act("vote", { vote: v || null });
     });
+    // Edit in place: the three texts, saved with one call.
+    const ed = card.querySelector(".bledit");
+    ed && (card.querySelector("[data-edit]").onclick = () => (ed.hidden = !ed.hidden), ed.querySelector("[data-edit-cancel]").onclick = () => (ed.hidden = !0),
+      ed.querySelector("[data-edit-save]").onclick = () => {
+        const v = (f) => ed.querySelector(`[data-f="${f}"]`).value.trim();
+        v("text") ? act("edit", { before: v("before"), text: v("text"), reason: v("reason") }) : err.textContent = t("bal.err.bad_text");
+      });
     const mark = card.querySelector("[data-mark]");
     mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".bldev input").value.trim() }));
     card.querySelector("[data-note]").onclick = () => {

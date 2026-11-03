@@ -65,6 +65,10 @@ test('helpers vote for a week; against needs a reason; the votes close it', asyn
   const concept = (await (await post(env, 'bob', 'propose', { ...human, mode: 'concept' })).json()).proposal;
   assert.equal(concept.mode, 'concept');
   assert.equal((await post(env, 'bob', 'propose', { ...human, mode: 'nope' })).status, 400);
+  // Its author, and a developer, edit it; another helper cannot.
+  assert.equal((await post(env, 'alice', 'edit', { id: concept.id, text: 'x' })).status, 403);
+  const fixed = (await (await post(env, 'bob', 'edit', { id: concept.id, text: 'A better concept.', reason: 'Clearer.' })).json()).proposal;
+  assert.deepEqual([fixed.text, fixed.reason, typeof fixed.edited, fixed.canEdit], ['A better concept.', 'Clearer.', 'number', true]);
   await post(env, 'bob', 'delete', { id: concept.id });
   await post(env, 'bob', 'delete', { id: upgrade.id });
   for (const bad of [{ ...human, kind: 'hero' }, { ...human, race: 'x' }, { ...human, text: '' }, { kind: 'bonus', race: 'A196', text: 'x' }])

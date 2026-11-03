@@ -987,3 +987,21 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .blcomp li p { margin: 0 0 0 18px; }
 .blcomp .blnotef { display: flex; gap: 6px; margin-top: 6px; }
 .blcomp .blnotef textarea { flex: 1; min-width: 0; }
+/* Editing a proposal in place */
+.bledit { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.bledit label { display: flex; flex-direction: column; gap: 3px; }
+.bledit textarea { width: 100%; resize: vertical; }
+.blfoot { display: flex; align-items: center; gap: 8px; }
+/* A proposal's Now card is cut short, the rest by scrolling */
+.blcard .blnow { max-height: 150px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--lab-gold, #f5c542) transparent; padding-right: 6px; }
+/* Voters in one wrapping row; the arrows are green and red everywhere */
+.blcard .blballots.blrow { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; font-size: .85rem; }
+.blballots.blrow li { display: inline-flex; align-items: baseline; gap: 4px; padding: 0; }
+.blwhyv { color: var(--muted); font-style: italic; }
+.blwhyv::before { content: "“"; }
+.blwhyv::after { content: "”"; }
+.blv { font-weight: 700; }
+.bl-for .blv, .blvb.up, .blfor { color: var(--good, #3fa04c); }
+.bl-against .blv, .blvb.dn, .blag { color: #e05555; }
+.blvb.up:hover, .blvb.up.on { background: color-mix(in srgb, var(--good, #3fa04c) 18%, var(--surface-2)); }
+.blvb.dn:hover, .blvb.dn.on { background: color-mix(in srgb, #e05555 18%, var(--surface-2)); }

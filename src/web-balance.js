@@ -54,7 +54,7 @@ function view(ctx, row, ballots, notes = []) {
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
     ballots: ballots.map(b => ({ by: b.battletag, vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
-    canDelete: access === 'developer' || (mine && open),
+    canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
     notes: notes.map(n => ({ id: n.id, by: n.battletag, text: n.text, at: n.created_at,
       canDelete: n.user_id === ctx.user.id || access === 'developer' })) };
 }
@@ -122,6 +122,24 @@ async function propose(ctx, body) {
     .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, mode, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
   if (!result.results.length) throw new ApiError(403, 'forbidden');
   return { ok: true, proposal: await one(ctx, result.results[0].id) };
+}
+
+// The author corrects a proposal while it is being voted on; a developer (admins and the owner too) any time.
+async function edit(ctx, body) {
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), own = row.user_id === ctx.user.id, dev = balanceAccess(ctx.user) === 'developer';
+  if (!own && !dev) throw new ApiError(403, 'forbidden');
+  if (!dev && ctx.now >= row.closes_at) throw new ApiError(409, 'voting_closed');
+  const text = cleanText(body.text, 2000, 'bad_text', 1), before = cleanText(body.before, 2000, 'bad_text', 0), reason = cleanText(body.reason, 2000, 'bad_text', 0);
+  await rateLimit(ctx, 'balance', 10);
+  const g = guard(ctx, own ? 'helper' : 'developer');
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET before=?,text=?,reason=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(before, text, reason, ctx.now, row.id, ...g.values);
+  if (own) {
+    const [result] = await ctx.db.batch([statement]);
+    if (!result.meta.changes) throw new ApiError(409, 'conflict');
+  } else await moderatedWrite(ctx, statement, 'balance.edit', row.battletag, `${row.id}: ${text.slice(0, 120)}`);
+  return { ok: true, proposal: await one(ctx, row.id) };
 }
 
 // A vote stays changeable while voting is open; null takes it back.
@@ -312,6 +330,7 @@ export async function balanceRoute(context) {
   }
   const body = await readJson(ctx.request);
   if (name === 'propose') return json(await propose(ctx, body));
+  if (name === 'edit') return json(await edit(ctx, body));
   if (name === 'vote') return json(await vote(ctx, body));
   if (name === 'comment') return json(await note(ctx, body));
   if (name === 'uncomment') return json(await unnote(ctx, body));

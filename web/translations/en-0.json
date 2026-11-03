@@ -14,7 +14,9 @@
     "tournaments": "Tournaments",
     "discord": "Our Discord",
     "builds": "Race builds",
-    "balance": "Balance"
+    "balance": "Balance",
+    "railHide": "Hide the menu",
+    "railShow": "Show the menu"
   },
   "theme": {
     "system": "Theme: system",

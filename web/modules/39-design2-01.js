@@ -26,3 +26,14 @@ function navHtml(keys) {
   const a = (k) => SUPPORT_LINKS[k] ? `<a href="${SUPPORT_LINKS[k][1]}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>` : ""}<span>${SUPPORT_LINKS[k][0]}</span><i class="next" aria-hidden="true">↗</i></a>` : k === "discord" ? `<a href="${DISCORD_URL}" class="ndiscord" target="_blank" rel="noopener">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO.discord}</svg>` : ""}<span>${t("nav.discord")}</span><i class="next" aria-hidden="true">↗</i></a>` : `<a href="/${{ home: "", labstats: "lab/stats" }[k] ?? k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span></a>`;
   return D2.on ? NAV_GROUPS.map(([g, ks]) => `<div class="ngroup"><span class="nglabel">${t("d2.ng." + g)}</span>${ks.filter(navShown).map(a).join("")}</div>`).join("") : keys.map(a).join("");
 }
+// On wide screens the menu rail hides behind its button and comes back by it; the
+// choice is kept for the visitor. Drawn again with the shell, in its language.
+function railSync() {
+  let btn = $("#railbtn");
+  btn || (btn = document.createElement("button"), btn.id = "railbtn", btn.className = "railbtn", btn.type = "button", document.body.append(btn), btn.onclick = () => {
+    store.set("railmin", document.documentElement.classList.contains("railmin") ? "0" : "1"), railSync();
+  });
+  const min = store.get("railmin") === "1", label = t(min ? "nav.railShow" : "nav.railHide");
+  document.documentElement.classList.toggle("railmin", min), btn.setAttribute("aria-expanded", String(!min)), btn.setAttribute("aria-label", label), btn.title = label;
+  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${min ? "M4 6h16M4 12h16M4 18h16" : "M15 5l-7 7 7 7"}"/></svg>`;
+}

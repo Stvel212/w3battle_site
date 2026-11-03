@@ -14,7 +14,9 @@
     "tournaments": "Турниры",
     "discord": "Наш Discord",
     "builds": "Билды",
-    "balance": "Баланс"
+    "balance": "Баланс",
+    "railHide": "Скрыть меню",
+    "railShow": "Показать меню"
   },
   "theme": {
     "system": "Тема: системная",

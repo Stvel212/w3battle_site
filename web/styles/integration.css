@@ -763,3 +763,14 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labcols.k4 .labbars i span { font-size: .6rem; }
 .labstats .labcols.k4 .labcol { flex-basis: 64px; }
 .labstats .labcols.k4 .labbars i span { font-size: .66rem; }
+
+/* The menu rail's hide / show button: wide screens only */
+.railbtn { display: none; }
+@media (min-width: 1200px) {
+  html.d2 .railbtn { display: grid; place-items: center; position: fixed; z-index: 41; top: 26px; left: calc(var(--rail-w) - 42px); width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--rail) 92%, transparent); color: var(--muted); cursor: pointer; transition: left .2s, color .15s; }
+  html.d2 .railbtn:hover, html.d2 .railbtn:focus-visible { color: var(--fg); border-color: var(--ember); }
+  html.d2 .railbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  html.d2.railmin body { padding-left: 0; }
+  html.d2.railmin .top, html.d2.railmin.red .top::after { display: none; }
+  html.d2.railmin .railbtn { left: 12px; top: 12px; }
+}

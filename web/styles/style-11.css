@@ -72,10 +72,11 @@
 .tlboard.edit .tllabel { cursor: text; }
 .tlboard.edit .tllabel:hover span, .tlboard.edit .tllabel:focus-visible span { text-decoration: underline dotted; }
 /* A double is its two bonus icons side by side. */
-.tlcombo { display: inline-flex; gap: 0; padding: 3px; background: var(--ember); border-radius: 6px; }
+.tlcombo { display: inline-flex; gap: 0; padding: 0; border: 3px solid var(--ember); border-radius: 6px; }
+.tlitem:nth-child(even) .tlcombo { border-color: color-mix(in srgb, var(--ember) 50%, #000); }
 .tlcombo > :first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .tlcombo > :last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.tlboard.mini .tlcombo { padding: 1px; gap: 0; }
+.tlboard.mini .tlcombo { border-width: 1px; gap: 0; }
 .tlver { padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--f-data); font-size: .8em; white-space: nowrap; }
 #tlverf { margin-left: 8px; }
 .tlbuild { margin: 4px 0 10px; padding: 8px 10px; background: var(--surface-2); border-radius: 6px; }

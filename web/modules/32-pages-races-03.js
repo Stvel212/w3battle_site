@@ -77,12 +77,18 @@ function kbHeroDesc(h) {
   return body || side ? `<div class="kbhdesc"><div class="w3txt">${fmtW3(head)}</div>${side ? `<div class="w3txt kbhside">${side}</div>` : ""}</div>${rest ? `<div class="w3txt kbhrest">${fmtW3(rest)}</div>` : ""}` : "";
 }
 // The text and the numbers sit in two columns in the Races (beta) tooltip on wide screens.
+// A hero's skills and the items a bonus hero comes by at its hero levels (Lv4/8/14/20),
+// each a folded list.
+function kbHeroLists(pack, h) {
+  const skills = (h.skills || []).filter((s) => s && s.name), items = (h.items || []).filter((s) => s && s.name);
+  return (skills.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${skills.length})</summary><ul class="kbskills">${skills.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : "") +
+    (items.length ? `<details class="kbmore"><summary>${t("kb.h.items")} (${items.length})</summary><ul class="kbskills">${items.map((s) => kbSkill(pack, { ...s, name: `${t("kb.s.lv")} ${s.level}: ${kbName(s)}` })).join("")}</ul></details>` : "");
+}
 function kbHeroCard(pack, h) {
-  const skills = (h.skills || []).filter((s) => s && s.name);
   return `<article class="kbcard kbhero">${kbIcon(pack, h.id, 64, kbName(h))}<div class="kbbody">
     <h3>${esc(h.fullName ? w3Plain(h.fullName) : kbName(h))}${kbKey(h) ? ` <kbd>${kbKey(h)}</kbd>` : ""}</h3>
     <div class="kbhcols"><div class="kbhtext">${kbHeroDesc(h)}</div><div class="kbhnums">${kbHeroStats(h)}
-    ${skills.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${skills.length})</summary><ul class="kbskills">${skills.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : ""}</div></div></div></article>`;
+    ${kbHeroLists(pack, h)}</div></div></div></article>`;
 }
 function kbRaceTab(pack, tab) {
   const d = pack.data, idx = kbUpgradeIndex(d), b = d.buildings || {};

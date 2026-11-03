@@ -1,4 +1,4 @@
-// Test pages, linked from nowhere: the knowledge base and statistics laid out like
+// The knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
 // same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc, /lab/artifacts.
 const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], ref: 25, bsort: "wrp", off: new Set() };

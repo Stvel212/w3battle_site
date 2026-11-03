@@ -101,7 +101,15 @@ function labRaceBody(code, pack, R, B, A) {
     return labIco(pack, x, kbCard(pack, x, brought) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
   };
   // The picker's button position from the map wins: a tooltip may name the wrong key.
-  const bonusIco = (x) => statIco(x, B, Array.isArray(x.pos) ? LAB_KEYS[x.pos[1] * 4 + x.pos[0]] : x.hotkey);
+  // Two bonuses on one position (Venthyr's Source of Magic and Glory for Anime): the
+  // one whose hotkey is that key keeps it, the other takes its hotkey's free cell.
+  const posKey = (x) => Array.isArray(x.pos) ? LAB_KEYS[x.pos[1] * 4 + x.pos[0]] : x.hotkey, bonusList = d.bonuses || [];
+  const taken = new Set(bonusList.map(posKey));
+  const bonusKey = (x) => {
+    const k = posKey(x);
+    return k !== x.hotkey && LAB_KEYS.includes(x.hotkey) && !taken.has(x.hotkey) && bonusList.some((y) => y !== x && posKey(y) === k) ? x.hotkey : k;
+  };
+  const bonusIco = (x) => statIco(x, B, bonusKey(x));
   // The barracks train each kind of unit from its own key.
   const unitKeys = { melee: "A", range: "S", mage: "D", siege: "F", air: "E", catapult: "R" }, units = d.units || {};
   const barrackSkills = ((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || [];

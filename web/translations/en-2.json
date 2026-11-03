@@ -493,6 +493,14 @@
       "pick": "Pick rate",
       "wrp": "Winrate as Picked",
       "wrr": "Winrate as Random"
+    },
+    "ct": {
+      "pick": "Pick rate",
+      "wr": "Win rate",
+      "rr": "Rerolled away",
+      "buy": "Bought by a reroll",
+      "wrp": "Winrate as Picked",
+      "wrr": "Winrate as Random"
     }
   },
   "tl": {

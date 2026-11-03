@@ -248,7 +248,7 @@ pages.lab = async function(kind, code) {
 function labColumns(items, keys, ref) {
   if (!items.length) return `<div class="empty">${t("lab.noData")}</div>`;
   return `<div class="labchart"><div class="labaxis">${[100, 75, 50, 25, 0].map((v) => `<span style="bottom:${v}%">${v}%</span>`).join("")}</div>
-    <div class="labcols">${ref != null ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / 100} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol" title="${esc(x.title)}">
+    <div class="labcols">${ref != null ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / 100} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, keys.map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]))}>
       <div class="labbars">${keys.map((k) => `<i class="lb-${k}" style="height:${Math.max(0.5, Math.min(100, x[k] || 0))}%"><span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
 }
 // One 100% column per item, split into the share of each finishing place.
@@ -257,12 +257,50 @@ function labPlaces(items) {
   return `<div class="labchart"><div class="labaxis">${[100, 75, 50, 25, 0].map((v) => `<span style="bottom:${v}%">${v}%</span>`).join("")}</div>
     <div class="labcols">${items.map((x) => {
     const n = x.places.reduce((a, b) => a + b, 0) || 1;
-    return `<div class="labcol" title="${esc(x.title + " — " + x.places.map((v, i) => `${i + 1}: ${v}`).join(", "))}"><div class="labbars stack">${x.places.map((v, i) => `<i class="lp-${i + 1}" style="height:${v / n * 100}%"></i>`).join("")}</div>${x.icon}</div>`;
+    return `<div class="labcol"${labColTip(x, x.places.map((v, i) => [`lp-${i + 1}`, t("lab.place", { n: i + 1 }), `${fmtPct(pct(v, n))} · ${v}`]))}><div class="labbars stack">${x.places.map((v, i) => `<i class="lp-${i + 1}" style="height:${v / n * 100}%"></i>`).join("")}</div>${x.icon}</div>`;
   }).join("")}</div></div>`;
+}
+// A column's card on hover (or tap): the item's name and icon, each value by its
+// colour, and the counts its title gives after the name ("Orc — 584 picks, 28.8%").
+function labColTip(x, rows) {
+  const [name, ...rest] = String(x.title || "").split(" — "), pic = String(x.icon || "").replace(/<\/?a\b[^>]*>/g, "");
+  const html = `<div class="labct-h"><b>${esc(name)}</b>${pic}</div>${rows.map(([cls, label, v]) => `<div class="labct-r"><i class="${cls}"></i><span>${esc(label)}</span><b>${esc(v)}</b></div>`).join("")}${rest.length ? `<p>${esc(rest.join(" — "))}</p>` : ""}`;
+  return ` data-ct="${esc(html)}" aria-label="${esc(x.title || name)}" tabindex="0"`;
+}
+// One card for every chart, wired once.
+function labColTipWire() {
+  if (LAB.ctWired) return;
+  LAB.ctWired = !0;
+  const card = document.createElement("div");
+  card.className = "labct", card.hidden = !0, document.body.append(card);
+  let cur = null;
+  const show = (col) => {
+    if (cur === col) return;
+    cur = col, card.innerHTML = col.dataset.ct, card.hidden = !1;
+    const r = col.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+    card.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right + 8 + w > innerWidth ? r.left - w - 8 : r.right + 8)) + "px";
+    card.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + "px";
+  }, hide = () => {
+    cur = null, card.hidden = !0;
+  };
+  document.addEventListener("mouseover", (e) => {
+    const col = e.target.closest?.(".labcol[data-ct]");
+    col ? show(col) : cur && hide();
+  });
+  document.addEventListener("focusin", (e) => {
+    const col = e.target.closest?.(".labcol[data-ct]");
+    col ? show(col) : cur && hide();
+  });
+  document.addEventListener("click", (e) => {
+    const col = e.target.closest?.(".labcol[data-ct]");
+    col ? show(col) : cur && hide();
+  });
+  addEventListener("scroll", () => cur && hide(), { passive: !0 });
 }
 const labLegend = (keys) => `<div class="lablegend">${keys.map(([k, label]) => `<span><i class="${k}"></i>${label}</span>`).join("")}</div>`;
 const labToggle = (id, cur) => `<span class="seg labtoggle" id="${id}">${["metrics", "places"].map((k) => `<button type="button" data-m="${k}" aria-pressed="${cur === k}">${t("lab." + k)}</button>`).join("")}</span>`;
 async function labStats() {
+  labColTipWire();
   app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
     <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/misc">${t("lab.misc")}</a></p>
     <section class="labcard"><h1 class="labh big">${t("nav.stats")}</h1><div id="labf"></div><p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p>

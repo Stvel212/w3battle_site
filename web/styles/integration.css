@@ -733,3 +733,14 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .streamer-mark{display:inline-flex;align-items:center;vertical-align:middle;gap:.35em;padding:.22em .55em;margin-inline:.3em;border:1px solid #ae77dc;border-radius:4px;background:linear-gradient(115deg,#392446,#502952);color:#f4d5ff;font:700 11px/1.2 system-ui;letter-spacing:.04em}.streamer-mark::before{content:"";width:.55em;height:.55em;background:#f9b0ff;border-radius:50%;box-shadow:0 0 6px #ec77ed}@media(prefers-reduced-motion:no-preference){.streamer-mark::before{animation:streamer-glimmer 2.8s ease-in-out infinite alternate}}@keyframes streamer-glimmer{to{box-shadow:0 0 10px 2px #ed71cf}}
 
 #lang img,#language-menu img{border-radius:50%;object-fit:cover;vertical-align:middle}html #lang[hidden]{display:none!important}html.d2 .tools>#lang:not([hidden]){width:auto;min-width:0;padding:5px 8px}#language-menu{position:fixed;inset:auto;margin:0;padding:4px;background:#231d22;color:#eadfd6;border:1px solid #634c42;border-radius:6px;max-height:46dvh;overflow:auto;box-shadow:0 8px 28px #0008}#language-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:6px 12px;background:transparent;border:0;color:inherit;cursor:pointer}#language-menu button:is(:hover,:focus-visible,[aria-pressed=true]){background:#49352e}
+/* Statistics (beta): a chart column's card on hover */
+.labcol[data-ct] { cursor: default; border-radius: 4px; }
+.labcol[data-ct]:hover, .labcol[data-ct]:focus-visible { background: color-mix(in srgb, var(--fg) 7%, transparent); outline: none; }
+.labct { position: fixed; z-index: 70; min-width: 210px; max-width: 300px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); pointer-events: none; font-size: .95rem; }
+.labct-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.labct-h b { font-size: 1.05rem; }
+.labct-h .ic { flex: none; }
+.labct-r { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
+.labct-r i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.labct-r b { margin-left: auto; font-family: var(--f-data); }
+.labct p { margin: 6px 0 0; font-size: .82rem; color: var(--muted); }

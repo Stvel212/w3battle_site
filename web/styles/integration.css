@@ -826,3 +826,17 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labstats #labrc .labcols.k4 .labcol { flex-basis: 72px; }
 .labstats #labrc .labcol > a, .labstats #labrc .labcol > .ic { height: 48px; }
 @media (max-width: 900px) { .labhead3 { grid-template-columns: 1fr; } .labhead3 .labh, .labhint, .labhr { grid-column: 1; grid-row: auto; justify-self: center; } }
+/* Statistics header: filters, title and chart title share the top row */
+.labtop { align-items: center; }
+.labtop #labf { grid-column: 1; grid-row: 1; margin-bottom: 12px; }
+.labstats .labtitle { grid-column: 2; grid-row: 1; margin: 0 0 12px; font-size: 1.4rem; text-transform: uppercase; }
+.labtop .labmmh { grid-column: 3; grid-row: 1; margin: 0 0 12px; }
+.labtop #labkpi { grid-column: 1; grid-row: 2; }
+.labtop #labpc { grid-column: 2; grid-row: 2; }
+.labtop #labmmr { grid-column: 3; grid-row: 2; align-self: start; }
+.labpv { top: 29px; padding: 0; font-size: .8rem; background: none; border: 0; color: var(--muted); }
+.labstats .labcols.k4 .labbars i { flex: 0 0 14px; max-width: 14px; }
+.labhr .labctl input { width: 38px; height: 22px; padding: 0 4px; }
+.labhr .labctl select { height: 22px; padding: 0 4px; }
+.labhead3:not(:has(.labhint)) .labh { grid-column: 2; }
+@media (max-width: 1100px) { .labstats .labtitle, .labtop .labmmh { margin-bottom: 8px; } }

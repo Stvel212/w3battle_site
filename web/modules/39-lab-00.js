@@ -371,9 +371,8 @@ async function labStats() {
   labColTipWire();
   app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
     <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/misc">${t("lab.misc")}</a> · <a href="/lab/artifacts">${t("kb.sec.artifacts")}</a></p>
-    <section class="labcard"><h1 class="labh big labtitle">${t("nav.stats")}</h1><div class="labtop"><div id="labf"></div><div id="labkpi"></div>
-      <div id="labpc"></div>
-      <div class="labmm"><h2 class="labh">${t("lab.byMmr")}</h2><div id="labmmr"></div></div></div>
+    <section class="labcard"><div class="labtop"><div id="labf"></div><h1 class="labh big labtitle">${t("nav.stats")}</h1><h2 class="labh labmmh">${t("lab.byMmr")}</h2><div id="labkpi"></div>
+      <div id="labpc"></div><div id="labmmr"></div></div>
       <p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p></section>
     <div id="labsb">${loadingBox()}</div></main></div></div>`;
   let all;
@@ -427,7 +426,9 @@ async function labStats() {
           <label>${t("lab.sort")} <select id="labsort">${["wr", "pick", "place"].map((k) => `<option value="${k}"${LAB.sort === k ? " selected" : ""}>${t("lab.s." + k)}</option>`).join("")}</select></label></div>${labToggle("labm", LAB.mode)}</div></div>
         <div id="labrc"></div></section>
       <section class="labcard"><h2 class="labh">${t("lab.rerolls")}</h2><div id="labrr"></div></section>
-      <section class="labcard"><div class="labhead"><h2 class="labh">${t("lab.byRace")}</h2>${labToggle("labrm", LAB.rmode)}</div>
+      <section class="labcard"><div class="labhead labhead3"><h2 class="labh">${t("lab.byRace")}</h2>
+        <div class="labhr"><div class="labctl"><label>${t("lab.ref")} <input id="labbref" type="number" min="0" max="100" value="${LAB.ref}"></label>
+          <label>${t("lab.sort")} <select id="labbsort">${["pick", "wrp", "wrr"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${t("lab.b." + k)}</option>`).join("")}</select></label></div>${labToggle("labrm", LAB.rmode)}</div></div>
         ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
     function races() {
       const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 48)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
@@ -492,7 +493,7 @@ async function labStats() {
       const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 32), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
       const head = `<div class="labrhead">${icon(c, 56)}<div><h3><a href="/lab/race/${labSlug(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
       if (LAB.rmode === "places") {
-        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 32), places: r.places }], LAB.ref) + labPlaceLegend();
+        $("#labrd").innerHTML = head + labPlaces([{ title: codeName(c), icon: icon(c, 32), places: r.places }], LAB.ref, !0) + labPlaceLegend();
         return;
       }
       // Every bonus once: how often it was picked (2nd foundation), and its win rate
@@ -505,22 +506,20 @@ async function labStats() {
       const bonuses = [...B.values()].map((b) => ({ title: `${codeName(b.c)} — ${t("lab.chosen")}: ${b.pick}, ${fmtPct(pct(b.pickW, b.pick))} · ${t("lab.rolled")}: ${b.rnd}, ${fmtPct(pct(b.rndW, b.rnd))}`,
         icon: icon(b.c, 32), pick: pct(b.pick, ownP.length || 1), wrp: b.pick ? pct(b.pickW, b.pick) : null, wrr: b.rnd ? pct(b.rndW, b.rnd) : null }))
         .sort((x, y) => (y[LAB.bsort] ?? -1) - (x[LAB.bsort] ?? -1) || y.pick - x.pick);
-      const block = (title, list, keys, legend, ref) => `<div class="labsub"><h4>${title}</h4>${labColumns(list, keys, ref)}${legend}</div>`;
+      const block = (title, list, keys, legend, ref) => `<div class="labsub"><h4>${title}</h4>${labColumns(list, keys, ref, !0)}${legend}</div>`;
       $("#labrd").innerHTML = head + `<div class="labsub"><div class="labhead"><h4>${t("lab.bonuses")}</h4></div>
-          <div class="labctl"><label>${t("lab.ref")} <input id="labbref" type="number" min="0" max="100" value="${LAB.ref}"></label>
-            <label>${t("lab.sort")} <select id="labbsort">${["pick", "wrp", "wrr"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${t("lab.b." + k)}</option>`).join("")}</select></label></div>
-          ${labColumns(bonuses, ["pick", "wrp", "wrr"], LAB.ref)}${labLegend([["lb-pick", t("lab.b.pick")], ["lb-wrp", t("lab.b.wrp")], ["lb-wrr", t("lab.b.wrr")]])}</div>
+          ${labColumns(bonuses, ["pick", "wrp", "wrr"], LAB.ref, !0)}${labLegend([["lb-pick", t("lab.b.pick")], ["lb-wrp", t("lab.b.wrp")], ["lb-wrr", t("lab.b.wrr")]])}</div>
         <div class="labsubs">
         ${block(t("stats.itab.aura"), aura.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}
         ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}</div>`;
-      $("#labbref").onchange = (e) => {
-        LAB.ref = Math.max(0, Math.min(100, +e.target.value || 0)), race();
-      }, $("#labbsort").onchange = (e) => {
-        LAB.bsort = e.target.value, race();
-      };
     }
     races(), rerolls(), mmrHist(), percentiles(), total && race();
     labToggleWire("labm", () => LAB.mode, (m) => (LAB.mode = m, races())), labToggleWire("labrm", () => LAB.rmode, (m) => (LAB.rmode = m, total && race()));
+    $("#labbref").onchange = (e) => {
+      LAB.ref = Math.max(0, Math.min(100, +e.target.value || 0)), total && race();
+    }, $("#labbsort").onchange = (e) => {
+      LAB.bsort = e.target.value, total && race();
+    };
     $("#labrref").onchange = (e) => {
       LAB.ref = Math.max(0, Math.min(100, +e.target.value || 0)), races();
     }, $("#labmin").onchange = (e) => {

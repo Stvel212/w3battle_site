@@ -42,6 +42,7 @@ async function tourManage(x, box) {
       <label class="tf" data-for="groups"><span>${t("tour.k.qual")}</span><select name="groupAdvance" ${locked ? "disabled" : ""} data-qual></select></label>
       <div class="tf wide" data-for="swiss groups"><span>${t("tour.k.pointsFull")}</span><div class="tpinputs" data-pts></div></div>
       <p class="tplanbox wide" id="tplan"></p>
+      <div class="tf wide" data-for="custom"><span>${t("tour.u_bracketTitle")}</span><div class="mgrow"><label class="tf"><span>${t("tour.u_lobbiesN2")}</span><input id="tbn" type="number" min="1" max="64" value="${Math.max(1, (v.bracket || []).length || 1)}"></label><button type="button" class="btn ghost2 sm" id="tbfill">${t("tour.u_fill")}</button></div><ul class="tplist tcplist" id="tbl"></ul></div>
       <label class="tf"><span>${t("tour.k.seeding")}</span><select name="seeding" ${locked ? "disabled" : ""}>${["mmr", "random", "order"].map((k) => `<option value="${k}"${v.seeding === k ? " selected" : ""}>${t("tour.seed." + k)}</option>`).join("")}</select></label>
       <label class="tf"><span>${t("tour.k.map")}</span><input name="map" maxlength="60" value="${esc(v.map || "")}"></label>
       <label class="tf"><span>${t("tour.organizer")}</span><input name="organizer" maxlength="32" value="${esc(v.organizer || "")}" placeholder="Name#1234" list="tregs"></label>
@@ -103,6 +104,17 @@ async function tourManage(x, box) {
       desc: val("desc"),
       rules: val("rules")
     };
+    if (fields.format === "custom") {
+      const n = bn(), groups = Array.from({ length: n }, () => []);
+      roster().forEach((bt) => {
+        const g = assign.get(bt.toLowerCase());
+        g && g <= n && groups[g - 1].push(bt);
+      });
+      if (fields.bracket = groups.filter((g) => g.length), fields.bracket.some((g) => g.length > fields.lobbySize)) {
+        err.textContent = t("tour.err.bad_round");
+        return;
+      }
+    }
     if (!x && (fields.players = chosen.slice(), chosen.length > fields.size)) {
       err.textContent = t("tour.err.full");
       return;
@@ -130,10 +142,26 @@ async function tourManage(x, box) {
       $("#tcerr").textContent = TERR(er);
     }
   });
+  // The first round of a custom bracket: the roster, each player's lobby.
+  const assign = new Map(), roster = () => x ? x.players.map((p) => p.bt) : chosen, bn = () => Math.max(1, Math.min(64, +$("#tbn").value || 1));
+  (v.bracket || []).forEach((g, i) => g.forEach((bt) => assign.set(bt.toLowerCase(), i + 1)));
+  let touched = !!(v.bracket || []).length;
+  const drawB = () => {
+    const list = $("#tbl");
+    if (!list) return;
+    touched || ($("#tbn").value = Math.max(1, Math.ceil(roster().length / (+fm.elements.lobbySize.value || 4))));
+    const n = bn(), who = roster();
+    list.innerHTML = who.map((bt) => `<li>${tdot(bt)}${tname(bt)}<select data-bp="${esc(bt)}"><option value="0">${t("tour.u_skip")}</option>${Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("")}</select></li>`).join("") || `<li class="muted">${t("tour.u_none")}</li>`;
+    list.querySelectorAll("[data-bp]").forEach((s) => (s.value = String(Math.min(assign.get(s.dataset.bp.toLowerCase()) || 0, n)), s.onchange = () => assign.set(s.dataset.bp.toLowerCase(), +s.value)));
+  };
+  $("#tbn") && ($("#tbn").onchange = () => (touched = !0, drawB()), $("#tbfill").onclick = () => {
+    const n = bn();
+    roster().forEach((bt, i) => assign.set(bt.toLowerCase(), ((Math.floor(i / n) % 2 ? n - 1 - i % n : i % n)) + 1)), touched = !0, drawB();
+  }, drawB());
   // Players: found among the site's registered by BattleTag.
   const chips = () => {
     $("#tchips1") && ($("#tchips1").innerHTML = chosen.map((bt) => `<span class="tchip">${tdot(bt)}${esc(bt.split("#")[0])}<button type="button" class="linkbtn" data-rm1="${esc(bt)}" aria-label="${esc(t("adm.remove"))}">✕</button></span>`).join("")), $("#tpn") && ($("#tpn").textContent = chosen.length);
-    box.querySelectorAll("[data-rm1]").forEach((b2) => b2.onclick = () => (chosen.splice(chosen.indexOf(b2.dataset.rm1), 1), chips()));
+    box.querySelectorAll("[data-rm1]").forEach((b2) => b2.onclick = () => (chosen.splice(chosen.indexOf(b2.dataset.rm1), 1), chips())), drawB();
   };
   $("#tpick1") && (tourPicker($("#tpick1"), { taken: () => chosen, onPick: (bt) => (chosen.some((c) => c.toLowerCase() === bt.toLowerCase()) || chosen.push(bt), chips()) }), chips());
   $("#tpick2") && tourPicker($("#tpick2"), { taken: () => x.players.map((p) => p.bt), onPick: async (bt) => {

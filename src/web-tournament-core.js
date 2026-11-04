@@ -132,7 +132,12 @@ export function customRound(t, groups, now) {
 }
 
 export function startRounds(t, now) {
-  if (t.format === 'custom') return [];
+  if (t.format === 'custom') {
+    // The first round the organizer set up front, for those who are in the roster.
+    const roster = new Map(t.seeds.map(b => [b.toLowerCase(), b]));
+    const groups = (t.bracket || []).map(g => g.map(x => roster.get(String(x).toLowerCase())).filter(Boolean)).filter(g => g.length);
+    return groups.length ? [customRound(t, groups, now)] : [];
+  }
   if (t.format === 'de') return [{ stage: 'de', lobbies: winnersLobbies(t, t.seeds, now) }];
   if (t.format === 'se') return [eliminationRound(t, t.seeds, now)];
   const stage = t.format === 'groups' ? 'group' : 'swiss';

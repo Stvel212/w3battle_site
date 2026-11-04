@@ -12,6 +12,22 @@ const choice = (value, values, code) => {
 };
 
 // Game days: "1", "1 or 2", "3-5".
+// A custom bracket's first round set in advance: lobbies of battletags.
+function firstRound(value, k) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 64) throw new ApiError(400, 'bad_round');
+  const seen = new Set();
+  return value.map(g => {
+    if (!Array.isArray(g) || !g.length || g.length > k) throw new ApiError(400, 'bad_round');
+    return g.map(x => {
+      const bt = textField(x, 64, 'bad_round');
+      if (seen.has(bt.toLowerCase())) throw new ApiError(400, 'bad_round');
+      seen.add(bt.toLowerCase());
+      return bt;
+    });
+  });
+}
+
 function gameDays(value) {
   const text = textField(value ?? '1', 24, 'bad_days', 1).replace(/\s+/g, ' ');
   if (!/^\d{1,2}( ?(-|–|—|\/|or|или) ?\d{1,2})?$/iu.test(text)) throw new ApiError(400, 'bad_days');
@@ -23,7 +39,7 @@ export function tournamentFields(fields, old) {
   const locked = old && !['upcoming', 'registration'].includes(old.status);
   const f = { ...old, ...fields };
   if (locked) for (const key of ['size', 'advance', 'seeding', 'format', 'lobbySize', 'points',
-    'swissRounds', 'finalTop', 'groupGames', 'groupAdvance']) f[key] = old[key];
+    'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'bracket']) f[key] = old[key];
   const k = integer(f.lobbySize ?? 4, 2, 4, 'bad_lobby_size');
   const list = (value, max, length, code) => {
     if (!Array.isArray(value) || value.length > max) throw new ApiError(400, code);
@@ -49,6 +65,7 @@ export function tournamentFields(fields, old) {
     lobbySize: k, advance: integer(f.advance ?? 1, 1, k - 1, 'bad_advance'),
     format: choice(f.format ?? 'se', ['se', 'de', 'custom', 'swiss', 'groups'], 'bad_format'),
     days: gameDays(f.days),
+    bracket: f.format === 'custom' ? firstRound(f.bracket, k) : [],
     seeding: choice(f.seeding ?? 'mmr', ['mmr', 'random', 'order'], 'bad_seeding'),
     points, swissRounds: integer(f.swissRounds ?? 3, 1, 12, 'bad_rounds'), finalTop: f.finalTop ?? true,
     groupGames: integer(f.groupGames ?? 2, 1, 6, 'bad_group_games'),
@@ -83,7 +100,7 @@ export function tournamentFull(t, user, countries = new Map()) {
   const st = standings(t), plan = planned(t);
   const champ = t.status === 'finished' ? st[0]?.bt || null : null;
   const country = bt => ({ country_code: countries.get(bt.toLowerCase()) || null });
-  return { ...tournamentBrief(t), desc: t.desc, rules: t.rules, prizes: t.prizes, sponsors: t.sponsors,
+  return { ...tournamentBrief(t), bracket: t.bracket || [], desc: t.desc, rules: t.rules, prizes: t.prizes, sponsors: t.sponsors,
     seeding: t.seeding, createdAt: t.createdAt, createdBy: t.createdBy, organizer: t.organizer,
     startedAt: t.startedAt || null,
     players: t.players.map(p => ({ bt: p.bt, at: p.at, seed: t.seeds.length ? seedOf(t, p.bt) : null, ...country(p.bt) })),

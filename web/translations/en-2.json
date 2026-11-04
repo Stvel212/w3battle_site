@@ -53,6 +53,7 @@
       "points": "Points per place",
       "pointsFull": "Points per lobby place (1st, 2nd, …)"
     },
+    "u_bracketTitle": "First round: who plays where",
     "u_pick": "Participants",
     "u_search": "Find a player by BattleTag…",
     "u_startsIn": "Starts in",

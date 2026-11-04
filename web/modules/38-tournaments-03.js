@@ -49,6 +49,8 @@ function tourInfo(x, box) {
         <span class="tcup" aria-hidden="true">${tourIco("trophy")}</span></div>
       <div class="tpodium"><span class="eyebrow">${t("tour.prizewinners")}</span>${x.standings.slice(1, 4).map((p) => `<div class="tpz pz${p.place}"><span class="tpl">${p.place}</span>${p.place <= 3 ? `<span class="eyebrow">${t("tour.medal." + p.place)}</span>` : ""}
         <b>${tdot(p.bt)}${tname(p.bt)}</b><span class="small muted">${p.round === x.rounds.length ? t("tour.final") + ", " : ""}${t("tour.placeN", { n: p.place })} · ${t("tour.seedL")} #${p.seed} · ${t("tour.firstsShort")} ${p.firsts}/${p.played}</span>${prizeOf(p.place) ? `<span class="tfund">${esc(prizeOf(p.place))}</span>` : ""}</div>`).join("")}</div></section>`;
+  } else if (x.status === "running" && !x.rounds.length) {
+    hero = `<section class="panel tnow"><span class="eyebrow">${t("tour.st.running")}</span><h2>${t("tour.u_customNone")}</h2>${x.me && x.me.canManage ? `<a class="btn ghost2" href="/tournament/${x.id}/manage">${t("tour.tabs.manage")} →</a>` : ""}</section>`;
   } else if (x.status === "running") {
     const cur = x.rounds[x.rounds.length - 1], ri = x.rounds.length - 1;
     hero = `<section class="panel tnow"><span class="eyebrow">${t("tour.st.running")} · ${roundTitle(x, ri)} · ${t("tour.roundOf", { a: ri + 1, b: x.totalRounds })}</span>

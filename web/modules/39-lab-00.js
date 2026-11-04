@@ -391,19 +391,19 @@ async function labStats() {
     LAB.src !== "w3c" || all.some((m) => m.arch) || (all = all.concat(await labArchive().catch(() => [])));
   };
   // W3Champions and W3Battle games apart first, then the versions of the chosen one, named as recorded.
-  const versions = () => {
+  const versions = (auto) => {
     const vers = all.filter(ofSrc).map((m) => m.ver), opts = verOptions(vers);
-    opts.includes(`value="${LAB.ver}"`) || (LAB.ver = "");
+    auto ? LAB.ver = verLatest(vers) : opts.includes(`value="${LAB.ver}"`) || (LAB.ver = "");
     $("#labver").innerHTML = `<option value="">${t("matches.allVer")}</option>${opts}`, $("#labver").value = LAB.ver;
   };
   $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
     <select id="labver" aria-label="${esc(t("match.version"))}"></select>`;
   $("#labsrc").onclick = (e) => {
     const b = e.target.closest("[data-src]");
-    b && (LAB.src = b.dataset.src, $("#labsrc").querySelectorAll("[data-src]").forEach((x) => x.setAttribute("aria-pressed", x === b)), withArchive().then(() => (versions(), render())));
+    b && (LAB.src = b.dataset.src, $("#labsrc").querySelectorAll("[data-src]").forEach((x) => x.setAttribute("aria-pressed", x === b)), withArchive().then(() => (versions(!0), render())));
   };
   await withArchive();
-  versions(), $("#labver").onchange = (e) => {
+  versions(!0), $("#labver").onchange = (e) => {
     LAB.ver = e.target.value, render();
   };
   function render() {

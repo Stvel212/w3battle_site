@@ -37,6 +37,7 @@ pages.stats = async function() {
     return;
   }
   const ref = Date.now(), vers = all.map((m) => m.ver), verOpts = () => verOptions(vers);
+  SF.ver = verLatest(vers);
   function controls() {
     $("#sper").innerHTML = ["all", "30", "7", "1"].map((p) => `<button type="button" data-p="${p}" aria-pressed="${SF.period === p}">${t("stats.period." + p)}</button>`).join("") + `<span class="sp"></span><label class="sr" for="sver">${t("match.version")}</label><select id="sver"><option value="">${t("matches.allVer")}</option>${verOpts()}</select>`, $("#sver").value = SF.ver, $("#sper").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => {
       SF.period = b.dataset.p, controls(), body();

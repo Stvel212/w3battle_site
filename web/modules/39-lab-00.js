@@ -240,6 +240,13 @@ function labTipWire(root) {
   // Opening the skill list makes a held tooltip taller: it moves up to stay in the
   // window, and past the window height it scrolls.
   tip.addEventListener("toggle", () => LAB.pinned && place(LAB.pinned), !0);
+  // A tooltip taller than the window (a bonus hero's items) scrolls under the wheel while
+  // the mouse stays on its icon: reaching the tooltip itself would close it.
+  dock || root.addEventListener("wheel", (e) => {
+    const max = tip.scrollHeight - tip.clientHeight;
+    if (tip.hidden || max <= 0 || !e.target.closest(".labico") || (e.deltaY > 0 ? tip.scrollTop >= max : tip.scrollTop <= 0)) return;
+    e.preventDefault(), tip.scrollTop += e.deltaY;
+  }, { passive: !1 });
   root.querySelectorAll(".labico").forEach((btn) => {
     btn.onmouseenter = () => LAB.pinned || (show(btn), light(btn)), btn.onmouseleave = hide, btn.onclick = (e) => {
       e.stopPropagation(), LAB.pinned = LAB.pinned === btn ? null : btn, LAB.pinned ? (show(btn), light(btn)) : (dock || (tip.hidden = !0), light(null));

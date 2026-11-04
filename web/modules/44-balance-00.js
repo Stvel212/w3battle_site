@@ -6,6 +6,8 @@
 // by English names (/balance/night-elf/moonwell); a rawcode still works.
 // mode: what the proposal form builds (rebalance, rework, concept); cat: the proposals shown.
 const BL = { state: "open", data: null, mode: "rebalance", cat: "all" }, BL_VERDICTS = ["next", "backlog", "wontfix"], BL_MODES = ["rebalance", "rework", "concept"];
+// Every item icon seen on the page by its code, so a card's chosen icon is found wherever it was loaded from.
+const BLICO = new Map();
 const blSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M4 8h16M4 8l-2.5 6h5zM20 8l-2.5 6h5z"/></svg>';
 const BLERR = (e) => t("bal.err." + e) !== "bal.err." + e ? t("bal.err." + e) : t("tl.err.other");
 const blAccess = () => AUTH.user && AUTH.user.balance || null;
@@ -92,7 +94,7 @@ function blSplit(text) {
 }
 // An item's card as the Races tab draws it, around the text of the proposal. `edit`: the title, the icon and the text can be changed.
 function blCardOf(item, meta, mk, edit, map, mark) {
-  const pick = meta.i && map && map.get(meta.i) || item, name = meta.n || (item ? item.name : "");
+  const pick = meta.i && (map && map.get(meta.i) || BLICO.get(meta.i)) || item, name = meta.n || (item ? item.name : "");
   const nm = mark ? `<span class="diff ${mark}">${esc(name)}</span>`.replace(/<span class="diff (\w+)">/, (_, c) => `<span class="cl-${c}">`) : esc(name);
   const ico = pick ? pick.ico(48) : edit ? '<span class="blnoico">+</span>' : "";
   return `<article class="kbcard blprev"${edit ? ` data-icon="${esc(pick ? pick.c : "")}"` : ""}>${edit ? `<button type="button" class="blicon" title="Icon">${ico}</button>` : ico}<div class="kbbody"><h3${edit ? ' class="blname" contenteditable="true" spellcheck="false"' : ""}>${edit ? esc(name) : nm}</h3><div class="w3txt blw3"${edit ? ' contenteditable="true" spellcheck="false"' : ""}>${fmtW3(mk)}</div></div></article>`;
@@ -126,14 +128,15 @@ function blCard(p, item, itemMap) {
   const devbox = dev ? `<details class="bldev"><summary>${t("bal.mark")}</summary><div class="bldevf"><select class="bdsn" aria-label="${esc(t("bal.mark"))}"><option value="">${t("bal.noMark")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>
       <input class="bdsn" maxlength="500" placeholder="${esc(t("bal.markNote"))}" value="${esc(p.verdict ? p.verdict.note : "")}"><button type="button" class="btn primary" data-mark>${t("bal.save")}</button></div></details>` : "";
   // The discussion: any helper, its author too, comments on it apart from voting.
-  const notes = `<div class="blcomp blnotes"><span class="blcmph">${t("bal.discussion")}${p.notes.length ? " · " + p.notes.length : ""}</span>${p.notes.length ? `<ul>${p.notes.map((n) => `<li><span class="blv" aria-hidden="true">💬</span>${playerLabel(n.by)}<span class="muted small">${fdate(n.at)}</span>${n.canDelete ? `<button type="button" class="btn ghost2 blunnote" data-unnote="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}<p>${esc(n.text)}</p></li>`).join("")}</ul>` : ""}
+  const notes = `<div class="blcomp blnotes"><span class="blcmph">${t("bal.discussion")}${p.notes.length ? " · " + p.notes.length : ""}</span>${p.notes.length ? `<ul>${p.notes.map((n) => `<li class="bl-for"><svg class="blri" viewBox="0 0 24 24" aria-hidden="true"><title>${t("bal.role." + (n.access === "developer" ? "developer" : "helper"))}</title>${NAV_ICO[n.access === "developer" ? "builds" : "lab"]}</svg><a class="blvn" href="${href("player", n.by)}">${esc(n.by.split("#")[0])}</a><span class="muted small">${fdate(n.at)}</span>${n.canDelete ? `<button type="button" class="btn ghost2 blunnote" data-unnote="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}<p>${esc(n.text)}</p></li>`).join("")}</ul>` : ""}
       <div class="blnotef"><textarea class="bdsn" rows="1" maxlength="1000" placeholder="${esc(t("bal.notePh"))}"></textarea><button type="button" class="btn ghost2" data-note>${t("bal.send")}</button></div></div>`;
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}<span class="blacts">${p.canEdit ? `<button type="button" class="btn ghost2" data-edit>${t("bal.edit")}</button>` : ""}${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</span></div>
-    <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
+    <p class="blauthor"><span class="blauthl">${loc().startsWith("ru") ? "Автор:" : "Author:"}</span><span class="blballots blrow"><span class="blauthn"><svg class="blri" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[p.byAccess === "developer" ? "builds" : "lab"]}</svg><a class="blvn" href="${href("player", p.by)}">${esc(p.by.split("#")[0])}</a></span></span></p>
+    <p class="blmeta muted small">${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
     ${(p.mode || "rebalance") === "rebalance" && p.before && p.text ? ((l, r) => { const A = A0, B = B0, nm = (m) => m.n || (item ? item.name : p.code), diff = nm(A) !== nm(B), map = itemMap; return `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, { ...A, n: nm(A) }, l, !1, map, diff ? "removed" : "")}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, { ...B, n: nm(B) }, r, !1, map, diff ? "added" : "")}</div></div>`; })(...blDiff(A0.mk, B0.mk)) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}
-    ${voting}${ballots}${verdict}${notes}${devbox}
+    <div class="blvbar">${voting}${ballots}</div>${verdict}${notes}${devbox}
     ${editbox}
     <div class="blfoot"><span class="mgerr" role="alert"></span></div></article>`;
 }

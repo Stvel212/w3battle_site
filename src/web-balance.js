@@ -41,21 +41,21 @@ function cleanCode(value) {
   return value;
 }
 
-const SELECT = `SELECT p.*,u.battletag,v.battletag AS verdict_tag FROM web_balance_proposals p
+const SELECT = `SELECT p.*,u.battletag,u.role AS urole,u.balance_role AS brole,v.battletag AS verdict_tag FROM web_balance_proposals p
   JOIN web_users u ON u.id=p.user_id LEFT JOIN web_users v ON v.id=p.verdict_by`;
 
 function view(ctx, row, ballots, notes = []) {
   const open = ctx.now < row.closes_at, mine = row.user_id === ctx.user.id, access = balanceAccess(ctx.user);
   const votes = { for: ballots.filter(b => b.vote === 1).length, against: ballots.filter(b => b.vote === -1).length };
   const own = ballots.find(b => b.user_id === ctx.user.id);
-  return { id: row.id, kind: row.kind, mode: row.mode, race: row.race, code: row.code, before: row.before, text: row.text, reason: row.reason, by: row.battletag,
+  return { id: row.id, kind: row.kind, mode: row.mode, race: row.race, code: row.code, before: row.before, text: row.text, reason: row.reason, by: row.battletag, byAccess: balanceAccess({ role: row.urole, balance_role: row.brole }),
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
-    notes: notes.map(n => ({ id: n.id, by: n.battletag, text: n.text, at: n.created_at,
+    notes: notes.map(n => ({ id: n.id, by: n.battletag, access: balanceAccess({ role: n.urole, balance_role: n.brole }), text: n.text, at: n.created_at,
       canDelete: n.user_id === ctx.user.id || access === 'developer' })) };
 }
 
@@ -70,7 +70,7 @@ async function ballotsFor(ctx, ids) {
 
 // The discussion under each proposal, oldest first.
 async function notesFor(ctx, ids) {
-  const { results } = await ctx.db.prepare(`SELECT c.id,c.proposal_id,c.user_id,c.text,c.created_at,u.battletag
+  const { results } = await ctx.db.prepare(`SELECT c.id,c.proposal_id,c.user_id,c.text,c.created_at,u.battletag,u.role AS urole,u.balance_role AS brole
     FROM web_balance_comments c JOIN web_users u ON u.id=c.user_id
     WHERE c.proposal_id IN (SELECT value FROM json_each(?)) AND c.deleted_at IS NULL ORDER BY c.created_at, c.id`).bind(JSON.stringify(ids)).all();
   const by = new Map(ids.map(id => [id, []]));

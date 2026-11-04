@@ -23,6 +23,7 @@ async function blPage(scopeSlug, itemCode) {
   await Promise.all([...new Set(list.filter((p) => p.kind !== "race" && !itemMaps.has(blScopeOf(p))).map(blScopeOf))]
     .map((s) => blScopeItems(s).then((bs) => itemMaps.set(s, new Map(bs.map((b) => [b.c, b])))).catch(() => {})));
   if (!here()) return;
+  items.forEach((b) => BLICO.set(b.c, b)), itemMaps.forEach((m) => m.forEach((b) => BLICO.set(b.c, b)));
   const subject = item ? { kind: item.kind, ...(race ? { race } : {}), code: item.c } : race ? { kind: "race", race, code: race } : null;
   const shown = list.filter((p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared))
     && (BL.state === "all" || (BL.state === "open") === p.open) && (BL.cat === "all" || (p.mode || "rebalance") === BL.cat));
@@ -58,7 +59,7 @@ async function blPage(scopeSlug, itemCode) {
       ${Object.entries(BL_SHARED).map(([s, k]) => `<a class="blshared" href="${base}/${s}"${k === shared ? ' aria-current="page"' : ""}><span>${t("bal.shared." + k)}</span>${blCount(blOpen(list, (p) => p.kind === k))}</a>`).join("")}</nav>
     ${scope ? `<section class="panel bdsec"><div class="blsech"><h2>${title}${item ? ` › ${esc(item.name)}` : ""}</h2>${modeBar}</div>
       ${mode === "concept" ? form : `<div class="blsplit"><div class="blcats">${cats}${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}</div><div class="blside">${form}</div></div>`}</section>`
-      : `<p class="muted blpick">${t("bal.pick")}</p>`}
+      : ""}
     <div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
     <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : "bal.mode." + m)}</button>`).join("")}</div>
     <div class="blcards">${shown.map((p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p)))).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
@@ -82,8 +83,9 @@ async function blPage(scopeSlug, itemCode) {
     const pop = document.createElement("div");
     const own = b.closest(".blcard"), pp = own && list.find((q) => q.id === +own.dataset.id), own2 = pp ? [...(itemMaps.get(blScopeOf(pp)) || new Map()).values()] : [], pool0 = own2.length ? own2 : items;
     const pool = pool0.length || !pp ? pool0 : await blScopeItems(blScopeOf(pp)).catch(() => []);
+    pool.forEach((x) => BLICO.set(x.c, x));
     pop.className = "blpickp", pop.innerHTML = pool.map((x) => `<button type="button" data-c="${esc(x.c)}" title="${esc(x.name)}">${x.ico(36)}</button>`).join("");
-    pop.onclick = (e) => { const c = e.target.closest("[data-c]"); if (!c) return; const x = pool.find((o) => o.c === c.dataset.c); art.dataset.icon = x.c, b.innerHTML = x.ico(48), pop.remove(); };
+    pop.onclick = (e) => { const c = e.target.closest("[data-c]"); if (!c) return; const x = pool.find((o) => o.c === c.dataset.c); BLICO.set(x.c, x), art.dataset.icon = x.c, b.innerHTML = x.ico(48), pop.remove(); };
     art.appendChild(pop);
   });
   $("#blsend") && ($("#blsend").onclick = async (e) => {

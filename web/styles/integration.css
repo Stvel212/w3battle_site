@@ -1392,3 +1392,27 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 .blpickp button:hover { border-color: var(--ember, #e55); }
 
 .blnoico { display: grid; place-items: center; width: 48px; height: 48px; border: 1px dashed rgba(255,255,255,.35); border-radius: 6px; font-size: 22px; color: var(--muted, #999); }
+
+/* Balance: a large author line in the voters' style */
+.blauthor { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; font-size: 1.15rem; }
+.blauthl { font-weight: 800; }
+.blauthn { display: inline-flex; align-items: center; gap: 6px; }
+.blauthn .blri { width: 22px; height: 22px; }
+.blauthn .blvn { color: inherit; font-weight: 600; text-decoration: none; }
+.blauthn .blvn:hover { text-decoration: underline; }
+
+/* Balance: the "Why" in a frame of its own, set off by separators, in PT Serif bold */
+.blreason { margin: 12px 0; padding: 10px 14px 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; background: rgba(255,255,255,.03); font: 700 1rem/1.55 "PT Serif", serif; }
+.blreason .blcmph { display: block; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line, rgba(255,255,255,.14)); }
+
+/* Balance: the voters beside the vote buttons */
+.blvbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.blvbar > .blwhy { flex: 1 1 100%; }
+.blvbar > .blballots { margin: 0; flex: 1 1 auto; }
+
+/* Balance: the discussion in the voters' style, comments in PT Serif */
+.blnotes li.bl-for { color: var(--good, #3fa04c); }
+.blnotes li .blvn { color: inherit; font-weight: 600; text-decoration: none; }
+.blnotes li .blvn:hover { text-decoration: underline; }
+.blnotes li .blri { width: 16px; height: 16px; align-self: center; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.blnotes li p { font-family: "PT Serif", serif; color: var(--fg, #eee); }

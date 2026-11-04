@@ -10,7 +10,7 @@ function histTable(list, tag) {
         <span class="hmk"><i>ELO</i>${elo}</span>
         <span class="hmk"><i>${t("player.time")}</i><b class="num">${fmtDur(m.dur, m.durApprox)}</b>${mmr ? `<b class="lobby small">MMR ${mmr}</b>` : ""}</span>
         <span class="hmrp">${replayBtn(m)}</span></div>
-      <div class="hgrid hrow${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => x.slot - y.slot).map((x) => histCell(m, x, tag, !1, !0)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td></tr>`;
+      <div class="hgrid hrow${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => (y.slot === m.winner) - (x.slot === m.winner) || (x.place || 9) - (y.place || 9) || x.slot - y.slot).map((x) => histCell(m, x, tag, !1, !0)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td></tr>`;
   }).join("")}</tbody></table></div>`;
 }
 pages.player = async function(tag) {
@@ -48,20 +48,25 @@ pages.player = async function(tag) {
     : `<small class="muted">${lang === "ru" ? "Нет завершённых игр" : "No completed games"}</small>`}</div>`;
   const [kw, kl, kwr, kg] = rec ? [rec.wins, rec.losses, fmtPct(rec.wr), rec.games] : isW3 ? ["—", "—", "—", "—"]
     : [cnt("WIN"), cnt("LOSS"), a.form.length ? fmtPct(pct(cnt("WIN"), a.rows.filter((x) => x.p.result).length)) : "—", a.mine.length];
-  const nw = Number(kw) || 0, nl = Number(kl) || 0;
+  const nw = Number(kw) || 0, nl = Number(kl) || 0, tabKey = ["history", "stats", "rivals"].includes(PF.tab) ? PF.tab : "history";
+  PF.tab = tabKey;
+  // What the "More info" tab held, as a short list under the record.
+  const times = a.mine.map((m) => m.t).filter(Boolean), first = times.length ? Math.min(...times) : null, last = times.length ? Math.max(...times) : null, played = a.rows.reduce((s, x) => s + (x.p.alive || x.m.dur || 0), 0), ult = counter(a.placed.map((x) => x.p.ult)).slice(0, 1)[0];
+  const kv = (k, v) => `<div class="srow"><span>${k}</span><b>${v}</b></div>`;
+  const more = `<div class="pmore">${kv(t("player.first"), first ? fmtDate(new Date(first).toISOString()) : "—")}${kv(t("player.last"), last ? fmtDate(new Date(last).toISOString()) : "—")}${kv(t("player.timePlayed"), played ? fmtMin(played) : "—")}${kv(t("player.avgAlive"), a.avgAlive ? fmtDur(a.avgAlive) : "—")}${kv(t("player.avgPlace"), fmtNum1(a.avgPlace))}${kv(t("player.favUlt"), ult ? `<span class="who">${icon(ult[0], 24)}${esc(codeName(ult[0]))}</span>` : "—")}</div>`;
   app.innerHTML = `<div class="wrap"><main class="page">
     ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${lang === "ru" ? "ЛИЧНЫЙ КАБИНЕТ" : "MY ACCOUNT"}</span><h1>${lang === "ru" ? "Мой профиль" : "My profile"}</h1><p>${lang === "ru" ? "Ваша история матчей, статистика и прогресс на арене." : "Your matches, statistics and arena progress."}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
     <div class="profile" data-league="${mmrLeague(rec) !== "unranked" ? mmrLeague(rec) : "unranked"}">
       <aside class="panel pside">
-        <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>
-        <div class="pident">${avatar(realTag, a.raceList)}<div class="prate">${leagueBadge(rec)}<div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div></div></div>
+        <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag, !0)} </h1></div></div>
+        <div class="pident">${avatar(realTag, a.raceList)}<div class="prate">${profileEmblem(rec)}<div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div></div></div>
         <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
         <section class="profile-rating-switch">
         <div class="pstat">
           <div class="pst-top"><span class="pst-games"><b class="num">${kg}</b> ${t("ladder.games")}</span><span class="pst-wr num">${kwr}</span></div>
           <div class="pst-bar" role="img" aria-label="${kw} / ${kl}"><i class="w" style="width:${nw + nl ? pct(nw, nw + nl) : 0}%"></i><i class="l" style="width:${nw + nl ? pct(nl, nw + nl) : 0}%"></i></div>
           <div class="pst-wl"><span class="w">▲ <b class="num">${kw}</b> ${t("ladder.wins")}</span><span class="l"><b class="num">${kl}</b> ${t("ladder.losses")} ▼</span></div>
-        </div>${rec && rec.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
+        </div>${more}${rec && rec.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
         ${isW3 && !rec ? `<small class="muted">${lang === "ru" ? "Нет рейтинговых данных W3Champions" : "No W3Champions rating data"}</small>` : ""}</section>
         ${REG_OK ? `<div class="regline ${isReg(realTag) ? "yes" : "no"}">${isReg(realTag) ? `${VB_OK}<span><b>${t("reg.yes")}</b>${regSince(realTag) ? `<small>${t("reg.since", { d: regSince(realTag) })}</small>` : ""}</span>` : `${VB_NO}<span><b>${t("reg.noShort")}</b><small>${t("reg.no")}</small></span>`}</div>` : ""}
         ${isMe ? `<button class="btn ghost2 wide" id="plogout" type="button">${t("cab.logout")}</button>` : ""}
@@ -69,7 +74,7 @@ pages.player = async function(tag) {
       <section class="pmain">
         ${none ? `<div class="panel empty">${lang === "ru" ? "Нет игр" : "No games"}</div>` : `${profileCareerShowcase(a, pool, both)}
         ${isMe && p && !isW3 ? progressBlock(p, LB || [], a) : ""}
-        <div class="ptabs" role="tablist">${["history", "stats", "rivals", "info"].map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${t("player.tabs." + k)}</button>`).join("")}</div>
+        <div class="ptabs" role="tablist">${["history", "stats", "rivals"].map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${t("player.tabs." + k)}</button>`).join("")}</div>
         <div id="ptab"></div>`}
       </section>
     </div>
@@ -119,16 +124,14 @@ pages.player = async function(tag) {
     };
   }
   function statsTab() {
-    $("#ptab").innerHTML = `<div class="stack" style="gap:24px">
+    $("#ptab").innerHTML = `<div class="pstats4">
       <section><div class="sec-h"><h2 class="h3">${t("player.mmrChart")}</h2><span class="muted small" id="pmx"></span></div><div class="panel" id="pmc">${loadingBox()}</div></section>
-      <div class="grid2">
-        <section><div class="sec-h"><h2 class="h3">${t("player.places")}</h2></div><div class="panel">${placeDist(a.places)}</div></section>
-        <section><div class="sec-h"><h2 class="h3">${t("player.bonuses")}</h2></div><div class="panel">${a.bonusList.length ? bars(a.bonusList.slice(0, 6).map((x) => [x.c, x.n]), a.bonusList[0].n, (v) => t("player.played", { n: v })) : '<div class="empty">—</div>'}</div></section>
-      </div>
+      <section><div class="sec-h"><h2 class="h3">${t("player.places")}</h2></div><div class="panel">${placeDist(a.places)}</div></section>
+      <section><div class="sec-h"><h2 class="h3">${t("player.bonuses")}</h2></div><div class="panel">${a.bonusList.length ? bars(a.bonusList.slice(0, 6).map((x) => [x.c, x.n]), a.bonusList[0].n, (v) => t("player.played", { n: v })) : '<div class="empty">—</div>'}</div></section>
       <section><div class="sec-h"><h2 class="h3">${t("player.races")}</h2></div><div class="panel tablewrap">${raceTable(a.raceList)}</div></section>
     </div>`, hist.then((h) => {
       const box = $("#pmc");
-      if (box && (box.innerHTML = mmrChart(h), h.length)) {
+      if (box && (box.innerHTML = mmrChart(h, !0), h.length)) {
         const wk = h.filter((x) => nowRef() - x.m.t < 7 * DAY).reduce((s, x) => s + x.change, 0);
         $("#pmx").innerHTML = `${t("player.week")} <span class="dm ${wk > 0 ? "up" : wk < 0 ? "down" : ""}" title="${fmtDelta(wk)}">${fmtDeltaWhole(wk)}</span>`;
       }
@@ -137,24 +140,7 @@ pages.player = async function(tag) {
   function rivalsTab() {
     $("#ptab").innerHTML = `<div class="panel tablewrap">${rivalTable(a.rivals.slice(0, 40))}</div><p class="muted small">${t("player.scoreHint")}</p>`;
   }
-  function infoTab() {
-    const times = a.mine.map((m) => m.t).filter(Boolean), first = times.length ? Math.min(...times) : null, last = times.length ? Math.max(...times) : null, played = a.rows.reduce((s, x) => s + (x.p.alive || x.m.dur || 0), 0), aur = counter(a.placed.map((x) => x.p.aura)).slice(0, 1)[0], ult = counter(a.placed.map((x) => x.p.ult)).slice(0, 1)[0], rer = a.placed.filter((x) => x.p.rerolls > 0).length, days = new Set(a.mine.map((m) => (m.start || "").slice(0, 10))).size, kv = (k, v) => `<div class="srow"><span>${k}</span><b>${v}</b></div>`;
-    $("#ptab").innerHTML = `<div class="panel slist info">
-      ${kv("BattleTag", playerLabel(realTag, p && p.cc) + tagNum(realTag))}
-      ${kv(t("ladder.region"), p ? esc(t("regions." + regionKey(p.region))) : "—")}
-      ${kv(t("player.country"), p && p.cc ? `${flagImg(p.cc)} <span class="small muted">${esc(t("player.countryNote"))}</span>` : "—")}
-      ${kv(t("player.first"), first ? fmtDate(new Date(first).toISOString()) : "—")}
-      ${kv(t("player.last"), last ? fmtDate(new Date(last).toISOString()) : "—")}
-      ${kv(t("player.daysActive"), days)}
-      ${kv(t("player.timePlayed"), played ? fmtMin(played) : "—")}
-      ${kv(t("player.avgAlive"), a.avgAlive ? fmtDur(a.avgAlive) : "—")}
-      ${kv(t("player.avgPlace"), fmtNum1(a.avgPlace))}
-      ${kv(t("player.favAura"), aur ? `<span class="who">${icon(aur[0], 24)}${esc(codeName(aur[0]))}</span>` : "—")}
-      ${kv(t("player.favUlt"), ult ? `<span class="who">${icon(ult[0], 24)}${esc(codeName(ult[0]))}</span>` : "—")}
-      ${kv(t("player.rerolled"), a.placed.length ? `${rer} / ${a.placed.length}` : "—")}
-    </div>`;
-  }
-  const tabs = { history: historyTab, stats: statsTab, rivals: rivalsTab, info: infoTab };
+  const tabs = { history: historyTab, stats: statsTab, rivals: rivalsTab };
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {
     PF.tab = b.dataset.tab, app.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)), tabs[PF.tab]();
   }), none || tabs[PF.tab]();

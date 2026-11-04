@@ -299,7 +299,9 @@
       "changelog_save": "Список изменений сохранён",
       "changelog_publish": "Список изменений опубликован",
       "changelog_delete": "Список изменений удалён",
-      "changelog_discord": "Список изменений отправлен в Discord"
+      "changelog_discord": "Список изменений отправлен в Discord",
+      "changelog_file": "Загружен файл карты",
+      "changelog_file_delete": "Удалён файл карты"
     },
     "done": {
       "role": "{n} теперь {r}",

@@ -206,6 +206,11 @@ async function adMapEdit(box, c) {
       </div>
       <label class="tf"><span>${t("mp.adm.dl")}</span><input id="mpdl" maxlength="300" placeholder="https://discord.com/channels/…" value="${esc(x.download)}"></label>
       <p class="muted small">${t("mp.adm.dlHint")}</p>
+      <div class="mpfiles"><b>${t("mp.adm.files")}</b>${c ? MP_PLATFORMS.map(([k, label]) => `<div class="mpfrow" data-pf="${k}"><span class="mpfname">${label}</span>
+        <span class="muted small mpgrow" data-cur></span>
+        <label class="btn ghost2 small mppick">${t("mp.adm.pick")}<input type="file" accept=".w3x,.w3m" hidden></label>
+        <button type="button" class="btn ghost2 small tldel" data-fdel hidden>${t("tl.delete")}</button>
+        <progress max="1" value="0" hidden></progress><span class="small" data-note role="status"></span></div>`).join("") + `<p class="muted small">${t("mp.adm.filesHint")}</p>` : `<p class="muted small">${t("mp.adm.filesSave")}</p>`}</div>
       <details class="mptools"><summary>${t("mp.adm.tools")}</summary>
         <div class="mprow"><label class="tf mpgrow"><span>${t("mp.adm.kb")}</span><select id="mpkb"><option value="">—</option>${(vers.changelogs || []).map((n) => `<option value="${esc(n)}">${esc(n.replace("-", " → ").replace(/_/g, " "))}</option>`).join("")}</select></label>
           <button type="button" class="btn ghost2" id="mpkbgo">${t("mp.adm.kbGo")}</button></div>
@@ -297,7 +302,7 @@ async function adMapEdit(box, c) {
   const messages = async () => {
     const n = ++seq;
     try {
-      const r = await MPAPI("discord/preview", { version: x.version || "X.XX", title: x.title, released: x.released, sections: x.sections, download: x.download, limit: S.limit, ...opts() });
+      const r = await MPAPI("discord/preview", { id: c ? c.id : 0, version: x.version || "X.XX", title: x.title, released: x.released, sections: x.sections, download: x.download, limit: S.limit, ...opts() });
       if (n !== seq) return msgs;
       msgs = r.messages, draw();
     } catch (ex) {
@@ -385,6 +390,61 @@ async function adMapEdit(box, c) {
     } catch (ex) {
       err.textContent = MPERR(ex.message);
     }
+  });
+  // The map files: the chosen file goes up in the parts the server asks for, each
+  // tried again twice; the server keeps one file per platform.
+  const files = c ? (c.files = c.files || {}) : {};
+  const fileRow = (pf) => {
+    const row = box.querySelector(`[data-pf="${pf}"]`), f = files[pf];
+    row.querySelector("[data-cur]").innerHTML = f ? `<a href="${esc(f.url)}" download>${esc(f.name)}</a> · ${mpMb(f.size)} · ${t("mp.adm.dls", { n: f.downloads })}` : t("mp.adm.noFile");
+    row.querySelector("[data-fdel]").hidden = !f;
+  };
+  const sendPart = async (st, n, blob) => {
+    for (let tries = 1; ; tries++) {
+      try {
+        const r = await fetch(`/map/upload/part?upload=${st.upload}&n=${n}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Accept: "application/json" }, body: blob });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j) throw Object.assign(new Error(j && j.error || "other"), { status: r.status });
+        return j;
+      } catch (ex) {
+        if (tries >= 3 || ex.status && ex.status < 500 && ex.status !== 429) throw ex;
+        await new Promise((ok) => setTimeout(ok, 1500 * tries));
+      }
+    }
+  };
+  c && MP_PLATFORMS.forEach(([pf, label]) => {
+    const row = box.querySelector(`[data-pf="${pf}"]`), input = row.querySelector("input"), bar = row.querySelector("progress"), note = row.querySelector("[data-note]");
+    fileRow(pf);
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (input.value = "", !file) return;
+      if (!/\.w3[xm]$/i.test(file.name)) return note.className = "small mgerr", note.textContent = t("mp.err.bad_map_name");
+      if (files[pf] && !confirm(t("mp.adm.replace", { p: label, n: files[pf].name }))) return;
+      let st = null;
+      row.classList.add("busy"), bar.hidden = !1, bar.value = 0, note.className = "small muted", note.textContent = "0%";
+      try {
+        st = await MPAPI("upload/start", { id: c.id, platform: pf, name: file.name, size: file.size });
+        const parts = [];
+        for (let n = 1; n <= st.parts; n++) {
+          parts.push(await sendPart(st, n, file.slice((n - 1) * st.part, n * st.part)));
+          bar.value = n / st.parts, note.textContent = `${Math.round(n / st.parts * 100)}% · ${mpMb(Math.min(file.size, n * st.part))} / ${mpMb(file.size)}`;
+        }
+        const d = await MPAPI("upload/done", { upload: st.upload, parts });
+        files[pf] = d.file, MP.data = null, fileRow(pf), note.textContent = t("mp.adm.uploaded"), update();
+      } catch (ex) {
+        st && MPAPI("upload/abort", { upload: st.upload }).catch(() => {});
+        note.className = "small mgerr", note.textContent = MPERR(ex.message);
+      }
+      row.classList.remove("busy"), bar.hidden = !0;
+    };
+    row.querySelector("[data-fdel]").onclick = async () => {
+      if (!confirm(t("mp.adm.fileDelSure", { p: label, n: files[pf].name }))) return;
+      try {
+        await MPAPI("file/delete", { id: c.id, platform: pf }), delete files[pf], MP.data = null, fileRow(pf), note.textContent = "", update();
+      } catch (ex) {
+        note.className = "small mgerr", note.textContent = MPERR(ex.message);
+      }
+    };
   });
   // The technical list: the map repository's commits on a branch (GitHub, read by the
   // server), the admin picks the first and the last, the server digests the changes

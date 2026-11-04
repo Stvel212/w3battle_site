@@ -950,7 +950,14 @@
       "github_failed": "GitHub did not answer, try again.",
       "git_not_found": "Branch or commit not found.",
       "bad_commit": "Invalid commit.",
-      "bad_branch": "Invalid branch."
+      "bad_branch": "Invalid branch.",
+      "bad_platform": "Unknown platform.",
+      "bad_map_name": "A .w3x or .w3m map file is needed.",
+      "map_too_large": "The file is over 512 MB.",
+      "bad_part": "A part of the file arrived broken, try again.",
+      "upload_not_found": "The upload was interrupted, start again.",
+      "map_storage_unavailable": "File storage is unavailable.",
+      "map_file_not_found": "File not found."
     },
     "adm": {
       "title": "Map changelogs",
@@ -1022,7 +1029,16 @@
       "view_text": "Text",
       "embeds": "{n} blocks · {c} characters",
       "app": "WEBHOOK",
-      "noTech": "Technical changes are not posted to Discord."
+      "noTech": "Technical changes are not posted to Discord.",
+      "files": "Map files",
+      "pick": "Upload a file…",
+      "filesHint": "The files are kept on the site (Cloudflare R2), one per platform; a new file replaces the one before. The post link above stays optional.",
+      "filesSave": "Map files can be uploaded once the changelog is saved.",
+      "dls": "{n} downloads",
+      "noFile": "no file",
+      "replace": "Replace the {p} file ({n})?",
+      "uploaded": "Uploaded.",
+      "fileDelSure": "Delete the {p} file ({n})?"
     },
     "show": "Show changes",
     "hide": "Collapse",
@@ -1034,6 +1050,10 @@
       "fixes": "Bug Fixes",
       "other": "Other Changes",
       "tech": "Technical Changes"
-    }
+    },
+    "mb": "{n} MB",
+    "dlFor": "Download {v} for {p}",
+    "post": "Discord post",
+    "hintFiles": "Downloads come straight from the site: pick the version for your platform."
   }
 }

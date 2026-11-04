@@ -299,7 +299,9 @@
       "changelog_save": "Changelog saved",
       "changelog_publish": "Changelog published",
       "changelog_delete": "Changelog deleted",
-      "changelog_discord": "Changelog posted to Discord"
+      "changelog_discord": "Changelog posted to Discord",
+      "changelog_file": "Map file uploaded",
+      "changelog_file_delete": "Map file deleted"
     },
     "done": {
       "role": "{n} is now {r}",

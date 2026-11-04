@@ -6,6 +6,16 @@ const MP = { data: null, filter: "", open: new Set() };
 const MP_SECTIONS = [["global", "🌐"], ["buffs", "⬆️"], ["nerfs", "⬇️"], ["reworks", "🔄"], ["fixes", "🛠️"], ["other", "📝"], ["tech", "🧰"]];
 // The technical list (from the map's git history) stays on the site: Discord gets the rest.
 const MP_DC = MP_SECTIONS.filter(([k]) => k !== "tech");
+// The map's files on the site, one per platform.
+const MP_PLATFORMS = [["w3c", "W3Champions"], ["bnet", "Battle.net"]];
+const mpMb = (n) => t("mp.mb", { n: (n / 1048576).toFixed(n < 10485760 ? 1 : 0) });
+const mpHasFiles = (c) => !!(c.files && (c.files.w3c || c.files.bnet));
+// Download buttons: the files of the version, else the post that carries it.
+function mpDlButtons(c, cls, withVersion) {
+  const files = MP_PLATFORMS.filter(([k]) => c.files && c.files[k]);
+  return files.map(([k, label]) => `<a class="${cls}" href="${esc(c.files[k].url)}" download title="${esc(c.files[k].name)}">⬇ ${withVersion ? t("mp.dlFor", { v: esc(c.version), p: label }) : label}<span class="mpsz">${mpMb(c.files[k].size)}</span></a>`).join("")
+    + (c.download ? `<a class="btn ghost2${cls.includes("small") ? " small" : ""}" href="${esc(c.download)}" target="_blank" rel="noopener nofollow">${files.length ? t("mp.post") : "⬇ " + (withVersion ? t("mp.downloadV", { v: esc(c.version) }) : t("mp.download"))}</a>` : "");
+}
 const mpSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>';
 const MPERR = (e) => t("mp.err." + e) !== "mp.err." + e ? t("mp.err." + e) : t("tl.err.other");
 async function MPAPI(pathq, body) {
@@ -96,7 +106,7 @@ function mpCard(c, open) {
   return `<article class="panel mpcard" id="mp-${esc(c.version.replace(/ /g, "_"))}">
     <header class="mpcard-h"><div><h2><a href="/map/${mpSlug(c.version)}">${esc(c.version)}</a>${c.title ? ` <span class="mpttl">${esc(c.title)}</span>` : ""}${c.published ? "" : ` <span class="pill mpdraft">${t("mp.draft")}</span>`}</h2>
       <p class="muted small">${mpDay(c.released)}</p></div>
-      <div class="mpacts">${c.download ? `<a class="btn ghost2 small" href="${esc(c.download)}" target="_blank" rel="noopener nofollow">⬇ ${t("mp.download")}</a>` : ""}
+      <div class="mpacts">${mpDlButtons(c, "btn ghost2 small mpfile", !1)}
       ${open != null ? `<button type="button" class="btn ghost2 small" data-tog="${c.id}" aria-expanded="${open}">${t(open ? "mp.hide" : "mp.show")}</button>` : ""}
       ${MP.data && MP.data.canEdit && c.id ? `<a class="btn ghost2 small" href="/admin/map/${c.id}">${t("tl.edit")}</a>` : ""}</div></header>
     <div class="mpbody"${open === !1 ? " hidden" : ""}>${secs.length ? secs.map(([k, e]) => k === "tech" && MP.filter !== "tech" ? `<details class="mpsec mps-tech"><summary><h3><span aria-hidden="true">${e}</span> ${t("mp.sec.tech")}</h3></summary><div class="md">${mdHtml(c.sections[k])}</div></details>`
@@ -114,7 +124,7 @@ pages.map = async function(slug) {
     return;
   }
   if (!here()) return;
-  const list = d.changelogs, live = list.filter((c) => c.published), latest = live[0], dl = live.find((c) => c.download);
+  const list = d.changelogs, live = list.filter((c) => c.published), latest = live[0], dl = live.find((c) => mpHasFiles(c) || c.download);
   const one = slug ? mpFind(list, slug) : null;
   one && (document.title = `${one.version} — ${t("nav.map")} — W3Battle`);
   MP.open = new Set(one ? [one.id] : list.slice(0, 1).map((c) => c.id));
@@ -124,10 +134,10 @@ pages.map = async function(slug) {
     $("#mpv").innerHTML = `<section class="panel mphero">
         <div class="mphero-t"><span class="eyebrow">${mpSvg}${t("mp.eyebrow")}</span><h1>${t("mp.title")}</h1>
           <p class="muted">${latest ? t("mp.latest", { v: `<b>${esc(latest.version)}</b>`, d: mpDay(latest.released) }) : t("mp.noneYet")}</p></div>
-        <div class="mphero-a">${dl ? `<a class="btn primary mpdl" href="${esc(dl.download)}" target="_blank" rel="noopener nofollow">⬇ ${t("mp.downloadV", { v: esc(dl.version) })}</a>` : ""}
+        <div class="mphero-a">${dl ? mpDlButtons(dl, "btn primary mpdl", !0) : ""}
           <a class="btn ghost2" href="${DISCORD_URL}" target="_blank" rel="noopener">${t("mp.discord")}</a>
           ${d.canEdit ? `<a class="btn ghost2" href="/admin/map/new">+ ${t("mp.new")}</a>` : ""}</div>
-        <p class="muted small mphint">${t("mp.hint")}</p></section>
+        <p class="muted small mphint">${t(dl && mpHasFiles(dl) ? "mp.hintFiles" : "mp.hint")}</p></section>
       ${slug && !one ? `<div class="panel empty">${t("mp.notFound")}</div>` : ""}
       ${one ? `<a href="/map" class="back">${t("mp.all")}</a>` : ""}
       ${list.length ? `<div class="mpbar">${!one && list.length > 1 ? `<label class="tf mpjump"><span>${t("mp.version")}</span><select id="mpjump"><option value="">—</option>${list.map((c) => `<option value="${esc(c.version)}">${esc(c.version)}</option>`).join("")}</select></label>` : ""}

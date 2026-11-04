@@ -104,3 +104,11 @@ details.mpsec[open] summary { margin-bottom: 6px; }
 .mpdc-emb { border-left: 4px solid var(--c); background: #2b2d31; border-radius: 4px; padding: 8px 14px 10px 12px; margin-top: 6px; max-width: 520px; }
 .mpdc-emb > b { color: #f2f3f5; display: block; margin-bottom: 4px; }
 .mppart .mpdc-msg { border-radius: 0 0 6px 6px; }
+/* The map files: download buttons with their size, and the editor's upload rows. */
+.mpsz { margin-left: 8px; opacity: .7; font-size: .85em; font-weight: 400; }
+.mpfiles { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+.mpfrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.mpfname { font-weight: 600; min-width: 110px; }
+.mpfrow progress { flex: 1 1 160px; height: 8px; accent-color: var(--ember); }
+.mpfrow.busy .mppick, .mpfrow.busy [data-fdel] { pointer-events: none; opacity: .5; }
+.mppick { cursor: pointer; }

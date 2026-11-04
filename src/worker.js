@@ -42,6 +42,8 @@ const PAGE_ROOTS = new Set(["ladder", "matches", "match", "player", "races", "ra
 export function isPageRequest(request, url) {
   if (url.pathname === "/") return true;
   if (!PAGE_ROOTS.has(url.pathname.split("/")[1])) return false;
+  // The map's files download under /map/.
+  if (url.pathname.startsWith("/map/file/")) return false;
   const dest = request.headers.get("Sec-Fetch-Dest"), mode = request.headers.get("Sec-Fetch-Mode");
   if (dest || mode) return dest === "document" && mode === "navigate";
   return /\btext\/html\b/.test(request.headers.get("Accept") || "");

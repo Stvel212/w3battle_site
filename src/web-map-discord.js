@@ -16,6 +16,10 @@ const LABELS = {
     cont: 'continued', download: 'Download the map' },
 };
 
+// The map's files on the site, one link per platform; else the post that carries it.
+const downloads = (c, L) => c.links?.length ? c.links.map(([label, url]) => `📥 **${L.download} (${label}):** <${url}>`)
+  : c.download ? [`📥 **${L.download}:** <${c.download}>`] : [];
+
 export function webhookUrl(env) {
   const hook = String(env.DISCORD_CHANGELOG_WEBHOOK || '').trim();
   return HOOK.test(hook) ? hook : null;
@@ -39,7 +43,7 @@ function pieces(text, max) {
 export function discordMessages(c, lang = 'ru') {
   const L = LABELS[lang] || LABELS.ru, day = new Date(c.released).toISOString().slice(0, 10);
   const content = [`# Survival Chaos Reborn ${c.version}${c.title ? ' — ' + c.title : ''}`, `-# ${day}`,
-    ...(c.download ? [`📥 **${L.download}:** <${c.download}>`] : [])].join('\n');
+    ...downloads(c, L)].join('\n');
   const embeds = [];
   for (const [key, emoji, color] of SECTIONS) {
     if (!c.sections[key]) continue;
@@ -81,7 +85,7 @@ export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 
     }
   }
   const head = [`# Survival Chaos Reborn ${c.version}${c.title ? ' — ' + c.title : ''}`, ...(role ? [`<@&${role}>`] : []),
-    ...(c.download ? [`📥 **${L.download}:** <${c.download}>`] : [])].join('\n');
+    ...downloads(c, L)].join('\n');
   const blocks = [];
   const order = [...races.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0));
   for (const race of order) {

@@ -3,6 +3,7 @@ import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { postChangelog, previewMessages, webhookUrl } from './web-map-discord.js';
 import { gitCommits, gitCompare } from './web-map-git.js';
+import { deleteFile, deleteFiles, download, filesOf, uploadAbort, uploadDone, uploadPart, uploadStart } from './web-map-files.js';
 
 // The Map page: the map's changelogs, one per version, and where to download it.
 // Each changelog holds its sections as Markdown; admins write, publish and delete
@@ -63,7 +64,8 @@ async function list(ctx) {
   const staff = isAdmin(ctx.user);
   const { results } = await ctx.db.prepare(`${SELECT} WHERE c.game_id=? AND c.deleted_at IS NULL ${staff ? '' : 'AND c.published=1'}
     ORDER BY c.released_at DESC, c.id DESC LIMIT 200`).bind(ctx.game).all();
-  return { changelogs: results.map(view), canEdit: staff, ...(staff ? { canPost: !!webhookUrl(ctx.env) } : {}) };
+  const files = await filesOf(ctx, results.map(r => r.id));
+  return { changelogs: results.map(r => ({ ...view(r), files: files.get(r.id) || {} })), canEdit: staff, ...(staff ? { canPost: !!webhookUrl(ctx.env) } : {}) };
 }
 
 async function record(ctx, id) {
@@ -109,6 +111,7 @@ async function remove(ctx, body) {
   const row = await record(ctx, integer(body?.id, 1, Number.MAX_SAFE_INTEGER)), guard = authority(ctx, 2);
   await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_map_changelogs SET deleted_at=? WHERE id=? AND deleted_at IS NULL AND ${guard.sql}`)
     .bind(ctx.now, row.id, ...guard.values), 'changelog.delete', row.version);
+  await deleteFiles(ctx, row.id);
   return { ok: true };
 }
 
@@ -120,6 +123,7 @@ export async function mapRoute(context) {
   const name = path.slice('/map/'.length);
   if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
     if (name === 'changelogs') return json(await list(ctx));
+    if (name.startsWith('file/')) return download(ctx, name.slice('file/'.length));
     const q = ctx.url.searchParams;
     if (name === 'git/commits') return requireStaff(ctx, 'admin'), json(await gitCommits(ctx.env, q.get('branch') || ''));
     if (name === 'git/compare') return requireStaff(ctx, 'admin'), json(await gitCompare(ctx.env, q.get('from'), q.get('to'), q.get('lang') === 'en' ? 'en' : 'ru'));
@@ -134,20 +138,33 @@ export async function mapRoute(context) {
     }
   }
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
+  // The map files, sent in parts.
+  if (name === 'upload/start') return json(await uploadStart(ctx, await readJson(ctx.request)));
+  if (name === 'upload/part') return json(await uploadPart(ctx));
+  if (name === 'upload/done') return json(await uploadDone(ctx, await readJson(ctx.request, 65536)));
+  if (name === 'upload/abort') return json(await uploadAbort(ctx, await readJson(ctx.request)));
+  if (name === 'file/delete') return json(await deleteFile(ctx, await readJson(ctx.request)));
   // What the editor's unsaved changelog makes in Discord, message by message.
   if (name === 'discord/preview') {
     requireStaff(ctx, 'admin');
     const body = await readJson(ctx.request, 131072), c = cleanChangelog({ ...body, published: false }, ctx.now);
-    return json({ messages: previewMessages(c, discordOptions(body)) });
+    const id = Number.isSafeInteger(body.id) && body.id > 0 ? body.id : 0;
+    return json({ messages: previewMessages({ ...c, links: await links(ctx, id) }, discordOptions(body)) });
   }
   if (name === 'discord') {
     requireStaff(ctx, 'admin');
     requirePosting(ctx);
     const body = await readJson(ctx.request);
     const row = await record(ctx, integer(body?.id, 1, Number.MAX_SAFE_INTEGER));
-    return json(await postChangelog(ctx, view(row), { ...discordOptions(body), again: body.again === true }));
+    return json(await postChangelog(ctx, { ...view(row), links: await links(ctx, row.id) }, { ...discordOptions(body), again: body.again === true }));
   }
   throw new ApiError(404, 'not_found');
+}
+
+const PLATFORM_NAME = { w3c: 'W3Champions', bnet: 'Battle.net' };
+async function links(ctx, id) {
+  const files = id ? (await filesOf(ctx, [id])).get(id) || {} : {};
+  return Object.entries(PLATFORM_NAME).filter(([k]) => files[k]).map(([k, label]) => [label, ctx.url.origin + files[k].url]);
 }
 
 function discordOptions(body) {

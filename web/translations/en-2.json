@@ -334,7 +334,7 @@
       "damageHint": "Percent of damage dealt: row is the attack type, column is the armor type.",
       "bounty": "Kill bounty",
       "triggers": "Late game",
-      "triggersHint": "From minute 70 the map weakens buildings and strengthens units.",
+      "triggersHint": "From minute 60 the map weakens buildings and strengthens units.",
       "shrines": "Shrines",
       "shrineTimes": "Shrines open: tier 1 [Q] at once, tier 2 [E] at minute 20, tier 3 [W] at minute 40.",
       "neutrals": "Neutral buildings",

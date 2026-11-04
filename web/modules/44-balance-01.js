@@ -20,7 +20,7 @@ async function blPage(scopeSlug, itemCode) {
   const itemMaps = new Map(), itemOf = (p) => p.kind !== "race" ? (itemMaps.get(blScopeOf(p)) || new Map()).get(p.code) : null;
   scope && itemMaps.set(scope, new Map(items.map((b) => [b.c, b])));
   // Icons for items of other races and lists in the proposals, fetched once.
-  await Promise.all([...new Set(list.filter((p) => p.kind !== "race" && !itemMaps.has(blScopeOf(p))).map(blScopeOf))]
+  await Promise.all([...new Set(list.filter((p) => !itemMaps.has(blScopeOf(p))).map(blScopeOf))]
     .map((s) => blScopeItems(s).then((bs) => itemMaps.set(s, new Map(bs.map((b) => [b.c, b])))).catch(() => {})));
   if (!here()) return;
   list.forEach((p) => blRelink(p, itemMaps.get(blScopeOf(p))));

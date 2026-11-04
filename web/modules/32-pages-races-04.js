@@ -2,7 +2,7 @@
 const KB_SECTIONS = ["races", "artifacts", "ultimates", "misc"];
 const KB_ATK = ["normal", "pierce", "siege", "magic", "chaos", "hero", "spells"], KB_DEF = ["small", "medium", "large", "fort", "normal", "hero", "divine", "none"];
 // The late-game schedule is set by map triggers, not object data: [minute, building armor, unit speed, unit damage].
-const KB_TRIGGERS = [[70, "-10", "", ""], [80, "-20", "", ""], [90, "-30", "+10%", ""], [100, "-40", "+20%", "+30%"], [110, "-50", "+30%", "+60%"], [120, "-60", "+40%", "+90%"]];
+const KB_TRIGGERS = [[60, "-10", "", ""], [70, "-20", "", ""], [80, "-30", "+10%", ""], [90, "-40", "+20%", "+30%"], [100, "-50", "+30%", "+60%"], [110, "-60", "+40%", "+90%"]];
 // An artifact's recipes and what it goes into, as the lines under its card.
 function kbArtRecipes(pack) {
   const items = pack.data.items || [], by = Object.fromEntries(items.map((x) => [x.id, x])), cm = pack.data.combineMap || {};

@@ -1456,3 +1456,14 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 .labtierh b { font-size: 1rem; color: var(--fg, #fff); }
 .labnsh { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 @media (max-width: 900px) { .labnsh { grid-template-columns: minmax(0, 1fr); } }
+
+/* Balance: the verdict's parts on one line, centred */
+.blverdict { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.blverdict > * { align-self: center; margin: 0; }
+.blverdict .blballots, .blverdict .blauthn { display: inline-flex; align-items: center; margin: 0; padding: 0; }
+.blverdict .blauthn .blvn { line-height: 1; }
+
+/* Menu rail: the language pill at the right edge, in line with the hide button */
+@media (min-width: 1200px) {
+  html.d2 .brandrow { width: calc(var(--rail-w) - 24px); margin-right: 0; justify-content: space-between; }
+}

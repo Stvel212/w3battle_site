@@ -108,12 +108,13 @@ function blCardText(art) {
 // An old proposal whose code is no longer an item of its race is found again by name: the title it was saved
 // with, or the first lines of its text. Its code becomes the item's, so counts and searches see it.
 function blRelink(p, map) {
-  if (!map || !map.size || p.kind === "race" || map.has(p.code)) return;
+  if (!map || !map.size || p.kind !== "race" && map.has(p.code)) return;
   const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""), A = blSplit(p.before), B = blSplit(p.text);
   const head = (s) => blPlain(blMk(s).replace(/<br\s*\/?>/gi, "\n")).split("\n").filter(Boolean).slice(0, 2);
   const cands = [A.n, B.n, ...head(A.mk), ...head(B.mk), p.code].map(norm).filter(Boolean), items = [...map.values()];
-  const hit = items.find((x) => cands.includes(norm(x.name))) || items.find((x) => norm(x.name).length >= 5 && cands.some((c) => c.includes(norm(x.name))));
-  hit && (p.code = hit.c);
+  // A proposal filed under the race itself is moved to the item only on the exact name.
+  const hit = items.find((x) => cands.includes(norm(x.name))) || p.kind !== "race" && items.find((x) => norm(x.name).length >= 5 && cands.some((c) => c.includes(norm(x.name))));
+  hit && (p.code = hit.c, p.kind === "race" && (p.kind = hit.kind));
 }
 function blCard(p, item, itemMap) {
   const A0 = blSplit(p.before), B0 = blSplit(p.text), cardEdit = (p.mode || "rebalance") === "rebalance" && p.before && p.text;

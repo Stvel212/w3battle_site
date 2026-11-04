@@ -873,6 +873,9 @@ html.d2.fan-design .race-character-anchor.race-character-side:not(main){min-heig
 .labrbon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; color: var(--lab-gold); font-size: 1.1rem; }
 /* Auras and ultimates: a shorter chart, the full scale kept */
 .labstats .labsubs { --lab-h: 170px; --lab-step: 42.5px; }
+.labstats .labsubs { --lab-ico: 49px; }
+.labstats .labsubs .labcol { flex-basis: 64px; }
+.labstats .labsubs .labcol > a, .labstats .labsubs .labcol > .ic { height: 43px; }
 @media (max-width: 700px) { .labrbon { position: static; transform: none; } }
 /* The community links: icons in one row */
 @media (min-width: 1200px) {

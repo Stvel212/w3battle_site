@@ -41,16 +41,16 @@ async function blPage(scopeSlug, itemCode) {
   const cell = (keys) => keys.map((k) => grp(BL_GROUPS.find(([g]) => g === k))).join("");
   const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade"])}</div><div class="blcol blhs">${cell(["skill", "shrine", "ultimate", "super"])}</div><div class="blcol">${cell(["hero"])}</div>`;
   const head = `<h3 class="bdpalg">${t(mode === "concept" ? "bal.conceptFor" : item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item && mode !== "concept" ? item.name : race ? codeName(race) : "" })}</h3>`;
-  const foot = `<label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" maxlength="2000" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
+  const foot = `<label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;
   const now = item ? `<div class="blnow">${item.card()}</div>` : "";
   // Rebalance edits the item's own card in place; rework and concept use the constructor.
   const form = !formFor ? `<p class="muted">${t("bal.pickShared")}</p>` : (mode === "rebalance" || mode === "rework") && item
     ? `<div class="blform">${head}${blTools()}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><div id="blnowedit">${blCardOf(item, {}, item.mk, !0, itemMaps.get(scope))}</div></div><span class="blarrow" aria-hidden="true">→</span>
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span><div id="bledit">${blCardOf(item, {}, item.mk, !0, itemMaps.get(scope))}</div></div></div>${foot}</div>`
-    : mode === "rebalance" ? `<div class="blform">${head}<div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}"></textarea></label>
+    : mode === "rebalance" ? `<div class="blform">${head}<div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" placeholder="${esc(t("bal.beforePh"))}"></textarea></label>
         <span class="blarrow" aria-hidden="true">→</span>
-        <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>${foot}</div>`
+        <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>${foot}</div>`
     : `<div class="blform${mode === "concept" ? " blconcept" : ""}">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "", mode === "concept")}</div></div>${mode === "concept" ? `<div class="blwhyside"><div id="blbprev"></div>${foot.replace(/<label class="blreasonf">.*?<\/label>/s, "")}</div>` : foot}</div>`;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
@@ -92,9 +92,7 @@ async function blPage(scopeSlug, itemCode) {
   $("#blsend") && ($("#blsend").onclick = async (e) => {
     const text = builder ? builder() : edit ? plain(edit) : $("#bltext").value.trim(), before = $("#blnowedit") ? plain($("#blnowedit")) : builder ? (item && mode !== "concept" ? item.now : "") : $("#blbefore").value.trim();
     if (!text) return $("#blerr").textContent = t("bal.err.bad_text");
-    if (before.length > 2000) return $("#blerr").textContent = t("bal.err.too_long");
     if (builder && !$("#blbname").value.trim()) return $("#blerr").textContent = t("bal.b.nameReq");
-    if (text.length > 2000) return $("#blerr").textContent = t("bal.err.too_long");
     e.target.disabled = !0;
     try {
       await BLAPI("propose", { ...(mode === "concept" && race ? { kind: "race", race, code: race } : subject), mode, before, text, reason: $("#blreason") ? $("#blreason").value.trim() : "" }), BL.state = "open", reload();

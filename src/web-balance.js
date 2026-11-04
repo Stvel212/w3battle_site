@@ -112,8 +112,8 @@ async function propose(ctx, body) {
   if (shared && body.race != null && body.race !== '') throw new ApiError(400, 'bad_subject');
   const race = shared ? '' : cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
   if (kind === 'race' && body.code != null && body.code !== race) throw new ApiError(400, 'bad_subject');
-  const text = cleanText(body.text, 2000, 'bad_text', 1), before = cleanText(body.before, 2000, 'bad_text', 0);
-  const reason = cleanText(body.reason, 2000, 'bad_text', 0), mode = body.mode ?? 'rebalance';
+  const text = cleanText(body.text, 50000, 'bad_text', 1), before = cleanText(body.before, 50000, 'bad_text', 0);
+  const reason = cleanText(body.reason, 50000, 'bad_text', 0), mode = body.mode ?? 'rebalance';
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx);
@@ -130,7 +130,7 @@ async function edit(ctx, body) {
   const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), own = row.user_id === ctx.user.id, dev = balanceAccess(ctx.user) === 'developer';
   if (!own && !dev) throw new ApiError(403, 'forbidden');
   if (!dev && ctx.now >= row.closes_at) throw new ApiError(409, 'voting_closed');
-  const text = cleanText(body.text, 2000, 'bad_text', 1), before = cleanText(body.before, 2000, 'bad_text', 0), reason = cleanText(body.reason, 2000, 'bad_text', 0);
+  const text = cleanText(body.text, 50000, 'bad_text', 1), before = cleanText(body.before, 50000, 'bad_text', 0), reason = cleanText(body.reason, 50000, 'bad_text', 0);
   const mode = body.mode == null ? row.mode : body.mode;
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
   await rateLimit(ctx, 'balance', 10);

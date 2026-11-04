@@ -13,6 +13,40 @@ function mpDiscord(c, l) {
   c.download && out.push("", `📥 **${L.download}:** <${c.download}>`);
   return out.join("\n");
 }
+// The same changelog as the community posts it by hand (src/web-map-discord.js
+// writes it alike for the webhook): by race, each race's heading with its server
+// emoji and a sub-heading per kind of change; what belongs to no race first.
+const MP_EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
+function mpRaces(c) {
+  const races = new Map();
+  for (const [key] of MP_SECTIONS) {
+    let race = "";
+    for (const line of String(c.sections[key] || "").split("\n")) {
+      const h = /^#{1,3}\s+(.+)$/.exec(line);
+      if (h) {
+        race = h[1].replace(/\*\*/g, "").trim();
+        continue;
+      }
+      const kinds = races.get(race) || races.set(race, new Map()).get(race), ls = kinds.get(key) || kinds.set(key, []).get(key);
+      (line.trim() || ls.length) && ls.push(line);
+    }
+  }
+  return races;
+}
+function mpByRace(c, l, { role = "", emojis = {} } = {}) {
+  const L = (I18N[l] || I18N.en).mp || I18N.en.mp, races = mpRaces(c);
+  const out = [`# Survival Chaos Reborn ${c.version}${c.title ? " — " + c.title : ""}`, ...(/^\d{5,25}$/.test(role) ? [`<@&${role}>`] : []),
+    ...(c.download ? [`📥 **${L.download}:** <${c.download}>`] : [])];
+  for (const race of [...races.keys()].sort((a, b) => a === "" ? -1 : b === "" ? 1 : 0)) {
+    const kinds = races.get(race), body = [];
+    for (const [key] of MP_SECTIONS) {
+      const ls = (kinds.get(key) || []).join("\n").trim();
+      ls && body.push(race ? `### ${L.kind[key]}` : `## **${L.kind[key]}**`, ls, "");
+    }
+    body.length && out.push("", ...(race ? [`## ${MP_EMOJI.test(emojis[race] || "") ? emojis[race] + " " : ""}**${race}**`] : []), ...body);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
 // Messages of at most `limit` characters, broken between lines; a part that starts
 // inside a section repeats its heading, marked as continued. A line longer than a
 // message is broken between words.
@@ -185,7 +219,14 @@ async function adMapEdit(box, c) {
     const n = new Date();
     return [n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()];
   })()), sections: {}, download: "", published: !1 };
-  const x = JSON.parse(JSON.stringify(c || blank)), S = { limit: +(store.get("mplimit") || 2000), lang: store.get("mplang") || lang };
+  const x = JSON.parse(JSON.stringify(c || blank)), S = { limit: +(store.get("mplimit") || 2000), lang: store.get("mplang") || lang,
+    fmt: store.get("mpfmt") || "race", role: store.get("mprole") || "", emojis: (() => {
+      try {
+        return JSON.parse(store.get("mpemoji") || "{}") || {};
+      } catch {
+        return {};
+      }
+    })() };
   const vers = await kbFetch("versions").catch(() => ({ changelogs: [] }));
   box.innerHTML = `<div class="sec-h"><h2>${c ? t("mp.adm.edit", { v: esc(c.version) }) : t("mp.new")}</h2><a href="/admin/map" class="back">${t("mp.adm.back")}</a></div>
     <section class="panel mgbox mped">
@@ -213,7 +254,11 @@ async function adMapEdit(box, c) {
     <section class="panel mgbox mpdc"><div class="sec-h"><h3>${t("mp.adm.discord")}</h3>
       <div class="mprow"><label class="tf"><span>${t("mp.adm.limit")}</span><select id="mplimit">${MP_LIMITS.map((n) => `<option value="${n}"${n === S.limit ? " selected" : ""}>${t(n > 2000 ? "mp.adm.nitro" : "mp.adm.plain", { n })}</option>`).join("")}</select></label>
         <label class="tf"><span>${t("mp.adm.heads")}</span><select id="mplang">${["ru", "en"].map((l) => `<option value="${l}"${l === S.lang ? " selected" : ""}>${l.toUpperCase()}</option>`).join("")}</select></label>
+        <label class="tf"><span>${t("mp.adm.fmt")}</span><select id="mpfmt">${["race", "kind"].map((f) => `<option value="${f}"${f === S.fmt ? " selected" : ""}>${t("mp.adm.fmt_" + f)}</option>`).join("")}</select></label>
         <button type="button" class="btn ghost2" id="mpcopyall">${t("mp.adm.copyAll")}</button><button type="button" class="btn ghost2" id="mpmd">${t("mp.adm.saveMd")}</button></div></div>
+      <div class="mprow"><label class="tf"><span>${t("mp.adm.role")}</span><input id="mprole" inputmode="numeric" maxlength="25" placeholder="123456789012345678" value="${esc(S.role)}"></label>
+        <span class="muted small mpgrow">${t("mp.adm.roleHint")}</span></div>
+      <details class="mptools mpemo"><summary>${t("mp.adm.emoji")}</summary><p class="muted small">${t("mp.adm.emojiHint")}</p><div class="mpemos" id="mpemos"></div></details>
       ${c ? `<div class="mprow mphook"><button type="button" class="btn primary" id="mphook"${MP.data && MP.data.canPost ? "" : " disabled"}>${t("mp.adm.hook")}</button>
         <span class="muted small" id="mphookn">${MP.data && MP.data.canPost ? t(c.published ? "mp.adm.hookHint" : "mp.adm.hookPub") : t("mp.adm.hookNone")}</span></div>` : ""}
       <div id="mpparts"></div></section>`;
@@ -243,7 +288,14 @@ async function adMapEdit(box, c) {
       n.textContent = v ? `· ${v.length}` : "";
     });
     $$("#mpprev").innerHTML = Object.keys(x.sections).length ? mpCard(Object.assign({}, x, { published: !0, version: x.version || "?" })) : `<p class="muted">${t("mp.adm.empty")}</p>`;
-    const md = mpDiscord(x, S.lang), parts = mpSplit(md, S.limit, ((I18N[S.lang] || I18N.en).mp || I18N.en.mp).cont);
+    // One emoji field per race the changelog names, kept while typing in them.
+    const emos = $$("#mpemos"), names = [...mpRaces(x).keys()].filter(Boolean);
+    emos.dataset.names !== names.join("|") && (emos.dataset.names = names.join("|"), emos.innerHTML = names.map((n) => `<label class="tf"><span>${esc(n)}</span><input data-emo="${esc(n)}" maxlength="60" placeholder="<:name:123…>" value="${esc(S.emojis[n] || "")}"></label>`).join("") || `<p class="muted small">${t("mp.adm.emojiNone")}</p>`,
+      emos.querySelectorAll("[data-emo]").forEach((el) => el.oninput = () => {
+        const v = el.value.trim();
+        v ? S.emojis[el.dataset.emo] = v : delete S.emojis[el.dataset.emo], el.classList.toggle("bad", !!v && !MP_EMOJI.test(v)), store.set("mpemoji", JSON.stringify(S.emojis)), update();
+      }));
+    const md = S.fmt === "kind" ? mpDiscord(x, S.lang) : mpByRace(x, S.lang, S), parts = mpSplit(md, S.limit, ((I18N[S.lang] || I18N.en).mp || I18N.en.mp).cont);
     $$("#mpparts").innerHTML = `<p class="muted small">${t("mp.adm.total", { n: md.length, p: parts.length })}</p>` + parts.map((p, i) => `<div class="mppart"><div class="mppart-h"><b>${t("mp.adm.part", { i: i + 1, n: parts.length })}</b>
       <span class="${p.length > S.limit ? "mgerr" : "muted"} small">${p.length} / ${S.limit}</span><button type="button" class="btn ghost2 small" data-copy="${i}">${t("mp.adm.copy")}</button></div><pre class="mppre">${esc(p)}</pre></div>`).join("");
     $$("#mpparts").querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copy(parts[+b.dataset.copy], b));
@@ -252,10 +304,13 @@ async function adMapEdit(box, c) {
   box.querySelectorAll("input,textarea,select").forEach((el) => el.id !== "mpimp" && el.id !== "mpkb" && el.addEventListener("input", update));
   $$("#mplimit").onchange = (e) => (S.limit = +e.target.value, store.set("mplimit", String(S.limit)), update());
   $$("#mplang").onchange = (e) => (S.lang = e.target.value, store.set("mplang", S.lang), update());
+  $$("#mpfmt").onchange = (e) => (S.fmt = e.target.value, store.set("mpfmt", S.fmt), update());
+  $$("#mprole").oninput = (e) => (S.role = e.target.value.trim(), store.set("mprole", S.role), e.target.classList.toggle("bad", !!S.role && !/^\d{5,25}$/.test(S.role)), update());
   $$("#mpcopyall").onclick = (e) => copy(update(), e.target);
   // The webhook posts the saved, published version, its headings in the language chosen.
   $$("#mphook") && ($$("#mphook").onclick = async (e) => {
-    const note = $$("#mphookn"), post = (again) => MPAPI("discord", { id: c.id, lang: S.lang, again });
+    const note = $$("#mphookn"), post = (again) => MPAPI("discord", { id: c.id, lang: S.lang, again,
+      format: S.fmt === "kind" ? "embeds" : "plain", role: /^\d{5,25}$/.test(S.role) ? S.role : "", emojis: Object.fromEntries(Object.entries(S.emojis).filter(([, v]) => MP_EMOJI.test(v))) });
     if (!confirm(t("mp.adm.hookSure", { v: c.version }))) return;
     e.target.disabled = !0, note.textContent = t("mp.adm.hookSending");
     try {

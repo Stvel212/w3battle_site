@@ -58,10 +58,61 @@ export function discordMessages(c, lang = 'ru') {
   return messages;
 }
 
-async function send(hook, body) {
+// The changelog as the community posts it by hand: plain text by race (a race's
+// heading with its server emoji, then a sub-heading per kind of change), what belongs
+// to no race first, in messages of at most 2000 characters (a webhook's limit, Nitro
+// or not), a continued race repeating its heading.
+const KIND = { ru: { global: 'Глобальные изменения', buffs: 'Баффы', nerfs: 'Нерфы', reworks: 'Реворки', fixes: 'Исправления багов', other: 'Прочее' },
+  en: { global: 'Global Changes', buffs: 'Buffs', nerfs: 'Nerfs', reworks: 'Reworks', fixes: 'Bug Fixes', other: 'Other Changes' } };
+const EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
+export function plainMessages(c, lang = 'ru', { role = '', emojis = {} } = {}) {
+  const L = LABELS[lang] || LABELS.ru, K = KIND[lang] || KIND.ru, races = new Map();
+  for (const [key] of SECTIONS) {
+    let race = '';
+    for (const line of String(c.sections[key] || '').split('\n')) {
+      const h = /^#{1,3}\s+(.+)$/.exec(line);
+      if (h) {
+        race = h[1].replace(/\*\*/g, '').trim();
+        continue;
+      }
+      const kinds = races.get(race) || races.set(race, new Map()).get(race), ls = kinds.get(key) || kinds.set(key, []).get(key);
+      (line.trim() || ls.length) && ls.push(line);
+    }
+  }
+  const head = [`# Survival Chaos Reborn ${c.version}${c.title ? ' — ' + c.title : ''}`, ...(role ? [`<@&${role}>`] : []),
+    ...(c.download ? [`📥 **${L.download}:** <${c.download}>`] : [])].join('\n');
+  const blocks = [];
+  const order = [...races.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0));
+  for (const race of order) {
+    const kinds = races.get(race), title = race ? `## ${EMOJI.test(emojis[race] || '') ? emojis[race] + ' ' : ''}**${race}**` : '';
+    const body = [];
+    for (const [key] of SECTIONS) {
+      const ls = (kinds.get(key) || []).join('\n').trim();
+      ls && body.push(race ? `### ${K[key]}` : `## **${K[key]}**`, ls, '');
+    }
+    body.length && blocks.push({ title, lines: body.join('\n').trim().split('\n') });
+  }
+  const messages = [];
+  let cur = head + '\n';
+  for (const { title, lines } of blocks) {
+    let open = !title;
+    for (const line of [...(title ? [title] : []), ...lines]) {
+      const add = (cur ? '\n' : '') + (line === title && cur ? '\n' : '') + line;
+      if (cur.length + add.length > 1990) {
+        messages.push(cur.trim());
+        cur = open && title && line !== title ? `${title} (${L.cont})\n${line}` : line;
+      } else cur += add;
+      open = !0;
+    }
+  }
+  cur.trim() && messages.push(cur.trim());
+  return messages.flatMap((m) => pieces(m, 1990)).map((content) => ({ content }));
+}
+
+async function send(hook, body, roles = []) {
   for (let attempt = 0; ; attempt++) {
     const response = await fetch(`${hook}?wait=true`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...body, allowed_mentions: { parse: [] } }) });
+      body: JSON.stringify({ ...body, allowed_mentions: { parse: [], roles } }) });
     if (response.status === 429 && attempt < 2) {
       const wait = Math.min(5, Number((await response.json().catch(() => ({}))).retry_after) || 1);
       await new Promise(resolve => setTimeout(resolve, wait * 1000));
@@ -73,7 +124,9 @@ async function send(hook, body) {
 }
 
 // Posts the changelog; a version already posted goes again only when asked to.
-export async function postChangelog(ctx, c, { lang, again }) {
+export async function postChangelog(ctx, c, { lang, again, format = 'plain', role = '', emojis = {} }) {
+  if (role && !/^\d{5,25}$/.test(role)) throw new ApiError(400, 'bad_role');
+  if (!emojis || typeof emojis !== 'object' || Array.isArray(emojis) || Object.keys(emojis).length > 60) throw new ApiError(400, 'bad_emoji');
   const hook = webhookUrl(ctx.env);
   if (!hook) throw new ApiError(503, 'no_webhook');
   if (!c.published) throw new ApiError(400, 'not_published');
@@ -81,8 +134,11 @@ export async function postChangelog(ctx, c, { lang, again }) {
     ORDER BY id DESC LIMIT 1`).bind(ctx.game, c.version).first();
   if (posted && !again) throw new ApiError(409, 'already_posted');
   let first = null;
-  for (const message of discordMessages(c, lang)) {
-    const sent = await send(hook, message);
+  const messages = format === 'embeds' ? discordMessages(c, lang) : plainMessages(c, lang, { role, emojis });
+  // An embed message names the role in its first message too.
+  role && format === 'embeds' && (messages[0].content += `\n<@&${role}>`);
+  for (const message of messages) {
+    const sent = await send(hook, message, role ? [role] : []);
     first ||= sent;
   }
   // The link to the first message needs the server the webhook posts in.

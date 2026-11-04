@@ -72,3 +72,6 @@
   .mpcard { padding: 12px; }
 }
 .mphook { margin-top: 12px; }
+.mpemos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 10px; }
+.mped input.bad, .mpdc input.bad { border-color: var(--bad); }
+.mpdc .tf input { box-sizing: border-box; }

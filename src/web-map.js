@@ -135,7 +135,8 @@ export async function mapRoute(context) {
     requirePosting(ctx);
     const body = await readJson(ctx.request);
     const row = await record(ctx, integer(body?.id, 1, Number.MAX_SAFE_INTEGER));
-    return json(await postChangelog(ctx, view(row), { lang: body.lang === 'en' ? 'en' : 'ru', again: body.again === true }));
+    return json(await postChangelog(ctx, view(row), { lang: body.lang === 'en' ? 'en' : 'ru', again: body.again === true,
+      format: body.format === 'embeds' ? 'embeds' : 'plain', role: typeof body.role === 'string' ? body.role.trim() : '', emojis: body.emojis ?? {} }));
   }
   throw new ApiError(404, 'not_found');
 }

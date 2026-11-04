@@ -941,7 +941,9 @@
       "forbidden": "Not allowed.",
       "no_webhook": "The Discord webhook is not set up.",
       "not_published": "Publish the changelog first.",
-      "discord_failed": "Discord refused the message: check the webhook."
+      "discord_failed": "Discord refused the message: check the webhook.",
+      "bad_role": "Role ID: digits only.",
+      "bad_emoji": "Invalid emojis."
     },
     "adm": {
       "title": "Map changelogs",
@@ -980,16 +982,32 @@
       "kbNone": "The knowledge base sees no changes between these versions.",
       "kbCut": "Not everything fit in: {s}. Shorten the text.",
       "hook": "Post to Discord",
-      "hookHint": "The saved version is posted: each section as its own coloured block, headings in the language chosen above.",
+      "hookHint": "The saved version is posted in the chosen layout; webhook messages hold 2000 characters even with Nitro.",
       "hookPub": "Publish the changelog first.",
       "hookNone": "The Discord webhook is not set up (secret DISCORD_CHANGELOG_WEBHOOK).",
       "hookSure": "Post the changelog of {v} to Discord?",
       "hookAgain": "{v} was already posted to Discord. Post it again?",
       "hookSending": "Posting…",
       "hookDone": "Posted.",
-      "hookOpen": "Open in Discord"
+      "hookOpen": "Open in Discord",
+      "fmt": "Layout",
+      "fmt_race": "As usual: by race",
+      "fmt_kind": "By kind of change (blocks)",
+      "role": "Role ID to mention",
+      "roleHint": "E.g. Reborn enjoyer: right-click the role in the server settings → Copy Role ID (developer mode). Only this role is pinged.",
+      "emoji": "Race emojis",
+      "emojiHint": "A server emoji code: type \\:rogue: in Discord and copy what it turns into, like <:rogue:123…>. Kept in this browser.",
+      "emojiNone": "The text has no race headings yet (### Race)."
     },
     "show": "Show changes",
-    "hide": "Collapse"
+    "hide": "Collapse",
+    "kind": {
+      "global": "Global Changes",
+      "buffs": "Buffs",
+      "nerfs": "Nerfs",
+      "reworks": "Reworks",
+      "fixes": "Bug Fixes",
+      "other": "Other Changes"
+    }
   }
 }

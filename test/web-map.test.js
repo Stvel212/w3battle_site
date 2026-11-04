@@ -77,7 +77,7 @@ test('a published changelog goes to Discord through the webhook, once unless ask
   assert.equal((await post({ id: changelog.id })).status, 503, 'no webhook yet');
   env.DISCORD_CHANGELOG_WEBHOOK = 'https://discord.com/api/webhooks/123456789/abcdefghijklmnopqrstuvwxyz';
   assert.equal((await call(env, '/map/discord', { method: 'POST', user: 'moderator', body: { id: changelog.id } })).status, 403);
-  const r = await (await post({ id: changelog.id, lang: 'en' })).json();
+  const r = await (await post({ id: changelog.id, lang: 'en', format: 'embeds' })).json();
   assert.equal(r.link, 'https://discord.com/channels/55/77/9001');
   const sent = calls.filter(c => c.method === 'POST');
   assert.ok(sent.length >= 2 && sent.every(c => c.url.endsWith('?wait=true') && c.body.allowed_mentions.parse.length === 0));
@@ -91,4 +91,22 @@ test('a published changelog goes to Discord through the webhook, once unless ask
   await save(env, 'admin', { ...log, version: '1.59c', published: false });
   const draft = (await list(env, 'admin')).changelogs.find(c => c.version === '1.59c');
   assert.equal((await post({ id: draft.id })).status, 400, 'drafts stay off Discord');
+});
+
+test('the usual Discord layout goes by race, with the race emoji and the role pinged', async t => {
+  const env = await fixture(t), sent = [], real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async (url, init = {}) => (init.method === 'POST' && sent.push(JSON.parse(init.body)),
+    new Response(JSON.stringify({ id: '1', channel_id: '2', guild_id: '3' })));
+  env.DISCORD_CHANGELOG_WEBHOOK = 'https://discord.com/api/webhooks/123456789/abcdefghijklmnopqrstuvwxyz';
+  const { changelog } = await (await save(env, 'admin', { ...log, title: '', sections: {
+    buffs: '### Dwarf\n* Barbarian 10 -> 25', fixes: '* Fixed the bag\n\n### Dwarf\n* Fixed Grenadier' } })).json();
+  const post = body => call(env, '/map/discord', { method: 'POST', user: 'admin', body: { id: changelog.id, lang: 'en', ...body } });
+  assert.equal((await post({ role: '@everyone' })).status, 400);
+  assert.equal((await post({ role: '987654321', emojis: { Dwarf: '<:dwarf:1234567890>', Orc: '<img>' } })).status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].content, ['# Survival Chaos Reborn 1.59b', '<@&987654321>', '📥 **Download the map:** <https://discord.com/channels/1/2/3>', '',
+    '## **Bug Fixes**', '* Fixed the bag', '', '## <:dwarf:1234567890> **Dwarf**', '### Buffs', '* Barbarian 10 -> 25', '', '### Bug Fixes', '* Fixed Grenadier'].join('\n'));
+  assert.deepEqual(sent[0].allowed_mentions, { parse: [], roles: ['987654321'] });
+  assert.equal(sent[0].embeds, undefined);
 });

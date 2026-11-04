@@ -48,7 +48,7 @@ let d2FitWired = !1;
 async function d2HomeExtras(poolOnly = false) {
   d2FitChat(), requestAnimationFrame(d2FitChat);
   if (!d2FitWired) {
-    d2FitWired = !0, addEventListener("resize", d2FitChat);
+    d2FitWired = !0, typeof addEventListener === "function" && addEventListener("resize", d2FitChat);
     typeof ResizeObserver === "function" && new ResizeObserver(d2FitChat).observe(document.body);
   }
  if(!poolOnly){

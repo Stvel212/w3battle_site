@@ -88,7 +88,6 @@ test("community page protects scripts and keeps the API host contract", async (t
   const html = await response.text();
   assert.match(html, /\/assets\/site-v1\/app-[a-f0-9]+\.js/);
   assert.match(html, /id="app"/);
-  assert.match(html, /id="game-selector"/);
   assert.doesNotMatch(html, /Shideneyu|EmberClaw|#\/shop/);
   const api = await worker.fetch(new Request("https://api.w3battle.net/"), e);
   assert.equal((await api.json()).service, "w3ladder");

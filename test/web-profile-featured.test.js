@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {client} from './web-client-helpers.js';
 
-test('profile features the leading race and three distinct runners up',async()=>{
+test('profile features the leading race and four distinct runners up',async()=>{
  const c=await client();
- const html=c.run(`profileCareerShowcase({raceList:[{c:'A19B',n:8,wr:75},{c:'A190',n:6,wr:50},{c:'A19L',n:4,wr:25},{c:'A197',n:2,wr:50},{c:'A198',n:1,wr:0}],form:[],rows:[],mine:[]})`);
+ const html=c.run(`profileCareerShowcase({raceList:[{c:'A19B',n:8,wr:75},{c:'A190',n:6,wr:50},{c:'A19L',n:4,wr:25},{c:'A197',n:2,wr:50},{c:'A198',n:1,wr:0},{c:'A196',n:1,wr:0}],form:[],rows:[],mine:[]})`);
  assert.match(html,/data-race="A19B"/);
  assert.doesNotMatch(html,/chaos\/featured\/|favorite-character/);
- assert.equal((html.match(/class="career-race"/g)||[]).length,3);
+ assert.equal((html.match(/class="career-race"/g)||[]).length,4);
  assert.match(html,/Pandaren/);
  assert.match(html,/Venthyr/);
- assert.doesNotMatch(html,/Dwarf/);
+ assert.match(html,/Dwarf/);
+ assert.doesNotMatch(html,/Human/);
 });
 test('empty history does not invent a favorite character',async()=>{
  const c=await client();

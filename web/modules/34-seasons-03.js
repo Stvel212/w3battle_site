@@ -39,9 +39,9 @@ async function seasonView(box) {
   if (!sb) return;
   box.querySelectorAll(".srule").forEach((el, k) => el.textContent = t("season.rule", { s: data[k].res.start, n: SEASON.MIN_GAMES }));
   const ctx = data.map(({ p, res, lp }) => {
-    const map = new Map(lp.map((x) => [x.tag.toLowerCase(), x])), lpOf = (x) => map.get(x.tag.toLowerCase()), pass = (x) => !SV.league || mmrLeague(lpOf(x)) === SV.league;
+    const map = new Map(lp.map((x) => [x.tag.toLowerCase(), x])), lpOf = (x) => map.get(x.tag.toLowerCase()), pass = () => !0;
     const { q: q0, nq: nq0 } = rankSeason(res.players);
-    return { p, res, lpOf, q0, nq0, start: res.start, q: q0.filter((x) => vPass(x.tag) && pass(x)), nq: nq0.filter((x) => vPass(x.tag) && pass(x)) };
+    return { p, res, lpOf, q0, nq0, start: res.start, q: q0.filter(pass), nq: nq0.filter(pass) };
   });
   const row = (c) => (p) => `<tr data-go="${href("player", p.tag)}" tabindex="0" class="${p.rank && p.rank <= 3 ? "prizezone" : ""}${p.rank ? "" : " unq"}${me() && sameTag(me(), p.tag) ? " mine" : ""}">
     <td class="rank r${p.rank || 0}">${p.rank || "—"}</td>
@@ -55,16 +55,13 @@ async function seasonView(box) {
     <td class="n">${fmtPct(pct(p.wins, p.games))}</td></tr>`;
   const part = (c) => {
     if (!c.q0.length && !c.nq0.length) return `<div class="panel empty">${t("season.noGames")}</div>`;
-    const podium = state === "past" && !SV.league && c.q.length ? `<div class="podium">${[2, 1, 3].map((n) => c.q[n - 1] ? `<a class="pod p${n}" href="${href("player", c.q[n - 1].tag)}"><span class="medal m${n}">${n}</span><b>${playerLabel(c.q[n - 1].tag)}</b><span class="num">${Math.round(c.q[n - 1].pts)}</span><span class="small muted">${esc(prize(n))}</span></a>` : "").join("")}</div>` : "";
+    const podium = state === "past" && c.q.length ? `<div class="podium">${[2, 1, 3].map((n) => c.q[n - 1] ? `<a class="pod p${n}" href="${href("player", c.q[n - 1].tag)}"><span class="medal m${n}">${n}</span><b>${playerLabel(c.q[n - 1].tag)}</b><span class="num">${Math.round(c.q[n - 1].pts)}</span><span class="small muted">${esc(prize(n))}</span></a>` : "").join("")}</div>` : "";
     return `${podium}<div class="panel tablewrap"><table class="stable"><thead><tr><th>#</th><th>${t("ladder.player")}</th><th class="hide-sm">${t("ladder.fav")}</th><th class="n">${t("season.pts")}</th><th class="n" title="${esc(t("season.gainHint", { s: c.start }))}">${t("season.gain")}</th><th class="n hide-sm">${t("ladder.games")}</th><th class="n">${t("ladder.wl")}</th><th class="n">${t("ladder.wr")}</th></tr></thead>
     <tbody>${!c.q.length && !c.nq.length ? `<tr><td colspan="8" class="empty">${t("ladder.none")}</td></tr>` : ""}${c.q.map(row(c)).join("")}${c.nq.length ? `<tr class="sep-row"><td colspan="8">${t("season.unqualified", { n: SEASON.MIN_GAMES })} · ${c.nq.length}</td></tr>` + c.nq.slice(0, SV.allNq ? c.nq.length : 15).map(row(c)).join("") : ""}</tbody></table>
     ${c.nq.length > 15 && !SV.allNq ? `<div class="pager"><button class="snq">${t("stats.showAll", { n: c.nq.length })}</button></div>` : ""}</div>
     <p class="muted small">${t("season.based", { n: c.res.matches })}</p>`;
   };
-  sb.innerHTML = `<div class="filters">${leagueSelect("sl", SV.league || "")}</div><p class="muted small">${loc().startsWith("ru") ? "Лиги сайта по текущему MMR выбранного рейтинга. Места определяются итогами сезона." : "Site leagues use current MMR in the selected pool. Positions follow season standings."}</p>${verifyBar(ctx.flatMap((c) => c.q0.concat(c.nq0)))}`;
   ctx.forEach((c) => box.querySelector(".sbody-" + c.p).innerHTML = part(c));
-  bindVerify(sb, () => seasonView(box));
-  box.querySelector("#sl").onchange = (event) => { SV.league = event.target.value; SV.allNq = false; seasonView(box); };
   box.querySelectorAll(".snq").forEach((b) => b.onclick = () => {
     SV.allNq = !0, seasonView(box);
   });

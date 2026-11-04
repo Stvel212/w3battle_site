@@ -1271,3 +1271,16 @@ html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); 
 .scol { display: grid; gap: 14px; min-width: 0; }
 .prizes.vert { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
 @media (max-width: 1100px) { .scols { grid-template-columns: minmax(0, 1fr); } }
+
+/* Home: the title at the very top, left aligned; a shorter streamers panel; the chat fills the rest of the screen */
+html.d2 .d2hero .wrap { padding-block: 8px 22px; }
+.d2brand { text-align: left; }
+html.d2 .d2hero h1.d2title { margin-top: 0; }
+.d2hero .strpanel { height: 374px; overflow-y: auto; }
+html.d2 .d2chat .chside { max-height: var(--home-chat-h, 520px); }
+
+/* Player stats headings: 20% smaller than the site's section headings, in #cdb98f */
+html.d2 .pstats4 .sec-h h2, html .pstats4 .sec-h h2.h3 { font-size: 1.32rem !important; color: #cdb98f !important; }
+/* Player history: a won game is tinted green, a lost one red, like the recent games */
+.htable.hbig tr.win > td { background: linear-gradient(100deg, rgba(63, 191, 90, .22), rgba(63, 191, 90, .05)); box-shadow: inset 3px 0 0 rgba(63, 191, 90, .7); }
+.htable.hbig tr.loss > td { background: linear-gradient(100deg, rgba(232, 65, 47, .22), rgba(232, 65, 47, .05)); box-shadow: inset 3px 0 0 rgba(232, 65, 47, .7); }

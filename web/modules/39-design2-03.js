@@ -11,7 +11,7 @@ function d2ModernHomeShell() {
   return `<section class="hero d2hero">
       <div class="wrap">
         <div class="d2intro">
-          <div class="d2brand"><div class="d2logo" aria-hidden="true">SC</div><h1 class="d2title">${d2Title()}</h1></div>
+          <div class="d2brand"><h1 class="d2title">${d2Title()}</h1></div>
           <p class="lead">${t("d2.heroLead")}</p>
           <div class="cta"><a class="btn primary" href="/guide">${t("nav.guide")}</a><a class="btn ghost" href="/ladder">${t("nav.ladder")}</a><a class="btn ghost" href="/lab/stats">${t("nav.labstats")}</a></div>
           <div class="facts" id="facts"><div><b>—</b><span>${t("hero.f.players")}</span></div><div><b>—</b><span>${t("hero.f.today")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div></div>
@@ -38,7 +38,19 @@ return `<div class="fan-home"><section class="fan-cover"><div class="fan-cover-a
 <div class="fan-race-art"><span>ЗНАЙ СВОЮ АРМИЮ</span><strong>Сила каждой расы</strong><a href="/stats">Исследовать →</a></div>
 <div class="facts" id="facts"><div><b>—</b><span>игроков</span></div><div><b>—</b><span>матчей сегодня</span></div><div><b>—</b><span>минут в игре</span></div></div></aside><div class="fan-personal">${snapNote()}<div id="h-me"></div></div></main></div>`;
 }
+function d2FitChat() {
+  const box = document.querySelector(".d2home .d2chat .chatbox");
+  if (!box || route.current !== "home") return;
+  const h = Math.max(300, Math.floor(innerHeight - (box.getBoundingClientRect().top + scrollY) - 20));
+  box.style.height = h + "px", box.closest(".d2chat").style.setProperty("--home-chat-h", h + "px");
+}
+let d2FitWired = !1;
 async function d2HomeExtras(poolOnly = false) {
+  d2FitChat(), requestAnimationFrame(d2FitChat);
+  if (!d2FitWired) {
+    d2FitWired = !0, addEventListener("resize", d2FitChat);
+    typeof ResizeObserver === "function" && new ResizeObserver(d2FitChat).observe(document.body);
+  }
  if(!poolOnly){
   app.querySelectorAll("[data-pal]").forEach((b) => b.onclick = () => palette()), streamsPanel($("#h-streams")).catch(() => {
     const b = $("#h-streams");

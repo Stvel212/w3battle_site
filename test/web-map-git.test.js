@@ -35,6 +35,14 @@ test('a data line changed reads as its field and numbers; code is left out', () 
   assert.deepEqual(changes, ['HP 400 -> 450', 'Deals 20 -> 25 damage to nearby', 'mana cost 46/42 -> 50']);
   assert.equal(text, 0);
   assert.equal(patchChanges('@@ -1 +1 @@\n-  ..setTooltipExtended("Hits hard")\n+  ..setTooltipExtended("Hits very hard")').text, 1);
+  // A tooltip's table of numbers as strings is a text, the real effect a change.
+  const hide = patchChanges('@@ -1,3 +1,3 @@\n-                        ..add(asList("5", "3"))\n-                        ..add(asList("10", "6"))\n-    ..addEffectHitPointRegeneration(3.0, 3.0)\n'
+    + '+                        ..add(asList("5", "1.5"))\n+                        ..add(asList("10", "3"))\n+    ..addEffectHitPointRegeneration(1.5, 1.5)');
+  assert.deepEqual(hide.changes, ['effect hit point regeneration 3.0 -> 1.5']);
+  assert.equal(hide.text, 1);
+  // Alone, the table is all there is to tell.
+  assert.deepEqual(patchChanges('@@ -1,2 +1,2 @@\n-  ..add(asList("+25 dmg", "+25"))\n-  ..add(asList("+1 target", "+50"))\n+  ..add(asList("+25 dmg", "+15"))\n+  ..add(asList("+1 target", "+30"))'),
+    { changes: ['tooltip +25/+50 -> +15/+30'], text: 0 });
   assert.deepEqual(['wurst/Races/BloodElf/Footman.wurst', 'wurst/Items/Sword.wurst', 'wurst/Main.wurst', 'wurst/Objects/Castles/MainCastleUndead.wurst'].map(areaOf),
     ['Blood Elf', 'Items', '', 'Undead']);
   assert.deepEqual(objectOf('wurst/Bonuses/Demon/MannorothsPets.wurst'), { kind: 'Bonus', name: 'Mannoroths Pets' });

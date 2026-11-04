@@ -78,14 +78,20 @@ export function objectOf(file) {
   return { kind: /^MainCastle/.test(base) ? 'Fortress' : kind, name: /^MainCastle/.test(base) ? '' : words(base.replace(/Bonus$/, '')) };
 }
 
+const TOOLTIP = 'tooltip';
 // What one changed data line says: "HP 400 -> 450", "every 3 -> 2 minutes".
 function change(a, b, raw) {
   const x = a.match(NUM) || [], y = b.match(NUM) || [];
   if (x.length !== y.length) return null;
+  // Numbers only in strings that are numbers of their own ("5", "1.5") or a list's
+  // (asList("10", "+1 main stat")): a tooltip's table, listed only when nothing else
+  // in the file changed (see patchChanges).
+  const strings = /"(?:[^"\\]|\\.)*"/g, outside = raw.replace(strings, '').replace(/\w*\d\w*/g, m => /^\d/.test(m) ? m : '');
+  const table = !outside.match(NUM) && (/asList\(/.test(raw) || (raw.match(strings) || []).some(s => /^"[+-]?\d+(?:\.\d+)?%?"$/.test(s)));
   const setter = /\.?\.?(?:set|add)(\w+)\(\s*(?:"(\w{4})"\s*,)?/.exec(raw);
   // Text setters (tooltips, descriptions) read by the words around the number; level
   // data by its field, else as a value.
-  const label = !setter || /Tooltip|Description|Name|Text|Suffix|Hotkey|List/.test(setter[1]) ? ''
+  const label = table ? TOOLTIP : !setter || /Tooltip|Description|Name|Text|Suffix|Hotkey|List/.test(setter[1]) ? ''
     : FIELD[setter[2]] || SETTER[setter[1]] || (/^(LvlData|Real|Unreal|Int|Integer|Float|String)/.test(setter[1]) ? 'value' : words(setter[1]).toLowerCase());
   const out = [];
   let from = 0;
@@ -132,6 +138,11 @@ export function patchChanges(patch) {
     else flush();
   }
   flush();
+  // A tooltip's table repeats the data when the data changed too: a text then.
+  if (changes.some(c => c.label !== TOOLTIP) && changes.some(c => c.label === TOOLTIP)) {
+    for (let i = changes.length; i--; ) changes[i].label === TOOLTIP && changes.splice(i, 1);
+    text++;
+  }
   // A field's levels in one line, "mana cost 46/42/38 -> 50"; texts written alike once.
   const out = [], fields = new Map();
   for (const c of changes) {
@@ -147,11 +158,11 @@ export function patchChanges(patch) {
 }
 
 const LABEL = {
-  ru: { general: 'Общее', balance: 'Изменения баланса', other: 'Прочие изменения', texts: 'Изменены описания', added: 'Новое', reworked: 'Переработано', raceRework: 'Реворк расы {r}', removed: 'Удалено',
+  ru: { general: 'Общее', balance: 'Изменения баланса', other: 'Прочие изменения', texts: 'Изменены описания', added: 'Новое', reworked: 'Переработано', raceRework: 'Реворк расы {r}', removed: 'Удалено', tooltip: 'в описании',
     commits: 'Коммиты', graphics: 'Графика и звуки', gfx: 'файлов: {a} добавлено, {c} изменено, {d} удалено', fortress: 'Крепость',
     kind: { Bonus: 'Бонус', Hero: 'Герой', Spell: 'Способность', Ultimate: 'Ульта', Item: 'Предмет', Fortress: 'Крепость' },
     head: 'Черновик из git: {a} → {b}, коммитов: {n}. Проверьте и перепишите своими словами.', more: '… и ещё {n}', notes: 'В репозитории изменились патчноуты: {f}.' },
-  en: { general: 'General', balance: 'Balance Changes', other: 'Other Changes', texts: 'Descriptions changed', added: 'New', reworked: 'Reworked', raceRework: '{r} rework', removed: 'Removed',
+  en: { general: 'General', balance: 'Balance Changes', other: 'Other Changes', texts: 'Descriptions changed', added: 'New', reworked: 'Reworked', raceRework: '{r} rework', removed: 'Removed', tooltip: 'in the tooltip',
     commits: 'Commits', graphics: 'Graphics and sounds', gfx: 'files: {a} added, {c} changed, {d} removed', fortress: 'Fortress',
     kind: { Bonus: 'Bonus', Hero: 'Hero', Spell: 'Spell', Ultimate: 'Ultimate', Item: 'Item', Fortress: 'Fortress' },
     head: 'Draft from git: {a} → {b}, {n} commits. Check it and put it in your own words.', more: '… and {n} more', notes: 'Patch notes changed in the repository: {f}.' } };
@@ -193,7 +204,7 @@ export function techMarkdown(compare, lang = 'ru') {
       continue;
     }
     const { changes, text } = patchChanges(f.patch);
-    changes.length && A.balance.push(`* ${title}: ${changes.slice(0, 5).map(c => short(c, 120)).join('; ')}${changes.length > 5 ? ` ${fill(L.more, { n: changes.length - 5 })}` : ''}`);
+    changes.length && A.balance.push(`* ${title}: ${changes.slice(0, 5).map(c => short(c.replace(/^tooltip /, L.tooltip + ' '), 120)).join('; ')}${changes.length > 5 ? ` ${fill(L.more, { n: changes.length - 5 })}` : ''}`);
     text && !changes.length && o.name && !A.texts.includes(`**${o.name}**`) && A.texts.push(`**${o.name}**`);
   }
   const notes = files.filter(f => NOTES.test(f.filename) && f.status !== 'removed').map(f => f.filename);

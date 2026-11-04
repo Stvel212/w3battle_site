@@ -1195,3 +1195,28 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 /* Player card: no coloured outline around it */
 .dota-profile .pside, .dota-profile[data-league] .pside, .dota-profile:is([data-league=adept],[data-league=master],[data-league=grandmaster]) > .pside { border: 0 !important; box-shadow: none !important; }
 .dota-profile > .pside::before, .dota-profile > .pside::after { display: none !important; }
+/* League emblems: a box 40% wider than the sprite's cell so the wings are not cut */
+.mmr-league-icon { width: auto !important; aspect-ratio: 21 / 20; flex-basis: auto !important; background-repeat: no-repeat; }
+.pemb > .mmr-league-icon { height: 64px; margin: 0 !important; }
+
+/* League emblems: cut to their own art, at about the size the grid cell gave them */
+.mmr-league-icon { zoom: .7; }
+.pemb > .mmr-league-icon { height: 92px; }
+.league-rewards-grid .mmr-league-icon { width: auto !important; flex-basis: auto !important; height: 46px !important; }
+
+/* Race card: no space kept for the More button inside the name (it left an empty first line for long names); the button sits in the corner instead */
+.labrace { position: relative; }
+.labrace .labrname h1::before { display: none !important; }
+.labrace .labmore { position: absolute; top: 12px; right: 14px; }.labrace .labmore { padding: 5px 11px; font-size: .82rem; }
+.labrace .labrname h1 { font-size: 1.45rem; white-space: nowrap; }
+/* Player stats: favourite races, tighter rows, lighter and 15% smaller text */
+.pstats4 .rtwo table { font-size: .85em; }
+.pstats4 .rtwo th, .pstats4 .rtwo td { padding-top: 5px; padding-bottom: 5px; font-weight: 400; }
+.pstats4 .rtwo td b, .pstats4 .rtwo td .who b { font-weight: 400; }
+/* Home hero: the wiki's background picture, see-through; a logo placeholder over the title; no dragon */
+html.d2 .hero.d2hero { position: relative; isolation: isolate; }
+html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; inset: 0; z-index: -1; background: url(__SITE_ASSETS__/img/hero-bg.webp) center / cover no-repeat; opacity: .3; pointer-events: none; }
+.d2brand { display: inline-block; text-align: center; }
+.d2logo { font: 700 clamp(8rem, 17vw, 16rem)/.8 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; letter-spacing: .04em; color: #efe3cf; text-shadow: 0 0 .12em rgba(255, 120, 40, .45); margin-bottom: .08em; }
+html.d2 .d2hero h1.d2title { margin-top: .25em; }
+.d2title .d2t1, .d2title .d2t2 { display: block; white-space: nowrap; }

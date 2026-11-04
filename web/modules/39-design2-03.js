@@ -2,15 +2,16 @@ function d2FanAccountCard(){
   const tag=AUTH.user?.battletag;
   return tag ? `<a class="fan-join fan-profile" href="/me"><img class="fan-profile-crest" src="/assets/chaos/survival-chaos-emblem-v2.svg" alt="" width="48" height="48"><small>ЛИЧНЫЙ ПРОФИЛЬ</small><strong>${esc(tag.split('#')[0])}</strong><span>МОЙ КАБИНЕТ →</span></a>` : `<a class="fan-join" href="/me"><strong>ВСТУПАЙ В БИТВУ</strong><span>ВОЙТИ ЧЕРЕЗ BATTLE.NET →</span></a>`;
 }
+// "Survival Chaos" on one line, the last word ("Reborn") centred under them.
 function d2Title() {
-  const tt = t("d2.heroTitle"), m = /^(\S+)\s+(.*?)(born)$/i.exec(tt);
-  return m ? `${esc(m[1])}<br><span class="nw">${esc(m[2])}<span class="d2born">${esc(m[3])}<img class="d2dragon" src="__SITE_ASSETS__/img/dragon.webp" alt="" width="520" height="421" decoding="async"></span></span>` : esc(tt);
+  const w = t("d2.heroTitle").trim().split(/\s+/), last = w.length > 2 ? w.pop() : "";
+  return last ? `<span class="d2t1">${esc(w.join(" "))}</span><span class="d2t2">${esc(last)}</span>` : esc(w.join(" "));
 }
 function d2ModernHomeShell() {
   return `<section class="hero d2hero">
       <div class="wrap">
         <div class="d2intro">
-          <h1 class="d2title">${d2Title()}</h1>
+          <div class="d2brand"><div class="d2logo" aria-hidden="true">SC</div><h1 class="d2title">${d2Title()}</h1></div>
           <p class="lead">${t("d2.heroLead")}</p>
           <div class="cta"><a class="btn primary" href="/ladder">${t("d2.ctaLadder")}</a><a class="btn ghost" href="/tournaments">${t("nav.tournaments")}</a><button type="button" class="btn ghost" data-pal>${t("d2.findPlayer")}</button></div>
           <div class="facts" id="facts"><div><b>—</b><span>${t("hero.f.players")}</span></div><div><b>—</b><span>${t("hero.f.today")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div></div>

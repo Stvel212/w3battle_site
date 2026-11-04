@@ -119,7 +119,7 @@ function labRaceBody(code, pack, R, B, A) {
   const diffRe = /(?:<br\s*\/?>\s*)*<span class="w3-colored"[^>]*>\s*Diff?icult?y:\s*<\/span>\s*<span class="w3-colored"[^>]*>[^<]*<\/span>/i, descRaw = String(d.description || ""), diffM = diffRe.exec(descRaw), descNoDiff = diffM ? descRaw.slice(0, diffM.index) + descRaw.slice(diffM.index + diffM[0].length) : descRaw, descText = descNoDiff.replace(/^\s*[^<\n]*?\s-\s[^<\n]*?\[\w\]\s*(?:<br\s*\/?>\s*)?/i, "");
   const left = `<section class="labcard labrace"><div class="labrhd"><span class="labrico">${icon(code, 75)}</span>
     <div class="labrname"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>${diffM ? `<div class="w3txt labrdiff">${fmtW3(diffM[0].replace(/^(?:<br\s*\/?>\s*)+/i, "").replace(/<\/span>\s*<span/i, "</span><br><span"))}</div>` : ""}</div>
-    <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")} →</a></div>
+    <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")}</a></div>
     ${descText ? `<div class="w3txt">${fmtW3(descText)}</div>` : ""}
     ${lang === "ru" ? `<p class="labtrait">${esc(r.tr.ru)}</p>
     <p>${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span></p>` : ""}

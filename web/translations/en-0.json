@@ -213,6 +213,8 @@
     "vs": "{n} games",
     "wl": "Wins – losses",
     "avgAlive": "Average time alive",
+    "avgGame": "Average game time",
+    "hours": "hours",
     "form": "Recent games",
     "places": "Finishing places",
     "bonuses": "Favourite bonuses",

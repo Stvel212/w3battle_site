@@ -15,13 +15,12 @@ async function mountAccountProfile(tag,isOwner){
  form.querySelector('[data-cancel]').onclick=()=>{details.open=false;form.reset();select.value=data.country||'';form.elements.bio.value=data.bio||'';photoBlob=null;preview.hidden=true;status.textContent='';if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}};
  form.onsubmit=async event=>{event.preventDefault();const save=form.querySelector('[type=submit]');save.disabled=true;status.textContent='Сохраняем…';try{if(photoBlob){const res=await fetch('/account-profile/avatar',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:photoBlob});if(!res.ok)throw Error('Не удалось загрузить фото. Попробуйте ещё раз.');data.avatar='/account-profile/avatar?tag='+encodeURIComponent(tag)+'&v='+Date.now();}const update={country:select.value,bio:form.elements.bio.value};const res=await fetch('/account-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(update)});if(!res.ok)throw Error('Не удалось сохранить профиль. Проверьте вход в аккаунт.');Object.assign(data,update);paint();photoBlob=null;status.textContent='Профиль сохранён';if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}preview.hidden=true;form.elements.photo.value='';}catch(error){status.textContent=error.message;}finally{save.disabled=false;}};
 }
-// The league emblem shown in a window wider than its cell: the wings of the higher emblems reach past the cell's edges.
-function profileEmblem(p,h=64){
- const key=mmrLeague(p),index=MMR_LEAGUES.findIndex(l=>l[0]===key),league=MMR_LEAGUES[index];
- if(!league)return '';
- const cw=h*.75,over=cw*.2,bw=cw+over*2,col=index%4,row=index<4?0:1;
- return '<div class="pemb"><span class="mmr-league-icon" role="img" aria-label="'+esc(league[1])+'" title="'+esc(league[1])+'" style="flex:0 0 '+bw+'px;width:'+bw+'px;height:'+h+'px;background-image:url(__SITE_ASSETS__/img/league-emblems.png);background-size:'+(cw*4)+'px '+(h*2)+'px;background-position:'+(over-col*cw)+'px '+(-row*h)+'px"></span><span class="pemb-n">'+esc(league[1])+'</span></div>';
-}function profileLeagueCard(player,platform){
+// The league emblem with its name under it.
+function profileEmblem(p){
+ const league=MMR_LEAGUES.find(l=>l[0]===mmrLeague(p));
+ return league?'<div class="pemb">'+leagueBadge(p)+'<span class="pemb-n">'+esc(league[1])+'</span></div>':'';
+}
+function profileLeagueCard(player,platform){
  const key=mmrLeague(player),league=MMR_LEAGUES.find(l=>l[0]===key);const value=player&&Number.isFinite(Number(player.mmr))?Math.round(Number(player.mmr)):'—';
  return '<div class="profile-league-card">'+leagueBadge(player)+'<div><small>'+esc(platform)+'</small><strong>'+esc(league?league[1]:(lang==='ru'?'Без лиги':'Unranked'))+'</strong></div><b>'+value+'<small>MMR</small></b></div>';
 }

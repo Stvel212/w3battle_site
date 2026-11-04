@@ -91,18 +91,19 @@ pages.matches = async function() {
     }), by = { new: (a, b) => b.t - a.t, old: (a, b) => a.t - b.t, long: (a, b) => (b.dur || 0) - (a.dur || 0), short: (a, b) => (a.dur || 9e9) - (b.dur || 9e9), mmr: (a, b) => (lobbyMmr(b) || 0) - (lobbyMmr(a) || 0) }[MF.sort];
     return rows.sort(by);
   }
+  // Laid out like the player's history: a header line per game, then the players in one row.
   function archiveTable(rows) {
-    return `<div class="panel tablewrap"><table class="arch"><thead><tr>
-      <th>${t("matches.colNum")}</th><th>${t("matches.colDate")}</th><th>${t("matches.colPlayers")}</th><th class="hide-sm">${t("matches.colGame")}</th><th>${t("match.duration")}</th><th class="hide-sm">${t("match.status")}</th><th class="rpcol" title="${esc(t("replay.col"))}">${t("replay.col")}</th></tr></thead><tbody>
+    return `<div class="panel tablewrap"><table class="htable hbig"><tbody>
       ${rows.map((m) => {
       const mmr = lobbyMmr(m);
-      return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}">
-        <td class="num">${esc(gameNo(m))}</td>
-        <td class="num nowrap">${fmtDateNum(m.start)}</td>
-        <td><div class="hgrid${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => x.slot - y.slot).map((x) => histCell(m, x, me() || "", !0)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td>
-        <td class="hide-sm"><div class="gcell"><span>${esc(m.name ? m.name.replace(/^\[RANKED\]\s*/, "") : "#" + m.num)}</span><span class="muted small">v${esc(m.ver)}${mmr ? ` · <b class="lobby">MMR ${mmr}</b>` : ""}</span></div></td>
-        <td><div class="dcell"><span class="num">${fmtDur(m.dur, m.durApprox)}</span>${m.dur ? `<i class="durbar wide"><i style="width:${Math.min(100, m.dur / 45e5 * 100)}%"></i></i>` : ""}</div></td>
-        <td class="hide-sm">${statusPill(m.status)}</td><td class="rpcol">${replayBtn(m)}</td></tr>`;
+      return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}"><td>
+        <div class="hmhead"><span class="hmk"><i>${t("matches.colNum")}</i><b class="num">${esc(gameNo(m))}</b></span>
+          <span class="hmk"><i>${t("matches.colDate")}</i><b class="num">${fmtDateNum(m.start)}</b></span>
+          <span class="hmk"><i>${t("matches.colGame")}</i><b>${esc(m.name ? m.name.replace(/^\[RANKED\]\s*/, "") : "#" + m.num)}</b><span class="muted small">v${esc(m.ver)}</span></span>
+          <span class="hmk"><i>${t("match.duration")}</i><b class="num">${fmtDur(m.dur, m.durApprox)}</b>${mmr ? `<b class="lobby small">MMR ${mmr}</b>` : ""}</span>
+          <span class="hmk"><i>${t("match.status")}</i>${statusPill(m.status)}</span>
+          <span class="hmrp">${replayBtn(m)}</span></div>
+        <div class="hgrid hrow${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => (y.slot === m.winner) - (x.slot === m.winner) || (x.place || 9) - (y.place || 9) || x.slot - y.slot).map((x) => histCell(m, x, me() || "", !0, !0)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td></tr>`;
     }).join("")}</tbody></table></div>`;
   }
   function pager(total) {

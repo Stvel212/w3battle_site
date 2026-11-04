@@ -1,6 +1,6 @@
 function mmrChart(hist, compact) {
   if (hist.length < 2) return `<div class="empty">${t("player.needGames")}</div>`;
-  const pts = [hist[0].before, ...hist.map((h) => h.after)], W = compact ? 300 : 720, H = compact ? 100 : 220, pl = compact ? 36 : 44, pr = 14, pt = 14, pb = compact ? 18 : 26;
+  const pts = [hist[0].before, ...hist.map((h) => h.after)], W = compact ? 300 : 720, H = compact ? 140 : 220, pl = compact ? 36 : 44, pr = 14, pt = 14, pb = compact ? 18 : 26;
   let lo = Math.min(...pts), hi = Math.max(...pts);
   const pad = Math.max(8, (hi - lo) * 0.12);
   lo -= pad, hi += pad;

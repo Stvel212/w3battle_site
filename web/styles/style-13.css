@@ -1,0 +1,73 @@
+/* The Map page: changelogs by version and the download, and its admin editor. */
+.mppage { --mp-global: #6fa8dc; --mp-buffs: #57b26a; --mp-nerfs: #d9534f; --mp-reworks: #c58af9; --mp-fixes: #e8a33d; --mp-other: var(--muted); }
+.mphero { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 18px 20px; }
+.mphero-t { flex: 1 1 320px; min-width: 0; }
+.mphero-t h1 { margin: 4px 0 6px; }
+.mphero-t p { margin: 0; }
+.mphero .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
+.mphero .eyebrow svg, .mpcard svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.mphero-a { display: flex; flex-wrap: wrap; gap: 8px; }
+.mpdl { font-size: 1.02rem; padding-left: 18px; padding-right: 18px; }
+.mphint { flex-basis: 100%; margin: 0; }
+.mpbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 14px 0 10px; }
+.mpjump select { min-width: 150px; }
+.mpchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mpchip { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 5px 12px; cursor: pointer; font: inherit; font-size: .88rem; }
+.mpchip:hover { border-color: var(--ember); }
+.mpchip[aria-pressed="true"] { border-color: var(--ember); background: var(--ember-soft); }
+.mplist { display: flex; flex-direction: column; gap: 14px; }
+.mpcard { padding: 14px 18px 16px; scroll-margin-top: 80px; }
+.mpcard-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 6px; }
+.mpcard-h h2 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
+.mpcard-h h2 a { color: inherit; text-decoration: none; }
+.mpcard-h h2 a:hover { color: var(--ember); }
+.mpcard-h p { margin: 2px 0 0; }
+.mpttl { font-weight: 400; color: var(--muted); font-size: 1rem; }
+.mpacts { display: flex; gap: 6px; flex-wrap: wrap; }
+.mpsec { --c: var(--mp-other); border-left: 3px solid var(--c); padding: 2px 0 2px 14px; margin-top: 14px; }
+.mpsec h3 { margin: 0 0 6px; font-size: 1.02rem; color: var(--c); }
+.mps-global { --c: var(--mp-global); } .mps-buffs { --c: var(--mp-buffs); } .mps-nerfs { --c: var(--mp-nerfs); }
+.mps-reworks { --c: var(--mp-reworks); } .mps-fixes { --c: var(--mp-fixes); } .mps-other { --c: var(--mp-other); }
+.mpchip.mps-global, .mpchip.mps-buffs, .mpchip.mps-nerfs, .mpchip.mps-reworks, .mpchip.mps-fixes { border-color: color-mix(in srgb, var(--c) 55%, var(--line)); }
+.mpdraft { background: var(--warn); color: #1b1b1b; }
+.mppub { background: var(--good); color: #10200f; }
+/* Markdown. */
+.md { overflow-wrap: anywhere; line-height: 1.5; }
+.md p { margin: 4px 0 8px; }
+.md ul, .md ol { margin: 4px 0 8px; padding-left: 22px; }
+.md li { margin: 2px 0; }
+.md li > ul, .md li > ol { margin: 2px 0; }
+.md .mdh { margin: 12px 0 4px; font-size: 1rem; }
+.md h3.mdh { font-size: 1.1rem; }
+.md .mdsub { font-size: .82rem; color: var(--muted); margin: 2px 0; }
+.md code { background: var(--surface-2); border-radius: 4px; padding: 1px 4px; font-size: .9em; }
+.md pre { background: var(--surface-2); border-radius: 6px; padding: 8px 10px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
+.md blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+.md a { color: var(--ember); }
+.mdspoil { background: var(--fg); color: transparent; border-radius: 3px; cursor: pointer; }
+.mdspoil:hover, .mdspoil:focus { background: var(--surface-2); color: inherit; }
+/* The admin editor. */
+.mped { display: flex; flex-direction: column; gap: 10px; }
+.mprow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.mpgrow { flex: 1 1 240px; }
+.mped .tf input, .mped .tf textarea, .mped .tf select { width: 100%; box-sizing: border-box; }
+.mped textarea { font-family: var(--f-data, ui-monospace, monospace); font-size: .88rem; resize: vertical; }
+.mpsecs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px 14px; }
+.mpsecf { --c: var(--muted); border-left: 3px solid var(--c); padding-left: 8px; }
+.mpsecf.mps-global { --c: #6fa8dc; } .mpsecf.mps-buffs { --c: #57b26a; } .mpsecf.mps-nerfs { --c: #d9534f; }
+.mpsecf.mps-reworks { --c: #c58af9; } .mpsecf.mps-fixes { --c: #e8a33d; }
+.mptools { border: 1px dashed var(--line); border-radius: 6px; padding: 8px 12px; }
+.mptools summary { cursor: pointer; font-weight: 600; }
+.mptools[open] { display: flex; flex-direction: column; gap: 8px; }
+.mpcheck { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
+#mpprev .mpcard { box-shadow: none; border: 1px solid var(--line); --mp-global: #6fa8dc; --mp-buffs: #57b26a; --mp-nerfs: #d9534f; --mp-reworks: #c58af9; --mp-fixes: #e8a33d; --mp-other: var(--muted); }
+.mppart { border: 1px solid var(--line); border-radius: 6px; margin-top: 10px; }
+.mppart-h { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.mppart-h .btn { margin-left: auto; }
+.mppre { margin: 0; padding: 8px 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; }
+@media (max-width: 600px) {
+  .mpsecs { grid-template-columns: 1fr; }
+  .mphero { padding: 14px; }
+  .mpcard { padding: 12px; }
+}

@@ -38,7 +38,7 @@ export const w3cImportCron = "0 * * * *";
 // Site pages have clean addresses (/ladder, /player/Name%231234). A browser navigation to
 // one gets the page; API calls under the same first segment (/forum/…, /admin/…) keep the API.
 const PAGE_ROOTS = new Set(["ladder", "matches", "match", "player", "races", "race", "stats", "guide",
-  "me", "forum", "admin", "tournaments", "tournament", "lab", "tiers", "builds", "balance"]);
+  "me", "forum", "admin", "tournaments", "tournament", "lab", "tiers", "builds", "balance", "map"]);
 export function isPageRequest(request, url) {
   if (url.pathname === "/") return true;
   if (!PAGE_ROOTS.has(url.pathname.split("/")[1])) return false;

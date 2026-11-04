@@ -78,7 +78,7 @@ export const LOG_KINDS = Object.freeze({
   team: ['role.', 'streamer.', 'lobby_admin.'],
   moderation: ['mute', 'unmute', 'ban', 'chat.'],
   balance: ['balance.', 'balance_role.'],
-  forum: ['forum.', 'news.'],
+  forum: ['forum.', 'news.', 'changelog.'],
   tours: ['tour.', 'season_prizes'],
   names: ['name.'],
   tiers: ['tierlist.', 'tiercard.', 'build.'],

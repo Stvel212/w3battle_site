@@ -115,7 +115,8 @@
       "log": "Log",
       "tours": "Tournaments",
       "season": "Seasons",
-      "streams": "Streamers"
+      "streams": "Streamers",
+      "map": "Map"
     },
     "role": {
       "owner": "Owner",
@@ -294,7 +295,10 @@
       "tierlist_delete": "deleted the tier list of",
       "tierlist_pin": "pinned the tier list of",
       "tierlist_unpin": "unpinned the tier list of",
-      "tiercard_clear": "cleared the tier list card of"
+      "tiercard_clear": "cleared the tier list card of",
+      "changelog_save": "Changelog saved",
+      "changelog_publish": "Changelog published",
+      "changelog_delete": "Changelog deleted"
     },
     "done": {
       "role": "{n} is now {r}",

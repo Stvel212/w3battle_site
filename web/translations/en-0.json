@@ -19,7 +19,8 @@
     "misc": "Map Parameters",
     "changelog": "Changelog",
     "railHide": "Hide the menu",
-    "railShow": "Show the menu"
+    "railShow": "Show the menu",
+    "map": "Map"
   },
   "theme": {
     "system": "Theme: system",

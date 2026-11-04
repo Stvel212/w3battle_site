@@ -44,8 +44,8 @@ async function blPage(scopeSlug, itemCode) {
   const now = item ? `<div class="blnow">${item.card()}</div>` : "";
   // Rebalance edits the item's own card in place; rework and concept use the constructor.
   const form = !formFor ? `<p class="muted">${t("bal.pickShared")}</p>` : mode === "rebalance" && item
-    ? `<div class="blform">${head}${blTools()}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, item.name, item.mk, ' id="blnowedit" contenteditable="true" spellcheck="false"')}</div><span class="blarrow" aria-hidden="true">→</span>
-        <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, item.name, item.mk, ' id="bledit" contenteditable="true" spellcheck="false"')}</div></div>${foot}</div>`
+    ? `<div class="blform">${head}${blTools()}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><div id="blnowedit">${blCardOf(item, {}, item.mk, !0, itemMaps.get(scope))}</div></div><span class="blarrow" aria-hidden="true">→</span>
+        <div class="blafter"><span class="blcmph">${t("bal.after")}</span><div id="bledit">${blCardOf(item, {}, item.mk, !0, itemMaps.get(scope))}</div></div></div>${foot}</div>`
     : mode === "rebalance" ? `<div class="blform">${head}<div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}"></textarea></label>
         <span class="blarrow" aria-hidden="true">→</span>
         <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>${foot}</div>`
@@ -61,7 +61,7 @@ async function blPage(scopeSlug, itemCode) {
       : `<p class="muted blpick">${t("bal.pick")}</p>`}
     <div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
     <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : "bal.mode." + m)}</button>`).join("")}</div>
-    <div class="blcards">${shown.map((p) => blCard(p, itemOf(p))).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
+    <div class="blcards">${shown.map((p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p)))).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
   // An address by rawcode becomes the one by names.
   const named = scope ? scopePath + (item ? "/" + item.slug : "") : base;
   curPath() !== named && history.replaceState(history.state, "", named + location.search);
@@ -73,8 +73,17 @@ async function blPage(scopeSlug, itemCode) {
   box.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => (BL.mode = b.dataset.mode, reload()));
   box.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => (BL.cat = b.dataset.cat, reload()));
   // What the form holds: the edited card, the constructor's card, or the two text fields.
-  const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => (el.value !== undefined ? el.value : blSerial(el)).replace(/[\x00-\x08\x0b-\x1f\x7f]/g, " ").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => (el.value !== undefined ? el.value : blCardText(el.querySelector(".blprev"))).replace(/[\x00-\x08\x0b-\x1f\x7f]/g, " ").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   blToolsWire(box);
+  // The icon of an edited card: a click opens the icons of this race and its items.
+  box.querySelectorAll(".blicon").forEach((b) => b.onclick = () => {
+    const art = b.closest(".blprev"), old = art.querySelector(".blpickp");
+    if (old) return old.remove();
+    const pop = document.createElement("div");
+    pop.className = "blpickp", pop.innerHTML = items.map((x) => `<button type="button" data-c="${esc(x.c)}" title="${esc(x.name)}">${x.ico(36)}</button>`).join("");
+    pop.onclick = (e) => { const c = e.target.closest("[data-c]"); if (!c) return; const x = items.find((o) => o.c === c.dataset.c); art.dataset.icon = x.c, b.innerHTML = x.ico(48), pop.remove(); };
+    art.appendChild(pop);
+  });
   $("#blsend") && ($("#blsend").onclick = async (e) => {
     const text = builder ? builder() : edit ? plain(edit) : $("#bltext").value.trim(), before = $("#blnowedit") ? plain($("#blnowedit")) : builder ? (item && mode !== "concept" ? item.now : "") : $("#blbefore").value.trim();
     if (!text) return $("#blerr").textContent = t("bal.err.bad_text");

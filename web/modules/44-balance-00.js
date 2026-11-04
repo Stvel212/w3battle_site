@@ -83,9 +83,27 @@ function blDiff(a, b) {
   }
   return [l, r];
 }
-// An item's card as the Races tab draws it, around the text of the proposal.
-const blCardOf = (item, name, mk, attrs = "") => `<article class="kbcard blprev">${item ? item.ico(48) : ""}<div class="kbbody"><h3>${esc(name)}</h3><div class="w3txt blw3"${attrs}>${fmtW3(mk)}</div></div></article>`;
-function blCard(p, item) {
+// A proposal's card text may start with a line {"n": title, "i": icon code}: the title and the icon the author chose.
+function blSplit(text) {
+  const m = /^\{\{(.*?)\}\}\n?/.exec(String(text || ""));
+  let meta = {};
+  if (m) try { meta = JSON.parse(m[1]) || {}; } catch {}
+  return { n: String(meta.n || ""), i: String(meta.i || ""), mk: m ? text.slice(m[0].length) : String(text || "") };
+}
+// An item's card as the Races tab draws it, around the text of the proposal. `edit`: the title, the icon and the text can be changed.
+function blCardOf(item, meta, mk, edit, map, mark) {
+  const pick = meta.i && map && map.get(meta.i) || item, name = meta.n || (item ? item.name : "");
+  const nm = mark ? `<span class="diff ${mark}">${esc(name)}</span>`.replace(/<span class="diff (\w+)">/, (_, c) => `<span class="cl-${c}">`) : esc(name);
+  const ico = pick ? pick.ico(48) : "";
+  return `<article class="kbcard blprev"${edit ? ` data-icon="${esc(pick ? pick.c : "")}"` : ""}>${edit ? `<button type="button" class="blicon" title="Icon">${ico}</button>` : ico}<div class="kbbody"><h3${edit ? ' class="blname" contenteditable="true" spellcheck="false"' : ""}>${edit ? esc(name) : nm}</h3><div class="w3txt blw3"${edit ? ' contenteditable="true" spellcheck="false"' : ""}>${fmtW3(mk)}</div></div></article>`;
+}
+// What the card holds as the proposal's text.
+function blCardText(art) {
+  const body = blSerial(art.querySelector(".blw3")), n = art.querySelector(".blname").innerText.replace(/\s+/g, " ").trim();
+  return `{{${JSON.stringify({ n, i: art.dataset.icon || "" })}}}\n` + body;
+}
+function blCard(p, item, itemMap) {
+  const A0 = blSplit(p.before), B0 = blSplit(p.text);
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
     : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
   // A rebalance of an item shows its card from the Races tab as "Now".
@@ -113,7 +131,7 @@ function blCard(p, item) {
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}<span class="blacts">${p.canEdit ? `<button type="button" class="btn ghost2" data-edit>${t("bal.edit")}</button>` : ""}${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</span></div>
     <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
-    ${(p.mode || "rebalance") === "rebalance" && p.before && p.text ? (([l, r]) => `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, item ? item.name : p.code, l)}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, item ? item.name : p.code, r)}</div></div>`)(blDiff(p.before, p.text)) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
+    ${(p.mode || "rebalance") === "rebalance" && p.before && p.text ? ((l, r) => { const A = A0, B = B0, nm = (m) => m.n || (item ? item.name : p.code), diff = nm(A) !== nm(B), map = itemMap; return `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, { ...A, n: nm(A) }, l, !1, map, diff ? "removed" : "")}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, { ...B, n: nm(B) }, r, !1, map, diff ? "added" : "")}</div></div>`; })(...blDiff(A0.mk, B0.mk)) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}
     ${voting}${ballots}${verdict}${notes}${devbox}
     ${editbox}
@@ -152,7 +170,7 @@ const blTools = () => `<div class="bltool" role="toolbar"><button type="button" 
 function blToolsWire(box) {
   const bar = box.querySelector(".bltool");
   if (!bar) return;
-  const ed = () => { const n = getSelection().anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest("[contenteditable=true]"); };
+  const ed = () => { const n = getSelection().anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest(".blw3"); };
   bar.addEventListener("mousedown", (e) => e.target.closest("select") || e.preventDefault());
   bar.addEventListener("click", (e) => {
     const b = e.target.closest("button");

@@ -189,7 +189,7 @@ async function adMapEdit(box, c) {
     return [n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()];
   })()), sections: {}, download: "", published: !1 };
   const x = JSON.parse(JSON.stringify(c || blank)), S = { limit: +(store.get("mplimit") || 2000), lang: store.get("mplang") || lang,
-    fmt: store.get("mpfmt") || "race", view: store.get("mpview") === "text" ? "text" : "dc", role: store.get("mprole") || "", emojis: (() => {
+    fmt: store.get("mpfmt") || "race", view: store.get("mpview") === "text" ? "text" : "dc", tech: store.get("mptech") === "1", role: store.get("mprole") || "", emojis: (() => {
       try {
         return JSON.parse(store.get("mpemoji") || "{}") || {};
       } catch {
@@ -237,6 +237,7 @@ async function adMapEdit(box, c) {
         <button type="button" class="btn ghost2" id="mpcopyall">${t("mp.adm.copyAll")}</button><button type="button" class="btn ghost2" id="mpmd">${t("mp.adm.saveMd")}</button></div></div>
       <div class="mprow"><label class="tf"><span>${t("mp.adm.role")}</span><input id="mprole" inputmode="numeric" maxlength="25" placeholder="123456789012345678" value="${esc(S.role)}"></label>
         <span class="muted small mpgrow">${t("mp.adm.roleHint")}</span></div>
+      <label class="mpcheck mptech"><input type="checkbox" id="mptech"${S.tech ? " checked" : ""}> 🧰 ${t("mp.adm.techDc")}</label>
       <details class="mptools mpemo"><summary>${t("mp.adm.emoji")}</summary><p class="muted small">${t("mp.adm.emojiHint")}</p><div class="mpemos" id="mpemos"></div></details>
       ${c ? `<div class="mprow mphook"><button type="button" class="btn primary" id="mphook"${MP.data && MP.data.canPost ? "" : " disabled"}>${t("mp.adm.hook")}</button>
         <span class="muted small" id="mphookn">${MP.data && MP.data.canPost ? t(c.published ? "mp.adm.hookHint" : "mp.adm.hookPub") : t("mp.adm.hookNone")}</span></div>` : ""}
@@ -285,13 +286,13 @@ async function adMapEdit(box, c) {
   // The Discord messages come from the server, the same code the webhook posts with,
   // split where Discord's limit splits them.
   let msgs = [], seq = 0, timer = 0;
-  const opts = () => ({ lang: S.lang, format: S.fmt === "kind" ? "embeds" : "plain", role: /^\d{5,25}$/.test(S.role) ? S.role : "",
+  const opts = () => ({ tech: S.tech, lang: S.lang, format: S.fmt === "kind" ? "embeds" : "plain", role: /^\d{5,25}$/.test(S.role) ? S.role : "",
     emojis: Object.fromEntries(Object.entries(S.emojis).filter(([, v]) => MP_EMOJI.test(v))) });
   const draw = () => {
     const el = $$("#mpparts"), lim = S.fmt === "kind" ? 2000 : S.limit, role = /^\d{5,25}$/.test(S.role) ? "Reborn enjoyer" : "";
-    if (!Object.keys(x.sections).filter((k) => k !== "tech").length) return el.innerHTML = `<p class="muted">${t("mp.adm.empty")}</p>`;
+    if (!Object.keys(x.sections).filter((k) => S.tech || k !== "tech").length) return el.innerHTML = `<p class="muted">${t("mp.adm.empty")}</p>`;
     const total = msgs.reduce((n, m) => n + mpDcSize(m), 0);
-    el.innerHTML = `<p class="muted small">${t("mp.adm.total", { n: total, p: msgs.length })}${x.sections.tech ? " " + t("mp.adm.noTech") : ""}</p>` + msgs.map((m, i) => S.view === "text"
+    el.innerHTML = `<p class="muted small">${t("mp.adm.total", { n: total, p: msgs.length })}${x.sections.tech && !S.tech ? " " + t("mp.adm.noTech") : ""}</p>` + msgs.map((m, i) => S.view === "text"
       ? `<div class="mppart"><div class="mppart-h"><b>${t("mp.adm.part", { i: i + 1, n: msgs.length })}</b><span class="muted small">${mpDcSize(m)} / ${lim}</span>
         <button type="button" class="btn ghost2 small" data-copy="${i}">${t("mp.adm.copy")}</button></div><pre class="mppre">${esc(mpDcPlain(m))}</pre></div>`
       : mpDcMsg(m, i, msgs.length, lim, role)).join("");
@@ -315,6 +316,7 @@ async function adMapEdit(box, c) {
   $$("#mplang").onchange = (e) => (S.lang = e.target.value, store.set("mplang", S.lang), update());
   $$("#mpfmt").onchange = (e) => (S.fmt = e.target.value, store.set("mpfmt", S.fmt), update());
   $$("#mprole").oninput = (e) => (S.role = e.target.value.trim(), store.set("mprole", S.role), e.target.classList.toggle("bad", !!S.role && !/^\d{5,25}$/.test(S.role)), update());
+  $$("#mptech").onchange = (e) => (S.tech = e.target.checked, store.set("mptech", S.tech ? "1" : ""), update());
   $$("#mpcopyall").onclick = async (e) => copy(await allText(), e.target);
   box.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => {
     S.view = b.dataset.view, store.set("mpview", S.view), box.querySelectorAll("[data-view]").forEach((o) => o.setAttribute("aria-pressed", String(o === b))), draw();

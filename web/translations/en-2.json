@@ -1029,7 +1029,7 @@
       "view_text": "Text",
       "embeds": "{n} blocks · {c} characters",
       "app": "WEBHOOK",
-      "noTech": "Technical changes are not posted to Discord.",
+      "noTech": "Technical changes are not posted to Discord: tick the box above to add them.",
       "files": "Map files",
       "pick": "Upload a file…",
       "filesHint": "The files are kept on the site (Cloudflare R2), one per platform; a new file replaces the one before.",
@@ -1040,7 +1040,8 @@
       "uploaded": "Uploaded.",
       "fileDelSure": "Delete the {p} file ({n})?",
       "notesGo": "Import {f} into the sections",
-      "notesDone": "{f} imported"
+      "notesDone": "{f} imported",
+      "techDc": "Add the technical changes to Discord (at the end, as their own section)"
     },
     "show": "Show changes",
     "hide": "Collapse",

@@ -169,5 +169,5 @@ async function links(ctx, id) {
 
 function discordOptions(body) {
   return { lang: body.lang === 'en' ? 'en' : 'ru', format: body.format === 'embeds' ? 'embeds' : 'plain',
-    role: typeof body.role === 'string' ? body.role.trim() : '', emojis: body.emojis ?? {}, limit: body.limit === 4000 ? 4000 : 2000 };
+    role: typeof body.role === 'string' ? body.role.trim() : '', emojis: body.emojis ?? {}, limit: body.limit === 4000 ? 4000 : 2000, tech: body.tech === true };
 }

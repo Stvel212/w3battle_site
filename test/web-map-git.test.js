@@ -111,6 +111,9 @@ test('the Discord preview gives the messages the webhook would post, without the
   const embeds = (await (await call(env, '/map/discord/preview', { method: 'POST', user: 'admin', body: { ...body, format: 'embeds' } })).json()).messages;
   assert.deepEqual(embeds.flatMap(m => m.embeds.map(e => e.title)), ['⬆️ Buffs']);
   assert.equal((await call(env, '/map/discord/preview', { method: 'POST', user: 'admin', body: { ...body, role: 'x' } })).status, 400);
+  // Asked for, the technical list comes last, under its own heading.
+  const withTech = (await (await call(env, '/map/discord/preview', { method: 'POST', user: 'admin', body: { ...body, tech: true } })).json()).messages;
+  assert.match(withTech.at(-1).content, /## 🧰 \*\*Technical changes\*\*\n\* secret internals$/);
 });
 
 test('past GitHub 300 files the source files come from the trees and are compared here', async t => {

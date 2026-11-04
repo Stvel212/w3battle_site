@@ -10,15 +10,22 @@ const EMBED_TEXT = 4000, MESSAGE_TEXT = 5800, MESSAGE_EMBEDS = 10;
 const SECTIONS = [['global', '🌐', 0x6fa8dc], ['buffs', '⬆️', 0x57b26a], ['nerfs', '⬇️', 0xd9534f],
   ['reworks', '🔄', 0xc58af9], ['fixes', '🛠️', 0xe8a33d], ['other', '📝', 0x8a8f98]];
 const LABELS = {
-  ru: { global: 'Глобальные изменения', buffs: 'Баффы', nerfs: 'Нерфы', reworks: 'Реворки', fixes: 'Исправления багов', other: 'Прочее',
+  ru: { global: 'Глобальные изменения', buffs: 'Баффы', nerfs: 'Нерфы', reworks: 'Реворки', fixes: 'Исправления багов', other: 'Прочее', tech: 'Технические изменения',
     cont: 'продолжение', download: 'Скачать карту' },
-  en: { global: 'Global changes', buffs: 'Buffs', nerfs: 'Nerfs', reworks: 'Reworks', fixes: 'Bug fixes', other: 'Other',
+  en: { global: 'Global changes', buffs: 'Buffs', nerfs: 'Nerfs', reworks: 'Reworks', fixes: 'Bug fixes', other: 'Other', tech: 'Technical changes',
     cont: 'continued', download: 'Download the map' },
 };
 
 // The map's files on the site, one link per platform; else the post that carries it.
 const downloads = (c, L) => c.links?.length ? c.links.map(([label, url]) => `📥 **${L.download} (${label}):** <${url}>`)
   : c.download ? [`📥 **${L.download}:** <${c.download}>`] : [];
+
+// The technical list goes to Discord only when asked for, after the rest.
+const TECH = ['tech', '🧰', 0x5aa6a0];
+// Its race headings one level down, its kinds bold, under its own heading.
+// The draft's notes for the editor ("-# Draft from git…", "> Patch notes changed…") stay out.
+const techLines = text => String(text || '').replace(/^(-#|>)\s.*\n*/gm, '').trim().split('\n').map(l => l.replace(/^##\s+(.+)$/, (_, h) => `### ${h.replace(/\*\*/g, '')}`)
+  .replace(/^###\s+(.+)$/, (m, h) => /^### /.test(l) ? `**${h}**` : m));
 
 export function webhookUrl(env) {
   const hook = String(env.DISCORD_CHANGELOG_WEBHOOK || '').trim();
@@ -40,12 +47,12 @@ function pieces(text, max) {
   return out.map(p => p.trim()).filter(Boolean);
 }
 
-export function discordMessages(c, lang = 'ru') {
+export function discordMessages(c, lang = 'ru', tech = false) {
   const L = LABELS[lang] || LABELS.ru, day = new Date(c.released).toISOString().slice(0, 10);
   const content = [`# Survival Chaos Reborn ${c.version}${c.title ? ' — ' + c.title : ''}`, `-# ${day}`,
     ...downloads(c, L)].join('\n');
   const embeds = [];
-  for (const [key, emoji, color] of SECTIONS) {
+  for (const [key, emoji, color] of tech ? [...SECTIONS, TECH] : SECTIONS) {
     if (!c.sections[key]) continue;
     // Embeds draw no headings: a race's heading is bold there.
     const text = c.sections[key].replace(/^#{1,3}\s+(.+)$/gm, '**$1**');
@@ -69,7 +76,7 @@ export function discordMessages(c, lang = 'ru') {
 const KIND = { ru: { global: 'Глобальные изменения', buffs: 'Баффы', nerfs: 'Нерфы', reworks: 'Реворки', fixes: 'Исправления багов', other: 'Прочее' },
   en: { global: 'Global Changes', buffs: 'Buffs', nerfs: 'Nerfs', reworks: 'Reworks', fixes: 'Bug Fixes', other: 'Other Changes' } };
 const EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
-export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 2000 } = {}) {
+export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 2000, tech = false } = {}) {
   const max = limit - 10;
   const L = LABELS[lang] || LABELS.ru, K = KIND[lang] || KIND.ru, races = new Map();
   for (const [key] of SECTIONS) {
@@ -97,6 +104,7 @@ export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 
     }
     body.length && blocks.push({ title, lines: body.join('\n').trim().split('\n') });
   }
+  tech && c.sections.tech && blocks.push({ title: `## ${TECH[1]} **${L.tech}**`, lines: techLines(c.sections.tech) });
   const messages = [];
   let cur = head + '\n';
   for (const { title, lines } of blocks) {
@@ -131,17 +139,17 @@ async function send(hook, body, roles = []) {
 // Posts the changelog; a version already posted goes again only when asked to.
 // The messages a changelog makes, for the webhook (2000 characters a message) or to
 // copy by hand (4000 with Nitro).
-export function previewMessages(c, { lang, format = 'plain', role = '', emojis = {}, limit = 2000 }) {
+export function previewMessages(c, { lang, format = 'plain', role = '', emojis = {}, limit = 2000, tech = false }) {
   if (role && !/^\d{5,25}$/.test(role)) throw new ApiError(400, 'bad_role');
   if (!emojis || typeof emojis !== 'object' || Array.isArray(emojis) || Object.keys(emojis).length > 60) throw new ApiError(400, 'bad_emoji');
-  const messages = format === 'embeds' ? discordMessages(c, lang) : plainMessages(c, lang, { role, emojis, limit });
+  const messages = format === 'embeds' ? discordMessages(c, lang, tech) : plainMessages(c, lang, { role, emojis, limit, tech });
   // An embed message names the role in its first message too.
   role && format === 'embeds' && (messages[0].content += `\n<@&${role}>`);
   return messages;
 }
 
-export async function postChangelog(ctx, c, { lang, again, format = 'plain', role = '', emojis = {} }) {
-  const messages = previewMessages(c, { lang, format, role, emojis });
+export async function postChangelog(ctx, c, { lang, again, format = 'plain', role = '', emojis = {}, tech = false }) {
+  const messages = previewMessages(c, { lang, format, role, emojis, tech });
   const hook = webhookUrl(ctx.env);
   if (!hook) throw new ApiError(503, 'no_webhook');
   if (!c.published) throw new ApiError(400, 'not_published');

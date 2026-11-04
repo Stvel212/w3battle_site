@@ -1041,7 +1041,12 @@
       "fileDelSure": "Delete the {p} file ({n})?",
       "notesGo": "Import {f} into the sections",
       "notesDone": "{f} imported",
-      "techDc": "Add the technical changes to Discord (at the end, as their own section)"
+      "techDc": "Add the technical changes to Discord (at the end, as their own section)",
+      "sortGo": "Sort the technical changes into categories",
+      "sortHint": "New and reworked things go to reworks, numbers to buffs or nerfs, \"General\" to global changes, the rest to other. The technical section stays as it is.",
+      "sortNone": "Nothing to sort in the technical section: build it from git first.",
+      "sortSure": "These sections have text already ({s}). Add the lines below it?",
+      "sortDone": "{n} lines sorted ({s}). Check and edit them."
     },
     "show": "Show changes",
     "hide": "Collapse",

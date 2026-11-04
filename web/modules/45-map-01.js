@@ -98,6 +98,49 @@ function mpImport(md) {
   return r;
 }
 
+// The technical list sorted into the changelog's sections, under each race's heading:
+// what is new or reworked into reworks, each balance change by where its number went
+// (one object's changes split between buffs and nerfs), the rest into "other"; what
+// belongs to no race ("General") into global changes. The editor's notes stay out.
+function mpSortTech(md) {
+  const buf = {}, at = {}, sections = {};
+  let race = "", kind = "", n = 0;
+  const put = (k, line) => {
+    const out = buf[k] || (buf[k] = []);
+    race && at[k] !== race && (out.length && out.push(""), out.push(`### ${race}`), at[k] = race);
+    out.push(line), n++;
+  };
+  for (const raw of String(md || "").replace(/\r\n?/g, "\n").split("\n")) {
+    const line = raw.replace(/\s+$/, "");
+    if (!line.trim() || /^(-#|>)\s/.test(line)) continue;
+    const h = /^(#{1,4})\s+(.*?)\s*#*$/.exec(line);
+    if (h) {
+      const text = h[2].replace(/[*_~`]/g, "").trim();
+      h[1].length <= 2 ? (race = MP_HEADS.global.test(text) ? "" : text, kind = "") : kind = text;
+      continue;
+    }
+    if (!race) {
+      put(kind && MP_HEADS.other.test(kind) ? "other" : "global", line);
+      continue;
+    }
+    if (!kind || !MP_HEADS.balance.test(kind)) {
+      put(!kind || !MP_HEADS.other.test(kind) ? "reworks" : "other", kind && !MP_HEADS.other.test(kind) ? line.replace(/^([-*+]\s+)/, `$1${kind}: `) : line);
+      continue;
+    }
+    const m = /^([-*+]\s+.+?\*\*):\s(.+)$/.exec(line);
+    if (!m) {
+      put(mpBalance(line), line);
+      continue;
+    }
+    const more = /\s(…\s.*)$/.exec(m[2]), parts = (more ? m[2].slice(0, more.index) : m[2]).split(/;\s+/), by = {};
+    parts.forEach((p) => (by[mpBalance(p)] = by[mpBalance(p)] || []).push(p));
+    const keys = Object.keys(by);
+    keys.forEach((k, i) => put(k, `${m[1]}: ${by[k].join("; ")}${more && i === keys.length - 1 ? " " + more[1] : ""}`));
+  }
+  for (const [k, ls] of Object.entries(buf)) sections[k] = ls.join("\n").trim();
+  return { sections, n };
+}
+
 // A draft from the knowledge base's comparison of two versions: a stat that went up is
 // a buff (a cost or bounty that went up a nerf), down the other way, both ways a
 // rework; something added or removed is a rework; a changed description is "other",
@@ -225,6 +268,7 @@ async function adMapEdit(box, c) {
         <p class="small" id="mpgitn" role="status"></p>
       </details>
       <div class="mpsecs">${MP_SECTIONS.map(([k, e]) => `<label class="tf mpsecf mps-${k}"><span>${e} ${t("mp.sec." + k)} <i class="muted small" data-n="${k}"></i></span><textarea data-s="${k}" rows="${k === "other" ? 3 : 5}" maxlength="20000">${esc(x.sections[k] || "")}</textarea></label>`).join("")}</div>
+      <div class="mprow mpsort"><button type="button" class="btn ghost2" id="mpsort">🧰 ${t("mp.adm.sortGo")}</button><span class="muted small" id="mpsortn" role="status">${t("mp.adm.sortHint")}</span></div>
       <div class="mgsave"><label class="mpcheck"><input type="checkbox" id="mppub"${x.published ? " checked" : ""}> ${t("mp.adm.pub")}</label>
         <span class="mgerr" role="alert" id="mperr"></span>
         ${c ? `<button type="button" class="btn ghost2 tldel" id="mpdel">${t("tl.delete")}</button>` : ""}
@@ -352,6 +396,15 @@ async function adMapEdit(box, c) {
       el && (el.value = el.value.trim() ? el.value.trim() + "\n\n" + v : v);
     }
     update();
+  };
+  // The technical list into the sections; it stays as it was, for Discord if wanted.
+  $$("#mpsort").onclick = () => {
+    const note = $$("#mpsortn"), r = mpSortTech(box.querySelector('[data-s="tech"]').value);
+    if (!r.n) return note.className = "small mgerr", note.textContent = t("mp.adm.sortNone");
+    const full = Object.keys(r.sections).filter((k) => box.querySelector(`[data-s="${k}"]`).value.trim());
+    if (full.length && !confirm(t("mp.adm.sortSure", { s: full.map((k) => t("mp.sec." + k)).join(", ") }))) return;
+    fill(r.sections), note.className = "small muted";
+    note.textContent = t("mp.adm.sortDone", { n: r.n, s: Object.keys(r.sections).map((k) => t("mp.sec." + k)).join(", ") });
   };
   $$("#mpimpgo").onclick = () => {
     const r = mpImport($$("#mpimp").value);

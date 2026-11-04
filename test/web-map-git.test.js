@@ -46,12 +46,19 @@ test('the digest reads like patch notes: by race, balance numbers, descriptions,
       commit('ddddddd4444', '2026-10-02T00:00:00Z', 'Merge branch x', 2)],
     files: [{ filename: 'wurst/Races/Human/Footman.wurst', status: 'modified', patch: PATCH },
       { filename: 'wurst/Bonuses/Human/HolyLight.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setTooltipExtended("Heals a lot")\n+  ..setTooltipExtended("Heals much")' },
-      { filename: 'wurst/Heroes/Human/Uther.wurst', status: 'added' },
+      { filename: 'wurst/Heroes/Human/Uther.wurst', status: 'added' }, { filename: 'wurst/Objects/HeroAbilities/Human/UtherAbilities.wurst', status: 'added' },
+      { filename: 'wurst/Races/Venthyr/LoyalServant.wurst', status: 'modified', additions: 300, deletions: 240, patch: '@@ -1 +1 @@\n-  ..setHitPoints(1)\n+  ..setHitPoints(2)' },
+      { filename: 'wurst/Races/Fell Orc/Guldan.wurst', status: 'added' }, { filename: 'wurst/Races/Fel Orc/Grunt.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setArmor(1)\n+  ..setArmor(2)' },
+      { filename: 'wurst/Triggers/Spawn.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setArmor(1)\n+  ..setArmor(2)' },
+      { filename: 'wurst/Heroes/HeroesIconsTauren.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setArmor(1)\n+  ..setArmor(2)' },
       { filename: 'imports/footman.blp', status: 'added' }, { filename: 'README.md', status: 'modified' }, { filename: 'PATCHNOTES_1.60.md', status: 'added' }] }, 'en');
-  assert.match(md, /## \*\*Human\*\*\n\n### Balance Changes\n\* \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50/);
-  assert.match(md, /### Other Changes\n\* Added: \*\*Uther\*\*\n\* Descriptions changed: \*\*Holy Light\*\*/);
-  assert.match(md, /### Commits\n\* Footman HP and mana cost buff$/m);
-  assert.doesNotMatch(md, /Fix123|Merge|README|let x|wurst/);
+  assert.match(md, /## \*\*Human\*\*\n\n### New\n\* \[Hero\] \*\*Uther\*\*\n\n### Balance Changes\n\* \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50/);
+  assert.match(md, /### Other Changes\n\* Descriptions changed: \*\*Holy Light\*\*/);
+  // A file mostly written anew is a rework, its numbers not listed; one race spelt two ways is one.
+  assert.match(md, /## \*\*Venthyr\*\*\n\n### Reworked\n\* \*\*Loyal Servant\*\*\n\n-# /);
+  assert.match(md, /## \*\*Fell Orc\*\*\n\n### New\n\* \*\*Guldan\*\*\n\n### Balance Changes\n\* \*\*Grunt\*\*: armor 1 -> 2/);
+  assert.doesNotMatch(md, /Fix123|Merge|README|let x|wurst|Commits|Spawn|Icons|HP 1 -> 2|Uther Abilities/);
+  assert.equal(md.match(/Uther/g).length, 1);
   assert.match(md, /Graphics and sounds: files: 1 added, 0 changed, 0 removed/);
   assert.deepEqual(notes, ['PATCHNOTES_1.60.md']);
 });

@@ -86,13 +86,14 @@ function change(a, b, raw) {
   // Text setters (tooltips, descriptions) read by the words around the number; level
   // data by its field, else as a value.
   const label = !setter || /Tooltip|Description|Name|Text|Suffix|Hotkey|List/.test(setter[1]) ? ''
-    : FIELD[setter[2]] || SETTER[setter[1]] || (/^LvlData/.test(setter[1]) ? 'value' : words(setter[1]).toLowerCase());
+    : FIELD[setter[2]] || SETTER[setter[1]] || (/^(LvlData|Real|Unreal|Int|Integer|Float|String)/.test(setter[1]) ? 'value' : words(setter[1]).toLowerCase());
   const out = [];
   let from = 0;
   for (let i = 0; i < x.length; i++) {
     const at = b.indexOf(y[i], from);
     from = at + y[i].length;
-    if (x[i] === y[i]) continue;
+    // Equal numbers, a float's rounding included (0.77000004 -> 0.77).
+    if (x[i] === y[i] || Math.abs(parseFloat(x[i]) - parseFloat(y[i])) < 1e-4 && x[i].replace(/[\d.]/g, '') === y[i].replace(/[\d.]/g, '')) continue;
     if (label) {
       out.push({ label, a: x[i], b: y[i] });
       continue;
@@ -146,39 +147,53 @@ export function patchChanges(patch) {
 }
 
 const LABEL = {
-  ru: { general: 'Общее', balance: 'Изменения баланса', other: 'Прочие изменения', texts: 'Изменены описания', added: 'Добавлено', removed: 'Удалено',
+  ru: { general: 'Общее', balance: 'Изменения баланса', other: 'Прочие изменения', texts: 'Изменены описания', added: 'Новое', reworked: 'Переработано', raceRework: 'Реворк расы {r}', removed: 'Удалено',
     commits: 'Коммиты', graphics: 'Графика и звуки', gfx: 'файлов: {a} добавлено, {c} изменено, {d} удалено', fortress: 'Крепость',
     kind: { Bonus: 'Бонус', Hero: 'Герой', Spell: 'Способность', Ultimate: 'Ульта', Item: 'Предмет', Fortress: 'Крепость' },
     head: 'Черновик из git: {a} → {b}, коммитов: {n}. Проверьте и перепишите своими словами.', more: '… и ещё {n}', notes: 'В репозитории изменились патчноуты: {f}.' },
-  en: { general: 'General', balance: 'Balance Changes', other: 'Other Changes', texts: 'Descriptions changed', added: 'Added', removed: 'Removed',
+  en: { general: 'General', balance: 'Balance Changes', other: 'Other Changes', texts: 'Descriptions changed', added: 'New', reworked: 'Reworked', raceRework: '{r} rework', removed: 'Removed',
     commits: 'Commits', graphics: 'Graphics and sounds', gfx: 'files: {a} added, {c} changed, {d} removed', fortress: 'Fortress',
     kind: { Bonus: 'Bonus', Hero: 'Hero', Spell: 'Spell', Ultimate: 'Ultimate', Item: 'Item', Fortress: 'Fortress' },
     head: 'Draft from git: {a} → {b}, {n} commits. Check it and put it in your own words.', more: '… and {n} more', notes: 'Patch notes changed in the repository: {f}.' } };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
-// Commit messages worth a line: not "fix", "123", "ETC", merges or file updates.
-const telling = m => m.length >= 12 && /[A-Za-zА-Яа-я]{3,}.*\s.*[A-Za-zА-Яа-я]{3,}/.test(m)
-  && !/^(merge|update|create|delete|revert)\b/i.test(m) && !/^(fix(es|ed)?|etc|release|patch ?notes?|small fix|graphics|decorations|some beauty)\W*\d*$/i.test(m);
+// Files of the map's machinery, not of the game: left out.
+const TECHNICAL = /^wurst\/(Main|Triggers|Helpers|Native|Constants|DefaultObjects|Import)\/|Debug|Cheat|Icons|SelectSkill|AllPick|PickBonus|GlobalsImport|Exported|Loading|HUD|Camera|Multiboard|Leaderboard|Timer/i;
+const REWORK = 80;
 export const NOTES = /(^|\/)PATCHNOTES[^/]*\.md$/i;
 
 export function techMarkdown(compare, lang = 'ru') {
   const L = LABEL[lang] || LABEL.ru, commits = (compare.commits || []).map(commitView).filter(c => !c.merge), files = compare.files || [];
   const areas = new Map(), gfx = { a: 0, c: 0, d: 0 };
-  const area = a => areas.get(a) || areas.set(a, { balance: [], texts: [], added: [], removed: [] }).get(a);
+// A race spelt two ways in the repository's folders ("Fel Orc", "Fell Orc") is one.
+  const keys = new Map(), keyOf = a => a.toLowerCase().replace(/\s+/g, '').replace(/(.)\1+/g, '$1');
+  const area = a => {
+    const k = keyOf(a);
+    keys.has(k) || keys.set(k, a);
+    a = keys.get(k);
+    return areas.get(a) || areas.set(a, { added: [], reworked: [], balance: [], texts: [], removed: [] }).get(a);
+  };
   for (const f of files) {
     const name = f.filename, kind = f.status;
     if (/^imports\//.test(name) || /\.(blp|mdx|mdl|tga|dds|mp3|wav|flac|ogg)$/i.test(name)) {
       gfx[kind === 'added' ? 'a' : kind === 'removed' ? 'd' : 'c']++;
       continue;
     }
-    if (!/^wurst\/.*\.wurst$/.test(name)) continue;
+    if (!/^wurst\/.*\.wurst$/.test(name) || TECHNICAL.test(name)) continue;
     const o = objectOf(name), A = area(areaOf(name));
+    // A hero's abilities file goes with the hero.
+    / Abilities$/.test(o.name) && (o.name = o.name.replace(/ Abilities$/, ''), o.kind = 'Hero');
     const title = `${o.kind ? `[${L.kind[o.kind] || o.kind}] ` : ''}${o.name ? `**${o.name}**` : `**${L.fortress}**`}`;
     if (kind === 'added' || kind === 'removed') {
-      o.name && A[kind].push(`**${o.name}**`);
+      (o.name || kind === 'added') && !A[kind].includes(title) && A[kind].push(title);
+      continue;
+    }
+    // Most of an object written anew: a rework, its numbers not listed one by one.
+    if ((f.additions || 0) + (f.deletions || 0) >= REWORK && (f.deletions || 0) >= REWORK / 4) {
+      A.reworked.includes(title) || A.added.includes(title) || A.reworked.push(title);
       continue;
     }
     const { changes, text } = patchChanges(f.patch);
-    changes.length && A.balance.push(`* ${title}: ${changes.slice(0, 8).map(c => short(c, 120)).join('; ')}${changes.length > 8 ? ` ${fill(L.more, { n: changes.length - 8 })}` : ''}`);
+    changes.length && A.balance.push(`* ${title}: ${changes.slice(0, 5).map(c => short(c, 120)).join('; ')}${changes.length > 5 ? ` ${fill(L.more, { n: changes.length - 5 })}` : ''}`);
     text && !changes.length && o.name && !A.texts.includes(`**${o.name}**`) && A.texts.push(`**${o.name}**`);
   }
   const notes = files.filter(f => NOTES.test(f.filename) && f.status !== 'removed').map(f => f.filename);
@@ -187,14 +202,16 @@ export function techMarkdown(compare, lang = 'ru') {
   const order = [...areas.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
   for (const a of order) {
     const A = areas.get(a), body = [];
+    // Many objects of a race new or written anew: the race's rework.
+    A.added.length + A.reworked.length >= 4 && a && body.push(`* **${fill(L.raceRework, { r: a })}**`, '');
+    A.added.length && body.push(`### ${L.added}`, ...A.added.map(x => `* ${x}`), '');
+    A.reworked.length && body.push(`### ${L.reworked}`, ...A.reworked.map(x => `* ${x}`), '');
     A.balance.length && body.push(`### ${L.balance}`, ...A.balance.slice(0, 60), '');
-    const other = [...(A.added.length ? [`* ${L.added}: ${A.added.join(', ')}`] : []), ...(A.removed.length ? [`* ${L.removed}: ${A.removed.join(', ')}`] : []),
+    const other = [...(A.removed.length ? [`* ${L.removed}: ${A.removed.join(', ')}`] : []),
       ...(A.texts.length ? [`* ${L.texts}: ${A.texts.slice(0, 30).join(', ')}`] : [])];
     other.length && body.push(`### ${L.other}`, ...other, '');
     body.length && out.push('', `## **${a || L.general}**`, '', ...body);
   }
-  const said = [...new Set(commits.map(c => c.message).filter(telling))].slice(-40).reverse();
-  said.length && out.push('', `### ${L.commits}`, ...said.map(m => `* ${m.replace(/[<>]/g, '')}`));
   (gfx.a || gfx.c || gfx.d) && out.push('', `-# ${L.graphics}: ${fill(L.gfx, gfx)}`);
   let text = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   text.length > MAX_TEXT && (text = text.slice(0, text.lastIndexOf('\n', MAX_TEXT)) + '\n…');

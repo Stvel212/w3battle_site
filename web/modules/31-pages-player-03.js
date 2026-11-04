@@ -136,7 +136,8 @@ pages.player = async function(tag) {
     });
   }
   function rivalsTab() {
-    $("#ptab").innerHTML = `<div class="panel tablewrap">${rivalTable(a.rivals.slice(0, 40))}</div><p class="muted small">${t("player.scoreHint")}</p>`;
+    // The fifteen most frequent opponents, in three columns of five.
+    $("#ptab").innerHTML = `<div class="panel tablewrap rcols">${[0, 5, 10].map((i) => a.rivals.slice(i, i + 5)).filter((c) => c.length).map((c) => rivalTable(c)).join("")}</div><p class="muted small">${t("player.scoreHint")}</p>`;
   }
   const tabs = { history: historyTab, stats: statsTab, rivals: rivalsTab };
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {

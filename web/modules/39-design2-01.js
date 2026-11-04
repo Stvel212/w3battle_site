@@ -26,7 +26,7 @@ const NAV_ICO = {
     paypal: ["PayPal", "https://www.paypal.com/donate/?business=lyapareyko%40gmail.com&currency_code=USD"] };
 // The old knowledge base and statistics stay in the menu for admins only; the
 // pages themselves still open by address. Balance is in the menu for its helpers only.
-const NAV_ADMIN = ["races", "stats"], navShown = (k) => k === "balance" ? !!(AUTH.user && AUTH.user.balance) : !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
+const NAV_ADMIN = ["races", "stats"], navShown = (k) => k === "tournaments" ? !1 : k === "balance" ? !!(AUTH.user && AUTH.user.balance) : !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
 function navHtml(keys) {
   keys = keys.filter(navShown);
   // The community links are icons only, in one row.

@@ -23,11 +23,7 @@ pages.home = async function(poolOnly = false) {
       ${chatPanel()}
     </div>
     <div class="grid2">
-      <section><div class="sec-h"><h2>${t("home.recent")}</h2><span class="seg" id="hrt"></span><a href="/matches">${t("home.allm")} →</a></div>${poolSwitch()}
-        <div class="matches c2" id="h-recent">${loadingBox()}</div></section>
       <div class="stack" style="gap:28px">
-        <section><div class="sec-h"><h2>${t("home.meta")}</h2><a href="/stats">${t("nav.stats")} →</a></div>
-          <div class="panel" id="h-meta">${loadingBox()}</div><p class="muted small">${t("home.metaNote", { n: 3 })}</p></section>
         <section><div class="sec-h"><h2>${t("home.start")}</h2><a href="/guide">${t("home.startAll")} →</a></div>
           <ol class="steps panel pad">${L().steps.map((s) => `<li><div>${s}</div></li>`).join("")}</ol></section>
       </div>

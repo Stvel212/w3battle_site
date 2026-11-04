@@ -1,4 +1,4 @@
-const KEYS = { h: "", l: "ladder", t: "tournaments", m: "matches", r: "races", s: "stats" };
+const KEYS = { h: "", l: "ladder", m: "matches", r: "races", s: "stats" };
 let gPending = 0;
 document.addEventListener("keydown", (e) => {
   if (!D2.on) return;

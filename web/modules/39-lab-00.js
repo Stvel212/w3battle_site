@@ -6,11 +6,11 @@ const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race:
 function labOffers(p) {
   return p.rerolls && p.initRace ? [p.initRace, ...p.rerollRaces].slice(0, p.rerolls + 1) : [p.race];
 }
-// screborn's W3Champions games on Reborn 1.58 – 1.59a fix6, kept as an archive (tools/screborn-archive.mjs).
+// screborn's W3Champions games on Reborn 1.58 – 1.59a fix6, listed with the W3Champions games (tools/screborn-archive.mjs).
 function labArchive() {
   return LAB.archive ||= fetch(KB_ROOT + "/archive.json").then((r) => r.json()).then(({ versions, codes, games }) => games.map((g, i) => {
     const c = (k) => k < 0 ? null : codes[k];
-    return { id: "arch-" + i, src: "archive", ver: versions[g[0]], status: "validated", hasStats: !0, t: g[1] * 1e3, dur: g[2] * 1e3, mmr: g[3] || null,
+    return { id: "arch-" + i, src: "w3c", arch: !0, ver: versions[g[0]], status: "validated", hasStats: !0, t: g[1] * 1e3, dur: g[2] * 1e3, mmr: g[3] || null,
       players: g.slice(4).map((p, slot) => ({ slot, tag: "", race: c(p[0]), place: p[1] || null, alive: p[2] * 1e3, mmr: p[3] || null, rerolls: p[4],
         bonus: [c(p[5]), c(p[6])], aura: c(p[7]), ult: c(p[8]), initRace: c(p[9]), rerollRaces: p.slice(10).map(c) })) };
   })).catch((e) => {
@@ -376,7 +376,7 @@ async function labStats() {
   app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
     <section class="labcard"><div class="labtop"><div id="labf"></div><h1 class="labh big labtitle">${t("nav.stats")}</h1><h2 class="labh labmmh">${t("lab.byMmr")}</h2><div id="labkpi"></div>
       <div id="labpc"></div><div id="labmmr"></div></div>
-      <p class="note" id="labarchnote" hidden>${t("lab.archiveNote")}</p></section>
+      </section>
     <div id="labsb">${loadingBox()}</div></main></div></div>`;
   let all;
   try {
@@ -385,10 +385,10 @@ async function labStats() {
     $("#labsb").innerHTML = errorBox();
     return;
   }
-  const ofSrc = (m) => LAB.src === "archive" ? m.src === "archive" : m.src !== "archive" && (m.src === "w3c") === (LAB.src === "w3c");
-  // The archive is fetched only once it is chosen.
+  const ofSrc = (m) => (m.src === "w3c") === (LAB.src === "w3c");
+  // The older W3Champions games are fetched only once W3Champions is chosen.
   const withArchive = async () => {
-    LAB.src !== "archive" || all.some((m) => m.src === "archive") || (all = all.concat(await labArchive().catch(() => [])));
+    LAB.src !== "w3c" || all.some((m) => m.arch) || (all = all.concat(await labArchive().catch(() => [])));
   };
   // W3Champions and W3Battle games apart first, then the versions of the chosen one, named as recorded.
   const versions = () => {
@@ -396,7 +396,7 @@ async function labStats() {
     opts.includes(`value="${LAB.ver}"`) || (LAB.ver = "");
     $("#labver").innerHTML = `<option value="">${t("matches.allVer")}</option>${opts}`, $("#labver").value = LAB.ver;
   };
-  $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"], ["archive", t("lab.archive")]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
+  $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
     <select id="labver" aria-label="${esc(t("match.version"))}"></select>`;
   $("#labsrc").onclick = (e) => {
     const b = e.target.closest("[data-src]");
@@ -418,7 +418,7 @@ async function labStats() {
     });
     const times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map(mmrOf).filter(Number.isFinite);
     const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    $("#labarchnote").hidden = LAB.src !== "archive", $("#labkpi").innerHTML = `<div class="labkv wide"><div><b>${fmtInt(ms.length)}</b><span>${t("lab.k.matches")}</span></div>
+    $("#labkpi").innerHTML = `<div class="labkv wide"><div><b>${fmtInt(ms.length)}</b><span>${t("lab.k.matches")}</span></div>
       <div><b>${times.length ? fmtDate(new Date(times[0]).toISOString()) : "—"}</b><span>${t("lab.k.first")}</span></div>
       <div><b>${times.length ? fmtDate(new Date(times[times.length - 1]).toISOString()) : "—"}</b><span>${t("lab.k.last")}</span></div>
       <div><b>${fmtMin(avg(durs))}</b><span>${t("lab.k.dur")}</span></div><div><b>${mmrs.length ? Math.round(avg(mmrs)) : "—"}</b><span>${t("lab.k.mmr")}</span></div></div>`;

@@ -330,7 +330,7 @@ export async function balanceRoute(context) {
     }
     throw new ApiError(404, 'not_found');
   }
-  const body = await readJson(ctx.request);
+  const body = await readJson(ctx.request, 600000);
   if (name === 'propose') return json(await propose(ctx, body));
   if (name === 'edit') return json(await edit(ctx, body));
   if (name === 'vote') return json(await vote(ctx, body));

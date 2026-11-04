@@ -392,9 +392,9 @@ async function labStats() {
   };
   // W3Champions and W3Battle games apart first, then the versions of the chosen one, named as recorded.
   const versions = () => {
-    const vers = [...new Set(all.filter(ofSrc).map((m) => m.ver).filter(Boolean))].sort().reverse();
-    vers.includes(LAB.ver) || (LAB.ver = "");
-    $("#labver").innerHTML = `<option value="">${t("matches.allVer")}</option>${vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}`, $("#labver").value = LAB.ver;
+    const vers = all.filter(ofSrc).map((m) => m.ver), opts = verOptions(vers);
+    opts.includes(`value="${LAB.ver}"`) || (LAB.ver = "");
+    $("#labver").innerHTML = `<option value="">${t("matches.allVer")}</option>${opts}`, $("#labver").value = LAB.ver;
   };
   $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"], ["archive", t("lab.archive")]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
     <select id="labver" aria-label="${esc(t("match.version"))}"></select>`;
@@ -407,7 +407,7 @@ async function labStats() {
     LAB.ver = e.target.value, render();
   };
   function render() {
-    const base = all.filter((m) => ofSrc(m) && (!LAB.ver || m.ver === LAB.ver)), mmrOf = (m) => m.mmr ?? lobbyMmr(m);
+    const base = all.filter((m) => ofSrc(m) && verMatch(m.ver, LAB.ver)), mmrOf = (m) => m.mmr ?? lobbyMmr(m);
     // The chosen percentiles of the average lobby MMR, as MMR bounds among these games;
     // a narrower range leaves out the games without MMR.
     const sorted = base.map(mmrOf).filter(Number.isFinite).sort((a, b) => a - b), at = (p) => sorted[Math.min(sorted.length - 1, Math.floor(p / 100 * sorted.length))];

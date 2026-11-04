@@ -36,16 +36,16 @@ pages.stats = async function() {
     $("#sb").innerHTML = errorBox();
     return;
   }
-  const ref = Date.now(), vers = [...new Set(all.map((m) => m.ver).filter(Boolean))].sort().reverse();
+  const ref = Date.now(), vers = all.map((m) => m.ver), verOpts = () => verOptions(vers);
   function controls() {
-    $("#sper").innerHTML = ["all", "30", "7", "1"].map((p) => `<button type="button" data-p="${p}" aria-pressed="${SF.period === p}">${t("stats.period." + p)}</button>`).join("") + `<span class="sp"></span><label class="sr" for="sver">${t("match.version")}</label><select id="sver"><option value="">${t("matches.allVer")}</option>${vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select>`, $("#sver").value = SF.ver, $("#sper").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => {
+    $("#sper").innerHTML = ["all", "30", "7", "1"].map((p) => `<button type="button" data-p="${p}" aria-pressed="${SF.period === p}">${t("stats.period." + p)}</button>`).join("") + `<span class="sp"></span><label class="sr" for="sver">${t("match.version")}</label><select id="sver"><option value="">${t("matches.allVer")}</option>${verOpts()}</select>`, $("#sver").value = SF.ver, $("#sper").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => {
       SF.period = b.dataset.p, controls(), body();
     }), $("#sver").onchange = (e) => {
       SF.ver = e.target.value, body();
     };
   }
   function body() {
-    const ms = all.filter((m) => (SF.period === "all" || ref - m.t < +SF.period * DAY) && (!SF.ver || m.ver === SF.ver)), withS = ms.filter((m) => m.hasStats), durs = withS.map((m) => m.dur).filter(Boolean), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, players = new Set(ms.flatMap((m) => m.players.map((p) => p.tag))).size, { R, total } = raceStats(ms), sp = withS.flatMap((m) => m.players.filter((p) => p.race)), rer = sp.filter((p) => p.rerolls > 0), nor = sp.filter((p) => !p.rerolls), wrOf = (arr) => arr.length ? pct(arr.filter((p) => p.place === 1).length, arr.length) : null, byDay = counter(ms.map((m) => (m.start || "").slice(0, 10))).sort((a, b) => a[0] < b[0] ? -1 : 1), hours = Array(24).fill(0);
+    const ms = all.filter((m) => (SF.period === "all" || ref - m.t < +SF.period * DAY) && verMatch(m.ver, SF.ver)), withS = ms.filter((m) => m.hasStats), durs = withS.map((m) => m.dur).filter(Boolean), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, players = new Set(ms.flatMap((m) => m.players.map((p) => p.tag))).size, { R, total } = raceStats(ms), sp = withS.flatMap((m) => m.players.filter((p) => p.race)), rer = sp.filter((p) => p.rerolls > 0), nor = sp.filter((p) => !p.rerolls), wrOf = (arr) => arr.length ? pct(arr.filter((p) => p.place === 1).length, arr.length) : null, byDay = counter(ms.map((m) => (m.start || "").slice(0, 10))).sort((a, b) => a[0] < b[0] ? -1 : 1), hours = Array(24).fill(0);
     ms.forEach((m) => {
       const d = new Date(m.t);
       isNaN(d) || hours[d.getHours()]++;

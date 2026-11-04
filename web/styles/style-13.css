@@ -112,3 +112,16 @@ details.mpsec[open] summary { margin-bottom: 6px; }
 .mpfrow progress { flex: 1 1 160px; height: 8px; accent-color: var(--ember); }
 .mpfrow.busy .mppick, .mpfrow.busy [data-fdel] { pointer-events: none; opacity: .5; }
 .mppick { cursor: pointer; }
+/* Race blocks: the race's name large, its categories (### Bug Fixes, …) as sub-headings. */
+.mppage, #mpprev .mpcard { --mp-races: #c58af9; }
+.mpsec.mps-races { --c: var(--mp-races, #c58af9); }
+.mpsec.mps-races > h3 { font-size: 1.25rem; color: var(--text); }
+.mpsec.mps-races .md h5.mdh { font-size: 1rem; color: var(--c); margin: 10px 0 4px; }
+.mpraces { display: flex; flex-direction: column; gap: 8px; }
+.mpraces-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.mprlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px 14px; }
+.mpsecf.mps-races { --c: #c58af9; display: flex; flex-direction: column; gap: 4px; }
+.mprace-h { display: flex; gap: 6px; align-items: center; }
+.mprace-h input { flex: 1; font-weight: 700; font-size: 1rem; }
+.mprace textarea { width: 100%; box-sizing: border-box; }
+@media (max-width: 600px) { .mprlist { grid-template-columns: 1fr; } }

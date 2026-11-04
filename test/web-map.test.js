@@ -84,8 +84,9 @@ test('a published changelog goes to Discord through the webhook, once unless ask
   assert.match(sent[0].body.content, /^# Survival Chaos Reborn 1\.59b — Venthyr rework\n-# 2026-11-01\n📥 \*\*Download the map:\*\* <https:\/\/discord\.com\/channels\/1\/2\/3>$/);
   const embeds = sent.flatMap(c => c.body.embeds);
   assert.ok(embeds.every(e => e.description.length <= 4096) && sent.every(c => c.body.embeds.length <= 10));
-  assert.deepEqual([embeds[0].title, embeds[1].title, embeds.at(-1).title], ['⬆️ Buffs', '⬆️ Buffs (continued)', '🛠️ Bug fixes']);
-  assert.ok(embeds[0].description.startsWith('**Dwarf**'));
+  // What belongs to no race first, then the older sections.
+  assert.deepEqual([embeds[0].title, embeds[1].title, embeds[2].title], ['🛠️ Bug fixes', '⬆️ Buffs', '⬆️ Buffs (continued)']);
+  assert.ok(embeds[1].description.startsWith('**Dwarf**'));
   assert.equal((await post({ id: changelog.id })).status, 409, 'already posted');
   assert.equal((await post({ id: changelog.id, again: true })).status, 200);
   await save(env, 'admin', { ...log, version: '1.59c', published: false });

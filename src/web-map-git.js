@@ -5,7 +5,7 @@ import { ApiError } from './web-common.js';
 // token (the secret GITHUB_MAP_TOKEN): the branches, a branch's latest commits, and
 // the comparison of two, written as patch notes in Markdown (see techMarkdown).
 const REPO = /^[\w.-]{1,100}\/[\w.-]{1,100}$/, SHA = /^[0-9a-f]{7,40}$/i, BRANCH = /^[\w./-]{1,100}$/;
-const MAX_TEXT = 19000;
+const MAX_TEXT = 55000;
 
 export function repoOf(env) {
   const repo = String(env.MAP_REPO || 'Stvel212/SurvivalChaosReborn');
@@ -51,7 +51,8 @@ const FIELD = { acdn: 'cooldown', amcs: 'mana cost', adur: 'duration', ahdu: 'he
   gcst: 'gold cost', gtim: 'research time', glvl: 'levels' };
 const KINDS = { Bonuses: 'Bonus', Heroes: 'Hero', HeroAbilities: 'Hero', Spells: 'Spell', Ultimates: 'Ultimate', Items: 'Item', Castles: 'Fortress' };
 const STOP = new Set(['to', 'of', 'the', 'for', 'per', 'a', 'an', 'and', 'by', 'in', 'on', 'with', 'at']);
-const NUM = /[+-]?\d+(?:\.\d+)?%?(?:\/[+-]?\d+(?:\.\d+)?%?)*/g;
+// A sign only where it starts a number; "400-800" a range, one number.
+const NUM = /(?:(?<![\w)%])[+-])?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?%?(?:\/[+-]?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?%?)*/g;
 const isData = l => /^\s*\.\.|setLvlData|createObjectDefinition|new \w*Definition|create\w*Def[ei]nition|"[^"]*\s[^"]*"/.test(l);
 const short = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const words = s => s.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim();
@@ -79,6 +80,8 @@ export function objectOf(file) {
 }
 
 const TOOLTIP = 'tooltip';
+// A number as people write it: 3.0 -> 3, 0.77000004 -> 0.77.
+const num = s => s.replace(/\d+\.\d+/g, m => String(Math.round(+m * 100) / 100));
 // What one changed data line says: "HP 400 -> 450", "every 3 -> 2 minutes".
 function change(a, b, raw) {
   const x = a.match(NUM) || [], y = b.match(NUM) || [];
@@ -99,23 +102,27 @@ function change(a, b, raw) {
     const at = b.indexOf(y[i], from);
     from = at + y[i].length;
     // Equal numbers, a float's rounding included (0.77000004 -> 0.77).
-    if (x[i] === y[i] || Math.abs(parseFloat(x[i]) - parseFloat(y[i])) < 1e-4 && x[i].replace(/[\d.]/g, '') === y[i].replace(/[\d.]/g, '')) continue;
+    const p = num(x[i]), q = num(y[i]);
+    if (p === q) continue;
     if (label) {
-      out.push({ label, a: x[i], b: y[i] });
+      out.push({ label, a: p, b: q });
       continue;
     }
     const before = b.slice(0, at).split(/\s+/).filter(Boolean).slice(-2).join(' ').replace(/[()[\]]/g, '').replace(/^\W+/, '').trim();
     const after = b.slice(from).split(/[.,;:!?)]/)[0].trim().split(/\s+/).slice(0, 3);
     for (; after.length && STOP.has(after.at(-1).toLowerCase()); ) after.pop();
-    out.push(`${before ? before + ' ' : ''}${x[i]} -> ${y[i]}${after.length ? ' ' + after.join(' ') : ''}`.trim());
+    out.push(`${before ? before + ' ' : ''}${p} -> ${q}${after.length ? ' ' + after.join(' ') : ''}`.trim());
   }
   return out;
 }
 
 // One file's patch: the numbers that changed, and whether only its texts did.
+// `code`: the lines of its code (not data, comments or imports) that changed.
 export function patchChanges(patch) {
   const changes = [];
-  let text = 0, minus = [], plus = [];
+  let text = 0, code = 0, minus = [], plus = [];
+  for (const l of String(patch || '').split('\n'))
+    /^[-+](?![-+]{2})/.test(l) && l.slice(1).trim() && !isData(l.slice(1)) && !/^\s*(\/\/|\/\*|\*|import |package |@)/.test(l.slice(1)) && code++;
   const flush = () => {
     const left = [...minus];
     for (const p of plus) {
@@ -154,21 +161,59 @@ export function patchChanges(patch) {
     f ? (f.a.push(c.a), f.b.push(c.b)) : (fields.set(c.label, { a: [c.a], b: [c.b] }), out.push(fields.get(c.label)), fields.get(c.label).label = c.label);
   }
   const join = (v) => (new Set(v).size === 1 ? v[0] : v.join('/'));
-  return { changes: out.map(c => typeof c === 'string' ? c : `${c.label} ${join(c.a)} -> ${join(c.b)}`), text };
+  return { changes: out.map(c => typeof c === 'string' ? c : `${c.label} ${join(c.a)} -> ${join(c.b)}`), text, code };
 }
 
 const LABEL = {
-  ru: { general: 'Общее', balance: 'Изменения баланса', other: 'Прочие изменения', texts: 'Изменены описания', added: 'Новое', reworked: 'Переработано', raceRework: 'Реворк расы {r}', removed: 'Удалено', tooltip: 'в описании',
-    commits: 'Коммиты', graphics: 'Графика и звуки', gfx: 'файлов: {a} добавлено, {c} изменено, {d} удалено', fortress: 'Крепость',
+  ru: { general: 'Общее', fixes: 'Исправления багов', balance: 'Изменения баланса', heroes: 'Герои', added: 'Новое', reworked: 'Переработано', raceRework: 'Реворк расы {r}', removed: 'Удалено', tooltip: 'в описании',
+    mechanics: 'изменена работа механики', graphics: 'Графика и звуки', gfx: 'файлов: {a} добавлено, {c} изменено, {d} удалено', fortress: 'Крепость',
     kind: { Bonus: 'Бонус', Hero: 'Герой', Spell: 'Способность', Ultimate: 'Ульта', Item: 'Предмет', Fortress: 'Крепость' },
     head: 'Черновик из git: {a} → {b}, коммитов: {n}. Проверьте и перепишите своими словами.', more: '… и ещё {n}', notes: 'В репозитории изменились патчноуты: {f}.' },
-  en: { general: 'General', balance: 'Balance Changes', other: 'Other Changes', texts: 'Descriptions changed', added: 'New', reworked: 'Reworked', raceRework: '{r} rework', removed: 'Removed', tooltip: 'in the tooltip',
-    commits: 'Commits', graphics: 'Graphics and sounds', gfx: 'files: {a} added, {c} changed, {d} removed', fortress: 'Fortress',
+  en: { general: 'General', fixes: 'Bug Fixes', balance: 'Balance Changes', heroes: 'Heroes', added: 'New', reworked: 'Reworked', raceRework: '{r} rework', removed: 'Removed', tooltip: 'in the tooltip',
+    mechanics: 'how it works changed', graphics: 'Graphics and sounds', gfx: 'files: {a} added, {c} changed, {d} removed', fortress: 'Fortress',
     kind: { Bonus: 'Bonus', Hero: 'Hero', Spell: 'Spell', Ultimate: 'Ultimate', Item: 'Item', Fortress: 'Fortress' },
     head: 'Draft from git: {a} → {b}, {n} commits. Check it and put it in your own words.', more: '… and {n} more', notes: 'Patch notes changed in the repository: {f}.' } };
+
+// What a new or reworked object does, as its tooltip says: the longest text among the
+// lines the patch adds, a string joined over lines ("…" +\n"…") read as one, a value
+// worked out in code written X.
+const COLOUR = /\|c[0-9a-f]{8}|\|r/gi;
+export function describe(patch) {
+  const texts = [];
+  let cur = '', hint = !1;
+  const end = () => (cur.trim() && texts.push({ text: cur, hint }), cur = '', hint = !1);
+  for (const raw of String(patch || '').split('\n')) {
+    if (raw[0] !== '+' || raw.startsWith('+++')) continue;
+    const l = raw.slice(1), ms = [...l.matchAll(/"((?:[^"\\]|\\.)*)"/g)];
+    if (!ms.length) {
+      end();
+      continue;
+    }
+    // Strings joined by "+" are one text (a value between them X); a call's arguments
+    // ("Name", "X", "…") are texts of their own.
+    ms.forEach((m, i) => {
+      const gap = i ? l.slice(ms[i - 1].index + ms[i - 1][0].length, m.index) : '';
+      i && !gap.includes('+') ? (end(), cur = m[1]) : cur += (gap.replace(/[\s+]/g, '') ? 'X' : '') + m[1];
+    });
+    hint ||= /Tooltip|Descr|_TIP|Extended|Description\(/i.test(l);
+    /\+\s*$/.test(l) || end();
+  }
+  end();
+  const tidy = s => s.replace(COLOUR, '').replace(/\|n/gi, ' ').replace(/\\n/g, ' ').replace(/\{\d+\}/g, 'X').replace(/\\"/g, '"')
+    .replace(/\s+/g, ' ').replace(/\s+([.,;:!?%])/g, '$1').trim();
+  const found = texts.map(t => ({ ...t, text: tidy(t.text) }))
+    // A buff's tooltip ("This unit is under the effects of …") says nothing of the object.
+    .filter(t => t.text.split(' ').length >= 4 && !/\.(blp|mdx|mdl|wav|mp3)\b|ReplaceableTextures|Abilities\\|\\\\|^This unit (is|has)/i.test(t.text))
+    .sort((a, b) => b.hint - a.hint || b.text.length - a.text.length)[0];
+  if (!found) return '';
+  const t = num(found.text);
+  if (t.length <= 260) return t;
+  const cut = t.lastIndexOf('. ', 260);
+  return cut > 120 ? t.slice(0, cut + 1) : t.slice(0, t.lastIndexOf(' ', 259)) + '…';
+}
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
 // Files of the map's machinery, not of the game: left out.
-const TECHNICAL = /^wurst\/(Main|Triggers|Helpers|Native|Constants|DefaultObjects|Import)\/|Debug|Cheat|Icons|SelectSkill|AllPick|PickBonus|GlobalsImport|Exported|Loading|HUD|Camera|Multiboard|Leaderboard|Timer|Preload|Dummy/i;
+const TECHNICAL = /^wurst\/(Main|Triggers|Helpers|Native|Constants|DefaultObjects|Import)\/|Debug|Cheat|Icons|SelectSkill|AllPick|PickBonus|GlobalsImport|Exported|Loading|HUD|Camera|Multiboard|Leaderboard|Timer|Preload|Dummy|Test(\.wurst|\/)|Sounds?\.wurst|\/Init[A-Z]|HeroesType|AddItem/i;
 const REWORK = 80;
 export const NOTES = /(^|\/)PATCHNOTES[^/]*\.md$/i;
 
@@ -181,7 +226,7 @@ export function techMarkdown(compare, lang = 'ru') {
     const k = keyOf(a);
     keys.has(k) || keys.set(k, a);
     a = keys.get(k);
-    return areas.get(a) || areas.set(a, { added: [], reworked: [], balance: [], texts: [], removed: [] }).get(a);
+    return areas.get(a) || areas.set(a, new Map()).get(a);
   };
   for (const f of files) {
     const name = f.filename, kind = f.status;
@@ -194,39 +239,56 @@ export function techMarkdown(compare, lang = 'ru') {
     // A hero's abilities file goes with the hero.
     / Abilities$/.test(o.name) && (o.name = o.name.replace(/ Abilities$/, ''), o.kind = 'Hero');
     const title = `${o.kind ? `[${L.kind[o.kind] || o.kind}] ` : ''}${o.name ? `**${o.name}**` : `**${L.fortress}**`}`;
-    if (kind === 'added' || kind === 'removed') {
-      (o.name || kind === 'added') && !A[kind].includes(title) && A[kind].push(title);
+    // One object's files (a hero and its abilities) make one entry.
+    const e = A.get(title) || A.set(title, { hero: o.kind === 'Hero', state: '', changes: [], code: 0, desc: '' }).get(title);
+    if (kind === 'removed') {
+      o.name && !e.state && (e.state = 'removed');
       continue;
     }
-    // Most of an object written anew: a rework, its numbers not listed one by one.
-    if ((f.additions || 0) + (f.deletions || 0) >= REWORK && (f.deletions || 0) >= REWORK / 4) {
-      A.reworked.includes(title) || A.added.includes(title) || A.reworked.push(title);
+    // New, or most of it written anew: what it does now, its numbers not listed one by one.
+    if (kind === 'added' || (f.additions || 0) + (f.deletions || 0) >= REWORK && (f.deletions || 0) >= REWORK / 4) {
+      e.state = kind === 'added' || e.state === 'added' ? 'added' : 'reworked', e.desc ||= describe(f.patch);
       continue;
     }
-    const { changes, text } = patchChanges(f.patch);
-    changes.length && A.balance.push(`* ${title}: ${changes.slice(0, 5).map(c => short(c.replace(/^tooltip /, L.tooltip + ' '), 120)).join('; ')}${changes.length > 5 ? ` ${fill(L.more, { n: changes.length - 5 })}` : ''}`);
-    text && !changes.length && o.name && !A.texts.includes(`**${o.name}**`) && A.texts.push(`**${o.name}**`);
+    const { changes, code } = patchChanges(f.patch);
+    for (const c of changes) e.changes.includes(c) || e.changes.push(c);
+    e.code += code;
   }
   const notes = files.filter(f => NOTES.test(f.filename) && f.status !== 'removed').map(f => f.filename);
-  const out = [`-# ${fill(L.head, { a: compare.base_commit?.sha?.slice(0, 7) || '', b: commits.at(-1)?.sha.slice(0, 7) || '', n: commits.length })}`];
-  notes.length && out.push('', `> ${fill(L.notes, { f: notes.map(n => `\`${n}\``).join(', ') })}`);
+  const info = [fill(L.head, { a: compare.base_commit?.sha?.slice(0, 7) || '', b: commits.at(-1)?.sha.slice(0, 7) || '', n: commits.length }),
+    ...(gfx.a || gfx.c || gfx.d ? [`${L.graphics}: ${fill(L.gfx, gfx)}.`] : []), ...(notes.length ? [fill(L.notes, { f: notes.join(', ') })] : [])];
+  // By race: what was fixed (code changed, no numbers), the numbers of bonuses,
+  // upgrades and units, then heroes and super units; what belongs to no race first.
+  const out = [];
   const order = [...areas.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
   for (const a of order) {
-    const A = areas.get(a), body = [];
+    const cats = { fixes: [], balance: [], heroes: [] };
+    let fresh = 0;
+    for (const [title, e] of areas.get(a)) {
+      const to = cats[e.hero ? 'heroes' : 'balance'];
+      if (e.state === 'added' || e.state === 'reworked') {
+        fresh++, to.push(`- **${L[e.state]}:** ${title}${e.desc ? ` — ${e.desc}` : ''}`);
+        continue;
+      }
+      if (e.state === 'removed') {
+        to.push(`- **${L.removed}:** ${title}`);
+        continue;
+      }
+      if (e.changes.length) {
+        to.push(`- ${title}: ${e.changes.slice(0, 5).map(c => short(c.replace(/^tooltip /, L.tooltip + ' '), 120)).join('; ')}${e.changes.length > 5 ? ` ${fill(L.more, { n: e.changes.length - 5 })}` : ''}`);
+        continue;
+      }
+      e.code >= 2 && cats.fixes.push(`- ${title}: ${L.mechanics}`);
+    }
+    const body = [];
     // Many objects of a race new or written anew: the race's rework.
-    A.added.length + A.reworked.length >= 4 && a && body.push(`* **${fill(L.raceRework, { r: a })}**`, '');
-    A.added.length && body.push(`### ${L.added}`, ...A.added.map(x => `* ${x}`), '');
-    A.reworked.length && body.push(`### ${L.reworked}`, ...A.reworked.map(x => `* ${x}`), '');
-    A.balance.length && body.push(`### ${L.balance}`, ...A.balance.slice(0, 60), '');
-    const other = [...(A.removed.length ? [`* ${L.removed}: ${A.removed.join(', ')}`] : []),
-      ...(A.texts.length ? [`* ${L.texts}: ${A.texts.slice(0, 30).join(', ')}`] : [])];
-    other.length && body.push(`### ${L.other}`, ...other, '');
+    fresh >= 4 && a && body.push(`**${fill(L.raceRework, { r: a })}**`, '');
+    for (const k of ['fixes', 'balance', 'heroes']) cats[k].length && body.push(`### ${L[k]}`, '', ...cats[k].slice(0, 60), '');
     body.length && out.push('', `## **${a || L.general}**`, '', ...body);
   }
-  (gfx.a || gfx.c || gfx.d) && out.push('', `-# ${L.graphics}: ${fill(L.gfx, gfx)}`);
   let text = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   text.length > MAX_TEXT && (text = text.slice(0, text.lastIndexOf('\n', MAX_TEXT)) + '\n…');
-  return { markdown: text, notes };
+  return { markdown: text, notes, info: info.join(' '), general: L.general };
 }
 
 // A line diff written as a patch without hunk headers: what patchChanges reads. The
@@ -286,18 +348,19 @@ async function allFiles(env, compare) {
   // (one REST call each when GraphQL fails), then compared.
   // Batches run four at a time within a time budget; GraphQL failing, a batch falls
   // back to REST only while few files are left, so a range never takes minutes.
-  const missing = out.filter(f => /^wurst\/.*\.wurst$/.test(f.filename) && !TECHNICAL.test(f.filename) && f.status === 'modified' && !f.patch && f.base).slice(0, MAX_BLOB_FILES);
+  const missing = out.filter(f => /^wurst\/.*\.wurst$/.test(f.filename) && !TECHNICAL.test(f.filename) && (f.status === 'modified' && f.base || f.status === 'added') && !f.patch && f.head).slice(0, MAX_BLOB_FILES);
   const batches = [], start = Date.now();
   for (let k = 0; k < missing.length; k += 20) batches.push(missing.slice(k, k + 20));
   let failed = 0;
   const run = async batch => {
     if (Date.now() - start > 25000) return;
-    const oids = batch.flatMap(f => [f.base, f.head]);
+    const oids = batch.flatMap(f => f.base ? [f.base, f.head] : [f.head]), at = [];
+    batch.reduce((i, f) => (at.push(i), i + (f.base ? 2 : 1)), 0);
     const texts = await blobs(env, oids).catch(error => {
       failed++, console.log('map git: graphql failed', String(error?.message || error));
       return failed <= 2 ? Promise.all(oids.map(s => github(env, `/git/blobs/${s}`).then(decode))) : null;
     });
-    texts && batch.forEach((f, i) => Object.assign(f, lineDiff(texts[2 * i] ?? '', texts[2 * i + 1] ?? '')));
+    texts && batch.forEach((f, i) => Object.assign(f, f.base ? lineDiff(texts[at[i]] ?? '', texts[at[i] + 1] ?? '') : lineDiff('', texts[at[i]] ?? '')));
   };
   for (let k = 0; k < batches.length; k += 4) await Promise.all(batches.slice(k, k + 4).map(run));
   console.log('map git: files', out.length, 'compared', missing.filter(f => f.patch != null).length, 'of', missing.length, 'ms', Date.now() - start);
@@ -307,12 +370,12 @@ async function allFiles(env, compare) {
 export async function gitCompare(env, from, to, lang) {
   if (!SHA.test(from || '') || !SHA.test(to || '')) throw new ApiError(400, 'bad_commit');
   const compare = await github(env, `/compare/${from}...${to}`);
-  const { markdown, notes } = techMarkdown({ ...compare, files: await allFiles(env, compare) }, lang);
+  const { markdown, notes, info, general } = techMarkdown({ ...compare, files: await allFiles(env, compare) }, lang);
   // The patch notes as they stand at "to", for the editor to import.
   const patchnotes = [];
   for (const path of notes.slice(0, 3)) {
     const f = await github(env, `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${to}`).catch(() => null);
     f?.content && f.encoding === 'base64' && patchnotes.push({ name: path, text: decode(f).slice(0, 60000) });
   }
-  return { from: compare.base_commit?.sha || from, to, markdown, patchnotes };
+  return { from: compare.base_commit?.sha || from, to, markdown, info, general, patchnotes };
 }

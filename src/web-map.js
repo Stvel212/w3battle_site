@@ -8,8 +8,10 @@ import { deleteFile, deleteFiles, download, filesOf, uploadAbort, uploadDone, up
 // The Map page: the map's changelogs, one per version, and where to download it.
 // Each changelog holds its sections as Markdown; admins write, publish and delete
 // them, and everyone reads the published ones. A draft is seen by admins only.
-export const SECTIONS = Object.freeze(['global', 'buffs', 'nerfs', 'reworks', 'fixes', 'other', 'tech']);
-const MAX_SECTION = 20000, VERSION = /^[0-9A-Za-z][0-9A-Za-z. _()-]{0,39}$/;
+// "races" holds a block per race ("## Race", then "### Bug Fixes", "### Balance
+// Changes", "### Heroes"); buffs, nerfs, reworks and other are older versions' sections.
+export const SECTIONS = Object.freeze(['global', 'fixes', 'races', 'buffs', 'nerfs', 'reworks', 'other', 'tech']);
+const MAX_SECTION = 20000, MAX_RACES = 60000, VERSION = /^[0-9A-Za-z][0-9A-Za-z. _()-]{0,39}$/;
 const MIN_DATE = Date.UTC(2010, 0, 1), YEAR = 366 * 86400000;
 const isAdmin = user => ['admin', 'owner'].includes(user?.role);
 
@@ -44,7 +46,7 @@ export function cleanChangelog(body, now) {
     throw new ApiError(400, 'bad_changelog');
   const sections = {};
   for (const key of SECTIONS) {
-    const text = cleanText(given[key], MAX_SECTION, 'bad_section');
+    const text = cleanText(given[key], key === 'races' ? MAX_RACES : MAX_SECTION, 'bad_section');
     text && (sections[key] = text);
   }
   if (typeof body.published !== 'boolean' && body.published != null) throw new ApiError(400, 'bad_changelog');
@@ -130,7 +132,7 @@ export async function mapRoute(context) {
     throw new ApiError(404, 'not_found');
   }
   if (name === 'save') {
-    const body = await readJson(ctx.request, 131072);
+    const body = await readJson(ctx.request, 393216);
     // Two admins writing the same version at once: the second meets the unique index.
     try { return json(await save(ctx, body)); } catch (error) {
       if (!(error instanceof ApiError) && /UNIQUE/i.test(String(error?.message))) throw new ApiError(409, 'version_taken');
@@ -147,7 +149,7 @@ export async function mapRoute(context) {
   // What the editor's unsaved changelog makes in Discord, message by message.
   if (name === 'discord/preview') {
     requireStaff(ctx, 'admin');
-    const body = await readJson(ctx.request, 131072), c = cleanChangelog({ ...body, published: false }, ctx.now);
+    const body = await readJson(ctx.request, 393216), c = cleanChangelog({ ...body, published: false }, ctx.now);
     const id = Number.isSafeInteger(body.id) && body.id > 0 ? body.id : 0;
     return json({ messages: previewMessages({ ...c, links: await links(ctx, id) }, discordOptions(body)) });
   }

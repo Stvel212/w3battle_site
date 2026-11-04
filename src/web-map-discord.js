@@ -27,6 +27,29 @@ const TECH = ['tech', '🧰', 0x5aa6a0];
 const techLines = text => String(text || '').replace(/^(-#|>)\s.*\n*/gm, '').trim().split('\n').map(l => l.replace(/^##\s+(.+)$/, (_, h) => `### ${h.replace(/\*\*/g, '')}`)
   .replace(/^###\s+(.+)$/, (m, h) => /^### /.test(l) ? `**${h}**` : m));
 
+// The races section: a block per "## Race" heading, its lines as written ("### Bug
+// Fixes" and the like inside); lines before any race heading go with what belongs to none.
+export function raceBlocks(text) {
+  const blocks = new Map();
+  let race = '';
+  for (const line of String(text || '').split('\n')) {
+    const h = /^#{1,2}\s+(.+)$/.exec(line);
+    if (h) {
+      race = h[1].replace(/\*\*/g, '').trim();
+      blocks.has(race) || blocks.set(race, []);
+      continue;
+    }
+    const ls = blocks.get(race) || blocks.set(race, []).get(race);
+    (line.trim() || ls.length) && ls.push(line);
+  }
+  for (const [race, ls] of blocks) {
+    for (; ls.length && !ls.at(-1).trim(); ) ls.pop();
+    ls.length || blocks.delete(race);
+  }
+  return blocks;
+}
+const RACE_COLOR = 0xc58af9;
+
 export function webhookUrl(env) {
   const hook = String(env.DISCORD_CHANGELOG_WEBHOOK || '').trim();
   return HOOK.test(hook) ? hook : null;
@@ -52,12 +75,16 @@ export function discordMessages(c, lang = 'ru', tech = false) {
   const content = [`# Survival Chaos Reborn ${c.version}${c.title ? ' — ' + c.title : ''}`, `-# ${day}`,
     ...downloads(c, L)].join('\n');
   const embeds = [];
-  for (const [key, emoji, color] of tech ? [...SECTIONS, TECH] : SECTIONS) {
+  // Embeds draw no headings: a heading inside is bold there.
+  const add = (title, text, color) => pieces(text.replace(/^#{1,3}\s+(.+)$/gm, (_, h) => `**${h.replace(/\*\*/g, '')}**`), EMBED_TEXT)
+    .forEach((description, i) => embeds.push({ title: `${title}${i ? ` (${L.cont})` : ''}`, description, color }));
+  // What belongs to no race, the races one embed each, older versions' sections, the technical list.
+  const first = ['global', 'fixes'], keys = [...SECTIONS.filter(([k]) => first.includes(k)), ['races'],
+    ...SECTIONS.filter(([k]) => !first.includes(k)), ...(tech ? [TECH] : [])];
+  for (const [key, emoji, color] of keys) {
     if (!c.sections[key]) continue;
-    // Embeds draw no headings: a race's heading is bold there.
-    const text = c.sections[key].replace(/^#{1,3}\s+(.+)$/gm, '**$1**');
-    pieces(text, EMBED_TEXT).forEach((description, i) =>
-      embeds.push({ title: `${emoji} ${L[key]}${i ? ` (${L.cont})` : ''}`, description, color }));
+    if (key === 'races') for (const [race, ls] of raceBlocks(c.sections.races)) add(race || L.other, ls.join('\n').trim(), RACE_COLOR);
+    else add(`${emoji} ${L[key]}`, c.sections[key], color);
   }
   const messages = [{ content, embeds: [] }];
   let size = 0;
@@ -93,15 +120,18 @@ export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 
   }
   const head = [`# Survival Chaos Reborn ${c.version}${c.title ? ' — ' + c.title : ''}`, ...(role ? [`<@&${role}>`] : []),
     ...downloads(c, L)].join('\n');
-  const blocks = [];
-  const order = [...races.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0));
+  // A race's own block first, then what older versions' sections say of it.
+  const blocks = [], own = raceBlocks(c.sections.races);
+  const order = [...new Set(['', ...own.keys(), ...races.keys()])].filter(r => races.has(r) || own.has(r));
   for (const race of order) {
-    const kinds = races.get(race), title = race ? `## ${EMOJI.test(emojis[race] || '') ? emojis[race] + ' ' : ''}**${race}**` : '';
-    const body = [];
+    const kinds = races.get(race) || new Map(), title = race ? `## ${EMOJI.test(emojis[race] || '') ? emojis[race] + ' ' : ''}**${race}**` : '';
+    const body = race && own.has(race) ? [...own.get(race), ''] : [];
     for (const [key] of SECTIONS) {
       const ls = (kinds.get(key) || []).join('\n').trim();
       ls && body.push(race ? `### ${K[key]}` : `## **${K[key]}**`, ls, '');
     }
+    // Lines of the races section before any race heading: after what belongs to none.
+    !race && own.has('') && body.push(...own.get(''), '');
     body.length && blocks.push({ title, lines: body.join('\n').trim().split('\n') });
   }
   tech && c.sections.tech && blocks.push({ title: `## ${TECH[1]} **${L.tech}**`, lines: techLines(c.sections.tech) });

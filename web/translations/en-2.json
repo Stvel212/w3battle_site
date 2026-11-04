@@ -920,11 +920,12 @@
       "reworks": "Reworks",
       "fixes": "Bug fixes",
       "other": "Other",
-      "tech": "Technical changes"
+      "tech": "Technical changes",
+      "races": "Races"
     },
     "kb": {
-      "added": "added",
-      "removed": "removed",
+      "added": "New",
+      "removed": "Removed",
       "replaces": "replaces {n}",
       "more": "… and {n} more lines: the whole comparison is on the knowledge base Changelog page.",
       "newText": "new description:"
@@ -973,10 +974,10 @@
       "tools": "Fill in automatically",
       "kb": "Draft from the map data (knowledge base)",
       "kbGo": "Compare versions",
-      "kbHint": "Compares the stats of units, heroes, bonuses and upgrades of two versions: stats that went up go to buffs, down to nerfs, mixed and added to reworks, changed descriptions to Other. Check and fix the text.",
+      "kbHint": "Compares the stats of units, heroes, bonuses and upgrades of two versions, into the race blocks: heroes under Heroes, the rest under Balance Changes. Check and fix the text.",
       "import": "Paste Markdown",
       "importGo": "Sort into sections",
-      "importHint": "Sections are found by their headings: Buffs, Nerfs, Reworks, Bug Fixes, Global… Race headings stay inside the sections.",
+      "importHint": "A ## heading naming a race becomes its block (with its ### categories); ## General Bug Fixes, ## Global and the like go to their sections.",
       "pub": "Publish",
       "preview": "As on the site",
       "empty": "Empty so far.",
@@ -1013,7 +1014,7 @@
       "emojiHint": "A server emoji code: type \\:rogue: in Discord and copy what it turns into, like <:rogue:123…>. Kept in this browser.",
       "emojiNone": "The text has no race headings yet (### Race).",
       "git": "Technical list from git",
-      "gitHint": "The map repository's commits: pick the first and the last, and the site drafts patch notes: by race, which numbers changed in the objects' data, which descriptions changed, what was added and removed; other code is left out. The text goes into \"Technical changes\": shown on the site, never posted to Discord. A PATCHNOTES_*.md changed in the repository can be imported into the sections.",
+      "gitHint": "The map repository's commits: pick the first and the last, and the site drafts patch notes by race. In each race: bug fixes (how a mechanic works changed), balance changes (numbers of bonuses, upgrades and units) and heroes (heroes and SU). What is new or reworked comes with what it does, from its tooltip. The map's technical files are left out. The draft goes into the race blocks, what belongs to no race into Global changes. A PATCHNOTES_*.md changed in the repository can be imported.",
       "branch": "Branch",
       "from": "From commit (older)",
       "to": "To commit (newer)",
@@ -1022,8 +1023,8 @@
       "gitCount": "Latest commits: {n}.",
       "gitNone": "The branch has no commits.",
       "gitOrder": "\"From\" must be older than \"to\".",
-      "gitReplace": "Replace the text of \"Technical changes\"?",
-      "gitDone": "Done: \"Technical changes\" is filled in. Check it and save.",
+      "gitReplace": "Replace the race blocks and Global changes with the draft from git?",
+      "gitDone": "The race blocks are filled in. Check them, put them in your own words and save.",
       "dcPrev": "As in Discord",
       "view_dc": "As in Discord",
       "view_text": "Text",
@@ -1042,11 +1043,13 @@
       "notesGo": "Import {f} into the sections",
       "notesDone": "{f} imported",
       "techDc": "Add the technical changes to Discord (at the end, as their own section)",
-      "sortGo": "Sort the technical changes into categories",
-      "sortHint": "New and reworked things go to reworks, numbers to buffs or nerfs, \"General\" to global changes, the rest to other. The technical section stays as it is.",
-      "sortNone": "Nothing to sort in the technical section: build it from git first.",
-      "sortSure": "These sections have text already ({s}). Add the lines below it?",
-      "sortDone": "{n} lines sorted ({s}). Check and edit them."
+      "racesHint": "One block per race. Inside it the categories: ### Bug Fixes, ### Balance Changes, ### Heroes; lines as a list \"- …\", names in bold **…**.",
+      "raceName": "Race",
+      "raceAdd": "Add a race",
+      "raceDelSure": "Delete the block \"{r}\" with its text?",
+      "racePh": "### Bug Fixes\n\n- Fixed …\n\n### Balance Changes\n\n- [Bonus] **…**: …\n\n### Heroes\n\n- **…**: …",
+      "legacy": "Sections of the older layout (Buffs, Nerfs, Reworks, Other)",
+      "legacyHint": "Kept for older versions. Write new changes in the race blocks; text from here can be moved there."
     },
     "show": "Show changes",
     "hide": "Collapse",
@@ -1062,6 +1065,11 @@
     "mb": "{n} MB",
     "dlFor": "Download {v} for {p}",
     "post": "Discord post",
-    "hintFiles": "Downloads come straight from the site: pick the version for your platform."
+    "hintFiles": "Downloads come straight from the site: pick the version for your platform.",
+    "cat": {
+      "fixes": "Bug Fixes",
+      "balance": "Balance Changes",
+      "heroes": "Heroes"
+    }
   }
 }

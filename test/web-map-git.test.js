@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError, json } from '../src/http.js';
 import { webRoute } from '../src/web-router.js';
-import { patchChanges, areaOf, objectOf, techMarkdown } from '../src/web-map-git.js';
+import { patchChanges, areaOf, objectOf, techMarkdown, describe } from '../src/web-map-git.js';
 import { fixture, webRequest } from './web-auth-helpers.js';
 
 async function call(env, path, options = {}) {
@@ -38,37 +38,49 @@ test('a data line changed reads as its field and numbers; code is left out', () 
   // A tooltip's table of numbers as strings is a text, the real effect a change.
   const hide = patchChanges('@@ -1,3 +1,3 @@\n-                        ..add(asList("5", "3"))\n-                        ..add(asList("10", "6"))\n-    ..addEffectHitPointRegeneration(3.0, 3.0)\n'
     + '+                        ..add(asList("5", "1.5"))\n+                        ..add(asList("10", "3"))\n+    ..addEffectHitPointRegeneration(1.5, 1.5)');
-  assert.deepEqual(hide.changes, ['effect hit point regeneration 3.0 -> 1.5']);
+  assert.deepEqual(hide.changes, ['effect hit point regeneration 3 -> 1.5']);
   assert.equal(hide.text, 1);
   // Alone, the table is all there is to tell.
   assert.deepEqual(patchChanges('@@ -1,2 +1,2 @@\n-  ..add(asList("+25 dmg", "+25"))\n-  ..add(asList("+1 target", "+50"))\n+  ..add(asList("+25 dmg", "+15"))\n+  ..add(asList("+1 target", "+30"))'),
-    { changes: ['tooltip +25/+50 -> +15/+30'], text: 0 });
+    { changes: ['tooltip +25/+50 -> +15/+30'], text: 0, code: 0 });
+  // A range is one number; floats as people write them.
+  assert.deepEqual(patchChanges('@@ -1 +1 @@\n-  ..setTooltipExtended("Deals 60-120 damage")\n+  ..setTooltipExtended("Deals 40-80 damage")\n-  ..setCooldown(1, 2.40000001)\n+  ..setCooldown(1, 2.0)').changes,
+    ['Deals 60-120 -> 40-80 damage', 'cooldown 2.4 -> 2']);
+  assert.equal(patchChanges('@@ -1,2 +1,2 @@\n-  if u.isAlive()\n-    u.kill()\n+  if u.isAlive() and not u.isHero()\n+    u.kill()').code, 4);
   assert.deepEqual(['wurst/Races/BloodElf/Footman.wurst', 'wurst/Items/Sword.wurst', 'wurst/Main.wurst', 'wurst/Objects/Castles/MainCastleUndead.wurst'].map(areaOf),
     ['Blood Elf', 'Items', '', 'Undead']);
   assert.deepEqual(objectOf('wurst/Bonuses/Demon/MannorothsPets.wurst'), { kind: 'Bonus', name: 'Mannoroths Pets' });
 });
 
 test('the digest reads like patch notes: by race, balance numbers, descriptions, no code', () => {
-  const { markdown: md, notes } = techMarkdown({ base_commit: { sha: 'aaaaaaa1111' },
+  const { markdown: md, notes, info } = techMarkdown({ base_commit: { sha: 'aaaaaaa1111' },
     commits: [commit('bbbbbbb2222', '2026-10-01T00:00:00Z', 'Footman HP and mana cost buff'), commit('ccccccc3333', '2026-10-02T00:00:00Z', 'Fix123'),
       commit('ddddddd4444', '2026-10-02T00:00:00Z', 'Merge branch x', 2)],
     files: [{ filename: 'wurst/Races/Human/Footman.wurst', status: 'modified', patch: PATCH },
       { filename: 'wurst/Bonuses/Human/HolyLight.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setTooltipExtended("Heals a lot")\n+  ..setTooltipExtended("Heals much")' },
-      { filename: 'wurst/Heroes/Human/Uther.wurst', status: 'added' }, { filename: 'wurst/Objects/HeroAbilities/Human/UtherAbilities.wurst', status: 'added' },
+      { filename: 'wurst/Heroes/Human/Uther.wurst', status: 'added', patch: '@@ -0,0 +1 @@\n+  ..setTooltipExtended("Calls down a holy light that heals 200.0 HP.")' },
+      { filename: 'wurst/Races/Human/Paladin.wurst', status: 'modified', patch: '@@ -1,2 +1,2 @@\n-  if u.isAlive()\n-    u.kill()\n+  if u.isAlive() and not u.isHero()\n+    u.kill()' }, { filename: 'wurst/Objects/HeroAbilities/Human/UtherAbilities.wurst', status: 'added' },
       { filename: 'wurst/Races/Venthyr/LoyalServant.wurst', status: 'modified', additions: 300, deletions: 240, patch: '@@ -1 +1 @@\n-  ..setHitPoints(1)\n+  ..setHitPoints(2)' },
       { filename: 'wurst/Races/Fell Orc/Guldan.wurst', status: 'added' }, { filename: 'wurst/Races/Fel Orc/Grunt.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setArmor(1)\n+  ..setArmor(2)' },
       { filename: 'wurst/Triggers/Spawn.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setArmor(1)\n+  ..setArmor(2)' },
       { filename: 'wurst/Heroes/HeroesIconsTauren.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setArmor(1)\n+  ..setArmor(2)' },
       { filename: 'imports/footman.blp', status: 'added' }, { filename: 'README.md', status: 'modified' }, { filename: 'PATCHNOTES_1.60.md', status: 'added' }] }, 'en');
-  assert.match(md, /## \*\*Human\*\*\n\n### New\n\* \[Hero\] \*\*Uther\*\*\n\n### Balance Changes\n\* \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50/);
-  assert.match(md, /### Other Changes\n\* Descriptions changed: \*\*Holy Light\*\*/);
+  // By race: bug fixes, balance changes, heroes; a hero's new abilities with the hero.
+  assert.match(md, /^## \*\*Fell Orc\*\*\n\n### Balance Changes\n\n- \*\*New:\*\* \*\*Guldan\*\*\n- \*\*Grunt\*\*: armor 1 -> 2\n\n## \*\*Human\*\*\n\n### Bug Fixes\n\n- \*\*Paladin\*\*: how it works changed\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50\n\n### Heroes\n\n- \*\*New:\*\* \[Hero\] \*\*Uther\*\* — Calls down a holy light that heals 200 HP\./);
   // A file mostly written anew is a rework, its numbers not listed; one race spelt two ways is one.
-  assert.match(md, /## \*\*Venthyr\*\*\n\n### Reworked\n\* \*\*Loyal Servant\*\*\n\n-# /);
-  assert.match(md, /## \*\*Fell Orc\*\*\n\n### New\n\* \*\*Guldan\*\*\n\n### Balance Changes\n\* \*\*Grunt\*\*: armor 1 -> 2/);
-  assert.doesNotMatch(md, /Fix123|Merge|README|let x|wurst|Commits|Spawn|Icons|HP 1 -> 2|Uther Abilities/);
+  assert.match(md, /## \*\*Venthyr\*\*\n\n### Balance Changes\n\n- \*\*Reworked:\*\* \*\*Loyal Servant\*\*$/);
+  // Texts alone, code and the map's machinery are left out; the editor's notes come apart.
+  assert.doesNotMatch(md, /Fix123|Merge|README|let x|wurst|Commits|Spawn|Icons|HP 1 -> 2|Uther Abilities|Holy Light|-#|Graphics/);
   assert.equal(md.match(/Uther/g).length, 1);
-  assert.match(md, /Graphics and sounds: files: 1 added, 0 changed, 0 removed/);
+  assert.match(info, /^Draft from git: aaaaaaa → ccccccc, 2 commits\..*Graphics and sounds: files: 1 added, 0 changed, 0 removed\. Patch notes changed in the repository: PATCHNOTES_1\.60\.md\.$/);
   assert.deepEqual(notes, ['PATCHNOTES_1.60.md']);
+});
+
+test('what a new object does comes from its tooltip, joined over lines, colour codes gone', () => {
+  assert.equal(describe(['+  ..setName("Holy Light")', '+  ..setTooltipNormalExtended("|cffffcc00Calls|r down a holy light " +', '+    "that heals " + HEAL.toString() + " HP.|nCooldown: 10 s.")',
+    '+  ..setIcon("ReplaceableTextures\\\\CommandButtons\\\\BTNHolyBolt.blp")'].join('\n')), 'Calls down a holy light that heals X HP. Cooldown: 10 s.');
+  assert.equal(describe('+  ..setBuffTooltip("This unit is under the effects of Holy Light; it heals.")'), '');
+  assert.ok(describe(`+  ..setTooltipExtended("${'word '.repeat(80)}")`).length <= 260);
 });
 test('admins read the map repository through GitHub with the read-only token', async t => {
   const env = await fixture(t), asked = [], real = globalThis.fetch;
@@ -99,7 +111,7 @@ test('admins read the map repository through GitHub with the read-only token', a
   assert.equal((await call(env, '/map/git/commits?branch=a%20b', { user: 'admin' })).status, 400);
   assert.equal((await call(env, '/map/git/compare?from=xyz&to=bbbbbbb2222', { user: 'admin' })).status, 400);
   const diff = await (await call(env, '/map/git/compare?from=aaaaaaa1111&to=bbbbbbb2222&lang=ru', { user: 'admin' })).json();
-  assert.match(diff.markdown, /## \*\*Human\*\*\n\n### Изменения баланса\n\* \*\*Footman\*\*: HP 400 -> 450/);
+  assert.match(diff.markdown, /## \*\*Human\*\*\n\n### Изменения баланса\n\n- \*\*Footman\*\*: HP 400 -> 450/);
   assert.deepEqual(diff.patchnotes, [{ name: 'PATCHNOTES_1.60.md', text: '## Buffs\n* Footman' }]);
 });
 
@@ -122,6 +134,13 @@ test('the Discord preview gives the messages the webhook would post, without the
   // Asked for, the technical list comes last, under its own heading.
   const withTech = (await (await call(env, '/map/discord/preview', { method: 'POST', user: 'admin', body: { ...body, tech: true } })).json()).messages;
   assert.match(withTech.at(-1).content, /## 🧰 \*\*Technical changes\*\*\n\* secret internals$/);
+  // Race blocks: a race's heading, its own categories inside, after what belongs to no race.
+  const races = { ...body, sections: { global: '* Gold for kills', races: '## **Human**\n\n### Bug Fixes\n\n- Fixed **Footman**\n\n## Orc\n\n### Heroes\n\n- **Thrall**: armor 2 -> 4' } };
+  const [r] = (await (await call(env, '/map/discord/preview', { method: 'POST', user: 'admin', body: races })).json()).messages;
+  assert.match(r.content, /\n## \*\*Global Changes\*\*\n\* Gold for kills\n\n## <:human:1234567> \*\*Human\*\*\n### Bug Fixes\n\n- Fixed \*\*Footman\*\*\n\n## \*\*Orc\*\*\n### Heroes\n\n- \*\*Thrall\*\*: armor 2 -> 4$/);
+  const re = (await (await call(env, '/map/discord/preview', { method: 'POST', user: 'admin', body: { ...races, format: 'embeds' } })).json()).messages;
+  assert.deepEqual(re.flatMap(m => m.embeds.map(e => [e.title, e.description])),
+    [['🌐 Global changes', '* Gold for kills'], ['Human', '**Bug Fixes**\n\n- Fixed **Footman**'], ['Orc', '**Heroes**\n\n- **Thrall**: armor 2 -> 4']]);
 });
 
 test('past GitHub 300 files the source files come from the trees and are compared here', async t => {
@@ -151,8 +170,8 @@ test('past GitHub 300 files the source files come from the trees and are compare
   for (const viaGraphql of [true, false]) {
     graphql = viaGraphql, asked.length = 0;
     const diff = await (await call(env, '/map/git/compare?from=aaaaaaa1111&to=bbbbbbb2222&lang=en', { user: 'admin' })).json();
-    assert.match(diff.markdown, /## \*\*Human\*\*\n\n### Balance Changes\n\* \*\*Footman\*\*: HP 400 -> 450/);
-    assert.match(diff.markdown, /files: 300 added/);
+    assert.match(diff.markdown, /## \*\*Human\*\*\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450/);
+    assert.match(diff.info, /files: 300 added/);
     // The map's machinery is not read.
     assert.ok(!asked.some(p => /blobs\/s/.test(p)));
   }

@@ -1,9 +1,28 @@
 // The Map page (/map, /map/<version>): the map's changelogs by version, section by
-// section (global changes, buffs, nerfs, reworks, bug fixes, other), and the link to
-// download the map: the post that carries it (a Discord message), the site keeps no
-// map files. Admins write the changelogs in the admin panel (/admin/map).
+// section (global changes, bug fixes, a block per race), and the map's files. Admins
+// write the changelogs in the admin panel (/admin/map).
 const MP = { data: null, filter: "", open: new Set() };
-const MP_SECTIONS = [["global", "🌐"], ["buffs", "⬆️"], ["nerfs", "⬇️"], ["reworks", "🔄"], ["fixes", "🛠️"], ["other", "📝"], ["tech", "🧰"]];
+// "races" holds a block per race ("## Race", inside it "### Bug Fixes", "### Balance
+// Changes", "### Heroes"); buffs, nerfs, reworks and other are older versions' sections.
+const MP_SECTIONS = [["global", "🌐"], ["fixes", "🛠️"], ["races", "🏰"], ["buffs", "⬆️"], ["nerfs", "⬇️"], ["reworks", "🔄"], ["other", "📝"], ["tech", "🧰"]];
+const MP_LEGACY = ["buffs", "nerfs", "reworks", "other"];
+// The races section's blocks, [race, text] in order (src/web-map-discord.js reads it alike).
+function mpRaceBlocks(text) {
+  const out = [];
+  let cur = null;
+  for (const line of String(text || "").replace(/\r\n?/g, "\n").split("\n")) {
+    const h = /^#{1,2}\s+(.+)$/.exec(line);
+    if (h) {
+      const race = h[1].replace(/\*\*/g, "").trim();
+      cur = out.find((b) => b[0] === race) || (out.push([race, []]), out[out.length - 1]);
+      continue;
+    }
+    cur || (cur = ["", []], out.push(cur));
+    (line.trim() || cur[1].length) && cur[1].push(line);
+  }
+  return out.map(([r, ls]) => [r, ls.join("\n").trim()]).filter(([, s]) => s);
+}
+const mpRacesText = (blocks) => blocks.filter(([r, s]) => r.trim() && s.trim()).map(([r, s]) => `## **${r.trim()}**\n\n${s.trim()}`).join("\n\n");
 // The technical list (from the map's git history) stays on the site: Discord gets the rest.
 const MP_DC = MP_SECTIONS.filter(([k]) => k !== "tech");
 // The map's files on the site, one per platform.
@@ -109,7 +128,8 @@ function mpCard(c, open) {
       <div class="mpacts">${mpDlButtons(c, "btn ghost2 small mpfile", !1)}
       ${open != null ? `<button type="button" class="btn ghost2 small" data-tog="${c.id}" aria-expanded="${open}">${t(open ? "mp.hide" : "mp.show")}</button>` : ""}
       ${MP.data && MP.data.canEdit && c.id ? `<a class="btn ghost2 small" href="/admin/map/${c.id}">${t("tl.edit")}</a>` : ""}</div></header>
-    <div class="mpbody"${open === !1 ? " hidden" : ""}>${secs.length ? secs.map(([k, e]) => k === "tech" && MP.filter !== "tech" ? `<details class="mpsec mps-tech"><summary><h3><span aria-hidden="true">${e}</span> ${t("mp.sec.tech")}</h3></summary><div class="md">${mdHtml(c.sections[k])}</div></details>`
+    <div class="mpbody"${open === !1 ? " hidden" : ""}>${secs.length ? secs.map(([k, e]) => k === "races" ? mpRaceBlocks(c.sections.races).map(([race, s]) => `<section class="mpsec mps-races"><h3>${race ? esc(race) : t("mp.sec.races")}</h3><div class="md">${mdHtml(s)}</div></section>`).join("")
+      : k === "tech" && MP.filter !== "tech" ? `<details class="mpsec mps-tech"><summary><h3><span aria-hidden="true">${e}</span> ${t("mp.sec.tech")}</h3></summary><div class="md">${mdHtml(c.sections[k])}</div></details>`
       : `<section class="mpsec mps-${k}"><h3><span aria-hidden="true">${e}</span> ${t("mp.sec." + k)}</h3><div class="md">${mdHtml(c.sections[k])}</div></section>`).join("") : `<p class="muted">${t("mp.noneInFilter")}</p>`}</div>
   </article>`;
 }

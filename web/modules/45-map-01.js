@@ -4,13 +4,16 @@
 // Markdown to paste in (sections found by their headings), and the text for Discord
 // split into messages of 2000 characters (4000 with Nitro).
 const MP_LIMITS = [2000, 4000];
+// The map's races, offered when a block is added (any other name works too).
+const MP_RACE_NAMES = ["Arakkoa", "Blood Elf", "Demon", "Draconid", "Dwarf", "Fel Orc", "Gnoll", "Gnome", "Goblin", "Human", "Kul Tiras", "Murloc", "Naga",
+  "Night Elf", "Orc", "Pandaren", "Rogue", "Satyr", "Tauren", "Troll", "Undead", "Venthyr", "Vulpera", "Item Merchant", "Items", "Ultimates"];
 
 // The races a changelog names (### Race headings), for their emoji fields; the server
 // (src/web-map-discord.js) lays the Discord messages out by them.
 const MP_EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
 function mpRaces(c) {
   const races = new Map();
-  for (const [key] of MP_DC) {
+  for (const [key] of MP_DC.filter(([k]) => k !== "races")) {
     let race = "";
     for (const line of String(c.sections[key] || "").split("\n")) {
       const h = /^#{1,3}\s+(.+)$/.exec(line);
@@ -22,6 +25,7 @@ function mpRaces(c) {
       (line.trim() || ls.length) && ls.push(line);
     }
   }
+  for (const [race] of mpRaceBlocks(c.sections.races)) races.has(race) || races.set(race, new Map());
   return races;
 }
 // A message's text as Discord shows it: Markdown, server emojis as pictures, the
@@ -48,165 +52,110 @@ function mpDcMsg(m, i, n, limit, role) {
       ${(m.embeds || []).map((e) => `<div class="mpdc-emb" style="--c:#${e.color.toString(16).padStart(6, "0")}"><b>${esc(e.title)}</b><div class="md">${mpDcText(e.description, role)}</div></div>`).join("")}</div></div></div>`;
 }
 
-// Sections of pasted Markdown by their headings ("## Buffs", "### Bug Fixes", ...).
-// A heading that names no section (a race, say) stays in the text, under the section
-// it falls in; the text before any section goes to "other". A first-level heading
-// with a version number gives the version.
-const MP_HEADS = { global: /глобал|общ|global|general/i, buffs: /баф|buff|усил/i, nerfs: /нерф|nerf|ослаб/i,
-  reworks: /ревор|перераб|rework|redesign/i, fixes: /фикс|исправ|баг|bug|fix/i, other: /проч|друг|other|misc/i, tech: /техни|technical/i, balance: /баланс|balance/i };
-// A balance line "… 3000 -> 2000" is a buff when the number goes up, a nerf when it
-// goes down, the other way for costs, cooldowns and times; without numbers a rework.
-const MP_LOWER = /cost|cooldown|mana\s?cost|price|time|delay|стоим|цен|кд|перезаряд|врем/i;
-function mpBalance(line) {
-  const m = /(-?\d+(?:\.\d+)?)\s*%?\s*(?:->|→|=>)\s*(-?\d+(?:\.\d+)?)/.exec(line);
-  if (!m || +m[1] === +m[2]) return "reworks";
-  const before = line.slice(0, m.index).split(/[,;(]/).pop();
-  return (+m[2] > +m[1]) !== MP_LOWER.test(before) ? "buffs" : "nerfs";
-}
+// Pasted Markdown (the repository's PATCHNOTES_*.md, say) into the sections: a
+// second-level heading that names no section is a race, what follows it (its own
+// "### Bug Fixes", "### Heroes" and the like) its block; "## General Bug Fixes" and
+// the like go to their sections. The older layout, races under a section ("## Buffs",
+// "### Human"), goes to the race's block under the section's name. A first-level
+// heading with a version number gives the version.
+const MP_HEADS = { tech: /техни|technical/i, fixes: /фикс|исправ|баг|bug|fix/i, buffs: /баф|buff|усил/i, nerfs: /нерф|nerf|ослаб/i,
+  reworks: /ревор|перераб|rework|redesign/i, balance: /баланс|balance/i, global: /глобал|общ|global|general|system|систем/i, other: /проч|друг|other|misc/i };
 function mpImport(md) {
-  const r = { sections: {} }, buf = {}, ctx = {};
-  let sec = "other", race = "", last = "reworks", gap = !1;
-  // A blank line is kept only between lines of one section; a race's heading goes in
-  // before its first line there.
-  const push = (k, line) => {
-    if (k === "balance") k = /^[-*+]\s/.test(line) ? last = mpBalance(line) : last;
-    const out = buf[k] || (buf[k] = []);
-    race && ctx[k] !== race ? (out.length && out.push(""), out.push(`### ${race}`), ctx[k] = race) : gap && out.length && out.push("");
-    out.push(line), gap = !1;
+  const r = { sections: {} }, buf = {}, races = [];
+  let sec = "global", race = null, under = "", gap = !1;
+  const block = (name) => races.find((b) => b[0] === name) || (races.push([name, []]), races[races.length - 1]);
+  const push = (line) => {
+    const ls = race ? race[1] : buf[sec] || (buf[sec] = []);
+    // A category's heading goes in before its first line in the block.
+    race && race.want && race.cat !== race.want && (ls.length && ls.push(""), ls.push(`### ${race.want}`, ""), race.cat = race.want);
+    gap && ls.length && ls[ls.length - 1] !== "" && ls.push("");
+    ls.push(line), gap = !1;
   };
   for (const raw of String(md || "").replace(/\r\n?/g, "\n").split("\n")) {
-    const line = raw.replace(/^ {2}(?=\S|\s*[-*+])/, "").replace(/\s+$/, "");
-    const h = /^\s*(#{1,4})\s+(.*?)\s*#*$/.exec(line);
+    const line = raw.replace(/\s+$/, ""), h = /^(#{1,4})\s+(.*?)\s*#*$/.exec(line);
     if (!h) {
-      line.trim() ? push(sec, line) : gap = !0;
+      line.trim() ? push(line) : gap = !0;
       continue;
     }
     const text = h[2].replace(/[*_~`]/g, "").trim(), level = h[1].length;
-    const k = ["tech", "fixes", "buffs", "nerfs", "reworks", "balance", "global", "other"].find((x) => MP_HEADS[x].test(text));
-    const v = /(\d+\.\d+[a-z]?)(?:[ _]*(fix)\s*(\d+))?/i.exec(text);
-    if (level === 1 && v && !r.version) r.version = v[1] + (v[2] ? " fix" + v[3] : "");
-    else if (k && level > 1) sec = k, level === 2 && (race = "");
-    // A race or group heading: what follows is about it, in the section it falls in.
-    else if (level <= 2) race = text, sec = "other";
-    else push(sec, race ? `**${text}:**` : line.trim());
+    const k = Object.keys(MP_HEADS).find((x) => MP_HEADS[x].test(text)), v = /(\d+\.\d+[a-z]?)(?:[ _]*(fix)\s*(\d+))?/i.exec(text);
     gap = !1;
+    if (level === 1) {
+      v && !r.version && (r.version = v[1] + (v[2] ? " fix" + v[3] : ""));
+      continue;
+    }
+    if (level === 2) {
+      k ? (sec = k === "balance" ? "global" : k, race = null) : (race = block(text), race.want = "", under = "");
+      continue;
+    }
+    // A race's own category; a section with no race; a race under a section.
+    if (race && !under) race.want = text;
+    else if (k) sec = k === "balance" ? "global" : k, race = null, under = "";
+    else if (sec !== "global" && sec !== "tech") race = block(text), under = sec, race.want = t("mp.sec." + sec);
+    else push(`**${text}**`);
   }
   for (const [k, ls] of Object.entries(buf)) {
     const text = ls.join("\n").trim();
     text && (r.sections[k] = text);
   }
+  const text = mpRacesText(races.map(([n, ls]) => [n, ls.join("\n")]));
+  text && (r.sections.races = text);
   return r;
 }
 
-// The technical list sorted into the changelog's sections, under each race's heading:
-// what is new or reworked into reworks, each balance change by where its number went
-// (one object's changes split between buffs and nerfs), the rest into "other"; what
-// belongs to no race ("General") into global changes. The editor's notes stay out.
-function mpSortTech(md) {
-  const buf = {}, at = {}, sections = {};
-  let race = "", kind = "", n = 0;
-  const put = (k, line) => {
-    const out = buf[k] || (buf[k] = []);
-    race && at[k] !== race && (out.length && out.push(""), out.push(`### ${race}`), at[k] = race);
-    out.push(line), n++;
-  };
-  for (const raw of String(md || "").replace(/\r\n?/g, "\n").split("\n")) {
-    const line = raw.replace(/\s+$/, "");
-    if (!line.trim() || /^(-#|>)\s/.test(line)) continue;
-    const h = /^(#{1,4})\s+(.*?)\s*#*$/.exec(line);
-    if (h) {
-      const text = h[2].replace(/[*_~`]/g, "").trim();
-      h[1].length <= 2 ? (race = MP_HEADS.global.test(text) ? "" : text, kind = "") : kind = text;
-      continue;
-    }
-    if (!race) {
-      put(kind && MP_HEADS.other.test(kind) ? "other" : "global", line);
-      continue;
-    }
-    if (!kind || !MP_HEADS.balance.test(kind)) {
-      put(!kind || !MP_HEADS.other.test(kind) ? "reworks" : "other", kind && !MP_HEADS.other.test(kind) ? line.replace(/^([-*+]\s+)/, `$1${kind}: `) : line);
-      continue;
-    }
-    const m = /^([-*+]\s+.+?\*\*):\s(.+)$/.exec(line);
-    if (!m) {
-      put(mpBalance(line), line);
-      continue;
-    }
-    const more = /\s(…\s.*)$/.exec(m[2]), parts = (more ? m[2].slice(0, more.index) : m[2]).split(/;\s+/), by = {};
-    parts.forEach((p) => (by[mpBalance(p)] = by[mpBalance(p)] || []).push(p));
-    const keys = Object.keys(by);
-    keys.forEach((k, i) => put(k, `${m[1]}: ${by[k].join("; ")}${more && i === keys.length - 1 ? " " + more[1] : ""}`));
-  }
-  for (const [k, ls] of Object.entries(buf)) sections[k] = ls.join("\n").trim();
-  return { sections, n };
-}
-
-// A draft from the knowledge base's comparison of two versions: a stat that went up is
-// a buff (a cost or bounty that went up a nerf), down the other way, both ways a
-// rework; something added or removed is a rework; a changed description is "other",
-// to be read and sorted by hand.
+// A draft from the knowledge base's comparison of two versions, by race: heroes'
+// changes under "Heroes", the rest (bonuses, upgrades, units) under "Balance Changes":
+// what was added or removed, the stats that changed, the descriptions' changed words.
 const MP_GROUPS = [["auras", "Aura"], ["magic", "Upgrade"], ["upgrades", "Upgrade"], ["t1spell", "Spell"], ["t2spell", "Spell"],
   ["towerUpgrades", "Tower"], ["bonuses", "Bonus"], ["units", "Unit"], ["heroes", "Hero"]];
 const mpText = (html) => {
   const d = document.createElement("div");
   return d.innerHTML = String(html || "").replace(/<br\s*\/?>/gi, " "), d.textContent.replace(/\s+/g, " ").trim();
 };
-const mpNum = (v) => {
-  const a = Array.isArray(v) ? v[v.length - 1] : v, m = String(a ?? "").match(/-?\d+(?:\.\d+)?/g);
-  return m ? m.map(Number).reduce((x, y) => x + y, 0) / m.length : null;
-};
 const mpShow = (v) => Array.isArray(v) ? v.join("/") : String(v);
 async function mpFromKb(name) {
-  const d = await kbFetch(name, "changelog"), out = {}, add = (k, race, line) => {
+  const d = await kbFetch(name, "changelog"), out = new Map(), add = (race, cat, line) => {
     // An object listed in two groups (an upgrade among magic and upgrades) shows once.
-    const ls = (out[k] || (out[k] = {}))[race] || (out[k][race] = []);
-    ls.includes(line) || ls.push(line);
+    const cats = out.get(race) || out.set(race, { balance: [], heroes: [] }).get(race);
+    cats[cat].includes(line) || cats[cat].push(line);
   };
-  // The bounty (gold for the kill) says nothing of a unit's strength: it goes to "other".
-  const stats = { hp: ["HP", 1], atk: ["Damage", 1], def: ["Armor", 1], cost: ["Cost", -1] };
+  const stats = { hp: "HP", atk: "Damage", def: "Armor", cost: "Cost", bounty: "Bounty" };
   const differs = (a, b, s) => a[s] != null && b[s] != null && JSON.stringify(a[s]) !== JSON.stringify(b[s]);
   for (const [key, r] of Object.entries(d.changes || {})) {
     const race = r.name || key;
     for (const [g, label] of MP_GROUPS) for (const [kind, before, after] of clList(r[g])) {
-      const o = after || before;
+      const o = after || before, cat = g === "heroes" ? "heroes" : "balance";
       if (!o) continue;
       const name = `[${label}] **${kbName(o)}**`;
       if (!before || !after) {
-        add("reworks", race, `* ${name}: ${t(before ? "mp.kb.removed" : "mp.kb.added")}`);
+        add(race, cat, `- **${t(before ? "mp.kb.removed" : "mp.kb.added")}:** ${name}`);
         continue;
       }
-      let up = 0, down = 0;
-      differs(before, after, "bounty") && add("other", race, `* ${name}: Bounty ${mpShow(before.bounty)} -> ${mpShow(after.bounty)}`);
-      const ch = Object.entries(stats).filter(([s]) => differs(before, after, s)).map(([s, [n, dir]]) => {
-        const a = mpNum(before[s]), b = mpNum(after[s]);
-        a != null && b != null && b !== a && ((b - a) * dir > 0 ? up++ : down++);
-        return `${n} ${mpShow(before[s])} -> ${mpShow(after[s])}`;
-      });
-      if (ch.length) add(up && down ? "reworks" : down ? "nerfs" : "buffs", race, `* ${name}: ${ch.join(", ")}`);
+      const ch = Object.entries(stats).filter(([s]) => differs(before, after, s)).map(([s, n]) => `${n} ${mpShow(before[s])} -> ${mpShow(after[s])}`);
+      ch.length && add(race, cat, `- ${name}: ${ch.join("; ")}`);
       const was = [...String(before.description || "").matchAll(/<span class="diff removed">(.*?)<\/span>/g)].map((m) => mpText(m[1])).filter(Boolean);
       const now = [...String(after.description || "").matchAll(/<span class="diff added">(.*?)<\/span>/g)].map((m) => mpText(m[1])).filter(Boolean);
       // A few changed words are shown old -> new; a description written anew, as it is now.
       const whole = mpText(after.description);
-      was.length + now.length > 4 ? add("other", race, `* ${name}: ${t("mp.kb.newText")} ${whole.length > 300 ? whole.slice(0, 299) + "…" : whole}`)
-        : (was.length || now.length) && add("other", race, `* ${name}: ${was.length ? `~~${was.join(" … ")}~~ ` : ""}${now.length ? `-> ${now.join(" … ")}` : ""}`.trim());
-      kind === "replace" && kbName(before) !== kbName(after) && add("reworks", race, `* ${name}: ${t("mp.kb.replaces", { n: kbName(before) })}`);
+      was.length + now.length > 4 ? add(race, cat, `- ${name}: ${t("mp.kb.newText")} ${whole.length > 300 ? whole.slice(0, 299) + "…" : whole}`)
+        : (was.length || now.length) && add(race, cat, `- ${name}: ${was.length ? `~~${was.join(" … ")}~~ ` : ""}${now.length ? `-> ${now.join(" … ")}` : ""}`.trim());
+      kind === "replace" && kbName(before) !== kbName(after) && add(race, cat, `- ${name}: ${t("mp.kb.replaces", { n: kbName(before) })}`);
     }
   }
-  // A section stops short of the 20000 characters the site keeps, saying how many
-  // lines did not fit.
-  const sections = {}, cut = {};
-  for (const [k, races] of Object.entries(out)) {
-    const lines = Object.entries(races).flatMap(([race, ls], i) => [...(i ? [""] : []), `### ${race}`, ...ls]);
-    let text = "", n = 0;
-    for (const l of lines) {
-      if (text.length + l.length + 120 > 19000) break;
-      text += (text ? "\n" : "") + l, n++;
+  // The races section stops short of what the site keeps, saying how many lines did not fit.
+  const blocks = [], cut = {};
+  let size = 0, left = 0;
+  for (const [race, cats] of out) {
+    const ls = [];
+    for (const k of ["balance", "heroes"]) {
+      const take = cats[k].filter((l) => (size + l.length + 1 < 54000 ? (size += l.length + 1, !0) : (left++, !1)));
+      take.length && ls.push(...(ls.length ? [""] : []), `### ${t("mp.cat." + k)}`, "", ...take);
     }
-    const left = lines.slice(n).filter((l) => l.startsWith("*")).length;
-    left && (text += "\n\n" + t("mp.kb.more", { n: left }), cut[k] = left);
-    sections[k] = text;
+    ls.length && blocks.push([race, ls.join("\n")]);
   }
-  return { from: d.from, to: d.to, sections, cut };
+  left && (cut.races = left, blocks.push([t("mp.sec.other"), t("mp.kb.more", { n: left })]));
+  const races = mpRacesText(blocks);
+  return { from: d.from, to: d.to, sections: races ? { races } : {}, cut };
 }
 
 async function adMap(box) {
@@ -240,6 +189,7 @@ async function adMapEdit(box, c) {
       }
     })() };
   const vers = await kbFetch("versions").catch(() => ({ changelogs: [] }));
+  const secField = (k) => `<label class="tf mpsecf mps-${k}"><span>${(MP_SECTIONS.find((s) => s[0] === k) || [])[1]} ${t("mp.sec." + k)} <i class="muted small" data-n="${k}"></i></span><textarea data-s="${k}" rows="${k === "other" ? 3 : 5}" maxlength="20000">${esc(x.sections[k] || "")}</textarea></label>`;
   box.innerHTML = `<div class="sec-h"><h2>${c ? t("mp.adm.edit", { v: esc(c.version) }) : t("mp.new")}</h2><a href="/admin/map" class="back">${t("mp.adm.back")}</a></div>
     <section class="panel mgbox mped">
       <div class="mprow">
@@ -267,8 +217,15 @@ async function adMapEdit(box, c) {
           <button type="button" class="btn ghost2" id="mpgitgo" disabled>${t("mp.adm.gitGo")}</button></div>
         <p class="small" id="mpgitn" role="status"></p>
       </details>
-      <div class="mpsecs">${MP_SECTIONS.map(([k, e]) => `<label class="tf mpsecf mps-${k}"><span>${e} ${t("mp.sec." + k)} <i class="muted small" data-n="${k}"></i></span><textarea data-s="${k}" rows="${k === "other" ? 3 : 5}" maxlength="20000">${esc(x.sections[k] || "")}</textarea></label>`).join("")}</div>
-      <div class="mprow mpsort"><button type="button" class="btn ghost2" id="mpsort">🧰 ${t("mp.adm.sortGo")}</button><span class="muted small" id="mpsortn" role="status">${t("mp.adm.sortHint")}</span></div>
+      <div class="mpsecs">${["global", "fixes"].map(secField).join("")}</div>
+      <div class="mpraces"><div class="mpraces-h"><b>🏰 ${t("mp.sec.races")}</b> <i class="muted small" data-n="races"></i><span class="muted small">${t("mp.adm.racesHint")}</span></div>
+        <div class="mprlist" id="mprlist"></div>
+        <div class="mprow"><label class="tf"><span>${t("mp.adm.raceName")}</span><input id="mpracenew" list="mpracelist" maxlength="60" placeholder="Dwarf"></label>
+          <datalist id="mpracelist">${MP_RACE_NAMES.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+          <button type="button" class="btn ghost2" id="mpraceadd">+ ${t("mp.adm.raceAdd")}</button></div></div>
+      <details class="mptools mplegacy" id="mplegacy"${MP_LEGACY.some((k) => x.sections[k]) ? " open" : ""}><summary>${t("mp.adm.legacy")}</summary>
+        <p class="muted small">${t("mp.adm.legacyHint")}</p><div class="mpsecs">${MP_LEGACY.map(secField).join("")}</div></details>
+      <div class="mpsecs">${secField("tech")}</div>
       <div class="mgsave"><label class="mpcheck"><input type="checkbox" id="mppub"${x.published ? " checked" : ""}> ${t("mp.adm.pub")}</label>
         <span class="mgerr" role="alert" id="mperr"></span>
         ${c ? `<button type="button" class="btn ghost2 tldel" id="mpdel">${t("tl.delete")}</button>` : ""}
@@ -301,7 +258,28 @@ async function adMapEdit(box, c) {
       const v = el.value.trim();
       v ? x.sections[el.dataset.s] = v : delete x.sections[el.dataset.s];
     });
+    const races = mpRacesText([...box.querySelectorAll(".mprace")].map((r) => [r.querySelector("[data-race]").value, r.querySelector("[data-rbody]").value]));
+    races ? x.sections.races = races : delete x.sections.races;
     return x;
+  };
+  // A block per race: its name, its text; a race named again adds to its block.
+  const raceRow = (name, body) => {
+    const old = [...box.querySelectorAll(".mprace")].find((r) => r.querySelector("[data-race]").value.trim().toLowerCase() === name.trim().toLowerCase());
+    if (old) {
+      const ta = old.querySelector("[data-rbody]");
+      return ta.value = ta.value.trim() ? ta.value.trim() + "\n\n" + body : body, old;
+    }
+    const row = document.createElement("div");
+    row.className = "mpsecf mps-races mprace";
+    row.innerHTML = `<div class="mprace-h"><input data-race maxlength="60" aria-label="${t("mp.adm.raceName")}" value="${esc(name)}">
+      <button type="button" class="btn ghost2 small tldel" data-rdel>${t("tl.delete")}</button></div>
+      <textarea data-rbody rows="${Math.min(18, Math.max(5, body.split("\n").length + 1))}" maxlength="20000" placeholder="${esc(t("mp.adm.racePh"))}">${esc(body)}</textarea>`;
+    row.querySelectorAll("input,textarea").forEach((el) => el.addEventListener("input", update));
+    row.querySelector("[data-rdel]").onclick = () => {
+      const v = row.querySelector("[data-rbody]").value.trim();
+      (!v || confirm(t("mp.adm.raceDelSure", { r: row.querySelector("[data-race]").value || "?" }))) && (row.remove(), update());
+    };
+    return $$("#mprlist").append(row), row;
   };
   const copy = async (text, btn) => {
     try {
@@ -355,7 +333,7 @@ async function adMapEdit(box, c) {
     return msgs;
   };
   const allText = async () => (await messages()).map(mpDcPlain).join("\n\n");
-  box.querySelectorAll("input,textarea,select").forEach((el) => !["mpimp", "mpkb", "mpbr", "mpfrom", "mpto"].includes(el.id) && el.addEventListener("input", update));
+  box.querySelectorAll("input,textarea,select").forEach((el) => !["mpimp", "mpkb", "mpbr", "mpfrom", "mpto", "mpracenew"].includes(el.id) && el.addEventListener("input", update));
   $$("#mplimit").onchange = (e) => (S.limit = +e.target.value, store.set("mplimit", String(S.limit)), update());
   $$("#mplang").onchange = (e) => (S.lang = e.target.value, store.set("mplang", S.lang), update());
   $$("#mpfmt").onchange = (e) => (S.fmt = e.target.value, store.set("mpfmt", S.fmt), update());
@@ -392,20 +370,24 @@ async function adMapEdit(box, c) {
   // already keeps it, the new text below.
   const fill = (sections) => {
     for (const [k, v] of Object.entries(sections)) {
+      if (k === "races") {
+        mpRaceBlocks(v).forEach(([race, body]) => raceRow(race || t("mp.sec.other"), body));
+        continue;
+      }
       const el = box.querySelector(`[data-s="${k}"]`);
       el && (el.value = el.value.trim() ? el.value.trim() + "\n\n" + v : v);
+      MP_LEGACY.includes(k) && ($$("#mplegacy").open = !0);
     }
     update();
   };
-  // The technical list into the sections; it stays as it was, for Discord if wanted.
-  $$("#mpsort").onclick = () => {
-    const note = $$("#mpsortn"), r = mpSortTech(box.querySelector('[data-s="tech"]').value);
-    if (!r.n) return note.className = "small mgerr", note.textContent = t("mp.adm.sortNone");
-    const full = Object.keys(r.sections).filter((k) => box.querySelector(`[data-s="${k}"]`).value.trim());
-    if (full.length && !confirm(t("mp.adm.sortSure", { s: full.map((k) => t("mp.sec." + k)).join(", ") }))) return;
-    fill(r.sections), note.className = "small muted";
-    note.textContent = t("mp.adm.sortDone", { n: r.n, s: Object.keys(r.sections).map((k) => t("mp.sec." + k)).join(", ") });
+  mpRaceBlocks(x.sections.races).forEach(([race, body]) => raceRow(race || t("mp.sec.other"), body));
+  $$("#mpraceadd").onclick = () => {
+    const input = $$("#mpracenew"), name = input.value.trim();
+    if (!name) return input.focus();
+    const row = raceRow(name, "");
+    input.value = "", update(), row.querySelector("[data-rbody]").focus();
   };
+  $$("#mpracenew").onkeydown = (e) => e.key === "Enter" && (e.preventDefault(), $$("#mpraceadd").click());
   $$("#mpimpgo").onclick = () => {
     const r = mpImport($$("#mpimp").value);
     r.version && !$$("#mpver").value.trim() && ($$("#mpver").value = r.version);
@@ -524,12 +506,17 @@ async function adMapEdit(box, c) {
   gitGo.onclick = async () => {
     const from = $$("#mpfrom"), to = $$("#mpto");
     if (from.selectedIndex <= to.selectedIndex) return gitNote.className = "small mgerr", gitNote.textContent = t("mp.adm.gitOrder");
-    const el = box.querySelector('[data-s="tech"]');
-    if (el.value.trim() && !confirm(t("mp.adm.gitReplace"))) return;
+    // The draft goes into the race blocks, what belongs to no race into global changes.
+    const global = box.querySelector('[data-s="global"]');
+    if ((global.value.trim() || box.querySelector(".mprace")) && !confirm(t("mp.adm.gitReplace"))) return;
     gitGo.disabled = !0, gitNote.className = "small muted", gitNote.textContent = t("mp.adm.gitLoading");
     try {
       const r = await MPAPI(`git/compare?from=${from.value}&to=${to.value}&lang=${S.lang}`);
-      el.value = r.markdown, update(), gitNote.textContent = t("mp.adm.gitDone"), el.scrollIntoView({ block: "center", behavior: "smooth" });
+      const blocks = mpRaceBlocks(r.markdown), general = blocks.find(([n]) => n === r.general);
+      box.querySelectorAll(".mprace").forEach((row) => row.remove());
+      global.value = general ? general[1] : "";
+      blocks.filter((b) => b !== general).forEach(([race, body]) => raceRow(race, body));
+      update(), gitNote.textContent = `${r.info || ""} ${t("mp.adm.gitDone")}`.trim(), $$(".mpraces").scrollIntoView({ block: "start", behavior: "smooth" });
       // Patch notes the repository keeps, changed in the range: into the sections.
       (r.patchnotes || []).forEach((n) => {
         const b = document.createElement("button");

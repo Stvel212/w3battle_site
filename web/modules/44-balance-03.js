@@ -8,6 +8,35 @@ const BL_ABIL = [["Damage Spell", "#ff0000"], ["Passive Skill", "#00ffff"], ["Au
 const blAbilMod = () => `<div class="blabm"><div class="blabmh"><select class="bdsn blabcat" aria-label="${esc(t("bal.b.category"))}">${BL_ABIL.map(([n]) => `<option>${n}</option>`).join("")}</select>
     <input class="bdsn blabname" maxlength="60" placeholder="${esc(t("bal.b.abilName"))}"><button type="button" class="btn ghost2 blabx" aria-label="${esc(t("tl.delete"))}">✕</button></div>
   <textarea class="bdsn blabdesc" rows="2" maxlength="400" placeholder="${esc(t("bal.b.abilDesc"))}"></textarea></div>`;
+// The card of a constructed bonus: type tile, name, replaced unit, numbers, abilities, extra info.
+function blTextCard(tile, v) {
+  const colour = (c) => (BL_ABIL.find(([n]) => n === c) || [])[1] || "inherit";
+  return `<article class="kbcard blprev"><span class="bltype on big"><span>${esc(tile)}</span></span><div class="kbbody"><h3>${esc(v.name || t("bal.b.namePh"))}</h3>
+      ${v.rep ? `<p class="muted small">${t("bal.b.replaces")}: ${esc(v.rep)}</p>` : ""}${v.stats.length ? `<ul class="blbul">${v.stats.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${v.abil.map((a) => `<div class="blabp"><b style="color:${colour(a.cat)}">${esc(a.name)}</b> <span class="blabc">(${esc(a.cat)})</span>${a.desc ? `<div class="blabd">${esc(a.desc)}</div>` : ""}</div>`).join("")}
+      ${v.info ? `<p class="blinfo"><span class="blcmph">${t("bal.b.info")}</span><br>${esc(v.info).replace(/\n/g, "<br>")}</p>` : ""}</div></article>`;
+}
+// Reads a saved constructor text back into a card; "" when the text is not one.
+function blParseCard(text) {
+  const L = String(text || "").split("\n"), m = /^\[([A-Z0-9]+)\]\s*(.*)$/.exec(L[0] || "");
+  if (!m || !BL_TYPES.some(([, l]) => l === m[1])) return "";
+  const v = { name: m[2], rep: "", stats: [], abil: [], info: "" }, rep = t("bal.b.replaces") + ": ";
+  let sec = "", i = 1;
+  L[1] && L[1].startsWith(rep) && (v.rep = L[1].slice(rep.length), i = 2);
+  for (; i < L.length; i++) {
+    const l = L[i];
+    if (sec === "info") v.info += (v.info ? "\n" : "") + l;
+    else if (l === t("bal.b.stats") + ":") sec = "stats";
+    else if (l === t("bal.b.abil") + ":") sec = "abil";
+    else if (l === t("bal.b.info") + ":") sec = "info";
+    else if (sec === "stats" && l.startsWith("- ")) v.stats.push(l.slice(2));
+    else if (sec === "abil" && l.startsWith("- ")) {
+      const a = /^- (.*?) \(([^)]+)\)(?:: ([\s\S]*))?$/.exec(l);
+      v.abil.push(a ? { name: a[1], cat: a[2], desc: a[3] || "" } : { name: l.slice(2), cat: "", desc: "" });
+    }
+  }
+  return blTextCard(m[1], v);
+}
 function blBuilder(info, name, apart) {
   const opts = [["", "—"], ...(info ? info.units.map((u) => ["unit:" + u.k, u.name]) : []), ...(info ? info.heroes.map((h, i) => ["hero:" + i, h]) : [])];
   return `<div class="blbuild"><div class="bltypes" role="group" aria-label="${esc(t("bal.b.type"))}">${BL_TYPES.map(([k, l], i) => `<button type="button" class="bltype${i ? "" : " on"}" data-type="${k}" aria-pressed="${!i}" title="${esc(t("bal.type." + k))}"><span>${l}</span></button>`).join("")}</div>
@@ -27,10 +56,7 @@ function blBuilderWire(box) {
   const draw = () => {
     const v = read();
     box.querySelectorAll(".blabm").forEach((m) => m.querySelector(".blabcat").style.borderLeft = "4px solid " + colour(m.querySelector(".blabcat").value));
-    q("#blbprev").innerHTML = `<article class="kbcard blprev"><span class="bltype on big"><span>${type[1]}</span></span><div class="kbbody"><h3>${esc(v.name || t("bal.b.namePh"))}</h3>
-      ${v.rep ? `<p class="muted small">${t("bal.b.replaces")}: ${esc(v.rep)}</p>` : ""}${v.stats.length ? `<ul class="blbul">${v.stats.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-      ${v.abil.map((a) => `<div class="blabp"><b style="color:${colour(a.cat)}">${esc(a.name)}</b> <span class="blabc">(${esc(a.cat)})</span>${a.desc ? `<div class="blabd">${esc(a.desc)}</div>` : ""}</div>`).join("")}
-      ${v.info ? `<p class="blinfo"><span class="blcmph">${t("bal.b.info")}</span><br>${esc(v.info).replace(/\n/g, "<br>")}</p>` : ""}</div></article>`;
+    q("#blbprev").innerHTML = blTextCard(type[1], v);
   };
   box.querySelectorAll(".bltype").forEach((b) => b.onclick = () => {
     type = BL_TYPES.find(([k]) => k === b.dataset.type), box.querySelectorAll(".bltype").forEach((x) => (x.classList.toggle("on", x === b), x.setAttribute("aria-pressed", x === b)));

@@ -68,6 +68,7 @@ function blCard(p, item) {
     : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
   // A rebalance of an item shows its card from the Races tab as "Now".
   const cardNow = item && item.card && (p.mode || "rebalance") === "rebalance";
+  const made = (p.mode || "rebalance") === "rebalance" ? "" : blParseCard(p.text);
   const state = p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
   const verdict = p.verdict ? `<div class="blverdict v-${p.verdict.mark}"><b>${t("bal.verdict." + p.verdict.mark)}</b>${p.verdict.note ? `<span>${esc(p.verdict.note)}</span>` : ""}<span class="muted small">${playerLabel(p.verdict.by)}</span></div>` : "";
   // Votes: a compact row of the two buttons with their counts, and the voters in a row of their own.
@@ -90,7 +91,7 @@ function blCard(p, item) {
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}<span class="blacts">${p.canEdit ? `<button type="button" class="btn ghost2" data-edit>${t("bal.edit")}</button>` : ""}${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</span></div>
     <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
-    ${p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><p>${esc(p.text)}</p></div></div>` : `<p class="bltext">${esc(p.text)}</p>`}
+    ${p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}
     ${voting}${ballots}${verdict}${notes}${devbox}
     ${editbox}

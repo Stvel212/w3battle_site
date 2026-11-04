@@ -85,7 +85,7 @@ function blDiff(a, b) {
 }
 // A proposal's card text may start with a line {"n": title, "i": icon code}: the title and the icon the author chose.
 function blSplit(text) {
-  const m = /^\{\{(.*?)\}\}\n?/.exec(String(text || ""));
+  const m = /^\{\{(\{.*\})\}\}\n?/.exec(String(text || ""));
   let meta = {};
   if (m) try { meta = JSON.parse(m[1]) || {}; } catch {}
   return { n: String(meta.n || ""), i: String(meta.i || ""), mk: m ? text.slice(m[0].length) : String(text || "") };
@@ -94,7 +94,7 @@ function blSplit(text) {
 function blCardOf(item, meta, mk, edit, map, mark) {
   const pick = meta.i && map && map.get(meta.i) || item, name = meta.n || (item ? item.name : "");
   const nm = mark ? `<span class="diff ${mark}">${esc(name)}</span>`.replace(/<span class="diff (\w+)">/, (_, c) => `<span class="cl-${c}">`) : esc(name);
-  const ico = pick ? pick.ico(48) : "";
+  const ico = pick ? pick.ico(48) : edit ? '<span class="blnoico">+</span>' : "";
   return `<article class="kbcard blprev"${edit ? ` data-icon="${esc(pick ? pick.c : "")}"` : ""}>${edit ? `<button type="button" class="blicon" title="Icon">${ico}</button>` : ico}<div class="kbbody"><h3${edit ? ' class="blname" contenteditable="true" spellcheck="false"' : ""}>${edit ? esc(name) : nm}</h3><div class="w3txt blw3"${edit ? ' contenteditable="true" spellcheck="false"' : ""}>${fmtW3(mk)}</div></div></article>`;
 }
 // What the card holds as the proposal's text.

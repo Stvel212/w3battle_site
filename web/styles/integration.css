@@ -1467,3 +1467,32 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 @media (min-width: 1200px) {
   html.d2 .brandrow { width: calc(var(--rail-w) - 24px); margin-right: 0; justify-content: space-between; }
 }
+
+/* Balance: the voters row holds names only; reasons live in the discussion */
+.blcard .blballots.blrow .bl-against { padding: 0; border: 0; background: none; border-radius: 0; }
+
+/* Balance: comments separated by a 1px line */
+.blnotes ul { gap: 0; }
+.blnotes li { padding: 10px 0; border-top: 1px solid var(--line, rgba(255,255,255,.12)); }
+.blnotes li:first-child { border-top: 0; }
+
+/* Tournaments: player picker, timers, bracket tracks */
+.tpick { position: relative; max-width: 420px; }
+.tpickin { width: 100%; }
+.tpicklist { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface, #222); border: 1px solid var(--line, #444); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.tpicklist button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; background: none; border: 0; border-radius: 6px; color: inherit; cursor: pointer; text-align: left; }
+.tpicklist button:hover { background: rgba(255,255,255,.08); }
+.tcdl { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-weight: 700; color: var(--gold, #f1c24b); }
+.tcdl .tico { width: 16px; height: 16px; }
+.tbigcd { margin: 6px 0; font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tbigcd .muted { font-size: .85rem; font-weight: 600; margin-right: 6px; }
+.ttrack { margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1px solid var(--line, #555); }
+.ttrack.t-W { color: #5fd07a; border-color: #5fd07a; }
+.ttrack.t-L { color: #e05555; border-color: #e05555; }
+.ttrack.t-F { color: #f1c24b; border-color: #f1c24b; }
+.tcplist li { display: flex; align-items: center; gap: 8px; }
+.tcplist select { margin-left: auto; }
+
+/* Shrines: icons 10% smaller, closer to the tier name */
+.labtier { gap: 4px; }
+.labtier > span.labtierh { flex: 0 0 70px; }

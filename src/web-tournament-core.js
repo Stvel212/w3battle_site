@@ -33,8 +33,29 @@ function eliminationPlan(n, t) {
   return plan;
 }
 
+// Double elimination by counts: the winners' lobbies and the losers' lobbies play in the same round; the
+// winners' final, then the losers' final, then one grand final of those who came through.
+function doublePlan(n, t) {
+  const k = t.lobbySize, A = t.advance, plan = [], up = m => snake(Array(m).fill(null), lobbyCount(m, k)).reduce((s, g) => s + advanceCount(g.length, A), 0);
+  let W = n, L = 0, wFin = null, lFin = null;
+  for (let guard = 0; guard < 60; guard++) {
+    const wc = W > 0 ? lobbyCount(W, k) : 0, lc = L > 0 ? lobbyCount(L, k) : 0;
+    if (!wc && !lc) break;
+    const wNext = wc ? up(W) : 0, lNext = lc ? up(L) : 0, wDown = W - wNext, lFinal = wFin !== null && lc === 1;
+    plan.push({ stage: 'de', players: W + L, lobbies: wc + lc });
+    if (wc === 1) { wFin = wNext; W = 0; } else if (wc) W = wNext;
+    if (lFinal) { lFin = lNext; L = 0; } else L = lNext + (wc ? wDown : 0);
+    if (wFin !== null && lFin === null && !L) lFin = 0;
+    if (wFin !== null && lFin !== null) break;
+  }
+  plan.push({ stage: 'final', players: Math.min(k, (wFin || 0) + (lFin || 0)), lobbies: 1 });
+  return plan;
+}
+
 export function planAll(t, n) {
   n = Math.max(2, n);
+  if (t.format === 'custom') return [];
+  if (t.format === 'de') return doublePlan(n, t);
   const count = lobbyCount(n, t.lobbySize);
   if (t.format === 'swiss') {
     const plan = Array.from({ length: t.swissRounds }, () => ({ stage: 'swiss', players: n, lobbies: count }));
@@ -52,7 +73,7 @@ export function planAll(t, n) {
   return eliminationPlan(n, t);
 }
 
-function lobby(t, players, now, extra = {}) {
+export function lobby(t, players, now, extra = {}) {
   const row = { id: ++t.lobbySeq, players, places: null, game: '', matchId: null, at: null, by: '', ...extra };
   if (players.length === 1) Object.assign(row, { places: { [players[0]]: 1 }, bye: true, at: now });
   return row;
@@ -63,7 +84,56 @@ function eliminationRound(t, players, now) {
   return { stage: count === 1 ? 'final' : 'se', lobbies: snake(players, count).map(g => lobby(t, g, now)) };
 }
 
+// Double elimination: round 1 is the winners' bracket alone; later rounds carry both brackets.
+function winnersLobbies(t, players, now) {
+  const count = lobbyCount(players.length, t.lobbySize);
+  return snake(players, count).map(g => lobby(t, g, now, { track: 'W', final: count === 1 }));
+}
+
+// What the double elimination stands at after the finished rounds: who waits in each bracket and who won each one.
+function doubleState(t) {
+  const bySeed = list => list.sort((a, b) => seedOf(t, a) - seedOf(t, b));
+  let W = t.seeds.slice(), L = [], wFin = null, lFin = null;
+  for (const r of t.rounds) {
+    if (r.stage === 'final') break;
+    const up = [], down = [], lup = [];
+    for (const l of r.lobbies) {
+      const a = advanceCount(l.players.length, t.advance);
+      for (const bt of l.players) {
+        const passed = l.places[bt] <= a;
+        if (l.track === 'L') { if (passed) lup.push(bt); } else (passed ? up : down).push(bt);
+      }
+    }
+    const w = r.lobbies.filter(l => l.track === 'W'), lo = r.lobbies.filter(l => l.track === 'L');
+    if (w.some(l => l.final)) { wFin = bySeed(up); W = []; } else if (w.length) W = bySeed(up);
+    if (lo.some(l => l.final)) { lFin = bySeed(lup); L = []; } else L = bySeed([...lup, ...down]);
+  }
+  return { W, L, wFin, lFin };
+}
+
+function doubleNext(t, now) {
+  const { W, L, wFin, lFin } = doubleState(t), k = t.lobbySize;
+  if (wFin && (lFin || !L.length)) {
+    const players = [...wFin, ...(lFin || [])].sort((a, b) => seedOf(t, a) - seedOf(t, b)).slice(0, k);
+    return { stage: 'final', lobbies: [lobby(t, players, now, { track: 'F' })] };
+  }
+  const lobbies = [];
+  if (W.length) lobbies.push(...winnersLobbies(t, W, now));
+  if (L.length) {
+    const count = lobbyCount(L.length, k);
+    lobbies.push(...snake(L, count).map(g => lobby(t, g, now, { track: 'L', final: !!wFin && count === 1 })));
+  }
+  return { stage: 'de', lobbies };
+}
+
+// The organizer's own round: groups of battletags, each a lobby.
+export function customRound(t, groups, now) {
+  return { stage: 'custom', lobbies: groups.map(g => lobby(t, g, now)) };
+}
+
 export function startRounds(t, now) {
+  if (t.format === 'custom') return [];
+  if (t.format === 'de') return [{ stage: 'de', lobbies: winnersLobbies(t, t.seeds, now) }];
   if (t.format === 'se') return [eliminationRound(t, t.seeds, now)];
   const stage = t.format === 'groups' ? 'group' : 'swiss';
   return [{ stage, lobbies: snake(t.seeds, lobbyCount(t.seeds.length, t.lobbySize))
@@ -115,7 +185,10 @@ export function groupTables(t) {
 function advanceRound(t, now) {
   const r = t.rounds.at(-1);
   if (!r || r.lobbies.some(l => !l.places)) return false;
-  if (r.stage === 'final') {
+  if (t.format === 'custom') return false;
+  if (r.stage === 'de') {
+    t.rounds.push(doubleNext(t, now));
+  } else if (r.stage === 'final') {
     t.status = 'finished'; t.finishedAt = now;
   } else if (r.stage === 'se') {
     const advancing = [];
@@ -168,7 +241,7 @@ export function standings(t) {
   };
   for (let i = t.rounds.length - 1; i >= 0; i--) {
     const r = t.rounds[i];
-    if (!['se', 'final'].includes(r.stage)) continue;
+    if (!['se', 'final', 'de', 'custom'].includes(r.stage)) continue;
     const rows = r.lobbies.flatMap(l => l.players.map(bt => ({ bt, lobby: l.id, lp: l.places?.[bt] ?? null })));
     rows.sort((a, b) => (a.lp || 9) - (b.lp || 9) || seedOf(t, a.bt) - seedOf(t, b.bt));
     rows.forEach(x => push(x.bt, { round: i + 1, stage: r.stage, lobby: x.lobby, lobbyPlace: x.lp }));

@@ -36,8 +36,8 @@ function labMiscBody(pack) {
   const tier = { Q: 1, E: 2, W: 3 }, shrines = d.shrines || [];
   const tiers = [1, 2, 3].map((n) => [n, Object.keys(tier).find((k) => tier[k] === n), shrines.filter((s) => tier[kbKey(s)] === n)]);
   const shrineCard = `<section class="labcard"><h2 class="labh">${t("kb.h.shrines")}</h2><div class="labshrines">
-    <div><h3 class="lablbl">${t("lab.shrineSpells")}</h3>${tiers.filter(([, , list]) => list.length).map(([n, k, list]) =>
-      `<div class="labtier"><span class="labtierh">${t("kb.h.tier", { n })} [${k}]<b>${String(LAB_SHRINE_MIN[n]).padStart(2, "0")}:00</b></span><div class="labicons">${list.map((s) => labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)))).join("")}</div></div>`).join("")}</div></div></section>`;
+    <div>${tiers.filter(([, , list]) => list.length).map(([n, k, list]) =>
+      `<div class="labtier"><span class="labtierh">${t("kb.h.tier", { n })} [${k}]<b>${String(LAB_SHRINE_MIN[n]).padStart(2, "0")}:00</b></span><div class="labicons">${list.map((s) => labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)), 45)).join("")}</div></div>`).join("")}</div></div></section>`;
   return `<div class="labmisc">${damage}${bountyCard}${triggers}</div>
     <div class="labnsh">${neutrals ? `<section class="labcard"><h2 class="labh">${t("kb.h.neutrals")}</h2><div class="labneutrals">${neutrals}</div></section>` : "<div></div>"}${shrineCard}</div>`;
 }

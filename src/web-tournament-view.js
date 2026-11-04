@@ -11,6 +11,13 @@ const choice = (value, values, code) => {
   return value;
 };
 
+// Game days: "1", "1 or 2", "3-5".
+function gameDays(value) {
+  const text = textField(value ?? '1', 24, 'bad_days', 1).replace(/\s+/g, ' ');
+  if (!/^\d{1,2}( ?(-|–|—|\/|or|или) ?\d{1,2})?$/iu.test(text)) throw new ApiError(400, 'bad_days');
+  return text;
+}
+
 export function tournamentFields(fields, old) {
   if (!fields || typeof fields !== 'object' || Array.isArray(fields)) throw new ApiError(400, 'invalid_fields');
   const locked = old && !['upcoming', 'registration'].includes(old.status);
@@ -40,7 +47,8 @@ export function tournamentFields(fields, old) {
     sponsors: list(f.sponsors ?? [], 8, 40, 'bad_sponsors').filter(Boolean),
     size: integer(f.size ?? 16, 2, 128, 'bad_size'),
     lobbySize: k, advance: integer(f.advance ?? 1, 1, k - 1, 'bad_advance'),
-    format: choice(f.format ?? 'se', ['se', 'swiss', 'groups'], 'bad_format'),
+    format: choice(f.format ?? 'se', ['se', 'de', 'custom', 'swiss', 'groups'], 'bad_format'),
+    days: gameDays(f.days),
     seeding: choice(f.seeding ?? 'mmr', ['mmr', 'random', 'order'], 'bad_seeding'),
     points, swissRounds: integer(f.swissRounds ?? 3, 1, 12, 'bad_rounds'), finalTop: f.finalTop ?? true,
     groupGames: integer(f.groupGames ?? 2, 1, 6, 'bad_group_games'),
@@ -65,7 +73,7 @@ export function tournamentBrief(t) {
   const done = t.rounds.reduce((sum, r) => sum + r.lobbies.filter(l => l.places && !l.bye).length, 0);
   const total = plan.reduce((sum, r, i) => sum + (t.rounds[i]?.lobbies.filter(l => !l.bye).length ?? r.lobbies), 0);
   const fields = ['id', 'revision', 'title', 'status', 'size', 'startAt', 'map', 'prizeFund', 'format',
-    'lobbySize', 'advance', 'points', 'swissRounds', 'finalTop', 'groupGames', 'groupAdvance'];
+    'lobbySize', 'advance', 'points', 'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'days'];
   return { ...Object.fromEntries(fields.map(key => [key, t[key]])), count: t.players.length,
     finishedAt: t.finishedAt || null, champion: t.status === 'finished' ? standings(t)[0]?.bt || null : null,
     progress: { done, total: Math.max(done, total) } };
@@ -81,10 +89,10 @@ export function tournamentFull(t, user, countries = new Map()) {
     players: t.players.map(p => ({ bt: p.bt, at: p.at, seed: t.seeds.length ? seedOf(t, p.bt) : null, ...country(p.bt) })),
     rounds: t.rounds.map((r, i) => ({ n: i + 1, stage: r.stage,
       stageN: t.rounds.slice(0, i + 1).filter(x => x.stage === r.stage).length,
-      lobbies: r.lobbies.map(l => ({ id: l.id, group: l.group, bye: !!l.bye,
+      lobbies: r.lobbies.map(l => ({ id: l.id, group: l.group, track: l.track || null, final: !!l.final, bye: !!l.bye,
         players: l.players.map(bt => ({ bt, seed: seedOf(t, bt), place: l.places?.[bt] ?? null,
           pts: l.places && ['group', 'swiss'].includes(r.stage) ? t.points[l.places[bt] - 1] : null,
-          advances: !!l.places && r.stage === 'se' && l.places[bt] <= advanceCount(l.players.length, t.advance), ...country(bt) })),
+          advances: !!l.places && ['se', 'de'].includes(r.stage) && l.track !== 'F' && l.places[bt] <= advanceCount(l.players.length, t.advance), ...country(bt) })),
         done: !!l.places, game: l.game, matchId: l.matchId, at: l.at,
       })),
     })),

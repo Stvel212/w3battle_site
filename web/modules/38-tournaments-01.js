@@ -15,6 +15,22 @@ function tplan(f, n) {
     }
     return p;
   };
+  if (f.format === "custom") return [];
+  if (f.format === "de") {
+    // The winners' and losers' lobbies share rounds; then the winners' final, the losers' final and a grand final.
+    const out = [], up = (m) => sizes(m, L(m)).reduce((a, x) => a + Math.min(A, Math.max(1, x - 1)), 0);
+    let W = Math.max(2, n), Lo = 0, wFin = null, lFin = null;
+    for (let g = 0; g < 60; g++) {
+      const wc = W > 0 ? L(W) : 0, lc = Lo > 0 ? L(Lo) : 0;
+      if (!wc && !lc) break;
+      const wn = wc ? up(W) : 0, ln = lc ? up(Lo) : 0, wd = W - wn, lf = wFin !== null && lc === 1;
+      out.push({ stage: "de", lobbies: wc + lc });
+      wc === 1 ? (wFin = wn, W = 0) : wc && (W = wn);
+      lf ? (lFin = ln, Lo = 0) : Lo = ln + (wc ? wd : 0);
+      if (wFin !== null && lFin === null && !Lo && (lFin = 0), wFin !== null && lFin !== null) break;
+    }
+    return out.push({ stage: "final", lobbies: 1 }), out;
+  }
   if (n = Math.max(2, n), f.format === "swiss") {
     const p = Array.from({ length: f.swissRounds }, () => ({ stage: "swiss", lobbies: L(n) }));
     return f.finalTop && n > k && p.push({ stage: "final", lobbies: 1 }), p;

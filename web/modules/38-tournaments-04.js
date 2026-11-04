@@ -4,18 +4,18 @@ function tourGroups(x) {
 }
 function tourBracket(x, box) {
   if (!x.rounds.length) {
-    box.innerHTML = `<div class="panel empty">${t("tour.noBracket2", { p: planText(x.plan) })}</div>`;
+    box.innerHTML = `<div class="panel empty">${x.format === "custom" ? t("tour.u_customNone") : t("tour.noBracket2", { p: planText(x.plan) })}</div>`;
     return;
   }
   const canEdit = x.me && x.me.canManage && x.status === "running", cols = [];
   for (let i = 0; i < x.totalRounds; i++) {
     const r = x.rounds[i], plan = x.plan[i] || { lobbies: 1, players: 4 }, title = roundTitle(x, i), editable = canEdit && r && (i === x.rounds.length - 1 || i === x.rounds.length - 2 && !x.rounds[i + 1].lobbies.some((ll) => ll.done));
     cols.push(`<section class="tcol"><h3>${title}<span class="muted small">${r ? t("tour.lobbiesN", { n: r.lobbies.length }) : t("tour.waiting")}</span></h3>
-      ${r ? r.lobbies.map((l) => `<article class="tlob${l.done ? " done" : ""}${l.bye ? " bye" : ""}" data-lob="${l.id}"><header><b>${l.group != null ? t("tour.groupL", { g: GL(l.group) }) + " · " : ""}${t("tour.gameN", { n: l.id })}</b>${tgame(l.game)}${l.bye ? `<span class="muted small">${t("tour.bye")}</span>` : l.done ? '<span class="tok">✓</span>' : `<span class="muted small">${t("tour.pending")}</span>`}</header>
+      ${r ? r.lobbies.map((l) => `<article class="tlob${l.done ? " done" : ""}${l.bye ? " bye" : ""}" data-lob="${l.id}"><header><b>${l.group != null ? t("tour.groupL", { g: GL(l.group) }) + " · " : ""}${t("tour.gameN", { n: l.id })}</b>${l.track ? `<span class="ttrack t-${l.track}">${t("tour.u_t" + l.track)}</span>` : ""}${tgame(l.game)}${l.bye ? `<span class="muted small">${t("tour.bye")}</span>` : l.done ? '<span class="tok">✓</span>' : `<span class="muted small">${t("tour.pending")}</span>`}</header>
         <ol>${l.players.slice().sort((a, b) => (a.place || 9) - (b.place || 9) || a.seed - b.seed).map((p) => `<li class="${p.advances || l.bye ? "mgv" : ""}${p.place === 1 && !l.bye ? " win" : ""}">${p.place && !l.bye ? `<i class="tplc p${p.place}">${p.place}</i>` : '<i class="tplc">·</i>'}${tdot(p.bt)}${tname(p.bt)}${p.pts != null ? `<span class="tpts">+${p.pts}</span>` : ""}<span class="tsd">#${p.seed}</span></li>`).join("")}</ol>
         ${editable && !l.bye ? `<button type="button" class="linkbtn" data-res="${l.id}">${l.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`).join("") : Array.from({ length: plan.lobbies }, () => `<article class="tlob ghost"><header><b>${t("tour.tbd")}</b></header><ol>${Array.from({ length: Math.min(x.lobbySize || 4, Math.max(1, Math.ceil((plan.players || 4) / plan.lobbies))) }, () => '<li><i class="tplc">·</i><span class="muted">—</span></li>').join("")}</ol></article>`).join("")}</section>`);
   }
-  const hint = x.format === "swiss" ? t("tour.hintSwiss", { p: (x.points || []).join("/") }) : x.format === "groups" ? t("tour.hintGroups", { q: x.groupAdvance, n: x.advance }) : t("tour.bracketHint", { n: x.advance });
+  const hint = x.format === "swiss" ? t("tour.hintSwiss", { p: (x.points || []).join("/") }) : x.format === "groups" ? t("tour.hintGroups", { q: x.groupAdvance, n: x.advance }) : x.format === "custom" ? t("tour.u_customHintB") : t("tour.bracketHint", { n: x.advance });
   box.innerHTML = `<p class="muted small">${hint}</p>${tourGroups(x)}<div class="tbracket">${cols.join("")}</div>`, box.querySelectorAll("[data-res]").forEach((b) => b.onclick = () => tourResultForm(x, +b.dataset.res, b.closest(".tlob")));
 }
 function tourResultForm(x, lobbyId, card) {

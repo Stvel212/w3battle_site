@@ -37,3 +37,33 @@ const TERR = (e) => {
   const k = x.lobbySize || 4, f = x.format || "se";
   return f === "swiss" ? `${tfmtName(x)} · ${t("tour.toursN", { n: x.swissRounds })} · ${t("tour.lobbyK", { k })}${x.finalTop ? " · " + t("tour.finalTopK", { k }) : ""}` : f === "groups" ? `${tfmtName(x)} · ${t("tour.groupsOf", { k })} · ${t("tour.gamesN", { n: x.groupGames })} · ${t("tour.qualN", { n: x.groupAdvance })}` : `${tfmtName(x)} · ${t("tour.lobbyK", { k })} · ${t("tour.advN", { n: x.advance })}`;
 }, GL = (i) => String.fromCharCode(65 + i);
+
+// A timer to a moment: ticks every second while it is on the page.
+const tcd = (ms) => ms ? `<span class="tcd" data-end="${ms}">${ms > Date.now() ? countdown(ms - Date.now()) : "0"}</span>` : "";
+setInterval(() => document.querySelectorAll(".tcd").forEach((el) => {
+  const left = +el.dataset.end - Date.now();
+  el.textContent = left > 0 ? countdown(left) : "0";
+}), 1e3);
+// Players by BattleTag from the site: a field with suggestions among the registered; onPick gets the tag.
+function tourPicker(host, { taken = () => [], onPick }) {
+  host.innerHTML = `<div class="tpick"><input type="text" class="tpickin" autocomplete="off" maxlength="40" placeholder="${esc(t("tour.u_search"))}"><ul class="tpicklist" hidden></ul></div>`;
+  const input = host.querySelector("input"), list = host.querySelector("ul"), BT = /^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u;
+  typeof REG_OK !== "undefined" && !REG_OK && loadRegistered();
+  const pick = (bt) => (input.value = "", list.hidden = !0, onPick(bt)), draw = () => {
+    const q = input.value.trim().toLowerCase(), have = new Set(taken().map((x) => x.toLowerCase()));
+    const hits = q ? [...REG.values()].filter((u) => u.bt.toLowerCase().includes(q) && !have.has(u.bt.toLowerCase())).slice(0, 8) : [];
+    list.innerHTML = hits.map((u) => `<li><button type="button" data-bt="${esc(u.bt)}">${tdot(u.bt)}${esc(u.bt.split("#")[0])}<span class="muted small">#${esc(u.bt.split("#")[1] || "")}</span></button></li>`).join(""), list.hidden = !hits.length;
+  };
+  input.oninput = draw, input.onfocus = draw;
+  input.onkeydown = (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const v = input.value.trim(), hit = [...REG.values()].find((u) => u.bt.toLowerCase() === v.toLowerCase());
+    hit ? pick(hit.bt) : BT.test(v) ? pick(v) : list.querySelector("button") && pick(list.querySelector("button").dataset.bt);
+  };
+  list.onclick = (e) => {
+    const b = e.target.closest("[data-bt]");
+    b && pick(b.dataset.bt);
+  };
+  document.addEventListener("click", (e) => host.contains(e.target) || (list.hidden = !0));
+}

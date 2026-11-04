@@ -1,6 +1,6 @@
 import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson,
   requirePosting, requireStaff, requireUser, textField } from './web-common.js';
-import { advanceIfDone, standings, startRounds } from './web-tournament-core.js';
+import { advanceIfDone, customRound, standings, startRounds } from './web-tournament-core.js';
 import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision, getTournament, saveTournament } from './web-tournament-store.js';
 import { canManage, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
@@ -96,6 +96,30 @@ async function action(ctx, t, body) {
     } else t.players = t.players.filter(p => p !== found);
     log(t, ctx, name, bt);
     return;
+  } else if (name === 'round' || name === 'finish') {
+    // The organizer's own bracket: each round is set by hand, after the previous one is played.
+    if (t.format !== 'custom' || t.status !== 'running') throw new ApiError(400, 'bad_state');
+    const last = t.rounds.at(-1);
+    if (last && last.lobbies.some(l => !l.places)) throw new ApiError(400, 'round_open');
+    if (name === 'finish') {
+      if (!last) throw new ApiError(400, 'bad_state');
+      t.status = 'finished'; t.finishedAt = ctx.now;
+    } else {
+      const raw = body.lobbies;
+      if (!Array.isArray(raw) || !raw.length || raw.length > 64) throw new ApiError(400, 'bad_round');
+      const roster = new Map(t.players.map(p => [p.bt.toLowerCase(), p.bt])), used = new Set();
+      const groups = raw.map(g => {
+        if (!Array.isArray(g) || !g.length || g.length > t.lobbySize) throw new ApiError(400, 'bad_round');
+        return g.map(x => {
+          const bt = roster.get(String(x).toLowerCase());
+          if (!bt || used.has(bt)) throw new ApiError(400, 'bad_round');
+          used.add(bt);
+          return bt;
+        });
+      });
+      t.rounds.push(customRound(t, groups, ctx.now));
+      advanceIfDone(t, ctx.now);
+    }
   } else if (name === 'start') {
     editableRoster(t);
     if (t.players.length < 2) throw new ApiError(400, 'few_players');
@@ -145,6 +169,23 @@ async function result(ctx, t, body) {
   if (t.status === 'finished') log(t, ctx, 'finish', standings(t)[0]?.bt || '');
 }
 
+// Players chosen when the tournament is made: battletags, those of site users linked to their accounts.
+async function initialPlayers(ctx, list, size) {
+  if (list === undefined) return [];
+  if (!Array.isArray(list) || list.length > 128) throw new ApiError(400, 'bad_players');
+  const tags = [...new Map(list.map(x => {
+    const bt = textField(x, 64, 'bad_battletag');
+    if (!/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(bt)) throw new ApiError(400, 'bad_battletag');
+    return [bt.toLowerCase(), bt];
+  })).values()];
+  if (tags.length > size) throw new ApiError(403, 'full');
+  if (!tags.length) return [];
+  const { results } = await ctx.db.prepare('SELECT id,battletag FROM web_users WHERE battletag IN (SELECT value FROM json_each(?))')
+    .bind(JSON.stringify(tags)).all();
+  const users = new Map(results.map(u => [u.battletag.toLowerCase(), u]));
+  return tags.map(bt => ({ uid: users.get(bt.toLowerCase())?.id || null, bt: users.get(bt.toLowerCase())?.battletag || bt, at: ctx.now }));
+}
+
 const paths = new Set(['list', 'get', 'save', 'action', 'result', 'register', 'unregister']);
 export async function tournamentRoute(context) {
   const { request, url } = context;
@@ -177,7 +218,7 @@ export async function tournamentRoute(context) {
   if (route === 'save' && body.id === undefined) {
     const fields = tournamentFields(body.fields);
     const t = { ...fields, organizer: fields.organizer || ctx.user.bt, status: 'registration',
-      createdAt: ctx.now, createdBy: ctx.user.bt, players: [], seeds: [], rounds: [], lobbySeq: 0, log: [] };
+      createdAt: ctx.now, createdBy: ctx.user.bt, players: await initialPlayers(ctx, body.fields.players, fields.size), seeds: [], rounds: [], lobbySeq: 0, log: [] };
     log(t, ctx, 'create', t.title);
     const created = await createTournament(ctx, t);
     return json({ ok: true, id: created.id, revision: created.revision });

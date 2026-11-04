@@ -179,7 +179,7 @@ function labRaceBody(code, pack, R, B, A) {
     labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [[t("bd.towers"),
       [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || LAB_KEYS[i])),
         ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
-    labPanel(t("kb.tab.bonuses"), "", [["", (d.bonuses || []).map(bonusIco)]]),
+    labPanel(t("kb.tab.bonuses"), "", [[t("lab.curBonuses"), (d.bonuses || []).map(bonusIco)]]),
     labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), LAB_HEAD), [
       [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
         ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), LAB_ICO, unitKeys[k])),

@@ -1105,3 +1105,41 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .hictip[hidden] { display: none; }
 @media (max-width: 900px) { .hgrid.hrow { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 560px) { .hgrid.hrow { grid-template-columns: minmax(0, 1fr); } }
+/* Player profile: a compact record card, games, win rate and a wins/losses bar */
+.pstat { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #95714944; background: #15141ac0; }
+.pst-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pst-games { font-size: .78rem; color: var(--muted); }
+.pst-games b { font-size: 1.15rem; color: var(--fg); margin-right: 4px; }
+.pst-wr { font-size: 1.3rem; font-weight: 700; color: var(--gold, #e4c48c); }
+.pst-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #2a2a33; }
+.pst-bar .w { background: var(--good, #3fbf5a); }
+.pst-bar .l { background: var(--bad, #e8412f); }
+.pst-wl { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+.pst-wl b { font-size: .95rem; }
+.pst-wl .w, .pst-wl .w b { color: var(--good, #3fbf5a); }
+.pst-wl .l, .pst-wl .l b { color: var(--bad, #e8412f); }
+/* Player profile: model closer to the text, four narrow race cards, the recent games in the right third */
+.career-races { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+.career-races > .profile-favorite { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); min-height: 470px; }
+.career-races > .career-race-grid { grid-column: 3; grid-row: 2; grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; padding: 14px 7px 14px 14px; gap: 8px; }
+.career-races > .career-race-grid .career-race { padding: 8px 12px; gap: 4px 10px; }
+.career-races > .career-race-grid .career-race img, .career-races > .career-race-grid .career-race .ic { width: 40px; height: 40px; }
+.career-recentg { grid-column: 4; grid-row: 2; z-index: 3; display: grid; grid-template-rows: auto repeat(4, minmax(0, 1fr)); gap: 8px; padding: 14px 14px 14px 7px; min-width: 0; }
+.career-recentg h4 { margin: 0; font: 700 .95rem/1.2 var(--f-body); color: #cdb98f; letter-spacing: .04em; }
+.rgame { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); text-decoration: none !important; color: inherit; min-width: 0; }
+.rgame.win { background: linear-gradient(100deg, rgba(63, 191, 90, .26), rgba(63, 191, 90, .06)); border-color: rgba(63, 191, 90, .45); }
+.rgame.loss { background: linear-gradient(100deg, rgba(232, 65, 47, .26), rgba(232, 65, 47, .06)); border-color: rgba(232, 65, 47, .45); }
+.rgame:hover { filter: brightness(1.15); }
+.rg-wl { font: 800 2rem/1 var(--f-display, inherit); width: 28px; text-align: center; flex: none; }
+.rgame.win .rg-wl { color: #5fe07c; }
+.rgame.loss .rg-wl { color: #ff6a55; }
+.rg-ic { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; min-width: 0; flex: 1 1 auto; }
+.rg-meta { display: grid; justify-items: end; gap: 4px; margin-left: auto; flex: none; }
+.rg-meta small { font-size: .7rem; color: var(--muted); }
+@media (max-width: 900px) {
+  .career-races > .profile-favorite { grid-template-columns: 1fr 1fr; min-height: 300px; }
+  .career-races > .career-race-grid { grid-column: 1; grid-row: 3; padding: 0; }
+  .career-recentg { grid-column: 1; grid-row: 4; padding: 12px 0 0; }
+}
+.career-races > .career-race-grid { grid-template-rows: auto repeat(4, minmax(0, 1fr)); }
+.career-races > .career-race-grid::before { content: "\00a0"; font-size: .95rem; line-height: 1.2; }

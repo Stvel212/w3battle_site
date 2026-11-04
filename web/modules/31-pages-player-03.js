@@ -32,13 +32,15 @@ pages.player = async function(tag) {
   const realTag = p ? p.tag : (all.realTag || tag);
   p && !p.region && all.rows.length && (p.region = all.rows[0].p.region);
   const isMe = me() && sameTag(me(), realTag);
-  PF.tag !== realTag && (PF.tag = realTag, PF.page = 1, PF.q = "", PF.tab = "history");
+  PF.tag !== realTag && (PF.tag = realTag, PF.page = 1, PF.q = "", PF.tab = "history", PF.ratingPool = void 0);
   // The W3Champions rating is a separate record: its own block, never mixed into the main one.
   const w3 = p && p.w3c;
   const statRow = (ic, label, val, id) => `<div class="srow"><span class="si" aria-hidden="true">${ic}</span><span>${label}</span><b class="num"${id ? ` id="${id}"` : ""}>${val}</b></div>`;
   // The page shows one record at a time, W3Battle's or W3Champions', as chosen in the header.
   function draw() {
-  const pool = PF.ratingPool === "w3c" ? "w3c" : "ladder", isW3 = pool === "w3c", rec = isW3 ? w3 : p, platform = isW3 ? "W3Champions" : "W3Battle";
+  // The record with games is shown; with games on both, the one with more, and the header offers the other.
+  const games1 = (k) => all.mine.filter((m) => matchPool(m) === k).length, nB = games1("ladder"), nC = games1("w3c"), none = !nB && !nC, both = nB > 0 && nC > 0;
+  const pool = !nC ? "ladder" : !nB ? "w3c" : PF.ratingPool || (nC > nB ? "w3c" : "ladder"), isW3 = pool === "w3c", rec = isW3 ? w3 : p, platform = isW3 ? "W3Champions" : "W3Battle";
   const a = playerAgg(tag, ms.filter((m) => matchPool(m) === pool)), cnt = (r) => a.rows.filter((x) => x.p.result === r).length;
   const games = a.rows.filter(({ p }) => ["WIN", "LOSS"].includes(p.result)).slice(0, 10), wins = games.filter(({ p }) => p.result === "WIN").length;
   const recent = `<div class="psec"><span class="lbl">${t("player.form")}</span>${games.length
@@ -46,31 +48,29 @@ pages.player = async function(tag) {
     : `<small class="muted">${lang === "ru" ? "Нет завершённых игр" : "No completed games"}</small>`}</div>`;
   const [kw, kl, kwr, kg] = rec ? [rec.wins, rec.losses, fmtPct(rec.wr), rec.games] : isW3 ? ["—", "—", "—", "—"]
     : [cnt("WIN"), cnt("LOSS"), a.form.length ? fmtPct(pct(cnt("WIN"), a.rows.filter((x) => x.p.result).length)) : "—", a.mine.length];
+  const nw = Number(kw) || 0, nl = Number(kl) || 0;
   app.innerHTML = `<div class="wrap"><main class="page">
     ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${lang === "ru" ? "ЛИЧНЫЙ КАБИНЕТ" : "MY ACCOUNT"}</span><h1>${lang === "ru" ? "Мой профиль" : "My profile"}</h1><p>${lang === "ru" ? "Ваша история матчей, статистика и прогресс на арене." : "Your matches, statistics and arena progress."}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
     <div class="profile" data-league="${mmrLeague(rec) !== "unranked" ? mmrLeague(rec) : "unranked"}">
       <aside class="panel pside">
-        <div class="pname">${rankBadge(rec && rec.rank)}<div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>
+        <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>
         <div class="pident">${avatar(realTag, a.raceList)}<div class="prate">${leagueBadge(rec)}<div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div></div></div>
         <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
-        <section class="profile-rating-switch">${recent}
-        <div class="slist">
-          ${statRow("↶", t("player.prevMmr"), "…", "pprev")}
-          ${statRow("▲", t("ladder.wins"), kw)}
-          ${statRow("▼", t("ladder.losses"), kl)}
-          ${statRow("%", t("ladder.wr"), kwr)}
-          ${statRow("Σ", t("ladder.games"), kg)}
-          ${statRow("★", t("player.peakMmr"), "…", "ppeak")}
+        <section class="profile-rating-switch">
+        <div class="pstat">
+          <div class="pst-top"><span class="pst-games"><b class="num">${kg}</b> ${t("ladder.games")}</span><span class="pst-wr num">${kwr}</span></div>
+          <div class="pst-bar" role="img" aria-label="${kw} / ${kl}"><i class="w" style="width:${nw + nl ? pct(nw, nw + nl) : 0}%"></i><i class="l" style="width:${nw + nl ? pct(nl, nw + nl) : 0}%"></i></div>
+          <div class="pst-wl"><span class="w">▲ <b class="num">${kw}</b> ${t("ladder.wins")}</span><span class="l"><b class="num">${kl}</b> ${t("ladder.losses")} ▼</span></div>
         </div>${rec && rec.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
         ${isW3 && !rec ? `<small class="muted">${lang === "ru" ? "Нет рейтинговых данных W3Champions" : "No W3Champions rating data"}</small>` : ""}</section>
         ${REG_OK ? `<div class="regline ${isReg(realTag) ? "yes" : "no"}">${isReg(realTag) ? `${VB_OK}<span><b>${t("reg.yes")}</b>${regSince(realTag) ? `<small>${t("reg.since", { d: regSince(realTag) })}</small>` : ""}</span>` : `${VB_NO}<span><b>${t("reg.noShort")}</b><small>${t("reg.no")}</small></span>`}</div>` : ""}
         ${isMe ? `<button class="btn ghost2 wide" id="plogout" type="button">${t("cab.logout")}</button>` : ""}
       </aside>
       <section class="pmain">
-        ${profileCareerShowcase(a, pool)}
+        ${none ? `<div class="panel empty">${lang === "ru" ? "Нет игр" : "No games"}</div>` : `${profileCareerShowcase(a, pool, both)}
         ${isMe && p && !isW3 ? progressBlock(p, LB || [], a) : ""}
         <div class="ptabs" role="tablist">${["history", "stats", "rivals", "info"].map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${t("player.tabs." + k)}</button>`).join("")}</div>
-        <div id="ptab"></div>
+        <div id="ptab"></div>`}
       </section>
     </div>
   </main></div>`;
@@ -157,11 +157,11 @@ pages.player = async function(tag) {
   const tabs = { history: historyTab, stats: statsTab, rivals: rivalsTab, info: infoTab };
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {
     PF.tab = b.dataset.tab, app.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)), tabs[PF.tab]();
-  }), tabs[PF.tab]();
+  }), none || tabs[PF.tab]();
   app.querySelectorAll("[data-profile-pool]").forEach((b) => b.onclick = () => {
     b.dataset.profilePool !== pool && (PF.ratingPool = b.dataset.profilePool, PF.page = 1, draw());
   });
-  mountFavoriteRotation();
+  none || mountFavoriteRotation();
   mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);

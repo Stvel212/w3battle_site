@@ -475,6 +475,17 @@ async function adMapEdit(box, c) {
     try {
       const r = await MPAPI(`git/compare?from=${from.value}&to=${to.value}&lang=${S.lang}`);
       el.value = r.markdown, update(), gitNote.textContent = t("mp.adm.gitDone"), el.scrollIntoView({ block: "center", behavior: "smooth" });
+      // Patch notes the repository keeps, changed in the range: into the sections.
+      (r.patchnotes || []).forEach((n) => {
+        const b = document.createElement("button");
+        b.type = "button", b.className = "btn ghost2 small mpnotes", b.textContent = t("mp.adm.notesGo", { f: n.name });
+        b.onclick = () => {
+          const m = mpImport(n.text);
+          m.version && !$$("#mpver").value.trim() && ($$("#mpver").value = m.version);
+          fill(m.sections), b.disabled = !0, b.textContent = t("mp.adm.notesDone", { f: n.name });
+        };
+        gitNote.append(" ", b);
+      });
     } catch (ex) {
       gitNote.className = "small mgerr", gitNote.textContent = MPERR(ex.message);
     }

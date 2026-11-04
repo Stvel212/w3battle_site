@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError, json } from '../src/http.js';
 import { webRoute } from '../src/web-router.js';
-import { patchLines, areaOf, techMarkdown } from '../src/web-map-git.js';
+import { patchChanges, areaOf, objectOf, techMarkdown } from '../src/web-map-git.js';
 import { fixture, webRequest } from './web-auth-helpers.js';
 
 async function call(env, path, options = {}) {
@@ -16,40 +16,45 @@ async function call(env, path, options = {}) {
 }
 const commit = (sha, date, message, parents = 1) => ({ sha, commit: { message, committer: { date } }, author: { login: 'dev' }, parents: Array(parents).fill({}) });
 const PATCH = [
-  "@@ -10,6 +10,6 @@ class FootmanDef",
+  "@@ -10,8 +10,8 @@ class FootmanDef",
   "   new UnitDefinition('h000', 'hfoo')",
   "-    ..setHitPoints(400)",
   "+    ..setHitPoints(450)",
   "-    ..setTooltipExtended(\"Deals 20 damage to nearby enemies.\")",
   "+    ..setTooltipExtended(\"Deals 25 damage to nearby enemies.\")",
-  "-    let x = foo()",
-  "+    let x = bar()",
+  "-    ..setManaCost(1, 46)",
+  "-    ..setManaCost(2, 42)",
+  "+    ..setManaCost(1, 50)",
+  "+    ..setManaCost(2, 50)",
+  "-    let x = foo(3)",
+  "+    let x = bar(4)",
 ].join('\n');
 
-test('a field changed in the source shows under its object, other code only counted', () => {
-  const { lines, code } = patchLines(PATCH);
-  assert.equal(lines.length, 2);
-  assert.match(lines[0], /^\* `h000`: .*\*\*\.\.setHitPoints\(400\)\*\* -> \*\*\.\.setHitPoints\(450\)\*\*/);
-  assert.match(lines[1], /^\* `h000`: .*\*\*20\*\* -> \*\*25\*\*/);
-  assert.equal(code, 2);
-  assert.deepEqual(['wurst/Races/Human/Footman.wurst', 'wurst/Items/Sword.wurst', 'wurst/Main.wurst', 'wurst/Castles/MainCastleUndead.wurst'].map(areaOf),
-    ['Human', 'Items', 'Global', 'Undead']);
+test('a data line changed reads as its field and numbers; code is left out', () => {
+  const { changes, text } = patchChanges(PATCH);
+  assert.deepEqual(changes, ['HP 400 -> 450', 'Deals 20 -> 25 damage to nearby', 'mana cost 46/42 -> 50']);
+  assert.equal(text, 0);
+  assert.equal(patchChanges('@@ -1 +1 @@\n-  ..setTooltipExtended("Hits hard")\n+  ..setTooltipExtended("Hits very hard")').text, 1);
+  assert.deepEqual(['wurst/Races/BloodElf/Footman.wurst', 'wurst/Items/Sword.wurst', 'wurst/Main.wurst', 'wurst/Objects/Castles/MainCastleUndead.wurst'].map(areaOf),
+    ['Blood Elf', 'Items', '', 'Undead']);
+  assert.deepEqual(objectOf('wurst/Bonuses/Demon/MannorothsPets.wurst'), { kind: 'Bonus', name: 'Mannoroths Pets' });
 });
 
-test('the digest lists the commits and the files by area, graphics only counted', () => {
-  const md = techMarkdown({ base_commit: { sha: 'aaaaaaa1111' },
-    commits: [commit('bbbbbbb2222', '2026-10-01T00:00:00Z', 'Footman HP'), commit('ccccccc3333', '2026-10-02T00:00:00Z', 'Merge', 2)],
-    files: [{ filename: 'wurst/Races/Human/Footman.wurst', status: 'modified', additions: 3, deletions: 3, patch: PATCH },
-      { filename: 'imports/footman.blp', status: 'added' }, { filename: 'README.md', status: 'modified' }] }, 'en');
-  assert.match(md, /^\*\*aaaaaaa → bbbbbbb\*\* · commits: 1 · files: 3/);
-  assert.match(md, /\* 2026-10-01 `bbbbbbb` Footman HP/);
-  assert.doesNotMatch(md, /Merge/);
-  assert.match(md, /### Human\n\*\*`Races\/Human\/Footman\.wurst`\*\* \+3 −3/);
-  assert.match(md, /\(2 lines of other code\)/);
-  assert.match(md, /\*\*Graphics and sounds\*\*: files: 1 added, 0 changed, 0 removed/);
-  assert.doesNotMatch(md, /README/);
+test('the digest reads like patch notes: by race, balance numbers, descriptions, no code', () => {
+  const { markdown: md, notes } = techMarkdown({ base_commit: { sha: 'aaaaaaa1111' },
+    commits: [commit('bbbbbbb2222', '2026-10-01T00:00:00Z', 'Footman HP and mana cost buff'), commit('ccccccc3333', '2026-10-02T00:00:00Z', 'Fix123'),
+      commit('ddddddd4444', '2026-10-02T00:00:00Z', 'Merge branch x', 2)],
+    files: [{ filename: 'wurst/Races/Human/Footman.wurst', status: 'modified', patch: PATCH },
+      { filename: 'wurst/Bonuses/Human/HolyLight.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setTooltipExtended("Heals a lot")\n+  ..setTooltipExtended("Heals much")' },
+      { filename: 'wurst/Heroes/Human/Uther.wurst', status: 'added' },
+      { filename: 'imports/footman.blp', status: 'added' }, { filename: 'README.md', status: 'modified' }, { filename: 'PATCHNOTES_1.60.md', status: 'added' }] }, 'en');
+  assert.match(md, /## \*\*Human\*\*\n\n### Balance Changes\n\* \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50/);
+  assert.match(md, /### Other Changes\n\* Added: \*\*Uther\*\*\n\* Descriptions changed: \*\*Holy Light\*\*/);
+  assert.match(md, /### Commits\n\* Footman HP and mana cost buff$/m);
+  assert.doesNotMatch(md, /Fix123|Merge|README|let x|wurst/);
+  assert.match(md, /Graphics and sounds: files: 1 added, 0 changed, 0 removed/);
+  assert.deepEqual(notes, ['PATCHNOTES_1.60.md']);
 });
-
 test('admins read the map repository through GitHub with the read-only token', async t => {
   const env = await fixture(t), asked = [], real = globalThis.fetch;
   t.after(() => { globalThis.fetch = real; });
@@ -64,7 +69,9 @@ test('admins read the map repository through GitHub with the read-only token', a
       : Response.json([commit('bbbbbbb2222', '2026-10-02T00:00:00Z', 'Footman HP\n\nlonger text'), commit('aaaaaaa1111', '2026-10-01T00:00:00Z', 'Start')]);
     if (u.pathname.includes('/compare/aaaaaaa1111...bbbbbbb2222')) return Response.json({ base_commit: { sha: 'aaaaaaa1111' },
       commits: [commit('bbbbbbb2222', '2026-10-02T00:00:00Z', 'Footman HP')],
-      files: [{ filename: 'wurst/Races/Human/Footman.wurst', status: 'modified', additions: 3, deletions: 3, patch: PATCH }] });
+      files: [{ filename: 'wurst/Races/Human/Footman.wurst', status: 'modified', additions: 3, deletions: 3, patch: PATCH }, { filename: 'PATCHNOTES_1.60.md', status: 'added' }] });
+    if (u.pathname.endsWith('/contents/PATCHNOTES_1.60.md') && u.searchParams.get('ref') === 'bbbbbbb2222')
+      return Response.json({ encoding: 'base64', content: btoa('## Buffs\n* Footman') });
     return new Response('', { status: 500 });
   };
   assert.equal((await call(env, '/map/git/commits', { user: 'moderator' })).status, 403);
@@ -77,8 +84,8 @@ test('admins read the map repository through GitHub with the read-only token', a
   assert.equal((await call(env, '/map/git/commits?branch=a%20b', { user: 'admin' })).status, 400);
   assert.equal((await call(env, '/map/git/compare?from=xyz&to=bbbbbbb2222', { user: 'admin' })).status, 400);
   const diff = await (await call(env, '/map/git/compare?from=aaaaaaa1111&to=bbbbbbb2222&lang=ru', { user: 'admin' })).json();
-  assert.match(diff.markdown, /\*\*Коммиты\*\*\n\* 2026-10-02 `bbbbbbb` Footman HP/);
-  assert.match(diff.markdown, /### Human/);
+  assert.match(diff.markdown, /## \*\*Human\*\*\n\n### Изменения баланса\n\* \*\*Footman\*\*: HP 400 -> 450/);
+  assert.deepEqual(diff.patchnotes, [{ name: 'PATCHNOTES_1.60.md', text: '## Buffs\n* Footman' }]);
 });
 
 test('the Discord preview gives the messages the webhook would post, without the technical list', async t => {

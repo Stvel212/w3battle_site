@@ -3,12 +3,9 @@ import { ApiError } from './web-common.js';
 // The technical changelog: what the map's source (its private GitHub repository) says
 // changed between two commits an admin picks. The site reads it with a read-only
 // token (the secret GITHUB_MAP_TOKEN): the branches, a branch's latest commits, and
-// the comparison of two, written as Markdown: the commits, then by race (Global,
-// Items, Ultimates for the rest) each changed file with its numbers and tooltip texts
-// old -> new under the object they belong to, other code only counted.
-// tools/map-changelog-draft.mjs does the same from a local checkout.
+// the comparison of two, written as patch notes in Markdown (see techMarkdown).
 const REPO = /^[\w.-]{1,100}\/[\w.-]{1,100}$/, SHA = /^[0-9a-f]{7,40}$/i, BRANCH = /^[\w./-]{1,100}$/;
-const MAX_TEXT = 19000, MAX_FILE_LINES = 25;
+const MAX_TEXT = 19000;
 
 export function repoOf(env) {
   const repo = String(env.MAP_REPO || 'Stvel212/SurvivalChaosReborn');
@@ -39,154 +36,180 @@ export async function gitCommits(env, branch) {
   return { branch: name, branches: branches.map(b => b.name), commits: commits.map(commitView) };
 }
 
-// Object-data field codes that show up in raw definitions.
+// The digest reads like patch notes, not like a diff: by race, the numbers that changed
+// in the objects' data ("**Footman**: HP 400 -> 450"), the objects whose descriptions
+// changed and those added or removed; other code is left out, and so are commit
+// messages that say nothing ("fix", "123"). Patch notes the repository keeps
+// (PATCHNOTES_*.md) that changed in the range come back whole, to import.
+const SETTER = { HitPoints: 'HP', HitPointsMaximumBase: 'HP', ManaMaximum: 'mana', ManaMaximumBase: 'mana', Armor: 'armor', ArmorBase: 'armor', DefenseBase: 'armor',
+  AttackDamageBase: 'damage', AttackBaseDamage: 'damage', AttackCooldown: 'attack cooldown', AttackRange: 'attack range', GoldCost: 'gold cost', LumberCost: 'lumber cost',
+  Cooldown: 'cooldown', ManaCost: 'mana cost', CastRange: 'cast range', AreaofEffect: 'area', AreaOfEffect: 'area', DurationNormal: 'duration', DurationHero: 'hero duration',
+  MovementSpeedBase: 'move speed', MoveSpeed: 'move speed', HitPointsRegenerationRate: 'HP regen', ManaRegeneration: 'mana regen', BuildTime: 'build time' };
 const FIELD = { acdn: 'cooldown', amcs: 'mana cost', adur: 'duration', ahdu: 'hero duration', aran: 'cast range', aare: 'area',
-  ua1b: 'base damage', ua1d: 'damage dice', ua1s: 'dice sides', ua1c: 'attack cooldown', ua1r: 'attack range', uhpm: 'HP', uhpr: 'HP regen',
+  ua1b: 'damage', ua1d: 'damage dice', ua1s: 'dice sides', ua1c: 'attack cooldown', ua2c: 'attack 2 cooldown', ua1r: 'attack range', uhpm: 'HP', uhpr: 'HP regen',
   umpm: 'mana', umpr: 'mana regen', udef: 'armor', ugol: 'gold cost', ulum: 'lumber cost', ubld: 'build time', umvs: 'move speed',
   gcst: 'gold cost', gtim: 'research time', glvl: 'levels' };
-const plain = s => s.replace(/\|c[0-9a-f]{8}/gi, '').replace(/\|r/gi, '').replace(/\|n/gi, ' / ').replace(/\\\\/g, '\\').replace(/`/g, "'");
-const noise = l => !l.trim() || /^\s*(import|package|\/\/|\/\*|\*|@compiletime\s*$|init\b|endpackage)/.test(l);
+const KINDS = { Bonuses: 'Bonus', Heroes: 'Hero', HeroAbilities: 'Hero', Spells: 'Spell', Ultimates: 'Ultimate', Items: 'Item', Castles: 'Fortress' };
+const STOP = new Set(['to', 'of', 'the', 'for', 'per', 'a', 'an', 'and', 'by', 'in', 'on', 'with', 'at']);
+const NUM = /[+-]?\d+(?:\.\d+)?%?(?:\/[+-]?\d+(?:\.\d+)?%?)*/g;
 const isData = l => /^\s*\.\.|setLvlData|createObjectDefinition|new \w*Definition|create\w*Def[ei]nition|"[^"]*\s[^"]*"/.test(l);
-const DEF = /(?:create\w*|new \w*Definition\w*|createObjectDefinition)\s*\((?:"\w+",\s*)?'([A-Za-z0-9]{4})'/;
 const short = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+const words = s => s.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim();
+// A line's text: Warcraft colour codes, Wurst's string joins and quotes gone.
+const clean = s => s.replace(/\|c[0-9a-f]{8}/gi, '').replace(/\|r/gi, '').replace(/\|n/gi, ' ').replace(/\\\\/g, '\\')
+  .replace(/"\s*\+\s*"/g, '').replace(/^\s*\.\./, '').replace(/^[\w.]+\(\s*(?=")/, '').replace(/"/g, '').replace(/\)\s*$/, '')
+  .replace(/^[\s+/]+|[\s+/;,]+$/g, '').replace(/\s+/g, ' ').trim();
+const shape = s => s.replace(NUM, '#');
 
 export function areaOf(file) {
   const m = /^wurst\/(?:Races|Heroes|Bonuses|Spells|Objects\/HeroAbilities|Objects\/Heroes|Objects\/Castles)\/([^/]+)\//.exec(file);
-  if (m && !/\.wurst$/.test(m[1])) return m[1];
+  if (m && !/\.wurst$/.test(m[1])) return words(m[1]);
   const c = /MainCastle([A-Z][A-Za-z]+)\.wurst$/.exec(file);
-  if (c) return c[1];
+  if (c) return words(c[1]);
   if (/^wurst\/Items\//.test(file)) return 'Items';
   if (/^wurst\/Ultimates\//.test(file)) return 'Ultimates';
-  return 'Global';
+  return '';
+}
+// The object a file defines: its name from the file's, its kind from the folder.
+export function objectOf(file) {
+  const parts = file.replace(/^wurst\//, '').replace(/\.(wurst|j)$/, '').split('/');
+  const kind = KINDS[[...parts].reverse().find(p => KINDS[p])] || '';
+  const base = parts.at(-1);
+  return { kind: /^MainCastle/.test(base) ? 'Fortress' : kind, name: /^MainCastle/.test(base) ? '' : words(base.replace(/Bonus$/, '')) };
 }
 
-// The changed runs of words of two lines, a word of context on each side.
-export function wordDiff(a, b) {
-  const x = a.match(/\S+/g) || [], y = b.match(/\S+/g) || [], n = x.length, m = y.length;
-  if (n * m > 40000) return [`**${short(a, 80)}** -> **${short(b, 80)}**`];
-  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const runs = [];
-  let i = 0, j = 0, run = null;
-  while (i < n || j < m) {
-    if (i < n && j < m && x[i] === y[j]) run && (runs.push(run), run = null), i++, j++;
-    else {
-      run ||= { i, a: [], b: [] };
-      if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) run.b.push(y[j++]);
-      else run.a.push(x[i++]);
+// What one changed data line says: "HP 400 -> 450", "every 3 -> 2 minutes".
+function change(a, b, raw) {
+  const x = a.match(NUM) || [], y = b.match(NUM) || [];
+  if (x.length !== y.length) return null;
+  const setter = /\.?\.?(?:set|add)(\w+)\(\s*(?:"(\w{4})"\s*,)?/.exec(raw);
+  // Text setters (tooltips, descriptions) read by the words around the number; level
+  // data by its field, else as a value.
+  const label = !setter || /Tooltip|Description|Name|Text|Suffix|Hotkey|List/.test(setter[1]) ? ''
+    : FIELD[setter[2]] || SETTER[setter[1]] || (/^LvlData/.test(setter[1]) ? 'value' : words(setter[1]).toLowerCase());
+  const out = [];
+  let from = 0;
+  for (let i = 0; i < x.length; i++) {
+    const at = b.indexOf(y[i], from);
+    from = at + y[i].length;
+    if (x[i] === y[i]) continue;
+    if (label) {
+      out.push({ label, a: x[i], b: y[i] });
+      continue;
     }
+    const before = b.slice(0, at).split(/\s+/).filter(Boolean).slice(-2).join(' ').replace(/[()[\]]/g, '').replace(/^\W+/, '').trim();
+    const after = b.slice(from).split(/[.,;:!?)]/)[0].trim().split(/\s+/).slice(0, 3);
+    for (; after.length && STOP.has(after.at(-1).toLowerCase()); ) after.pop();
+    out.push(`${before ? before + ' ' : ''}${x[i]} -> ${y[i]}${after.length ? ' ' + after.join(' ') : ''}`.trim());
   }
-  run && runs.push(run);
-  return runs.map(r => {
-    const before = x.slice(Math.max(0, r.i - 2), r.i).join(' '), after = x.slice(r.i + r.a.length, r.i + r.a.length + 2).join(' ');
-    return `${before ? '…' + before + ' ' : ''}**${r.a.join(' ') || '∅'}** -> **${r.b.join(' ') || '∅'}**${after ? ' ' + after + '…' : ''}`;
-  });
+  return out;
 }
-const similar = (a, b) => {
-  const x = new Set(a.match(/[A-Za-z_]{3,}/g) || []), y = new Set(b.match(/[A-Za-z_]{3,}/g) || []);
-  return [...x].filter(w => y.has(w)).length / Math.max(1, Math.min(x.size, y.size)) >= 0.6;
-};
 
-// One file's patch: lines of what changed in it.
-export function patchLines(patch) {
-  const lines = [];
-  let owner = '', minus = [], plus = [], code = 0;
-  const who = o => o ? `\`${o}\`: ` : '';
+// One file's patch: the numbers that changed, and whether only its texts did.
+export function patchChanges(patch) {
+  const changes = [];
+  let text = 0, minus = [], plus = [];
   const flush = () => {
-    const restA = [...minus], restB = [];
+    const left = [...minus];
     for (const p of plus) {
-      const k = restA.findIndex(m => similar(m.text, p.text));
-      if (k < 0) {
-        restB.push(p);
+      if (!isData(p)) continue;
+      const b = clean(p), k = left.findIndex(m => shape(clean(m)) === shape(b));
+      if (k >= 0) {
+        const [m] = left.splice(k, 1), c = change(clean(m), b, p);
+        c && changes.push(...c);
         continue;
       }
-      const [m] = restA.splice(k, 1), x = plain(m.text.trim()), y = plain(p.text.trim());
-      if (x === y) continue;
-      const changes = wordDiff(x, y);
-      if (!isData(p.text) && !/\d/.test(changes.join(''))) {
-        code++;
-        continue;
-      }
-      const fc = /"([a-z0-9]{4})"/.exec(y), field = fc && FIELD[fc[1]] ? ` (${FIELD[fc[1]]})` : '';
-      lines.push(`* ${who(p.owner)}${changes.map(s => short(s, 200)).join('; ')}${field}`);
+      // A line reworded: a text change, numbers or not.
+      const r = left.findIndex(m => isData(m) && /"/.test(m) && /"/.test(p));
+      r >= 0 ? (left.splice(r, 1), text++) : /"/.test(p) && text++;
     }
-    for (const m of restA) noise(m.text) || (isData(m.text) ? lines.push(`* − ${who(m.owner)}\`${short(plain(m.text.trim()), 150)}\``) : code++);
-    for (const p of restB) noise(p.text) || (isData(p.text) ? lines.push(`* + ${who(p.owner)}\`${short(plain(p.text.trim()), 150)}\``) : code++);
     minus = [], plus = [];
   };
   for (const l of String(patch || '').split('\n')) {
-    const h = /^@@[^@]*@@\s?(.*)$/.exec(l);
-    if (h) {
-      flush();
-      const def = DEF.exec(h[1]);
-      owner = def ? def[1] : '';
-      continue;
-    }
-    const def = DEF.exec(l);
-    if (l.startsWith('-')) minus.push({ text: l.slice(1), owner: def ? def[1] : owner });
-    else if (l.startsWith('+')) plus.push({ text: l.slice(1), owner: def ? def[1] : owner });
+    if (l.startsWith('-') && !l.startsWith('---')) minus.push(l.slice(1));
+    else if (l.startsWith('+') && !l.startsWith('+++')) plus.push(l.slice(1));
     else flush();
-    def && (owner = def[1]);
   }
   flush();
-  // Levels written alike (setX(1, …) and setX(2, …)) show once.
-  const seen = new Map();
-  for (const l of lines) {
-    const k = l.replace(/\((\d+),/g, '(N,'), was = seen.get(k);
-    seen.set(k, was ? { line: was.line, n: was.n + 1 } : { line: l, n: 1 });
+  // A field's levels in one line, "mana cost 46/42/38 -> 50"; texts written alike once.
+  const out = [], fields = new Map();
+  for (const c of changes) {
+    if (typeof c === 'string') {
+      out.includes(c) || out.push(c);
+      continue;
+    }
+    const f = fields.get(c.label);
+    f ? (f.a.push(c.a), f.b.push(c.b)) : (fields.set(c.label, { a: [c.a], b: [c.b] }), out.push(fields.get(c.label)), fields.get(c.label).label = c.label);
   }
-  const out = [...seen.values()].map(({ line, n }) => n > 1 ? `${line} ×${n}` : line);
-  return { lines: out, code };
+  const join = (v) => (new Set(v).size === 1 ? v[0] : v.join('/'));
+  return { changes: out.map(c => typeof c === 'string' ? c : `${c.label} ${join(c.a)} -> ${join(c.b)}`), text };
 }
 
-const LABEL = { ru: { commits: 'Коммиты', nCommits: 'коммитов', files: 'файлов', code: 'строк другого кода', graphics: 'Графика и звуки',
-  gfx: 'файлов: {a} добавлено, {c} изменено, {d} удалено', added: 'новый', removed: 'удалён', renamed: 'переименован из',
-  more: '… и ещё {n}', cut: '… дальше не поместилось: {n} файлов', truncated: 'GitHub отдал не все файлы сравнения' },
-  en: { commits: 'Commits', nCommits: 'commits', files: 'files', code: 'lines of other code', graphics: 'Graphics and sounds',
-    gfx: 'files: {a} added, {c} changed, {d} removed', added: 'new', removed: 'deleted', renamed: 'renamed from',
-    more: '… and {n} more', cut: '… the rest did not fit: {n} files', truncated: 'GitHub did not return every file of the comparison' } };
+const LABEL = {
+  ru: { general: 'Общее', balance: 'Изменения баланса', other: 'Прочие изменения', texts: 'Изменены описания', added: 'Добавлено', removed: 'Удалено',
+    commits: 'Коммиты', graphics: 'Графика и звуки', gfx: 'файлов: {a} добавлено, {c} изменено, {d} удалено', fortress: 'Крепость',
+    kind: { Bonus: 'Бонус', Hero: 'Герой', Spell: 'Способность', Ultimate: 'Ульта', Item: 'Предмет', Fortress: 'Крепость' },
+    head: 'Черновик из git: {a} → {b}, коммитов: {n}. Проверьте и перепишите своими словами.', more: '… и ещё {n}', notes: 'В репозитории изменились патчноуты: {f}.' },
+  en: { general: 'General', balance: 'Balance Changes', other: 'Other Changes', texts: 'Descriptions changed', added: 'Added', removed: 'Removed',
+    commits: 'Commits', graphics: 'Graphics and sounds', gfx: 'files: {a} added, {c} changed, {d} removed', fortress: 'Fortress',
+    kind: { Bonus: 'Bonus', Hero: 'Hero', Spell: 'Spell', Ultimate: 'Ultimate', Item: 'Item', Fortress: 'Fortress' },
+    head: 'Draft from git: {a} → {b}, {n} commits. Check it and put it in your own words.', more: '… and {n} more', notes: 'Patch notes changed in the repository: {f}.' } };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+// Commit messages worth a line: not "fix", "123", "ETC", merges or file updates.
+const telling = m => m.length >= 12 && /[A-Za-zА-Яа-я]{3,}.*\s.*[A-Za-zА-Яа-я]{3,}/.test(m)
+  && !/^(merge|update|create|delete|revert)\b/i.test(m) && !/^(fix(es|ed)?|etc|release|patch ?notes?|small fix|graphics|decorations|some beauty)\W*\d*$/i.test(m);
+export const NOTES = /(^|\/)PATCHNOTES[^/]*\.md$/i;
 
 export function techMarkdown(compare, lang = 'ru') {
-  const L = LABEL[lang] || LABEL.ru, commits = (compare.commits || []).map(commitView).filter(c => !c.merge);
-  const files = compare.files || [];
-  const out = [`**${compare.base_commit?.sha?.slice(0, 7) || ''} → ${commits.at(-1)?.sha.slice(0, 7) || ''}** · ${L.nCommits}: ${commits.length} · ${L.files}: ${files.length}`, '',
-    `**${L.commits}**`, ...commits.slice(-60).reverse().map(c => `* ${c.date} \`${c.sha.slice(0, 7)}\` ${c.message.replace(/[<>]/g, '')}`), ''];
-  const groups = new Map(), gfx = { a: 0, c: 0, d: 0 };
+  const L = LABEL[lang] || LABEL.ru, commits = (compare.commits || []).map(commitView).filter(c => !c.merge), files = compare.files || [];
+  const areas = new Map(), gfx = { a: 0, c: 0, d: 0 };
+  const area = a => areas.get(a) || areas.set(a, { balance: [], texts: [], added: [], removed: [] }).get(a);
   for (const f of files) {
     const name = f.filename, kind = f.status;
     if (/^imports\//.test(name) || /\.(blp|mdx|mdl|tga|dds|mp3|wav|flac|ogg)$/i.test(name)) {
       gfx[kind === 'added' ? 'a' : kind === 'removed' ? 'd' : 'c']++;
       continue;
     }
-    if (!/^wurst\/.*\.(wurst|j)$/.test(name) || /war3mapOld\.j$/.test(name)) continue;
-    const g = groups.get(areaOf(name)) || groups.set(areaOf(name), []).get(areaOf(name));
-    const { lines, code } = kind === 'removed' ? { lines: [], code: 0 } : patchLines(f.patch);
-    const tag = kind === 'added' ? ` (${L.added})` : kind === 'removed' ? ` (${L.removed})` : kind === 'renamed' ? ` (${L.renamed} \`${f.previous_filename}\`)` : '';
-    const shown = lines.slice(0, MAX_FILE_LINES);
-    lines.length > MAX_FILE_LINES && shown.push(`* ${fill(L.more, { n: lines.length - MAX_FILE_LINES })}`);
-    code && shown.push(`* (${code} ${L.code})`);
-    g.push([`**\`${name.replace(/^wurst\//, '')}\`**${tag} +${f.additions} −${f.deletions}`, ...shown]);
-  }
-  const order = [...groups.keys()].sort((a, b) => (a === 'Global' ? -1 : b === 'Global' ? 1 : a.localeCompare(b)));
-  let text = out.join('\n'), left = 0;
-  for (const area of order) {
-    let block = `\n### ${area}\n`;
-    for (const f of groups.get(area)) {
-      const piece = f.join('\n') + '\n';
-      if (text.length + block.length + piece.length > MAX_TEXT) left++;
-      else block += piece;
+    if (!/^wurst\/.*\.wurst$/.test(name)) continue;
+    const o = objectOf(name), A = area(areaOf(name));
+    const title = `${o.kind ? `[${L.kind[o.kind] || o.kind}] ` : ''}${o.name ? `**${o.name}**` : `**${L.fortress}**`}`;
+    if (kind === 'added' || kind === 'removed') {
+      o.name && A[kind].push(`**${o.name}**`);
+      continue;
     }
-    block.trim() !== `### ${area}` && (text += block);
+    const { changes, text } = patchChanges(f.patch);
+    changes.length && A.balance.push(`* ${title}: ${changes.slice(0, 8).map(c => short(c, 120)).join('; ')}${changes.length > 8 ? ` ${fill(L.more, { n: changes.length - 8 })}` : ''}`);
+    text && !changes.length && o.name && !A.texts.includes(`**${o.name}**`) && A.texts.push(`**${o.name}**`);
   }
-  (gfx.a || gfx.c || gfx.d) && (text += `\n**${L.graphics}**: ${fill(L.gfx, gfx)}\n`);
-  left && (text += `\n${fill(L.cut, { n: left })}\n`);
-  files.length >= 300 && (text += `\n_${L.truncated}_\n`);
-  return text.trim();
+  const notes = files.filter(f => NOTES.test(f.filename) && f.status !== 'removed').map(f => f.filename);
+  const out = [`-# ${fill(L.head, { a: compare.base_commit?.sha?.slice(0, 7) || '', b: commits.at(-1)?.sha.slice(0, 7) || '', n: commits.length })}`];
+  notes.length && out.push('', `> ${fill(L.notes, { f: notes.map(n => `\`${n}\``).join(', ') })}`);
+  const order = [...areas.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
+  for (const a of order) {
+    const A = areas.get(a), body = [];
+    A.balance.length && body.push(`### ${L.balance}`, ...A.balance.slice(0, 60), '');
+    const other = [...(A.added.length ? [`* ${L.added}: ${A.added.join(', ')}`] : []), ...(A.removed.length ? [`* ${L.removed}: ${A.removed.join(', ')}`] : []),
+      ...(A.texts.length ? [`* ${L.texts}: ${A.texts.slice(0, 30).join(', ')}`] : [])];
+    other.length && body.push(`### ${L.other}`, ...other, '');
+    body.length && out.push('', `## **${a || L.general}**`, '', ...body);
+  }
+  const said = [...new Set(commits.map(c => c.message).filter(telling))].slice(-40).reverse();
+  said.length && out.push('', `### ${L.commits}`, ...said.map(m => `* ${m.replace(/[<>]/g, '')}`));
+  (gfx.a || gfx.c || gfx.d) && out.push('', `-# ${L.graphics}: ${fill(L.gfx, gfx)}`);
+  let text = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  text.length > MAX_TEXT && (text = text.slice(0, text.lastIndexOf('\n', MAX_TEXT)) + '\n…');
+  return { markdown: text, notes };
 }
 
 export async function gitCompare(env, from, to, lang) {
   if (!SHA.test(from || '') || !SHA.test(to || '')) throw new ApiError(400, 'bad_commit');
   const compare = await github(env, `/compare/${from}...${to}`);
-  return { from: compare.base_commit?.sha || from, to, markdown: techMarkdown(compare, lang) };
+  const { markdown, notes } = techMarkdown(compare, lang);
+  // The patch notes as they stand at "to", for the editor to import.
+  const patchnotes = [];
+  for (const path of notes.slice(0, 3)) {
+    const f = await github(env, `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${to}`).catch(() => null);
+    f?.content && f.encoding === 'base64' && patchnotes.push({ name: path, text: new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, '')), c => c.charCodeAt(0))).slice(0, 60000) });
+  }
+  return { from: compare.base_commit?.sha || from, to, markdown, patchnotes };
 }

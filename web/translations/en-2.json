@@ -1013,7 +1013,7 @@
       "emojiHint": "A server emoji code: type \\:rogue: in Discord and copy what it turns into, like <:rogue:123…>. Kept in this browser.",
       "emojiNone": "The text has no race headings yet (### Race).",
       "git": "Technical list from git",
-      "gitHint": "The map repository's commits: pick the first and the last, and the site lists which files and fields changed. The text goes into \"Technical changes\": shown on the site, never posted to Discord.",
+      "gitHint": "The map repository's commits: pick the first and the last, and the site drafts patch notes: by race, which numbers changed in the objects' data, which descriptions changed, what was added and removed; other code is left out. The text goes into \"Technical changes\": shown on the site, never posted to Discord. A PATCHNOTES_*.md changed in the repository can be imported into the sections.",
       "branch": "Branch",
       "from": "From commit (older)",
       "to": "To commit (newer)",
@@ -1038,7 +1038,9 @@
       "noFile": "no file",
       "replace": "Replace the {p} file ({n})?",
       "uploaded": "Uploaded.",
-      "fileDelSure": "Delete the {p} file ({n})?"
+      "fileDelSure": "Delete the {p} file ({n})?",
+      "notesGo": "Import {f} into the sections",
+      "notesDone": "{f} imported"
     },
     "show": "Show changes",
     "hide": "Collapse",

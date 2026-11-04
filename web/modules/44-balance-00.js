@@ -30,6 +30,8 @@ const blPlain = (s) => String(s || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[
 // { kind, c, name, slug, desc, now, ico(size) }; one whose name is not unique in its
 // race keeps its rawcode as the slug.
 const blItem = (pack, kind) => (x) => ({ kind, c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "",
+  mk: [x.description || "", Array.isArray(x.cost) && x.cost.some((v) => v) ? t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "",
+    Array.isArray(x.timers) && x.timers.some((v) => v) ? t("kb.s.researchTime") + ": " + x.timers.filter((v) => v != null).join(" / ") : ""].filter(Boolean).join("<br>"),
   now: [kbName(x), blPlain(x.description), Array.isArray(x.cost) && x.cost.some((v) => v) ? t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "",
     Array.isArray(x.timers) && x.timers.some((v) => v) ? t("kb.s.researchTime") + ": " + x.timers.filter((v) => v != null).join(" / ") : ""].filter(Boolean).join("\n"),
   ico: (s) => kbIcon(pack, x.id, s, kbName(x)),
@@ -64,21 +66,25 @@ function blLeft(p) {
 }
 // One proposal: subject, text, the tally, ballots (reasons against stand out), and
 // the discussion, and the voting, verdict and delete controls the viewer has.
+// The card text in the game's markup; a plain text from before gets its line breaks.
+const blMk = (s) => /<br|<span|<hr/i.test(s) ? s : String(s).replace(/\n/g, "<br>");
 // The two texts side by side with the changed words marked, as in the changelog: removed on the left, added on the right.
 function blDiff(a, b) {
-  const x = a.split(/(\s+)/).filter(Boolean), y = b.split(/(\s+)/).filter(Boolean), n = x.length, m = y.length;
-  if (n * m > 4e6) return [esc(a), esc(b)];
+  const tok = (s) => [...s.matchAll(new RegExp(W3_TOKEN.source + "|\\s+|[^\\s<]+|<", "gi"))].map((m) => m[0]), x = tok(blMk(a)), y = tok(blMk(b)), n = x.length, m = y.length;
+  if (n * m > 4e6) return [blMk(a), blMk(b)];
   const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const word = (s) => /^[^\s<]/.test(s) || s === "<", put = (s, cls) => word(s) ? `<span class="diff ${cls}">${s}</span>` : s;
   let l = "", r = "", i = 0, j = 0;
-  const put = (s, cls) => !/\S/.test(s) || !cls ? esc(s) : `<span class="${cls}">${esc(s)}</span>`;
   while (i < n || j < m) {
-    if (i < n && j < m && x[i] === y[j]) l += esc(x[i]), r += esc(y[j]), i++, j++;
-    else if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) l += put(x[i++], "cl-removed");
-    else r += put(y[j++], "cl-added");
+    if (i < n && j < m && x[i] === y[j]) l += x[i], r += y[j], i++, j++;
+    else if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) l += put(x[i++], "removed");
+    else r += put(y[j++], "added");
   }
   return [l, r];
 }
+// An item's card as the Races tab draws it, around the text of the proposal.
+const blCardOf = (item, name, mk, attrs = "") => `<article class="kbcard blprev">${item ? item.ico(48) : ""}<div class="kbbody"><h3>${esc(name)}</h3><div class="w3txt blw3"${attrs}>${fmtW3(mk)}</div></div></article>`;
 function blCard(p, item) {
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
     : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
@@ -107,9 +113,62 @@ function blCard(p, item) {
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}<span class="blacts">${p.canEdit ? `<button type="button" class="btn ghost2" data-edit>${t("bal.edit")}</button>` : ""}${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</span></div>
     <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
-    ${(p.mode || "rebalance") === "rebalance" && p.before && p.text ? (([l, r]) => `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><p class="bldiff">${l}</p></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><p class="bldiff">${r}</p></div></div>`)(blDiff(p.before, p.text)) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
+    ${(p.mode || "rebalance") === "rebalance" && p.before && p.text ? (([l, r]) => `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, item ? item.name : p.code, l)}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, item ? item.name : p.code, r)}</div></div>`)(blDiff(p.before, p.text)) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}
     ${voting}${ballots}${verdict}${notes}${devbox}
     ${editbox}
     <div class="blfoot"><span class="mgerr" role="alert"></span></div></article>`;
+}
+
+// The editable card back to the game's markup: colours, sizes, bold and line breaks.
+function blSerial(root) {
+  const hex = (c) => { c = String(c || "").trim(); const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c); return m ? "#" + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, "0")).join("") : /^#[0-9a-f]{6}$/i.test(c) ? c : ""; };
+  const walk = (n) => {
+    let s = "";
+    n.childNodes.forEach((c) => {
+      if (c.nodeType === 3) return void (s += c.nodeValue.replace(/\u00a0/g, " "));
+      if (c.nodeType !== 1) return;
+      const tag = c.tagName;
+      if (tag === "BR") s += "<br>";
+      else if (tag === "HR") s += "<hr>";
+      else if (tag === "DIV" || tag === "P") { const inner = walk(c); s += (s && !s.endsWith("<br>") ? "<br>" : "") + inner; }
+      else {
+        let inner = walk(c);
+        if (!inner) return;
+        const col = hex(c.style.getPropertyValue("--c") || c.style.color || (tag === "FONT" ? c.getAttribute("color") : "")), px = parseInt(c.style.fontSize) || 0;
+        if (px) inner = `<span class="w3-size" style="font-size:${px}px;">${inner}</span>`;
+        if (col) inner = `<span class="w3-colored" style="color:${col};">${inner}</span>`;
+        if (tag === "B" || tag === "STRONG" || c.style.fontWeight === "bold" || +c.style.fontWeight >= 600) inner = `<span class="w3-bold">${inner}</span>`;
+        s += inner;
+      }
+    });
+    return s;
+  };
+  return walk(root).replace(/(<br>)+$/, "").trim();
+}
+const BL_COLORS = ["#ffcc00", "#ff0000", "#ff8000", "#00ff00", "#00ffff", "#1c86ee", "#a020f0", "#ffffff", "#9a9a9a"], BL_SIZES = [12, 14, 16, 18, 22, 28];
+const blTools = () => `<div class="bltool" role="toolbar"><button type="button" class="btn ghost2" data-cmd="bold"><b>B</b></button>${BL_COLORS.map((c) => `<button type="button" class="blsw" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}
+  <select class="bdsn blsize" aria-label="Size"><option value="">Aa</option>${BL_SIZES.map((n) => `<option>${n}</option>`).join("")}</select><button type="button" class="btn ghost2" data-cmd="removeFormat" aria-label="Clear">✕</button></div>`;
+function blToolsWire(box) {
+  const bar = box.querySelector(".bltool");
+  if (!bar) return;
+  const ed = () => { const n = getSelection().anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest("[contenteditable=true]"); };
+  bar.addEventListener("mousedown", (e) => e.target.closest("select") || e.preventDefault());
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !ed()) return;
+    document.execCommand("styleWithCSS", false, true);
+    b.dataset.col ? document.execCommand("foreColor", false, b.dataset.col) : document.execCommand(b.dataset.cmd);
+  });
+  bar.querySelector(".blsize").onchange = (e) => {
+    const box2 = ed(), px = +e.target.value;
+    if (!box2 || !px) return;
+    document.execCommand("styleWithCSS", false, false), document.execCommand("fontSize", false, "7");
+    box2.querySelectorAll('font[size="7"]').forEach((f) => { const sp = document.createElement("span"); sp.style.fontSize = px + "px", sp.innerHTML = f.innerHTML, f.replaceWith(sp); });
+    e.target.value = "";
+  };
+  // Pressing a toolbar select loses the selection: keep the last one inside an editor.
+  let saved = null;
+  document.addEventListener("selectionchange", () => { if (ed()) saved = getSelection().getRangeAt(0).cloneRange(); });
+  bar.querySelector(".blsize").addEventListener("mousedown", () => { if (saved) { const s = getSelection(); s.removeAllRanges(), s.addRange(saved); } });
 }

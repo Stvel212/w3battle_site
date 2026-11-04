@@ -22,7 +22,7 @@ async function kbRace(code, ver = "") {
 // Map tooltips carry a small subset of HTML: line breaks, rules and colored spans.
 // Everything else is escaped; unresolved tooltip references (<AOw2,DataA1>) become an ellipsis.
 // Changelogs also mark what was removed or added: <span class="diff removed|added">.
-const W3_TOKEN = /<br\s*\/?>|<hr\s*\/?>|<span class="w3-colored" style="color:\s*#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?;?">|<span class="diff (added|removed)">|<\/span>|<[A-Za-z0-9|~]{4},[A-Za-z0-9]+>/gi;
+const W3_TOKEN = /<br\s*\/?>|<hr\s*\/?>|<span class="w3-colored" style="color:\s*#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?;?">|<span class="diff (added|removed)">|<span class="w3-size" style="font-size:(\d{1,2})px;">|(<span class="w3-bold">)|<\/span>|<[A-Za-z0-9|~]{4},[A-Za-z0-9]+>/gi;
 function fmtW3(s) {
   s = String(s ?? "");
   let out = "", open = 0, last = 0;
@@ -34,6 +34,8 @@ function fmtW3(s) {
     else if (tok === "</span>") open > 0 && (out += "</span>", open--);
     else if (m[1]) out += `<span class="w3c" style="--c:#${m[1].toLowerCase()}">`, open++;
     else if (m[2]) out += `<span class="cl-${m[2].toLowerCase()}">`, open++;
+    else if (m[3]) out += `<span style="font-size:${Math.min(40, Math.max(8, +m[3]))}px">`, open++;
+    else if (m[4]) out += `<span style="font-weight:700">`, open++;
     else out += "…";
   }
   return out + esc(s.slice(last)) + "</span>".repeat(open);

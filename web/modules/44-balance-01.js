@@ -35,8 +35,9 @@ async function blPage(scopeSlug, itemCode) {
   const modeBar = race ? `<div class="blmodes" role="tablist">${BL_MODES.map((m) => `<button type="button" role="tab" class="btn ${mode === m ? "primary" : "ghost2"}" data-mode="${m}" aria-selected="${mode === m}">${t("bal.mode." + m)}</button>`).join("")}</div>` : "";
   const grp = ([k, h]) => items.some((b) => (b.group || b.kind) === k) ? `<div class="blgrp g-${k}">${h ? `<h3 class="bdpalg">${t(h)}</h3>` : ""}<div class="bdpick">${items.filter((b) => (b.group || b.kind) === k).map((b) => `<a class="bdpk${b === item ? " on" : ""}" href="${scopePath}/${b.slug}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(32)}<span>${esc(b.name)}</span>${blCount(blOpen(list, (p) => blScopeOf(p) === scope && p.code === b.c))}</a>`).join("")}</div></div>` : "";
   // Bonuses and fortress skills in the left column, towers, heroes and the Super Unit in the right.
-  const side = (keys, inn) => BL_GROUPS.filter(([k]) => keys.includes(k) === inn).sort((a, b) => keys.indexOf(a[0]) - keys.indexOf(b[0])).map(grp).join(""), right = ["upgrade", "hero", "super"];
-  const cats = `<div class="blcol">${side(right, !1)}</div><div class="blcol">${side(right, !0)}</div>`;
+  // Row one: bonuses | towers; row two: fortress skills | heroes and the Super Unit.
+  const cell = (keys) => keys.map((k) => grp(BL_GROUPS.find(([g]) => g === k))).join("");
+  const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade"])}</div><div class="blcol">${cell(["skill", "shrine", "ultimate"])}</div><div class="blcol blhs">${cell(["hero", "super"])}</div>`;
   const head = `<h3 class="bdpalg">${t(mode === "concept" ? "bal.conceptFor" : item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item && mode !== "concept" ? item.name : race ? codeName(race) : "" })}</h3>`;
   const foot = `<label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" maxlength="2000" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;
@@ -49,7 +50,7 @@ async function blPage(scopeSlug, itemCode) {
         <span class="blarrow" aria-hidden="true">→</span>
         <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>${foot}</div>`
     : `<div class="blform${mode === "concept" ? " blconcept" : ""}">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
-        <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "")}</div></div>${mode === "concept" ? `<div class="blwhyside">${foot}</div>` : foot}</div>`;
+        <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "", mode === "concept")}</div></div>${mode === "concept" ? `<div class="blwhyside"><div id="blbprev"></div>${foot.replace(/<label class="blreasonf">.*?<\/label>/s, "")}</div>` : foot}</div>`;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
       <div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div>
@@ -80,7 +81,7 @@ async function blPage(scopeSlug, itemCode) {
     if (text.length > 2000) return $("#blerr").textContent = t("bal.err.too_long");
     e.target.disabled = !0;
     try {
-      await BLAPI("propose", { ...(mode === "concept" && race ? { kind: "race", race, code: race } : subject), mode, before, text, reason: $("#blreason").value.trim() }), BL.state = "open", reload();
+      await BLAPI("propose", { ...(mode === "concept" && race ? { kind: "race", race, code: race } : subject), mode, before, text, reason: $("#blreason") ? $("#blreason").value.trim() : "" }), BL.state = "open", reload();
     } catch (x) {
       e.target.disabled = !1, $("#blerr").textContent = BLERR(x.message);
     }
@@ -107,7 +108,7 @@ async function blPage(scopeSlug, itemCode) {
     ed && (card.querySelector("[data-edit]").onclick = () => (ed.hidden = !ed.hidden), ed.querySelector("[data-edit-cancel]").onclick = () => (ed.hidden = !0),
       ed.querySelector("[data-edit-save]").onclick = () => {
         const v = (f) => ed.querySelector(`[data-f="${f}"]`).value.trim();
-        v("text") ? act("edit", { before: v("before"), text: v("text"), reason: v("reason") }) : err.textContent = t("bal.err.bad_text");
+        v("text") ? act("edit", { before: v("before"), text: v("text"), reason: v("reason"), mode: v("mode") }) : err.textContent = t("bal.err.bad_text");
       });
     const mark = card.querySelector("[data-mark]");
     mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".bldev input").value.trim() }));

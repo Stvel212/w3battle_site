@@ -77,7 +77,8 @@ function blCard(p, item) {
       ${p.myVote ? `<button type="button" class="blvb" data-v="" title="${esc(t("bal.withdraw"))}" aria-label="${esc(t("bal.withdraw"))}">↺</button>` : ""}</div>
       <div class="blwhy" hidden><textarea class="bdsn" rows="2" maxlength="1000" placeholder="${esc(t("bal.whyPh"))}"></textarea><button type="button" class="btn primary" data-v="against!">${t("bal.sendAgainst")}</button></div>`
     : `<div class="blvrow"><span class="blvb static blfor">▲ ${p.votes.for}</span><span class="blvb static blag">▼ ${p.votes.against}</span></div>`;  // The author and developers correct the text in place.
-  const editbox = p.canEdit ? `<div class="bledit" hidden><label><span class="blcmph">${t("bal.before")}</span><textarea class="bdsn" data-f="before" rows="4" maxlength="2000">${esc(p.before)}</textarea></label>
+  const editbox = p.canEdit ? `<div class="bledit" hidden><label><span class="blcmph">${t("bal.cat")}</span><select class="bdsn" data-f="mode">${BL_MODES.map((m) => `<option value="${m}"${(p.mode || "rebalance") === m ? " selected" : ""}>${t("bal.mode." + m)}</option>`).join("")}</select></label>
+      <label><span class="blcmph">${t("bal.before")}</span><textarea class="bdsn" data-f="before" rows="4" maxlength="2000">${esc(p.before)}</textarea></label>
       <label><span class="blcmph">${t("bal.after")}</span><textarea class="bdsn" data-f="text" rows="6" maxlength="2000">${esc(p.text)}</textarea></label>
       <label><span class="blcmph">${t("bal.reason")}</span><textarea class="bdsn" data-f="reason" rows="2" maxlength="2000">${esc(p.reason)}</textarea></label>
       <div class="blformb"><button type="button" class="btn ghost2" data-edit-cancel>${t("bal.cancel")}</button><button type="button" class="btn primary" data-edit-save>${t("bal.save")}</button></div></div>` : "";

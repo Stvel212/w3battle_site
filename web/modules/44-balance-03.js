@@ -8,15 +8,15 @@ const BL_ABIL = [["Damage Spell", "#ff0000"], ["Passive Skill", "#00ffff"], ["Au
 const blAbilMod = () => `<div class="blabm"><div class="blabmh"><select class="bdsn blabcat" aria-label="${esc(t("bal.b.category"))}">${BL_ABIL.map(([n]) => `<option>${n}</option>`).join("")}</select>
     <input class="bdsn blabname" maxlength="60" placeholder="${esc(t("bal.b.abilName"))}"><button type="button" class="btn ghost2 blabx" aria-label="${esc(t("tl.delete"))}">✕</button></div>
   <textarea class="bdsn blabdesc" rows="2" maxlength="400" placeholder="${esc(t("bal.b.abilDesc"))}"></textarea></div>`;
-function blBuilder(info, name) {
+function blBuilder(info, name, apart) {
   const opts = [["", "—"], ...(info ? info.units.map((u) => ["unit:" + u.k, u.name]) : []), ...(info ? info.heroes.map((h, i) => ["hero:" + i, h]) : [])];
   return `<div class="blbuild"><div class="bltypes" role="group" aria-label="${esc(t("bal.b.type"))}">${BL_TYPES.map(([k, l], i) => `<button type="button" class="bltype${i ? "" : " on"}" data-type="${k}" aria-pressed="${!i}" title="${esc(t("bal.type." + k))}"><span>${l}</span></button>`).join("")}</div>
     <label class="blbf"><span class="blcmph">${t("bal.b.name")}</span><input id="blbname" class="bdsn" maxlength="80" value="${esc(name || "")}" placeholder="${esc(t("bal.b.namePh"))}"></label>
     <label class="blbf"><span class="blcmph">${t("bal.b.replaces")}</span><select id="blbrep" class="bdsn">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>
     <label class="blbf"><span class="blcmph">${t("bal.b.stats")}</span><textarea id="blbstats" class="bdsn" rows="3" maxlength="600" placeholder="${esc(t("bal.b.statsPh"))}"></textarea></label>
-    <div class="blbf"><div class="blabh"><span class="blcmph">${t("bal.b.abil")}</span><button type="button" class="btn ghost2" id="blbadd">+ ${t("bal.b.add")}</button></div><div id="blbabils"></div></div>
+    <div class="blbf"><div class="blabh"><span class="blcmph">${t("bal.b.abil")}</span></div><button type="button" class="btn ghost2" id="blbadd">+ ${t("bal.b.add")}</button><div id="blbabils"></div></div>
     <label class="blbf"><span class="blcmph">${t("bal.b.info")}</span><textarea id="blbinfo" class="bdsn" rows="3" maxlength="600" placeholder="${esc(t("bal.b.infoPh"))}"></textarea></label>
-    <div id="blbprev"></div></div>`;
+    ${apart ? "" : `<div id="blbprev"></div>`}</div>`;
 }
 // Wires the constructor inside box; returns what it holds as the proposal's text.
 function blBuilderWire(box) {

@@ -969,6 +969,9 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .blcats .bldesc { grid-column: 1 / -1; }
 .blgrp.g-bonus .bdpick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .blgrp.g-bonus .bdpk { max-width: none; }
+.blgrp.g-upgrade .bdpick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.blgrp.g-upgrade .bdpk { max-width: none; }
+.blcats .blhs { display: flex; flex-wrap: wrap; gap: 0 14px; }
 @media (max-width: 1000px) { .blcats { grid-template-columns: minmax(0, 1fr); } }
 /* Proposals: two to a row (one alone keeps the left half), compact votes and discussion */
 .blcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }

@@ -131,10 +131,12 @@ async function edit(ctx, body) {
   if (!own && !dev) throw new ApiError(403, 'forbidden');
   if (!dev && ctx.now >= row.closes_at) throw new ApiError(409, 'voting_closed');
   const text = cleanText(body.text, 2000, 'bad_text', 1), before = cleanText(body.before, 2000, 'bad_text', 0), reason = cleanText(body.reason, 2000, 'bad_text', 0);
+  const mode = body.mode == null ? row.mode : body.mode;
+  if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx, own ? 'helper' : 'developer');
-  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET before=?,text=?,reason=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
-    .bind(before, text, reason, ctx.now, row.id, ...g.values);
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET before=?,text=?,reason=?,mode=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(before, text, reason, mode, ctx.now, row.id, ...g.values);
   if (own) {
     const [result] = await ctx.db.batch([statement]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');

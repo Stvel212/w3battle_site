@@ -1032,7 +1032,7 @@
       "noTech": "Technical changes are not posted to Discord.",
       "files": "Map files",
       "pick": "Upload a file…",
-      "filesHint": "The files are kept on the site (Cloudflare R2), one per platform; a new file replaces the one before. The post link above stays optional.",
+      "filesHint": "The files are kept on the site (Cloudflare R2), one per platform; a new file replaces the one before.",
       "filesSave": "Map files can be uploaded once the changelog is saved.",
       "dls": "{n} downloads",
       "noFile": "no file",

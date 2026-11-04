@@ -204,8 +204,6 @@ async function adMapEdit(box, c) {
         <label class="tf mpgrow"><span>${t("mp.adm.titleF")}</span><input id="mptitle" maxlength="120" placeholder="${t("mp.adm.titlePh")}" value="${esc(x.title)}"></label>
         <label class="tf"><span>${t("mp.date")}</span><input id="mpdate" type="date" value="${new Date(x.released).toISOString().slice(0, 10)}"></label>
       </div>
-      <label class="tf"><span>${t("mp.adm.dl")}</span><input id="mpdl" maxlength="300" placeholder="https://discord.com/channels/…" value="${esc(x.download)}"></label>
-      <p class="muted small">${t("mp.adm.dlHint")}</p>
       <div class="mpfiles"><b>${t("mp.adm.files")}</b>${c ? MP_PLATFORMS.map(([k, label]) => `<div class="mpfrow" data-pf="${k}"><span class="mpfname">${label}</span>
         <span class="muted small mpgrow" data-cur></span>
         <label class="btn ghost2 small mppick">${t("mp.adm.pick")}<input type="file" accept=".w3x,.w3m" hidden></label>
@@ -251,7 +249,7 @@ async function adMapEdit(box, c) {
     </div>`;
   const $$ = (s) => box.querySelector(s), err = $$("#mperr");
   const read = () => {
-    x.version = $$("#mpver").value.trim(), x.title = $$("#mptitle").value.trim(), x.download = $$("#mpdl").value.trim(), x.published = $$("#mppub").checked;
+    x.version = $$("#mpver").value.trim(), x.title = $$("#mptitle").value.trim(), x.published = $$("#mppub").checked;
     const day = $$("#mpdate").value;
     day && (x.released = Date.parse(day + "T00:00:00Z"));
     box.querySelectorAll("[data-s]").forEach((el) => {

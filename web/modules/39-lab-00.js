@@ -6,7 +6,7 @@ const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race:
 function labOffers(p) {
   return p.rerolls && p.initRace ? [p.initRace, ...p.rerollRaces].slice(0, p.rerolls + 1) : [p.race];
 }
-// screborn's W3Champions games on Reborn 1.58 – 1.59a fix5, kept as an archive (tools/screborn-archive.mjs).
+// screborn's W3Champions games on Reborn 1.58 – 1.59a fix6, kept as an archive (tools/screborn-archive.mjs).
 function labArchive() {
   return LAB.archive ||= fetch(KB_ROOT + "/archive.json").then((r) => r.json()).then(({ versions, codes, games }) => games.map((g, i) => {
     const c = (k) => k < 0 ? null : codes[k];

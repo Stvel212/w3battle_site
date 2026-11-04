@@ -497,7 +497,7 @@ async function labStats() {
       LAB.race = c, $("#labsb").querySelectorAll("[data-race]").forEach((a) => labCode(a.dataset.race) === c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
       const mine = ms.filter((m) => m.players.some((p) => p.race === c)), own = mine.map((m) => ({ ...m, players: m.players.filter((p) => p.race === c) }));
       const ownP = own.flatMap((m) => m.players), aura = itemStats(own, "aura").sort((a, b) => b.picks - a.picks), ult = itemStats(own, "ult").sort((a, b) => b.picks - a.picks);
-      const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 32), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
+      const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 43), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });
       const head = `<div class="labrhead"><h4 class="labrbon">${t("lab.bonuses")}</h4>${icon(c, 56)}<div><h3><a href="/lab/race/${labSlug(c)}">${esc(codeName(c))}</a></h3><span class="muted">${r.picks} ${t("races.picks")} · ${fmtPct(r.wr)} ${t("races.wr")} · ${t("races.k.place")} ${fmtNum1(r.place)}</span></div></div>`;
       if (LAB.rmode === "places") {
         // Each bonus of the race with the places of the games it was in (rolled or picked).
@@ -516,7 +516,7 @@ async function labStats() {
             const c = p[key], x = c && (m.get(c) || { c, n: 0, places: [0, 0, 0, 0] });
             x && (x.n++, p.place >= 1 && p.place <= 4 && x.places[p.place - 1]++, m.set(c, x));
           });
-          return [...m.values()].sort(byPlace).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 32), places: x.places }));
+          return [...m.values()].sort(byPlace).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 43), places: x.places }));
         };
         const sub = (title, list) => `<div class="labsub"><h4>${title}</h4>${labPlaces(list, LAB.ref)}</div>`;
         $("#labrd").innerHTML = head + `<div class="labsub">${labPlaces(bl, LAB.ref, !0)}</div>` +

@@ -252,7 +252,7 @@ async function blobs(env, oids) {
     Authorization: `Bearer ${String(env.GITHUB_MAP_TOKEN || '').trim()}`, 'Content-Type': 'application/json', 'User-Agent': 'w3battle-site' },
     body: JSON.stringify({ query, variables: { o: owner, n: name } }) });
   const j = response.ok ? await response.json() : null, repo = j?.data?.repository;
-  if (!repo) throw new ApiError(502, 'github_failed');
+  if (!repo) throw new Error(`graphql ${response.status} ${JSON.stringify(j?.errors || '').slice(0, 300)}`);
   return oids.map((_, i) => repo[`b${i}`]?.text ?? '');
 }
 
@@ -273,12 +273,23 @@ async function allFiles(env, compare) {
   }
   // The source files without a patch: their two versions read 40 to a GraphQL query
   // (one REST call each when GraphQL fails), then compared.
+  // Batches run four at a time within a time budget; GraphQL failing, a batch falls
+  // back to REST only while few files are left, so a range never takes minutes.
   const missing = out.filter(f => /^wurst\/.*\.wurst$/.test(f.filename) && !TECHNICAL.test(f.filename) && f.status === 'modified' && !f.patch && f.base).slice(0, MAX_BLOB_FILES);
-  for (let k = 0; k < missing.length; k += 20) {
-    const batch = missing.slice(k, k + 20), oids = batch.flatMap(f => [f.base, f.head]);
-    const texts = await blobs(env, oids).catch(() => Promise.all(oids.map(s => github(env, `/git/blobs/${s}`).then(decode))));
-    batch.forEach((f, i) => Object.assign(f, lineDiff(texts[2 * i] ?? '', texts[2 * i + 1] ?? '')));
-  }
+  const batches = [], start = Date.now();
+  for (let k = 0; k < missing.length; k += 20) batches.push(missing.slice(k, k + 20));
+  let failed = 0;
+  const run = async batch => {
+    if (Date.now() - start > 25000) return;
+    const oids = batch.flatMap(f => [f.base, f.head]);
+    const texts = await blobs(env, oids).catch(error => {
+      failed++, console.log('map git: graphql failed', String(error?.message || error));
+      return failed <= 2 ? Promise.all(oids.map(s => github(env, `/git/blobs/${s}`).then(decode))) : null;
+    });
+    texts && batch.forEach((f, i) => Object.assign(f, lineDiff(texts[2 * i] ?? '', texts[2 * i + 1] ?? '')));
+  };
+  for (let k = 0; k < batches.length; k += 4) await Promise.all(batches.slice(k, k + 4).map(run));
+  console.log('map git: files', out.length, 'compared', missing.filter(f => f.patch != null).length, 'of', missing.length, 'ms', Date.now() - start);
   return out;
 }
 

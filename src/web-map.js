@@ -1,6 +1,7 @@
 import { ApiError, gameFrom, integer, json, readJson, requirePosting, requireStaff, textField } from './web-common.js';
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { refreshIdentity } from './web-auth-identity.js';
+import { postChangelog, webhookUrl } from './web-map-discord.js';
 
 // The Map page: the map's changelogs, one per version, and where to download it.
 // Each changelog holds its sections as Markdown; admins write, publish and delete
@@ -61,7 +62,7 @@ async function list(ctx) {
   const staff = isAdmin(ctx.user);
   const { results } = await ctx.db.prepare(`${SELECT} WHERE c.game_id=? AND c.deleted_at IS NULL ${staff ? '' : 'AND c.published=1'}
     ORDER BY c.released_at DESC, c.id DESC LIMIT 200`).bind(ctx.game).all();
-  return { changelogs: results.map(view), canEdit: staff };
+  return { changelogs: results.map(view), canEdit: staff, ...(staff ? { canPost: !!webhookUrl(ctx.env) } : {}) };
 }
 
 async function record(ctx, id) {
@@ -129,5 +130,12 @@ export async function mapRoute(context) {
     }
   }
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
+  if (name === 'discord') {
+    requireStaff(ctx, 'admin');
+    requirePosting(ctx);
+    const body = await readJson(ctx.request);
+    const row = await record(ctx, integer(body?.id, 1, Number.MAX_SAFE_INTEGER));
+    return json(await postChangelog(ctx, view(row), { lang: body.lang === 'en' ? 'en' : 'ru', again: body.again === true }));
+  }
   throw new ApiError(404, 'not_found');
 }

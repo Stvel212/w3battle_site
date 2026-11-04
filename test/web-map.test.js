@@ -63,3 +63,32 @@ test('map changelogs reject malformed content', async t => {
   const draft = await (await save(env, 'admin', { ...log, sections: {}, published: false, download: '' })).json();
   assert.deepEqual([draft.changelog.sections, draft.changelog.download], [{}, ''], 'an empty draft is kept');
 });
+
+test('a published changelog goes to Discord through the webhook, once unless asked again', async t => {
+  const env = await fixture(t), calls = [], real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+    return new Response(JSON.stringify(init.method === 'POST' ? { id: '900' + calls.length, channel_id: '77' } : { guild_id: '55' }), { status: 200 });
+  };
+  const post = body => call(env, '/map/discord', { method: 'POST', user: 'admin', body });
+  const big = Array.from({ length: 400 }, (_, i) => `* **Unit ${i}**: HP ${i} -> ${i + 1}`).join('\n');
+  const { changelog } = await (await save(env, 'admin', { ...log, sections: { buffs: '### Dwarf\n' + big, fixes: '* Fixed @everyone' } })).json();
+  assert.equal((await post({ id: changelog.id })).status, 503, 'no webhook yet');
+  env.DISCORD_CHANGELOG_WEBHOOK = 'https://discord.com/api/webhooks/123456789/abcdefghijklmnopqrstuvwxyz';
+  assert.equal((await call(env, '/map/discord', { method: 'POST', user: 'moderator', body: { id: changelog.id } })).status, 403);
+  const r = await (await post({ id: changelog.id, lang: 'en' })).json();
+  assert.equal(r.link, 'https://discord.com/channels/55/77/9001');
+  const sent = calls.filter(c => c.method === 'POST');
+  assert.ok(sent.length >= 2 && sent.every(c => c.url.endsWith('?wait=true') && c.body.allowed_mentions.parse.length === 0));
+  assert.match(sent[0].body.content, /^# Survival Chaos Reborn 1\.59b — Venthyr rework\n-# 2026-11-01\n📥 \*\*Download the map:\*\* <https:\/\/discord\.com\/channels\/1\/2\/3>$/);
+  const embeds = sent.flatMap(c => c.body.embeds);
+  assert.ok(embeds.every(e => e.description.length <= 4096) && sent.every(c => c.body.embeds.length <= 10));
+  assert.deepEqual([embeds[0].title, embeds[1].title, embeds.at(-1).title], ['⬆️ Buffs', '⬆️ Buffs (continued)', '🛠️ Bug fixes']);
+  assert.ok(embeds[0].description.startsWith('**Dwarf**'));
+  assert.equal((await post({ id: changelog.id })).status, 409, 'already posted');
+  assert.equal((await post({ id: changelog.id, again: true })).status, 200);
+  await save(env, 'admin', { ...log, version: '1.59c', published: false });
+  const draft = (await list(env, 'admin')).changelogs.find(c => c.version === '1.59c');
+  assert.equal((await post({ id: draft.id })).status, 400, 'drafts stay off Discord');
+});

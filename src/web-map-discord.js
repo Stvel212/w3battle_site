@@ -1,0 +1,94 @@
+import { ApiError, audit } from './web-common.js';
+
+// A published changelog posted to the community's Discord through a webhook (the
+// secret DISCORD_CHANGELOG_WEBHOOK): a first message with the version, the date and
+// the download link, then each section as a coloured embed. An embed's text holds
+// 4096 characters, a message 10 embeds and 6000 characters of them; a longer section
+// goes on in the next embed, marked as continued.
+const HOOK = /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/;
+const EMBED_TEXT = 4000, MESSAGE_TEXT = 5800, MESSAGE_EMBEDS = 10;
+const SECTIONS = [['global', '🌐', 0x6fa8dc], ['buffs', '⬆️', 0x57b26a], ['nerfs', '⬇️', 0xd9534f],
+  ['reworks', '🔄', 0xc58af9], ['fixes', '🛠️', 0xe8a33d], ['other', '📝', 0x8a8f98]];
+const LABELS = {
+  ru: { global: 'Глобальные изменения', buffs: 'Баффы', nerfs: 'Нерфы', reworks: 'Реворки', fixes: 'Исправления багов', other: 'Прочее',
+    cont: 'продолжение', download: 'Скачать карту' },
+  en: { global: 'Global changes', buffs: 'Buffs', nerfs: 'Nerfs', reworks: 'Reworks', fixes: 'Bug fixes', other: 'Other',
+    cont: 'continued', download: 'Download the map' },
+};
+
+export function webhookUrl(env) {
+  const hook = String(env.DISCORD_CHANGELOG_WEBHOOK || '').trim();
+  return HOOK.test(hook) ? hook : null;
+}
+
+// Pieces of at most `max` characters, broken between lines (a longer line between words).
+function pieces(text, max) {
+  const out = [];
+  let cur = '';
+  for (let line of text.split('\n')) {
+    for (; line.length > max; ) {
+      const cut = line.lastIndexOf(' ', max), at = cut > max / 2 ? cut : max;
+      cur && (out.push(cur), cur = ''), out.push(line.slice(0, at)), line = line.slice(at).trimStart();
+    }
+    cur && cur.length + 1 + line.length > max ? (out.push(cur), cur = line) : cur = cur ? cur + '\n' + line : line;
+  }
+  cur.trim() && out.push(cur);
+  return out.map(p => p.trim()).filter(Boolean);
+}
+
+export function discordMessages(c, lang = 'ru') {
+  const L = LABELS[lang] || LABELS.ru, day = new Date(c.released).toISOString().slice(0, 10);
+  const content = [`# Survival Chaos Reborn ${c.version}${c.title ? ' — ' + c.title : ''}`, `-# ${day}`,
+    ...(c.download ? [`📥 **${L.download}:** <${c.download}>`] : [])].join('\n');
+  const embeds = [];
+  for (const [key, emoji, color] of SECTIONS) {
+    if (!c.sections[key]) continue;
+    // Embeds draw no headings: a race's heading is bold there.
+    const text = c.sections[key].replace(/^#{1,3}\s+(.+)$/gm, '**$1**');
+    pieces(text, EMBED_TEXT).forEach((description, i) =>
+      embeds.push({ title: `${emoji} ${L[key]}${i ? ` (${L.cont})` : ''}`, description, color }));
+  }
+  const messages = [{ content, embeds: [] }];
+  let size = 0;
+  for (const e of embeds) {
+    const n = e.title.length + e.description.length, last = messages[messages.length - 1];
+    if (last.embeds.length >= MESSAGE_EMBEDS || (last.embeds.length && size + n > MESSAGE_TEXT)) messages.push({ embeds: [e] }), size = n;
+    else last.embeds.push(e), size += n;
+  }
+  return messages;
+}
+
+async function send(hook, body) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(`${hook}?wait=true`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, allowed_mentions: { parse: [] } }) });
+    if (response.status === 429 && attempt < 2) {
+      const wait = Math.min(5, Number((await response.json().catch(() => ({}))).retry_after) || 1);
+      await new Promise(resolve => setTimeout(resolve, wait * 1000));
+      continue;
+    }
+    if (!response.ok) throw new ApiError(502, 'discord_failed');
+    return response.json();
+  }
+}
+
+// Posts the changelog; a version already posted goes again only when asked to.
+export async function postChangelog(ctx, c, { lang, again }) {
+  const hook = webhookUrl(ctx.env);
+  if (!hook) throw new ApiError(503, 'no_webhook');
+  if (!c.published) throw new ApiError(400, 'not_published');
+  const posted = await ctx.db.prepare(`SELECT details FROM web_audit WHERE game_id=? AND action='changelog.discord' AND target=?
+    ORDER BY id DESC LIMIT 1`).bind(ctx.game, c.version).first();
+  if (posted && !again) throw new ApiError(409, 'already_posted');
+  let first = null;
+  for (const message of discordMessages(c, lang)) {
+    const sent = await send(hook, message);
+    first ||= sent;
+  }
+  // The link to the first message needs the server the webhook posts in.
+  const info = await fetch(hook).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const link = info.guild_id && first?.channel_id && first?.id
+    ? `https://discord.com/channels/${info.guild_id}/${first.channel_id}/${first.id}` : '';
+  await audit(ctx, 'changelog.discord', c.version, link);
+  return { ok: true, link };
+}

@@ -214,6 +214,8 @@ async function adMapEdit(box, c) {
       <div class="mprow"><label class="tf"><span>${t("mp.adm.limit")}</span><select id="mplimit">${MP_LIMITS.map((n) => `<option value="${n}"${n === S.limit ? " selected" : ""}>${t(n > 2000 ? "mp.adm.nitro" : "mp.adm.plain", { n })}</option>`).join("")}</select></label>
         <label class="tf"><span>${t("mp.adm.heads")}</span><select id="mplang">${["ru", "en"].map((l) => `<option value="${l}"${l === S.lang ? " selected" : ""}>${l.toUpperCase()}</option>`).join("")}</select></label>
         <button type="button" class="btn ghost2" id="mpcopyall">${t("mp.adm.copyAll")}</button><button type="button" class="btn ghost2" id="mpmd">${t("mp.adm.saveMd")}</button></div></div>
+      ${c ? `<div class="mprow mphook"><button type="button" class="btn primary" id="mphook"${MP.data && MP.data.canPost ? "" : " disabled"}>${t("mp.adm.hook")}</button>
+        <span class="muted small" id="mphookn">${MP.data && MP.data.canPost ? t(c.published ? "mp.adm.hookHint" : "mp.adm.hookPub") : t("mp.adm.hookNone")}</span></div>` : ""}
       <div id="mpparts"></div></section>`;
   const $$ = (s) => box.querySelector(s), err = $$("#mperr");
   const read = () => {
@@ -251,6 +253,25 @@ async function adMapEdit(box, c) {
   $$("#mplimit").onchange = (e) => (S.limit = +e.target.value, store.set("mplimit", String(S.limit)), update());
   $$("#mplang").onchange = (e) => (S.lang = e.target.value, store.set("mplang", S.lang), update());
   $$("#mpcopyall").onclick = (e) => copy(update(), e.target);
+  // The webhook posts the saved, published version, its headings in the language chosen.
+  $$("#mphook") && ($$("#mphook").onclick = async (e) => {
+    const note = $$("#mphookn"), post = (again) => MPAPI("discord", { id: c.id, lang: S.lang, again });
+    if (!confirm(t("mp.adm.hookSure", { v: c.version }))) return;
+    e.target.disabled = !0, note.textContent = t("mp.adm.hookSending");
+    try {
+      let r;
+      try {
+        r = await post(!1);
+      } catch (ex) {
+        if (ex.message !== "already_posted" || !confirm(t("mp.adm.hookAgain", { v: c.version }))) throw ex;
+        r = await post(!0);
+      }
+      note.innerHTML = r.link ? `${t("mp.adm.hookDone")} <a href="${esc(r.link)}" target="_blank" rel="noopener">${t("mp.adm.hookOpen")}</a>` : esc(t("mp.adm.hookDone"));
+    } catch (ex) {
+      note.textContent = MPERR(ex.message);
+    }
+    e.target.disabled = !1;
+  });
   $$("#mpmd").onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([update()], { type: "text/markdown" })), a.download = `changelog-${(x.version || "draft").replace(/\s+/g, "_")}.md`, a.click(), setTimeout(() => URL.revokeObjectURL(a.href), 1000);

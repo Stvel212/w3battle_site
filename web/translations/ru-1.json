@@ -298,7 +298,8 @@
       "tiercard_clear": "очистил карточку тир-листов от",
       "changelog_save": "Список изменений сохранён",
       "changelog_publish": "Список изменений опубликован",
-      "changelog_delete": "Список изменений удалён"
+      "changelog_delete": "Список изменений удалён",
+      "changelog_discord": "Список изменений отправлен в Discord"
     },
     "done": {
       "role": "{n} теперь {r}",

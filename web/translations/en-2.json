@@ -938,7 +938,10 @@
       "version_taken": "This version already has a changelog.",
       "changelog_changed": "It was changed meanwhile: open it again.",
       "changelog_not_found": "Changelog not found.",
-      "forbidden": "Not allowed."
+      "forbidden": "Not allowed.",
+      "no_webhook": "The Discord webhook is not set up.",
+      "not_published": "Publish the changelog first.",
+      "discord_failed": "Discord refused the message: check the webhook."
     },
     "adm": {
       "title": "Map changelogs",
@@ -975,7 +978,16 @@
       "delSure": "Delete the changelog of {v}?",
       "copy": "Copy",
       "kbNone": "The knowledge base sees no changes between these versions.",
-      "kbCut": "Not everything fit in: {s}. Shorten the text."
+      "kbCut": "Not everything fit in: {s}. Shorten the text.",
+      "hook": "Post to Discord",
+      "hookHint": "The saved version is posted: each section as its own coloured block, headings in the language chosen above.",
+      "hookPub": "Publish the changelog first.",
+      "hookNone": "The Discord webhook is not set up (secret DISCORD_CHANGELOG_WEBHOOK).",
+      "hookSure": "Post the changelog of {v} to Discord?",
+      "hookAgain": "{v} was already posted to Discord. Post it again?",
+      "hookSending": "Posting…",
+      "hookDone": "Posted.",
+      "hookOpen": "Open in Discord"
     },
     "show": "Show changes",
     "hide": "Collapse"

@@ -298,7 +298,8 @@
       "tiercard_clear": "cleared the tier list card of",
       "changelog_save": "Changelog saved",
       "changelog_publish": "Changelog published",
-      "changelog_delete": "Changelog deleted"
+      "changelog_delete": "Changelog deleted",
+      "changelog_discord": "Changelog posted to Discord"
     },
     "done": {
       "role": "{n} is now {r}",

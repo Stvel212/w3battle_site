@@ -3,7 +3,9 @@
 // download the map: the post that carries it (a Discord message), the site keeps no
 // map files. Admins write the changelogs in the admin panel (/admin/map).
 const MP = { data: null, filter: "", open: new Set() };
-const MP_SECTIONS = [["global", "🌐"], ["buffs", "⬆️"], ["nerfs", "⬇️"], ["reworks", "🔄"], ["fixes", "🛠️"], ["other", "📝"]];
+const MP_SECTIONS = [["global", "🌐"], ["buffs", "⬆️"], ["nerfs", "⬇️"], ["reworks", "🔄"], ["fixes", "🛠️"], ["other", "📝"], ["tech", "🧰"]];
+// The technical list (from the map's git history) stays on the site: Discord gets the rest.
+const MP_DC = MP_SECTIONS.filter(([k]) => k !== "tech");
 const mpSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>';
 const MPERR = (e) => t("mp.err." + e) !== "mp.err." + e ? t("mp.err." + e) : t("tl.err.other");
 async function MPAPI(pathq, body) {
@@ -97,7 +99,8 @@ function mpCard(c, open) {
       <div class="mpacts">${c.download ? `<a class="btn ghost2 small" href="${esc(c.download)}" target="_blank" rel="noopener nofollow">⬇ ${t("mp.download")}</a>` : ""}
       ${open != null ? `<button type="button" class="btn ghost2 small" data-tog="${c.id}" aria-expanded="${open}">${t(open ? "mp.hide" : "mp.show")}</button>` : ""}
       ${MP.data && MP.data.canEdit && c.id ? `<a class="btn ghost2 small" href="/admin/map/${c.id}">${t("tl.edit")}</a>` : ""}</div></header>
-    <div class="mpbody"${open === !1 ? " hidden" : ""}>${secs.length ? secs.map(([k, e]) => `<section class="mpsec mps-${k}"><h3><span aria-hidden="true">${e}</span> ${t("mp.sec." + k)}</h3><div class="md">${mdHtml(c.sections[k])}</div></section>`).join("") : `<p class="muted">${t("mp.noneInFilter")}</p>`}</div>
+    <div class="mpbody"${open === !1 ? " hidden" : ""}>${secs.length ? secs.map(([k, e]) => k === "tech" && MP.filter !== "tech" ? `<details class="mpsec mps-tech"><summary><h3><span aria-hidden="true">${e}</span> ${t("mp.sec.tech")}</h3></summary><div class="md">${mdHtml(c.sections[k])}</div></details>`
+      : `<section class="mpsec mps-${k}"><h3><span aria-hidden="true">${e}</span> ${t("mp.sec." + k)}</h3><div class="md">${mdHtml(c.sections[k])}</div></section>`).join("") : `<p class="muted">${t("mp.noneInFilter")}</p>`}</div>
   </article>`;
 }
 pages.map = async function(slug) {

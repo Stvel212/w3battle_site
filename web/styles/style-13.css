@@ -1,5 +1,5 @@
 /* The Map page: changelogs by version and the download, and its admin editor. */
-.mppage { --mp-global: #6fa8dc; --mp-buffs: #57b26a; --mp-nerfs: #d9534f; --mp-reworks: #c58af9; --mp-fixes: #e8a33d; --mp-other: var(--muted); }
+.mppage { --mp-global: #6fa8dc; --mp-buffs: #57b26a; --mp-nerfs: #d9534f; --mp-reworks: #c58af9; --mp-fixes: #e8a33d; --mp-other: var(--muted); --mp-tech: #5aa6a0; }
 .mphero { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 18px 20px; }
 .mphero-t { flex: 1 1 320px; min-width: 0; }
 .mphero-t h1 { margin: 4px 0 6px; }
@@ -27,7 +27,7 @@
 .mpsec { --c: var(--mp-other); border-left: 3px solid var(--c); padding: 2px 0 2px 14px; margin-top: 14px; }
 .mpsec h3 { margin: 0 0 6px; font-size: 1.02rem; color: var(--c); }
 .mps-global { --c: var(--mp-global); } .mps-buffs { --c: var(--mp-buffs); } .mps-nerfs { --c: var(--mp-nerfs); }
-.mps-reworks { --c: var(--mp-reworks); } .mps-fixes { --c: var(--mp-fixes); } .mps-other { --c: var(--mp-other); }
+.mps-reworks { --c: var(--mp-reworks); } .mps-fixes { --c: var(--mp-fixes); } .mps-other { --c: var(--mp-other); } .mps-tech { --c: var(--mp-tech, #5aa6a0); }
 .mpchip.mps-global, .mpchip.mps-buffs, .mpchip.mps-nerfs, .mpchip.mps-reworks, .mpchip.mps-fixes { border-color: color-mix(in srgb, var(--c) 55%, var(--line)); }
 .mpdraft { background: var(--warn); color: #1b1b1b; }
 .mppub { background: var(--good); color: #10200f; }
@@ -56,7 +56,7 @@
 .mpsecs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px 14px; }
 .mpsecf { --c: var(--muted); border-left: 3px solid var(--c); padding-left: 8px; }
 .mpsecf.mps-global { --c: #6fa8dc; } .mpsecf.mps-buffs { --c: #57b26a; } .mpsecf.mps-nerfs { --c: #d9534f; }
-.mpsecf.mps-reworks { --c: #c58af9; } .mpsecf.mps-fixes { --c: #e8a33d; }
+.mpsecf.mps-reworks { --c: #c58af9; } .mpsecf.mps-fixes { --c: #e8a33d; } .mpsecf.mps-tech { --c: #5aa6a0; }
 .mptools { border: 1px dashed var(--line); border-radius: 6px; padding: 8px 12px; }
 .mptools summary { cursor: pointer; font-weight: 600; }
 .mptools[open] { display: flex; flex-direction: column; gap: 8px; }
@@ -75,3 +75,32 @@
 .mpemos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 10px; }
 .mped input.bad, .mpdc input.bad { border-color: var(--bad); }
 .mpdc .tf input { box-sizing: border-box; }
+/* The technical list: folded on the page. */
+details.mpsec summary { cursor: pointer; list-style: none; }
+details.mpsec summary::-webkit-details-marker { display: none; }
+details.mpsec summary h3 { display: inline; }
+details.mpsec summary::after { content: " ▸"; color: var(--c); }
+details.mpsec[open] summary::after { content: " ▾"; }
+details.mpsec[open] summary { margin-bottom: 6px; }
+.mpgit select { min-width: 0; }
+/* The previews side by side: the site and Discord. */
+.mpprevs { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; align-items: start; }
+.mpprevs > .panel { min-width: 0; margin: 0; }
+@media (max-width: 600px) { .mpprevs { grid-template-columns: 1fr; } }
+/* A message as Discord draws it (its dark theme, whatever the site's). */
+.mpdc-msg { display: flex; gap: 12px; padding: 10px 12px 12px; background: #313338; color: #dbdee1; border-radius: 0 0 6px 6px; font-family: "gg sans", "Noto Sans", system-ui, sans-serif; font-size: .94rem; }
+.mpdc-av { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #c0542a; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
+.mpdc-b { min-width: 0; flex: 1; }
+.mpdc-n { margin-bottom: 2px; color: #f2f3f5; }
+.mpdc-bot { background: #5865f2; color: #fff; font-size: .62rem; font-weight: 600; border-radius: 3px; padding: 1px 4px; vertical-align: 2px; }
+.mpdc-msg .md { line-height: 1.375; }
+.mpdc-msg .md a { color: #00a8fc; }
+.mpdc-msg .md .mdh { font-family: inherit; font-weight: 700; color: #f2f3f5; margin: 8px 0 2px; }
+.mpdc-msg .md h3.mdh { font-size: 1.5rem; } .mpdc-msg .md h4.mdh { font-size: 1.25rem; } .mpdc-msg .md h5.mdh { font-size: 1.05rem; }
+.mpdc-msg .md .mdsub { color: #949ba4; }
+.mpdc-msg .md code { background: #2b2d31; }
+.mpdc-emo { width: 1.375em; height: 1.375em; vertical-align: -.3em; object-fit: contain; }
+.mpdc-role { background: rgba(88, 101, 242, .3); color: #c9cdfb; border-radius: 3px; padding: 0 2px; font-weight: 500; }
+.mpdc-emb { border-left: 4px solid var(--c); background: #2b2d31; border-radius: 4px; padding: 8px 14px 10px 12px; margin-top: 6px; max-width: 520px; }
+.mpdc-emb > b { color: #f2f3f5; display: block; margin-bottom: 4px; }
+.mppart .mpdc-msg { border-radius: 0 0 6px 6px; }

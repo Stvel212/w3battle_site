@@ -65,7 +65,8 @@ export function discordMessages(c, lang = 'ru') {
 const KIND = { ru: { global: 'Глобальные изменения', buffs: 'Баффы', nerfs: 'Нерфы', reworks: 'Реворки', fixes: 'Исправления багов', other: 'Прочее' },
   en: { global: 'Global Changes', buffs: 'Buffs', nerfs: 'Nerfs', reworks: 'Reworks', fixes: 'Bug Fixes', other: 'Other Changes' } };
 const EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
-export function plainMessages(c, lang = 'ru', { role = '', emojis = {} } = {}) {
+export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 2000 } = {}) {
+  const max = limit - 10;
   const L = LABELS[lang] || LABELS.ru, K = KIND[lang] || KIND.ru, races = new Map();
   for (const [key] of SECTIONS) {
     let race = '';
@@ -97,8 +98,8 @@ export function plainMessages(c, lang = 'ru', { role = '', emojis = {} } = {}) {
   for (const { title, lines } of blocks) {
     let open = !title;
     for (const line of [...(title ? [title] : []), ...lines]) {
-      const add = (cur ? '\n' : '') + (line === title && cur ? '\n' : '') + line;
-      if (cur.length + add.length > 1990) {
+      const add = (cur ? '\n' : '') + (line === title && cur && !cur.endsWith('\n') ? '\n' : '') + line;
+      if (cur.length + add.length > max) {
         messages.push(cur.trim());
         cur = open && title && line !== title ? `${title} (${L.cont})\n${line}` : line;
       } else cur += add;
@@ -106,7 +107,7 @@ export function plainMessages(c, lang = 'ru', { role = '', emojis = {} } = {}) {
     }
   }
   cur.trim() && messages.push(cur.trim());
-  return messages.flatMap((m) => pieces(m, 1990)).map((content) => ({ content }));
+  return messages.flatMap((m) => pieces(m, max)).map((content) => ({ content }));
 }
 
 async function send(hook, body, roles = []) {
@@ -124,9 +125,19 @@ async function send(hook, body, roles = []) {
 }
 
 // Posts the changelog; a version already posted goes again only when asked to.
-export async function postChangelog(ctx, c, { lang, again, format = 'plain', role = '', emojis = {} }) {
+// The messages a changelog makes, for the webhook (2000 characters a message) or to
+// copy by hand (4000 with Nitro).
+export function previewMessages(c, { lang, format = 'plain', role = '', emojis = {}, limit = 2000 }) {
   if (role && !/^\d{5,25}$/.test(role)) throw new ApiError(400, 'bad_role');
   if (!emojis || typeof emojis !== 'object' || Array.isArray(emojis) || Object.keys(emojis).length > 60) throw new ApiError(400, 'bad_emoji');
+  const messages = format === 'embeds' ? discordMessages(c, lang) : plainMessages(c, lang, { role, emojis, limit });
+  // An embed message names the role in its first message too.
+  role && format === 'embeds' && (messages[0].content += `\n<@&${role}>`);
+  return messages;
+}
+
+export async function postChangelog(ctx, c, { lang, again, format = 'plain', role = '', emojis = {} }) {
+  const messages = previewMessages(c, { lang, format, role, emojis });
   const hook = webhookUrl(ctx.env);
   if (!hook) throw new ApiError(503, 'no_webhook');
   if (!c.published) throw new ApiError(400, 'not_published');
@@ -134,9 +145,6 @@ export async function postChangelog(ctx, c, { lang, again, format = 'plain', rol
     ORDER BY id DESC LIMIT 1`).bind(ctx.game, c.version).first();
   if (posted && !again) throw new ApiError(409, 'already_posted');
   let first = null;
-  const messages = format === 'embeds' ? discordMessages(c, lang) : plainMessages(c, lang, { role, emojis });
-  // An embed message names the role in its first message too.
-  role && format === 'embeds' && (messages[0].content += `\n<@&${role}>`);
   for (const message of messages) {
     const sent = await send(hook, message, role ? [role] : []);
     first ||= sent;

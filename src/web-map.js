@@ -1,12 +1,13 @@
 import { ApiError, gameFrom, integer, json, readJson, requirePosting, requireStaff, textField } from './web-common.js';
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { refreshIdentity } from './web-auth-identity.js';
-import { postChangelog, webhookUrl } from './web-map-discord.js';
+import { postChangelog, previewMessages, webhookUrl } from './web-map-discord.js';
+import { gitCommits, gitCompare } from './web-map-git.js';
 
 // The Map page: the map's changelogs, one per version, and where to download it.
 // Each changelog holds its sections as Markdown; admins write, publish and delete
 // them, and everyone reads the published ones. A draft is seen by admins only.
-export const SECTIONS = Object.freeze(['global', 'buffs', 'nerfs', 'reworks', 'fixes', 'other']);
+export const SECTIONS = Object.freeze(['global', 'buffs', 'nerfs', 'reworks', 'fixes', 'other', 'tech']);
 const MAX_SECTION = 20000, VERSION = /^[0-9A-Za-z][0-9A-Za-z. _()-]{0,39}$/;
 const MIN_DATE = Date.UTC(2010, 0, 1), YEAR = 366 * 86400000;
 const isAdmin = user => ['admin', 'owner'].includes(user?.role);
@@ -119,6 +120,9 @@ export async function mapRoute(context) {
   const name = path.slice('/map/'.length);
   if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
     if (name === 'changelogs') return json(await list(ctx));
+    const q = ctx.url.searchParams;
+    if (name === 'git/commits') return requireStaff(ctx, 'admin'), json(await gitCommits(ctx.env, q.get('branch') || ''));
+    if (name === 'git/compare') return requireStaff(ctx, 'admin'), json(await gitCompare(ctx.env, q.get('from'), q.get('to'), q.get('lang') === 'en' ? 'en' : 'ru'));
     throw new ApiError(404, 'not_found');
   }
   if (name === 'save') {
@@ -130,13 +134,23 @@ export async function mapRoute(context) {
     }
   }
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
+  // What the editor's unsaved changelog makes in Discord, message by message.
+  if (name === 'discord/preview') {
+    requireStaff(ctx, 'admin');
+    const body = await readJson(ctx.request, 131072), c = cleanChangelog({ ...body, published: false }, ctx.now);
+    return json({ messages: previewMessages(c, discordOptions(body)) });
+  }
   if (name === 'discord') {
     requireStaff(ctx, 'admin');
     requirePosting(ctx);
     const body = await readJson(ctx.request);
     const row = await record(ctx, integer(body?.id, 1, Number.MAX_SAFE_INTEGER));
-    return json(await postChangelog(ctx, view(row), { lang: body.lang === 'en' ? 'en' : 'ru', again: body.again === true,
-      format: body.format === 'embeds' ? 'embeds' : 'plain', role: typeof body.role === 'string' ? body.role.trim() : '', emojis: body.emojis ?? {} }));
+    return json(await postChangelog(ctx, view(row), { ...discordOptions(body), again: body.again === true }));
   }
   throw new ApiError(404, 'not_found');
+}
+
+function discordOptions(body) {
+  return { lang: body.lang === 'en' ? 'en' : 'ru', format: body.format === 'embeds' ? 'embeds' : 'plain',
+    role: typeof body.role === 'string' ? body.role.trim() : '', emojis: body.emojis ?? {}, limit: body.limit === 4000 ? 4000 : 2000 };
 }

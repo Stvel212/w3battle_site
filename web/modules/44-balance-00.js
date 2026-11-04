@@ -90,7 +90,7 @@ function blSplit(text) {
   const m = /^\{\{(\{.*\})\}\}\n?/.exec(String(text || ""));
   let meta = {};
   if (m) try { meta = JSON.parse(m[1]) || {}; } catch {}
-  return { n: String(meta.n || ""), i: String(meta.i || ""), mk: m ? text.slice(m[0].length) : String(text || "") };
+  return { n: String(meta.n || ""), i: String(meta.i || ""), h: meta.h === 0 ? 0 : 1, mk: m ? text.slice(m[0].length) : String(text || "") };
 }
 // An item's card as the Races tab draws it, around the text of the proposal. `edit`: the title, the icon and the text can be changed.
 function blCardOf(item, meta, mk, edit, map, mark) {
@@ -102,7 +102,18 @@ function blCardOf(item, meta, mk, edit, map, mark) {
 // What the card holds as the proposal's text.
 function blCardText(art) {
   const body = blSerial(art.querySelector(".blw3")), n = art.querySelector(".blname").innerText.replace(/\s+/g, " ").trim();
-  return `{{${JSON.stringify({ n, i: art.dataset.icon || "" })}}}\n` + body;
+  const hl = art.closest(".blform, .bledit"), on = hl && hl.querySelector(".blhlc");
+  return `{{${JSON.stringify({ n, i: art.dataset.icon || "", ...(on && !on.checked ? { h: 0 } : {}) })}}}\n` + body;
+}
+// An old proposal whose code is no longer an item of its race is found again by name: the title it was saved
+// with, or the first lines of its text. Its code becomes the item's, so counts and searches see it.
+function blRelink(p, map) {
+  if (!map || !map.size || p.kind === "race" || map.has(p.code)) return;
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""), A = blSplit(p.before), B = blSplit(p.text);
+  const head = (s) => blPlain(blMk(s).replace(/<br\s*\/?>/gi, "\n")).split("\n").filter(Boolean).slice(0, 2);
+  const cands = [A.n, B.n, ...head(A.mk), ...head(B.mk), p.code].map(norm).filter(Boolean), items = [...map.values()];
+  const hit = items.find((x) => cands.includes(norm(x.name))) || items.find((x) => norm(x.name).length >= 5 && cands.some((c) => c.includes(norm(x.name))));
+  hit && (p.code = hit.c);
 }
 function blCard(p, item, itemMap) {
   const A0 = blSplit(p.before), B0 = blSplit(p.text), cardEdit = (p.mode || "rebalance") === "rebalance" && p.before && p.text;
@@ -112,7 +123,7 @@ function blCard(p, item, itemMap) {
   const cardNow = item && item.card && (p.mode || "rebalance") === "rebalance";
   const made = (p.mode || "rebalance") === "rebalance" ? "" : blParseCard(p.text);
   const state = p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
-  const verdict = p.verdict ? `<div class="blverdict v-${p.verdict.mark}"><b>${t("bal.verdict." + p.verdict.mark)}</b>${p.verdict.note ? `<span>${esc(p.verdict.note)}</span>` : ""}<span class="muted small">${playerLabel(p.verdict.by)}</span></div>` : "";
+  const verdict = p.verdict ? `<div class="blverdict v-${p.verdict.mark}"><b>${p.verdict.mark === "next" ? '<svg class="blri blchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : p.verdict.mark === "wontfix" ? '<svg class="blri blchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' : ""}${t("bal.verdict." + p.verdict.mark)}</b>${p.verdict.note ? `<span>${esc(p.verdict.note)}</span>` : ""}<span class="blballots blrow"><span class="blauthn bl-for"><svg class="blri" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO.builds}</svg><a class="blvn" href="${href("player", p.verdict.by)}">${esc(p.verdict.by.split("#")[0])}</a></span></span></div>` : "";
   // Votes: a compact row of the two buttons with their counts, and the voters in a row of their own.
   const ballots = p.ballots.length ? `<ul class="blballots blrow">${p.ballots.map((b) => `<li class="bl-${b.vote}"${b.comment ? ` title="${esc(b.comment)}"` : ""}><svg class="blri" viewBox="0 0 24 24" aria-hidden="true"><title>${t("bal.role." + (b.access === "developer" ? "developer" : "helper"))}</title>${NAV_ICO[b.access === "developer" ? "builds" : "lab"]}</svg><a class="blvn" href="${href("player", b.by)}">${esc(b.by.split("#")[0])}</a>${b.comment ? `<span class="blwhyv">${esc(b.comment)}</span>` : ""}</li>`).join("")}</ul>` : "";
   const voting = p.canVote ? `<div class="blvrow"><button type="button" class="blvb up${p.myVote === "for" ? " on" : ""}" data-v="for" title="${esc(t("bal.for"))}">▲ ${p.votes.for}</button>
@@ -121,7 +132,7 @@ function blCard(p, item, itemMap) {
       <div class="blwhy" hidden><textarea class="bdsn" rows="2" maxlength="1000" placeholder="${esc(t("bal.whyPh"))}"></textarea><button type="button" class="btn primary" data-v="against!">${t("bal.sendAgainst")}</button></div>`
     : `<div class="blvrow"><span class="blvb static blfor">▲ ${p.votes.for}</span><span class="blvb static blag">▼ ${p.votes.against}</span></div>`;  // The author and developers correct the text in place.
   const editbox = p.canEdit ? `<div class="bledit" hidden><label><span class="blcmph">${t("bal.cat")}</span><select class="bdsn" data-f="mode">${BL_MODES.map((m) => `<option value="${m}"${(p.mode || "rebalance") === m ? " selected" : ""}>${t("bal.mode." + m)}</option>`).join("")}</select></label>
-      ${cardEdit ? `${blTools()}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><div class="blcardbox" data-f="before">${blCardOf(item, { ...A0, n: A0.n || (item ? item.name : p.code) }, A0.mk, !0, itemMap)}</div></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><div class="blcardbox" data-f="text">${blCardOf(item, { ...B0, n: B0.n || (item ? item.name : p.code) }, B0.mk, !0, itemMap)}</div></div></div>` : `<label><span class="blcmph">${t("bal.before")}</span><textarea class="bdsn" data-f="before" rows="4" maxlength="2000">${esc(p.before)}</textarea></label>
+      ${cardEdit ? `${blTools(B0.h !== 0)}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><div class="blcardbox" data-f="before">${blCardOf(item, { ...A0, n: A0.n || (item ? item.name : p.code) }, A0.mk, !0, itemMap)}</div></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><div class="blcardbox" data-f="text">${blCardOf(item, { ...B0, n: B0.n || (item ? item.name : p.code) }, B0.mk, !0, itemMap)}</div></div></div>` : `<label><span class="blcmph">${t("bal.before")}</span><textarea class="bdsn" data-f="before" rows="4" maxlength="2000">${esc(p.before)}</textarea></label>
       <label><span class="blcmph">${t("bal.after")}</span><textarea class="bdsn" data-f="text" rows="6" maxlength="2000">${esc(p.text)}</textarea></label>`}
       <label><span class="blcmph">${t("bal.reason")}</span><textarea class="bdsn" data-f="reason" rows="2" maxlength="2000">${esc(p.reason)}</textarea></label>
       <div class="blformb"><button type="button" class="btn ghost2" data-edit-cancel>${t("bal.cancel")}</button><button type="button" class="btn primary" data-edit-save>${t("bal.save")}</button></div></div>` : "";
@@ -134,7 +145,7 @@ function blCard(p, item, itemMap) {
     <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}<span class="blacts">${p.canEdit ? `<button type="button" class="btn ghost2" data-edit>${t("bal.edit")}</button>` : ""}${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</span></div>
     <p class="blauthor"><span class="blballots blrow"><span class="blauthn"><svg class="blri" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[p.byAccess === "developer" ? "builds" : "lab"]}</svg><a class="blvn" href="${href("player", p.by)}">${esc(p.by.split("#")[0])}</a></span></span></p>
     <p class="blmeta muted small">${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
-    ${(p.mode || "rebalance") === "rebalance" && p.before && p.text ? ((l, r) => { const A = A0, B = B0, nm = (m) => m.n || (item ? item.name : p.code), diff = nm(A) !== nm(B), map = itemMap; return `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, { ...A, n: nm(A) }, l, !1, map, diff ? "removed" : "")}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, { ...B, n: nm(B) }, r, !1, map, diff ? "added" : "")}</div></div>`; })(...blDiff(A0.mk, B0.mk)) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
+    ${(p.mode || "rebalance") === "rebalance" && p.before && p.text ? ((l, r) => { const A = A0, B = B0, nm = (m) => m.n || (item ? item.name : p.code), diff = B0.h !== 0 && nm(A) !== nm(B), map = itemMap; return `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, { ...A, n: nm(A) }, l, !1, map, diff ? "removed" : "")}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, { ...B, n: nm(B) }, r, !1, map, diff ? "added" : "")}</div></div>`; })(...(B0.h === 0 ? [blMk(A0.mk), blMk(B0.mk)] : blDiff(A0.mk, B0.mk))) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph"><b>${t("bal.reason")}</b> <span class="blhint">${loc().startsWith("ru") ? "(комментарий, дополнительная информация)" : "(comment, additional info)"}</span></span>${esc(p.reason)}</p>` : ""}
     <div class="blvbar">${voting}${ballots}</div>${verdict}${notes}${devbox}
     ${editbox}
@@ -168,7 +179,7 @@ function blSerial(root) {
   return walk(root).replace(/(<br>)+$/, "").trim();
 }
 const BL_COLORS = ["#ffcc00", "#ff0000", "#ff8000", "#00ff00", "#00ffff", "#1c86ee", "#a020f0", "#ffffff", "#9a9a9a"], BL_SIZES = [12, 14, 16, 18, 22, 28];
-const blTools = () => `<div class="bltool" role="toolbar"><button type="button" class="btn ghost2" data-cmd="bold"><b>B</b></button>${BL_COLORS.map((c) => `<button type="button" class="blsw" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}
+const blTools = (on = !0) => `<div class="bltool" role="toolbar"><label class="blhl"><input type="checkbox" class="blhlc"${on ? " checked" : ""}> ${loc().startsWith("ru") ? "Подсвечивать изменения" : "Highlight changes"}</label><button type="button" class="btn ghost2" data-cmd="bold"><b>B</b></button>${BL_COLORS.map((c) => `<button type="button" class="blsw" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}
   <select class="bdsn blsize" aria-label="Size"><option value="">Aa</option>${BL_SIZES.map((n) => `<option>${n}</option>`).join("")}</select><button type="button" class="btn ghost2" data-cmd="removeFormat" aria-label="Clear">✕</button></div>`;
 function blToolsWire(box) {
   box.querySelectorAll(".bltool").forEach(blToolWire);

@@ -22,9 +22,10 @@ function labMiscBody(pack) {
     return (count < vals.length ? "~" : "") + top;
   };
   const rows = ["melee", "range", "mage", "siege", "air", "catapult", "summon", "hero", "su", "tower", "fort", "barracks"].map((k) => [k, common(k)]).filter(([, v]) => v);
-  const bountyCard = `<section class="labcard"><h2 class="labh">${t("kb.h.bounty")}</h2><div class="kbscroll"><table class="kbtbl labtbl">
+  const half = Math.ceil(rows.length / 2), bTable = (list) => `<div class="kbscroll"><table class="kbtbl labtbl">
     <thead><tr><th></th><th class="n">${t("lab.allRacesCol")}</th></tr></thead>
-    <tbody>${rows.map(([k, v]) => `<tr><th>${t("kb.bounty." + k)}</th><td class="n">${v}</td></tr>`).join("")}</tbody></table></div></section>`;
+    <tbody>${list.map(([k, v]) => `<tr><th>${t("kb.bounty." + k)}</th><td class="n">${v}</td></tr>`).join("")}</tbody></table></div>`;
+  const bountyCard = `<section class="labcard"><h2 class="labh">${t("kb.h.bounty")}</h2><div class="labbcols">${bTable(rows.slice(0, half))}${bTable(rows.slice(half))}</div></section>`;
   const triggers = `<section class="labcard"><h2 class="labh">${t("kb.h.triggers")}</h2><div class="kbscroll"><table class="kbtbl labtbl">
     <thead><tr><th>${t("kb.s.minute")}</th><th class="n">${t("kb.s.bArmor")}</th><th class="n">${t("kb.s.uMs")}</th><th class="n">${t("kb.s.uDmg")}</th></tr></thead>
     <tbody>${KB_TRIGGERS.map((r) => `<tr><th>${r[0]}</th>${r.slice(1).map((v) => `<td class="n">${v || "—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
@@ -35,9 +36,8 @@ function labMiscBody(pack) {
   const tier = { Q: 1, E: 2, W: 3 }, shrines = d.shrines || [];
   const tiers = [1, 2, 3].map((n) => [n, Object.keys(tier).find((k) => tier[k] === n), shrines.filter((s) => tier[kbKey(s)] === n)]);
   const shrineCard = `<section class="labcard"><h2 class="labh">${t("kb.h.shrines")}</h2><div class="labshrines">
-    <div><h3 class="lablbl">${t("lab.shrineTimes")}</h3><ul class="labtimes">${tiers.map(([n, k]) => `<li>${t("kb.h.tier", { n })} [${k}]: <b>${String(LAB_SHRINE_MIN[n]).padStart(2, "0")}:00</b></li>`).join("")}</ul></div>
     <div><h3 class="lablbl">${t("lab.shrineSpells")}</h3>${tiers.filter(([, , list]) => list.length).map(([n, k, list]) =>
-      `<div class="labtier"><span>${t("kb.h.tier", { n })} [${k}]</span><div class="labicons">${list.map((s) => labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)))).join("")}</div></div>`).join("")}</div></div></section>`;
+      `<div class="labtier"><span class="labtierh">${t("kb.h.tier", { n })} [${k}]<b>${String(LAB_SHRINE_MIN[n]).padStart(2, "0")}:00</b></span><div class="labicons">${list.map((s) => labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)))).join("")}</div></div>`).join("")}</div></div></section>`;
   return `<div class="labmisc">${damage}${bountyCard}${triggers}</div>
     <div class="labnsh">${neutrals ? `<section class="labcard"><h2 class="labh">${t("kb.h.neutrals")}</h2><div class="labneutrals">${neutrals}</div></section>` : "<div></div>"}${shrineCard}</div>`;
 }

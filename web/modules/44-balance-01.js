@@ -23,6 +23,7 @@ async function blPage(scopeSlug, itemCode) {
   await Promise.all([...new Set(list.filter((p) => p.kind !== "race" && !itemMaps.has(blScopeOf(p))).map(blScopeOf))]
     .map((s) => blScopeItems(s).then((bs) => itemMaps.set(s, new Map(bs.map((b) => [b.c, b])))).catch(() => {})));
   if (!here()) return;
+  list.forEach((p) => blRelink(p, itemMaps.get(blScopeOf(p))));
   items.forEach((b) => BLICO.set(b.c, b)), itemMaps.forEach((m) => m.forEach((b) => BLICO.set(b.c, b)));
   const subject = item ? { kind: item.kind, ...(race ? { race } : {}), code: item.c } : race ? { kind: "race", race, code: race } : null;
   const shown = list.filter((p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared))

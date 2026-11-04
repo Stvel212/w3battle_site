@@ -747,8 +747,8 @@
     "markNote": "Comment (optional)",
     "save": "Save",
     "verdict": {
-      "wontfix": "Won't do",
-      "next": "In the next patch",
+      "wontfix": "Not approved",
+      "next": "Approved for the next patch",
       "backlog": "Backlog: good idea, hard to do"
     },
     "delConfirm": "Delete this proposal?",

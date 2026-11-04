@@ -54,7 +54,7 @@ async function blPage(scopeSlug, itemCode) {
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
       <div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div>
-    <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}">${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
+    <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}"><a class="blshared blall" href="${base}"${!scope ? ' aria-current="page"' : ""}><span>${t("bal.state.all")}</span></a>${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
       ${Object.entries(BL_SHARED).map(([s, k]) => `<a class="blshared" href="${base}/${s}"${k === shared ? ' aria-current="page"' : ""}><span>${t("bal.shared." + k)}</span>${blCount(blOpen(list, (p) => p.kind === k))}</a>`).join("")}</nav>
     ${scope ? `<section class="panel bdsec"><div class="blsech"><h2>${title}${item ? ` › ${esc(item.name)}` : ""}</h2>${modeBar}</div>
       ${mode === "concept" ? form : `<div class="blsplit"><div class="blcats">${cats}${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}</div><div class="blside">${form}</div></div>`}</section>`
@@ -76,11 +76,12 @@ async function blPage(scopeSlug, itemCode) {
   const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => (el.value !== undefined ? el.value : blCardText(el.querySelector(".blprev"))).replace(/[\x00-\x08\x0b-\x1f\x7f]/g, " ").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   blToolsWire(box);
   // The icon of an edited card: a click opens the icons of this race and its items.
-  box.querySelectorAll(".blicon").forEach((b) => b.onclick = () => {
+  box.querySelectorAll(".blicon").forEach((b) => b.onclick = async () => {
     const art = b.closest(".blprev"), old = art.querySelector(".blpickp");
     if (old) return old.remove();
     const pop = document.createElement("div");
-    const own = b.closest(".blcard"), pp = own && list.find((q) => q.id === +own.dataset.id), pool = pp ? [...(itemMaps.get(blScopeOf(pp)) || new Map()).values()] : items;
+    const own = b.closest(".blcard"), pp = own && list.find((q) => q.id === +own.dataset.id), own2 = pp ? [...(itemMaps.get(blScopeOf(pp)) || new Map()).values()] : [], pool0 = own2.length ? own2 : items;
+    const pool = pool0.length || !pp ? pool0 : await blScopeItems(blScopeOf(pp)).catch(() => []);
     pop.className = "blpickp", pop.innerHTML = pool.map((x) => `<button type="button" data-c="${esc(x.c)}" title="${esc(x.name)}">${x.ico(36)}</button>`).join("");
     pop.onclick = (e) => { const c = e.target.closest("[data-c]"); if (!c) return; const x = pool.find((o) => o.c === c.dataset.c); art.dataset.icon = x.c, b.innerHTML = x.ico(48), pop.remove(); };
     art.appendChild(pop);

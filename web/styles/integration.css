@@ -1416,3 +1416,23 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 .blnotes li .blvn:hover { text-decoration: underline; }
 .blnotes li .blri { width: 16px; height: 16px; align-self: center; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .blnotes li p { font-family: "PT Serif", serif; color: var(--fg, #eee); }
+
+/* Balance: the author's nick as tall as its icon */
+.blauthor { font-size: 22px; line-height: 1; }
+.blauthn .blri { width: 24px; height: 24px; }
+.blauthn .blvn { font-size: 22px; line-height: 24px; }
+
+/* Balance: a commenter's colour follows their vote: green for, red against, white for none */
+.blnotes li.bl-for { color: inherit; }
+.blnotes li .blvn { color: var(--fg, #fff); }
+.blnotes li.nv-for .blvn, .blnotes li.nv-for .blri { color: var(--good, #3fa04c); }
+.blnotes li.nv-against .blvn, .blnotes li.nv-against .blri { color: #e05555; }
+.blnotes li:not(.nv-for):not(.nv-against) .blri { color: var(--fg, #fff); }
+
+/* Balance: the icon closer to the commenter's nick */
+.blnotes li .blri + .blvn { margin-left: -5px; }
+
+/* Balance: the Why text regular, its heading bold with a hint */
+.blreason { font-weight: 400; }
+.blreason .blcmph b { font-weight: 800; }
+.blreason .blhint { font-weight: 400; text-transform: none; letter-spacing: 0; opacity: .8; }

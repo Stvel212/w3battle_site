@@ -68,10 +68,8 @@ async function labKbPage(kind) {
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath() + location.search, here = () => route.current === "lab" && curPath() + location.search === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/stats">${t("nav.stats")}</a> · <a href="/lab/changelog/">${t("lab.changelog")}</a>
-      <label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
-        ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></p>
-    <h1 class="labh big">${kind === "misc" ? t("lab.misc") : t("kb.sec.artifacts")}</h1><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
+    <div class="labkbhead"><h1 class="labh big">${kind === "misc" ? t("lab.misc") : t("kb.sec.artifacts")}</h1><label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
+        ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></div><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
   $("#labkbv").onchange = (e) => {
     history.pushState(null, "", "/lab/" + kind + (e.target.value ? "?v=" + encodeURIComponent(e.target.value) : "")), dispatchEvent(new Event("w3l:route"));
   };

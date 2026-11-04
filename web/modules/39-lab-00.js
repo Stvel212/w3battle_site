@@ -177,8 +177,8 @@ function labRaceBody(code, pack, R, B, A) {
         ...Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))]],
       [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))]]),
     labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [["",
-      [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || LAB_KEYS[i])),
-        ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
+      (b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || LAB_KEYS[i])), ["Q", "W"]],
+      [t("bd.towers"), (d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))]]),
     labPanel(t("kb.tab.bonuses"), "", [["", (d.bonuses || []).map(bonusIco)]]),
     labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), LAB_HEAD), [
       [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
@@ -264,10 +264,8 @@ pages.lab = async function(kind, code) {
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/stats">${t("nav.stats")}</a> · <a href="/lab/changelog/">${t("lab.changelog")}</a>
-      <label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
-        ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></p>
-    ${labStrip(code, "/lab/race/")}<div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
+    <div class="labrow">${labStrip(code, "/lab/race/")}<label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
+        ${vers.history.map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></div><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
   // The site's links keep the query, so the chosen version follows from race to race.
   $("#labkbv").onchange = (e) => {
     history.pushState(null, "", "/lab/race/" + labSlug(code) + (e.target.value ? "?v=" + encodeURIComponent(e.target.value) : "")), dispatchEvent(new Event("w3l:route"));

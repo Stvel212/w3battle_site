@@ -1026,3 +1026,21 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 
 /* Balance, no race chosen: the prompt in the middle, larger */
 .blpick { text-align: center; font-size: 1.5em; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Races: the map version selector in the right corner of the race strip row */
+.labrow { display: flex; align-items: flex-start; gap: 12px; }
+.labrow .labstrip { flex: 1 1 auto; min-width: 0; }
+.labrow .labver { flex: none; margin-top: 8px; }
+
+.labrace .labrname h1 { text-transform: uppercase; }
+
+/* Race page cards: the separators are short, centred lines */
+.lablbl { border-top: 0; background: linear-gradient(var(--line), var(--line)) top center / 150px 1px no-repeat; }
+.labcard > .lablbl:first-of-type { background: none; }
+.labpanels .labcard > .labh { border-bottom: 0; }
+
+/* Artifacts and Map Parameters: the title in the middle, the map version in the right corner */
+.labkbhead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.labkbhead .labh { grid-column: 2; margin: 0; }
+.labkbhead .labver { grid-column: 3; justify-self: end; }
+@media (max-width: 700px) { .labkbhead { grid-template-columns: 1fr; gap: 8px; } .labkbhead .labh, .labkbhead .labver { grid-column: 1; justify-self: center; } }

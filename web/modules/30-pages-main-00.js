@@ -109,10 +109,9 @@ pages.ladder = async function() {
     <div class="lhead"><header><h1>${t("ladder.title")}</h1><p>${t("ladder.sub")}</p></header>
     <div id="league-rewards-all">${leagueRewardsPanel()}</div></div>
     ${snapNote()}
-    ${poolSwitch()}
     <div class="ptabs" role="tablist"><button type="button" role="tab" data-lt="season" aria-selected="${LTAB === "season"}">${t("season.tab")}</button><button type="button" role="tab" data-lt="all" aria-selected="${LTAB === "all"}">${t("season.allTime")}</button></div>
     <div id="lseason" ${LTAB === "season" ? "" : "hidden"}></div>
-    <div id="lall" ${LTAB === "all" ? "" : "hidden"}><div class="filters">
+    <div id="lall" ${LTAB === "all" ? "" : "hidden"}>${poolSwitch()}<div class="filters">
       <label class="sr" for="lq">${t("ladder.search")}</label><input id="lq" type="search" placeholder="${t("ladder.search")}" autocomplete="off" spellcheck="false">
       <label class="sr" for="lr">${t("ladder.region")}</label>
       <select id="lr"><option value="">${t("ladder.allRegions")}</option>${["eu", "us", "kr", "cn", "unknown"].map((r) => `<option value="${r}">${t("regions." + r)}</option>`).join("")}</select>

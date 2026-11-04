@@ -1249,3 +1249,25 @@ html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 900px) { .rcols { grid-template-columns: minmax(0, 1fr); } }
 /* Player stats: headings like Best Races and Recent Games */
 .pstats4 .sec-h h2 { font: 700 1.2rem/1.2 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; text-transform: uppercase; letter-spacing: .06em; color: #cdb98f; text-shadow: none; }
+.d2logo { font-size: clamp(6rem, 12.75vw, 12rem); }
+
+/* Language: one pill with the current flag and the arrow */
+.langtog { display: none !important; }
+html.d2 .brandrow #lang { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; }
+html.d2 .brandrow #lang img { display: block; border-radius: 50%; box-shadow: 0 0 0 1px var(--ember); background: var(--ember-soft); padding: 0; }
+
+/* Home hero: the three figures sit close together under the buttons, not across the whole width */
+html.d2 .d2hero .facts { display: flex; grid-template-columns: none; width: fit-content; max-width: 100%; gap: 0; flex-wrap: wrap; }
+html.d2 .d2hero .facts div { padding-right: 28px; }
+html.d2 .d2hero .facts div:not(:first-child) { padding-left: 28px; }
+html.d2 .d2hero .facts div:last-child { padding-right: 0; }
+/* Home: the streamers in the hero, to the right of the title */
+html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); }
+.d2hero .d2streams { min-width: 0; align-self: center; }
+@media (max-width: 1000px) { html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr); } }
+
+/* Ladder season: W3Champions on the left half, W3Battle on the right, each with its places 1-3 stacked */
+.scols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.scol { display: grid; gap: 14px; min-width: 0; }
+.prizes.vert { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
+@media (max-width: 1100px) { .scols { grid-template-columns: minmax(0, 1fr); } }

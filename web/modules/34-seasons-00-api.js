@@ -1,5 +1,5 @@
-async function seasonStandings(y, q) {
-  const pool = POOL.cur, key = seasonKey(y, q) + "/" + pool, cached = SS.cache.get(key);
+async function seasonStandings(y, q, pool = POOL.cur) {
+  const key = seasonKey(y, q) + "/" + pool, cached = SS.cache.get(key);
   if (cached && Date.now() - cached.fetchedAt < 60000) return cached;
   const response = await getJSON(`/season/standings?year=${y}&quarter=${q}&pool=${pool}`, { cache: 'no-store' });
   const data = await response.json();

@@ -16,15 +16,13 @@ function d2ModernHomeShell() {
           <div class="cta"><a class="btn primary" href="/guide">${t("nav.guide")}</a><a class="btn ghost" href="/ladder">${t("nav.ladder")}</a><a class="btn ghost" href="/lab/stats">${t("nav.labstats")}</a></div>
           <div class="facts" id="facts"><div><b>—</b><span>${t("hero.f.players")}</span></div><div><b>—</b><span>${t("hero.f.today")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div></div>
         </div>
+        <section class="d2streams"><div class="sec-h"><h2>${t("str.title")}</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">${t("str.all")}</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
       </div>
     </section>
     <div class="wrap"><main class="page d2home">
       ${snapNote()}
       <div id="h-me"></div>
-      <div class="d2chatrow">
-        <div class="d2chat">${chatPanel()}</div>
-        <section class="d2streams"><div class="sec-h"><h2>${t("str.title")}</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">${t("str.all")}</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
-      </div>
+      <div class="d2chat">${chatPanel()}</div>
     </main></div>`;
 }
 

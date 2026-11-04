@@ -2,7 +2,7 @@
   "nav": {
     "home": "Home",
     "ladder": "Ladder",
-    "matches": "Game archive",
+    "matches": "Match History",
     "stats": "Statistics",
     "races": "Knowledge base",
     "guide": "How to play",
@@ -96,7 +96,7 @@
     "unknown": "Unknown"
   },
   "matches": {
-    "title": "Game archive",
+    "title": "Match History",
     "sub": "Every Survival Chaos Reborn game hosted in Ladder mode. Open a match to see races, bonuses and how it played out.",
     "filter": "Search",
     "all": "All statuses",

@@ -1,13 +1,16 @@
+// Every match is one block: its number, date, rating change and length in a header line, then the players in a single row.
 function histTable(list, tag) {
-  return `<div class="panel tablewrap"><table class="htable"><thead><tr><th>${t("matches.colNum")}</th><th class="hide-sm">${t("matches.colDate")}</th><th>${t("matches.colPlayers")}</th><th class="n">ELO</th><th class="n">${t("player.time")}</th><th class="rpcol"><span class="sr">${t("replay.col")}</span></th></tr></thead><tbody>
+  return `<div class="panel tablewrap"><table class="htable hbig"><tbody>
     ${list.map((m) => {
     const meP = m.players.find((x) => sameTag(x.tag, tag)), mmr = lobbyMmr(m);
-    return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}">
-      <td class="num">${esc(gameNo(m))}<div class="muted small show-sm">${fmtDateNum(m.start)}</div>${m.status !== "validated" ? `<div class="stmini ${m.status}">${esc(t("status." + m.status))}</div>` : ""}</td><td class="num nowrap hide-sm">${fmtDateNum(m.start)}</td>
-      <td><div class="hgrid${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => x.slot - y.slot).map((x) => histCell(m, x, tag)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td>
-      <td class="n elo">${isW3c(m) ? (meP && meP.w3c ? deltaBadge(meP.w3c) : `<span class="muted small">—</span>`) : m.status === "validated" && meP ? `<span class="dm-slot" data-s="${meP.slot}">…</span>` : `<span class="muted small">${m.status === "pending" ? "⏳" : "—"}</span>`}</td>
-      <td class="n"><div class="tcell"><span class="num">${fmtDur(m.dur, m.durApprox)}</span>${mmr ? `<b class="lobby small">MMR ${mmr}</b>` : ""}</div></td>
-      <td class="rpcol">${replayBtn(m)}</td></tr>`;
+    const elo = isW3c(m) ? (meP && meP.w3c ? deltaBadge(meP.w3c) : `<span class="muted small">—</span>`) : m.status === "validated" && meP ? `<span class="dm-slot" data-s="${meP.slot}">…</span>` : `<span class="muted small">${m.status === "pending" ? "⏳" : "—"}</span>`;
+    return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}"><td>
+      <div class="hmhead"><span class="hmk"><i>${t("matches.colNum")}</i><b class="num">${esc(gameNo(m))}</b>${m.status !== "validated" ? `<span class="stmini ${m.status}">${esc(t("status." + m.status))}</span>` : ""}</span>
+        <span class="hmk"><i>${t("matches.colDate")}</i><b class="num">${fmtDateNum(m.start)}</b></span>
+        <span class="hmk"><i>ELO</i>${elo}</span>
+        <span class="hmk"><i>${t("player.time")}</i><b class="num">${fmtDur(m.dur, m.durApprox)}</b>${mmr ? `<b class="lobby small">MMR ${mmr}</b>` : ""}</span>
+        <span class="hmrp">${replayBtn(m)}</span></div>
+      <div class="hgrid hrow${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => x.slot - y.slot).map((x) => histCell(m, x, tag, !1, !0)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td></tr>`;
   }).join("")}</tbody></table></div>`;
 }
 pages.player = async function(tag) {
@@ -21,80 +24,57 @@ pages.player = async function(tag) {
     app.innerHTML = `<div class="wrap"><main class="page">${errorBox()}</main></div>`;
     return;
   }
-  const a = playerAgg(tag, ms);
-  if (!p && !a.mine.length && !(AUTH.user && sameTag(AUTH.user.battletag,tag))) {
+  const all = playerAgg(tag, ms);
+  if (!p && !all.mine.length && !(AUTH.user && sameTag(AUTH.user.battletag,tag))) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
     return;
   }
-  const realTag = p ? p.tag : (a.realTag || tag);
-  p && !p.region && a.rows.length && (p.region = a.rows[0].p.region);
+  const realTag = p ? p.tag : (all.realTag || tag);
+  p && !p.region && all.rows.length && (p.region = all.rows[0].p.region);
   const isMe = me() && sameTag(me(), realTag);
   PF.tag !== realTag && (PF.tag = realTag, PF.page = 1, PF.q = "", PF.tab = "history");
   // The W3Champions rating is a separate record: its own block, never mixed into the main one.
   const w3 = p && p.w3c;
-  const recentPanels = ['ladder','w3c'].map(pool => {
-    const games = a.rows.filter(({m,p}) => matchPool(m) === pool && ['WIN','LOSS'].includes(p.result)).slice(0,10);
-    const wins = games.filter(({p}) => p.result === 'WIN').length;
-    const content = games.length
-      ? formStrip(games.reverse()) + '<span class="formbar"><i style="width:'+pct(wins,games.length)+'%"></i></span>'
-      : '<small class="muted">'+(lang==='ru'?'Нет завершённых игр':'No completed games')+'</small>';
-    return '<div id="profile-form-'+pool+'" class="psec"'+(pool==='w3c'?' hidden':'')+'><span class="lbl">'+t('player.form')+'</span>'+content+'</div>';
-  }).join('');
-
   const statRow = (ic, label, val, id) => `<div class="srow"><span class="si" aria-hidden="true">${ic}</span><span>${label}</span><b class="num"${id ? ` id="${id}"` : ""}>${val}</b></div>`;
+  // The page shows one record at a time, W3Battle's or W3Champions', as chosen in the header.
+  function draw() {
+  const pool = PF.ratingPool === "w3c" ? "w3c" : "ladder", isW3 = pool === "w3c", rec = isW3 ? w3 : p, platform = isW3 ? "W3Champions" : "W3Battle";
+  const a = playerAgg(tag, ms.filter((m) => matchPool(m) === pool)), cnt = (r) => a.rows.filter((x) => x.p.result === r).length;
+  const games = a.rows.filter(({ p }) => ["WIN", "LOSS"].includes(p.result)).slice(0, 10), wins = games.filter(({ p }) => p.result === "WIN").length;
+  const recent = `<div class="psec"><span class="lbl">${t("player.form")}</span>${games.length
+    ? formStrip(games.reverse()) + `<span class="formbar"><i style="width:${pct(wins, games.length)}%"></i></span>`
+    : `<small class="muted">${lang === "ru" ? "Нет завершённых игр" : "No completed games"}</small>`}</div>`;
+  const [kw, kl, kwr, kg] = rec ? [rec.wins, rec.losses, fmtPct(rec.wr), rec.games] : isW3 ? ["—", "—", "—", "—"]
+    : [cnt("WIN"), cnt("LOSS"), a.form.length ? fmtPct(pct(cnt("WIN"), a.rows.filter((x) => x.p.result).length)) : "—", a.mine.length];
   app.innerHTML = `<div class="wrap"><main class="page">
     ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${lang === "ru" ? "ЛИЧНЫЙ КАБИНЕТ" : "MY ACCOUNT"}</span><h1>${lang === "ru" ? "Мой профиль" : "My profile"}</h1><p>${lang === "ru" ? "Ваша история матчей, статистика и прогресс на арене." : "Your matches, statistics and arena progress."}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
-    <div class="profile" data-league="${mmrLeague(p) !== 'unranked' ? mmrLeague(p) : mmrLeague(w3)}">
+    <div class="profile" data-league="${mmrLeague(rec) !== "unranked" ? mmrLeague(rec) : "unranked"}">
       <aside class="panel pside">
-        <div class="pname">${rankBadge(p && p.rank)}<div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>
-        ${avatar(realTag, a.raceList)}
-        ${profileLeagueCard(p, "W3Battle")}
-        ${p && p.w3c ? profileLeagueCard(p.w3c, "W3Champions") : ""}
+        <div class="pname">${rankBadge(rec && rec.rank)}<div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag)} </h1><span class="muted small">${tagNum(realTag)}${p ? " · " + esc(t("regions." + regionKey(p.region))) : ""}</span></div></div>
+        <div class="pident">${avatar(realTag, a.raceList)}<div class="prate">${leagueBadge(rec)}<div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div></div></div>
         <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
-        <section class="profile-rating-switch"><div class="profile-rating-tabs" role="tablist" aria-label="${t("player.form")} / MMR"><button type="button" role="tab" data-profile-pool="ladder" aria-selected="true" aria-controls="profile-form-ladder profile-mmr-ladder">W3Battle</button><button type="button" role="tab" data-profile-pool="w3c" aria-selected="false" aria-controls="profile-form-w3c profile-mmr-w3c">W3Champions</button></div>${recentPanels}
-        <div id="profile-mmr-ladder" role="tabpanel">
+        <section class="profile-rating-switch">${recent}
         <div class="slist">
-          ${statRow("⇅", "MMR", p ? p.mmr : "…", "pmmr")}
           ${statRow("↶", t("player.prevMmr"), "…", "pprev")}
-          ${statRow("#", t("player.rank"), p ? "#" + p.rank : "—")}
-          ${statRow("▲", t("ladder.wins"), p ? p.wins : a.rows.filter((x) => x.p.result === "WIN").length)}
-          ${statRow("▼", t("ladder.losses"), p ? p.losses : a.rows.filter((x) => x.p.result === "LOSS").length)}
-          ${statRow("%", t("ladder.wr"), p ? fmtPct(p.wr) : a.form.length ? fmtPct(pct(a.rows.filter((x) => x.p.result === "WIN").length, a.rows.filter((x) => x.p.result).length)) : "—")}
-          ${statRow("Σ", t("ladder.games"), p ? p.games : a.mine.length)}
+          ${statRow("▲", t("ladder.wins"), kw)}
+          ${statRow("▼", t("ladder.losses"), kl)}
+          ${statRow("%", t("ladder.wr"), kwr)}
+          ${statRow("Σ", t("ladder.games"), kg)}
           ${statRow("★", t("player.peakMmr"), "…", "ppeak")}
-        </div>
-        </div><div id="profile-mmr-w3c" role="tabpanel" hidden>
-        ${w3 ? `<div class="psec pw3c"><span class="lbl">${t("pool.w3c")}</span><div class="slist">
-          ${statRow("⇅", "MMR", w3.mmr)}
-          ${statRow("↶", t("player.prevMmr"), "…", "pw3prev")}
-          ${statRow("#", t("player.rank"), w3.rank ? "#" + w3.rank : "—")}
-          ${statRow("▲", t("ladder.wins"), w3.wins)}
-          ${statRow("▼", t("ladder.losses"), w3.losses)}
-          ${statRow("%", t("ladder.wr"), fmtPct(w3.wr))}
-          ${statRow("Σ", t("ladder.games"), w3.games)}
-          ${statRow("★", t("player.peakMmr"), "…", "pw3peak")}
-        </div>${w3.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}</div>` : `<div class="psec pw3c"><span class="lbl profile-platform-title">W3Champions</span><div class="slist">${statRow("⇅", "MMR", "—")}${statRow("#", t("player.rank"), "—")}</div><small class="muted">${lang === "ru" ? "Нет рейтинговых данных W3Champions" : "No W3Champions rating data"}</small></div>`}
-        </div></section>
+        </div>${rec && rec.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
+        ${isW3 && !rec ? `<small class="muted">${lang === "ru" ? "Нет рейтинговых данных W3Champions" : "No W3Champions rating data"}</small>` : ""}</section>
         ${REG_OK ? `<div class="regline ${isReg(realTag) ? "yes" : "no"}">${isReg(realTag) ? `${VB_OK}<span><b>${t("reg.yes")}</b>${regSince(realTag) ? `<small>${t("reg.since", { d: regSince(realTag) })}</small>` : ""}</span>` : `${VB_NO}<span><b>${t("reg.noShort")}</b><small>${t("reg.no")}</small></span>`}</div>` : ""}
         ${isMe ? `<button class="btn ghost2 wide" id="plogout" type="button">${t("cab.logout")}</button>` : ""}
-        ${p && p.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
       </aside>
       <section class="pmain">
-        ${profileCareerShowcase(a)}
-        ${isMe && p ? progressBlock(p, LB || [], a) : ""}
+        ${profileCareerShowcase(a, pool)}
+        ${isMe && p && !isW3 ? progressBlock(p, LB || [], a) : ""}
         <div class="ptabs" role="tablist">${["history", "stats", "rivals", "info"].map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${t("player.tabs." + k)}</button>`).join("")}</div>
         <div id="ptab"></div>
       </section>
     </div>
   </main></div>`;
-  const hist = ratingHistory(realTag, ms.filter((m) => matchPool(m) === "ladder"));
-  w3 && ratingHistory(realTag, ms.filter((m) => matchPool(m) === "w3c")).then((h) => {
-    const previous=$("#pw3prev"),last=h[h.length-1];
-    if(previous)previous.innerHTML=last?`${Math.round(last.before)} ${deltaBadge([last.before,last.change])}`:"—";
-    const el = $("#pw3peak");
-    el && (el.textContent = h.length ? Math.round(Math.max(...h.map((x) => x.after))) : "—");
-  }).catch(() => {
-  });
+  const hist = ratingHistory(realTag, ms.filter((m) => matchPool(m) === pool));
   hist.then((h) => {
     if (!h.length) {
       ["#pprev", "#ppeak", "#pmmr"].forEach((sel) => {
@@ -104,7 +84,8 @@ pages.player = async function(tag) {
       return;
     }
     const last = h[h.length - 1];
-    !p && $("#pmmr") && ($("#pmmr").textContent = Math.round(last.after)), $("#pprev") && ($("#pprev").innerHTML = `${Math.round(last.before)} ${deltaBadge([last.before, last.change])}`), $("#ppeak") && ($("#ppeak").textContent = Math.round(Math.max(...h.map((x) => x.after))));
+    !rec && $("#pmmr") && ($("#pmmr").textContent = Math.round(last.after)), $("#pprev") && ($("#pprev").innerHTML = `${Math.round(last.before)} ${deltaBadge([last.before, last.change])}`), $("#ppeak") && ($("#ppeak").textContent = Math.round(Math.max(...h.map((x) => x.after))));
+  }).catch(() => {
   });
   function historyTab() {
     const box = $("#ptab"), s = PF.q.trim().toLowerCase(), ref = gameRefOf(s), rows = a.mine.filter((m) => !s || isGame(m, ref) || m.players.some((x) => !sameTag(x.tag, realTag) && x.tag.toLowerCase().includes(s)) || m.races.some((r) => codeName(r).toLowerCase().includes(s))), n = Math.max(1, Math.ceil(rows.length / PF.per));
@@ -177,11 +158,13 @@ pages.player = async function(tag) {
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {
     PF.tab = b.dataset.tab, app.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)), tabs[PF.tab]();
   }), tabs[PF.tab]();
-  const chooseRating=(pool)=>{app.querySelectorAll('[data-profile-pool]').forEach(button=>button.setAttribute('aria-selected',button.dataset.profilePool===pool));const battle=$('#profile-mmr-ladder'),champ=$('#profile-mmr-w3c');if(battle)battle.hidden=pool!=='ladder';if(champ)champ.hidden=pool!=='w3c';for(const key of ['ladder','w3c'])$('#profile-form-'+key).hidden=key!==pool;PF.ratingPool=pool;};
-  app.querySelectorAll('[data-profile-pool]').forEach(button=>button.onclick=()=>chooseRating(button.dataset.profilePool));
-  chooseRating(PF.ratingPool||'ladder');
+  app.querySelectorAll("[data-profile-pool]").forEach((b) => b.onclick = () => {
+    b.dataset.profilePool !== pool && (PF.ratingPool = b.dataset.profilePool, PF.page = 1, draw());
+  });
   mountFavoriteRotation();
   mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);
+  }
+  draw();
 };

@@ -80,10 +80,10 @@ pages.home = async function(poolOnly = false) {
 };
 // Site leagues use current pool MMR; these are not official W3Champions leagues.
 const MMR_LEAGUES = [
-  ["bronze", "Bronze", -Infinity, 1200], ["silver", "Silver", 1200, 1400],
-  ["gold", "Gold", 1400, 1600], ["platinum", "Platinum", 1600, 1800],
-  ["diamond", "Diamond", 1800, 2000], ["adept", "Adept", 2000, 2200],
-  ["master", "Master", 2200, 2400], ["grandmaster", "Grand Master", 2400, Infinity]
+  ["bronze", "Bronze", -Infinity, 1200], ["silver", "Silver", 1200, 1500],
+  ["gold", "Gold", 1500, 1600], ["platinum", "Platinum", 1600, 1700],
+  ["diamond", "Diamond", 1700, 1800], ["adept", "Adept", 1800, 1900],
+  ["master", "Master", 1900, 1950], ["grandmaster", "Grand Master", 1950, Infinity]
 ];
 function mmrLeague(p) {
   if (!p || p.prov || !Number.isFinite(p.mmr)) return "unranked";
@@ -91,7 +91,7 @@ function mmrLeague(p) {
 }
 function leagueSelect(id, value = "") {
   const ru = loc().startsWith("ru");
-  const options = [["", ru ? "Все лиги" : "All leagues"], ...MMR_LEAGUES.map((l) => [l[0], l[1] + " · " + (l[2] === -Infinity ? "<1200" : l[3] === Infinity ? "2400+" : l[2] + "–" + (l[3] - 1))]), ["unranked", ru ? "Без лиги" : "Unranked"]];
+  const options = [["", ru ? "Все лиги" : "All leagues"], ...MMR_LEAGUES.map((l) => [l[0], l[1] + " · " + (l[2] === -Infinity ? "<1200" : l[3] === Infinity ? l[2] + "+" : l[2] + "–" + (l[3] - 1))]), ["unranked", ru ? "Без лиги" : "Unranked"]];
   return '<label for="' + id + '">' + (ru ? "Лига по MMR" : "MMR league") + '</label><select id="' + id + '">' + options.map(([key, label]) => '<option value="' + key + '"' + (key === value ? ' selected' : '') + '>' + esc(label) + '</option>').join("") + '</select>';
 }
 function leagueBadge(p){

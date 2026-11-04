@@ -1,7 +1,7 @@
 // The knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
 // same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc, /lab/artifacts.
-const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], ref: 25, bsort: "wrp", off: new Set() };
+const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], ref: 25, bsort: "wrp", rsort: "rr", off: new Set() };
 // Every race a player was offered, in order; all but the last were rerolled away.
 function labOffers(p) {
   return p.rerolls && p.initRace ? [p.initRace, ...p.rerollRaces].slice(0, p.rerolls + 1) : [p.race];
@@ -118,7 +118,7 @@ function labRaceBody(code, pack, R, B, A) {
   // Some races misspell it ("Dificulty") or list "Created:" / "Reworked:" lines after it.
   const diffRe = /(?:<br\s*\/?>\s*)*<span class="w3-colored"[^>]*>\s*Diff?icult?y:\s*<\/span>\s*<span class="w3-colored"[^>]*>[^<]*<\/span>/i, descRaw = String(d.description || ""), diffM = diffRe.exec(descRaw), descNoDiff = diffM ? descRaw.slice(0, diffM.index) + descRaw.slice(diffM.index + diffM[0].length) : descRaw, descText = descNoDiff.replace(/^\s*[^<\n]*?\s-\s[^<\n]*?\[\w\]\s*(?:<br\s*\/?>\s*)?/i, "");
   const left = `<section class="labcard labrace"><div class="labrhd"><span class="labrico">${icon(code, 75)}</span>
-    <div class="labrname"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>${diffM ? `<div class="w3txt labrdiff">${fmtW3(diffM[0].replace(/^(?:<br\s*\/?>\s*)+/i, ""))}</div>` : ""}</div>
+    <div class="labrname"><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>${diffM ? `<div class="w3txt labrdiff">${fmtW3(diffM[0].replace(/^(?:<br\s*\/?>\s*)+/i, "").replace(/<\/span>\s*<span/i, "</span><br><span"))}</div>` : ""}</div>
     <a class="btn ghost labmore" href="${href("race", code)}">${t("lab.more")} →</a></div>
     ${descText ? `<div class="w3txt">${fmtW3(descText)}</div>` : ""}
     ${lang === "ru" ? `<p class="labtrait">${esc(r.tr.ru)}</p>
@@ -176,9 +176,9 @@ function labRaceBody(code, pack, R, B, A) {
       [t("kb.h.upgrades"), [...(d.magic || []).map((m, i) => labIco(pack, m, magicUp(m, i), LAB_ICO, LAB_KEYS[i])),
         ...Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))]],
       [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))]]),
-    labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [["",
-      (b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || LAB_KEYS[i])), ["Q", "W"]],
-      [t("bd.towers"), (d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))]]),
+    labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [[t("bd.towers"),
+      [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || LAB_KEYS[i])),
+        ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
     labPanel(t("kb.tab.bonuses"), "", [["", (d.bonuses || []).map(bonusIco)]]),
     labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), LAB_HEAD), [
       [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
@@ -422,10 +422,11 @@ async function labStats() {
           <label>${t("lab.ref")} <input id="labrref" type="number" min="0" max="100" value="${LAB.ref}"></label>
           <label>${t("lab.sort")} <select id="labsort">${["wr", "pick", "place", "p1", "p2", "p3", "p4"].map((k) => `<option value="${k}"${LAB.sort === k ? " selected" : ""}>${/^p\d$/.test(k) ? t("lab.place", { n: k[1] }) : t("lab.s." + k)}</option>`).join("")}</select></label></div>${labToggle("labm", LAB.mode)}</div></div>
         <div id="labrc"></div></section>
-      <section class="labcard"><div class="labhead labhead3"><h2 class="labh">${t("lab.rerolls")}</h2><p class="muted small labrrn" id="labrrn"></p></div><div id="labrr"></div></section>
+      <section class="labcard"><div class="labhead labhead3"><h2 class="labh">${t("lab.rerolls")}</h2><p class="muted small labrrn" id="labrrn"></p>
+        <div class="labhr"><div class="labctl"><label>${t("lab.sort")} <select id="labrsort">${["rr", "buy"].map((k) => `<option value="${k}"${LAB.rsort === k ? " selected" : ""}>${t("lab.rs." + k)}</option>`).join("")}</select></label></div></div></div><div id="labrr"></div></section>
       <section class="labcard"><div class="labhead labhead3"><h2 class="labh">${t("lab.byRace")}</h2>
         <div class="labhr"><div class="labctl"><label>${t("lab.ref")} <input id="labbref" type="number" min="0" max="100" value="${LAB.ref}"></label>
-          <label>${t("lab.sort")} <select id="labbsort">${["pick", "wrp", "wrr"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${t("lab.b." + k)}</option>`).join("")}</select></label></div>${labToggle("labrm", LAB.rmode)}</div></div>
+          <label>${t("lab.sort")} <select id="labbsort">${["pick", "wrp", "wrr", "p1", "p2", "p3", "p4"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${/^p\d$/.test(k) ? t("lab.place", { n: k[1] }) : t("lab.b." + k)}</option>`).join("")}</select></label></div>${labToggle("labrm", LAB.rmode)}</div></div>
         ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
     function races() {
       const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 43)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
@@ -478,7 +479,7 @@ async function labStats() {
           offers[c] = (offers[c] || 0) + 1, i < a.length - 1 ? gone[c] = (gone[c] || 0) + 1 : i && (bought[c] = (bought[c] || 0) + 1);
         });
       });
-      const list = Object.keys(offers).map((c) => ({ c, n: offers[c], rr: pct(gone[c] || 0, offers[c]), buy: pct(bought[c] || 0, played[c] || 1) })).sort((a, b) => b.rr - a.rr || b.n - a.n);
+      const list = Object.keys(offers).map((c) => ({ c, n: offers[c], rr: pct(gone[c] || 0, offers[c]), buy: pct(bought[c] || 0, played[c] || 1) })).sort((a, b) => b[LAB.rsort] - a[LAB.rsort] || b.n - a.n);
       const any = ps.filter((p) => p.rerolls > 0).length;
       $("#labrrn").textContent = t("lab.rerollShare", { p: fmtPct(pct(any, ps.length || 1)), n: ps.length });
       $("#labrr").innerHTML =
@@ -499,7 +500,9 @@ async function labStats() {
           const x = bp.get(b) || { c: b, n: 0, places: [0, 0, 0, 0] };
           x.n++, p.place >= 1 && p.place <= 4 && x.places[p.place - 1]++, bp.set(b, x);
         }));
-        const bl = [...bp.values()].sort((a, b) => b.n - a.n).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 43), places: x.places }));
+        // Sorted by a place: the share of the games that ended in it; otherwise by picks.
+        const pi = /^p\d$/.test(LAB.bsort) ? LAB.bsort[1] - 1 : -1, share = (x) => x.places[pi] / (x.places.reduce((s, v) => s + v, 0) || 1), byPlace = (a, b) => pi >= 0 ? share(b) - share(a) || b.n - a.n : b.n - a.n;
+        const bl = [...bp.values()].sort(byPlace).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 43), places: x.places }));
         // The same for the auras and ultimates the race's players took.
         const placesOf = (key) => {
           const m = new Map();
@@ -507,7 +510,7 @@ async function labStats() {
             const c = p[key], x = c && (m.get(c) || { c, n: 0, places: [0, 0, 0, 0] });
             x && (x.n++, p.place >= 1 && p.place <= 4 && x.places[p.place - 1]++, m.set(c, x));
           });
-          return [...m.values()].sort((a, b) => b.n - a.n).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 32), places: x.places }));
+          return [...m.values()].sort(byPlace).map((x) => ({ title: `${codeName(x.c)} — ${x.n} ${t("races.picks")}`, icon: icon(x.c, 32), places: x.places }));
         };
         const sub = (title, list) => `<div class="labsub"><h4>${title}</h4>${labPlaces(list, LAB.ref)}</div>`;
         $("#labrd").innerHTML = head + `<div class="labsub">${labPlaces(bl, LAB.ref, !0)}</div>` +
@@ -531,11 +534,17 @@ async function labStats() {
         ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}</div>`;
     }
     races(), rerolls(), mmrHist(), percentiles(), total && race();
-    labToggleWire("labm", () => LAB.mode, (m) => (LAB.mode = m, races())), labToggleWire("labrm", () => LAB.rmode, (m) => (LAB.rmode = m, total && race()));
+    labToggleWire("labm", () => LAB.mode, (m) => (LAB.mode = m, races())), labToggleWire("labrm", () => LAB.rmode, (m) => {
+      // Back to the metrics, a sort by a place gives way to the picks.
+      LAB.rmode = m, m === "metrics" && /^p\d$/.test(LAB.bsort) && (LAB.bsort = "pick", $("#labbsort").value = "pick"), total && race();
+    });
     $("#labbref").onchange = (e) => {
       LAB.ref = Math.max(0, Math.min(100, +e.target.value || 0)), total && race();
+    }, $("#labrsort").onchange = (e) => {
+      LAB.rsort = e.target.value, rerolls();
     }, $("#labbsort").onchange = (e) => {
-      LAB.bsort = e.target.value, total && race();
+      // Sorting by a place shows the places, by pick or win rate the metrics.
+      LAB.bsort = e.target.value, LAB.rmode = /^p\d$/.test(LAB.bsort) ? "places" : "metrics", $("#labrm .labsw").setAttribute("aria-checked", LAB.rmode === "places"), total && race();
     };
     $("#labrref").onchange = (e) => {
       LAB.ref = Math.max(0, Math.min(100, +e.target.value || 0)), races();

@@ -490,6 +490,7 @@
     "rerolls": "Race rerolls",
     "rerollShare": "{p} of players rerolled their race at least once ({n} players)",
     "rerollTip": "offered {n} times, rerolled away {g}",
+    "rs": { "rr": "Rerolled away", "buy": "Bought by a reroll" },
     "rerollLeg": "Rerolled away when offered",
     "buyTip": "bought by a reroll in {b} of {n} games",
     "buyLeg": "Bought by a reroll (−150 gold), share of the race's games",

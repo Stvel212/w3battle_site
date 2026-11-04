@@ -1220,3 +1220,17 @@ html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; 
 .d2logo { font: 700 clamp(8rem, 17vw, 16rem)/.8 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; letter-spacing: .04em; color: #efe3cf; text-shadow: 0 0 .12em rgba(255, 120, 40, .45); margin-bottom: .08em; }
 html.d2 .d2hero h1.d2title { margin-top: .25em; }
 .d2title .d2t1, .d2title .d2t2 { display: block; white-space: nowrap; }
+
+/* Ladder: the league rewards at the top, beside the title, all eight cards in one tight row */
+.lhead { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 24px; align-items: start; }
+.lhead > header { min-width: 0; }
+.lhead .league-rewards { margin: 0 !important; }
+.lhead .league-rewards summary { padding: 8px 12px !important; }
+.lhead .league-rewards > p { display: none; }
+.lhead .league-rewards-grid { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 6px !important; padding: 0 10px 10px !important; }
+.lhead .league-rewards-grid article { padding: 8px 4px !important; gap: 4px !important; min-width: 0; }
+.lhead .league-rewards-grid article strong { font-size: 11px !important; }
+.lhead .league-rewards-grid article span:not(.mmr-league-icon) { font-size: 9.5px !important; }
+.lhead .league-rewards-grid article small { display: none; }
+@media (max-width: 1100px) { .lhead { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .lhead .league-rewards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }

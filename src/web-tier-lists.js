@@ -209,12 +209,13 @@ async function average(ctx) {
     }));
     authors.set(row.user_id, own), lists++;
   }
+  // n is the authors who rank the item, lists the lists that do (an author's duplicates apart).
   const items = new Map();
   for (const own of authors.values()) for (const [c, [sum, n]] of own) {
-    const [total, votes] = items.get(c) || [0, 0];
-    items.set(c, [total + sum / n, votes + 1]);
+    const [total, votes, counted] = items.get(c) || [0, 0, 0];
+    items.set(c, [total + sum / n, votes + 1, counted + n]);
   }
-  return { lists, authors: authors.size, items: [...items].map(([c, [total, n]]) => ({ c, score: Math.round(total / n * 1000) / 1000, n }))
+  return { lists, authors: authors.size, items: [...items].map(([c, [total, n, counted]]) => ({ c, score: Math.round(total / n * 1000) / 1000, n, lists: counted }))
     .sort((a, b) => b.score - a.score || b.n - a.n || (a.c < b.c ? -1 : 1)) };
 }
 

@@ -185,7 +185,7 @@ test('the averages blend authors by platform and rating', async t => {
   const avg = async q => (await (await call(env, '/tierlists/average?kind=race&version=1.59' + q)).json());
   const all = await avg('');
   assert.deepEqual([all.lists, all.authors], [3, 3]);
-  assert.deepEqual(all.items, [{ c: 'A198', score: 0.75, n: 2 }, { c: 'A193', score: 0.5, n: 2 }, { c: 'A196', score: 0.5, n: 2 }]);
+  assert.deepEqual(all.items, [{ c: 'A198', score: 0.75, n: 2, lists: 2 }, { c: 'A193', score: 0.5, n: 2, lists: 2 }, { c: 'A196', score: 0.5, n: 2, lists: 2 }]);
   assert.deepEqual((await avg('&platform=bnet')).items.map(i => [i.c, i.score]), [['A198', 0.75], ['A196', 0.5], ['A193', 0]]);
   const bnet = await avg('&platform=bnet&min=1600');
   assert.deepEqual([bnet.authors, bnet.items.map(i => [i.c, i.score])], [1, [['A196', 1], ['A198', 0.5], ['A193', 0]]]);
@@ -194,6 +194,17 @@ test('the averages blend authors by platform and rating', async t => {
   assert.equal((await avg('&min=1800')).authors, 1, 'without a platform the higher rating counts');
   assert.equal((await avg('&max=1750')).authors, 1);
   for (const q of ['&platform=x', '&min=abc', '&min=-1', '&max=20000']) assert.equal((await call(env, '/tierlists/average?kind=race' + q)).status, 400, q);
+});
+
+test('an item of an author\'s two lists counts the player once and both lists', async t => {
+  const env = await fixture(t);
+  const v = { version: '1.59', kind: 'bonus', title: 'Bonuses' };
+  await save(env, 'alice', { ...v, race: 'A193', tiers: [row('S', ['obar']), row('D', ['ncb1'])] });
+  await save(env, 'alice', { ...v, race: '', tiers: [row('S', ['A193:ncb1']), row('D', ['A193:obar'])] });
+  await save(env, 'bob', { ...v, race: 'A193', tiers: [row('S', ['obar'])] });
+  const d = await (await call(env, '/tierlists/average?kind=bonus&version=1.59')).json();
+  assert.deepEqual([d.lists, d.authors], [3, 2]);
+  assert.deepEqual(d.items, [{ c: 'A193:obar', score: 0.75, n: 2, lists: 3 }, { c: 'A193:ncb1', score: 0.5, n: 1, lists: 2 }]);
 });
 
 test('everyone reads tier lists; any signed-in player makes them', async t => {

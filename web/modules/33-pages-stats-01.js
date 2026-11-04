@@ -39,14 +39,17 @@ pages.stats = async function() {
   const ref = Date.now(), vers = all.map((m) => m.ver), verOpts = () => verOptions(vers);
   SF.ver = verLatest(vers);
   function controls() {
-    $("#sper").innerHTML = ["all", "30", "7", "1"].map((p) => `<button type="button" data-p="${p}" aria-pressed="${SF.period === p}">${t("stats.period." + p)}</button>`).join("") + `<span class="sp"></span><label class="sr" for="sver">${t("match.version")}</label><select id="sver"><option value="">${t("matches.allVer")}</option>${verOpts()}</select>`, $("#sver").value = SF.ver, $("#sper").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => {
+    $("#sper").innerHTML = ["all", "30", "7", "1"].map((p) => `<button type="button" data-p="${p}" aria-pressed="${SF.period === p}">${t("stats.period." + p)}</button>`).join("") + `<span class="sp"></span><label class="sr" for="sver">${t("match.version")}</label><select id="sver"><option value="">${t("matches.allVer")}</option>${verOpts()}</select><label class="small muted smmr">${t("stats.mmrFrom")} <input id="smmin" type="number" min="0" max="10000" step="50" inputmode="numeric" placeholder="—" value="${esc(SF.mmin)}"></label><label class="small muted smmr">${t("stats.mmrTo")} <input id="smmax" type="number" min="0" max="10000" step="50" inputmode="numeric" placeholder="—" value="${esc(SF.mmax)}"></label>`, $("#sver").value = SF.ver, [["#smmin", "mmin"], ["#smmax", "mmax"]].forEach(([id, k]) => $(id).onchange = (e) => {
+      const v = e.target.value.trim();
+      SF[k] = /^\d{1,5}$/.test(v) ? String(Math.min(10000, +v)) : "", e.target.value = SF[k], body();
+    }), $("#sper").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => {
       SF.period = b.dataset.p, controls(), body();
     }), $("#sver").onchange = (e) => {
       SF.ver = e.target.value, body();
     };
   }
   function body() {
-    const ms = all.filter((m) => (SF.period === "all" || ref - m.t < +SF.period * DAY) && verMatch(m.ver, SF.ver)), withS = ms.filter((m) => m.hasStats), durs = withS.map((m) => m.dur).filter(Boolean), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, players = new Set(ms.flatMap((m) => m.players.map((p) => p.tag))).size, { R, total } = raceStats(ms), sp = withS.flatMap((m) => m.players.filter((p) => p.race)), rer = sp.filter((p) => p.rerolls > 0), nor = sp.filter((p) => !p.rerolls), wrOf = (arr) => arr.length ? pct(arr.filter((p) => p.place === 1).length, arr.length) : null, byDay = counter(ms.map((m) => (m.start || "").slice(0, 10))).sort((a, b) => a[0] < b[0] ? -1 : 1), hours = Array(24).fill(0);
+    const ms = all.filter((m) => (SF.period === "all" || ref - m.t < +SF.period * DAY) && verMatch(m.ver, SF.ver) && inMmrRange(m.mmr ?? lobbyMmr(m), SF.mmin, SF.mmax)), withS = ms.filter((m) => m.hasStats), durs = withS.map((m) => m.dur).filter(Boolean), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, players = new Set(ms.flatMap((m) => m.players.map((p) => p.tag))).size, { R, total } = raceStats(ms), sp = withS.flatMap((m) => m.players.filter((p) => p.race)), rer = sp.filter((p) => p.rerolls > 0), nor = sp.filter((p) => !p.rerolls), wrOf = (arr) => arr.length ? pct(arr.filter((p) => p.place === 1).length, arr.length) : null, byDay = counter(ms.map((m) => (m.start || "").slice(0, 10))).sort((a, b) => a[0] < b[0] ? -1 : 1), hours = Array(24).fill(0);
     ms.forEach((m) => {
       const d = new Date(m.t);
       isNaN(d) || hours[d.getHours()]++;
@@ -61,7 +64,7 @@ pages.stats = async function() {
       <div class="panel kv k5"><div><b>${fmtInt(ms.length)}</b><span>${t("stats.k.matches")}</span></div><div><b>${fmtInt(withS.length)}</b><span>${t("stats.k.withStats")}</span></div>
         <div><b>${fmtInt(players)}</b><span>${t("stats.k.players")}</span></div><div><b>${fmtMin(avg)}</b><span>${t("stats.k.avg")}</span></div>
         <div><b>${sp.length ? fmtPct(pct(rer.length, sp.length)) : "—"}</b><span>${t("stats.k.rerolls")}</span></div></div>
-      ${withS.length < 100 ? `<p class="note">${t("stats.fewNote", { n: withS.length })}</p>` : ""}
+      ${SF.mmin || SF.mmax ? `<p class="muted small">${t("stats.mmrNote")}</p>` : ""}${withS.length < 100 ? `<p class="note">${t("stats.fewNote", { n: withS.length })}</p>` : ""}
       <section><div class="sec-h"><h2>${t("stats.raceTable")}</h2><span class="muted small">${t("stats.raceHint")}</span></div><div class="panel tablewrap" id="rt"></div></section>
       <section><div class="sec-h"><h2>${t("stats.matrix")}</h2><span class="muted small">${t("stats.matrixHint")}</span></div><div class="panel" id="mx"></div></section>
       <section><div class="sec-h"><h2>${t("stats.items")}</h2>

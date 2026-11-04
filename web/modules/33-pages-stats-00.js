@@ -1,4 +1,10 @@
-const SF = { period: "all", ver: "", items: "bonus", min: 2, sort: "picks", isort: "picks", allItems: !1 };
+const SF = { period: "all", ver: "", items: "bonus", min: 2, sort: "picks", isort: "picks", allItems: !1, mmin: "", mmax: "" };
+// A game within the lobby MMR range of the statistics ("" for open); with a bound set,
+// a game without a lobby MMR is left out.
+function inMmrRange(v, lo, hi) {
+  if (lo === "" && hi === "") return !0;
+  return Number.isFinite(v) && (lo === "" || v >= +lo) && (hi === "" || v <= +hi);
+}
 
 // Versions grouped: the global patch (1.59), its letter patches (1.59a), fixes (1.59a_fix5) counted to their letter patch.
 const verKey = (v) => { const s = String(v || "").trim(), x = /^v?(\d+)\.(\d+)([a-z]?)/i.exec(s) || /v(\d+)_(\d+)([a-z]?)(?![a-z\d])/i.exec(s) || /v(\d+)_(\d+)([a-z]?)fix/i.exec(s); return x ? x[1] + "." + x[2] + x[3].toLowerCase() : String(v || "").trim(); },

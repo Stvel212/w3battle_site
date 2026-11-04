@@ -553,7 +553,10 @@
       "p2": "2nd place",
       "p3": "3rd place",
       "p4": "4th place"
-    }
+    },
+    "mmrFrom": "MMR from",
+    "mmrTo": "MMR to",
+    "mmrReset": "Whole range"
   },
   "tl": {
     "title": "Tier lists",
@@ -673,7 +676,9 @@
     "cardName": "Name the card",
     "cardRename": "Rename",
     "cardClear": "Remove the name",
-    "cardClearConfirm": "Remove the name of {name}'s card? This is logged."
+    "cardClearConfirm": "Remove the name of {name}'s card? This is logged.",
+    "lists": "Lists",
+    "avgTier": "Row"
   },
   "bd": {
     "title": "Race builds",
@@ -890,7 +895,8 @@
     "discussion": "Discussion",
     "notePh": "Comment on this proposal…",
     "send": "Send",
-    "noteDelConfirm": "Delete this comment?"
+    "noteDelConfirm": "Delete this comment?",
+    "tierAvg": "Average tier list"
   },
   "mp": {
     "eyebrow": "Survival Chaos Reborn",

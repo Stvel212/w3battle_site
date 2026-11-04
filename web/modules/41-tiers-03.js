@@ -94,11 +94,11 @@ async function tlAverage() {
     box.innerHTML = `<div class="tlavgh"><p class="muted small tlavgn">${t("tl.avgStats", { lists: d.lists, authors: d.authors })}</p>
         <button type="button" class="btn ghost2 small" id="tlabase">${t("tl.useBase")}</button></div>
       ${tlBoard(rows, cat)}
-      <div class="panel tlavgt"><table><thead><tr><th>#</th><th>${t("tl.item")}</th><th>${t("tl.score")}</th><th>${t("tl.votes")}</th></tr></thead><tbody>
+      <div class="panel tlavgt"><table><thead><tr><th>#</th><th>${t("tl.item")}</th><th>${t("tl.score")}</th><th>${t("tl.avgTier")}</th><th>${t("tl.votes")}</th><th>${t("tl.lists")}</th></tr></thead><tbody>
       ${d.items.map((x, i) => {
         const it = cat.find(x.c);
         return `<tr><td class="muted">${i + 1}</td><td><span class="tlavgi">${tlPic(it, TL_MINI, !1)}<span>${esc(tlTitle(it))}</span></span></td>
-          <td><span class="tlbarv"><span style="width:${Math.round(x.score * 100)}%"></span></span> ${Math.round(x.score * 100)}%</td><td>${x.n}</td></tr>`;
+          <td><span class="tlbarv"><span style="width:${Math.round(x.score * 100)}%"></span></span> ${Math.round(x.score * 100)}%</td><td>${esc(rows[Math.min(last, Math.round((1 - x.score) * last))].name)}</td><td>${x.n}</td><td>${x.lists ?? x.n}</td></tr>`;
       }).join("")}</tbody></table></div>
       <p class="muted small">${t("tl.avgHint")}</p>`;
     $("#tlabase").onclick = () => tlUseBase(TLA.kind, TLA.ver, rows);

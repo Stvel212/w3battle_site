@@ -1,7 +1,14 @@
 // The knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
 // same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc, /lab/artifacts.
-const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], ref: 25, bsort: "wrp", rsort: "rr", off: new Set() };
+const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], mm: null, ref: 25, bsort: "wrp", rsort: "rr", off: new Set() };
+// The lobby MMR bounds of the statistics: typed MMR (mm, [from, to], either null
+// for open) when set, else the percentiles pc of the sorted lobby MMRs; ±Infinity is open.
+function labMmrBounds(sorted, pc, mm) {
+  if (mm) return [mm[0] ?? -Infinity, mm[1] ?? Infinity];
+  const [lo, hi] = pc, at = (p) => sorted[Math.min(sorted.length - 1, Math.floor(p / 100 * sorted.length))];
+  return !sorted.length || lo === 0 && hi === 100 ? [-Infinity, Infinity] : [lo ? at(lo) : -Infinity, hi === 100 ? Infinity : at(hi)];
+}
 // Every race a player was offered, in order; all but the last were rerolled away.
 function labOffers(p) {
   return p.rerolls && p.initRace ? [p.initRace, ...p.rerollRaces].slice(0, p.rerolls + 1) : [p.race];
@@ -410,8 +417,8 @@ async function labStats() {
     const base = all.filter((m) => ofSrc(m) && verMatch(m.ver, LAB.ver)), mmrOf = (m) => m.mmr ?? lobbyMmr(m);
     // The chosen percentiles of the average lobby MMR, as MMR bounds among these games;
     // a narrower range leaves out the games without MMR.
-    const sorted = base.map(mmrOf).filter(Number.isFinite).sort((a, b) => a - b), at = (p) => sorted[Math.min(sorted.length - 1, Math.floor(p / 100 * sorted.length))];
-    const [lo, hi] = LAB.pc, whole = lo === 0 && hi === 100 || !sorted.length, from = whole || !lo ? -Infinity : at(lo), to = whole || hi === 100 ? Infinity : at(hi);
+    const sorted = base.map(mmrOf).filter(Number.isFinite).sort((a, b) => a - b);
+    const [lo, hi] = LAB.pc, [from, to] = labMmrBounds(sorted, LAB.pc, LAB.mm), whole = from === -Infinity && to === Infinity;
     const ms = whole ? base : base.filter((m) => {
       const v = mmrOf(m);
       return Number.isFinite(v) && v >= from && v <= to;
@@ -459,7 +466,17 @@ async function labStats() {
       $("#labpc").innerHTML = `<div class="labpc"><div class="labrange">
         <b class="labpv" id="labpv0"></b><b class="labpv" id="labpv1"></b>
         <input type="range" id="labpc0" min="0" max="100" step="5" value="${lo}" aria-label="${esc(t("lab.pcFrom"))}"><input type="range" id="labpc1" min="0" max="100" step="5" value="${hi}" aria-label="${esc(t("lab.pcTo"))}"></div>
-        <span>${t("lab.pcShort")} <i class="labinfo" tabindex="0" title="${esc(`${t("lab.pc")}: ${lo}–${hi} · MMR ${bottom}–${top}`)}">i</i></span></div>`;
+        <span>${t("lab.pcShort")} <i class="labinfo" tabindex="0" title="${esc(`${t("lab.pc")}: ${lo}–${hi} · MMR ${bottom}–${top}`)}">i</i></span>
+        <span class="labmmrin"><label>${t("lab.mmrFrom")} <input id="labmm0" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${bottom}"></label>
+          <label>${t("lab.mmrTo")} <input id="labmm1" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${top}"></label>
+          ${whole ? "" : `<button type="button" class="btn ghost2 small" id="labmmx">${t("lab.mmrReset")}</button>`}</span></div>`;
+      // Typed MMR bounds replace the percentiles; the slider, or the reset, brings them back.
+      const typed = (el, i) => el.onchange = () => {
+        const v = /^\d{1,5}$/.test(el.value.trim()) ? Math.min(10000, +el.value) : null, mm = LAB.mm ? [...LAB.mm] : [null, null];
+        mm[i] = v, LAB.mm = mm[0] == null && mm[1] == null ? null : mm, LAB.mm && (LAB.pc = [0, 100]), render();
+      };
+      typed($("#labmm0"), 0), typed($("#labmm1"), 1);
+      $("#labmmx") && ($("#labmmx").onclick = () => (LAB.mm = null, LAB.pc = [0, 100], render()));
       // The values sit over the handles and follow them; the page is drawn again when one is let go.
       const a = $("#labpc0"), b = $("#labpc1"), mark = () => [a, b].forEach((el, i) => {
         const v = $("#labpv" + i);
@@ -471,7 +488,7 @@ async function labStats() {
           el === a ? +a.value > +b.value && (a.value = b.value) : +b.value < +a.value && (b.value = a.value);
           mark();
         }, el.onchange = () => {
-          LAB.pc = [+a.value, +b.value], render();
+          LAB.pc = [+a.value, +b.value], LAB.mm = null, render();
         };
       });
     }

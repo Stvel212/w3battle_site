@@ -21,9 +21,9 @@ function blTextCard(tile, v) {
 const BL_LAB = { replaces: ["Replaces", "Заменяет"], stats: ["Bonus numbers", "Показатели бонуса"], abil: ["New abilities", "Новые способности"], info: ["Additional info", "Дополнительная информация"] };
 const blLab = (k) => [...BL_LAB[k], t("bal.b." + k)];
 // Reads a saved constructor text back into a card; "" when the text is not one.
-function blParseCard(text) {
+function blCardFields(text) {
   const L = String(text || "").split("\n"), m = /^\[([A-Z0-9]+)\]\s*(.*)$/.exec(L[0] || "");
-  if (!m || !BL_TYPES.some(([, l]) => l === m[1])) return "";
+  if (!m || !BL_TYPES.some(([, l]) => l === m[1])) return null;
   const v = { name: m[2], rep: "", stats: [], abil: [], info: "" }, reps = blLab("replaces").map((x) => x + ": "), is = (l, k) => blLab(k).some((x) => l === x + ":");
   let sec = "", i = 1;
   const hit = L[1] && reps.find((r) => L[1].startsWith(r));
@@ -40,7 +40,17 @@ function blParseCard(text) {
       v.abil.push(a ? { name: a[1], cat: a[2], desc: a[3] || "" } : { name: l.slice(2), cat: "", desc: "" });
     }
   }
-  return blTextCard(m[1], v);
+  return { tile: m[1], v };
+}
+const blParseCard = (text) => { const c = blCardFields(text); return c ? blTextCard(c.tile, c.v) : ""; };
+// A constructor card as the markup of an editable card: type, replaced unit, numbers, abilities in their colours, extra info.
+function blCtorMk({ tile, v }) {
+  const colour = (c) => (BL_ABIL.find(([n]) => n === c) || [])[1] || "#ffffff", out = [`<span class="w3-colored" style="color:#ffcc00;">${t("bal.b.type")}:</span> ${tile}`];
+  v.rep && out.push(`${t("bal.b.replaces")}: ${v.rep}`);
+  v.stats.forEach((x) => out.push("• " + x));
+  v.abil.forEach((a) => out.push(`<span class="w3-colored" style="color:${colour(a.cat)};">${a.name}</span>${a.cat ? " (" + a.cat + ")" : ""}${a.desc ? ": " + a.desc : ""}`));
+  v.info && out.push(v.info.replace(/\n/g, "<br>"));
+  return out.join("<br>");
 }
 function blBuilder(info, name, apart) {
   const opts = [["", "—"], ...(info ? info.units.map((u) => ["unit:" + u.k, u.name]) : []), ...(info ? info.heroes.map((h, i) => ["hero:" + i, h]) : [])];

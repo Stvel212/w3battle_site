@@ -86,7 +86,13 @@ function labRaceBody(code, pack, R, B, A) {
   };
   // A bonus or an aura with its picks and win rate in this version's recorded games.
   const statIco = (x, stats, key) => {
-    const st = stats.get(x.id), total = [...stats.values()].reduce((n, v) => n + v.picks, 0) || 1;
+    // The map file and the replays can name one bonus by two codes (Lavablood Hurler: x00| and x010): with no record under its own
+    // code, take the record of the bonus of the same name that the games use.
+    const alias = () => {
+      if (x.type !== "bonus") return;
+      const nm = kbName(x);
+      for (const [c, v] of stats) if (c !== x.id && !(d.bonuses || []).some((y) => y.id === c) && G.codes[c] && G.codes[c].k === "bonus" && G.codes[c].n === nm) return v;
+    }, st = stats.get(x.id) || alias(), total = [...stats.values()].reduce((n, v) => n + v.picks, 0) || 1;
     const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%">${st.rnd == null ? "" : `<u style="width:${(st.rnd / (st.picks || 1) * 100).toFixed(1)}%"></u>`}</i></div>
       <p class="labbarl">${t("stats.col.picks")}: ${st.picks} / ${total} · ${fmtPct(pct(st.picks, total))}${st.rnd == null ? "" : ` · <span class="labrnd">${t("lab.rolled")}: ${st.rnd}</span> · <span class="labpk">${t("lab.chosen")}: ${st.picks - st.rnd}</span>`}</p>
       <div class="labbar" title="${esc(t("stats.col.wr"))}"><i class="wr" style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>

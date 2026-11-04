@@ -103,6 +103,9 @@
 .tlpinc { border-color: color-mix(in srgb, var(--ember) 45%, transparent); }
 .tlavgf { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 12px 14px; margin-bottom: 12px; }
 .tlavgf .tf { min-width: 130px; flex: 1 1 130px; }
+.tlavgf .tlrate { flex: 2 1 220px; }
+.tlavgf .tlrate b { color: var(--fg); font: 700 .9rem/1 var(--f-data); }
+.tlavgf .tlrate .labrange { width: 100%; height: 38px; }
 .tlavgh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .tlavgn { margin: 0; }
 .tlavgt { margin-top: 14px; padding: 6px 10px; overflow-x: auto; }

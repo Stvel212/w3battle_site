@@ -1,6 +1,9 @@
 // Pinned lists and the averages. Admins pin the best lists to the top of /tiers;
 // /tiers/avg blends every author's list of a kind and version into one, optionally
 // only players of one platform whose rating there is in a range.
+// The top of the rating slider; either end of it means no bound.
+const TL_RMAX = 3000;
+const tlRatingText = (lo, hi) => lo <= 0 && hi >= TL_RMAX ? t("tl.ratingAny") : lo <= 0 ? "≤ " + hi : hi >= TL_RMAX ? "≥ " + lo : lo + "–" + hi;
 const TLA = { kind: "race", ver: null, plat: "", min: "", max: "", race: "" };
 const tlPinBtn = (l, cls = "") => l.canPin ? `<button type="button" class="btn ghost2 ${cls}" data-tlpin="${l.id}" aria-pressed="${l.pinned}">${t(l.pinned ? "tl.unpin" : "tl.pin")}</button>` : "";
 // Pin buttons under root toggle their list and call done(list) with the saved one.
@@ -58,8 +61,7 @@ async function tlAverage() {
       <section class="panel tlavgf">
         <label class="tf"><span>${t("tl.version")}</span><select id="tlav">${vers.map((v) => opt(v, v, TLA.ver)).join("")}</select></label>
         <label class="tf"><span>${t("tl.platform")}</span><select id="tlap">${[["", "tl.platAll"], ["bnet", "tl.platBnet"], ["w3c", "tl.platW3c"]].map(([v, k]) => opt(v, t(k), TLA.plat)).join("")}</select></label>
-        <label class="tf"><span>${t("tl.ratingMin")}</span><input id="tlamin" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${esc(TLA.min)}" placeholder="—"></label>
-        <label class="tf"><span>${t("tl.ratingMax")}</span><input id="tlamax" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${esc(TLA.max)}" placeholder="—"></label>
+        <div class="tf tlrate"><span>${t("tl.rating")}: <b id="tlarv"></b></span><div class="labrange"><input type="range" id="tlamin" min="0" max="${TL_RMAX}" step="50" value="${TLA.min || 0}" aria-label="${esc(t("tl.ratingMin"))}"><input type="range" id="tlamax" min="0" max="${TL_RMAX}" step="50" value="${TLA.max || TL_RMAX}" aria-label="${esc(t("tl.ratingMax"))}"></div></div>
         ${TLA.kind === "race" ? "" : `<label class="tf"><span>${t("tl.poolRace")}</span><select id="tlar">${opt("", t("tl.allRaces"), TLA.race)}${races.map((c) => opt(c, codeName(c), TLA.race)).join("")}</select></label>`}
       </section>`;
     app.querySelectorAll("[data-tak]").forEach((b) => b.onclick = () => (TLA.kind = b.dataset.tak, filters(), load()));
@@ -67,8 +69,13 @@ async function tlAverage() {
       TLA.ver = e.target.value, races = await tlRaceCodes(TLA.ver).catch(() => races), races.includes(TLA.race) || (TLA.race = ""), filters(), load();
     };
     $("#tlap").onchange = (e) => (TLA.plat = e.target.value, load());
-    const rating = (key) => (e) => (TLA[key] = /^\d{1,5}$/.test(e.target.value) ? e.target.value : "", load());
-    $("#tlamin").onchange = rating("min"), $("#tlamax").onchange = rating("max");
+    // Two handles over one track; an end of the track leaves that side open.
+    const lo = $("#tlamin"), hi = $("#tlamax"), show = () => $("#tlarv").textContent = tlRatingText(+lo.value, +hi.value);
+    show();
+    [lo, hi].forEach((el) => {
+      el.oninput = () => (el === lo ? +lo.value > +hi.value && (lo.value = hi.value) : +hi.value < +lo.value && (hi.value = lo.value), show());
+      el.onchange = () => (TLA.min = +lo.value > 0 ? lo.value : "", TLA.max = +hi.value < TL_RMAX ? hi.value : "", load());
+    });
     $("#tlar") && ($("#tlar").onchange = (e) => (TLA.race = e.target.value, load()));
   };
   let seq = 0;

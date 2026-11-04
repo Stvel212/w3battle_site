@@ -678,7 +678,9 @@
     "cardClear": "Убрать название",
     "cardClearConfirm": "Убрать название карточки {name}? Это попадёт в журнал.",
     "lists": "Списков",
-    "avgTier": "Ряд"
+    "avgTier": "Ряд",
+    "rating": "Рейтинг",
+    "ratingAny": "любой"
   },
   "bd": {
     "title": "Билды рас",

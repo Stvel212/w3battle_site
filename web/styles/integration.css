@@ -1123,7 +1123,7 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .career-races > .profile-favorite { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); min-height: 470px; }
 .career-races > .career-race-grid { grid-column: 3; grid-row: 2; grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; padding: 14px 7px 14px 14px; gap: 8px; }
 .career-races > .career-race-grid .career-race { padding: 8px 12px; gap: 4px 10px; }
-.career-races > .career-race-grid .career-race img, .career-races > .career-race-grid .career-race .ic { width: 40px; height: 40px; }
+.career-races > .career-race-grid .career-race img { width: 40px; height: 40px; }
 .career-recentg { grid-column: 4; grid-row: 2; z-index: 3; display: grid; grid-template-rows: auto repeat(4, minmax(0, 1fr)); gap: 8px; padding: 14px 14px 14px 7px; min-width: 0; }
 .career-recentg h4 { margin: 0; font: 700 .95rem/1.2 var(--f-body); color: #cdb98f; letter-spacing: .04em; }
 .rgame { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); text-decoration: none !important; color: inherit; min-width: 0; }
@@ -1162,3 +1162,36 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .pmore .srow span { color: var(--muted); }
 .pmore .srow b { font-size: .78rem; text-align: right; }
 .pmore .who { display: inline-flex; align-items: center; gap: 6px; }
+/* Player profile showcase: the platform in the card, quieter text */
+.career-platform { margin-bottom: 18px; font: 700 1rem/1.2 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; text-transform: uppercase; letter-spacing: .08em; color: #cdb98f; display: flex; gap: 16px; }
+.career-platform button { border: 0; background: none; padding: 0 0 3px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: #7d7468; cursor: pointer; border-bottom: 2px solid transparent; }
+.career-platform button[aria-selected=true] { color: #cdb98f; border-bottom-color: #cdb98f; }
+.career-platform button:focus-visible { outline: 2px solid #d6aa72; outline-offset: 3px; }
+.unit-turn-hint { display: none !important; }
+.profile-favorite h3 { text-transform: uppercase; }
+.favorite-record b { font-family: "Friz Quadrata", "Friz Quadrata Cyrillic", serif; font-weight: 700; }
+.career-races { padding-top: 0; }
+
+/* Player card: the emblem with its league name on the right, a larger verified mark, the info list aligned with the record card and see-through */
+.pname h1 .vb { width: 26px !important; height: 26px !important; }
+.prate { justify-content: space-between; flex: 1 1 auto; }
+.pident { width: 100%; }
+.pemb { display: grid; justify-items: center; gap: 4px; flex: none; }
+.pemb > .mmr-league-icon { margin: 0 !important; }
+.pemb-n { font: 700 .8rem/1.1 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; text-transform: uppercase; letter-spacing: .06em; color: var(--league-color, #dcc49f); text-align: center; }
+.pmore, .pmore .srow { background: transparent !important; }
+.pmore { padding: 0 15px; }
+
+/* Player stats: the chart and the places level with the races, which take two columns of four */
+.pstats4 { align-items: stretch; }
+.pstats4 > section { display: flex; flex-direction: column; }
+.pstats4 > section > .panel { flex: 1 1 auto; }
+.pstats4 > .pst-wide { grid-column: span 2; }
+.pstats4 .rtwo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; align-content: start; }
+.pstats4 .rtwo table { width: 100%; }
+@media (max-width: 1100px) { .pstats4 > .pst-wide { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .pstats4 .rtwo { grid-template-columns: minmax(0, 1fr); } }
+
+/* Player card: no coloured outline around it */
+.dota-profile .pside, .dota-profile[data-league] .pside, .dota-profile:is([data-league=adept],[data-league=master],[data-league=grandmaster]) > .pside { border: 0 !important; box-shadow: none !important; }
+.dota-profile > .pside::before, .dota-profile > .pside::after { display: none !important; }

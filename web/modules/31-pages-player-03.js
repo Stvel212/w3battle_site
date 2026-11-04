@@ -59,8 +59,7 @@ pages.player = async function(tag) {
     <div class="profile" data-league="${mmrLeague(rec) !== "unranked" ? mmrLeague(rec) : "unranked"}">
       <aside class="panel pside">
         <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag, !0)} </h1></div></div>
-        <div class="pident">${avatar(realTag, a.raceList)}<div class="prate">${profileEmblem(rec)}<div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div></div></div>
-        <a class="tlplink" href="/tiers/by/${encodeURIComponent(realTag)}">${t("tl.playerLink")} ›</a>
+        <div class="pident">${avatar(realTag, a.raceList)}<div class="prate"><div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div>${profileEmblem(rec)}</div></div>
         <section class="profile-rating-switch">
         <div class="pstat">
           <div class="pst-top"><span class="pst-games"><b class="num">${kg}</b> ${t("ladder.games")}</span><span class="pst-wr num">${kwr}</span></div>
@@ -127,8 +126,7 @@ pages.player = async function(tag) {
     $("#ptab").innerHTML = `<div class="pstats4">
       <section><div class="sec-h"><h2 class="h3">${t("player.mmrChart")}</h2><span class="muted small" id="pmx"></span></div><div class="panel" id="pmc">${loadingBox()}</div></section>
       <section><div class="sec-h"><h2 class="h3">${t("player.places")}</h2></div><div class="panel">${placeDist(a.places)}</div></section>
-      <section><div class="sec-h"><h2 class="h3">${t("player.bonuses")}</h2></div><div class="panel">${a.bonusList.length ? bars(a.bonusList.slice(0, 6).map((x) => [x.c, x.n]), a.bonusList[0].n, (v) => t("player.played", { n: v })) : '<div class="empty">—</div>'}</div></section>
-      <section><div class="sec-h"><h2 class="h3">${t("player.races")}</h2></div><div class="panel tablewrap">${raceTable(a.raceList)}</div></section>
+      <section class="pst-wide"><div class="sec-h"><h2 class="h3">${t("player.races")}</h2></div><div class="panel tablewrap rtwo">${raceTable(a.raceList.slice(0, 4))}${a.raceList.length > 4 ? raceTable(a.raceList.slice(4, 8)) : ""}</div></section>
     </div>`, hist.then((h) => {
       const box = $("#pmc");
       if (box && (box.innerHTML = mmrChart(h, !0), h.length)) {

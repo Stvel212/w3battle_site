@@ -112,3 +112,37 @@ test('the Discord preview gives the messages the webhook would post, without the
   assert.deepEqual(embeds.flatMap(m => m.embeds.map(e => e.title)), ['⬆️ Buffs']);
   assert.equal((await call(env, '/map/discord/preview', { method: 'POST', user: 'admin', body: { ...body, role: 'x' } })).status, 400);
 });
+
+test('past GitHub 300 files the source files come from the trees and are compared here', async t => {
+  const env = await fixture(t), real = globalThis.fetch, asked = [];
+  t.after(() => { globalThis.fetch = real; });
+  env.GITHUB_MAP_TOKEN = 'test-token';
+  const gfx = Array.from({ length: 300 }, (_, i) => ({ filename: `imports/x${i}.blp`, status: 'added' }));
+  const text = { b1: "  new UnitDefinition('h000', 'hfoo')\n    ..setHitPoints(400)\n", b2: "  new UnitDefinition('h000', 'hfoo')\n    ..setHitPoints(450)\n" };
+  let graphql = true;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    asked.push(u.pathname);
+    if (u.pathname.includes('/compare/')) return Response.json({ base_commit: { sha: 'aaaaaaa1111', commit: { tree: { sha: 't1' } } },
+      commits: [{ ...commit('bbbbbbb2222', '2026-10-02T00:00:00Z', 'x'), commit: { message: 'x', committer: { date: '2026-10-02' }, tree: { sha: 't2' } } }], files: gfx });
+    if (u.pathname.endsWith('/git/trees/t1')) return Response.json({ tree: [{ path: 'wurst/Races/Human/Footman.wurst', type: 'blob', sha: 'b1' }, { path: 'wurst/Triggers/Spawn.wurst', type: 'blob', sha: 's1' }] });
+    if (u.pathname.endsWith('/git/trees/t2')) return Response.json({ tree: [{ path: 'wurst/Races/Human/Footman.wurst', type: 'blob', sha: 'b2' }, { path: 'wurst/Triggers/Spawn.wurst', type: 'blob', sha: 's2' },
+      ...gfx.map((f, i) => ({ path: f.filename, type: 'blob', sha: 'g' + i }))] });
+    if (u.pathname === '/graphql') {
+      if (!graphql) return new Response('', { status: 502 });
+      const ids = [...JSON.parse(init.body).query.matchAll(/b(\d+):object\(oid:"(\w+)"\)/g)];
+      return Response.json({ data: { repository: Object.fromEntries(ids.map(([, i, oid]) => [`b${i}`, { text: text[oid] }])) } });
+    }
+    const blob = /\/git\/blobs\/(\w+)$/.exec(u.pathname);
+    if (blob) return Response.json({ encoding: 'base64', content: btoa(text[blob[1]]) });
+    return new Response('', { status: 500 });
+  };
+  for (const viaGraphql of [true, false]) {
+    graphql = viaGraphql, asked.length = 0;
+    const diff = await (await call(env, '/map/git/compare?from=aaaaaaa1111&to=bbbbbbb2222&lang=en', { user: 'admin' })).json();
+    assert.match(diff.markdown, /## \*\*Human\*\*\n\n### Balance Changes\n\* \*\*Footman\*\*: HP 400 -> 450/);
+    assert.match(diff.markdown, /files: 300 added/);
+    // The map's machinery is not read.
+    assert.ok(!asked.some(p => /blobs\/s/.test(p)));
+  }
+});

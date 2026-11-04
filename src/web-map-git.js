@@ -157,15 +157,15 @@ const LABEL = {
     head: 'Draft from git: {a} → {b}, {n} commits. Check it and put it in your own words.', more: '… and {n} more', notes: 'Patch notes changed in the repository: {f}.' } };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
 // Files of the map's machinery, not of the game: left out.
-const TECHNICAL = /^wurst\/(Main|Triggers|Helpers|Native|Constants|DefaultObjects|Import)\/|Debug|Cheat|Icons|SelectSkill|AllPick|PickBonus|GlobalsImport|Exported|Loading|HUD|Camera|Multiboard|Leaderboard|Timer/i;
+const TECHNICAL = /^wurst\/(Main|Triggers|Helpers|Native|Constants|DefaultObjects|Import)\/|Debug|Cheat|Icons|SelectSkill|AllPick|PickBonus|GlobalsImport|Exported|Loading|HUD|Camera|Multiboard|Leaderboard|Timer|Preload|Dummy/i;
 const REWORK = 80;
 export const NOTES = /(^|\/)PATCHNOTES[^/]*\.md$/i;
 
 export function techMarkdown(compare, lang = 'ru') {
   const L = LABEL[lang] || LABEL.ru, commits = (compare.commits || []).map(commitView).filter(c => !c.merge), files = compare.files || [];
   const areas = new Map(), gfx = { a: 0, c: 0, d: 0 };
-// A race spelt two ways in the repository's folders ("Fel Orc", "Fell Orc") is one.
-  const keys = new Map(), keyOf = a => a.toLowerCase().replace(/\s+/g, '').replace(/(.)\1+/g, '$1');
+// A race spelt two ways in the repository's folders ("Fel Orc", "Fell Orc", "Gnolls") is one.
+  const keys = new Map(), keyOf = a => a.toLowerCase().replace(/\s+/g, '').replace(/(.)\1+/g, '$1').replace(/s$/, '');
   const area = a => {
     const k = keyOf(a);
     keys.has(k) || keys.set(k, a);
@@ -218,15 +218,79 @@ export function techMarkdown(compare, lang = 'ru') {
   return { markdown: text, notes };
 }
 
+// A line diff written as a patch without hunk headers: what patchChanges reads. The
+// common start and end are cut first; a middle too long to compare reads as all
+// removed and all added (a rework, by its counts).
+export function lineDiff(a, b) {
+  const x = a.split('\n'), y = b.split('\n');
+  let s = 0, e = 0;
+  for (; s < x.length && s < y.length && x[s] === y[s]; s++);
+  for (; e < x.length - s && e < y.length - s && x[x.length - 1 - e] === y[y.length - 1 - e]; e++);
+  const xm = x.slice(s, x.length - e), ym = y.slice(s, y.length - e), n = xm.length, m = ym.length, out = [];
+  if (n * m > 4e6) return { patch: '', additions: m, deletions: n };
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = xm[i] === ym[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, minus = [], plus = [];
+  const flush = () => (out.push(...minus.map(l => '-' + l), ...plus.map(l => '+' + l)), minus = [], plus = []);
+  while (i < n || j < m) {
+    if (i < n && j < m && xm[i] === ym[j]) flush(), out.push(' ' + xm[i]), i++, j++;
+    else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) plus.push(ym[j++]);
+    else minus.push(xm[i++]);
+  }
+  flush();
+  return { patch: out.join('\n'), additions: out.filter(l => l[0] === '+').length, deletions: out.filter(l => l[0] === '-').length };
+}
+
+const decode = f => new TextDecoder().decode(Uint8Array.from(atob(String(f?.content || '').replace(/\s/g, '')), c => c.charCodeAt(0)));
+const MAX_BLOB_FILES = 600;
+
+// Blobs' texts by their ids, in one GraphQL query.
+async function blobs(env, oids) {
+  const [owner, name] = repoOf(env).split('/');
+  const query = `query($o:String!,$n:String!){repository(owner:$o,name:$n){${oids.map((s, i) => `b${i}:object(oid:"${s}"){...on Blob{text}}`).join(' ')}}}`;
+  const response = await fetch('https://api.github.com/graphql', { method: 'POST', headers: {
+    Authorization: `Bearer ${String(env.GITHUB_MAP_TOKEN || '').trim()}`, 'Content-Type': 'application/json', 'User-Agent': 'w3battle-site' },
+    body: JSON.stringify({ query, variables: { o: owner, n: name } }) });
+  const j = response.ok ? await response.json() : null, repo = j?.data?.repository;
+  if (!repo) throw new ApiError(502, 'github_failed');
+  return oids.map((_, i) => repo[`b${i}`]?.text ?? '');
+}
+
+// GitHub's comparison lists 300 files at most, the map's graphics first: past that,
+// the files come from the two commits' trees, and the source files the comparison
+// left out are compared here from their contents.
+async function allFiles(env, compare) {
+  const files = compare.files || [];
+  const baseTree = (compare.merge_base_commit || compare.base_commit)?.commit?.tree?.sha, headTree = compare.commits?.at(-1)?.commit?.tree?.sha;
+  if (files.length < 300 || !baseTree || !headTree) return files;
+  const [before, after] = await Promise.all([baseTree, headTree].map(t => github(env, `/git/trees/${t}?recursive=1`)));
+  const map = t => new Map((t.tree || []).filter(e => e.type === 'blob').map(e => [e.path, e.sha]));
+  const a = map(before), b = map(after), given = new Map(files.map(f => [f.filename, f])), out = [];
+  for (const path of new Set([...a.keys(), ...b.keys()])) {
+    if (a.get(path) === b.get(path)) continue;
+    const status = !a.has(path) ? 'added' : !b.has(path) ? 'removed' : 'modified';
+    out.push(given.get(path) || { filename: path, status, base: a.get(path), head: b.get(path) });
+  }
+  // The source files without a patch: their two versions read 40 to a GraphQL query
+  // (one REST call each when GraphQL fails), then compared.
+  const missing = out.filter(f => /^wurst\/.*\.wurst$/.test(f.filename) && !TECHNICAL.test(f.filename) && f.status === 'modified' && !f.patch && f.base).slice(0, MAX_BLOB_FILES);
+  for (let k = 0; k < missing.length; k += 20) {
+    const batch = missing.slice(k, k + 20), oids = batch.flatMap(f => [f.base, f.head]);
+    const texts = await blobs(env, oids).catch(() => Promise.all(oids.map(s => github(env, `/git/blobs/${s}`).then(decode))));
+    batch.forEach((f, i) => Object.assign(f, lineDiff(texts[2 * i] ?? '', texts[2 * i + 1] ?? '')));
+  }
+  return out;
+}
+
 export async function gitCompare(env, from, to, lang) {
   if (!SHA.test(from || '') || !SHA.test(to || '')) throw new ApiError(400, 'bad_commit');
   const compare = await github(env, `/compare/${from}...${to}`);
-  const { markdown, notes } = techMarkdown(compare, lang);
+  const { markdown, notes } = techMarkdown({ ...compare, files: await allFiles(env, compare) }, lang);
   // The patch notes as they stand at "to", for the editor to import.
   const patchnotes = [];
   for (const path of notes.slice(0, 3)) {
     const f = await github(env, `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${to}`).catch(() => null);
-    f?.content && f.encoding === 'base64' && patchnotes.push({ name: path, text: new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, '')), c => c.charCodeAt(0))).slice(0, 60000) });
+    f?.content && f.encoding === 'base64' && patchnotes.push({ name: path, text: decode(f).slice(0, 60000) });
   }
   return { from: compare.base_commit?.sha || from, to, markdown, patchnotes };
 }

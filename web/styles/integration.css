@@ -1286,3 +1286,12 @@ html.d2 .pstats4 .sec-h h2, html .pstats4 .sec-h h2.h3 { font-size: 1.32rem !imp
 .htable.hbig tr.loss > td { background: linear-gradient(100deg, rgba(232, 65, 47, .22), rgba(232, 65, 47, .05)); box-shadow: inset 3px 0 0 rgba(232, 65, 47, .7); }
 /* Home: the hero with its picture reaches further down, ahead of the chat */
 html.d2 .d2hero .wrap { padding-bottom: 230px; }
+/* Home hero: the title at the top, the text block pinned to the bottom; the streamers panel stretches down to the end of the hero */
+html.d2 .d2hero .wrap { padding-bottom: 28px; min-height: 770px; align-items: stretch; }
+html.d2 .d2hero .d2intro { display: flex; flex-direction: column; align-items: flex-start; }
+html.d2 .d2hero .d2intro > p.lead { margin-top: auto; }
+.d2hero .d2streams { align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
+.d2hero .strpanel { flex: 1 1 auto; height: auto; min-height: 0; overflow-y: auto; }
+/* Home: only 10px between the hero's lower edge and the chat */
+html.d2 .d2home { padding-top: 10px !important; row-gap: 0 !important; }
+html.d2 .d2home > #h-me:empty, html.d2 .d2home > :empty { display: none; }

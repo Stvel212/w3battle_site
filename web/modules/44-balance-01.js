@@ -80,8 +80,9 @@ async function blPage(scopeSlug, itemCode) {
     const art = b.closest(".blprev"), old = art.querySelector(".blpickp");
     if (old) return old.remove();
     const pop = document.createElement("div");
-    pop.className = "blpickp", pop.innerHTML = items.map((x) => `<button type="button" data-c="${esc(x.c)}" title="${esc(x.name)}">${x.ico(36)}</button>`).join("");
-    pop.onclick = (e) => { const c = e.target.closest("[data-c]"); if (!c) return; const x = items.find((o) => o.c === c.dataset.c); art.dataset.icon = x.c, b.innerHTML = x.ico(48), pop.remove(); };
+    const own = b.closest(".blcard"), pp = own && list.find((q) => q.id === +own.dataset.id), pool = pp ? [...(itemMaps.get(blScopeOf(pp)) || new Map()).values()] : items;
+    pop.className = "blpickp", pop.innerHTML = pool.map((x) => `<button type="button" data-c="${esc(x.c)}" title="${esc(x.name)}">${x.ico(36)}</button>`).join("");
+    pop.onclick = (e) => { const c = e.target.closest("[data-c]"); if (!c) return; const x = pool.find((o) => o.c === c.dataset.c); art.dataset.icon = x.c, b.innerHTML = x.ico(48), pop.remove(); };
     art.appendChild(pop);
   });
   $("#blsend") && ($("#blsend").onclick = async (e) => {
@@ -118,7 +119,7 @@ async function blPage(scopeSlug, itemCode) {
     const ed = card.querySelector(".bledit");
     ed && (card.querySelector("[data-edit]").onclick = () => (ed.hidden = !ed.hidden), ed.querySelector("[data-edit-cancel]").onclick = () => (ed.hidden = !0),
       ed.querySelector("[data-edit-save]").onclick = () => {
-        const v = (f) => ed.querySelector(`[data-f="${f}"]`).value.trim();
+        const v = (f) => { const el = ed.querySelector(`[data-f="${f}"]`); return el.classList.contains("blcardbox") ? blCardText(el.querySelector(".blprev")) : el.value.trim(); };
         v("text") ? act("edit", { before: v("before"), text: v("text"), reason: v("reason"), mode: v("mode") }) : err.textContent = t("bal.err.bad_text");
       });
     const mark = card.querySelector("[data-mark]");

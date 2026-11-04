@@ -103,7 +103,7 @@ function blCardText(art) {
   return `{{${JSON.stringify({ n, i: art.dataset.icon || "" })}}}\n` + body;
 }
 function blCard(p, item, itemMap) {
-  const A0 = blSplit(p.before), B0 = blSplit(p.text);
+  const A0 = blSplit(p.before), B0 = blSplit(p.text), cardEdit = (p.mode || "rebalance") === "rebalance" && p.before && p.text;
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
     : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
   // A rebalance of an item shows its card from the Races tab as "Now".
@@ -119,8 +119,8 @@ function blCard(p, item, itemMap) {
       <div class="blwhy" hidden><textarea class="bdsn" rows="2" maxlength="1000" placeholder="${esc(t("bal.whyPh"))}"></textarea><button type="button" class="btn primary" data-v="against!">${t("bal.sendAgainst")}</button></div>`
     : `<div class="blvrow"><span class="blvb static blfor">▲ ${p.votes.for}</span><span class="blvb static blag">▼ ${p.votes.against}</span></div>`;  // The author and developers correct the text in place.
   const editbox = p.canEdit ? `<div class="bledit" hidden><label><span class="blcmph">${t("bal.cat")}</span><select class="bdsn" data-f="mode">${BL_MODES.map((m) => `<option value="${m}"${(p.mode || "rebalance") === m ? " selected" : ""}>${t("bal.mode." + m)}</option>`).join("")}</select></label>
-      <label><span class="blcmph">${t("bal.before")}</span><textarea class="bdsn" data-f="before" rows="4" maxlength="2000">${esc(p.before)}</textarea></label>
-      <label><span class="blcmph">${t("bal.after")}</span><textarea class="bdsn" data-f="text" rows="6" maxlength="2000">${esc(p.text)}</textarea></label>
+      ${cardEdit ? `${blTools()}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><div class="blcardbox" data-f="before">${blCardOf(item, { ...A0, n: A0.n || (item ? item.name : p.code) }, A0.mk, !0, itemMap)}</div></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><div class="blcardbox" data-f="text">${blCardOf(item, { ...B0, n: B0.n || (item ? item.name : p.code) }, B0.mk, !0, itemMap)}</div></div></div>` : `<label><span class="blcmph">${t("bal.before")}</span><textarea class="bdsn" data-f="before" rows="4" maxlength="2000">${esc(p.before)}</textarea></label>
+      <label><span class="blcmph">${t("bal.after")}</span><textarea class="bdsn" data-f="text" rows="6" maxlength="2000">${esc(p.text)}</textarea></label>`}
       <label><span class="blcmph">${t("bal.reason")}</span><textarea class="bdsn" data-f="reason" rows="2" maxlength="2000">${esc(p.reason)}</textarea></label>
       <div class="blformb"><button type="button" class="btn ghost2" data-edit-cancel>${t("bal.cancel")}</button><button type="button" class="btn primary" data-edit-save>${t("bal.save")}</button></div></div>` : "";
   const devbox = dev ? `<details class="bldev"><summary>${t("bal.mark")}</summary><div class="bldevf"><select class="bdsn" aria-label="${esc(t("bal.mark"))}"><option value="">${t("bal.noMark")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>
@@ -168,8 +168,9 @@ const BL_COLORS = ["#ffcc00", "#ff0000", "#ff8000", "#00ff00", "#00ffff", "#1c86
 const blTools = () => `<div class="bltool" role="toolbar"><button type="button" class="btn ghost2" data-cmd="bold"><b>B</b></button>${BL_COLORS.map((c) => `<button type="button" class="blsw" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}
   <select class="bdsn blsize" aria-label="Size"><option value="">Aa</option>${BL_SIZES.map((n) => `<option>${n}</option>`).join("")}</select><button type="button" class="btn ghost2" data-cmd="removeFormat" aria-label="Clear">✕</button></div>`;
 function blToolsWire(box) {
-  const bar = box.querySelector(".bltool");
-  if (!bar) return;
+  box.querySelectorAll(".bltool").forEach(blToolWire);
+}
+function blToolWire(bar) {
   const ed = () => { const n = getSelection().anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest(".blw3"); };
   bar.addEventListener("mousedown", (e) => e.target.closest("select") || e.preventDefault());
   bar.addEventListener("click", (e) => {

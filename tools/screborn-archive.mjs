@@ -2,7 +2,9 @@
 // from the tables of its databases extracted to TSV: the dump of 2026-10-17, then an
 // export of the database its parser kept filling after that. Reborn ("oz") map
 // versions only; the original Survival Chaos (4.3x) games are left out. A game in more
-// than one export (the days they share) counts once.
+// than one export (the days they share) counts once. The later database has no
+// rerolls; an export may hold replays.mmd.jsonl, the W3MMD values of the replays its
+// parser kept (one line per W3Champions match), and those give them.
 // Usage: node tools/screborn-archive.mjs <dump tsv dir> [<later export tsv dir> ...]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +22,12 @@ const codes = [], codeIx = new Map(), code = (c) => {
 };
 const byTime = (a) => a.sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 const vers = [], seen = new Set(), games = [];
+// Race by the name the map's W3MMD gives it ("Kultiras" for Kul'Tiras).
+const norm = (s) => String(s).toLowerCase().replace(/[^a-z]/g, ''), raceByName = new Map();
+for (const file of fs.readdirSync(path.join(root, 'web/kb')).filter((f) => f.endsWith('.json'))) {
+  const d = JSON.parse(fs.readFileSync(path.join(root, 'web/kb', file), 'utf8')).data;
+  d && /^A19/.test(d.id || '') && d.name && raceByName.set(norm(d.name), d.id);
+}
 
 async function readExport(dir) {
   const rows = (name) => fs.readFileSync(path.join(dir, name + '.tsv'), 'utf8').split('\n').filter((l) => l && l !== '\\.').map((l) => l.split('\t'));
@@ -29,13 +37,23 @@ async function readExport(dir) {
     const v = kind === 'oz' && /v?(1\.\d+[a-z]?(?:_fix\d*)?)(?:_w3p)?\.w3x$/.exec(file);
     v && versions.set(id, v[1]);
   }
+  // Replay players by the W3Champions match their game was read from: mapProcessId,
+  // then the match's names by place, then the replay's BattleTags.
+  const mmdFile = path.join(dir, 'replays.mmd.jsonl'), replays = new Map(), w3c = new Map();
+  if (fs.existsSync(mmdFile)) {
+    for (const line of fs.readFileSync(mmdFile, 'utf8').split('\n').filter(Boolean)) {
+      const r = JSON.parse(line);
+      replays.set(r.id, new Map(r.players.map((p) => [p.tag.toLowerCase(), p])));
+    }
+    for (const [id, , , names, mp] of rows('W3ChampionsMatch')) replays.has(id) && w3c.set(mp, { replay: replays.get(id), names: JSON.parse(names) });
+  }
   const matches = new Map();
-  for (const [id, dur, endAt, avgMmr, , , mapId] of rows('Match')) {
+  for (const [id, dur, endAt, avgMmr, , , mapId, mp] of rows('Match')) {
     if (!versions.has(mapId)) continue;
     const t = Math.round(Date.parse(endAt.replace(' ', 'T') + 'Z') / 1000), d = Math.round(Number(dur) / 1000);
     if (seen.has(t + '/' + d)) continue;
     seen.add(t + '/' + d), vers.includes(versions.get(mapId)) || vers.push(versions.get(mapId));
-    matches.set(id, { ver: versions.get(mapId), t, dur: d, mmr: num(avgMmr), players: [] });
+    matches.set(id, { ver: versions.get(mapId), t, dur: d, mmr: num(avgMmr), w3c: w3c.get(mp), players: [] });
   }
   // The dump's Player rows end with the rerolls; the later database has no such
   // column, and its rerolls are the player's race repicks.
@@ -66,11 +84,23 @@ async function readExport(dir) {
   let n = 0;
   for (const m of matches.values()) {
     if (m.players.length !== 4) continue;
+    for (const p of m.players) {
+      const name = p.rerolls === null && !p.repicks.length && m.w3c?.names.find((x) => x.place === p.place)?.name, rp = name && m.w3c.replay.get(name.toLowerCase());
+      if (!rp) continue;
+      // Each reroll names the race given up and the one offered: the offers are the
+      // starting race, then every race offered.
+      const races = (rp.rerollRaces || []).map(([from, to]) => [raceByName.get(norm(from)), raceByName.get(norm(to))]);
+      p.rerolls = Number(rp.rerolls) || 0;
+      races.length && races.every(([a, b]) => a && b) && (p.init = races[0][0], p.offered = races.map(([, to]) => to));
+    }
     const ps = m.players.map((p) => {
       // The first bonus is the random one at the start, the second the one picked later.
       const bonus = p.picks.length ? byTime(p.picks) : !named ? p.bonus
         : p.random ? [p.random, p.bonus.find((b) => b !== p.random) ?? p.bonus[1]] : p.bonus.length === 1 ? [null, p.bonus[0]] : p.bonus;
-      return [code(p.race), p.place ?? 0, p.alive, p.mmr ?? 0, p.rerolls ?? p.repicks.length, code(bonus[0]), code(bonus[1]), code(p.aura), code(p.ult), code(p.init), ...byTime(p.repicks).map(code)];
+      // A repick event names the race given up, the starting one first: the races
+      // offered after it are the next ones given up, then the race played.
+      const offered = p.offered || (p.repicks.length ? [...byTime(p.repicks).slice(1), p.race] : []);
+      return [code(p.race), p.place ?? 0, p.alive, p.mmr ?? 0, p.rerolls ?? p.repicks.length, code(bonus[0]), code(bonus[1]), code(p.aura), code(p.ult), code(p.init), ...offered.map(code)];
     });
     games.push([m.ver, m.t, m.dur, m.mmr ?? 0, ...ps]), n++;
   }

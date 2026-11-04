@@ -1295,3 +1295,9 @@ html.d2 .d2hero .d2intro > p.lead { margin-top: auto; }
 /* Home: only 10px between the hero's lower edge and the chat */
 html.d2 .d2home { padding-top: 10px !important; row-gap: 0 !important; }
 html.d2 .d2home > #h-me:empty, html.d2 .d2home > :empty { display: none; }
+/* Home hero: the title in the middle of the left area, Reborn centred under the two words, the text and buttons right below it, centred */
+html.d2 .d2hero .d2intro { align-items: center; text-align: center; }
+html.d2 .d2hero .d2intro > .d2brand { margin-top: auto; text-align: center; }
+html.d2 .d2hero .d2intro > p.lead { margin-top: 18px; max-width: 640px; }
+html.d2 .d2hero .d2intro > .cta { justify-content: center; }
+html.d2 .d2hero .d2intro > .facts { margin-top: auto; align-self: flex-start; }

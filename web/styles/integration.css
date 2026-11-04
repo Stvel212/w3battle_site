@@ -1023,3 +1023,6 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .blacts .btn { padding: 2px 10px; font-size: .8rem; }
 .blnotes .blcmph { display: block; margin-bottom: 4px; }
 .blcard .blfoot:has(.mgerr:empty) { display: none; }
+
+/* Balance, no race chosen: the prompt in the middle, larger */
+.blpick { text-align: center; font-size: 1.5em; text-transform: uppercase; letter-spacing: .04em; }

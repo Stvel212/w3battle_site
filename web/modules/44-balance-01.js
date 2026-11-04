@@ -37,7 +37,7 @@ async function blPage(scopeSlug, itemCode) {
   // Bonuses and fortress skills in the left column, towers, heroes and the Super Unit in the right.
   // Row one: bonuses | towers; row two: fortress skills | heroes and the Super Unit.
   const cell = (keys) => keys.map((k) => grp(BL_GROUPS.find(([g]) => g === k))).join("");
-  const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade"])}</div><div class="blcol">${cell(["skill", "shrine", "ultimate"])}</div><div class="blcol blhs">${cell(["hero", "super"])}</div>`;
+  const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade"])}</div><div class="blcol blhs">${cell(["skill", "shrine", "ultimate", "super"])}</div><div class="blcol">${cell(["hero"])}</div>`;
   const head = `<h3 class="bdpalg">${t(mode === "concept" ? "bal.conceptFor" : item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item && mode !== "concept" ? item.name : race ? codeName(race) : "" })}</h3>`;
   const foot = `<label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" maxlength="2000" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;

@@ -30,8 +30,8 @@ function labMiscBody(pack) {
     <tbody>${KB_TRIGGERS.map((r) => `<tr><th>${r[0]}</th>${r.slice(1).map((v) => `<td class="n">${v || "—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
     <p class="note">${t("kb.h.triggersHint")}</p></section>`;
   // Each neutral building with the skills it offers, as icons with their tooltips.
-  const neutrals = (d.neutrals || []).map((x) => `<div class="labneutral"><h3>${esc(kbName(x))}</h3><div class="labicons">${
-    [labIco(pack, x, kbCard(pack, x)), ...(x.skills || []).filter((s) => s && (s.name || s.description)).map((s) => labIco(pack, s, labTipSkill(pack, s)))].join("")}</div></div>`).join("");
+  const neutrals = (d.neutrals || []).map((x) => `<div class="labneutral"><div class="labnhead">${labIco(pack, x, kbCard(pack, x))}<h3>${esc(kbName(x))}</h3></div><div class="labicons">${
+    [...(x.skills || []).filter((s) => s && (s.name || s.description)).map((s) => labIco(pack, s, labTipSkill(pack, s)))].join("")}</div></div>`).join("");
   const tier = { Q: 1, E: 2, W: 3 }, shrines = d.shrines || [];
   const tiers = [1, 2, 3].map((n) => [n, Object.keys(tier).find((k) => tier[k] === n), shrines.filter((s) => tier[kbKey(s)] === n)]);
   const shrineCard = `<section class="labcard"><h2 class="labh">${t("kb.h.shrines")}</h2><div class="labshrines">
@@ -39,7 +39,7 @@ function labMiscBody(pack) {
     <div><h3 class="lablbl">${t("lab.shrineSpells")}</h3>${tiers.filter(([, , list]) => list.length).map(([n, k, list]) =>
       `<div class="labtier"><span>${t("kb.h.tier", { n })} [${k}]</span><div class="labicons">${list.map((s) => labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)))).join("")}</div></div>`).join("")}</div></div></section>`;
   return `<div class="labmisc">${damage}${bountyCard}${triggers}</div>
-    ${neutrals ? `<section class="labcard"><h2 class="labh">${t("kb.h.neutrals")}</h2><div class="labneutrals">${neutrals}</div></section>` : ""}${shrineCard}`;
+    <div class="labnsh">${neutrals ? `<section class="labcard"><h2 class="labh">${t("kb.h.neutrals")}</h2><div class="labneutrals">${neutrals}</div></section>` : "<div></div>"}${shrineCard}</div>`;
 }
 // The artifacts laid out like screborn.uk/oz/artifacts: a row per level, the highest
 // on top. A hovered or held artifact lights what it is made of and what it goes into,

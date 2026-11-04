@@ -25,8 +25,8 @@ async function bdCatalog(race, ver) {
   const pack = await kbRace(race, tlKbVer(ver)), d = pack.data, items = new Map();
   const tip = (x) => (kbName(x) + "\n" + w3Plain(x.description || "")).trim().slice(0, 400);
   const add = (x, group) => x && x.id && !items.has(x.id) && items.set(x.id, { c: x.id, group, name: kbName(x), tip: tip(x),
-    max: group === "aura" ? 1 : Math.max(1, (x.cost || []).length || x.iconsCount || 1), ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
-  (d.towerUpgrades || []).forEach((x) => add(x, "tower")), (d.auras || []).forEach((x) => add(x, "aura")), Object.values(d.baseUpgrades || {}).forEach((x) => add(x, "base"));
+    max: group === "aura" || group === "magic" ? 1 : Math.max(1, (x.cost || []).length || x.iconsCount || 1), ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
+  (d.towerUpgrades || []).forEach((x) => add(x, "tower")), (d.auras || []).forEach((x) => add(x, "aura")), (d.magic || []).forEach((x) => add(x, "magic")), Object.values(d.baseUpgrades || {}).forEach((x) => add(x, "base"));
   const bonuses = (d.bonuses || []).map((x) => ({ c: x.id, name: kbName(x), tip: tip(x), ico: (s) => kbIcon(pack, x.id, s, kbName(x)) }));
   const lost = (c) => ({ c, lost: !0, name: c, tip: c, max: 20, ico: (s) => `<span class="kbi blank" style="width:${s}px;height:${s}px" role="img" aria-label="${esc(c)}">${esc(c.slice(0, 2))}</span>` });
   return { pack, items, bonuses, item: (c) => items.get(c) || lost(c), bonus: (c) => bonuses.find((x) => x.c === c) || lost(c) };

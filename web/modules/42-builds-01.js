@@ -143,7 +143,7 @@ async function bdEditor(id) {
   };
   // The palette adds to the active stage; an item already there goes up a level.
   const drawPalette = () => {
-    const s = ED.stages[ED.active], groups = [["tower", "bd.towers"], ["aura", "bd.auras"], ["base", "bd.base"]];
+    const s = ED.stages[ED.active], groups = [["tower", "bd.towers"], ["aura", "bd.auras"], ["magic", "kb.h.magic"], ["base", "bd.base"]];
     $("#bdpalh").textContent = t("bd.addTo", { stage: bdStageName(s.until) });
     $("#bdpal").innerHTML = groups.map(([g, k]) => {
       const xs = [...ED.cat.items.values()].filter((x) => x.group === g);

@@ -1,4 +1,6 @@
 const SV = { y: null, q: null };
+// The first season is the fourth quarter of 2026; nothing came before it.
+function seasonNo(y, q) { return (+y - 2026) * 4 + +q - 3; }
 async function seasonView(box) {
   if (!box || !box.isConnected) return;
   const requestVersion = (SV.requestVersion || 0) + 1;
@@ -10,17 +12,17 @@ async function seasonView(box) {
   const PL = ["w3c", "ladder"], poolName = (p) => t("pool." + p);
   const shead = (p) => `<div class="panel shead">
       <div class="shead-t"><span class="eyebrow">${poolName(p)} · ${state === "live" ? t("season.now") : state === "past" ? t("season.finished") : t("season.notYet")}</span>
-        <h2>${t("season.name", { q: SV.q })} · ${SV.y}</h2><span class="muted">${dfmt(from)} — ${dfmt(to - 1)}</span></div>
+        <h2>${t("season.name", { q: seasonNo(SV.y, SV.q) })} · ${SV.y}</h2><span class="muted">${dfmt(from)} — ${dfmt(to - 1)}</span></div>
       ${state === "live" ? `<div class="sprog"><span class="track big"><i style="width:${pctDone}%"></i></span><div class="sprog-f"><b class="num">${Math.floor(pctDone)}%</b><span class="scd num">${countdown(to - now)}</span></div></div>` : ""}
       <div class="prizes vert">${[1, 2, 3].map((n) => `<div class="prize p${n}"><span class="medal m${n}">${n}</span><div class="pbody"><span class="lbl">${t("season.place", { n })}</span>${prizeBody(n, SV.y, SV.q)}</div></div>`).join("")}</div>
       <p class="muted small srule"></p>
     </div>`;
   if (box.innerHTML = `
-    <div class="seasons">${[1, 2, 3, 4].map((q2) => {
+    <div class="seasons">${[1, 2, 3, 4].filter((q2) => seasonNo(SV.y, q2) >= 1).map((q2) => {
     const r = seasonRange(SV.y, q2), st = now < r.from ? "future" : now >= r.to ? "past" : "live";
-    return `<button type="button" class="sbtn ${st}" data-q="${q2}" aria-pressed="${SV.q === q2}"><b>${t("season.name", { q: q2 })}</b><span>${t("season.months." + q2)}</span>${st === "live" ? `<i class="livedot" title="${t("season.now")}"></i>` : ""}</button>`;
+    return `<button type="button" class="sbtn ${st}" data-q="${q2}" aria-pressed="${SV.q === q2}"><b>${t("season.name", { q: seasonNo(SV.y, q2) })}</b><span>${t("season.months." + q2)}</span>${st === "live" ? `<i class="livedot" title="${t("season.now")}"></i>` : ""}</button>`;
   }).join("")}
-      <span class="syear"><button type="button" class="chipbtn" data-y="-1" aria-label="${SV.y - 1}">‹</button><b class="num">${SV.y}</b><button type="button" class="chipbtn" data-y="1" aria-label="${SV.y + 1}" ${SV.y >= cur.y ? "disabled" : ""}>›</button></span></div>
+      <span class="syear"><button type="button" class="chipbtn" data-y="-1" aria-label="${SV.y - 1}" ${SV.y <= 2026 ? "disabled" : ""}>‹</button><b class="num">${SV.y}</b><button type="button" class="chipbtn" data-y="1" aria-label="${SV.y + 1}" ${SV.y >= cur.y ? "disabled" : ""}>›</button></span></div>
     <div id="sbody">${state === "future" ? `<div class="panel empty">${t("season.futureNote", { d: dfmt(from) })}</div>` : ""}</div>
     <div class="scols">${PL.map((p) => `<div class="scol" data-pool-col="${p}">${shead(p)}<div class="sbody-${p}">${state === "future" ? "" : loadingBox()}</div></div>`).join("")}</div>`, box.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => {
     SV.q = +b.dataset.q, SV.allNq = !1, seasonView(box);

@@ -73,10 +73,11 @@ async function blPage(scopeSlug, itemCode) {
   box.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => (BL.mode = b.dataset.mode, reload()));
   box.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => (BL.cat = b.dataset.cat, reload()));
   // What the form holds: the edited card, the constructor's card, or the two text fields.
-  const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => el.innerText.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => el.innerText.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, " ").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   $("#blsend") && ($("#blsend").onclick = async (e) => {
     const text = builder ? builder() : edit ? plain(edit) : $("#bltext").value.trim(), before = $("#blnowedit") ? plain($("#blnowedit")) : builder ? (item && mode !== "concept" ? item.now : "") : $("#blbefore").value.trim();
     if (!text) return $("#blerr").textContent = t("bal.err.bad_text");
+    if (before.length > 2000) return $("#blerr").textContent = t("bal.err.too_long");
     if (builder && !$("#blbname").value.trim()) return $("#blerr").textContent = t("bal.b.nameReq");
     if (text.length > 2000) return $("#blerr").textContent = t("bal.err.too_long");
     e.target.disabled = !0;

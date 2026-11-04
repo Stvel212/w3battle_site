@@ -1348,3 +1348,28 @@ html.d2:not(.red) .prate .prank b { color: var(--fg); }
 html.d2:not(.red) .career-mode, html.d2:not(.red) .career-mode button[aria-selected=true] { border-color: var(--line); }
 html.d2:not(.red) .rgame { border-color: var(--line); }
 html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-profile .pside .btn.ghost2 { border-color: var(--line); }
+/* Balance: a posted rebalance shows the changed words marked, like the changelog */
+.bldiff { white-space: pre-wrap; margin: 0; line-height: 1.55; }
+
+/* Ladder season: the places 1-3 to the right of the title and progress, narrow */
+.scol .shead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 200px); column-gap: 18px; row-gap: 12px; align-items: start; }
+.scol .shead .shead-t { grid-column: 1; grid-row: 1; }
+.scol .shead .sprog { grid-column: 1; grid-row: 2; align-self: end; }
+.scol .shead .prizes.vert { grid-column: 2; grid-row: 1 / span 2; }
+.scol .shead .srule { grid-column: 1 / -1; grid-row: 3; margin: 0; }
+.scol .shead .prize { padding: 6px 10px; }
+@media (max-width: 560px) { .scol .shead { grid-template-columns: minmax(0, 1fr); } .scol .shead .prizes.vert, .scol .shead .sprog { grid-column: 1; grid-row: auto; } }
+
+/* Profile card: the nick is not clipped below; the MMR number in Friz Quadrata */
+.pname h1 { line-height: 1.35 !important; padding-bottom: 4px; overflow: visible; }
+.prate b.num { font-family: "Friz Quadrata", "Friz Quadrata Cyrillic", serif !important; font-weight: 700 !important; }
+
+/* Map parameters: neutral buildings compact in the left half, the shrines in the right half */
+.labnsh { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.labnsh > .labcard { margin: 0; }
+.labneutrals { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; }
+.labneutral { text-align: left; padding: 6px 8px; border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 8px; }
+.labnhead { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.labnhead h3 { margin: 0; font-size: .85rem; line-height: 1.2; }
+.labneutral .labicons { justify-content: flex-start; gap: 4px; }
+@media (max-width: 900px) { .labnsh { grid-template-columns: minmax(0, 1fr); } }

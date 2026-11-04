@@ -63,6 +63,21 @@ function blLeft(p) {
 }
 // One proposal: subject, text, the tally, ballots (reasons against stand out), and
 // the discussion, and the voting, verdict and delete controls the viewer has.
+// The two texts side by side with the changed words marked, as in the changelog: removed on the left, added on the right.
+function blDiff(a, b) {
+  const x = a.split(/(\s+)/).filter(Boolean), y = b.split(/(\s+)/).filter(Boolean), n = x.length, m = y.length;
+  if (n * m > 4e6) return [esc(a), esc(b)];
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let l = "", r = "", i = 0, j = 0;
+  const put = (s, cls) => !/\S/.test(s) || !cls ? esc(s) : `<span class="${cls}">${esc(s)}</span>`;
+  while (i < n || j < m) {
+    if (i < n && j < m && x[i] === y[j]) l += esc(x[i]), r += esc(y[j]), i++, j++;
+    else if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) l += put(x[i++], "cl-removed");
+    else r += put(y[j++], "cl-added");
+  }
+  return [l, r];
+}
 function blCard(p, item) {
   const dev = blAccess() === "developer", subj = p.kind === "race" ? `${icon(p.race, 32)}<b>${esc(codeName(p.race))}</b>`
     : `${item ? item.ico(32) : p.race ? icon(p.race, 32) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
@@ -91,7 +106,7 @@ function blCard(p, item) {
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}<span class="blacts">${p.canEdit ? `<button type="button" class="btn ghost2" data-edit>${t("bal.edit")}</button>` : ""}${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</span></div>
     <p class="blmeta muted small">${playerLabel(p.by)} · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
-    ${p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
+    ${(p.mode || "rebalance") === "rebalance" && p.before && p.text ? (([l, r]) => `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><p class="bldiff">${l}</p></div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span><p class="bldiff">${r}</p></div></div>`)(blDiff(p.before, p.text)) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : `<p>${esc(p.before)}</p>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph">${t("bal.reason")}</span>${esc(p.reason)}</p>` : ""}
     ${voting}${ballots}${verdict}${notes}${devbox}
     ${editbox}

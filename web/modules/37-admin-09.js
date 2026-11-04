@@ -7,7 +7,7 @@ async function adSeason(box) {
   const keyLabel = (k) => {
     if (k === "default") return t("adm.sp.default");
     const [y, q] = k.split("-Q");
-    return `${t("season.name", { q })} · ${y}${k === seasonKey(cur.y, cur.q) ? " · " + t("season.now").toLowerCase() : ""}${SPZ.data && SPZ.data[k] ? " ✓" : ""}`;
+    return `${t("season.name", { q: seasonNo(y, q) })} · ${y}${k === seasonKey(cur.y, cur.q) ? " · " + t("season.now").toLowerCase() : ""}${SPZ.data && SPZ.data[k] ? " ✓" : ""}`;
   }, draw = () => {
     const k = AD.pkey, own = (SPZ.data || {})[k], base = own || k !== "default" && SPZ.data && SPZ.data.default || [], [y, q] = k === "default" ? [null, null] : k.split("-Q").map(Number);
     box.innerHTML = `<div class="sec-h"><h2>${t("adm.sp.title")}</h2></div><p class="muted small">${t("adm.sp.hint", { n: SEASON.MIN_GAMES })}</p>

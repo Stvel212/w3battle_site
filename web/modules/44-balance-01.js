@@ -45,7 +45,7 @@ async function blPage(scopeSlug, itemCode) {
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;
   const now = item ? `<div class="blnow">${item.card()}</div>` : "";
   // Rebalance edits the item's own card in place; rework and concept use the constructor.
-  const form = !formFor ? `<p class="muted">${t("bal.pickShared")}</p>` : mode === "rebalance" && item
+  const form = !formFor ? `<p class="muted">${t("bal.pickShared")}</p>` : (mode === "rebalance" || mode === "rework") && item
     ? `<div class="blform">${head}${blTools()}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span><div id="blnowedit">${blCardOf(item, {}, item.mk, !0, itemMaps.get(scope))}</div></div><span class="blarrow" aria-hidden="true">→</span>
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span><div id="bledit">${blCardOf(item, {}, item.mk, !0, itemMaps.get(scope))}</div></div></div>${foot}</div>`
     : mode === "rebalance" ? `<div class="blform">${head}<div class="blcmp blcmpf"><label class="blbefore"><span class="blcmph">${t("bal.before")}</span><textarea id="blbefore" class="bdsn" rows="5" maxlength="2000" placeholder="${esc(t("bal.beforePh"))}"></textarea></label>

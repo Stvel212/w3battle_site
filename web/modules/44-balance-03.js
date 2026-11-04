@@ -16,19 +16,24 @@ function blTextCard(tile, v) {
       ${v.abil.map((a) => `<div class="blabp"><b style="color:${colour(a.cat)}">${esc(a.name)}</b> <span class="blabc">(${esc(a.cat)})</span>${a.desc ? `<div class="blabd">${esc(a.desc)}</div>` : ""}</div>`).join("")}
       ${v.info ? `<p class="blinfo"><span class="blcmph">${t("bal.b.info")}</span><br>${esc(v.info).replace(/\n/g, "<br>")}</p>` : ""}</div></article>`;
 }
+// The section labels of a saved constructor text are written in English; texts saved by the site in Russian are read too,
+// so every viewer sees the whole card whatever language it was written in.
+const BL_LAB = { replaces: ["Replaces", "Заменяет"], stats: ["Bonus numbers", "Показатели бонуса"], abil: ["New abilities", "Новые способности"], info: ["Additional info", "Дополнительная информация"] };
+const blLab = (k) => [...BL_LAB[k], t("bal.b." + k)];
 // Reads a saved constructor text back into a card; "" when the text is not one.
 function blParseCard(text) {
   const L = String(text || "").split("\n"), m = /^\[([A-Z0-9]+)\]\s*(.*)$/.exec(L[0] || "");
   if (!m || !BL_TYPES.some(([, l]) => l === m[1])) return "";
-  const v = { name: m[2], rep: "", stats: [], abil: [], info: "" }, rep = t("bal.b.replaces") + ": ";
+  const v = { name: m[2], rep: "", stats: [], abil: [], info: "" }, reps = blLab("replaces").map((x) => x + ": "), is = (l, k) => blLab(k).some((x) => l === x + ":");
   let sec = "", i = 1;
-  L[1] && L[1].startsWith(rep) && (v.rep = L[1].slice(rep.length), i = 2);
+  const hit = L[1] && reps.find((r) => L[1].startsWith(r));
+  hit && (v.rep = L[1].slice(hit.length), i = 2);
   for (; i < L.length; i++) {
     const l = L[i];
     if (sec === "info") v.info += (v.info ? "\n" : "") + l;
-    else if (l === t("bal.b.stats") + ":") sec = "stats";
-    else if (l === t("bal.b.abil") + ":") sec = "abil";
-    else if (l === t("bal.b.info") + ":") sec = "info";
+    else if (is(l, "stats")) sec = "stats";
+    else if (is(l, "abil")) sec = "abil";
+    else if (is(l, "info")) sec = "info";
     else if (sec === "stats" && l.startsWith("- ")) v.stats.push(l.slice(2));
     else if (sec === "abil" && l.startsWith("- ")) {
       const a = /^- (.*?) \(([^)]+)\)(?:: ([\s\S]*))?$/.exec(l);
@@ -76,7 +81,7 @@ function blBuilderWire(box) {
   draw();
   return () => {
     const v = read();
-    return [`[${type[1]}] ${v.name}`.trim(), v.rep ? `${t("bal.b.replaces")}: ${v.rep}` : "", v.stats.length ? t("bal.b.stats") + ":\n" + v.stats.map((x) => "- " + x).join("\n") : "",
-      v.abil.length ? t("bal.b.abil") + ":\n" + v.abil.map((a) => `- ${a.name} (${a.cat})${a.desc ? ": " + a.desc : ""}`).join("\n") : "", v.info ? t("bal.b.info") + ":\n" + v.info : ""].filter(Boolean).join("\n");
+    return [`[${type[1]}] ${v.name}`.trim(), v.rep ? `${BL_LAB.replaces[0]}: ${v.rep}` : "", v.stats.length ? BL_LAB.stats[0] + ":\n" + v.stats.map((x) => "- " + x).join("\n") : "",
+      v.abil.length ? BL_LAB.abil[0] + ":\n" + v.abil.map((a) => `- ${a.name} (${a.cat})${a.desc ? ": " + a.desc : ""}`).join("\n") : "", v.info ? BL_LAB.info[0] + ":\n" + v.info : ""].filter(Boolean).join("\n");
   };
 }

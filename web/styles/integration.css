@@ -1373,3 +1373,5 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 .labnhead h3 { margin: 0; font-size: .85rem; line-height: 1.2; }
 .labneutral .labicons { justify-content: flex-start; gap: 4px; }
 @media (max-width: 900px) { .labnsh { grid-template-columns: minmax(0, 1fr); } }
+
+.blcardta { width: 100%; resize: vertical; font-family: inherit; line-height: 1.5; white-space: pre-wrap; }

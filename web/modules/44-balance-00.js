@@ -30,7 +30,8 @@ const blPlain = (s) => String(s || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[
 // { kind, c, name, slug, desc, now, ico(size) }; one whose name is not unique in its
 // race keeps its rawcode as the slug.
 const blItem = (pack, kind) => (x) => ({ kind, c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "",
-  now: (blPlain(x.description) + (Array.isArray(x.cost) && x.cost.some((v) => v) ? "\n" + t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "")).trim(),
+  now: [kbName(x), blPlain(x.description), Array.isArray(x.cost) && x.cost.some((v) => v) ? t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "",
+    Array.isArray(x.timers) && x.timers.some((v) => v) ? t("kb.s.researchTime") + ": " + x.timers.filter((v) => v != null).join(" / ") : ""].filter(Boolean).join("\n"),
   ico: (s) => kbIcon(pack, x.id, s, kbName(x)),
   // The card as the Races tab shows it.
   card: () => kind === "hero" ? kbHeroCard(pack, x) : kind === "upgrade" ? kbUpgrade(pack, x) : kbCard(pack, x) });

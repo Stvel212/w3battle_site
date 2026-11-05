@@ -205,61 +205,6 @@ function labRaceBody(code, pack, R, B, A) {
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;
 }
-function labTipWire(root) {
-  // The artifacts page has a static card on the right instead of a floating tooltip.
-  const dock = root.querySelector("#labdock"), tip = dock || $("#labtip"), show = (btn) => {
-    tip.innerHTML = LAB.tips[+btn.dataset.tip] || "", tip.hidden = !1, tip.scrollTop = 0, place(btn);
-  }, place = (btn) => {
-    if (dock) return;
-    const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-    const vw = document.documentElement.clientWidth;
-    let x = r.right + 10, y = r.top;
-    // Beside the icon, else on its left, else as far right as the window lets it.
-    x + w > vw - 8 && (x = r.left - w - 10 >= 8 ? r.left - w - 10 : Math.max(8, vw - w - 8)), y + h > innerHeight - 8 && (y = Math.max(8, innerHeight - h - 8));
-    tip.style.left = x + "px", tip.style.top = y + "px";
-  }, light = (btn) => {
-    const rel = btn && (LAB.rel || {})[btn.dataset.id];
-    root.querySelectorAll(".labpanels .labico, .labarts .labico").forEach((b) => {
-      const on = !!rel && rel.length > 1;
-      b.classList.toggle("labdim", on && !rel.includes(b.dataset.id)), b.classList.toggle("labrel", on && b !== btn && rel.includes(b.dataset.id));
-    });
-    // The artifacts' lines: from the bottom of each recipe to the top of its parts.
-    const svg = root.querySelector(".labpath");
-    if (svg) {
-      const box = svg.getBoundingClientRect(), at = (id) => root.querySelector(`.labarts .labico[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
-      svg.innerHTML = (btn && (LAB.edges || {})[btn.dataset.id] || []).map(([a, p]) => {
-        const r = at(a), q = at(p);
-        if (!r || !q) return "";
-        const x1 = r.left + r.width / 2 - box.left, y1 = r.bottom - box.top, x2 = q.left + q.width / 2 - box.left, y2 = q.top - box.top, m = (y1 + y2) / 2;
-        return `<path d="M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}"/>`;
-      }).join("");
-    }
-  }, hide = () => {
-    LAB.pinned || (dock ? light(null) : (tip.hidden = !0, light(null)));
-  };
-  // Opening the skill list makes a held tooltip taller: it moves up to stay in the
-  // window, and past the window height it scrolls.
-  tip.addEventListener("toggle", () => LAB.pinned && place(LAB.pinned), !0);
-  // A tooltip taller than the window (a bonus hero's items) scrolls under the wheel while
-  // the mouse stays on its icon: reaching the tooltip itself would close it.
-  dock || root.addEventListener("wheel", (e) => {
-    const max = tip.scrollHeight - tip.clientHeight;
-    if (tip.hidden || max <= 0 || !e.target.closest(".labico") || (e.deltaY > 0 ? tip.scrollTop >= max : tip.scrollTop <= 0)) return;
-    e.preventDefault(), tip.scrollTop += e.deltaY;
-  }, { passive: !1 });
-  root.querySelectorAll(".labico").forEach((btn) => {
-    btn.onmouseenter = () => LAB.pinned || (show(btn), light(btn)), btn.onmouseleave = hide, btn.onclick = (e) => {
-      e.stopPropagation(), LAB.pinned = LAB.pinned === btn ? null : btn, LAB.pinned ? (show(btn), light(btn)) : (dock || (tip.hidden = !0), light(null));
-    };
-  });
-  document.addEventListener("click", (e) => {
-    LAB.pinned && !tip.contains(e.target) && (LAB.pinned = null, dock || (tip.hidden = !0), light(null));
-  });
-  document.addEventListener("keydown", (e) => {
-    e.key === "Escape" && (LAB.pinned = null, dock || (tip.hidden = !0), light(null));
-  });
-  dock || addEventListener("scroll", () => LAB.pinned || (tip.hidden = !0), { passive: !0 });
-}
 function labItemStats(ms, kind) {
   const rnd = new Map();
   // A bonus is rolled first (bonus[0]) or chosen by the player second (bonus[1]).

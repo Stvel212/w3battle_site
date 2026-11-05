@@ -166,7 +166,7 @@ function tourTeamBracket(x, box) {
     b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourTeamBracket(x, box)));
   };
   if (!edit) return box.innerHTML = bar + tourTeamPretty(x), void bindBar();
-  const quota = Array.from({ length: T.teamRounds }, (_, r) => Math.floor(T.teamGames / T.teamRounds) + (r < T.teamGames % T.teamRounds ? 1 : 0));
+  const quota = Array.from({ length: T.teamRounds }, (_, r) => Math.floor(T.teamGames / T.teamRounds) + (r < T.teamGames % T.teamRounds ? 1 : 0)).filter((n) => n > 0);
   const tools = manage && pre ? `<section class="panel tbox tbtools"><h3>${t("tour.team.gridTitle")}</h3>
       <p class="muted small">${t("tour.team.gridInfo", { r: T.teamRounds, g: T.teamGames, q: quota.join(" / "), k })}</p>
       ${frozen ? `<div class="tresa"><span class="terr" id="tgerr" role="alert"></span><button type="button" class="btn primary" data-sched="random">${t("tour.team.gridRandom")}</button><button type="button" class="btn ghost2" data-sched="manual">${t("tour.team.gridManual")}</button>${T.sched.length ? `<button type="button" class="btn ghost2 danger" data-sched="clear">${t("tour.team.gridClear")}</button>` : ""}</div><div id="tgman"></div>` : `<p class="muted">${t("tour.team.gridFrozen")}</p>`}</section>` : "";

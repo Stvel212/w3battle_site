@@ -217,7 +217,7 @@
       "bad_schedule": "The grid does not fit: a match has at most 4 different teams, and every team must play the set number of matches in a tour.",
       "rep_limit": "This player is already set for another match: a player plays one game only.",
       "reps_missing": "Name the representatives of the teams in all matches first.",
-      "bad_tours": "1 to 20 tours; 1 to 3 matches per team (a team has 3 players, each plays one match), not fewer than the tours."
+      "bad_tours": "1 to 20 tours; 1 to 3 matches per team (a team has 3 players, each plays one match)."
     },
     "fmt": {
       "se": "Single Elimination",

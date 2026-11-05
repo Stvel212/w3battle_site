@@ -130,7 +130,9 @@ test('team tournament: the grid of tours, representatives and the team table', (
   const full = tournamentFull({ ...t, id: 1, revision: 1, status: 'running' }, user(0));
   assert.equal(full.team.capIdx, 0); assert.equal(full.team.sched.length, 2); assert.equal(full.progress.total, 7); assert.equal(full.progress.done, 1);
   assert.equal(tournamentBrief({ ...t, id: 1, revision: 1 }).teamCount, 6);
-  assert.throws(() => tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 5, teamGames: 2 }), /bad_tours/);
+  // More tours than matches per team is allowed: the surplus tours are not made.
+  const many = tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 5, teamGames: 2 });
+  assert.deepEqual(quotas(many), [1, 1]);
   assert.throws(() => tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 2, teamGames: 4 }), /integer|bad_tours/);
 });
 test('the organizer of a tournament gets the manage tab, others do not', () => {

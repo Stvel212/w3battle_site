@@ -83,7 +83,6 @@ export function tournamentFields(fields, old) {
     groupAdvance: integer(f.groupAdvance ?? Math.min(2, k - 1), 1, k - 1, 'bad_group_advance'),
     startAt: f.startAt == null || f.startAt === 0 ? null : integer(f.startAt, 1, 8640000000000000, 'bad_date'),
   };
-  if (mode === 'team' && data.teamGames < data.teamRounds) throw new ApiError(400, 'bad_tours');
   if (old && mode !== 'team' && data.size < old.players.length) throw new ApiError(400, 'size_too_small');
   return data;
 }

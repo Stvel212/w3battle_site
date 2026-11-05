@@ -1511,3 +1511,28 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justify-content: center; text-align: center; }
 
 .profile-owner-label{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:5px 9px;border:1px solid #b99043;border-radius:5px;background:linear-gradient(135deg,#4b3521,#231b14);color:#ffe2a0;font:700 12px/1.2 system-ui;letter-spacing:.04em;box-shadow:0 0 12px #d8a84930;text-shadow:0 0 8px #d8a84955}.profile-owner-label>span{font-size:18px;color:#ffcf64}
+
+/* Constrain each season column before its wide table contributes intrinsic width. */
+.scols > .scol {
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.scol > *, .scol .shead > *, .scol .tablewrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.scol .tablewrap { overflow-x: auto; }
+.scol .shead { box-sizing: border-box; overflow-wrap: anywhere; }
+.scol .shead .prize .pbody { min-width: 0; }
+@container (max-width: 800px) {
+  .scol .shead { grid-template-columns: minmax(0, 1fr); }
+  .scol .shead .shead-t,
+  .scol .shead .sprog,
+  .scol .shead .prizes.vert,
+  .scol .shead .srule { grid-column: 1; grid-row: auto; }
+  .scol .shead .prizes.vert { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .scol .shead .prize { flex-wrap: wrap; gap: 6px; }
+}
+@container (max-width: 400px) {
+  .scol .shead .prizes.vert { grid-template-columns: minmax(0, 1fr) !important; }
+}

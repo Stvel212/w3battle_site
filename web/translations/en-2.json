@@ -1015,6 +1015,8 @@
     "groupPh": "Group (optional): pick yours or type a new one",
     "newGroup": "New group…",
       "newGroupPh": "Name of the new group",
+      "rename": "Rename",
+      "renamePrompt": "New name of the group",
       "groupsNone": "No author has made a group of proposals yet.",
     "back": "Back",
     "authorTab": "Proposals of {who}",

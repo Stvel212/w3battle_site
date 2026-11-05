@@ -37,7 +37,7 @@ async function blPage(scopeSlug, itemCode) {
   const groupsHtml = () => {
     if (!BL.grp) return groupList.length ? `<div class="blgrid">${groupList.map((g, i) => `<button type="button" class="panel blgtile" data-gi="${i}"><span class="blgh"><b>${esc(g.name)}</b><span class="muted small">${esc(g.by.split("#")[0])} · ${g.items.length}</span></span><span class="blchips">${g.items.map((p) => `<span class="blchip">${blIcon(p, itemOf(p), 32)}<span>${esc(blTitle(p, itemOf(p)))}</span></span>`).join("")}</span></button>`).join("")}</div>` : `<div class="panel empty">${t("bal.groupsNone")}</div>`;
     const mine = list.filter((p) => p.by === BL.grp.by), keys = [...new Set(mine.map((p) => (p.group || "").toLowerCase()))].sort((a, b) => (b === BL.grp.name.toLowerCase()) - (a === BL.grp.name.toLowerCase()) || (!a) - (!b));
-    return `<div class="blauthorbar"><button type="button" class="btn ghost2" data-gback>← ${t("bal.back")}</button><h2>${t("bal.authorTab", { who: esc(BL.grp.by.split("#")[0]) })}</h2></div>` + keys.map((k) => { const ps = mine.filter((p) => (p.group || "").toLowerCase() === k); return `<section class="blgsec"><h3>${k ? esc(ps[0].group) : t("bal.noGroup")} <span class="muted small">${ps.length}</span></h3>${ps.map(card).join("")}</section>`; }).join("");
+    return `<div class="blauthorbar"><button type="button" class="btn ghost2" data-gback>← ${t("bal.back")}</button><h2>${t("bal.authorTab", { who: esc(BL.grp.by.split("#")[0]) })}</h2></div>` + keys.map((k) => { const ps = mine.filter((p) => (p.group || "").toLowerCase() === k); return `<section class="blgsec"><h3>${k ? esc(ps[0].group) : t("bal.noGroup")} <span class="muted small">${ps.length}</span>${k && (BL.grp.by === me() || blAccess() === "developer") ? `<button type="button" class="btn ghost2 sm" data-grn="${ps.map((p) => p.id).join(",")}" data-gname="${esc(ps[0].group)}">✎ ${t("bal.rename")}</button>` : ""}</h3>${ps.map(card).join("")}</section>`; }).join("");
   };
   const base = "/balance", scopePath = race ? base + "/" + raceSlug(race) : shared ? base + "/" + shared + "s" : base;
   const title = race ? `${icon(race, 72)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
@@ -87,6 +87,17 @@ async function blPage(scopeSlug, itemCode) {
   box.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => (BL.mode = b.dataset.mode, reload()));
   box.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => (BL.cat = b.dataset.cat, BL.grp = null, reload()));
   box.querySelectorAll("[data-gi]").forEach((b) => b.onclick = () => (BL.grp = groupList[+b.dataset.gi], reload()));
+  box.querySelectorAll("[data-grn]").forEach((b) => b.onclick = async () => {
+    const to = (prompt(t("bal.renamePrompt"), b.dataset.gname) || "").trim().replace(/\s+/g, " ");
+    if (!to || to === b.dataset.gname) return;
+    try {
+      await BLAPI("rename", { ids: b.dataset.grn.split(",").map(Number), to });
+      // The renamed group stays open when it was the chosen one.
+      BL.grp && BL.grp.name.toLowerCase() === b.dataset.gname.toLowerCase() && (BL.grp = { ...BL.grp, name: to }), reload();
+    } catch (x) {
+      alert(BLERR(x.message));
+    }
+  });
   box.querySelectorAll("[data-gback]").forEach((b) => b.onclick = () => (BL.grp = null, reload()));
   // What the form holds: the edited card, the constructor's card, or the two text fields.
   const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => (el.value !== undefined ? el.value : blCardText(el.querySelector(".blprev"))).replace(/[\x00-\x08\x0b-\x1f\x7f]/g, " ").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -140,7 +151,7 @@ async function blPage(scopeSlug, itemCode) {
     ed && (ed.querySelector("[data-edit-cancel]").onclick = () => (ed.hidden = !0, gset && (gset.hidden = !0)),
       ed.querySelector("[data-edit-save]").onclick = () => {
         const v = (f) => { const el = ed.querySelector(`[data-f="${f}"]`); return el.classList.contains("blcardbox") ? blCardText(el.querySelector(".blprev")) : el.value.trim(); };
-        v("text") ? act("edit", { before: v("before"), text: v("text"), reason: v("reason"), mode: v("mode") }) : err.textContent = t("bal.err.bad_text");
+        v("text") ? act("edit", { before: v("before"), text: v("text"), reason: v("reason"), mode: v("mode"), ...(gset ? { group: blGroupValue(gset) } : {}) }) : err.textContent = t("bal.err.bad_text");
       });
     const gs = card.querySelector("[data-gsave]");
     gs && (gs.onclick = () => act("group", { group: blGroupValue(card.querySelector(".blgrpset") ) }));

@@ -141,10 +141,12 @@ async function edit(ctx, body) {
   const text = cleanText(body.text, 50000, 'bad_text', 1), before = cleanText(body.before, 50000, 'bad_text', 0), reason = cleanText(body.reason, 50000, 'bad_text', 0);
   const mode = body.mode == null ? row.mode : body.mode;
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
+  // The group goes with the text when the page sends it; without it the group stays.
+  const group = body.group === undefined ? row.grp : cleanGroup(body.group);
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx, own ? 'helper' : 'developer');
-  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET before=?,text=?,reason=?,mode=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
-    .bind(before, text, reason, mode, ctx.now, row.id, ...g.values);
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET before=?,text=?,reason=?,mode=?,grp=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(before, text, reason, mode, group, ctx.now, row.id, ...g.values);
   if (own) {
     const [result] = await ctx.db.batch([statement]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
@@ -167,6 +169,29 @@ async function regroup(ctx, body) {
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
   } else await moderatedWrite(ctx, statement, 'balance.group', row.battletag, `${row.id}: ${group}`);
   return { ok: true, proposal: await one(ctx, row.id) };
+}
+
+// A group is renamed for all its proposals at once ({ids, to}): by its author, or by a developer for anyone's.
+async function renameGroup(ctx, body) {
+  requirePosting(ctx);
+  const ids = Array.isArray(body.ids) ? body.ids.map(id => integer(id, 1, Number.MAX_SAFE_INTEGER)) : [];
+  if (!ids.length || ids.length > LIMIT) throw new ApiError(400, 'bad_group');
+  const to = cleanGroup(body.to), dev = balanceAccess(ctx.user) === 'developer';
+  if (!to) throw new ApiError(400, 'bad_group');
+  const { results } = await ctx.db.prepare(`SELECT p.id,p.user_id,u.battletag FROM web_balance_proposals p JOIN web_users u ON u.id=p.user_id
+    WHERE p.game_id=? AND p.deleted_at IS NULL AND p.id IN (SELECT value FROM json_each(?))`).bind(ctx.game, JSON.stringify(ids)).all();
+  if (!results.length) throw new ApiError(404, 'proposal_not_found');
+  const own = results.every(r => r.user_id === ctx.user.id);
+  if (!own && !dev) throw new ApiError(403, 'forbidden');
+  await rateLimit(ctx, 'balance', 30);
+  const g = guard(ctx, own ? 'helper' : 'developer');
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET grp=? WHERE deleted_at IS NULL AND id IN (SELECT value FROM json_each(?)) AND ${g.sql}`)
+    .bind(to, JSON.stringify(results.map(r => r.id)), ...g.values);
+  if (own) {
+    const [result] = await ctx.db.batch([statement]);
+    if (!result.meta.changes) throw new ApiError(409, 'conflict');
+  } else await moderatedWrite(ctx, statement, 'balance.group_rename', results[0].battletag, `${results.length}: ${to}`);
+  return { ok: true, renamed: results.length };
 }
 
 // A vote stays changeable while voting is open; null takes it back.
@@ -359,6 +384,7 @@ export async function balanceRoute(context) {
   if (name === 'propose') return json(await propose(ctx, body));
   if (name === 'edit') return json(await edit(ctx, body));
   if (name === 'group') return json(await regroup(ctx, body));
+  if (name === 'rename') return json(await renameGroup(ctx, body));
   if (name === 'vote') return json(await vote(ctx, body));
   if (name === 'comment') return json(await note(ctx, body));
   if (name === 'uncomment') return json(await unnote(ctx, body));

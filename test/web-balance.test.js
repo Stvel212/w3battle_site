@@ -140,6 +140,23 @@ test('an author groups proposals when making them and later, even after voting c
   assert.deepEqual((await read(env, 'alice')).proposals.map(p => p.group).sort(), ['By developer', 'New Footman']);
 });
 
+test('a group is renamed for all its proposals, and the group goes with an edit', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'bob#1234', 'developer');
+  const one = (await (await post(env, 'alice', 'propose', { ...human, group: 'Old' })).json()).proposal;
+  const two = (await (await post(env, 'alice', 'propose', { ...human, group: 'old' })).json()).proposal;
+  const edited = (await (await post(env, 'alice', 'edit', { id: one.id, text: 'Cheaper.', group: 'Edited' })).json()).proposal;
+  assert.equal(edited.group, 'Edited');
+  assert.equal((await (await post(env, 'alice', 'edit', { id: one.id, text: 'Cheaper still.' })).json()).proposal.group, 'Edited', 'no group sent: it stays');
+  assert.equal((await post(env, 'alice', 'rename', { ids: [one.id, two.id], to: '' })).status, 400);
+  assert.equal((await post(env, 'alice', 'rename', { ids: [one.id, two.id], to: 'New name' })).status, 200);
+  assert.deepEqual((await read(env, 'alice')).proposals.map(p => p.group), ['New name', 'New name']);
+  const other = (await (await post(env, 'bob', 'propose', { ...human, group: 'Bob' })).json()).proposal;
+  assert.equal((await post(env, 'alice', 'rename', { ids: [other.id], to: 'Mine now' })).status, 403, 'not another author\'s group');
+  assert.equal((await post(env, 'bob', 'rename', { ids: [one.id], to: 'By developer' })).status, 200, 'a developer renames anyone\'s');
+});
+
 test('the comparison migration keeps proposals and their votes', async t => {
   const env = await environment(t, { through: '0044_tier_likes.sql' });
   env.db.exec("INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES('1','a#1',0,0),('2','b#1',0,0)");

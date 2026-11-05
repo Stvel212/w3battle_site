@@ -20,7 +20,9 @@
     "changelog": "Changelog",
     "railHide": "Hide the menu",
     "railShow": "Show the menu",
-    "map": "Map"
+    "map": "Map",
+    "admin": "Admin panel",
+    "mapadmin": "Changelog tools"
   },
   "theme": {
     "system": "Theme: system",

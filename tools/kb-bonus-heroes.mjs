@@ -38,6 +38,9 @@ const VERSIONS = [
   ['public/assets/kb-v1/1.58', 'SurvivalChaosReborn v1.58_w3p.w3x'],
   ['public/assets/kb-v1/1.57f', 'SurvivalChaosReborn v1.57h.w3x'],
 ];
+// --only <version folder> <map file in the map dir>: that version alone (tools/kb-new-version.mjs).
+const only = process.argv.indexOf('--only');
+if (only > 0) VERSIONS.splice(0, VERSIONS.length, process.argv.slice(only + 1, only + 3));
 const fcc = (n) => String.fromCharCode(n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255);
 const strip = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const read = (kind, mods) => {

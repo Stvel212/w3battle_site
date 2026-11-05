@@ -7,7 +7,7 @@
 // Usage: node tools/kb-changelogs.mjs
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { addChangelogs } from './kb-versions-list.mjs';
 
@@ -17,7 +17,9 @@ const CHAIN = ['1.57f', '1.58', '1.58a', '1.58b fix2', '1.58c fix8', '1.58d fix7
 const WIKI = new Set(['1.57f', '1.59']);
 const STATS = ['hp', 'atk', 'def', 'cost', 'bounty'];
 const SIZE = 64, GAP = 2;
-const dirOf = (v) => path.join(root, 'public/assets/kb-v1', v.replace(/ /g, '-'));
+// The current version lives in web/kb, the earlier ones under their names.
+const current = JSON.parse(await fs.readFile(path.join(root, 'web/kb/versions.json'), 'utf8')).current;
+const dirOf = (v) => v === current ? path.join(root, 'web/kb') : path.join(root, 'public/assets/kb-v1', v.replace(/ /g, '-'));
 const P = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/\|[cC][0-9a-fA-F]{8}|\|[rR]/g, '').replace(/\s+/g, ' ').trim();
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
@@ -74,9 +76,11 @@ function print({ data, w }, [x0, y0, rw, rh]) {
 }
 const alike = (a, b) => a.reduce((d, v, i) => d + Math.abs(v - b[i]), 0) / a.length < 10;
 
-for (let c = 0; c + 1 < CHAIN.length; c++) {
-  const [from, to] = [CHAIN[c], CHAIN[c + 1]], A = await load(from), B = await load(to);
-  const name = `${from}-${to}`.replace(/ /g, '_'), edge = WIKI.has(from) || WIKI.has(to);
+// One changelog, public/assets/kb-v1/changelog/<from>-<to>.json; its name. `edge`:
+// one side is the wiki's own parse, whose names and keys differ from a map's.
+export async function buildChangelog(from, to, edge = WIKI.has(from) || WIKI.has(to)) {
+  const A = await load(from), B = await load(to);
+  const name = `${from}-${to}`.replace(/ /g, '_');
   const icons = [], changes = {};
   // An icon of one side, cut from its version's sprite; the same picture is one icon.
   const iconOf = (side, pack, id) => {
@@ -108,14 +112,15 @@ for (let c = 0; c + 1 < CHAIN.length; c++) {
     return changed ? ['change', x, y] : null;
   };
   const lists = (a = [], b = [], pa, pb) => {
-    const out = [], byId = new Map(b.map((o) => [o.id, o])), used = new Set();
+    // An object listed twice (one upgrade in two slots) pairs with its second listing.
+    const out = [], used = new Set();
     const gone = [];
-    a.forEach((o, i) => {
-      const m = byId.get(o.id) && !used.has(o.id) ? byId.get(o.id) : null;
-      if (m) { used.add(o.id); const ch = change(o, m, pa, pb); ch && out.push(ch); } else gone.push(o);
+    a.forEach((o) => {
+      const j = b.findIndex((x, k) => x.id === o.id && !used.has(k));
+      if (j >= 0) { used.add(j); const ch = change(o, b[j], pa, pb); ch && out.push(ch); } else gone.push(o);
     });
     // Left over: the same name under a new id first, then what replaced what in order.
-    let fresh = b.filter((o) => !used.has(o.id));
+    let fresh = b.filter((o, k) => !used.has(k));
     gone.splice(0, gone.length, ...gone.filter((o) => {
       const m = fresh.find((f) => P(f.name) === P(o.name));
       if (!m) return true;
@@ -160,5 +165,10 @@ for (let c = 0; c + 1 < CHAIN.length; c++) {
   await fs.writeFile(path.join(root, 'public/assets/kb-v1/changelog', name + '.json'), JSON.stringify({ from, to, type: 'oz', changes, sprite: { w, h }, icons: rects }));
   const count = Object.values(changes).reduce((s, r) => s + Object.entries(r).filter(([k]) => k !== 'name').reduce((t, [, v]) => t + (Array.isArray(v) ? (typeof v[0] === 'string' ? 1 : v.length) : Object.keys(v).length), 0), 0);
   console.log(`${name}: ${count} changes, ${used.length} icons`);
+  return { name, count };
 }
-await addChangelogs(CHAIN.slice(1).map((to, i) => `${CHAIN[i]}-${to}`.replace(/ /g, '_')));
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for (let c = 0; c + 1 < CHAIN.length; c++) await buildChangelog(CHAIN[c], CHAIN[c + 1]);
+  await addChangelogs(CHAIN.slice(1).map((to, i) => `${CHAIN[i]}-${to}`.replace(/ /g, '_')));
+}

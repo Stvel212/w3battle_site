@@ -26,6 +26,9 @@ const VERSIONS = [
   ['public/assets/kb-v1/1.58', 'SurvivalChaosReborn v1.58_w3p.w3x'],
   ['public/assets/kb-v1/1.57f', 'SurvivalChaosReborn v1.57h.w3x'],
 ];
+// --only <version folder> <map file in the map dir>: that version alone (tools/kb-new-version.mjs).
+const only = process.argv.indexOf('--only');
+if (only > 0) VERSIONS.splice(0, VERSIONS.length, process.argv.slice(only + 1, only + 3));
 const strip = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const split = (v) => String(v ?? '').split(',').map((x) => x.trim());
 // The game's English ability names: Name= of each section in units/*abilitystrings.txt.

@@ -8,7 +8,7 @@
 // Usage: node tools/kb-map-versions.mjs <WikiData.tsv> <map dir>
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { loadMap } from './w3map.mjs';
 import { openMpq } from './mpq.mjs';
@@ -17,7 +17,6 @@ import { decodeBlp } from './blp.mjs';
 import { addVersions } from './kb-versions-list.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const [wikiTsv, mapDir] = process.argv.slice(2);
 // Each version from its last build.
 const VERSIONS = [
   ['1.58', 'SurvivalChaosReborn v1.58_w3p.w3x'],
@@ -27,7 +26,7 @@ const VERSIONS = [
   ['1.58d fix7', 'SurvivalChaosReborn_v1.58d_fix7_w3p.w3x'],
 ];
 // Wiki versions with the map they were parsed from, to trust a wiki object by id and to cut icons by art path.
-const REFERENCES = [
+export const REFERENCES = [
   ['1.59', 'SurvivalChaosReborn_v1.59.w3x', 'public/assets/kb-v1/1.59'],
   ['1.59a fix5', '5473_SurvivalChaosReborn_v1.59a_fix5.w3x', 'web/kb'],
   ['1.57f', 'SurvivalChaosReborn v1.57h.w3x', 'public/assets/kb-v1/1.57f'],
@@ -50,6 +49,7 @@ function identical(kind, o, n) {
 }
 
 // Wiki nodes by id from each reference, kept only where the reference map has the same object.
+export async function loadRefs(mapDir) {
 const refs = [];
 for (const [label, file, dir] of REFERENCES) {
   const map = loadMap(path.join(mapDir, file)), nodes = {}, all = {}, icons = {}, byId = {};
@@ -82,19 +82,20 @@ for (const [label, file, dir] of REFERENCES) {
   refs.push({ label, map, nodes, all, icons, byId });
   console.log(`reference ${label}: ${Object.keys(nodes).length} objects, ${Object.keys(icons).length} icons`);
 }
-const artIcons = Object.assign({}, ...refs.map((r) => r.icons).reverse());
-
-const rows = (await fs.readFile(wikiTsv, 'utf8')).split('\n').map((l) => l.split('\t')).filter((r) => r[0] === 'oz_1.58');
-const races = rows.filter((r) => r[2]?.includes('"units"')).map((r) => JSON.parse(r[2]));
-const names = JSON.parse(await fs.readFile(path.join(root, 'public/assets/kb-v1/1.57f/index.json'), 'utf8')).races;
+return refs;
+}
 const misc = (map) => {
   const out = {};
   for (const m of (map || '').matchAll(/^(\w+)=([-\d.]+)/gm)) out[m[1]] = +m[2];
   return out;
 };
 
-for (const [version, file] of VERSIONS) {
-  const mapFile = path.join(mapDir, file), T = loadMap(mapFile);
+// One version from its map, into public/assets/kb-v1/<version>: each race made of the
+// objects `races` lists (the wiki's structure, or an earlier version's own, see
+// tools/kb-new-version.mjs), each object from the map.
+export async function buildVersion(version, mapFile, races, refs) {
+  const artIcons = Object.assign({}, ...refs.map((r) => r.icons).reverse());
+  const T = loadMap(mapFile);
   const mpq = openMpq(mapFile), C = misc(mpq.get('war3mapMisc.txt')?.toString());
   const dir = path.join(root, 'public/assets/kb-v1', version.replace(/ /g, '-'));
   await fs.mkdir(path.join(dir, 'img'), { recursive: true });
@@ -198,7 +199,7 @@ for (const [version, file] of VERSIONS) {
     return o;
   };
   for (const r of races) {
-    const key = names[r.id] || r.key, race = T.ability[r.id]?.mods ?? {};
+    const key = r.key, race = T.ability[r.id]?.mods ?? {};
     // Bonuses as the version's picker lists them.
     const bonusIds = list(T.unit[r.bonusPicker]?.mods.uupt) .length ? list(T.unit[r.bonusPicker].mods.uupt) : r.bonuses;
     const related = {};
@@ -255,5 +256,15 @@ for (const [version, file] of VERSIONS) {
   await fs.writeFile(path.join(dir, 'index.json'), JSON.stringify({ version, races: index }, null, 1) + '\n');
   mpq.close();
   console.log(`${version}: ${Object.keys(index).length} races, ${missing.size} icons without a picture`);
+  return { races: Object.keys(index).length, missing: [...missing] };
 }
-await addVersions(VERSIONS.map(([v]) => v));
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [wikiTsv, mapDir] = process.argv.slice(2);
+  const refs = await loadRefs(mapDir);
+  const rows = (await fs.readFile(wikiTsv, 'utf8')).split('\n').map((l) => l.split('\t')).filter((r) => r[0] === 'oz_1.58');
+  const names = JSON.parse(await fs.readFile(path.join(root, 'public/assets/kb-v1/1.57f/index.json'), 'utf8')).races;
+  const races = rows.filter((r) => r[2]?.includes('"units"')).map((r) => JSON.parse(r[2])).map((r) => ({ ...r, key: names[r.id] || r.key }));
+  for (const [version, file] of VERSIONS) await buildVersion(version, path.join(mapDir, file), races, refs);
+  await addVersions(VERSIONS.map(([v]) => v));
+}

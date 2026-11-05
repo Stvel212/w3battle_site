@@ -32,6 +32,9 @@ const VERSIONS = [
   ['public/assets/kb-v1/1.57f', 'SurvivalChaosReborn v1.57h.w3x'],
   ...['1.57d', '1.57c', '1.57b', '1.57', '1.56', '1.55b', '1.55a', '1.55', '1.54m'].map((v) => ['public/assets/kb-v1/' + v, null]),
 ];
+// --only <version folder> <map file in the map dir>: that version alone (tools/kb-new-version.mjs).
+const only = process.argv.indexOf('--only');
+if (only > 0) VERSIONS.splice(0, VERSIONS.length, process.argv.slice(only + 1, only + 3));
 const SIZE = 64, GAP = 2;
 const ART = { unit: 'uico', ability: 'aart', upgrade: 'gar1', item: 'iico' };
 const isId = (s) => typeof s === 'string' && /^[\w!]{4}$/.test(s);

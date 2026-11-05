@@ -19,13 +19,16 @@ async function BDAPI(pathq, body) {
 }
 const bdStageName = (m) => m ? t("bd.until", { n: m }) : t("bd.late");
 // What a race's build is made of: its bonuses, and the items a stage can hold with
-// their top level: tower upgrades, auras and base upgrades.
+// their top level: tower upgrades, auras, the race's magic and base upgrades.
 async function bdCatalog(race, ver) {
   await tlVersions();
   const pack = await kbRace(race, tlKbVer(ver)), d = pack.data, items = new Map();
   const tip = (x) => (kbName(x) + "\n" + w3Plain(x.description || "")).trim().slice(0, 400);
-  const add = (x, group) => x && x.id && !items.has(x.id) && items.set(x.id, { c: x.id, group, name: kbName(x), tip: tip(x),
-    max: group === "aura" || group === "magic" ? 1 : Math.max(1, (x.cost || []).length || x.iconsCount || 1), ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
+  // The race's magic comes as one entry a level, all with one code: one item whose
+  // top level is how many there are, named without its "(Lv1)".
+  const magicLevels = (id) => (d.magic || []).filter((m) => m.id === id).length;
+  const add = (x, group) => x && x.id && !items.has(x.id) && items.set(x.id, { c: x.id, group, name: group === "magic" ? kbName(x).replace(/s*(Lvs*d+)/i, "") : kbName(x), tip: tip(x),
+    max: group === "aura" ? 1 : group === "magic" ? Math.max(1, magicLevels(x.id)) : Math.max(1, (x.cost || []).length || x.iconsCount || 1), ico: (s) => kbIcon(pack, x.id, s, kbName(x)) });
   (d.towerUpgrades || []).forEach((x) => add(x, "tower")), (d.auras || []).forEach((x) => add(x, "aura")), (d.magic || []).forEach((x) => add(x, "magic")), Object.values(d.baseUpgrades || {}).forEach((x) => add(x, "base"));
   const bonuses = (d.bonuses || []).map((x) => ({ c: x.id, name: kbName(x), tip: tip(x), ico: (s) => kbIcon(pack, x.id, s, kbName(x)) }));
   const lost = (c) => ({ c, lost: !0, name: c, tip: c, max: 20, ico: (s) => `<span class="kbi blank" style="width:${s}px;height:${s}px" role="img" aria-label="${esc(c)}">${esc(c.slice(0, 2))}</span>` });

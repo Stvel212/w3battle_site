@@ -1499,3 +1499,10 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 /* Shrines: icons 10% smaller, closer to the tier name */
 .labtier { gap: 4px; }
 .labtier > span.labtierh { flex: 0 0 70px; }
+
+/* The signature race name stays on one line */
+.profile-favorite h3 { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; font-size: clamp(17px, 1.9vw, 30px); }
+@media (max-width: 700px) { .profile-favorite h3 { font-size: 17px; } }
+
+/* Auras take a quarter of the width, ultimates three quarters */
+@media (min-width: 701px) { .labstats .labsubs { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); } }

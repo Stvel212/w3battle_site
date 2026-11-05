@@ -61,18 +61,51 @@ export async function mount(stage,unit,lang){
  const hint=document.createElement('small');
  hint.className='unit-turn-hint';hint.textContent=lang==='ru'?'↔ Зажми и вращай · 360°':'↔ Drag to rotate · 360°';
  stage.append(hint);
+ // The real bounding box of what is drawn: the silhouette read back from the canvas at eight
+ // angles (a few moments of the idle animation), so the model is scaled to fill the stage.
+ let fit=null,measured=false;
+ function place(a,half,bottom,w,h){
+  camera.left=-half*w/h;camera.right=-camera.left;camera.bottom=bottom;camera.top=bottom+2*half;camera.far=height*10;camera.updateProjectionMatrix();
+  camera.position.set(Math.cos(a)*height*3,Math.sin(a)*height*3,center+height*.36);
+  camera.lookAt(0,0,center);camera.updateMatrixWorld();
+  renderer.setCamera(camera.position.toArray(),camera.quaternion.toArray());
+  renderer.setLightPosition([height*2,-height,height*3]);
+ }
+ function measure(w,h){
+  measured=true;
+  try{
+   const cw=canvas.width,ch=canvas.height,H=300,buf=new Uint8Array(cw*ch*4);
+   let lo=Infinity,hi=-Infinity,rad=0;
+   for(let k=0;k<24;k++){
+    place(k%8*Math.PI/4,H,-H,w,h);
+    gl.viewport(0,0,cw,ch);gl.clearColor(0,0,0,0);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    renderer.update(120);renderer.render(camera.matrixWorldInverse.elements,camera.projectionMatrix.elements,{});
+    gl.readPixels(0,0,cw,ch,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+    let r0=ch,r1=-1,c0=cw,c1=-1;
+    for(let r=0;r<ch;r++)for(let q=0;q<cw;q++)if(buf[(r*cw+q)*4+3]>16){if(r<r0)r0=r;if(r>r1)r1=r;if(q<c0)c0=q;if(q>c1)c1=q}
+    if(r1<0)continue;
+    const unit=2*H/ch;
+    lo=Math.min(lo,-H+r0*unit);hi=Math.max(hi,-H+(r1+1)*unit);
+    rad=Math.max(rad,Math.abs(-H*w/h+c0*unit),Math.abs(-H*w/h+(c1+1)*unit));
+   }
+   if(hi>lo&&rad>0)fit=[lo,hi,rad];
+  }catch(e){fit=null}
+ }
  function frame(time){
   if(!stage.isConnected){renderer.destroy();gl.getExtension('WEBGL_lose_context')?.loseContext();return}
   const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
   if(w&&h){
    if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
-   const [low,high,radius]=silhouettes[unit];
-   const half=Math.max((high-low)/1.76,radius*h/(w*.96));
-   camera.left=-half*w/h;camera.right=-camera.left;camera.bottom=low-half*.13;camera.top=camera.bottom+2*half;camera.far=height*10;camera.updateProjectionMatrix();
-   camera.position.set(Math.cos(angle)*height*3,Math.sin(angle)*height*3,center+height*.36);
-   camera.lookAt(0,0,center);camera.updateMatrixWorld();
-   renderer.setCamera(camera.position.toArray(),camera.quaternion.toArray());
-   renderer.setLightPosition([height*2,-height,height*3]);
+   measured||measure(w,h);
+   let half,bottom;
+   if(fit){
+    // Filled by the bounding box: the model's feet at the bottom edge, its top or its widest turn at the edges.
+    half=Math.max((fit[1]-fit[0])/2/.98,fit[2]*h/(w*.98));bottom=fit[0]-half*.01;
+   }else{
+    const [low,high,radius]=silhouettes[unit];
+    half=Math.max((high-low)/1.76,radius*h/(w*.96));bottom=low-half*.13;
+   }
+   place(angle,half,bottom,w,h);
    gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    renderer.update(Math.min(80,time-last));renderer.render(camera.matrixWorldInverse.elements,camera.projectionMatrix.elements,{});
    stage.classList.add('unit-ready');

@@ -39,6 +39,8 @@
       "matches": "matches played",
       "players": "ranked players",
       "today": "matches today (W3C · W3Battle)",
+      "patch": "current patch",
+      "patchGames": "matches this patch",
       "avg": "average game"
     }
   },

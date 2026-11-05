@@ -39,9 +39,14 @@ pages.home = async function(poolOnly = false) {
       dayStart = Math.floor(Date.now() / DAY) * DAY, todays = all.filter((m) => m.t >= dayStart),
       todayW3c = todays.filter((m) => matchPool(m) === "w3c").length, todayN = `${fmtInt(todayW3c)} · ${fmtInt(todays.length - todayW3c)}`, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
     if(poolAtStart!==POOL.cur)return;
+    // The current patch (the newest version in the games, fixes counted to their patch), the
+    // players of both platforms with at least one game, and the games and their average length in the patch.
+    const patch = verLatest(all.map((m) => m.ver)) || "1.59a", inPatch = all.filter((m) => verKey(m.ver) === patch), pDurs = inPatch.filter((m) => m.dur).map((m) => m.dur),
+      everyone = new Set(all.flatMap((m) => m.players.map((p) => String(p.tag || "").toLowerCase()).filter(Boolean))).size;
     f && (f.innerHTML = `
-      <div><b>${fmtInt(lb.length)}</b><span>${t("hero.f.players")}</span></div>
-      <div><b>${todayN}</b><span>${t("hero.f.today")}</span></div><div><b>${avg ? Math.round(avg / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
+      <div><b>${esc(patch)}</b><span>${t("hero.f.patch")}</span></div>
+      <div><b>${fmtInt(everyone)}</b><span>${t("hero.f.players")}</span></div>
+      <div><b>${fmtInt(inPatch.length)}</b><span>${t("hero.f.patchGames")}</span></div><div><b>${pDurs.length ? Math.round(pDurs.reduce((a, b) => a + b, 0) / pDurs.length / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
     const top = $("#h-top"), drawTop = () => {
       poolAtStart===POOL.cur && top && top.isConnected && (top.innerHTML = `<table class="lt lt-c">${ladderHead(!0)}<tbody>${ladderRows(lb.slice(0, 10), !0)}</tbody></table>`);
     };

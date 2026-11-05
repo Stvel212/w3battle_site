@@ -121,6 +121,25 @@ test('the developer marks proposals and removes them', async t => {
   assert.deepEqual(actions, ['balance.backlog', 'balance.verdict_clear', 'balance.delete', 'balance.delete']);
 });
 
+test('an author groups proposals when making them and later, even after voting closed', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'bob#1234', 'developer');
+  const grouped = (await (await post(env, 'alice', 'propose', { ...human, group: '  New   Footman  ' })).json()).proposal;
+  assert.equal(grouped.group, 'New Footman', 'spaces are collapsed');
+  const plain = (await (await post(env, 'alice', 'propose', { ...human, mode: 'rework' })).json()).proposal;
+  assert.equal(plain.group, '');
+  assert.equal((await post(env, 'alice', 'propose', { ...human, group: 'x'.repeat(61) })).status, 400);
+  assert.equal((await post(env, 'alice', 'propose', { ...human, group: 'bad\u0007' })).status, 400);
+  // A proposal made before the groups: the author sets, changes and clears the group.
+  assert.equal((await (await post(env, 'alice', 'group', { id: plain.id, group: 'New Footman' })).json()).proposal.group, 'New Footman');
+  env.db.prepare('UPDATE web_balance_proposals SET closes_at=? WHERE id=?').run(1, plain.id);
+  assert.equal((await post(env, 'alice', 'edit', { id: plain.id, text: 'Late.' })).status, 409, 'the text is locked after voting');
+  assert.equal((await (await post(env, 'alice', 'group', { id: plain.id, group: '' })).json()).proposal.group, '');
+  assert.equal((await (await post(env, 'bob', 'group', { id: plain.id, group: 'By developer' })).json()).proposal.group, 'By developer');
+  assert.deepEqual((await read(env, 'alice')).proposals.map(p => p.group).sort(), ['By developer', 'New Footman']);
+});
+
 test('the comparison migration keeps proposals and their votes', async t => {
   const env = await environment(t, { through: '0044_tier_likes.sql' });
   env.db.exec("INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES('1','a#1',0,0),('2','b#1',0,0)");

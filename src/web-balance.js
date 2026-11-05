@@ -36,6 +36,14 @@ function cleanText(value, max, code, min) {
   return text;
 }
 
+// The author's group of proposals: a short name, spaces collapsed; empty for none.
+function cleanGroup(value) {
+  if (value == null || value === '') return '';
+  const text = textField(value, 60, 'bad_group', 0).replace(/\s+/g, ' ');
+  if (/[\x00-\x1f\x7f]/.test(text)) throw new ApiError(400, 'bad_group');
+  return text;
+}
+
 function cleanCode(value) {
   if (typeof value !== 'string' || !CODE.test(value)) throw new ApiError(400, 'bad_subject');
   return value;
@@ -48,7 +56,7 @@ function view(ctx, row, ballots, notes = []) {
   const open = ctx.now < row.closes_at, mine = row.user_id === ctx.user.id, access = balanceAccess(ctx.user);
   const votes = { for: ballots.filter(b => b.vote === 1).length, against: ballots.filter(b => b.vote === -1).length };
   const own = ballots.find(b => b.user_id === ctx.user.id);
-  return { id: row.id, kind: row.kind, mode: row.mode, race: row.race, code: row.code, before: row.before, text: row.text, reason: row.reason, by: row.battletag, byAccess: balanceAccess({ role: row.urole, balance_role: row.brole }),
+  return { id: row.id, kind: row.kind, mode: row.mode, race: row.race, code: row.code, group: row.grp || '', before: row.before, text: row.text, reason: row.reason, by: row.battletag, byAccess: balanceAccess({ role: row.urole, balance_role: row.brole }),
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
@@ -113,13 +121,13 @@ async function propose(ctx, body) {
   const race = shared ? '' : cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
   if (kind === 'race' && body.code != null && body.code !== race) throw new ApiError(400, 'bad_subject');
   const text = cleanText(body.text, 50000, 'bad_text', 1), before = cleanText(body.before, 50000, 'bad_text', 0);
-  const reason = cleanText(body.reason, 50000, 'bad_text', 0), mode = body.mode ?? 'rebalance';
+  const reason = cleanText(body.reason, 50000, 'bad_text', 0), mode = body.mode ?? 'rebalance', group = cleanGroup(body.group);
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx);
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,mode,created_at,closes_at)
-    SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
-    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, mode, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,mode,grp,created_at,closes_at)
+    SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
+    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, mode, group, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
   if (!result.results.length) throw new ApiError(403, 'forbidden');
   return { ok: true, proposal: await one(ctx, result.results[0].id) };
 }
@@ -141,6 +149,23 @@ async function edit(ctx, body) {
     const [result] = await ctx.db.batch([statement]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
   } else await moderatedWrite(ctx, statement, 'balance.edit', row.battletag, `${row.id}: ${text.slice(0, 120)}`);
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
+// The author puts a proposal into a group of their own (or takes it out) at any time, voting closed or not;
+// a developer too. The group is only a way to show proposals together: the text and the votes stay.
+async function regroup(ctx, body) {
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), own = row.user_id === ctx.user.id, dev = balanceAccess(ctx.user) === 'developer';
+  if (!own && !dev) throw new ApiError(403, 'forbidden');
+  const group = cleanGroup(body.group);
+  await rateLimit(ctx, 'balance', 30);
+  const g = guard(ctx, own ? 'helper' : 'developer');
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET grp=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`).bind(group, row.id, ...g.values);
+  if (own) {
+    const [result] = await ctx.db.batch([statement]);
+    if (!result.meta.changes) throw new ApiError(409, 'conflict');
+  } else await moderatedWrite(ctx, statement, 'balance.group', row.battletag, `${row.id}: ${group}`);
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
@@ -333,6 +358,7 @@ export async function balanceRoute(context) {
   const body = await readJson(ctx.request, 600000);
   if (name === 'propose') return json(await propose(ctx, body));
   if (name === 'edit') return json(await edit(ctx, body));
+  if (name === 'group') return json(await regroup(ctx, body));
   if (name === 'vote') return json(await vote(ctx, body));
   if (name === 'comment') return json(await note(ctx, body));
   if (name === 'uncomment') return json(await unnote(ctx, body));

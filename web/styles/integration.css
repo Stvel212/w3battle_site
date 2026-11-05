@@ -1586,3 +1586,22 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tpw b { font-size: 16px; }
 .tpw span { font-size: 13px; color: var(--muted, #aab); }
 .tpw em { font-style: normal; opacity: .6; }
+
+/* Balance: groups of proposals (Race Rework) */
+.blgroupf { display: block; margin: 8px 0; }
+.blgroupf input { width: 100%; }
+.blgrpset { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.blgrpset input { flex: 1; min-width: 160px; }
+.blgtag { color: #f0c040; font-weight: 600; }
+.blgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.blgtile { text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; color: inherit; font: inherit; }
+.blgtile:hover { border-color: #f0c040; }
+.blgh { display: flex; flex-direction: column; gap: 2px; }
+.blgh b { font-size: 18px; }
+.blchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.blchip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border-radius: 8px; background: rgba(255,255,255,.06); font-size: 13px; }
+.blchip > img, .blchip > svg, .blchip > .kbi { flex: 0 0 auto; border-radius: 6px; }
+.blauthorbar { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.blauthorbar h2 { margin: 0; }
+.blgsec { margin-bottom: 22px; }
+.blgsec > h3 { margin: 0 0 10px; font-size: 20px; }

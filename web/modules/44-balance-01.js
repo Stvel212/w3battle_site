@@ -28,6 +28,14 @@ async function blPage(scopeSlug, itemCode) {
   const subject = item ? { kind: item.kind, ...(race ? { race } : {}), code: item.c } : race ? { kind: "race", race, code: race } : null;
   const shown = list.filter((p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared))
     && (BL.state === "all" || (BL.state === "open") === p.open) && (BL.cat === "all" || (p.mode || "rebalance") === BL.cat));
+  // Race Rework: the groups the authors made, as compact tiles; a group opens the author's tab with the full proposals side by side.
+  const card = (p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p))), groupList = blGroupsOf(list.filter((p) => !scope || blScopeOf(p) === scope));
+  if (BL.cat !== "groups") BL.grp = null;
+  const groupsHtml = () => {
+    if (!BL.grp) return groupList.length ? `<div class="blgrid">${groupList.map((g, i) => `<button type="button" class="panel blgtile" data-gi="${i}"><span class="blgh"><b>${esc(g.name)}</b><span class="muted small">${esc(g.by.split("#")[0])} · ${g.items.length}</span></span><span class="blchips">${g.items.map((p) => `<span class="blchip">${blIcon(p, itemOf(p), 32)}<span>${esc(blTitle(p, itemOf(p)))}</span></span>`).join("")}</span></button>`).join("")}</div>` : `<div class="panel empty">${t("bal.groupsNone")}</div>`;
+    const mine = list.filter((p) => p.by === BL.grp.by), keys = [...new Set(mine.map((p) => (p.group || "").toLowerCase()))].sort((a, b) => (b === BL.grp.name.toLowerCase()) - (a === BL.grp.name.toLowerCase()) || (!a) - (!b));
+    return `<div class="blauthorbar"><button type="button" class="btn ghost2" data-gback>← ${t("bal.back")}</button><h2>${t("bal.authorTab", { who: esc(BL.grp.by.split("#")[0]) })}</h2></div>` + keys.map((k) => { const ps = mine.filter((p) => (p.group || "").toLowerCase() === k); return `<section class="blgsec"><h3>${k ? esc(ps[0].group) : t("bal.noGroup")} <span class="muted small">${ps.length}</span></h3>${ps.map(card).join("")}</section>`; }).join("");
+  };
   const base = "/balance", scopePath = race ? base + "/" + raceSlug(race) : shared ? base + "/" + shared + "s" : base;
   const title = race ? `${icon(race, 72)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
   const formFor = item || race, mode = race ? BL.mode : "rebalance";
@@ -41,7 +49,7 @@ async function blPage(scopeSlug, itemCode) {
   const cell = (keys) => keys.map((k) => grp(BL_GROUPS.find(([g]) => g === k))).join("");
   const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade"])}</div><div class="blcol blhs">${cell(["skill", "shrine", "ultimate", "super"])}</div><div class="blcol">${cell(["hero"])}</div>`;
   const head = `<h3 class="bdpalg">${t(mode === "concept" ? "bal.conceptFor" : item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item && mode !== "concept" ? item.name : race ? codeName(race) : "" })}</h3>`;
-  const foot = `<label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
+  const foot = `<label class="blgroupf"><span class="blcmph">${t("bal.group")}</span><input id="blgroup" class="bdsn" maxlength="60" list="blgrplist" placeholder="${esc(t("bal.groupPh"))}"></label><label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;
   const now = item ? `<div class="blnow">${item.card()}</div>` : "";
   // Rebalance edits the item's own card in place; rework and concept use the constructor.
@@ -56,14 +64,15 @@ async function blPage(scopeSlug, itemCode) {
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
       <div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div>
+    <datalist id="blgrplist">${[...new Set(list.filter((p) => p.mine && p.group).map((p) => p.group))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
     <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}"><a class="blshared blall" href="${base}"${!scope ? ' aria-current="page"' : ""}><span>${t("bal.state.all")}</span></a>${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
       ${Object.entries(BL_SHARED).map(([s, k]) => `<a class="blshared" href="${base}/${s}"${k === shared ? ' aria-current="page"' : ""}><span>${t("bal.shared." + k)}</span>${blCount(blOpen(list, (p) => p.kind === k))}</a>`).join("")}</nav>
     ${scope ? `<section class="panel bdsec"><div class="blsech"><h2>${title}${item ? ` › ${esc(item.name)}` : ""}</h2>${modeBar}</div>
       ${mode === "concept" ? form : `<div class="blsplit"><div class="blcats">${cats}${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}</div><div class="blside">${form}</div></div>`}</section>`
       : ""}
     <div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
-    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : "bal.mode." + m)}</button>`).join("")}</div>
-    <div class="blcards">${shown.map((p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p)))).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
+    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES, "groups"].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : m === "groups" ? "bal.raceRework" : "bal.mode." + m)}</button>`).join("")}</div>
+    <div class="blcards">${BL.cat === "groups" ? groupsHtml() : shown.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
   // An address by rawcode becomes the one by names.
   const named = scope ? scopePath + (item ? "/" + item.slug : "") : base;
   curPath() !== named && history.replaceState(history.state, "", named + location.search);
@@ -73,7 +82,9 @@ async function blPage(scopeSlug, itemCode) {
   };
   box.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => (BL.state = b.dataset.st, reload()));
   box.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => (BL.mode = b.dataset.mode, reload()));
-  box.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => (BL.cat = b.dataset.cat, reload()));
+  box.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => (BL.cat = b.dataset.cat, BL.grp = null, reload()));
+  box.querySelectorAll("[data-gi]").forEach((b) => b.onclick = () => (BL.grp = groupList[+b.dataset.gi], reload()));
+  box.querySelectorAll("[data-gback]").forEach((b) => b.onclick = () => (BL.grp = null, reload()));
   // What the form holds: the edited card, the constructor's card, or the two text fields.
   const builder = $("#blbprev") && blBuilderWire(box, info), edit = $("#bledit"), plain = (el) => (el.value !== undefined ? el.value : blCardText(el.querySelector(".blprev"))).replace(/[\x00-\x08\x0b-\x1f\x7f]/g, " ").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   blToolsWire(box);
@@ -95,7 +106,7 @@ async function blPage(scopeSlug, itemCode) {
     if (builder && !$("#blbname").value.trim()) return $("#blerr").textContent = t("bal.b.nameReq");
     e.target.disabled = !0;
     try {
-      await BLAPI("propose", { ...(mode === "concept" && race ? { kind: "race", race, code: race } : subject), mode, before, text, reason: $("#blreason") ? $("#blreason").value.trim() : "" }), BL.state = "open", reload();
+      await BLAPI("propose", { ...(mode === "concept" && race ? { kind: "race", race, code: race } : subject), mode, before, text, reason: $("#blreason") ? $("#blreason").value.trim() : "", group: $("#blgroup") ? $("#blgroup").value.trim() : "" }), BL.state = "open", reload();
     } catch (x) {
       e.target.disabled = !1, $("#blerr").textContent = BLERR(x.message);
     }
@@ -124,6 +135,8 @@ async function blPage(scopeSlug, itemCode) {
         const v = (f) => { const el = ed.querySelector(`[data-f="${f}"]`); return el.classList.contains("blcardbox") ? blCardText(el.querySelector(".blprev")) : el.value.trim(); };
         v("text") ? act("edit", { before: v("before"), text: v("text"), reason: v("reason"), mode: v("mode") }) : err.textContent = t("bal.err.bad_text");
       });
+    const gs = card.querySelector("[data-gsave]");
+    gs && (gs.onclick = () => act("group", { group: card.querySelector("[data-gin]").value.trim() }));
     const mark = card.querySelector("[data-mark]");
     mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".bldev input").value.trim() }));
     card.querySelector("[data-note]").onclick = () => {

@@ -5,7 +5,7 @@
 // The developer marks what becomes of it and grants helpers. /balance, /balance/<race>, /balance/<race>/<bonus>,
 // by English names (/balance/night-elf/moonwell); a rawcode still works.
 // mode: what the proposal form builds (rebalance, rework, concept); cat: the proposals shown.
-const BL = { state: "open", data: null, mode: "rebalance", cat: "all" }, BL_VERDICTS = ["next", "backlog", "wontfix"], BL_MODES = ["rebalance", "rework", "concept"];
+const BL = { state: "open", data: null, mode: "rebalance", cat: "all", grp: null }, BL_VERDICTS = ["next", "backlog", "wontfix"], BL_MODES = ["rebalance", "rework", "concept"];
 // Every item icon seen on the page by its code, so a card's chosen icon is found wherever it was loaded from.
 const BLICO = new Map();
 const blSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M4 8h16M4 8l-2.5 6h5zM20 8l-2.5 6h5z"/></svg>';
@@ -60,6 +60,20 @@ async function blShared(kind) {
 }
 // A proposal's items come from its race, or from the shared list of its kind.
 const blScopeOf = (p) => p.race || p.kind, blScopeItems = (scope) => BL_SHARED[scope + "s"] ? blShared(scope) : blItems(scope);
+// A proposal's name and icon as the compact view of a group shows them.
+const blTitle = (p, item) => blSplit(p.text).n || (item ? item.name : p.kind === "race" ? codeName(p.race) : p.code);
+const blIcon = (p, item, size) => { const pick = blSplit(p.text).i && BLICO.get(blSplit(p.text).i) || item; return pick ? pick.ico(size) : p.race ? icon(p.race, size) : ""; };
+// The groups the authors made: one per author and name.
+function blGroupsOf(list) {
+  const map = new Map();
+  for (const p of list) {
+    if (!p.group) continue;
+    const key = p.by + "|" + p.group.toLowerCase();
+    map.has(key) || map.set(key, { by: p.by, name: p.group, items: [] });
+    map.get(key).items.push(p);
+  }
+  return [...map.values()].sort((a, b) => Math.max(...b.items.map((p) => p.at)) - Math.max(...a.items.map((p) => p.at)));
+}
 const blCount = (n) => n ? `<span class="bdn">${n}</span>` : "";
 const blOpen = (list, f) => list.filter((p) => p.open && f(p)).length;
 function blLeft(p) {
@@ -149,10 +163,11 @@ function blCard(p, item, itemMap) {
   return `<article class="panel blcard${p.open ? "" : " " + p.result}" id="p${p.id}" data-id="${p.id}">
     <div class="blhead"><span class="blsubj">${subj}</span><span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${state}<span class="blacts">${p.canEdit ? `<button type="button" class="btn ghost2" data-edit>${t("bal.edit")}</button>` : ""}${p.canDelete ? `<button type="button" class="btn ghost2 tldel" data-del>${t("tl.delete")}</button>` : ""}</span></div>
     <p class="blauthor"><span class="blballots blrow"><span class="blauthn"><svg class="blri" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[p.byAccess === "developer" ? "builds" : "lab"]}</svg><a class="blvn" href="${href("player", p.by)}">${esc(p.by.split("#")[0])}</a></span></span></p>
-    <p class="blmeta muted small">${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
+    <p class="blmeta muted small">${p.group ? `<span class="blgtag">${esc(p.group)}</span> · ` : ""}${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}</p>
     ${!made && (p.mode || "rebalance") !== "concept" && p.before && p.text ? ((l, r) => { const A = A0, B = B0, nm = (m) => m.n || (item ? item.name : p.code), diff = B0.h !== 0 && nm(A) !== nm(B), map = itemMap; return `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, { ...A, n: nm(A) }, l, !1, map, diff ? "removed" : "")}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, { ...B, n: nm(B) }, r, !1, map, diff ? "added" : "")}</div></div>`; })(...(B0.h === 0 ? [blMk(A0.mk), blMk(B0.mk)] : blDiff(A0.mk, B0.mk))) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : blCardOf(item, { ...A0, n: A0.n || (item ? item.name : p.code) }, A0.mk, !1, itemMap)}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph"><b>${t("bal.reason")}</b> <span class="blhint">${loc().startsWith("ru") ? "(комментарий, дополнительная информация)" : "(comment, additional info)"}</span></span>${esc(p.reason)}</p>` : ""}
     <div class="blvbar">${voting}${ballots}</div>${verdict}${notes}${devbox}
+    ${p.mine || dev ? `<div class="blgrpset"><span class="blcmph">${t("bal.group")}</span><input class="bdsn" data-gin maxlength="60" list="blgrplist" value="${esc(p.group || "")}" placeholder="${esc(t("bal.groupPh"))}"><button type="button" class="btn ghost2" data-gsave>${t("bal.save")}</button></div>` : ""}
     ${editbox}
     <div class="blfoot"><span class="mgerr" role="alert"></span></div></article>`;
 }

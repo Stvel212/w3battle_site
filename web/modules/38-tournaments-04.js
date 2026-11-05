@@ -3,6 +3,7 @@ function tourGroups(x) {
     <table class="mgt"><thead><tr><th>#</th><th>${t("tour.player")}</th><th class="n">${t("tour.pts")}</th><th class="n">${t("tour.firstsShort")}</th></tr></thead><tbody>${g.rows.map((r) => `<tr class="${r.qualified ? "q" : ""}"><td>${r.rank}</td><td>${tdot(r.bt)}${tname(r.bt)}</td><td class="n"><b>${r.points}</b></td><td class="n">${r.firsts}/${r.played}</td></tr>`).join("")}</tbody></table></div>`).join("")}</section>`;
 }
 function tourBracket(x, box) {
+  if (x.mode === "team" && x.team) return void tourTeamBracket(x, box);
   if (!x.rounds.length) {
     box.innerHTML = `<div class="panel empty">${x.format === "custom" ? t("tour.u_customNone") : t("tour.noBracket2", { p: planText(x.plan) })}</div>`;
     return;

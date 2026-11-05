@@ -49,6 +49,11 @@ function tourInfo(x, box) {
         <span class="tcup" aria-hidden="true">${tourIco("trophy")}</span></div>
       <div class="tpodium"><span class="eyebrow">${t("tour.prizewinners")}</span>${x.mode === "team" ? x.team.standings.slice(1, 4).map((p) => `<div class="tpz pz${p.place}"><span class="tpl">${p.place}</span>${p.place <= 3 ? `<span class="eyebrow">${t("tour.medal." + p.place)}</span>` : ""}<b>${esc(p.name)}</b><span class="small muted">${t("tour.placeN", { n: p.place })} · ${p.points} ${t("tour.pts")}</span>${prizeOf(p.place) ? `<span class="tfund">${esc(prizeOf(p.place))}</span>` : ""}</div>`).join("") : x.standings.slice(1, 4).map((p) => `<div class="tpz pz${p.place}"><span class="tpl">${p.place}</span>${p.place <= 3 ? `<span class="eyebrow">${t("tour.medal." + p.place)}</span>` : ""}
         <b>${tdot(p.bt)}${tname(p.bt)}</b><span class="small muted">${p.round === x.rounds.length ? t("tour.final") + ", " : ""}${t("tour.placeN", { n: p.place })} · ${t("tour.seedL")} #${p.seed} · ${t("tour.firstsShort")} ${p.firsts}/${p.played}</span>${prizeOf(p.place) ? `<span class="tfund">${esc(prizeOf(p.place))}</span>` : ""}</div>`).join("")}</div></section>`;
+  } else if (x.status === "running" && x.mode === "team") {
+    const all = x.team.sched.flatMap((r) => r.matches), next = all.filter((m) => !m.done).slice(0, 4);
+    hero = `<section class="panel tnow"><span class="eyebrow">${t("tour.st.running")}</span><h2>${t("tour.lobbiesPlayed", { a: all.filter((m) => m.done).length, b: all.length })}</h2>
+      <div class="tlobbymini">${next.map((m) => `<div class="tlm"><b>${t("tour.gameN", { n: m.id })}</b>${m.teams.map((idx, j) => `<span>${esc(x.team.teams[idx].name)}${m.reps[j] ? " · " + playerLabel(m.reps[j]) : ""}</span>`).join("")}</div>`).join("")}</div>
+      <a class="btn ghost2" href="/tournament/${x.id}/bracket">${t("tour.openBracket")} →</a></section>`;
   } else if (x.status === "running" && !x.rounds.length) {
     hero = `<section class="panel tnow"><span class="eyebrow">${t("tour.st.running")}</span><h2>${t("tour.u_customNone")}</h2>${x.me && x.me.canManage ? `<a class="btn ghost2" href="/tournament/${x.id}/manage">${t("tour.tabs.manage")} →</a>` : ""}</section>`;
   } else if (x.status === "running") {

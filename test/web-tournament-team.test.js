@@ -1,6 +1,6 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setTeams, teamCommand, checkTeamRound, teamStandings, teamsFull, regOpen, settleDraft, PICK_MS } from '../src/web-tournament-team.js';
+import { setTeams, teamCommand, makeSchedule, setRep, schedMatches, quotas, teamStandings, teamsFull, regOpen, settleDraft, PICK_MS } from '../src/web-tournament-team.js';
 import { tournamentFields, tournamentBrief, tournamentFull } from '../src/web-tournament-view.js';
 
 function room(count) {
@@ -75,25 +75,49 @@ test('team tournament: a captain resigns, the team is dissolved and the admin na
   assert.equal(t.teams[0].captain, bt(0));
   setTeams(t, [0, 1, 2, 3].map(i => ({ captain: bt(i === 1 ? 5 : i), members: [bt(i === 1 ? 5 : i)] })));
   assert.equal(t.teams[1].captain, bt(5));
+  // Not during the picks nor when the teams are frozen.
+  [0, 1, 2, 3].forEach(i => teamCommand(t, user(i === 1 ? 5 : i), { op: 'ready' }, 2000));
+  while (t.draft.phase === 'roll') [0, 1, 2, 3].forEach(i => { try { teamCommand(t, user(i === 1 ? 5 : i), { op: 'roll' }, 2000); } catch { /* not needed */ } });
+  assert.equal(t.draft.phase, 'pick');
+  assert.throws(() => teamCommand(t, user(0), { op: 'resign' }, 2000), /bad_state/);
 });
 
-test('team tournament: matches of representatives and the team table', () => {
+test('team tournament: the grid of tours, representatives and the team table', () => {
   const { t, bt, user } = room(6);
+  Object.assign(t, { teamRounds: 2, teamGames: 3 });
+  assert.throws(() => makeSchedule(t, 'random'), /no_teams/);
   setTeams(t, [0, 1, 2, 3, 4, 5].map(i => ({ captain: bt(i), members: [bt(i), bt(10 + i), bt(20 + i)] })));
-  assert.equal(teamsFull(t), true);
-  teamCommand(t, user(0), { op: 'pick', rep: bt(10) }, 5000);
-  assert.equal(t.picks[0], bt(10));
-  assert.throws(() => teamCommand(t, user(0), { op: 'pick', rep: bt(11) }, 5000), /bad_teams/);
-  const reps = [bt(0), bt(11), bt(22)];
-  checkTeamRound(t, [reps]);
-  checkTeamRound(t, [[bt(0), bt(1), bt(2), bt(3)]]);
-  assert.throws(() => checkTeamRound(t, [[bt(0)]]), /bad_round/);
-  assert.throws(() => checkTeamRound(t, [[bt(0), bt(10)]]), /bad_round/);
-  assert.throws(() => checkTeamRound(t, [[bt(0), bt(1), bt(2), bt(3), bt(4)]]), /bad_round/);
-  t.rounds.push({ stage: 'custom', lobbies: [{ id: 1, players: reps, places: { [reps[0]]: 2, [reps[1]]: 1, [reps[2]]: 3 } }] });
+  assert.deepEqual(quotas(t), [2, 1]);
+  // Random: every team plays its number of matches in each tour, no team twice in a match, at most 4 teams.
+  for (let n = 0; n < 20; n++) {
+    makeSchedule(t, 'random');
+    assert.equal(t.sched.length, 2);
+    t.sched.forEach((round, r) => {
+      const seen = new Array(6).fill(0);
+      for (const m of round.matches) { assert.ok(m.teams.length <= 4 && new Set(m.teams).size === m.teams.length); m.teams.forEach(x => seen[x]++); }
+      assert.ok(seen.every(c => c === quotas(t)[r]));
+    });
+  }
+  // Manual: the exact counts are required.
+  assert.throws(() => makeSchedule(t, 'manual', [[[0, 1, 2, 3]], [[0, 1]]]), /bad_schedule/);
+  assert.throws(() => makeSchedule(t, 'manual', [[[0, 0, 2, 3], [1, 4, 5]], [[0, 1, 2, 3], [4, 5]]]), /bad_schedule/);
+  makeSchedule(t, 'manual', [[[0, 1, 2], [3, 4, 5], [0, 3], [1, 4], [2, 5]], [[0, 1, 2, 3], [4, 5]]]);
+  const ms = schedMatches(t);
+  assert.equal(ms.length, 7);
+  // Representatives: a player of the team, up to the limit (3 matches over 3 players: one each).
+  const m1 = ms[0].id, m3 = ms[2].id;
+  assert.throws(() => setRep(t, m1, 0, bt(5)), /bad_teams/);
+  assert.throws(() => setRep(t, m1, 3, bt(3)), /not_found/);
+  teamCommand(t, user(0), { op: 'rep', match: m1, rep: bt(10) }, 5000);
+  assert.throws(() => teamCommand(t, user(0), { op: 'rep', match: m3, rep: bt(10) }, 5000), /rep_limit/);
+  assert.throws(() => teamCommand(t, user(0), { op: 'rep', match: ms[1].id, rep: bt(10) }, 5000), /not_found/);
+  teamCommand(t, user(0), { op: 'rep', match: m3, rep: bt(0) }, 5000);
+  // Points: the place of the representative goes to the team.
+  Object.assign(ms[0], { reps: { 0: bt(0), 1: bt(1), 2: bt(2) }, places: { [bt(0)]: 2, [bt(1)]: 1, [bt(2)]: 3 } });
   const st = teamStandings(t);
   assert.equal(st[0].name, 'P2'); assert.equal(st[0].points, 3);
   const full = tournamentFull({ ...t, id: 1, revision: 1, status: 'running' }, user(0));
-  assert.equal(full.team.capIdx, 0); assert.equal(full.team.myTeam, 0); assert.equal(full.mode, 'team');
+  assert.equal(full.team.capIdx, 0); assert.equal(full.team.sched.length, 2); assert.equal(full.progress.total, 7); assert.equal(full.progress.done, 1);
   assert.equal(tournamentBrief({ ...t, id: 1, revision: 1 }).teamCount, 6);
+  assert.throws(() => tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 5, teamGames: 2 }), /bad_tours/);
 });

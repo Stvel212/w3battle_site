@@ -1,6 +1,6 @@
 import { ApiError, integer, textField } from './web-common.js';
 import { advanceCount, championPath, groupTables, planAll, seedOf, standings } from './web-tournament-core.js';
-import { isTeam, teamIndex, teamStandings, teamView } from './web-tournament-team.js';
+import { isTeam, schedMatches, teamIndex, teamStandings, teamView } from './web-tournament-team.js';
 
 export const canManage = user => !!user && ['moderator', 'admin', 'owner'].includes(user.role);
 export const canDelete = user => !!user && ['admin', 'owner'].includes(user.role);
@@ -40,7 +40,7 @@ export function tournamentFields(fields, old) {
   const locked = old && !['upcoming', 'registration'].includes(old.status);
   const f = { ...old, ...fields };
   if (locked) for (const key of ['size', 'advance', 'seeding', 'format', 'lobbySize', 'points',
-    'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'bracket', 'mode', 'teamCount']) f[key] = old[key];
+    'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'bracket', 'mode', 'teamCount', 'teamRounds', 'teamGames']) f[key] = old[key];
   const mode = choice(f.mode ?? 'standard', ['standard', 'team'], 'bad_mode');
   if (old && old.players.length && (old.mode || 'standard') !== mode) throw new ApiError(400, 'bad_state');
   // Team tournament: always four players in a match, played as the organizer's own rounds.
@@ -67,6 +67,8 @@ export function tournamentFields(fields, old) {
     prizes: list(f.prizes ?? [], 8, 80, 'bad_prizes'),
     sponsors: list(f.sponsors ?? [], 8, 40, 'bad_sponsors').filter(Boolean),
     mode, teamCount: mode === 'team' ? integer(f.teamCount ?? 4, 2, 16, 'bad_team_count') : 0,
+    teamRounds: mode === 'team' ? integer(f.teamRounds ?? 3, 1, 20, 'bad_tours') : 0,
+    teamGames: mode === 'team' ? integer(f.teamGames ?? 3, 1, 30, 'bad_tours') : 0,
     size: mode === 'team' ? 0 : integer(f.size ?? 16, 2, 128, 'bad_size'),
     regEnd: f.regEnd == null || f.regEnd === 0 ? null : integer(f.regEnd, 1, 8640000000000000, 'bad_date'),
     lobbySize: k, advance: integer(f.advance ?? 1, 1, k - 1, 'bad_advance'),
@@ -79,6 +81,7 @@ export function tournamentFields(fields, old) {
     groupAdvance: integer(f.groupAdvance ?? Math.min(2, k - 1), 1, k - 1, 'bad_group_advance'),
     startAt: f.startAt == null || f.startAt === 0 ? null : integer(f.startAt, 1, 8640000000000000, 'bad_date'),
   };
+  if (mode === 'team' && data.teamGames < data.teamRounds) throw new ApiError(400, 'bad_tours');
   if (old && mode !== 'team' && data.size < old.players.length) throw new ApiError(400, 'size_too_small');
   return data;
 }
@@ -98,9 +101,9 @@ export function tournamentBrief(t) {
   const total = plan.reduce((sum, r, i) => sum + (t.rounds[i]?.lobbies.filter(l => !l.bye).length ?? r.lobbies), 0);
   const fields = ['id', 'revision', 'title', 'status', 'size', 'startAt', 'map', 'prizeFund', 'format',
     'lobbySize', 'advance', 'points', 'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'days'];
-  return { ...Object.fromEntries(fields.map(key => [key, t[key]])), mode: t.mode || 'standard', teamCount: t.teamCount || 0, regEnd: t.regEnd || null, count: t.players.length,
+  return { ...Object.fromEntries(fields.map(key => [key, t[key]])), mode: t.mode || 'standard', teamCount: t.teamCount || 0, teamRounds: t.teamRounds || 0, teamGames: t.teamGames || 0, regEnd: t.regEnd || null, count: t.players.length,
     finishedAt: t.finishedAt || null, champion: t.status === 'finished' ? (isTeam(t) ? teamStandings(t)[0]?.name : standings(t)[0]?.bt) || null : null,
-    progress: { done, total: Math.max(done, total) } };
+    progress: isTeam(t) ? { done: schedMatches(t).filter(m => m.places).length, total: schedMatches(t).length } : { done, total: Math.max(done, total) } };
 }
 
 export function tournamentFull(t, user, countries = new Map()) {
@@ -120,7 +123,7 @@ export function tournamentFull(t, user, countries = new Map()) {
         done: !!l.places, game: l.game, matchId: l.matchId, at: l.at,
       })),
     })),
-    plan, totalRounds: plan.length, standings: st.map(p => ({ ...p, ...country(p.bt) })),
+    plan, totalRounds: isTeam(t) ? (t.sched || []).length : plan.length, standings: st.map(p => ({ ...p, ...country(p.bt) })),
     groups: groupTables(t), champion: isTeam(t) && champ ? teamStandings(t)[0]?.name || null : champ,
     championPath: champ && !isTeam(t) ? championPath(t, champ) : [],
     log: [...t.log].reverse(), team: isTeam(t) ? teamView(t, user) : null,

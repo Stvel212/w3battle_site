@@ -45,7 +45,7 @@ function tdDraw() {
       <div class="tteamgrid">${T.teams.map((tm, i) => `<div class="tteam${me === i ? " mine" : ""}${phase === "pick" && d.seq[d.pos] === i ? " now" : ""}"><h4>${esc(tm.name)} <span class="muted small">${tm.members.length}/3</span></h4><ul class="tplist">${tm.members.map((m) => `<li>${tdot(m)}${tname(m)}${tlc(tm.captain) === tlc(m) ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : ""}</li>`).join("")}</ul></div>`).join("")}</div>
       ${phase === "pick" && T.pool.length ? `<h4>${t("tour.team.pool")} · ${T.pool.length}</h4><div class="tchips">${T.pool.map((bt) => myTurn ? `<button type="button" class="tchip" data-dpick="${esc(bt)}">${tdot(bt)}${playerLabel(bt)}</button>` : `<span class="tchip">${tdot(bt)}${playerLabel(bt)}</span>`).join("")}</div>` : ""}`;
   }
-  $("#tdmain").innerHTML = main + (me >= 0 ? `<p><button type="button" class="btn ghost2 sm danger" data-resign>${t("tour.team.resign")}</button></p>` : "") + (T.teams.some((tm) => !tm.captain) ? `<p class="muted small">${t("tour.team.noCaptainYet")}</p>` : "");
+  $("#tdmain").innerHTML = main + (me >= 0 && (phase === "ready" || phase === "roll") ? `<p><button type="button" class="btn ghost2 sm danger" data-resign>${t("tour.team.resign")}</button></p>` : "") + (T.teams.some((tm) => !tm.captain) ? `<p class="muted small">${t("tour.team.noCaptainYet")}</p>` : "");
   const log = $("#tdlog"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
   log.innerHTML = d ? d.log.map((e) => `<p class="tdl tdk-${e.k}"><span class="muted small">${new Date(e.at).toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span> ${tdLine(e)}</p>`).join("") : `<p class="muted small">${t("tour.team.chatWait")}</p>`;
   stick && (log.scrollTop = log.scrollHeight);
@@ -95,7 +95,7 @@ function tourTeam(x, box) {
     const mine = T.capIdx === i || T.myTeam === i;
     return `<div class="tteam${mine ? " mine" : ""}"><h4>${esc(tm.name)}${mine ? ` <span class="pill ok">${t("tour.team.yours")}</span>` : ""} <span class="muted small">${tm.members.length}/3</span></h4>
       <ul class="tplist">${tm.members.map((m) => `<li>${tdot(m)}${tname(m)}${tlc(tm.captain) === tlc(m) ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : ""}</li>`).join("")}</ul>
-      ${T.capIdx === i && live && x.status !== "finished" && tm.members.length === 3 ? `<div class="mgrow"><label class="tf"><span>${t("tour.team.pick")}</span><select data-pick>${tm.members.map((m) => `<option value="${esc(m)}"${tlc(tm.pick) === tlc(m) ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label><button type="button" class="btn primary sm" data-pickgo>${t("tour.team.pickGo")}</button></div>` : tm.pick && mine ? `<p class="small">${t("tour.team.pick")}: <b>${esc(tm.pick)}</b></p>` : ""}</div>`;
+      </div>`;
   }).join("");
   const played = T.standings.some((r) => r.played), room = T.teams.length && ["registration", "upcoming"].includes(x.status) && !tourRegOpen(x);
   sec.innerHTML = `<h3>${t("tour.team.teams")} · ${T.count}</h3>${reg}
@@ -105,18 +105,9 @@ function tourTeam(x, box) {
     <p class="terr" role="alert"></p>`;
   host.insertBefore(sec, host.children[1] || null);
   room && tourRoom(x, sec.querySelector("#tdraft"));
-  const err = sec.querySelector(".terr:last-child");
-  const go = sec.querySelector("[data-pickgo]");
-  go && (go.onclick = async () => {
-    try {
-      await TAPI("team", { id: x.id, op: "pick", rep: sec.querySelector("[data-pick]").value }), tgo(x.id, "info");
-    } catch (e) {
-      err.textContent = TERR(e);
-    }
-  });
 }
 
-// The manage tab: after the registration the organizer names the captains; creates a match of 2 to 4 representatives.
+// The manage tab: after the registration the organizer names the captains; the matches are on the Bracket tab.
 function tourTeamManage(x, box) {
   if (!x || !x.team) return;
   const sec = document.createElement("section");
@@ -131,15 +122,11 @@ function tourTeamManage(x, box) {
         ${Array.from({ length: T.count }, (_, i) => `<div class="mgrow"><label class="tf"><span>${t("tour.team.captainN", { n: i + 1 })}</span><select data-cap="${i}"${started ? " disabled" : ""}>${opts(T.teams[i] && T.teams[i].captain)}</select></label><label class="tf"><span>${t("tour.team.teamName")}</span><input data-tn="${i}" maxlength="24" value="${esc(T.teams[i] ? T.teams[i].name : "")}" placeholder="${esc(t("tour.team.autoName"))}"${started ? " disabled" : ""}></label></div>`).join("")}
         <div class="tresa"><span class="terr" role="alert"></span>${T.teams.length ? `<button type="button" class="btn ghost2" data-resetdraft>${t("tour.team.resetDraft")}</button>` : ""}<button type="button" class="btn primary" data-saveteams${started ? " disabled" : ""}>${t("tour.team.saveTeams")}</button></div>`;
     }
-  } else if (st === "running") {
-    const last = x.rounds[x.rounds.length - 1];
-    sec.innerHTML = `<h3>${t("tour.team.match")}</h3>` + (last && !last.lobbies.every((l) => l.done) ? `<p class="muted">${t("tour.err.round_open")}</p>` : `<p class="muted small">${t("tour.team.matchHint")}</p><div class="mgrow">${T.teams.map((tm) => `<label class="tf"><span>${esc(tm.name)}</span><select data-rep><option value="">—</option>${tm.members.map((m) => `<option value="${esc(m)}"${tlc(tm.pick) === tlc(m) ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`).join("")}</div>
-      <div class="tresa"><span class="terr" role="alert"></span><button type="button" class="btn primary" data-addmatch>${t("tour.team.addMatch")}</button></div>`);
   } else return;
   box.insertBefore(sec, box.querySelector("#tform"));
   const err = sec.querySelector(".terr"), run = async (body) => {
     try {
-      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, body.action === "round" ? "bracket" : "manage");
+      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "manage");
     } catch (e) {
       err && (err.textContent = TERR(e));
     }
@@ -151,9 +138,76 @@ function tourTeamManage(x, box) {
   }) }));
   const reset = sec.querySelector("[data-resetdraft]");
   reset && (reset.onclick = () => run({ action: "resetdraft" }));
-  const add = sec.querySelector("[data-addmatch]");
-  add && (add.onclick = () => {
-    const lobby = [...sec.querySelectorAll("[data-rep]")].map((s) => s.value).filter(Boolean);
-    lobby.length < 2 || lobby.length > 4 ? err.textContent = t("tour.err.bad_round") : run({ action: "round", lobbies: [lobby] });
-  });
+}
+
+// --- The bracket of a team tournament: tours of matches, no knockout ---------------------------------------
+const tourTeamFrozen = (x) => x.team.teams.length === x.team.count && x.team.teams.every((tm) => tm.members.length === 3);
+function tourTeamBracket(x, box) {
+  const T = x.team, manage = !!(x.me && x.me.canManage), myCap = T.capIdx, pre = x.status === "registration" || x.status === "upcoming", frozen = tourTeamFrozen(x), k = Math.min(4, T.count);
+  const quota = Array.from({ length: T.teamRounds }, (_, r) => Math.floor(T.teamGames / T.teamRounds) + (r < T.teamGames % T.teamRounds ? 1 : 0));
+  const tools = manage && pre ? `<section class="panel tbox tbtools"><h3>${t("tour.team.gridTitle")}</h3>
+      <p class="muted small">${t("tour.team.gridInfo", { r: T.teamRounds, g: T.teamGames, q: quota.join(" / "), k })}</p>
+      ${frozen ? `<div class="tresa"><span class="terr" id="tgerr" role="alert"></span><button type="button" class="btn primary" data-sched="random">${t("tour.team.gridRandom")}</button><button type="button" class="btn ghost2" data-sched="manual">${t("tour.team.gridManual")}</button>${T.sched.length ? `<button type="button" class="btn ghost2 danger" data-sched="clear">${t("tour.team.gridClear")}</button>` : ""}</div><div id="tgman"></div>` : `<p class="muted">${t("tour.team.gridFrozen")}</p>`}</section>` : "";
+  const canRep = (idx) => (manage || myCap === idx) && x.status !== "finished";
+  const rounds = T.sched.map((r) => `<section class="tcol"><h3>${t("tour.team.tourN", { n: r.n })}<span class="muted small">${t("tour.lobbiesN", { n: r.matches.length })}</span></h3>
+    ${r.matches.map((m) => `<article class="tlob${m.done ? " done" : ""}" data-mt="${m.id}"><header><b>${t("tour.gameN", { n: m.id })}</b>${tgame(m.game)}${m.done ? '<span class="tok">✓</span>' : `<span class="muted small">${t("tour.pending")}</span>`}</header>
+      <ol>${m.teams.map((idx, j) => { const tm = T.teams[idx], rep = m.reps[j], place = rep && m.places ? m.places[rep] : null;
+        return `<li>${place ? `<i class="tplc p${place}">${place}</i>` : '<i class="tplc">·</i>'}<b>${esc(tm.name)}</b> ${!m.done && canRep(idx) ? `<select data-rep="${m.id}" data-team="${idx}"><option value="">—</option>${tm.members.map((b) => `<option value="${esc(b)}"${tlc(rep) === tlc(b) ? " selected" : ""}>${esc(tdName(b))}</option>`).join("")}</select>` : rep ? `<span>${tdot(rep)}${tname(rep)}</span>` : `<span class="muted small">${t("tour.team.noRep")}</span>`}</li>`; }).join("")}</ol>
+      ${manage && x.status === "running" ? `<button type="button" class="linkbtn" data-res="${m.id}">${m.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`).join("")}</section>`).join("");
+  box.innerHTML = tools + (T.sched.length ? `<p class="muted small">${t("tour.team.repHint", { n: T.repLimit })}</p><p class="terr" id="tserr" role="alert"></p><div class="tbracket">${rounds}</div>` : `<div class="panel empty">${t("tour.team.noGrid")}</div>`);
+  const send = async (path, body, errEl) => {
+    try {
+      await TAPI(path, Object.assign({ id: x.id }, body)), tgo(x.id, "bracket");
+    } catch (e) {
+      (errEl || $("#tserr") || $("#tgerr")) && ((errEl || $("#tserr") || $("#tgerr")).textContent = TERR(e));
+    }
+  };
+  box.querySelectorAll("[data-rep]").forEach((s) => s.onchange = () => manage ? send("action", { action: "rep", match: +s.dataset.rep, team: +s.dataset.team, rep: s.value || null }) : send("team", { op: "rep", match: +s.dataset.rep, rep: s.value || null }));
+  box.querySelectorAll("[data-res]").forEach((b) => b.onclick = () => tourTeamResult(x, +b.dataset.res, b.closest(".tlob")));
+  box.querySelectorAll("[data-sched]").forEach((b) => b.onclick = () => b.dataset.sched === "manual" ? tourTeamManual(x, quota, k, $("#tgman")) : send("action", { action: "schedule", mode: b.dataset.sched }, $("#tgerr")));
+}
+// The organizer's own grid: for each tour the teams of every match.
+function tourTeamManual(x, quota, k, host) {
+  const T = x.team, rows = quota.map((q, r) => (T.sched[r] ? T.sched[r].matches.map((m) => m.teams.slice()) : Array.from({ length: Math.max(1, Math.ceil(T.count * q / k)) }, () => [])));
+  const draw = () => {
+    host.innerHTML = rows.map((round, r) => `<div class="tgm"><h4>${t("tour.team.tourN", { n: r + 1 })} <span class="muted small">${t("tour.team.perTeam", { q: quota[r] })}</span></h4>${round.map((m, i) => `<div class="mgrow">${Array.from({ length: k }, (_, j) => `<select data-r="${r}" data-m="${i}" data-j="${j}"><option value="">—</option>${T.teams.map((tm, idx) => `<option value="${idx}"${m[j] === idx ? " selected" : ""}>${esc(tm.name)}</option>`).join("")}</select>`).join("")}</div>`).join("")}<button type="button" class="linkbtn" data-addrow="${r}">+ ${t("tour.team.addMatch")}</button></div>`).join("") + `<div class="tresa"><span class="terr" id="tgmerr" role="alert"></span><button type="button" class="btn primary" data-savegrid>${t("tour.team.saveGrid")}</button></div>`;
+    host.querySelectorAll("select").forEach((s) => s.onchange = () => {
+      const row = rows[+s.dataset.r][+s.dataset.m];
+      row[+s.dataset.j] = s.value === "" ? undefined : +s.value;
+    });
+    host.querySelectorAll("[data-addrow]").forEach((b) => b.onclick = () => (rows[+b.dataset.addrow].push([]), draw()));
+    host.querySelector("[data-savegrid]").onclick = async () => {
+      try {
+        await TAPI("action", { id: x.id, action: "schedule", mode: "manual", rounds: rows.map((round) => round.map((m) => m.filter((v) => v !== undefined && v !== null)).filter((m) => m.length)) }), tgo(x.id, "bracket");
+      } catch (e) {
+        $("#tgmerr").textContent = TERR(e);
+      }
+    };
+  };
+  draw();
+}
+// The result of a match: the places of the representatives and the played game.
+function tourTeamResult(x, id, card) {
+  const T = x.team, m = T.sched.flatMap((r) => r.matches).find((z) => z.id === id);
+  if (!m || card.querySelector(".tresf")) return;
+  if (m.reps.some((b) => !b)) return void (card.insertAdjacentHTML("beforeend", `<p class="terr">${t("tour.err.reps_missing")}</p>`));
+  const f = document.createElement("div");
+  f.className = "tresf", f.innerHTML = `<p class="small muted">${t("tour.resHint")}</p>${m.reps.map((bt, i) => `<label class="tresr"><span>${playerLabel(bt)}</span><select data-p="${esc(bt)}">${m.reps.map((_, j) => `<option value="${j + 1}"${(m.places && m.places[bt] || i + 1) === j + 1 ? " selected" : ""}>${j + 1}</option>`).join("")}</select></label>`).join("")}
+    <label class="tresr"><span>${t("tour.gameNum")}</span><input data-g value="${esc(m.game || "")}" placeholder="#293" maxlength="40"></label>
+    <div class="tresa"><span class="terr" role="alert"></span>${m.done ? `<button type="button" class="linkbtn danger" data-clear>${t("tour.clearResult")}</button>` : ""}<button type="button" class="btn ghost2 sm" data-cancel>${t("forum.cancel")}</button><button type="button" class="btn primary sm" data-save>${t("adm.save")}</button></div>`, card.appendChild(f);
+  const err = f.querySelector(".terr"), send = async (body) => {
+    try {
+      await TAPI("result", Object.assign({ id: x.id, lobby: id }, body)), tgo(x.id, "bracket");
+    } catch (e) {
+      err.textContent = TERR(e);
+    }
+  };
+  f.querySelector("[data-cancel]").onclick = () => f.remove();
+  f.querySelector("[data-save]").onclick = () => {
+    const places = {};
+    f.querySelectorAll("[data-p]").forEach((s) => places[s.dataset.p] = +s.value);
+    new Set(Object.values(places)).size !== m.reps.length ? err.textContent = t("tour.err.bad_places") : send({ places, game: f.querySelector("[data-g]").value });
+  };
+  const c = f.querySelector("[data-clear]");
+  c && (c.onclick = () => send({ clear: !0 }));
 }

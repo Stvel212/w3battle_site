@@ -212,7 +212,12 @@
       "draft_started": "The picks have started: the teams are frozen. Reset the picks to name the captains again.",
       "not_your_turn": "It is not your team's turn to pick.",
       "bad_text": "The message is empty or too long.",
-      "bad_team_count": "There must be 2 to 16 teams."
+      "bad_team_count": "There must be 2 to 16 teams.",
+      "no_schedule": "Create the tournament grid on the Bracket tab first.",
+      "bad_schedule": "The grid does not fit: a match has at most 4 different teams, and every team must play the set number of matches in a tour.",
+      "rep_limit": "This player has already played the maximum of matches for the team.",
+      "reps_missing": "Name the representatives of the teams in all matches first.",
+      "bad_tours": "1 to 20 tours; 1 to 30 matches per team, not fewer than the tours."
     },
     "fmt": {
       "se": "Single Elimination",
@@ -295,7 +300,21 @@
         "auto": "(time is up: a random player)"
       },
       "resign": "Resign as captain",
-      "noCaptainYet": "Some teams have no captain: an admin has to choose one on the Manage tab."
+      "noCaptainYet": "Some teams have no captain: an admin has to choose one on the Manage tab.",
+      "rounds": "Number of tours",
+      "games": "Matches per team (total)",
+      "gridTitle": "Tournament grid",
+      "gridInfo": "Tours: {r}, matches per team: {g} (per tour: {q}). A match has one representative of 2–{k} teams.",
+      "gridRandom": "Random grid",
+      "gridManual": "Arrange by hand",
+      "gridClear": "Clear the grid",
+      "gridFrozen": "The grid can be made when the teams are frozen (the picks are over).",
+      "tourN": "Tour {n}",
+      "perTeam": "each team: {q} match(es)",
+      "saveGrid": "Save the grid",
+      "noRep": "no representative yet",
+      "noGrid": "The grid is not made yet.",
+      "repHint": "Captains and organizers name who plays for the team. One player: at most {n} match(es) for the team."
     },
     "toursN": "{n} rounds",
     "lobbyK": "{k}-player lobbies",

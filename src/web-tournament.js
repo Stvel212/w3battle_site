@@ -5,7 +5,7 @@ import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision
 import { canDelete, canManage, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
 import { refreshIdentity } from './web-auth-identity.js';
-import { checkTeamRound, draftStarted, isTeam, regOpen, resetDraft, setTeams, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
+import { draftStarted, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
 function log(t, ctx, type, text = '') {
   t.log.push({ at: ctx.now, by: ctx.user.bt, type, text: String(text).slice(0, 300) });
@@ -103,6 +103,16 @@ async function action(ctx, t, body) {
     }
     log(t, ctx, name, bt);
     return;
+  } else if (name === 'schedule') {
+    // The tournament grid of a team tournament, once the teams are frozen: a random draw or the organizer's own.
+    if (!isTeam(t)) throw new ApiError(400, 'bad_state');
+    editableRoster(t);
+    if (body.mode === 'clear') t.sched = [];
+    else makeSchedule(t, body.mode, body.rounds);
+  } else if (name === 'rep') {
+    // The organizer names who of a team plays a match.
+    if (!isTeam(t) || !['registration', 'upcoming', 'running'].includes(t.status)) throw new ApiError(400, 'bad_state');
+    setRep(t, Number(body.match), integer(body.team, 0, 63, 'bad_teams'), body.rep ?? null);
   } else if (name === 'organizer') {
     // A site admin can change the organizer at any moment, whatever the state of the tournament.
     if (!canDelete(ctx.user)) throw new ApiError(403, 'forbidden');
@@ -124,16 +134,14 @@ async function action(ctx, t, body) {
     resetDraft(t);
   } else if (name === 'round' || name === 'finish') {
     // The organizer's own bracket: each round is set by hand, after the previous one is played.
-    if (t.format !== 'custom' || t.status !== 'running') throw new ApiError(400, 'bad_state');
+    if (t.format !== 'custom' || isTeam(t) || t.status !== 'running') throw new ApiError(400, 'bad_state');
     const last = t.rounds.at(-1);
     if (last && last.lobbies.some(l => !l.places)) throw new ApiError(400, 'round_open');
     if (name === 'finish') {
       if (!last) throw new ApiError(400, 'bad_state');
       t.status = 'finished'; t.finishedAt = ctx.now;
     } else {
-      let raw = body.lobbies;
-      // The captains' choice is used when the organizer sends none.
-      if (isTeam(t) && raw === undefined) raw = [Object.keys(t.picks || {}).map(Number).sort((a, b) => a - b).slice(0, 4).map(i => t.picks[i])];
+      const raw = body.lobbies;
       if (!Array.isArray(raw) || !raw.length || raw.length > 64) throw new ApiError(400, 'bad_round');
       const roster = new Map(t.players.map(p => [p.bt.toLowerCase(), p.bt])), used = new Set();
       const groups = raw.map(g => {
@@ -145,7 +153,6 @@ async function action(ctx, t, body) {
           return bt;
         });
       });
-      if (isTeam(t)) { checkTeamRound(t, groups); t.picks = {}; }
       t.rounds.push(customRound(t, groups, ctx.now));
       advanceIfDone(t, ctx.now);
     }
@@ -153,6 +160,7 @@ async function action(ctx, t, body) {
     editableRoster(t);
     if (isTeam(t)) {
       if (!teamsFull(t)) throw new ApiError(400, 'no_teams');
+      if (!t.sched?.length) throw new ApiError(400, 'no_schedule');
       t.seeds = t.teams.flatMap(x => x.members);
     } else {
       if (t.players.length < 2) throw new ApiError(400, 'few_players');
@@ -162,7 +170,7 @@ async function action(ctx, t, body) {
     t.startedAt = ctx.now; t.finishedAt = null;
     advanceIfDone(t, ctx.now);
   } else if (name === 'unstart') {
-    if (t.status !== 'running' || hasResults(t.rounds)) throw new ApiError(400, 'has_results');
+    if (t.status !== 'running' || hasResults(t.rounds) || schedMatches(t).some(m => m.places)) throw new ApiError(400, 'has_results');
     t.status = 'registration'; t.rounds = []; t.seeds = []; t.startedAt = null; t.finishedAt = null;
   } else if (name === 'cancel') {
     if (['finished', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
@@ -174,8 +182,32 @@ async function action(ctx, t, body) {
   log(t, ctx, name, name === 'start' ? t.players.length : '');
 }
 
+// A match of a team tournament: the places of the representatives, linked to a played game.
+async function teamResult(ctx, t, body) {
+  const id = eventId(body.lobby), match = schedMatches(t).find(m => m.id === id);
+  if (!match) throw new ApiError(404, 'not_found');
+  if (body.clear !== undefined && typeof body.clear !== 'boolean') throw new ApiError(400, 'bad_clear');
+  if (body.clear) {
+    Object.assign(match, { places: null, game: '', matchId: null, at: null, by: '' });
+    log(t, ctx, 'clear', `#${match.id}`);
+    return;
+  }
+  const players = match.teams.map(i => match.reps[i]);
+  if (players.some(bt => !bt)) throw new ApiError(400, 'reps_missing');
+  const places = body.places;
+  if (!places || Array.isArray(places) || typeof places !== 'object' || Object.keys(places).length !== players.length ||
+    players.some(bt => !Object.hasOwn(places, bt))) throw new ApiError(400, 'bad_places');
+  const values = players.map(bt => integer(places[bt], 1, players.length, 'bad_places'));
+  if (new Set(values).size !== values.length) throw new ApiError(400, 'bad_places');
+  const link = await tournamentMatch(ctx, { rounds: t.sched.map(r => ({ lobbies: r.matches })) }, { id: match.id, players }, body.game, places);
+  Object.assign(match, { ...link, places: Object.fromEntries(players.map(bt => [bt, places[bt]])), at: ctx.now, by: ctx.user.bt });
+  log(t, ctx, 'result', `#${match.id}: ${players.slice().sort((a, b) => places[a] - places[b]).join(', ')}`);
+  if (schedMatches(t).every(m => m.places)) { t.status = 'finished'; t.finishedAt = ctx.now; log(t, ctx, 'finish', ''); }
+}
+
 async function result(ctx, t, body) {
   if (t.status !== 'running') throw new ApiError(400, 'bad_state');
+  if (isTeam(t)) return teamResult(ctx, t, body);
   const lobbyId = eventId(body.lobby);
   const index = t.rounds.findIndex(r => r.lobbies.some(l => l.id === lobbyId));
   if (index < 0) throw new ApiError(404, 'not_found');
@@ -285,7 +317,12 @@ export async function tournamentRoute(context) {
   }
   const t = await getTournament(ctx, body.id);
   expectedRevision(body, t.revision);
-  if (route === 'save') { Object.assign(t, tournamentFields(body.fields, t)); log(t, ctx, 'edit'); }
+  if (route === 'save') {
+    const was = [t.teamRounds, t.teamGames].join();
+    Object.assign(t, tournamentFields(body.fields, t)); log(t, ctx, 'edit');
+    // New numbers of tours or matches: the old grid does not fit any more.
+    if (isTeam(t) && was !== [t.teamRounds, t.teamGames].join()) t.sched = [];
+  }
   else if (route === 'action' && body.action === 'delete') {
     requireStaff(ctx, 'admin');
     const guard = eventAuthority(ctx, 'tour.delete');

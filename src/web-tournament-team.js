@@ -19,7 +19,7 @@ const nameOf = bt => String(bt).split('#')[0].slice(0, 24);
 export const teamsFull = t => (t.teams || []).length === teamCount(t) && t.teams.every(team => team.members.length === TEAM_SIZE);
 export const draftStarted = t => !!t.draft && t.draft.phase !== 'ready';
 
-function resetDraft(t) { t.draft = null; t.ready = {}; t.picks = {}; }
+function resetDraft(t) { t.draft = null; t.ready = {}; t.sched = []; }
 
 // The organizer's arrangement: the captains with the names of their teams (the members may be only the captain).
 export function setTeams(t, raw) {
@@ -47,27 +47,85 @@ export function setTeams(t, raw) {
 
 export { resetDraft };
 
-// A match: one representative of 2 to 4 different teams.
-export function checkTeamRound(t, groups) {
-  const teams = t.teams || [];
-  if (groups.length !== 1 || groups[0].length < 2 || groups[0].length > Math.min(4, teams.length)) throw new ApiError(400, 'bad_round');
-  const seen = new Set(groups[0].map(bt => teamIndex(t, bt)));
-  if (seen.size !== groups[0].length || seen.has(-1)) throw new ApiError(400, 'bad_round');
+// --- The matches ---------------------------------------------------------------------------------
+// No knockout: a plain schedule. The organizer sets the number of tours and of matches each team plays; a match has
+// one representative of 2 to 4 different teams, a player represents his team in a limited number of matches.
+export const matchSize = t => Math.min(4, (t.teams || []).length || teamCount(t));
+export const repLimit = t => Math.max(1, Math.ceil((t.teamGames || 1) / TEAM_SIZE));
+// The matches a team plays in each tour: the total is spread over the tours.
+export const quotas = t => Array.from({ length: t.teamRounds || 1 }, (_, r) => Math.floor((t.teamGames || 1) / (t.teamRounds || 1)) + (r < (t.teamGames || 1) % (t.teamRounds || 1) ? 1 : 0));
+export const schedMatches = t => (t.sched || []).flatMap(r => r.matches);
+
+function shuffle(list) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) { const j = randomInt(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+// The teams of one tour in matches: spread evenly, no team twice in a match.
+function packRound(order, q, k) {
+  const m = Math.max(1, Math.ceil(order.length * q / k)), matches = Array.from({ length: m }, () => []);
+  let pos = 0;
+  for (let j = 0; j < q; j++) {
+    for (const team of order) {
+      let tries = 0;
+      while (tries < m && (matches[pos % m].length >= k || matches[pos % m].includes(team))) { pos++; tries++; }
+      if (tries === m) matches.push([team]); else { matches[pos % m].push(team); pos++; }
+    }
+  }
+  return matches.filter(x => x.length);
+}
+const fresh = (t, teams) => ({ id: ++t.lobbySeq, teams, reps: {}, places: null, game: '', matchId: null, at: null, by: '' });
+
+// mode "random": a random draw; mode "manual": the organizer's own tours, {rounds: [[[team, team…], …], …]}.
+export function makeSchedule(t, mode, rounds) {
+  if (!teamsFull(t)) throw new ApiError(400, 'no_teams');
+  const n = t.teams.length, k = matchSize(t), q = quotas(t);
+  let plan;
+  if (mode === 'random') plan = q.map(count => packRound(shuffle([...Array(n).keys()]), count, k));
+  else if (mode === 'manual') {
+    if (!Array.isArray(rounds) || rounds.length !== q.length) throw new ApiError(400, 'bad_schedule');
+    plan = rounds.map((round, r) => {
+      if (!Array.isArray(round) || round.length > 64) throw new ApiError(400, 'bad_schedule');
+      const matches = round.filter(m => Array.isArray(m) && m.length).map(m => m.map(x => {
+        if (!Number.isInteger(x) || x < 0 || x >= n) throw new ApiError(400, 'bad_schedule');
+        return x;
+      }));
+      const seen = new Array(n).fill(0);
+      for (const m of matches) {
+        if (m.length > k || new Set(m).size !== m.length) throw new ApiError(400, 'bad_schedule');
+        m.forEach(x => seen[x]++);
+      }
+      if (seen.some(count => count !== q[r])) throw new ApiError(400, 'bad_schedule');
+      return matches;
+    });
+  } else throw new ApiError(400, 'bad_schedule');
+  t.sched = plan.map(matches => ({ matches: matches.map(m => fresh(t, m)) }));
+}
+
+// Who plays a match for a team: the captain (or the organizer) names a player of the team, up to the limit of matches.
+export function setRep(t, matchId, teamIdx, bt) {
+  const match = schedMatches(t).find(m => m.id === matchId);
+  if (!match || !match.teams.includes(teamIdx)) throw new ApiError(404, 'not_found');
+  if (match.places) throw new ApiError(400, 'bad_state');
+  if (bt === null || bt === '') { delete match.reps[teamIdx]; return; }
+  const rep = t.teams[teamIdx].members.find(m => lc(m) === lc(bt));
+  if (!rep) throw new ApiError(400, 'bad_teams');
+  const used = schedMatches(t).filter(m => m !== match && lc(m.reps[teamIdx]) === lc(rep)).length;
+  if (used >= repLimit(t)) throw new ApiError(400, 'rep_limit');
+  match.reps[teamIdx] = rep;
 }
 
 // Team table: the points of each representative's place go to the team.
 export function teamStandings(t) {
   const rows = (t.teams || []).map((team, idx) => ({ idx, name: team.name, points: 0, firsts: 0, played: 0 }));
-  for (const round of t.rounds) {
-    for (const l of round.lobbies) {
-      if (!l.places || l.bye) continue;
-      for (const bt of l.players) {
-        const row = rows[teamIndex(t, bt)];
-        if (!row) continue;
-        row.played++;
-        row.points += t.points[l.places[bt] - 1] ?? 0;
-        if (l.places[bt] === 1) row.firsts++;
-      }
+  for (const match of schedMatches(t)) {
+    if (!match.places) continue;
+    for (const idx of match.teams) {
+      const place = match.places[match.reps[idx]];
+      if (!place) continue;
+      rows[idx].played++;
+      rows[idx].points += t.points[place - 1] ?? 0;
+      if (place === 1) rows[idx].firsts++;
     }
   }
   rows.sort((a, b) => b.points - a.points || b.firsts - a.firsts || a.idx - b.idx);
@@ -91,12 +149,12 @@ const byRolls = d => (a, b) => {
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((y[i] ?? -1) !== (x[i] ?? -1)) return (y[i] ?? -1) - (x[i] ?? -1);
   return 0;
 };
-const randomInt = max => {
+function randomInt(max) {
   const ceiling = Math.floor(2 ** 32 / max) * max;
   let v;
   do { v = crypto.getRandomValues(new Uint32Array(1))[0]; } while (v >= ceiling);
   return v % max;
-};
+}
 
 function turn(t, now) {
   const d = t.draft, idx = d.seq[d.pos];
@@ -141,6 +199,8 @@ export function settleDraft(t, now) {
   return true;
 }
 
+const eventNumber = v => { if (!Number.isSafeInteger(v) || v < 1) throw new ApiError(400, 'not_found'); return v; };
+
 // A captain's own commands: ready, roll, pick, say (the room) and the representative of the team for a match.
 export function teamCommand(t, user, body, now) {
   const idx = captainIndex(t, user.bt);
@@ -148,8 +208,9 @@ export function teamCommand(t, user, body, now) {
   const team = t.teams[idx], key = lc(user.bt), d = t.draft;
   if (body.op === 'resign') {
     // The captain steps down: the team lets go of all its slots and waits for a new captain from the admin;
-    // the picks start over, the other teams keep only their captains.
-    if (t.status === 'running') throw new ApiError(400, 'bad_state');
+    // the rolls start over, the other teams keep only their captains.
+    // Only before the picks: once the players are being taken the teams are not to be dissolved.
+    if (t.status === 'running' || (d && !['ready', 'roll'].includes(d.phase))) throw new ApiError(400, 'bad_state');
     team.captain = null; team.members = [];
     for (const other of t.teams) if (other.captain) other.members = [other.captain];
     resetDraft(t);
@@ -187,11 +248,10 @@ export function teamCommand(t, user, body, now) {
     pickPlayer(t, now, bt, false);
     return 'draftpick';
   }
-  if (body.op === 'pick') {
-    const rep = team.members.find(m => lc(m) === lc(body.rep));
-    if (!rep) throw new ApiError(400, 'bad_teams');
-    (t.picks ||= {})[idx] = rep;
-    return 'pick';
+  if (body.op === 'rep') {
+    if (t.status === 'finished') throw new ApiError(400, 'bad_state');
+    setRep(t, eventNumber(body.match), idx, body.rep ?? null);
+    return 'rep';
   }
   throw new ApiError(400, 'bad_action');
 }
@@ -201,11 +261,14 @@ export function teamView(t, user, now = Date.now()) {
   return {
     regEnd: t.regEnd || null, count: teamCount(t), now,
     teams: (t.teams || []).map((team, i) => ({ name: team.name, captain: team.captain, members: team.members.slice(),
-      pick: t.picks?.[i] || null, ready: !!t.ready?.[lc(team.captain)],
+      ready: !!t.ready?.[lc(team.captain)],
       rolls: d?.rolls?.[lc(team.captain)] || [], needsRoll: d?.phase === 'roll' && needsRoll(d, lc(team.captain)) })),
     pool: (t.teams || []).length ? pool(t) : [],
     draft: d ? { phase: d.phase, order: d.order, seq: d.seq, pos: d.pos, deadline: d.deadline, log: d.log.slice(-120) } : null,
     standings: teamStandings(t),
+    repLimit: repLimit(t), teamRounds: t.teamRounds || 1, teamGames: t.teamGames || 1,
+    sched: (t.sched || []).map((r, i) => ({ n: i + 1, matches: r.matches.map(m => ({ id: m.id, teams: m.teams,
+      reps: m.teams.map(idx => m.reps[idx] || null), places: m.places, game: m.game, matchId: m.matchId, done: !!m.places, at: m.at })) })),
     myTeam: idx < 0 ? null : idx,
     capIdx: user ? captainIndex(t, user.bt) : -1,
   };

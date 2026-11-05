@@ -1605,3 +1605,9 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .blauthorbar h2 { margin: 0; }
 .blgsec { margin-bottom: 22px; }
 .blgsec > h3 { margin: 0 0 10px; font-size: 20px; }
+
+.tpt.win { background: rgba(240, 192, 64, .2); }
+.tpt.win .tpp { background: #f0c040; color: #231b14; }
+.tpt.win .tpp .tico { width: 16px; height: 16px; }
+.tpwin { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.tpwin .tico { width: 14px; height: 14px; vertical-align: -2px; }

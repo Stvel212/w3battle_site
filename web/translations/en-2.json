@@ -318,7 +318,11 @@
       "edit": "Edit",
       "editDone": "Done",
       "noGrid": "The grid is not made yet.",
-      "repHint": "Captains and organizers name who plays for the team. Each player of a team can play one match only."
+      "repHint": "Captains and organizers name who plays for the team. Each player of a team can play one match only.",
+      "finished": "Game Finished",
+      "winner": "Winner",
+      "winnerSet": "Set as the winner",
+      "winnerClear": "Remove the winner"
     },
     "toursN": "{n} rounds",
     "lobbyK": "{k}-player lobbies",

@@ -1,6 +1,6 @@
 import { ApiError, integer, textField } from './web-common.js';
 import { advanceCount, championPath, groupTables, planAll, seedOf, standings } from './web-tournament-core.js';
-import { isTeam, schedMatches, teamIndex, teamStandings, teamView } from './web-tournament-team.js';
+import { isDone, isTeam, schedMatches, teamIndex, teamStandings, teamView } from './web-tournament-team.js';
 
 export const canManage = user => !!user && ['moderator', 'admin', 'owner'].includes(user.role);
 export const canDelete = user => !!user && ['admin', 'owner'].includes(user.role);
@@ -103,7 +103,7 @@ export function tournamentBrief(t) {
     'lobbySize', 'advance', 'points', 'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'days'];
   return { ...Object.fromEntries(fields.map(key => [key, t[key]])), mode: t.mode || 'standard', teamCount: t.teamCount || 0, teamRounds: t.teamRounds || 0, teamGames: t.teamGames || 0, regEnd: t.regEnd || null, count: t.players.length,
     finishedAt: t.finishedAt || null, champion: t.status === 'finished' ? (isTeam(t) ? teamStandings(t)[0]?.name : standings(t)[0]?.bt) || null : null,
-    progress: isTeam(t) ? { done: schedMatches(t).filter(m => m.places).length, total: schedMatches(t).length } : { done, total: Math.max(done, total) } };
+    progress: isTeam(t) ? { done: schedMatches(t).filter(isDone).length, total: schedMatches(t).length } : { done, total: Math.max(done, total) } };
 }
 
 export function tournamentFull(t, user, countries = new Map()) {

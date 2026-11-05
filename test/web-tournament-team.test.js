@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setTeams, teamCommand, makeSchedule, setRep, schedMatches, quotas, teamStandings, teamsFull, regOpen, settleDraft, PICK_MS } from '../src/web-tournament-team.js';
+import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, settleDraft, PICK_MS } from '../src/web-tournament-team.js';
 import { tournamentFields, tournamentBrief, tournamentFull } from '../src/web-tournament-view.js';
 
 function room(count) {
@@ -116,6 +116,17 @@ test('team tournament: the grid of tours, representatives and the team table', (
   Object.assign(ms[0], { reps: { 0: bt(0), 1: bt(1), 2: bt(2) }, places: { [bt(0)]: 2, [bt(1)]: 1, [bt(2)]: 3 } });
   const st = teamStandings(t);
   assert.equal(st[0].name, 'P2'); assert.equal(st[0].points, 3);
+  // The organizer marks a winner without places; it can be taken back and put on another team.
+  const m2 = ms[1];
+  assert.equal(isDone(m2), false);
+  assert.throws(() => setWinner(t, m2.id, [0, 1, 2, 3, 4, 5].find(i => !m2.teams.includes(i))), /bad_teams/);
+  setWinner(t, m2.id, m2.teams[0]);
+  assert.equal(isDone(m2), true); assert.equal(winnerOf(m2), m2.teams[0]);
+  assert.equal(teamStandings(t).find(r => r.idx === m2.teams[0]).firsts >= 1, true);
+  setWinner(t, m2.id, m2.teams[1]);
+  assert.equal(winnerOf(m2), m2.teams[1]);
+  setWinner(t, m2.id, null);
+  assert.equal(isDone(m2), false);
   const full = tournamentFull({ ...t, id: 1, revision: 1, status: 'running' }, user(0));
   assert.equal(full.team.capIdx, 0); assert.equal(full.team.sched.length, 2); assert.equal(full.progress.total, 7); assert.equal(full.progress.done, 1);
   assert.equal(tournamentBrief({ ...t, id: 1, revision: 1 }).teamCount, 6);

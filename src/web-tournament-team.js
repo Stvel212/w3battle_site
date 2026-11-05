@@ -103,11 +103,16 @@ export function makeSchedule(t, mode, rounds) {
   t.sched = plan.map(matches => ({ matches: matches.map(m => fresh(t, m)) }));
 }
 
+// A match is finished when its places are entered or the organizer marked the winner.
+export const isDone = m => !!m.places || (m.winner !== null && m.winner !== undefined);
+// The winning team of a match: the marked one, or the one whose representative took the first place.
+export const winnerOf = m => m.winner ?? (m.places ? m.teams.find(i => m.places[m.reps[i]] === 1) ?? null : null);
+
 // Who plays a match for a team: the captain (or the organizer) names a player of the team, up to the limit of matches.
 export function setRep(t, matchId, teamIdx, bt) {
   const match = schedMatches(t).find(m => m.id === matchId);
   if (!match || !match.teams.includes(teamIdx)) throw new ApiError(404, 'not_found');
-  if (match.places) throw new ApiError(400, 'bad_state');
+  if (isDone(match)) throw new ApiError(400, 'bad_state');
   if (bt === null || bt === '') { delete match.reps[teamIdx]; return; }
   const rep = t.teams[teamIdx].members.find(m => lc(m) === lc(bt));
   if (!rep) throw new ApiError(400, 'bad_teams');
@@ -120,9 +125,10 @@ export function setRep(t, matchId, teamIdx, bt) {
 export function teamStandings(t) {
   const rows = (t.teams || []).map((team, idx) => ({ idx, name: team.name, points: 0, firsts: 0, played: 0 }));
   for (const match of schedMatches(t)) {
-    if (!match.places) continue;
+    if (!isDone(match)) continue;
     for (const idx of match.teams) {
-      const place = match.places[match.reps[idx]];
+      // Without places only the winner is known: it takes the points of the first place.
+      const place = match.places ? match.places[match.reps[idx]] : winnerOf(match) === idx ? 1 : t.points.length;
       if (!place) continue;
       rows[idx].played++;
       rows[idx].points += t.points[place - 1] ?? 0;
@@ -131,6 +137,15 @@ export function teamStandings(t) {
   }
   rows.sort((a, b) => b.points - a.points || b.firsts - a.firsts || a.idx - b.idx);
   return rows.map((row, i) => ({ ...row, place: i + 1 }));
+}
+
+// The organizer marks the winner of a match, takes the mark back or puts another team instead (team: null clears).
+export function setWinner(t, matchId, team) {
+  const match = schedMatches(t).find(m => m.id === matchId);
+  if (!match) throw new ApiError(404, 'not_found');
+  if (team === null) { match.winner = null; return; }
+  if (!Number.isInteger(team) || !match.teams.includes(team)) throw new ApiError(400, 'bad_teams');
+  match.winner = team;
 }
 
 // --- The pick room ---------------------------------------------------------------------------------
@@ -269,7 +284,7 @@ export function teamView(t, user, now = Date.now()) {
     standings: teamStandings(t),
     repLimit: repLimit(t), teamRounds: t.teamRounds || 1, teamGames: t.teamGames || 1,
     sched: (t.sched || []).map((r, i) => ({ n: i + 1, matches: r.matches.map(m => ({ id: m.id, teams: m.teams,
-      reps: m.teams.map(idx => m.reps[idx] || null), places: m.places, game: m.game, matchId: m.matchId, done: !!m.places, at: m.at })) })),
+      reps: m.teams.map(idx => m.reps[idx] || null), places: m.places, winner: winnerOf(m), game: m.game, matchId: m.matchId, done: isDone(m), at: m.at })) })),
     myTeam: idx < 0 ? null : idx,
     capIdx: user ? captainIndex(t, user.bt) : -1,
   };

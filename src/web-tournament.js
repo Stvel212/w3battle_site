@@ -5,7 +5,7 @@ import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision
 import { canDelete, canManage, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
 import { refreshIdentity } from './web-auth-identity.js';
-import { draftStarted, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
+import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
 function log(t, ctx, type, text = '') {
   t.log.push({ at: ctx.now, by: ctx.user.bt, type, text: String(text).slice(0, 300) });
@@ -113,6 +113,12 @@ async function action(ctx, t, body) {
     // The organizer names who of a team plays a match.
     if (!isTeam(t) || !['registration', 'upcoming', 'running'].includes(t.status)) throw new ApiError(400, 'bad_state');
     setRep(t, Number(body.match), integer(body.team, 0, 63, 'bad_teams'), body.rep ?? null);
+  } else if (name === 'winner') {
+    // The organizer marks which team won a game (or clears the mark).
+    if (!isTeam(t) || !['running', 'finished'].includes(t.status)) throw new ApiError(400, 'bad_state');
+    setWinner(t, Number(body.match), body.team === null ? null : Number(body.team));
+    log(t, ctx, 'winner', `#${body.match}: ${body.team === null ? '-' : t.teams[Number(body.team)]?.name || ''}`);
+    syncFinish(ctx, t);
   } else if (name === 'organizer') {
     // A site admin can change the organizer at any moment, whatever the state of the tournament.
     if (!canDelete(ctx.user)) throw new ApiError(403, 'forbidden');
@@ -170,7 +176,7 @@ async function action(ctx, t, body) {
     t.startedAt = ctx.now; t.finishedAt = null;
     advanceIfDone(t, ctx.now);
   } else if (name === 'unstart') {
-    if (t.status !== 'running' || hasResults(t.rounds) || schedMatches(t).some(m => m.places)) throw new ApiError(400, 'has_results');
+    if (t.status !== 'running' || hasResults(t.rounds) || schedMatches(t).some(isDone)) throw new ApiError(400, 'has_results');
     t.status = 'registration'; t.rounds = []; t.seeds = []; t.startedAt = null; t.finishedAt = null;
   } else if (name === 'cancel') {
     if (['finished', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
@@ -182,14 +188,22 @@ async function action(ctx, t, body) {
   log(t, ctx, name, name === 'start' ? t.players.length : '');
 }
 
+// The tournament is finished when every match is, and runs again when a finished match is reopened.
+function syncFinish(ctx, t) {
+  const all = schedMatches(t).every(isDone);
+  if (all && t.status === 'running') { t.status = 'finished'; t.finishedAt = ctx.now; log(t, ctx, 'finish', ''); }
+  else if (!all && t.status === 'finished') { t.status = 'running'; t.finishedAt = null; }
+}
+
 // A match of a team tournament: the places of the representatives, linked to a played game.
 async function teamResult(ctx, t, body) {
   const id = eventId(body.lobby), match = schedMatches(t).find(m => m.id === id);
   if (!match) throw new ApiError(404, 'not_found');
   if (body.clear !== undefined && typeof body.clear !== 'boolean') throw new ApiError(400, 'bad_clear');
   if (body.clear) {
-    Object.assign(match, { places: null, game: '', matchId: null, at: null, by: '' });
+    Object.assign(match, { places: null, winner: null, game: '', matchId: null, at: null, by: '' });
     log(t, ctx, 'clear', `#${match.id}`);
+    syncFinish(ctx, t);
     return;
   }
   const players = match.teams.map(i => match.reps[i]);
@@ -202,7 +216,7 @@ async function teamResult(ctx, t, body) {
   const link = await tournamentMatch(ctx, { rounds: t.sched.map(r => ({ lobbies: r.matches })) }, { id: match.id, players }, body.game, places);
   Object.assign(match, { ...link, places: Object.fromEntries(players.map(bt => [bt, places[bt]])), at: ctx.now, by: ctx.user.bt });
   log(t, ctx, 'result', `#${match.id}: ${players.slice().sort((a, b) => places[a] - places[b]).join(', ')}`);
-  if (schedMatches(t).every(m => m.places)) { t.status = 'finished'; t.finishedAt = ctx.now; log(t, ctx, 'finish', ''); }
+  syncFinish(ctx, t);
 }
 
 async function result(ctx, t, body) {

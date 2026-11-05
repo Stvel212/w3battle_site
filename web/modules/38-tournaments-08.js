@@ -42,7 +42,7 @@ function tourTeam(x, box) {
 
 // The manage tab: after the registration the organizer names the four captains; creates a match of four representatives.
 function tourTeamManage(x, box) {
-  if (!x.team) return;
+  if (!x || !x.team) return;
   const sec = document.createElement("section");
   sec.className = "panel tbox tteamsm";
   const T = x.team, st = x.status;

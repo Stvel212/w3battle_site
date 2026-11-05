@@ -68,7 +68,7 @@ export function tournamentFields(fields, old) {
     sponsors: list(f.sponsors ?? [], 8, 40, 'bad_sponsors').filter(Boolean),
     mode, teamCount: mode === 'team' ? integer(f.teamCount ?? 4, 2, 16, 'bad_team_count') : 0,
     teamRounds: mode === 'team' ? integer(f.teamRounds ?? 3, 1, 20, 'bad_tours') : 0,
-    teamGames: mode === 'team' ? integer(f.teamGames ?? 3, 1, 30, 'bad_tours') : 0,
+    teamGames: mode === 'team' ? integer(f.teamGames ?? 3, 1, 3, 'bad_tours') : 0,
     size: mode === 'team' ? 0 : integer(f.size ?? 16, 2, 128, 'bad_size'),
     regEnd: f.regEnd == null || f.regEnd === 0 ? null : integer(f.regEnd, 1, 8640000000000000, 'bad_date'),
     lobbySize: k, advance: integer(f.advance ?? 1, 1, k - 1, 'bad_advance'),

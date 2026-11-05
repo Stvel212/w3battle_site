@@ -51,7 +51,8 @@ export { resetDraft };
 // No knockout: a plain schedule. The organizer sets the number of tours and of matches each team plays; a match has
 // one representative of 2 to 4 different teams, a player represents his team in a limited number of matches.
 export const matchSize = t => Math.min(4, (t.teams || []).length || teamCount(t));
-export const repLimit = t => Math.max(1, Math.ceil((t.teamGames || 1) / TEAM_SIZE));
+// A player of a team plays one match only: a team has three players, so it plays at most three matches.
+export const repLimit = () => 1;
 // The matches a team plays in each tour: the total is spread over the tours.
 export const quotas = t => Array.from({ length: t.teamRounds || 1 }, (_, r) => Math.floor((t.teamGames || 1) / (t.teamRounds || 1)) + (r < (t.teamGames || 1) % (t.teamRounds || 1) ? 1 : 0));
 export const schedMatches = t => (t.sched || []).flatMap(r => r.matches);

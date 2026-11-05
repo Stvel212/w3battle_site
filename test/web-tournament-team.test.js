@@ -104,7 +104,7 @@ test('team tournament: the grid of tours, representatives and the team table', (
   makeSchedule(t, 'manual', [[[0, 1, 2], [3, 4, 5], [0, 3], [1, 4], [2, 5]], [[0, 1, 2, 3], [4, 5]]]);
   const ms = schedMatches(t);
   assert.equal(ms.length, 7);
-  // Representatives: a player of the team, up to the limit (3 matches over 3 players: one each).
+  // Representatives: a player of the team plays one match only.
   const m1 = ms[0].id, m3 = ms[2].id;
   assert.throws(() => setRep(t, m1, 0, bt(5)), /bad_teams/);
   assert.throws(() => setRep(t, m1, 3, bt(3)), /not_found/);
@@ -120,4 +120,5 @@ test('team tournament: the grid of tours, representatives and the team table', (
   assert.equal(full.team.capIdx, 0); assert.equal(full.team.sched.length, 2); assert.equal(full.progress.total, 7); assert.equal(full.progress.done, 1);
   assert.equal(tournamentBrief({ ...t, id: 1, revision: 1 }).teamCount, 6);
   assert.throws(() => tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 5, teamGames: 2 }), /bad_tours/);
+  assert.throws(() => tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 2, teamGames: 4 }), /integer|bad_tours/);
 });

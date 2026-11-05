@@ -42,7 +42,7 @@ test('a data line changed reads as its field and numbers; code is left out', () 
   assert.equal(hide.text, 1);
   // Alone, the table is all there is to tell.
   assert.deepEqual(patchChanges('@@ -1,2 +1,2 @@\n-  ..add(asList("+25 dmg", "+25"))\n-  ..add(asList("+1 target", "+50"))\n+  ..add(asList("+25 dmg", "+15"))\n+  ..add(asList("+1 target", "+30"))'),
-    { changes: ['tooltip +25/+50 -> +15/+30'], text: 0, code: 0 });
+    { changes: ['tooltip +25/+50 -> +15/+30'], text: 0, code: 0, logic: [] });
   // A range is one number; floats as people write them.
   assert.deepEqual(patchChanges('@@ -1 +1 @@\n-  ..setTooltipExtended("Deals 60-120 damage")\n+  ..setTooltipExtended("Deals 40-80 damage")\n-  ..setCooldown(1, 2.40000001)\n+  ..setCooldown(1, 2.0)').changes,
     ['Deals 60-120 -> 40-80 damage', 'cooldown 2.4 -> 2']);
@@ -66,7 +66,7 @@ test('the digest reads like patch notes: by race, balance numbers, descriptions,
       { filename: 'wurst/Heroes/HeroesIconsTauren.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setArmor(1)\n+  ..setArmor(2)' },
       { filename: 'imports/footman.blp', status: 'added' }, { filename: 'README.md', status: 'modified' }, { filename: 'PATCHNOTES_1.60.md', status: 'added' }] }, 'en');
   // By race: bug fixes, balance changes, heroes; a hero's new abilities with the hero.
-  assert.match(md, /^## \*\*Fell Orc\*\*\n\n### Balance Changes\n\n- \*\*New:\*\* \*\*Guldan\*\*\n- \*\*Grunt\*\*: armor 1 -> 2\n\n## \*\*Human\*\*\n\n### Bug Fixes\n\n- \*\*Paladin\*\*: how it works changed\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50\n\n### Heroes\n\n- \*\*New:\*\* \[Hero\] \*\*Uther\*\* — Calls down a holy light that heals 200 HP\./);
+  assert.match(md, /^## \*\*Fell Orc\*\*\n\n### Balance Changes\n\n- \*\*New:\*\* \*\*Guldan\*\*\n- \*\*Grunt\*\*: armor 1 -> 2\n\n## \*\*Human\*\*\n\n### Bug Fixes\n\n- \*\*Paladin\*\*: logic changed\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50\n\n### Heroes\n\n- \*\*New:\*\* \[Hero\] \*\*Uther\*\* — Calls down a holy light that heals 200 HP\./);
   // A file mostly written anew is a rework, its numbers not listed; one race spelt two ways is one.
   assert.match(md, /## \*\*Venthyr\*\*\n\n### Balance Changes\n\n- \*\*Reworked:\*\* \*\*Loyal Servant\*\*$/);
   // Texts alone, code and the map's machinery are left out; the editor's notes come apart.
@@ -74,6 +74,40 @@ test('the digest reads like patch notes: by race, balance numbers, descriptions,
   assert.equal(md.match(/Uther/g).length, 1);
   assert.match(info, /^Draft from git: aaaaaaa → ccccccc, 2 commits\..*Graphics and sounds: files: 1 added, 0 changed, 0 removed\. Patch notes changed in the repository: PATCHNOTES_1\.60\.md\.$/);
   assert.deepEqual(notes, ['PATCHNOTES_1.60.md']);
+});
+
+test('a change is named by its ability and field; looks are left out; code says what it handles', () => {
+  const file = [
+    "package Muradin",
+    "let BOLT_NAME = \"|cffffcc00Storm Bolt|r [Q]\"",
+    "@compiletime function bolt()",
+    "\tnew AbilityDefinitionStormBolt(MURADIN_BOLT_ABIL)",
+    "\t..setName(BOLT_NAME)",
+    "\t..setCooldown(1, 12.0)",
+    "\t..setLvlDataUnreal(\"Htb1\", 1, 1, 150.0)",
+    "@compiletime function unit()",
+    "\tcreateObjectDefinition(\"w3u\", 'H000', 'Hmkg')",
+    "\t..setString(\"unam\", \"Muradin\")",
+    "\t..setInt(\"ubpx\", 2)",
+    "\t..setUnreal(\"ustp\", 1.0)",
+    "function cast()",
+    "\tif ab == 'A0BB'",
+    "\t\tforUnitsInRange(u.getPos(), 700) (unit s) ->",
+    "\t\t\ts.kill()",
+    "\t\t\ts.addHP(10)",
+    "\tcreateObjectDefinition(\"w3a\", 'A0BB', 'AOcl')",
+    "\t..setString(\"anam\", \"Thunder Clap\")",
+  ].join('\n');
+  const patch = ['@@ -6,7 +6,7 @@', "-\t..setCooldown(1, 10.0)", "+\t..setCooldown(1, 12.0)", "-\t..setLvlDataUnreal(\"Htb1\", 1, 1, 100.0)", "+\t..setLvlDataUnreal(\"Htb1\", 1, 1, 150.0)",
+    ' @compiletime function unit()', " \tcreateObjectDefinition(\"w3u\", 'H000', 'Hmkg')", " \t..setString(\"unam\", \"Muradin\")",
+    "-\t..setInt(\"ubpx\", 1)", "+\t..setInt(\"ubpx\", 2)", "-\t..setUnreal(\"ustp\", 1.5)", "+\t..setUnreal(\"ustp\", 1.0)",
+    '@@ -15,2 +15,3 @@', "-\t\tforUnitsInRange(u.getPos(), 600) (unit s) ->", "+\t\tforUnitsInRange(u.getPos(), 700) (unit s) ->", " \t\t\ts.kill()", "+\t\t\ts.addHP(10)"].join('\n');
+  const r = patchChanges(patch, file, 'Muradin');
+  // The button's place is left out; the hero's own stat needs no name before it.
+  assert.deepEqual(r.changes, ['Storm Bolt (cooldown 10 -> 12, damage 100 -> 150)', 'strength per level 1.5 -> 1', 'Thunder Clap (for units in range 600 -> 700)']);
+  assert.deepEqual(r.logic, ['Thunder Clap']);
+  // Without the file, its patch's lines are all there is.
+  assert.deepEqual(patchChanges(patch, null, 'Muradin').changes.slice(0, 2), ['cooldown 10 -> 12', 'damage 100 -> 150']);
 });
 
 test('what a new object does comes from its tooltip, joined over lines, colour codes gone', () => {

@@ -1,4 +1,5 @@
 import { ApiError } from './web-common.js';
+import { FIELDS } from './web-map-fields.js';
 
 // The technical changelog: what the map's source (its private GitHub repository) says
 // changed between two commits an admin picks. The site reads it with a read-only
@@ -82,6 +83,111 @@ export function objectOf(file) {
 const TOOLTIP = 'tooltip';
 // A number as people write it: 3.0 -> 3, 0.77000004 -> 0.77.
 const num = s => s.replace(/\d+\.\d+/g, m => String(Math.round(+m * 100) / 100));
+// What a field is: the names above, else the Wurst standard library's (FIELDS), else
+// the setter's. Fields of how an object looks or sounds, not how it plays, are left out.
+const COSMETIC = /\b(art|arts|sound|sounds|soundset|button|tinting|model|models|icon|scale|scaling|shadow|tooltip|hotkey|name|names|description|animation|animations|selection|colou?r|portrait|attachment|attachments|lightning|order|suffix|editor|minimap|click|elevation|occlusion|fog|blend|text|arc|offset|height|launch|impact|death type|category|classification|model file|projectile art)\b/i;
+const fieldOf = (setter, code) => {
+  const f = FIELD[code] || (code && FIELDS[code]) || SETTER[setter]
+    || (/^(LvlData|Real|Unreal|Int|Integer|Float|String|Boolean)/.test(setter) ? code || '' : words(setter).toLowerCase());
+  return f.replace(/([a-z])(\d)\b/gi, '$1 $2').replace(/ (base|normal)$/, '');
+};
+
+// The new version of a file, by line number: the whole file when it was read, else the
+// lines its patch shows.
+function docOf(patch, text) {
+  if (text != null) return String(text).split('\n');
+  const doc = [];
+  let n = 0;
+  for (const l of String(patch || '').split('\n')) {
+    const h = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(l);
+    if (h) n = +h[1] - 1;
+    else if (l[0] === ' ' || l[0] === '+' && !l.startsWith('+++')) doc[n++] = l.slice(1);
+  }
+  return doc;
+}
+const STR = '"(?:[^"\\\\]|\\\\.)*"';
+const DEF = /new\s+\w*Definition\w*\(\s*([\w']+)|createObjectDefinition\(\s*"w3\w"\s*,\s*'(\w{4})'/;
+const NAMED = new RegExp(`\\.\\.(?:setName\\(|presetName\\(\\s*\\w+\\s*->|setString\\(\\s*"[abgiu]nam"\\s*,)\\s*(${STR}|[A-Z][A-Z0-9_]*)`);
+const tidyName = s => s.replace(/\|c[0-9a-f]{8}|\|r/gi, '').replace(/\|n/gi, ' ').replace(/\s*\[[^\]]*\]|\s*\(Level \w+\)/gi, '').replace(/\s+/g, ' ')
+  .replace(/^[\s:;,.-]+|[\s:;,.-]+$/g, '');
+// An object's name in the file: its definition's name setter, the string constant it
+// names, else the constant its id is kept in ("DRACONID_HIDE_ABIL": Draconid Hide).
+function namer(doc) {
+  const consts = new Map(), at = new Map();
+  doc.forEach(l => {
+    const c = l && new RegExp(`^\\s*(?:public\\s+)?(?:let|constant|var)\\s+(?:\\w+\\s+)?([A-Z][A-Z0-9_]*)\\s*=\\s*(${STR})`).exec(l);
+    c && consts.set(c[1], c[2].slice(1, -1));
+  });
+  const value = v => tidyName(v[0] === '"' ? v.slice(1, -1) : consts.get(v) || '');
+  // The definition a line belongs to: up through its cascade ("..setX") to "new …Definition".
+  const def = i => {
+    for (let k = i; k >= 0 && k > i - 400; k--) {
+      const l = doc[k];
+      if (l == null) return -1;
+      if (DEF.test(l)) return k;
+      const t = l.trim();
+      if (k !== i && t && !t.startsWith('..') && !t.startsWith('"') && !t.startsWith('//') && !/\+\s*$/.test(doc[k - 1] || '')) return -1;
+    }
+    return -1;
+  };
+  const nameAt = k => {
+    if (at.has(k)) return at.get(k);
+    let name = '';
+    for (let j = k; j < doc.length && j < k + 400 && doc[j] != null; j++) {
+      if (j > k && (DEF.test(doc[j]) || doc[j].trim() && !/^\s*(\.\.|"|\/\/)/.test(doc[j]) && !/\+\s*$/.test(doc[j - 1]))) break;
+      const m = NAMED.exec(doc[j]);
+      if (m && (name = value(m[1]))) break;
+    }
+    const id = DEF.exec(doc[k]);
+    name ||= id[1] && /^[A-Z][A-Z0-9_]+$/.test(id[1]) ? id[1].replace(/_(ABIL(ITY)?|ID|SPELL|BUFF|UNIT|DUMMY)$/g, '').toLowerCase().replace(/(^|_)(\w)/g, (_, s, c) => (s ? ' ' : '') + c.toUpperCase()) : '';
+    return at.set(k, name), name;
+  };
+  // The ids the file defines, by rawcode and by constant.
+  const ids = new Map();
+  doc.forEach((l, k) => {
+    const m = l && DEF.exec(l), id = m && (m[2] || m[1].replace(/'/g, ''));
+    id && !ids.has(id) && ids.set(id, k);
+  });
+  return {
+    object: i => {
+      const k = def(i);
+      return k < 0 ? '' : nameAt(k);
+    },
+    // A code line: the ability it handles (the last one the function names above it), else the function.
+    code: i => {
+      let fn = '', abil = '';
+      for (let k = i; k >= 0 && k > i - 300 && doc[k] != null; k--) {
+        if (!abil) for (const m of doc[k].matchAll(/'(\w{4})'|\b([A-Z][A-Z0-9_]{3,})\b/g)) {
+          const id = m[1] || m[2];
+          ids.has(id) && (abil = nameAt(ids.get(id)));
+        }
+        const f = /^\s*(?:@\w+\s+)*(?:public\s+|private\s+)?(?:static\s+)?function\s+(\w+)/.exec(doc[k]);
+        if (f) {
+          fn = words(f[1]).toLowerCase();
+          break;
+        }
+      }
+      return abil || fn;
+    },
+  };
+}
+// What a changed code line's number is: the call it is an argument of, else what it
+// is given to or compared with ("forUnitsInRange(…, 600)": for units in range).
+function callLabel(line, at) {
+  const s = line.slice(0, at);
+  for (let k = s.length - 1, depth = 0; k >= 0; k--) {
+    if (s[k] === ')') depth++;
+    else if (s[k] === '(' && depth-- === 0) {
+      const id = /(\w+)\s*$/.exec(s.slice(0, k));
+      if (id && !/^(if|while|for|and|or|not|return)$/.test(id[1])) return words(id[1]).toLowerCase();
+      break;
+    }
+  }
+  const v = /(\w+)\s*(?:[-+*/]?=|<=|>=|<|>|==|!=)\s*[^=<>]*$/.exec(s);
+  // A loop's counter or a level says nothing of the number.
+  return v && !/^(lvl|level|i|j|k|n|x|y|u|t|p|c|count|index)$/i.test(v[1]) ? words(v[1]).toLowerCase() : '';
+}
+
 // What one changed data line says: "HP 400 -> 450", "every 3 -> 2 minutes".
 function change(a, b, raw) {
   const x = a.match(NUM) || [], y = b.match(NUM) || [];
@@ -91,11 +197,11 @@ function change(a, b, raw) {
   // in the file changed (see patchChanges).
   const strings = /"(?:[^"\\]|\\.)*"/g, outside = raw.replace(strings, '').replace(/\w*\d\w*/g, m => /^\d/.test(m) ? m : '');
   const table = !outside.match(NUM) && (/asList\(/.test(raw) || (raw.match(strings) || []).some(s => /^"[+-]?\d+(?:\.\d+)?%?"$/.test(s)));
-  const setter = /\.?\.?(?:set|add)(\w+)\(\s*(?:"(\w{4})"\s*,)?/.exec(raw);
+  const setter = /\.?\.?(?:set|add|preset)(\w+)\(\s*(?:"(\w{4})"\s*,)?/.exec(raw);
   // Text setters (tooltips, descriptions) read by the words around the number; level
-  // data by its field, else as a value.
-  const label = table ? TOOLTIP : !setter || /Tooltip|Description|Name|Text|Suffix|Hotkey|List/.test(setter[1]) ? ''
-    : FIELD[setter[2]] || SETTER[setter[1]] || (/^(LvlData|Real|Unreal|Int|Integer|Float|String)/.test(setter[1]) ? 'value' : words(setter[1]).toLowerCase());
+  // data by its field.
+  if (!table && setter && !/Tooltip|Description|Name|Text|Suffix|Hotkey|List/.test(setter[1]) && COSMETIC.test(fieldOf(setter[1], setter[2]) || words(setter[1]))) return [];
+  const label = table ? TOOLTIP : !setter || /Tooltip|Description|Name|Text|Suffix|Hotkey|List/.test(setter[1]) ? '' : fieldOf(setter[1], setter[2]) || 'value';
   const out = [];
   let from = 0;
   for (let i = 0; i < x.length; i++) {
@@ -115,34 +221,61 @@ function change(a, b, raw) {
   }
   return out;
 }
+// A changed code line's numbers, each named by its call.
+function codeChange(a, b) {
+  const x = a.match(NUM) || [], y = b.match(NUM) || [], out = [];
+  if (x.length !== y.length) return out;
+  let from = 0;
+  for (let i = 0; i < x.length; i++) {
+    const at = b.indexOf(y[i], from), p = num(x[i]), q = num(y[i]);
+    from = at + y[i].length;
+    p !== q && out.push({ label: callLabel(b, at), a: p, b: q });
+  }
+  return out;
+}
 
-// One file's patch: the numbers that changed, and whether only its texts did.
-// `code`: the lines of its code (not data, comments or imports) that changed.
-export function patchChanges(patch) {
-  const changes = [];
-  let text = 0, code = 0, minus = [], plus = [];
-  for (const l of String(patch || '').split('\n'))
-    /^[-+](?![-+]{2})/.test(l) && l.slice(1).trim() && !isData(l.slice(1)) && !/^\s*(\/\/|\/\*|\*|import |package |@)/.test(l.slice(1)) && code++;
+const isCode = l => l.trim() && !isData(l) && !/^\s*(\/\/|\/\*|\*|import |package |@)/.test(l);
+// One file's patch (and the file as it is now, when read): the numbers that changed,
+// each with the ability or object it belongs to when that is not the file's own
+// (`own`), whether only its texts changed (`text`), how many lines of its code changed
+// (`code`), and what that code handles where no number changed (`logic`).
+export function patchChanges(patch, full, own = '') {
+  const doc = docOf(patch, full), names = namer(doc), same = s => s.toLowerCase().replace(/\W/g, '') === own.toLowerCase().replace(/\W/g, '');
+  const changes = [], logic = [];
+  let text = 0, code = 0, minus = [], plus = [], n = 0;
+  // A change of another ability or object than the file's own goes under its name ("\u0001" parts them till the end).
+  const ctxOf = (name, label) => (name && /[a-z]/i.test(name) && !same(name) ? `${name}\u0001${label}` : label || 'value');
   const flush = () => {
     const left = [...minus];
     for (const p of plus) {
-      if (!isData(p)) continue;
-      const b = clean(p), k = left.findIndex(m => shape(clean(m)) === shape(b));
+      if (isCode(p.l)) {
+        // A code line changed: its numbers, else what it handles.
+        const k = left.findIndex(m => isCode(m.l) && shape(m.l.trim()) === shape(p.l.trim()));
+        const c = k >= 0 ? codeChange(left.splice(k, 1)[0].l, p.l) : [];
+        c.length ? changes.push(...c.map(x => ({ ...x, label: ctxOf(names.code(p.at), x.label) }))) : logic.push(names.code(p.at));
+        continue;
+      }
+      if (!isData(p.l)) continue;
+      const b = clean(p.l), k = left.findIndex(m => shape(clean(m.l)) === shape(b));
       if (k >= 0) {
-        const [m] = left.splice(k, 1), c = change(clean(m), b, p);
-        c && changes.push(...c);
+        const [m] = left.splice(k, 1), c = change(clean(m.l), b, p.l), name = names.object(p.at);
+        c && changes.push(...c.map(x => typeof x === 'string' ? ctxOf(name, x) : x.label === TOOLTIP ? x : { ...x, label: ctxOf(name, x.label) }));
         continue;
       }
       // A line reworded: a text change, numbers or not.
-      const r = left.findIndex(m => isData(m) && /"/.test(m) && /"/.test(p));
-      r >= 0 ? (left.splice(r, 1), text++) : /"/.test(p) && text++;
+      const r = left.findIndex(m => isData(m.l) && /"/.test(m.l) && /"/.test(p.l));
+      r >= 0 ? (left.splice(r, 1), text++) : /"/.test(p.l) && text++;
     }
+    left.forEach(m => isCode(m.l) && logic.push(names.code(m.at)));
     minus = [], plus = [];
   };
   for (const l of String(patch || '').split('\n')) {
-    if (l.startsWith('-') && !l.startsWith('---')) minus.push(l.slice(1));
-    else if (l.startsWith('+') && !l.startsWith('+++')) plus.push(l.slice(1));
-    else flush();
+    const h = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(l);
+    if (h) flush(), n = +h[1] - 1;
+    else if (l.startsWith('-') && !l.startsWith('---')) minus.push({ l: l.slice(1), at: n });
+    else if (l.startsWith('+') && !l.startsWith('+++')) plus.push({ l: l.slice(1), at: n++ });
+    else flush(), l[0] === ' ' && n++;
+    /^[-+](?![-+]{2})/.test(l) && isCode(l.slice(1)) && code++;
   }
   flush();
   // A tooltip's table repeats the data when the data changed too: a text then.
@@ -161,16 +294,28 @@ export function patchChanges(patch) {
     f ? (f.a.push(c.a), f.b.push(c.b)) : (fields.set(c.label, { a: [c.a], b: [c.b] }), out.push(fields.get(c.label)), fields.get(c.label).label = c.label);
   }
   const join = (v) => (new Set(v).size === 1 ? v[0] : v.join('/'));
-  return { changes: out.map(c => typeof c === 'string' ? c : `${c.label} ${join(c.a)} -> ${join(c.b)}`), text, code };
+  // One ability's or object's changes together: "Core Hound (HP 1300 -> 1100, damage 80 -> 50)".
+  const groups = new Map();
+  for (const c of out) {
+    const s = typeof c === 'string' ? c : `${c.label} ${join(c.a)} -> ${join(c.b)}`, at = s.indexOf('\u0001');
+    const key = at < 0 ? '' : s.slice(0, at), rest = (at < 0 ? s : s.slice(at + 1)).trim();
+    (groups.get(key) || groups.set(key, []).get(key)).push(rest);
+  }
+  const listed = [...groups].flatMap(([k, v]) => k ? [`${k} (${v.join(', ')})`] : v);
+  // What the changed code handles: abilities and objects by name, functions only when
+  // their name says something ("dominion tick", not "cast").
+  const named = [...new Set(logic.filter(l => l && /[a-z]/i.test(l) && !/dummy/i.test(l) && !same(l)))];
+  const objects = named.filter(l => /[A-Z]/.test(l)), fns = named.filter(l => !/[A-Z]/.test(l) && l.split(' ').length >= 2);
+  return { changes: listed, text, code, logic: objects.length ? objects : fns };
 }
 
 const LABEL = {
   ru: { general: 'Общее', fixes: 'Исправления багов', balance: 'Изменения баланса', heroes: 'Герои', added: 'Новое', reworked: 'Переработано', raceRework: 'Реворк расы {r}', removed: 'Удалено', tooltip: 'в описании',
-    mechanics: 'изменена работа механики', graphics: 'Графика и звуки', gfx: 'файлов: {a} добавлено, {c} изменено, {d} удалено', fortress: 'Крепость',
+    mechanics: 'изменена логика', logicOf: 'изменена логика: {x}', graphics: 'Графика и звуки', gfx: 'файлов: {a} добавлено, {c} изменено, {d} удалено', fortress: 'Крепость',
     kind: { Bonus: 'Бонус', Hero: 'Герой', Spell: 'Способность', Ultimate: 'Ульта', Item: 'Предмет', Fortress: 'Крепость' },
     head: 'Черновик из git: {a} → {b}, коммитов: {n}. Проверьте и перепишите своими словами.', more: '… и ещё {n}', notes: 'В репозитории изменились патчноуты: {f}.' },
   en: { general: 'General', fixes: 'Bug Fixes', balance: 'Balance Changes', heroes: 'Heroes', added: 'New', reworked: 'Reworked', raceRework: '{r} rework', removed: 'Removed', tooltip: 'in the tooltip',
-    mechanics: 'how it works changed', graphics: 'Graphics and sounds', gfx: 'files: {a} added, {c} changed, {d} removed', fortress: 'Fortress',
+    mechanics: 'logic changed', logicOf: 'logic changed: {x}', graphics: 'Graphics and sounds', gfx: 'files: {a} added, {c} changed, {d} removed', fortress: 'Fortress',
     kind: { Bonus: 'Bonus', Hero: 'Hero', Spell: 'Spell', Ultimate: 'Ultimate', Item: 'Item', Fortress: 'Fortress' },
     head: 'Draft from git: {a} → {b}, {n} commits. Check it and put it in your own words.', more: '… and {n} more', notes: 'Patch notes changed in the repository: {f}.' } };
 
@@ -240,7 +385,7 @@ export function techMarkdown(compare, lang = 'ru') {
     / Abilities$/.test(o.name) && (o.name = o.name.replace(/ Abilities$/, ''), o.kind = 'Hero');
     const title = `${o.kind ? `[${L.kind[o.kind] || o.kind}] ` : ''}${o.name ? `**${o.name}**` : `**${L.fortress}**`}`;
     // One object's files (a hero and its abilities) make one entry.
-    const e = A.get(title) || A.set(title, { hero: o.kind === 'Hero', state: '', changes: [], code: 0, desc: '' }).get(title);
+    const e = A.get(title) || A.set(title, { hero: o.kind === 'Hero', state: '', changes: [], code: 0, logic: [], desc: '' }).get(title);
     if (kind === 'removed') {
       o.name && !e.state && (e.state = 'removed');
       continue;
@@ -250,7 +395,8 @@ export function techMarkdown(compare, lang = 'ru') {
       e.state = kind === 'added' || e.state === 'added' ? 'added' : 'reworked', e.desc ||= describe(f.patch);
       continue;
     }
-    const { changes, code } = patchChanges(f.patch);
+    const { changes, code, logic } = patchChanges(f.patch, f.text, o.name);
+    for (const l of logic) e.logic.includes(l) || e.logic.push(l);
     for (const c of changes) e.changes.includes(c) || e.changes.push(c);
     e.code += code;
   }
@@ -275,10 +421,10 @@ export function techMarkdown(compare, lang = 'ru') {
         continue;
       }
       if (e.changes.length) {
-        to.push(`- ${title}: ${e.changes.slice(0, 5).map(c => short(c.replace(/^tooltip /, L.tooltip + ' '), 120)).join('; ')}${e.changes.length > 5 ? ` ${fill(L.more, { n: e.changes.length - 5 })}` : ''}`);
+        to.push(`- ${title}: ${e.changes.slice(0, 5).map(c => short(c.replace(/^tooltip /, L.tooltip + ' '), 200)).join('; ')}${e.changes.length > 5 ? ` ${fill(L.more, { n: e.changes.length - 5 })}` : ''}`);
         continue;
       }
-      e.code >= 2 && cats.fixes.push(`- ${title}: ${L.mechanics}`);
+      e.code >= 2 && cats.fixes.push(`- ${title}: ${e.logic.length ? fill(L.logicOf, { x: e.logic.slice(0, 6).join(', ') }) : L.mechanics}`);
     }
     const body = [];
     // Many objects of a race new or written anew: the race's rework.
@@ -311,6 +457,8 @@ export function lineDiff(a, b) {
     else minus.push(xm[i++]);
   }
   flush();
+  // A hunk header: where the new version's lines start, for patchChanges to find them in the file.
+  out.length && out.unshift(`@@ -${s + 1} +${s + 1} @@`);
   return { patch: out.join('\n'), additions: out.filter(l => l[0] === '+').length, deletions: out.filter(l => l[0] === '-').length };
 }
 
@@ -360,17 +508,36 @@ async function allFiles(env, compare) {
       failed++, console.log('map git: graphql failed', String(error?.message || error));
       return failed <= 2 ? Promise.all(oids.map(s => github(env, `/git/blobs/${s}`).then(decode))) : null;
     });
-    texts && batch.forEach((f, i) => Object.assign(f, f.base ? lineDiff(texts[at[i]] ?? '', texts[at[i] + 1] ?? '') : lineDiff('', texts[at[i]] ?? '')));
+    texts && batch.forEach((f, i) => Object.assign(f, f.base ? lineDiff(texts[at[i]] ?? '', texts[at[i] + 1] ?? '') : lineDiff('', texts[at[i]] ?? ''),
+      { text: texts[f.base ? at[i] + 1 : at[i]] ?? null }));
   };
   for (let k = 0; k < batches.length; k += 4) await Promise.all(batches.slice(k, k + 4).map(run));
   console.log('map git: files', out.length, 'compared', missing.filter(f => f.patch != null).length, 'of', missing.length, 'ms', Date.now() - start);
   return out;
 }
 
+// The changed source files as they are now, 40 to a GraphQL query, four queries at a
+// time within a time budget: a change is named by the ability or object it belongs to,
+// which its patch's few lines around it seldom show. A file not read keeps its patch only.
+async function headTexts(env, files) {
+  const want = files.filter(f => /^wurst\/.*\.wurst$/.test(f.filename) && !TECHNICAL.test(f.filename) && f.status === 'modified' && f.patch && f.text == null && f.sha)
+    .slice(0, MAX_BLOB_FILES), start = Date.now();
+  const batches = [];
+  for (let k = 0; k < want.length; k += 40) batches.push(want.slice(k, k + 40));
+  const run = async batch => {
+    if (Date.now() - start > 15000) return;
+    const texts = await blobs(env, batch.map(f => f.sha)).catch(error => (console.log('map git: texts failed', String(error?.message || error)), null));
+    texts && batch.forEach((f, i) => texts[i] && (f.text = texts[i]));
+  };
+  for (let k = 0; k < batches.length; k += 4) await Promise.all(batches.slice(k, k + 4).map(run));
+  want.length && console.log('map git: texts', want.filter(f => f.text != null).length, 'of', want.length, 'ms', Date.now() - start);
+  return files;
+}
+
 export async function gitCompare(env, from, to, lang) {
   if (!SHA.test(from || '') || !SHA.test(to || '')) throw new ApiError(400, 'bad_commit');
   const compare = await github(env, `/compare/${from}...${to}`);
-  const { markdown, notes, info, general } = techMarkdown({ ...compare, files: await allFiles(env, compare) }, lang);
+  const { markdown, notes, info, general } = techMarkdown({ ...compare, files: await headTexts(env, await allFiles(env, compare)) }, lang);
   // The patch notes as they stand at "to", for the editor to import.
   const patchnotes = [];
   for (const path of notes.slice(0, 3)) {

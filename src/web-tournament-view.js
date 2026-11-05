@@ -3,6 +3,8 @@ import { advanceCount, championPath, groupTables, planAll, seedOf, standings } f
 import { isDone, isTeam, schedMatches, teamIndex, teamStandings, teamView } from './web-tournament-team.js';
 
 export const canManage = user => !!user && ['moderator', 'admin', 'owner'].includes(user.role);
+// The organizer of a tournament manages it like the site staff (but does not delete it or hand it over).
+export const isOrganizer = (t, user) => !!user && !!t.organizer && String(t.organizer).toLowerCase() === String(user.bt).toLowerCase();
 export const canDelete = user => !!user && ['admin', 'owner'].includes(user.role);
 export const member = (t, user) => t.players.find(p => p.uid === user.id ||
   (!p.uid && p.bt.toLowerCase() === user.bt.toLowerCase()));
@@ -127,6 +129,6 @@ export function tournamentFull(t, user, countries = new Map()) {
     groups: groupTables(t), champion: isTeam(t) && champ ? teamStandings(t)[0]?.name || null : champ,
     championPath: champ && !isTeam(t) ? championPath(t, champ) : [],
     log: [...t.log].reverse(), team: isTeam(t) ? teamView(t, user) : null,
-    me: user ? { battletag: user.bt, registered: !!member(t, user), canManage: canManage(user), canDelete: canDelete(user) } : null,
+    me: user ? { battletag: user.bt, registered: !!member(t, user), canManage: canManage(user) || isOrganizer(t, user), canDelete: canDelete(user) } : null,
   };
 }

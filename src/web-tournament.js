@@ -2,7 +2,7 @@ import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson,
   requirePosting, requireStaff, requireUser, textField } from './web-common.js';
 import { advanceIfDone, customRound, standings, startRounds } from './web-tournament-core.js';
 import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision, getTournament, saveTournament } from './web-tournament-store.js';
-import { canDelete, canManage, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
+import { canDelete, canManage, isOrganizer, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
@@ -316,12 +316,13 @@ export async function tournamentRoute(context) {
   assertMutation(request);
   requireUser(ctx);
   if (['list', 'get'].includes(route)) throw new ApiError(405, 'method_not_allowed');
-  if (!['register', 'unregister', 'team'].includes(route)) { requireStaff(ctx); requirePosting(ctx); }
+  if (!['register', 'unregister', 'team'].includes(route)) requirePosting(ctx);
   const body = await readJson(request);
   await rateLimit(ctx, 'tournaments', 60);
   if (route === 'team') return teamSelf(ctx, body);
   if (route === 'register' || route === 'unregister') return registration(ctx, body, route === 'register');
   if (route === 'save' && body.id === undefined) {
+    requireStaff(ctx);
     const fields = tournamentFields(body.fields);
     const t = { ...fields, organizer: fields.organizer || ctx.user.bt, status: 'registration',
       createdAt: ctx.now, createdBy: ctx.user.bt, players: await initialPlayers(ctx, body.fields.players, fields.size), seeds: [], rounds: [], lobbySeq: 0, log: [] };
@@ -330,10 +331,14 @@ export async function tournamentRoute(context) {
     return json({ ok: true, id: created.id, revision: created.revision });
   }
   const t = await getTournament(ctx, body.id);
+  // The site staff and the organizer of this tournament manage it.
+  const staff = canManage(ctx.user);
+  if (!staff && !isOrganizer(t, ctx.user)) throw new ApiError(403, 'forbidden');
   expectedRevision(body, t.revision);
   if (route === 'save') {
-    const was = [t.teamRounds, t.teamGames].join();
+    const was = [t.teamRounds, t.teamGames].join(), organizer = t.organizer;
     Object.assign(t, tournamentFields(body.fields, t)); log(t, ctx, 'edit');
+    if (!staff) t.organizer = organizer;
     // New numbers of tours or matches: the old grid does not fit any more.
     if (isTeam(t) && was !== [t.teamRounds, t.teamGames].join()) t.sched = [];
   }
@@ -345,6 +350,6 @@ export async function tournamentRoute(context) {
     return json({ ok: true, deleted: true });
   } else if (route === 'action') await action(ctx, t, body);
   else await result(ctx, t, body);
-  await saveTournament(ctx, t, `tour.${route === 'save' ? 'edit' : route === 'result' ? (body.clear ? 'clear' : 'result') : body.action}`);
+  await saveTournament(ctx, t, `tour.${staff ? "" : "org."}${route === 'save' ? 'edit' : route === 'result' ? (body.clear ? 'clear' : 'result') : body.action}`);
   return json({ ok: true, id: t.id, status: t.status, revision: t.revision });
 }

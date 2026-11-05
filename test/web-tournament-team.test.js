@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, settleDraft, PICK_MS } from '../src/web-tournament-team.js';
-import { tournamentFields, tournamentBrief, tournamentFull } from '../src/web-tournament-view.js';
+import { tournamentFields, tournamentBrief, tournamentFull, isOrganizer } from '../src/web-tournament-view.js';
 
 function room(count) {
   const f = tournamentFields({ title: 'Team cup', mode: 'team', teamCount: count, regEnd: 1000 });
@@ -132,4 +132,13 @@ test('team tournament: the grid of tours, representatives and the team table', (
   assert.equal(tournamentBrief({ ...t, id: 1, revision: 1 }).teamCount, 6);
   assert.throws(() => tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 5, teamGames: 2 }), /bad_tours/);
   assert.throws(() => tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 2, teamGames: 4 }), /integer|bad_tours/);
+});
+test('the organizer of a tournament gets the manage tab, others do not', () => {
+  const { t, user } = room(4);
+  t.organizer = 'P5#1004';
+  const view = u => tournamentFull({ ...t, id: 1, revision: 1 }, u).me;
+  assert.equal(isOrganizer(t, user(4)), true); assert.equal(isOrganizer(t, user(5)), false); assert.equal(isOrganizer({ organizer: '' }, user(0)), false);
+  assert.equal(view(user(4)).canManage, true); assert.equal(view(user(4)).canDelete, false);
+  assert.equal(view(user(5)).canManage, false);
+  assert.equal(view({ ...user(5), role: 'moderator' }).canManage, true);
 });

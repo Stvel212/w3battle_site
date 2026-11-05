@@ -1561,3 +1561,28 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tdk-roll b, .tdk-turn { color: #f0c040; }
 .tdsay { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line, rgba(255,255,255,.12)); }
 .tdsay input { flex: 1; min-width: 0; }
+
+/* Team tournament bracket: the finished look */
+.tbbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.tpbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.tpbar .track { flex: 1; }
+.tptour { margin-bottom: 22px; }
+.tptour > h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 22px; }
+.tptour > h3 small { color: var(--muted, #9aa); font-size: 13px; font-weight: 400; }
+.tpgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.tpm { background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 12px; padding: 10px 12px; }
+.tpm.done { border-color: rgba(120, 200, 140, .45); }
+.tpm > header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tpm > header .tpst { margin-left: auto; font-size: 13px; color: var(--muted, #9aa); }
+.tpm.done > header .tpst { color: #6fcf8a; font-weight: 700; }
+.tpt { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; }
+.tpt + .tpt { margin-top: 4px; }
+.tpt.p1 { background: rgba(240, 192, 64, .14); }
+.tpp { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; background: rgba(255,255,255,.08); }
+.tpt.p1 .tpp { background: #f0c040; color: #231b14; }
+.tpt.p2 .tpp { background: #c5ccd6; color: #1b2128; }
+.tpt.p3 .tpp { background: #c98a52; color: #231b14; }
+.tpw { display: flex; flex-direction: column; min-width: 0; }
+.tpw b { font-size: 16px; }
+.tpw span { font-size: 13px; color: var(--muted, #aab); }
+.tpw em { font-style: normal; opacity: .6; }

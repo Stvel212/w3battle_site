@@ -313,6 +313,10 @@
       "perTeam": "each team: {q} match(es)",
       "saveGrid": "Save the grid",
       "noRep": "no representative yet",
+      "editOn": "Edit mode: only you see this",
+      "editOff": "This is how everyone sees the bracket",
+      "edit": "Edit",
+      "editDone": "Done",
       "noGrid": "The grid is not made yet.",
       "repHint": "Captains and organizers name who plays for the team. Each player of a team can play one match only."
     },

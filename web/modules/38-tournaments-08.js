@@ -141,9 +141,31 @@ function tourTeamManage(x, box) {
 }
 
 // --- The bracket of a team tournament: tours of matches, no knockout ---------------------------------------
+const TBV = { edit: 0 };
+// The bracket as the visitors see it: the tours, the matches, who plays for which team and the places.
+function tourTeamPretty(x) {
+  const T = x.team;
+  if (!T.sched.length) return `<div class="panel empty">${t("tour.team.noGrid")}</div>`;
+  const all = T.sched.flatMap((r) => r.matches), done = all.filter((m) => m.done).length;
+  return `<div class="tpbar"><span class="track big"><i style="width:${Math.round(done / all.length * 100)}%"></i></span><span class="muted small">${t("tour.lobbiesPlayed", { a: done, b: all.length })}</span></div>
+    <div class="tptours">${T.sched.map((r) => `<section class="tptour"><h3><span>${t("tour.team.tourN", { n: r.n })}</span><small>${t("tour.lobbiesN", { n: r.matches.length })}</small></h3>
+      <div class="tpgrid">${r.matches.map((m) => {
+        const rows = m.teams.map((idx, j) => ({ tm: T.teams[idx], rep: m.reps[j], place: m.places && m.reps[j] ? m.places[m.reps[j]] : 0 })).sort((a, b) => (a.place || 9) - (b.place || 9));
+        return `<article class="tpm${m.done ? " done" : ""}"><header><b>${t("tour.gameN", { n: m.id })}</b>${tgame(m.game)}<span class="tpst">${m.done ? "✓" : t("tour.pending")}</span></header>
+          ${rows.map((q) => `<div class="tpt${q.place ? " p" + q.place : ""}"><i class="tpp">${q.place || "·"}</i><div class="tpw"><b>${esc(q.tm.name)}</b><span>${q.rep ? tdot(q.rep) + playerLabel(q.rep) : `<em>${t("tour.team.noRep")}</em>`}</span></div></div>`).join("")}</article>`;
+      }).join("")}</div></section>`).join("")}</div>`;
+}
 const tourTeamFrozen = (x) => x.team.teams.length === x.team.count && x.team.teams.every((tm) => tm.members.length === 3);
 function tourTeamBracket(x, box) {
   const T = x.team, manage = !!(x.me && x.me.canManage), myCap = T.capIdx, pre = x.status === "registration" || x.status === "upcoming", frozen = tourTeamFrozen(x), k = Math.min(4, T.count);
+  // Everyone sees the finished look; the technical one (selectors, tools) is the Edit mode of the organizer, admin and captains.
+  const allowed = manage || myCap >= 0, edit = allowed && TBV.edit === x.id;
+  const bar = allowed ? `<div class="tbbar"><span class="muted small">${edit ? t("tour.team.editOn") : t("tour.team.editOff")}</span><button type="button" class="btn ${edit ? "primary" : "ghost2"} sm" data-tbedit>${edit ? t("tour.team.editDone") : t("tour.team.edit")}</button></div>` : "";
+  const bindBar = () => {
+    const b = box.querySelector("[data-tbedit]");
+    b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourTeamBracket(x, box)));
+  };
+  if (!edit) return box.innerHTML = bar + tourTeamPretty(x), void bindBar();
   const quota = Array.from({ length: T.teamRounds }, (_, r) => Math.floor(T.teamGames / T.teamRounds) + (r < T.teamGames % T.teamRounds ? 1 : 0));
   const tools = manage && pre ? `<section class="panel tbox tbtools"><h3>${t("tour.team.gridTitle")}</h3>
       <p class="muted small">${t("tour.team.gridInfo", { r: T.teamRounds, g: T.teamGames, q: quota.join(" / "), k })}</p>
@@ -156,7 +178,8 @@ function tourTeamBracket(x, box) {
       <ol>${m.teams.map((idx, j) => { const tm = T.teams[idx], rep = m.reps[j], place = rep && m.places ? m.places[rep] : null;
         return `<li>${place ? `<i class="tplc p${place}">${place}</i>` : '<i class="tplc">·</i>'}<b>${esc(tm.name)}</b> ${!m.done && canRep(idx) ? `<select data-rep="${m.id}" data-team="${idx}"><option value="">—</option>${tm.members.filter((b) => tlc(rep) === tlc(b) || !busy.has(tlc(b))).map((b) => `<option value="${esc(b)}"${tlc(rep) === tlc(b) ? " selected" : ""}>${esc(tdName(b))}</option>`).join("")}</select>` : rep ? `<span>${tdot(rep)}${tname(rep)}</span>` : `<span class="muted small">${t("tour.team.noRep")}</span>`}</li>`; }).join("")}</ol>
       ${manage && x.status === "running" ? `<button type="button" class="linkbtn" data-res="${m.id}">${m.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`).join("")}</section>`).join("");
-  box.innerHTML = tools + (T.sched.length ? `<p class="muted small">${t("tour.team.repHint", { n: T.repLimit })}</p><p class="terr" id="tserr" role="alert"></p><div class="tbracket">${rounds}</div>` : `<div class="panel empty">${t("tour.team.noGrid")}</div>`);
+  box.innerHTML = bar + tools + (T.sched.length ? `<p class="muted small">${t("tour.team.repHint", { n: T.repLimit })}</p><p class="terr" id="tserr" role="alert"></p><div class="tbracket">${rounds}</div>` : `<div class="panel empty">${t("tour.team.noGrid")}</div>`);
+  bindBar();
   const send = async (path, body, errEl) => {
     try {
       await TAPI(path, Object.assign({ id: x.id }, body)), tgo(x.id, "bracket");

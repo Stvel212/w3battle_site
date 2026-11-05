@@ -83,7 +83,9 @@ function blDiff(a, b) {
     else if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) l += put(x[i++], "removed");
     else r += put(y[j++], "added");
   }
-  return [l, r];
+  // The spaces between two changed words are filled too, so a changed phrase is one block.
+  const join = (s) => s.replace(/<\/span>(\s+)<span class="diff (removed|added)">/g, "$1");
+  return [join(l), join(r)];
 }
 // A proposal's card text may start with a line {"n": title, "i": icon code}: the title and the icon the author chose.
 function blSplit(text) {

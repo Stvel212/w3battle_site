@@ -1506,3 +1506,6 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 
 /* Auras take a quarter of the width, ultimates three quarters */
 @media (min-width: 701px) { .labstats .labsubs { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); } }
+
+/* The home figures: right under the buttons, in the middle */
+html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justify-content: center; text-align: center; }

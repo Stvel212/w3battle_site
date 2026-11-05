@@ -21,12 +21,18 @@ function wilson(w, n) {
   const z = 1.96, p = w / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
   return [Math.max(0, c - h) * 100, Math.min(1, c + h) * 100];
 }
-const DAY = 864e5, nowRef = () => Date.now();
+// The site shows its time in Moscow (UTC+3, no summer time): dates, clock times, the days of the statistics and the date fields.
+const DAY = 864e5, nowRef = () => Date.now(), MSK = "Europe/Moscow", MSK_OFF = 3 * 36e5, mskShift = (ms) => new Date(ms + MSK_OFF);
+// The Moscow calendar day (YYYY-MM-DD) of a moment given in ms or as a stored time text.
+const mskDay = (v) => { const ms = typeof v === "number" ? v : parseTimeC(v); return isNaN(ms) ? "" : mskShift(ms).toISOString().slice(0, 10); };
+const mskHM = (ms) => mskShift(ms).toISOString().slice(11, 16);
+// A datetime-local field holds Moscow time: the value for a moment, and the moment for a value.
+const mskLocal = (ms) => ms ? mskShift(ms).toISOString().slice(0, 16) : "", mskFromLocal = (s) => s ? Date.parse(s + ":00Z") - MSK_OFF : 0;
 function fmtDateNum(iso) {
-  const d = new Date(parseTimeC(iso));
-  if (isNaN(d)) return "—";
-  const z = (n) => String(n).padStart(2, "0");
-  return `${z(d.getDate())}.${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`;
+  const ms = parseTimeC(iso);
+  if (isNaN(ms)) return "—";
+  const d = mskShift(ms), z = (n) => String(n).padStart(2, "0");
+  return `${z(d.getUTCDate())}.${z(d.getUTCMonth() + 1)} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`;
 }
 function parseTimeC(s) {
   return s ? Date.parse(s.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z")) : NaN;

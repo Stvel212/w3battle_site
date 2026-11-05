@@ -1641,3 +1641,22 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tside .tteamgrid { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1100px) { .thero2 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .tside .tgrid2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tournament settings: compact fields */
+.tform { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px 10px; max-width: 880px; }
+.tform .tf { gap: 2px; font-size: .8rem; }
+.tform .tf input, .tform .tf select { padding: 5px 9px; font-size: .9rem; border-radius: 7px; }
+.tform .tf textarea { padding: 6px 9px; font-size: .9rem; max-width: 760px; }
+.tform .tfmt { max-width: 760px; }
+.tform .tfo { padding: 6px 10px; }
+.tform .wide { max-width: 100%; }
+.tform .tf textarea { min-height: 0; }
+.tform .tplanbox, .tform .tcdl { margin: 0; }
+.tform #tspick { max-width: 320px; }
+
+/* Tournament info: the full teams block under the cards, dates inside the status card */
+#tteamfull:not(:empty) { margin-bottom: 14px; }
+#tteamfull > .panel { margin: 0; }
+.tdates { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line, rgba(255,255,255,.12)); }
+.tdates p { margin: 3px 0; }
+.tteamsum .tchips { gap: 6px; }

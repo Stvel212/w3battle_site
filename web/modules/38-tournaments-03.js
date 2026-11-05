@@ -71,15 +71,17 @@ function tourInfo(x, box) {
       <div class="treg">${!tourRegOpen(x) ? "" : me_.battletag ? me_.registered ? `<span class="pill ok">✓ ${t("tour.youIn")}</span><button class="btn ghost2" type="button" data-leave>${t("tour.leave")}</button>` : x.mode !== "team" && x.count >= x.size ? `<span class="muted">${t("tour.full")}</span>` : `<button class="btn primary" type="button" data-join>${t("tour.join")}</button>` : `${bnetButton()}<span class="muted small">${t("tour.loginToJoin")}</span>`}<span class="terr" role="alert"></span></div>
       ${x.players.length ? `<h3>${t("tour.participants")}</h3><div class="tchips">${x.players.map((p) => `<a class="tchip" href="${href("player", p.bt)}">${tdot(p.bt)}${playerLabel(p.bt)}${regBadge(p.bt)}</a>`).join("")}</div>` : ""}</section>`;
   }
+  // All the dates in the card of the status: start, end of the registration, creation, start and end of the games.
+  const dates = `<div class="tdates"><p><b>${t("tour.start")}:</b> ${tdate(x.startAt)}</p>${x.regEnd ? `<p><b>${t("tour.team.regEnd")}:</b> ${tdate(x.regEnd)}</p>` : ""}<p class="muted small">${t("tour.created", { d: tdate(x.createdAt) })}${x.startedAt ? " · " + t("tour.startedAt", { d: tdate(x.startedAt) }) : ""}</p>${x.finishedAt ? `<p><b>${t("tour.end")}:</b> ${tdate(x.finishedAt)}</p>` : ""}</div>`;
+  hero = hero.replace(/<\/section>\s*$/, dates + "</section>");
   const prizes = (x.prizes || []).map((p, i) => [i + 1, p]).filter(([, p]) => p);
   box.innerHTML = `<div class="tinfo">${tourTicket(x)}<div class="tright"><div class="thero2">${hero}<aside class="tside" id="tside">
-    <div class="tgrid2">
-      <section class="panel tbox"><h3>${t("tour.dates")}</h3><p><b>${t("tour.start")}:</b> ${tdate(x.startAt)}</p><p class="muted small">${t("tour.created", { d: tdate(x.createdAt) })}${x.startedAt ? " · " + t("tour.startedAt", { d: tdate(x.startedAt) }) : ""}</p>
-        ${x.finishedAt ? `<p><b>${t("tour.end")}:</b> ${tdate(x.finishedAt)}</p>` : ""}</section>
+    <div class="tgrid2" id="tgrid2">
       <section class="panel tbox"><h3>${t("tour.organizer")}</h3><div class="torg"><span class="tava">${esc(initials(String(x.organizer || "?").split("#")[0]))}</span>${x.organizer ? tname(x.organizer) : "—"}</div></section>
       <section class="panel tbox"><h3>${t("tour.prizeFund")}${x.prizeFund ? ` <span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}</h3>${prizes.length ? `<ul class="tprizes">${prizes.map(([p, v]) => `<li><span>${t("tour.placeN", { n: p })}</span><b>${esc(v)}</b></li>`).join("")}</ul>` : `<p class="muted">${t("tour.noPrizes")}</p>`}</section>
       <section class="panel tbox"><h3>${t("tour.sponsors")}</h3>${x.sponsors && x.sponsors.length ? `<div class="tchips">${x.sponsors.map((s) => `<span class="tchip">${playerLabel(s)}</span>`).join("")}</div>` : '<p class="muted">—</p>'}</section>
     </div></aside></div>
+    <div id="tteamfull"></div>
     ${x.desc ? `<section class="panel tbox"><h3>${t("tour.about")}</h3><div class="post-body">${bb(x.desc)}</div></section>` : ""}
     ${x.rules ? `<section class="panel tbox"><h3>${t("tour.rules")}</h3><div class="post-body">${bb(x.rules)}</div></section>` : ""}
   </div></div>`;

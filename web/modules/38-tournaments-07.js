@@ -8,10 +8,9 @@ async function tourManage(x, box) {
   }
   const v = x || { title: "", size: 16, advance: 1, format: "se", lobbySize: 4, points: [3, 2, 1, 0], swissRounds: 3, finalTop: !0, groupGames: 2, groupAdvance: 2, seeding: "mmr", map: "Survival Chaos Reborn 1.59a", prizes: [], sponsors: [], prizeFund: "", desc: "", rules: "", startAt: null, organizer: "", mode: "standard", regEnd: null }, locked = x && !["upcoming", "registration"].includes(x.status), dtl = (ms) => {
     if (!ms) return "";
-    const d = new Date(ms), p = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    return mskLocal(ms);
   }, st = x ? x.status : null, btn = (a, label, cls = "ghost2") => `<button type="button" class="btn ${cls} sm" data-ta="${a}">${label}</button>`;
-  const chosen = [];
+  const chosen = [], spons = (v.sponsors || []).slice();
   box.innerHTML = `${x ? `<section class="panel tbox tctl"><h3>${t("tour.state")}: ${tstatus(st)}</h3><div class="tctlb">
       ${st === "upcoming" || st === "cancelled" ? btn("open", t("tour.a.open")) : ""}${st === "registration" ? btn("close", t("tour.a.close")) : ""}
       ${st === "upcoming" || st === "registration" ? btn("start", t("tour.a.start", { n: x.players.length }), "primary") : ""}
@@ -54,9 +53,9 @@ async function tourManage(x, box) {
       <label class="tf"><span>${t("tour.organizer")}</span><input name="organizer" maxlength="32" value="${esc(v.organizer || "")}" placeholder="Name#1234" list="tregs"></label>
       <label class="tf"><span>${t("tour.prizeFund")}</span><input name="prizeFund" maxlength="60" value="${esc(v.prizeFund || "")}" placeholder="5000 ₽"></label>
       ${[1, 2, 3, 4].map((p) => `<label class="tf"><span>${t("tour.prizeN", { n: p })}</span><input name="prize${p}" maxlength="80" value="${esc((v.prizes || [])[p - 1] || "")}"></label>`).join("")}
-      <label class="tf wide"><span>${t("tour.sponsors")}</span><input name="sponsors" maxlength="300" value="${esc((v.sponsors || []).join(", "))}" placeholder="${t("tour.sponsorsPh")}"></label>
-      <label class="tf wide"><span>${t("tour.about")}</span><textarea name="desc" rows="4" maxlength="3000">${esc(v.desc || "")}</textarea></label>
-      <label class="tf wide"><span>${t("tour.rules")}</span><textarea name="rules" rows="4" maxlength="3000">${esc(v.rules || "")}</textarea></label>
+      <div class="tf wide"><span>${t("tour.sponsors")}</span><div id="tspick"></div><div class="tchips" id="tschips"></div></div>
+      <label class="tf wide"><span>${t("tour.about")}</span><textarea name="desc" rows="3" maxlength="3000">${esc(v.desc || "")}</textarea></label>
+      <label class="tf wide"><span>${t("tour.rules")}</span><textarea name="rules" rows="3" maxlength="3000">${esc(v.rules || "")}</textarea></label>
       ${locked ? `<p class="muted small wide">${t("tour.lockedNote")}</p>` : ""}
       <div class="tresa wide"><span class="terr" role="alert"></span><button class="btn primary" type="submit">${x ? t("adm.save") : t("tour.create")}</button></div></form>
     ${x && (st === "upcoming" || st === "registration") ? `<section class="panel tbox"><h3>${t("tour.participants")} · ${x.count}/${tsz(x)}</h3>
@@ -66,7 +65,7 @@ async function tourManage(x, box) {
   const go = (id) => {
     nav(`/tournament/${id}/manage`), x && +id === x.id && pages.tournament(String(id), "manage");
   }, fm = $("#tform"), syncForm = () => {
-    const team = (fm.querySelector("[name=mode]:checked") || {}).value === "team", fmt = team ? "team" : (fm.querySelector("[name=format]:checked") || {}).value || "se", k = team ? 4 : +fm.elements.lobbySize.value, sa = fm.elements.startAt.value ? new Date(fm.elements.startAt.value).getTime() : 0;
+    const team = (fm.querySelector("[name=mode]:checked") || {}).value === "team", fmt = team ? "team" : (fm.querySelector("[name=format]:checked") || {}).value || "se", k = team ? 4 : +fm.elements.lobbySize.value, sa = mskFromLocal(fm.elements.startAt.value);
     $("#tprev").innerHTML = sa > Date.now() ? tourIco("clock") + t("tour.u_startsIn") + ": " + tcd(sa) : "";
     $("#tps") && ($("#tps").textContent = fm.elements.size.value);
     fm.querySelectorAll("[data-for]").forEach((el) => el.hidden = !el.dataset.for.split(" ").includes(fmt));
@@ -91,7 +90,7 @@ async function tourManage(x, box) {
     err.textContent = "";
     const val = (n) => f.elements[n] ? f.elements[n].value : "", fields = {
       title: val("title"),
-      startAt: val("startAt") ? new Date(val("startAt")).getTime() : 0,
+      startAt: mskFromLocal(val("startAt")),
       days: val("days").trim(),
       size: +val("size"),
       advance: +val("advance"),
@@ -99,7 +98,7 @@ async function tourManage(x, box) {
       teamCount: +val("teamCount") || 4,
       teamRounds: +val("teamRounds") || 3,
       teamGames: +val("teamGames") || 3,
-      regEnd: val("regEnd") ? new Date(val("regEnd")).getTime() : 0,
+      regEnd: mskFromLocal(val("regEnd")),
       format: (f.querySelector("[name=format]:checked") || {}).value || "se",
       lobbySize: (f.querySelector("[name=mode]:checked") || {}).value === "team" ? 4 : +val("lobbySize"),
       swissRounds: +val("swissRounds"),
@@ -112,7 +111,7 @@ async function tourManage(x, box) {
       organizer: val("organizer").trim(),
       prizeFund: val("prizeFund"),
       prizes: [1, 2, 3, 4].map((p) => val("prize" + p)),
-      sponsors: val("sponsors").split(",").map((s) => s.trim()).filter(Boolean),
+      sponsors: spons.slice(),
       desc: val("desc"),
       rules: val("rules")
     };
@@ -191,6 +190,13 @@ async function tourManage(x, box) {
       $("#torgerr").textContent = TERR(er);
     }
   });
+  // Sponsors: picked among the accounts of the site, like the players.
+  const drawSp = () => {
+    const h = $("#tschips");
+    h.innerHTML = spons.map((s) => `<span class="tchip">${esc(String(s).split("#")[0])}<button type="button" class="linkbtn" data-rms="${esc(s)}" aria-label="${esc(t("adm.remove"))}">✕</button></span>`).join("");
+    h.querySelectorAll("[data-rms]").forEach((b) => b.onclick = () => (spons.splice(spons.indexOf(b.dataset.rms), 1), drawSp()));
+  };
+  tourPicker($("#tspick"), { taken: () => spons, onPick: (bt) => (spons.length < 8 && !spons.some((s) => s.toLowerCase() === bt.toLowerCase()) && spons.push(bt), drawSp()) }), drawSp();
   const cb = $("#tcustom");
   if (cb && $("#tclobs")) {
     const sel = () => [...cb.querySelectorAll("[data-cp]")], lobs = () => Math.max(1, Math.min(64, +$("#tclobs").value || 1));

@@ -67,7 +67,7 @@ export function tournamentFields(fields, old) {
     organizer: textField(f.organizer ?? '', 64, 'bad_organizer', 0),
     prizeFund: textField(f.prizeFund ?? '', 60, 'bad_prize_fund', 0),
     prizes: list(f.prizes ?? [], 8, 80, 'bad_prizes'),
-    sponsors: list(f.sponsors ?? [], 8, 40, 'bad_sponsors').filter(Boolean),
+    sponsors: list(f.sponsors ?? [], 8, 64, 'bad_sponsors').filter(Boolean),
     mode, teamCount: mode === 'team' ? integer(f.teamCount ?? 4, 2, 16, 'bad_team_count') : 0,
     teamRounds: mode === 'team' ? integer(f.teamRounds ?? 3, 1, 20, 'bad_tours') : 0,
     teamGames: mode === 'team' ? integer(f.teamGames ?? 3, 1, 3, 'bad_tours') : 0,

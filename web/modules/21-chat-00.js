@@ -12,7 +12,7 @@ function chatPanel() {
 function chatMsg(m) {
   const lb = LB && LB.find((x) => sameTag(x.tag, m.bt)), d = new Date(m.at), z = (n) => String(n).padStart(2, "0");
   return `<div class="cm${me() && sameTag(me(), m.bt) ? " mine" : ""}" data-id="${m.id}">
-    <span class="ct num" title="${esc(fmtDate(d.toISOString()))}">${z(d.getHours())}:${z(d.getMinutes())}</span>
+    <span class="ct num" title="${esc(fmtDate(d.toISOString()))}">${mskHM(+d)}</span>
     <span class="cb"><a class="cn" href="${href("player", m.bt)}">${lb && lb.rank <= 3 ? rankBadge(lb.rank) : ""}${styledName(m.bt)}</a>${nameTags(m.bt)}${lb ? `<span class="cr num">#${lb.rank} · ${lb.mmr}</span>` : ""}
       ${CH.me && CH.me.admin ? `<button type="button" class="cdel" data-del="${m.id}" title="${esc(t("chat.del"))}">✕</button><button type="button" class="cdel" data-mute="${esc(m.bt)}" title="${esc(t("chat.mute"))}">🔇</button><button type="button" class="cdel" data-fx="${esc(m.bt)}" title="${esc(t("chat.fx.edit"))}">✨</button>` : ""}
       ${m.text ? `<span class="cx${emojiOnly(m.text) ? " cx-emoji" : ""}">${esc(m.text)}</span>` : ""}${chatMedia(m)}</span></div>`;

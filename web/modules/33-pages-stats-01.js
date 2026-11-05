@@ -7,11 +7,11 @@ function descLine(c) {
 // W3Champions and our own Battle.net lobbies (bot and Custom), by UTC day.
 function activity(ms) {
   // The last 30 days, from the first day with a game when that is later.
-  const now = Date.now(), first = ms.reduce((d, m) => m.start && m.start.slice(0, 10) < d ? m.start.slice(0, 10) : d, new Date(now).toISOString().slice(0, 10)),
-    span = Math.min(30, Math.round((Date.parse(new Date(now).toISOString().slice(0, 10)) - Date.parse(first)) / DAY) + 1),
-    days = Array.from({ length: span }, (_, i) => new Date(now - (span - 1 - i) * DAY).toISOString().slice(0, 10)), src = ["ladder", "w3c"];
+  const now = Date.now(), first = ms.reduce((d, m) => m.start && mskDay(m.start) < d ? mskDay(m.start) : d, mskDay(now)),
+    span = Math.min(30, Math.round((Date.parse(mskDay(now)) - Date.parse(first)) / DAY) + 1),
+    days = Array.from({ length: span }, (_, i) => mskDay(now - (span - 1 - i) * DAY)), src = ["ladder", "w3c"];
   const per = Object.fromEntries(src.map((p) => [p, Object.fromEntries(days.map((d) => [d, 0]))]));
-  ms.forEach((m) => { const d = (m.start || "").slice(0, 10), p = matchPool(m); d in per[p] && per[p][d]++; });
+  ms.forEach((m) => { const d = mskDay(m.start || ""), p = matchPool(m); d in per[p] && per[p][d]++; });
   const within = (p, n) => ms.filter((m) => matchPool(m) === p && now - m.t < n * DAY), row = (p) => {
     const m30 = within(p, 30);
     return `<tr><th><i class="actdot ${p}"></i>${t("pool." + p)}</th><td class="n">${fmtInt(per[p][days[days.length - 1]])}</td><td class="n">${fmtInt(within(p, 7).length)}</td><td class="n">${fmtInt(m30.length)}</td>
@@ -49,10 +49,9 @@ pages.stats = async function() {
     };
   }
   function body() {
-    const ms = all.filter((m) => (SF.period === "all" || ref - m.t < +SF.period * DAY) && verMatch(m.ver, SF.ver) && inMmrRange(m.mmr ?? lobbyMmr(m), SF.mmin, SF.mmax)), withS = ms.filter((m) => m.hasStats), durs = withS.map((m) => m.dur).filter(Boolean), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, players = new Set(ms.flatMap((m) => m.players.map((p) => p.tag))).size, { R, total } = raceStats(ms), sp = withS.flatMap((m) => m.players.filter((p) => p.race)), rer = sp.filter((p) => p.rerolls > 0), nor = sp.filter((p) => !p.rerolls), wrOf = (arr) => arr.length ? pct(arr.filter((p) => p.place === 1).length, arr.length) : null, byDay = counter(ms.map((m) => (m.start || "").slice(0, 10))).sort((a, b) => a[0] < b[0] ? -1 : 1), hours = Array(24).fill(0);
+    const ms = all.filter((m) => (SF.period === "all" || ref - m.t < +SF.period * DAY) && verMatch(m.ver, SF.ver) && inMmrRange(m.mmr ?? lobbyMmr(m), SF.mmin, SF.mmax)), withS = ms.filter((m) => m.hasStats), durs = withS.map((m) => m.dur).filter(Boolean), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, players = new Set(ms.flatMap((m) => m.players.map((p) => p.tag))).size, { R, total } = raceStats(ms), sp = withS.flatMap((m) => m.players.filter((p) => p.race)), rer = sp.filter((p) => p.rerolls > 0), nor = sp.filter((p) => !p.rerolls), wrOf = (arr) => arr.length ? pct(arr.filter((p) => p.place === 1).length, arr.length) : null, byDay = counter(ms.map((m) => mskDay(m.start || ""))).sort((a, b) => a[0] < b[0] ? -1 : 1), hours = Array(24).fill(0);
     ms.forEach((m) => {
-      const d = new Date(m.t);
-      isNaN(d) || hours[d.getHours()]++;
+      isNaN(m.t) || hours[mskShift(m.t).getUTCHours()]++;
     });
     const buckets = {};
     durs.forEach((d) => {

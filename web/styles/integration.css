@@ -1536,3 +1536,10 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 @container (max-width: 400px) {
   .scol .shead .prizes.vert { grid-template-columns: minmax(0, 1fr) !important; }
 }
+/* Team tournament: four teams and their captains. */
+.tteamgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 10px 0; }
+.tteam { border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; padding: 10px 12px; }
+.tteam.mine { border-color: rgba(120, 200, 140, .6); }
+.tteam h4 { margin: 0 0 6px; }
+.tteam li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tcap { color: #f0c040; font-size: 12px; font-weight: 600; }

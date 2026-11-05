@@ -35,7 +35,7 @@ const TERR = (e) => {
   money: '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>'
 }[k] || ""}</svg>`, tstatus = (s) => `<span class="tpill ts-${s}">${t("tour.st." + s)}</span>`, tdate = (ms) => ms ? new Intl.DateTimeFormat(loc(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(ms)) : "—", tdateLong = (ms) => ms ? new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long" }).format(new Date(ms)) : "", tfmtName = (x) => t("tour.fmt." + (x.mode === "team" ? "team" : x.format || "se")), tformat = (x) => {
   const k = x.lobbySize || 4, f = x.format || "se";
-  if (x.mode === "team") return `${tfmtName(x)} · ${t("tour.team.4x3")}`;
+  if (x.mode === "team") return `${tfmtName(x)} · ${t("tour.team.teamsN", { n: x.teamCount || 4 })}`;
   return f === "swiss" ? `${tfmtName(x)} · ${t("tour.toursN", { n: x.swissRounds })} · ${t("tour.lobbyK", { k })}${x.finalTop ? " · " + t("tour.finalTopK", { k }) : ""}` : f === "groups" ? `${tfmtName(x)} · ${t("tour.groupsOf", { k })} · ${t("tour.gamesN", { n: x.groupGames })} · ${t("tour.qualN", { n: x.groupAdvance })}` : `${tfmtName(x)} · ${t("tour.lobbyK", { k })} · ${t("tour.advN", { n: x.advance })}`;
 }, GL = (i) => String.fromCharCode(65 + i);
 

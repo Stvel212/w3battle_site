@@ -5,7 +5,7 @@ import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision
 import { canDelete, canManage, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
 import { refreshIdentity } from './web-auth-identity.js';
-import { TEAMS, checkTeamRound, isTeam, regOpen, setTeams, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
+import { checkTeamRound, draftStarted, isTeam, regOpen, resetDraft, setTeams, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
 function log(t, ctx, type, text = '') {
   t.log.push({ at: ctx.now, by: ctx.user.bt, type, text: String(text).slice(0, 300) });
@@ -80,7 +80,7 @@ async function action(ctx, t, body) {
     if (!['upcoming', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
     t.status = t.status === 'cancelled' && t.cancelledFrom === 'running' ? 'running' : 'registration';
     delete t.cancelledFrom;
-    if (isTeam(t) && t.status === 'registration') { t.teams = []; t.picks = {}; }
+    if (isTeam(t) && t.status === 'registration') { t.teams = []; resetDraft(t); }
   } else if (name === 'close') {
     if (t.status !== 'registration') throw new ApiError(400, 'bad_state');
     t.status = 'upcoming';
@@ -99,16 +99,29 @@ async function action(ctx, t, body) {
     } else {
       t.players = t.players.filter(p => p !== found);
       // A removed teammate breaks the teams: the organizer arranges them again.
-      if (found && isTeam(t) && teamIndex(t, found.bt) >= 0) { t.teams = []; t.picks = {}; }
+      if (found && isTeam(t) && teamIndex(t, found.bt) >= 0) { t.teams = []; resetDraft(t); }
     }
     log(t, ctx, name, bt);
+    return;
+  } else if (name === 'organizer') {
+    // A site admin can change the organizer at any moment, whatever the state of the tournament.
+    if (!canDelete(ctx.user)) throw new ApiError(403, 'forbidden');
+    t.organizer = textField(body.organizer, 64, 'bad_organizer', 0);
+    log(t, ctx, 'organizer', t.organizer);
     return;
   } else if (name === 'teams') {
     // After the registration: the organizer puts the applicants into the four teams.
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
     editableRoster(t);
     if (regOpen(t, ctx.now)) throw new ApiError(400, 'reg_open');
+    if (draftStarted(t)) throw new ApiError(400, 'draft_started');
     setTeams(t, body.teams);
+  } else if (name === 'resetdraft') {
+    // Back to the captains alone: the ready marks and the picks are cleared.
+    if (!isTeam(t)) throw new ApiError(400, 'bad_state');
+    editableRoster(t);
+    for (const team of t.teams || []) team.members = [team.captain];
+    resetDraft(t);
   } else if (name === 'round' || name === 'finish') {
     // The organizer's own bracket: each round is set by hand, after the previous one is played.
     if (t.format !== 'custom' || t.status !== 'running') throw new ApiError(400, 'bad_state');
@@ -120,7 +133,7 @@ async function action(ctx, t, body) {
     } else {
       let raw = body.lobbies;
       // The captains' choice is used when the organizer sends none.
-      if (isTeam(t) && raw === undefined) raw = [Array.from({ length: TEAMS }, (_, i) => t.picks?.[i])];
+      if (isTeam(t) && raw === undefined) raw = [Object.keys(t.picks || {}).map(Number).sort((a, b) => a - b).slice(0, 4).map(i => t.picks[i])];
       if (!Array.isArray(raw) || !raw.length || raw.length > 64) throw new ApiError(400, 'bad_round');
       const roster = new Map(t.players.map(p => [p.bt.toLowerCase(), p.bt])), used = new Set();
       const groups = raw.map(g => {
@@ -196,6 +209,7 @@ async function teamSelf(ctx, body) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const t = await getTournament(ctx, body.id);
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
+    settleDraft(t, ctx.now);
     const type = teamCommand(t, user, body, ctx.now);
     log(t, ctx, type, body.bt || body.rep || '');
     try {
@@ -242,6 +256,13 @@ export async function tournamentRoute(context) {
     }
     if (route === 'get') {
       const t = await getTournament(ctx, url.searchParams.get('id'));
+      // A pick whose time is up is made by whoever looks at the room first.
+      if (isTeam(t) && ctx.user && t.draft?.phase === 'pick' && ctx.now >= t.draft.deadline && settleDraft(t, ctx.now)) {
+        try { await saveTournament(ctx, t, 'tour.vote'); } catch (error) {
+          if (error.message !== 'revision_conflict') throw error;
+          return json(tournamentFull(await getTournament(ctx, t.id), ctx.user, await countries(ctx, t)));
+        }
+      }
       return json(tournamentFull(t, ctx.user, await countries(ctx, t)));
     }
     throw new ApiError(405, 'method_not_allowed');

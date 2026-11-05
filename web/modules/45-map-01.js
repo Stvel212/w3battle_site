@@ -217,6 +217,11 @@ async function adMapEdit(box, c) {
           <button type="button" class="btn ghost2" id="mpgitgo" disabled>${t("mp.adm.gitGo")}</button></div>
         <p class="small" id="mpgitn" role="status"></p>
       </details>
+      <div class="mprow mpclear"><b>${t("mp.adm.clear")}</b>
+        <button type="button" class="btn ghost2 small tldel" data-clear="all">${t("mp.adm.clearAll")}</button>
+        <button type="button" class="btn ghost2 small" data-clear="git">🧰 ${t("mp.adm.clearGit")}</button>
+        <button type="button" class="btn ghost2 small" data-clear="kb">${t("mp.adm.clearKb")}</button>
+        <span class="muted small mpgrow" id="mpclearn" role="status">${t("mp.adm.clearHint")}</span></div>
       <div class="mpsecs">${["global", "fixes"].map(secField).join("")}</div>
       <div class="mpraces"><div class="mpraces-h"><b>🏰 ${t("mp.sec.races")}</b> <i class="muted small" data-n="races"></i><span class="muted small">${t("mp.adm.racesHint")}</span></div>
         <div class="mprlist" id="mprlist"></div>
@@ -381,6 +386,56 @@ async function adMapEdit(box, c) {
     update();
   };
   mpRaceBlocks(x.sections.races).forEach(([race, body]) => raceRow(race || t("mp.sec.other"), body));
+  // What the git and the knowledge-base comparisons wrote, line by line, kept in this
+  // browser for this changelog, so either can be taken out again; a line edited since
+  // is the admin's own and stays.
+  const srcKey = (id) => "mpsrc:" + (id || "new"), src = (() => {
+    try {
+      const v = JSON.parse(store.get(srcKey(c && c.id)) || "{}");
+      return { git: new Set(v.git || []), kb: new Set(v.kb || []) };
+    } catch {
+      return { git: new Set(), kb: new Set() };
+    }
+  })();
+  const srcSave = (id) => {
+    store.set(srcKey(id), JSON.stringify({ git: [...src.git], kb: [...src.kb] }));
+    box.querySelectorAll("[data-clear]").forEach((b) => b.dataset.clear !== "all" && (b.disabled = !src[b.dataset.clear].size));
+  };
+  const srcAdd = (k, text) => String(text || "").split("\n").forEach((l) => (l = l.trim()) && !/^#{1,6}\s/.test(l) && src[k].add(l));
+  // A text without the given lines; headings left with nothing under them go too.
+  const strip = (text, lines) => {
+    const ls = String(text || "").split("\n").filter((l) => !lines.has(l.trim()) || /^#{1,6}\s/.test(l.trim()));
+    const keep = ls.filter((l, i) => {
+      const h = /^(#{1,6})\s/.exec(l.trim());
+      if (!h) return !0;
+      for (const n of ls.slice(i + 1)) {
+        const m = /^(#{1,6})\s/.exec(n.trim());
+        if (m && m[1].length <= h[1].length) return !1;
+        if (n.trim() && !m) return !0;
+      }
+      return !1;
+    });
+    return keep.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
+  const clearNote = $$("#mpclearn");
+  box.querySelectorAll("[data-clear]").forEach((b) => b.onclick = () => {
+    const k = b.dataset.clear;
+    if (!confirm(t("mp.adm.clearSure_" + k))) return;
+    const lines = k === "all" ? null : src[k];
+    let n = 0;
+    box.querySelectorAll("[data-s]").forEach((el) => {
+      if (!el.value.trim() || lines && (el.dataset.s === "tech")) return;
+      const v = lines ? strip(el.value, lines) : "";
+      v !== el.value.trim() && (n++, el.value = v);
+    });
+    box.querySelectorAll(".mprace").forEach((row) => {
+      const ta = row.querySelector("[data-rbody]"), v = lines ? strip(ta.value, lines) : "";
+      v !== ta.value.trim() && n++, v ? ta.value = v : row.remove();
+    });
+    k === "all" ? (src.git.clear(), src.kb.clear()) : src[k].clear();
+    srcSave(c && c.id), update(), clearNote.textContent = n ? t("mp.adm.cleared", { n }) : t("mp.adm.clearNone");
+  });
+  srcSave(c && c.id);
   $$("#mpraceadd").onclick = () => {
     const input = $$("#mpracenew"), name = input.value.trim();
     if (!name) return input.focus();
@@ -399,7 +454,7 @@ async function adMapEdit(box, c) {
     e.target.disabled = !0;
     try {
       const r = await mpFromKb(name);
-      $$("#mpver").value.trim() || ($$("#mpver").value = r.to), fill(r.sections), err.textContent = !Object.keys(r.sections).length ? t("mp.adm.kbNone")
+      $$("#mpver").value.trim() || ($$("#mpver").value = r.to), srcAdd("kb", r.sections.races), srcSave(c && c.id), fill(r.sections), err.textContent = !Object.keys(r.sections).length ? t("mp.adm.kbNone")
         : Object.keys(r.cut).length ? t("mp.adm.kbCut", { s: Object.keys(r.cut).map((k) => t("mp.sec." + k)).join(", ") }) : "";
     } catch {
       err.textContent = t("tl.err.other");
@@ -412,7 +467,7 @@ async function adMapEdit(box, c) {
       const body = { version: x.version, title: x.title, released: x.released, sections: x.sections, download: x.download, published: x.published };
       c && (body.id = c.id, body.updated = c.updated);
       const r = await MPAPI("save", body);
-      MP.data = null, adminToast(t("mp.adm.saved")), nav("/admin/map/" + r.changelog.id, !0);
+      c || (srcSave(r.changelog.id), store.set(srcKey(), "{}")), MP.data = null, adminToast(t("mp.adm.saved")), nav("/admin/map/" + r.changelog.id, !0);
     } catch (ex) {
       err.textContent = MPERR(ex.message);
     }
@@ -516,6 +571,7 @@ async function adMapEdit(box, c) {
       box.querySelectorAll(".mprace").forEach((row) => row.remove());
       global.value = general ? general[1] : "";
       blocks.filter((b) => b !== general).forEach(([race, body]) => raceRow(race, body));
+      src.git.clear(), src.kb.clear(), srcAdd("git", r.markdown), srcSave(c && c.id);
       update(), gitNote.textContent = `${r.info || ""} ${t("mp.adm.gitDone")}`.trim(), $$(".mpraces").scrollIntoView({ block: "start", behavior: "smooth" });
       // Patch notes the repository keeps, changed in the range: into the sections.
       (r.patchnotes || []).forEach((n) => {

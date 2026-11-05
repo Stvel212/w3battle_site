@@ -309,7 +309,7 @@
       "gridManual": "Arrange by hand",
       "gridClear": "Clear the grid",
       "gridFrozen": "The grid can be made when the teams are frozen (the picks are over).",
-      "tourN": "Tour {n}",
+      "tourN": "Match {n}",
       "perTeam": "each team: {q} match(es)",
       "saveGrid": "Save the grid",
       "noRep": "no representative yet",

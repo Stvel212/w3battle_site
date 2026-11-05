@@ -13,7 +13,7 @@ function blTextCard(tile, v) {
   const colour = (c) => (BL_ABIL.find(([n]) => n === c) || [])[1] || "inherit";
   return `<article class="kbcard blprev"><span class="bltype on big"><span>${esc(tile)}</span></span><div class="kbbody"><h3>${esc(v.name || t("bal.b.namePh"))}</h3>
       ${v.rep ? `<p class="muted small">${t("bal.b.replaces")}: ${esc(v.rep)}</p>` : ""}${v.stats.length ? `<ul class="blbul">${v.stats.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-      ${v.abil.map((a) => `<div class="blabp"><b style="color:${colour(a.cat)}">${esc(a.name)}</b> <span class="blabc">(${esc(a.cat)})</span>${a.desc ? `<div class="blabd">${esc(a.desc)}</div>` : ""}</div>`).join("")}
+      ${v.abil.map((a) => `<div class="blabp"><b style="color:${colour(a.cat)}">${esc(a.name)}</b> <span class="blabc">(${esc(a.cat)})</span>${a.desc ? `<div class="blabd">${esc(a.desc).replace(/\n/g, "<br>")}</div>` : ""}</div>`).join("")}
       ${v.info ? `<p class="blinfo"><span class="blcmph">${t("bal.b.info")}</span><br>${esc(v.info).replace(/\n/g, "<br>")}</p>` : ""}</div></article>`;
 }
 // The section labels of a saved constructor text are written in English; texts saved by the site in Russian are read too,
@@ -35,6 +35,11 @@ function blCardFields(text) {
     else if (is(l, "abil")) sec = "abil";
     else if (is(l, "info")) sec = "info";
     else if (sec === "stats" && l.startsWith("- ")) v.stats.push(l.slice(2));
+    // A line typed by hand in the editor is kept, not dropped: a number line before the sections or in the numbers is one more
+    // number, a line in the abilities goes on the previous one's text.
+    else if (!l.trim()) continue;
+    else if (sec !== "abil") v.stats.push(l.trim());
+    else if (!l.startsWith("- ") && v.abil.length) v.abil[v.abil.length - 1].desc += (v.abil[v.abil.length - 1].desc ? "\n" : "") + l;
     else if (sec === "abil" && l.startsWith("- ")) {
       const a = /^- (.*?) \(([^)]+)\)(?:: ([\s\S]*))?$/.exec(l);
       v.abil.push(a ? { name: a[1], cat: a[2], desc: a[3] || "" } : { name: l.slice(2), cat: "", desc: "" });

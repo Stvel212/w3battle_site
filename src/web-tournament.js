@@ -115,7 +115,7 @@ async function action(ctx, t, body) {
     setRep(t, Number(body.match), integer(body.team, 0, 63, 'bad_teams'), body.rep ?? null);
   } else if (name === 'winner') {
     // The organizer marks which team won a game (or clears the mark).
-    if (!isTeam(t) || !['running', 'finished'].includes(t.status)) throw new ApiError(400, 'bad_state');
+    if (!isTeam(t) || t.status === 'cancelled') throw new ApiError(400, 'bad_state');
     setWinner(t, Number(body.match), body.team === null ? null : Number(body.team));
     log(t, ctx, 'winner', `#${body.match}: ${body.team === null ? '-' : t.teams[Number(body.team)]?.name || ''}`);
     syncFinish(ctx, t);

@@ -148,10 +148,10 @@ function tourTeamPretty(x) {
   if (!T.sched.length) return `<div class="panel empty">${t("tour.team.noGrid")}</div>`;
   const all = T.sched.flatMap((r) => r.matches), done = all.filter((m) => m.done).length;
   return `<div class="tpbar"><span class="track big"><i style="width:${Math.round(done / all.length * 100)}%"></i></span><span class="muted small">${t("tour.lobbiesPlayed", { a: done, b: all.length })}</span></div>
-    <div class="tptours">${T.sched.map((r) => `<section class="tptour"><h3><span>${t("tour.team.tourN", { n: r.n })}</span><small>${t("tour.lobbiesN", { n: r.matches.length })}</small></h3>
-      <div class="tpgrid">${r.matches.map((m) => {
+    <div class="tptours">${T.sched.map((r) => `<section class="tptour">
+      <div class="tpgrid">${r.matches.map((m, mi) => {
         const rows = m.teams.map((idx, j) => ({ tm: T.teams[idx], rep: m.reps[j], win: m.winner === idx, place: m.places && m.reps[j] ? m.places[m.reps[j]] : 0 })).sort((a, b) => (b.win - a.win) || (a.place || 9) - (b.place || 9));
-        return `<article class="tpm${m.done ? " done" : ""}"><header>${tgame(m.game)}<span class="tpst">${m.done ? t("tour.team.finished") : t("tour.pending")}</span></header>
+        return `<article class="tpm${m.done ? " done" : ""}"><header><b>${t("tour.team.tourN", { n: r.n })}${r.matches.length > 1 ? "." + (mi + 1) : ""}</b>${tgame(m.game)}<span class="tpst">${m.done ? t("tour.team.finished") : t("tour.pending")}</span></header>
           ${rows.map((q) => `<div class="tpt${q.win ? " win" : q.place ? " p" + q.place : ""}"><i class="tpp">${q.win ? tourIco("trophy") : q.place || "·"}</i><div class="tpw"><b>${esc(q.tm.name)}</b><span>${q.rep ? tdot(q.rep) + playerLabel(q.rep) : `<em>${t("tour.team.noRep")}</em>`}</span></div></div>`).join("")}</article>`;
       }).join("")}</div></section>`).join("")}</div>`;
 }
@@ -173,11 +173,11 @@ function tourTeamBracket(x, box) {
   // A player who already plays a match is not offered for another one.
   const busy = new Set(T.sched.flatMap((r) => r.matches.flatMap((m) => m.reps.filter(Boolean).map(tlc))));
   const canRep = (idx) => (manage || myCap === idx) && x.status !== "finished";
-  const rounds = T.sched.map((r) => `<section class="tcol"><h3>${t("tour.team.tourN", { n: r.n })}<span class="muted small">${t("tour.lobbiesN", { n: r.matches.length })}</span></h3>
+  const rounds = T.sched.map((r) => `<section class="tcol"><h3>${t("tour.team.tourN", { n: r.n })}</h3>
     ${r.matches.map((m) => `<article class="tlob${m.done ? " done" : ""}" data-mt="${m.id}"><header><b>${t("tour.gameN", { n: m.id })}</b>${tgame(m.game)}${m.done ? '<span class="tok">✓</span>' : `<span class="muted small">${t("tour.pending")}</span>`}</header>
       <ol>${m.teams.map((idx, j) => { const tm = T.teams[idx], rep = m.reps[j], place = rep && m.places ? m.places[rep] : null;
         return `<li>${place ? `<i class="tplc p${place}">${place}</i>` : '<i class="tplc">·</i>'}<b>${esc(tm.name)}</b> ${!m.done && canRep(idx) ? `<select data-rep="${m.id}" data-team="${idx}"><option value="">—</option>${tm.members.filter((b) => tlc(rep) === tlc(b) || !busy.has(tlc(b))).map((b) => `<option value="${esc(b)}"${tlc(rep) === tlc(b) ? " selected" : ""}>${esc(tdName(b))}</option>`).join("")}</select>` : rep ? `<span>${tdot(rep)}${tname(rep)}</span>` : `<span class="muted small">${t("tour.team.noRep")}</span>`}</li>`; }).join("")}</ol>
-      ${manage && (x.status === "running" || x.status === "finished") ? `<div class="tpwin"><span class="muted small">${t("tour.team.winner")}:</span>${m.teams.map((idx) => `<button type="button" class="btn ${m.winner === idx ? "primary" : "ghost2"} sm" data-win="${m.id}" data-wt="${idx}" title="${esc(t(m.winner === idx ? "tour.team.winnerClear" : "tour.team.winnerSet"))}">${tourIco("trophy")} ${esc(T.teams[idx].name)}</button>`).join("")}</div>` : ""}${manage && x.status === "running" ? `<button type="button" class="linkbtn" data-res="${m.id}">${m.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`).join("")}</section>`).join("");
+      ${manage && x.status !== "cancelled" ? `<div class="tpwin"><span class="muted small">${t("tour.team.winner")}:</span>${m.teams.map((idx) => `<button type="button" class="btn ${m.winner === idx ? "primary" : "ghost2"} sm" data-win="${m.id}" data-wt="${idx}" title="${esc(t(m.winner === idx ? "tour.team.winnerClear" : "tour.team.winnerSet"))}">${tourIco("trophy")} ${esc(T.teams[idx].name)}</button>`).join("")}</div>` : ""}${manage && x.status === "running" ? `<button type="button" class="linkbtn" data-res="${m.id}">${m.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`).join("")}</section>`).join("");
   box.innerHTML = bar + tools + (T.sched.length ? `<p class="muted small">${t("tour.team.repHint", { n: T.repLimit })}</p><p class="terr" id="tserr" role="alert"></p><div class="tbracket">${rounds}</div>` : `<div class="panel empty">${t("tour.team.noGrid")}</div>`);
   bindBar();
   const send = async (path, body, errEl) => {

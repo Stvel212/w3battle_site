@@ -370,7 +370,8 @@
     "exports": "Открытые данные (JSON)",
     "yes": "да",
     "loadingDays": "Подгружаем историю: {a} из {b} дней. Список обновится сам.",
-    "ourDiscord": "Наш Discord"
+    "ourDiscord": "Наш Discord",
+    "beta": "Бета"
   },
   "cab": {
     "title": "Личный кабинет",

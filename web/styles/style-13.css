@@ -126,3 +126,8 @@ details.mpsec[open] summary { margin-bottom: 6px; }
 .mprace-h input { flex: 1; font-weight: 700; font-size: 1rem; }
 .mprace textarea { width: 100%; box-sizing: border-box; }
 @media (max-width: 600px) { .mprlist { grid-template-columns: 1fr; } }
+
+/* A page still in beta: a small badge after its name in the menu and its heading */
+.nbeta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1.5;
+  letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; color: var(--accent, #f0b54a); border: 1px solid currentColor; opacity: .9; }
+h1 .nbeta { font-size: 12px; vertical-align: .4em; }

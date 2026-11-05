@@ -370,7 +370,8 @@
     "exports": "Open data (JSON)",
     "yes": "yes",
     "loadingDays": "Loading history: {a} of {b} days. The list updates on its own.",
-    "ourDiscord": "Our Discord"
+    "ourDiscord": "Our Discord",
+    "beta": "Beta"
   },
   "cab": {
     "title": "My page",

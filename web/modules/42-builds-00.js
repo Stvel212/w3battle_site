@@ -79,7 +79,7 @@ function bdCard(b, cat) {
 }
 async function bdList() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage">
-    <header class="panel thead"><span class="thead-i tlhico">${bdSvg}</span><div><h1>${t("bd.title")}</h1><p>${t("bd.sub")}</p></div>
+    <header class="panel thead"><span class="thead-i tlhico">${bdSvg}</span><div><h1>${t("bd.title")} <b class="nbeta">${t("common.beta")}</b></h1><p>${t("bd.sub")}</p></div>
       <div class="tlacts"><a class="btn primary" href="/builds/new">＋ ${t("bd.create")}</a></div></header>
     <div class="tfilter"><select id="bdrf" aria-label="${esc(t("bd.race"))}"><option value="">${t("bd.allRaces")}</option></select>
       <select id="bdvf" aria-label="${esc(t("tl.version"))}"><option value="">${t("tl.allVersions")}</option></select></div>

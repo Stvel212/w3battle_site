@@ -1615,3 +1615,9 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .blgpick { display: inline-flex; gap: 8px; flex: 1; min-width: 200px; flex-wrap: wrap; }
 .blgpick select { min-width: 180px; }
 .blgroupf .blgpick { display: flex; }
+
+/* Author tab: the grouped proposals on the left, the rest on the right, from the same line */
+.blcards > .blauthorbar { grid-column: 1 / -1; }
+.blcards > .blacol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.blacol .blgsec { margin-bottom: 10px; }
+.blacol .blgsec > h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

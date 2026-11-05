@@ -1509,3 +1509,5 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 
 /* The home figures: right under the buttons, in the middle */
 html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justify-content: center; text-align: center; }
+
+.profile-owner-label{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:5px 9px;border:1px solid #b99043;border-radius:5px;background:linear-gradient(135deg,#4b3521,#231b14);color:#ffe2a0;font:700 12px/1.2 system-ui;letter-spacing:.04em;box-shadow:0 0 12px #d8a84930;text-shadow:0 0 8px #d8a84955}.profile-owner-label>span{font-size:18px;color:#ffcf64}

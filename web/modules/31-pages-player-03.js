@@ -29,6 +29,8 @@ pages.player = async function(tag) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
     return;
   }
+// These public profile labels are cosmetic; authorization uses Battle.net IDs on the server.
+  const profileOwners = new Set(["tigercubtw#2620", "deadnoobs#21401"]);
   const realTag = p ? p.tag : (all.realTag || tag);
   p && !p.region && all.rows.length && (p.region = all.rows[0].p.region);
   const isMe = me() && sameTag(me(), realTag);
@@ -58,7 +60,7 @@ pages.player = async function(tag) {
     ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${lang === "ru" ? "ЛИЧНЫЙ КАБИНЕТ" : "MY ACCOUNT"}</span><h1>${lang === "ru" ? "Мой профиль" : "My profile"}</h1><p>${lang === "ru" ? "Ваша история матчей, статистика и прогресс на арене." : "Your matches, statistics and arena progress."}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
     <div class="profile" data-league="${mmrLeague(rec) !== "unranked" ? mmrLeague(rec) : "unranked"}">
       <aside class="panel pside">
-        <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag, !0)} </h1></div></div>
+        <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag, !0)} ${profileOwners.has(realTag.toLowerCase()) ? `<span class="profile-owner-label"><span aria-hidden="true">♛</span> ${lang === "ru" ? "Владелец" : "Owner"}</span>` : ""} </h1></div></div>
         <div class="pident">${avatar(realTag, a.raceList)}<div class="prate"><div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div>${profileEmblem(rec)}</div></div>
         <section class="profile-rating-switch">
         <div class="pstat">

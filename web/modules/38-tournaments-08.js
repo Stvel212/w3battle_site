@@ -86,7 +86,7 @@ function tourRoom(x, host) {
 // The info tab: the registration time, the room, the teams, the team table.
 function tourTeam(x, box) {
   tdStop();
-  const host = box.querySelector(".tright");
+  const host = box.querySelector("#tside") || box.querySelector(".tright");
   if (!host || !x.team) return;
   const T = x.team, live = ["registration", "upcoming", "running"].includes(x.status), sec = document.createElement("section");
   sec.className = "panel tbox tteams";
@@ -103,7 +103,7 @@ function tourTeam(x, box) {
     ${T.teams.length ? `<p class="muted small">${t("tour.team.rule")}</p>${room ? "" : `<div class="tteamgrid">${cards}</div>`}` : `<p class="muted">${t("tour.team.noTeams")}</p>`}
     ${played ? `<h3>${t("tour.team.standings")}</h3><div class="tablewrap"><table class="mgt"><thead><tr><th>#</th><th>${t("tour.team.team")}</th><th class="n">${t("tour.pts")}</th><th class="n">${t("tour.firstsShort")}</th></tr></thead><tbody>${T.standings.map((r) => `<tr class="${x.status === "finished" && r.place === 1 ? "pz1" : ""}"><td>${r.place}</td><td>${esc(r.name)}</td><td class="n"><b>${r.points}</b></td><td class="n">${r.firsts}/${r.played}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <p class="terr" role="alert"></p>`;
-  host.insertBefore(sec, host.children[1] || null);
+  host.insertBefore(sec, host.firstChild);
   room && tourRoom(x, sec.querySelector("#tdraft"));
 }
 

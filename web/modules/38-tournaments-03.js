@@ -72,14 +72,14 @@ function tourInfo(x, box) {
       ${x.players.length ? `<h3>${t("tour.participants")}</h3><div class="tchips">${x.players.map((p) => `<a class="tchip" href="${href("player", p.bt)}">${tdot(p.bt)}${playerLabel(p.bt)}${regBadge(p.bt)}</a>`).join("")}</div>` : ""}</section>`;
   }
   const prizes = (x.prizes || []).map((p, i) => [i + 1, p]).filter(([, p]) => p);
-  box.innerHTML = `<div class="tinfo">${tourTicket(x)}<div class="tright">${hero}
+  box.innerHTML = `<div class="tinfo">${tourTicket(x)}<div class="tright"><div class="thero2">${hero}<aside class="tside" id="tside">
     <div class="tgrid2">
       <section class="panel tbox"><h3>${t("tour.dates")}</h3><p><b>${t("tour.start")}:</b> ${tdate(x.startAt)}</p><p class="muted small">${t("tour.created", { d: tdate(x.createdAt) })}${x.startedAt ? " · " + t("tour.startedAt", { d: tdate(x.startedAt) }) : ""}</p>
         ${x.finishedAt ? `<p><b>${t("tour.end")}:</b> ${tdate(x.finishedAt)}</p>` : ""}</section>
       <section class="panel tbox"><h3>${t("tour.organizer")}</h3><div class="torg"><span class="tava">${esc(initials(String(x.organizer || "?").split("#")[0]))}</span>${x.organizer ? tname(x.organizer) : "—"}</div></section>
       <section class="panel tbox"><h3>${t("tour.prizeFund")}${x.prizeFund ? ` <span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}</h3>${prizes.length ? `<ul class="tprizes">${prizes.map(([p, v]) => `<li><span>${t("tour.placeN", { n: p })}</span><b>${esc(v)}</b></li>`).join("")}</ul>` : `<p class="muted">${t("tour.noPrizes")}</p>`}</section>
       <section class="panel tbox"><h3>${t("tour.sponsors")}</h3>${x.sponsors && x.sponsors.length ? `<div class="tchips">${x.sponsors.map((s) => `<span class="tchip">${playerLabel(s)}</span>`).join("")}</div>` : '<p class="muted">—</p>'}</section>
-    </div>
+    </div></aside></div>
     ${x.desc ? `<section class="panel tbox"><h3>${t("tour.about")}</h3><div class="post-body">${bb(x.desc)}</div></section>` : ""}
     ${x.rules ? `<section class="panel tbox"><h3>${t("tour.rules")}</h3><div class="post-body">${bb(x.rules)}</div></section>` : ""}
   </div></div>`;

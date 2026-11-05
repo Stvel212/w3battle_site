@@ -1511,3 +1511,11 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justify-content: center; text-align: center; }
 
 .profile-owner-label{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:5px 9px;border:1px solid #b99043;border-radius:5px;background:linear-gradient(135deg,#4b3521,#231b14);color:#ffe2a0;font:700 12px/1.2 system-ui;letter-spacing:.04em;box-shadow:0 0 12px #d8a84930;text-shadow:0 0 8px #d8a84955}.profile-owner-label>span{font-size:18px;color:#ffcf64}
+
+/* Team tournament: four teams and their captains. */
+.tteamgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 10px 0; }
+.tteam { border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; padding: 10px 12px; }
+.tteam.mine { border-color: rgba(120, 200, 140, .6); }
+.tteam h4 { margin: 0 0 6px; }
+.tteam li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tcap { color: #f0c040; font-size: 12px; font-weight: 600; }

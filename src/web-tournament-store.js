@@ -5,7 +5,7 @@ export function eventAuthority(ctx, action) {
   if (action === 'tour.leave') return {
     sql: 'EXISTS(SELECT 1 FROM web_users WHERE id=?)', values: [ctx.user.id],
   };
-  return authority(ctx, action === 'tour.join' ? 0 : action === 'tour.delete' ? 2 : 1);
+  return authority(ctx, action === 'tour.join' || action === 'tour.vote' ? 0 : action === 'tour.delete' ? 2 : 1);
 }
 
 export function eventId(value) {

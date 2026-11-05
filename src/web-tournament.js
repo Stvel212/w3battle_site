@@ -2,9 +2,10 @@ import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson,
   requirePosting, requireStaff, requireUser, textField } from './web-common.js';
 import { advanceIfDone, customRound, standings, startRounds } from './web-tournament-core.js';
 import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision, getTournament, saveTournament } from './web-tournament-store.js';
-import { canManage, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
+import { canDelete, canManage, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
 import { refreshIdentity } from './web-auth-identity.js';
+import { TEAMS, checkTeamRound, isTeam, regOpen, setTeams, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
 function log(t, ctx, type, text = '') {
   t.log.push({ at: ctx.now, by: ctx.user.bt, type, text: String(text).slice(0, 300) });
@@ -51,14 +52,14 @@ async function registration(ctx, body, joining) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const t = await getTournament(ctx, body.id);
     if (body.revision !== undefined) expectedRevision(body, t.revision);
-    if (t.status !== 'registration') throw new ApiError(403, 'closed');
+    if (!regOpen(t, ctx.now)) throw new ApiError(403, 'closed');
     const existing = member(t, user);
     if ((joining && existing?.uid === user.id) || (!joining && !existing))
       return json({ ok: true, count: t.players.length, revision: t.revision });
     if (joining) {
       if (existing) existing.uid = user.id;
       else {
-        if (t.players.length >= t.size) throw new ApiError(403, 'full');
+        if (!isTeam(t) && t.players.length >= t.size) throw new ApiError(403, 'full');
         if (t.players.some(p => p.bt.toLowerCase() === user.bt.toLowerCase())) throw new ApiError(409, 'already');
         t.players.push({ uid: user.id, bt: user.bt, at: ctx.now });
       }
@@ -79,23 +80,35 @@ async function action(ctx, t, body) {
     if (!['upcoming', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
     t.status = t.status === 'cancelled' && t.cancelledFrom === 'running' ? 'running' : 'registration';
     delete t.cancelledFrom;
+    if (isTeam(t) && t.status === 'registration') { t.teams = []; t.picks = {}; }
   } else if (name === 'close') {
     if (t.status !== 'registration') throw new ApiError(400, 'bad_state');
     t.status = 'upcoming';
   } else if (name === 'add' || name === 'remove') {
     editableRoster(t);
     const bt = textField(body.battletag, 64, 'bad_battletag');
-    if (!/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(bt)) throw new ApiError(400, 'bad_battletag');
+    // Site admins may register any nick, also without a number (for tests).
+    if (!/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(bt) && !(canDelete(ctx.user) && /^[^\s\x00-\x1f\x7f#]{1,32}$/u.test(bt))) throw new ApiError(400, 'bad_battletag');
     const user = await ctx.db.prepare('SELECT id,battletag,mute_until FROM web_users WHERE battletag=?').bind(bt).first();
     const found = t.players.find(p => p.bt.toLowerCase() === bt.toLowerCase() || (user && p.uid === user.id));
     if (name === 'add') {
       if (found) throw new ApiError(400, 'already');
       if (user?.mute_until > ctx.now) throw new ApiError(403, 'muted');
-      if (t.players.length >= t.size) throw new ApiError(403, 'full');
+      if (!isTeam(t) && t.players.length >= t.size) throw new ApiError(403, 'full');
       t.players.push({ uid: user?.id || null, bt: user?.battletag || bt, at: ctx.now });
-    } else t.players = t.players.filter(p => p !== found);
+    } else {
+      t.players = t.players.filter(p => p !== found);
+      // A removed teammate breaks the teams: the organizer arranges them again.
+      if (found && isTeam(t) && teamIndex(t, found.bt) >= 0) { t.teams = []; t.picks = {}; }
+    }
     log(t, ctx, name, bt);
     return;
+  } else if (name === 'teams') {
+    // After the registration: the organizer puts the applicants into the four teams.
+    if (!isTeam(t)) throw new ApiError(400, 'bad_state');
+    editableRoster(t);
+    if (regOpen(t, ctx.now)) throw new ApiError(400, 'reg_open');
+    setTeams(t, body.teams);
   } else if (name === 'round' || name === 'finish') {
     // The organizer's own bracket: each round is set by hand, after the previous one is played.
     if (t.format !== 'custom' || t.status !== 'running') throw new ApiError(400, 'bad_state');
@@ -105,7 +118,9 @@ async function action(ctx, t, body) {
       if (!last) throw new ApiError(400, 'bad_state');
       t.status = 'finished'; t.finishedAt = ctx.now;
     } else {
-      const raw = body.lobbies;
+      let raw = body.lobbies;
+      // The captains' choice is used when the organizer sends none.
+      if (isTeam(t) && raw === undefined) raw = [Array.from({ length: TEAMS }, (_, i) => t.picks?.[i])];
       if (!Array.isArray(raw) || !raw.length || raw.length > 64) throw new ApiError(400, 'bad_round');
       const roster = new Map(t.players.map(p => [p.bt.toLowerCase(), p.bt])), used = new Set();
       const groups = raw.map(g => {
@@ -117,13 +132,19 @@ async function action(ctx, t, body) {
           return bt;
         });
       });
+      if (isTeam(t)) { checkTeamRound(t, groups); t.picks = {}; }
       t.rounds.push(customRound(t, groups, ctx.now));
       advanceIfDone(t, ctx.now);
     }
   } else if (name === 'start') {
     editableRoster(t);
-    if (t.players.length < 2) throw new ApiError(400, 'few_players');
-    t.seeds = await seedOrder(ctx, t);
+    if (isTeam(t)) {
+      if (!teamsFull(t)) throw new ApiError(400, 'no_teams');
+      t.seeds = t.teams.flatMap(x => x.members);
+    } else {
+      if (t.players.length < 2) throw new ApiError(400, 'few_players');
+      t.seeds = await seedOrder(ctx, t);
+    }
     t.rounds = startRounds(t, ctx.now); t.status = 'running';
     t.startedAt = ctx.now; t.finishedAt = null;
     advanceIfDone(t, ctx.now);
@@ -169,6 +190,23 @@ async function result(ctx, t, body) {
   if (t.status === 'finished') log(t, ctx, 'finish', standings(t)[0]?.bt || '');
 }
 
+// A teammate's vote for the captain and the captain's pick; replayed on a newer revision, as these are self-service.
+async function teamSelf(ctx, body) {
+  const user = requirePosting(ctx);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const t = await getTournament(ctx, body.id);
+    if (!isTeam(t)) throw new ApiError(400, 'bad_state');
+    const type = teamCommand(t, user, body, ctx.now);
+    log(t, ctx, type, body.bt || body.rep || '');
+    try {
+      await saveTournament(ctx, t, 'tour.vote');
+      return json({ ok: true, revision: t.revision });
+    } catch (error) {
+      if (error.message !== 'revision_conflict' || attempt === 7) throw error;
+    }
+  }
+}
+
 // Players chosen when the tournament is made: battletags, those of site users linked to their accounts.
 async function initialPlayers(ctx, list, size) {
   if (list === undefined) return [];
@@ -178,7 +216,7 @@ async function initialPlayers(ctx, list, size) {
     if (!/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(bt)) throw new ApiError(400, 'bad_battletag');
     return [bt.toLowerCase(), bt];
   })).values()];
-  if (tags.length > size) throw new ApiError(403, 'full');
+  if (size && tags.length > size) throw new ApiError(403, 'full');
   if (!tags.length) return [];
   const { results } = await ctx.db.prepare('SELECT id,battletag FROM web_users WHERE battletag IN (SELECT value FROM json_each(?))')
     .bind(JSON.stringify(tags)).all();
@@ -186,7 +224,7 @@ async function initialPlayers(ctx, list, size) {
   return tags.map(bt => ({ uid: users.get(bt.toLowerCase())?.id || null, bt: users.get(bt.toLowerCase())?.battletag || bt, at: ctx.now }));
 }
 
-const paths = new Set(['list', 'get', 'save', 'action', 'result', 'register', 'unregister']);
+const paths = new Set(['list', 'get', 'save', 'action', 'result', 'register', 'unregister', 'team']);
 export async function tournamentRoute(context) {
   const { request, url } = context;
   if (!url.pathname.startsWith('/tournaments/')) return null;
@@ -211,9 +249,10 @@ export async function tournamentRoute(context) {
   assertMutation(request);
   requireUser(ctx);
   if (['list', 'get'].includes(route)) throw new ApiError(405, 'method_not_allowed');
-  if (!['register', 'unregister'].includes(route)) { requireStaff(ctx); requirePosting(ctx); }
+  if (!['register', 'unregister', 'team'].includes(route)) { requireStaff(ctx); requirePosting(ctx); }
   const body = await readJson(request);
   await rateLimit(ctx, 'tournaments', 60);
+  if (route === 'team') return teamSelf(ctx, body);
   if (route === 'register' || route === 'unregister') return registration(ctx, body, route === 'register');
   if (route === 'save' && body.id === undefined) {
     const fields = tournamentFields(body.fields);

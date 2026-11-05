@@ -1013,7 +1013,9 @@
     "raceRework": "Race Rework",
     "group": "Group",
     "groupPh": "Group (optional): pick yours or type a new one",
-    "groupsNone": "No author has made a group of proposals yet.",
+    "newGroup": "New group…",
+      "newGroupPh": "Name of the new group",
+      "groupsNone": "No author has made a group of proposals yet.",
     "back": "Back",
     "authorTab": "Proposals of {who}",
     "noGroup": "No group"

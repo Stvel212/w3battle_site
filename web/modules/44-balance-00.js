@@ -74,6 +74,17 @@ function blGroupsOf(list) {
   }
   return [...map.values()].sort((a, b) => Math.max(...b.items.map((p) => p.at)) - Math.max(...a.items.map((p) => p.at)));
 }
+// The group of a proposal picked from the author's own groups, or a new name typed.
+const blGroupField = (author, cur) => {
+  const names = [...(BL.byAuthor && BL.byAuthor.get(author) || [])];
+  cur && !names.some((n) => n.toLowerCase() === cur.toLowerCase()) && names.push(cur);
+  return `<span class="blgpick"><select class="bdsn" data-gsel><option value="">${t("bal.noGroup")}</option>${names.map((n) => `<option value="${esc(n)}"${n.toLowerCase() === String(cur || "").toLowerCase() ? " selected" : ""}>${esc(n)}</option>`).join("")}<option value="__new">＋ ${t("bal.newGroup")}</option></select><input class="bdsn" data-gin maxlength="60" hidden placeholder="${esc(t("bal.newGroupPh"))}"></span>`;
+};
+const blGroupValue = (root) => { const s = root.querySelector("[data-gsel]"); return s.value === "__new" ? root.querySelector("[data-gin]").value.trim() : s.value; };
+function blGroupWire(root) {
+  const s = root.querySelector("[data-gsel]"), i = root.querySelector("[data-gin]");
+  s.onchange = () => { i.hidden = s.value !== "__new"; i.hidden || i.focus(); };
+}
 const blCount = (n) => n ? `<span class="bdn">${n}</span>` : "";
 const blOpen = (list, f) => list.filter((p) => p.open && f(p)).length;
 function blLeft(p) {
@@ -167,7 +178,7 @@ function blCard(p, item, itemMap) {
     ${!made && (p.mode || "rebalance") !== "concept" && p.before && p.text ? ((l, r) => { const A = A0, B = B0, nm = (m) => m.n || (item ? item.name : p.code), diff = B0.h !== 0 && nm(A) !== nm(B), map = itemMap; return `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${blCardOf(item, { ...A, n: nm(A) }, l, !1, map, diff ? "removed" : "")}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blCardOf(item, { ...B, n: nm(B) }, r, !1, map, diff ? "added" : "")}</div></div>`; })(...(B0.h === 0 ? [blMk(A0.mk), blMk(B0.mk)] : blDiff(A0.mk, B0.mk))) : p.before || cardNow ? `<div class="blcmp"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${cardNow ? `<div class="blnow">${item.card()}</div>` : blCardOf(item, { ...A0, n: A0.n || (item ? item.name : p.code) }, A0.mk, !1, itemMap)}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${made || `<p>${esc(p.text)}</p>`}</div></div>` : made || `<p class="bltext">${esc(p.text)}</p>`}
     ${p.reason ? `<p class="blreason"><span class="blcmph"><b>${t("bal.reason")}</b> <span class="blhint">${loc().startsWith("ru") ? "(комментарий, дополнительная информация)" : "(comment, additional info)"}</span></span>${esc(p.reason)}</p>` : ""}
     <div class="blvbar">${voting}${ballots}</div>${verdict}${notes}${devbox}
-    ${p.mine || dev ? `<div class="blgrpset" hidden><span class="blcmph">${t("bal.group")}</span><input class="bdsn" data-gin maxlength="60" list="blgrplist" value="${esc(p.group || "")}" placeholder="${esc(t("bal.groupPh"))}"><button type="button" class="btn ghost2" data-gsave>${t("bal.save")}</button></div>` : ""}
+    ${p.mine || dev ? `<div class="blgrpset" hidden><span class="blcmph">${t("bal.group")}</span>${blGroupField(p.by, p.group || "")}<button type="button" class="btn ghost2" data-gsave>${t("bal.save")}</button></div>` : ""}
     ${editbox}
     <div class="blfoot"><span class="mgerr" role="alert"></span></div></article>`;
 }

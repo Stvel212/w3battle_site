@@ -1660,3 +1660,5 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tdates { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line, rgba(255,255,255,.12)); }
 .tdates p { margin: 3px 0; }
 .tteamsum .tchips { gap: 6px; }
+
+.tselc { width: 18px; height: 18px; accent-color: #f0c040; margin-right: 6px; }

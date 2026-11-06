@@ -3,6 +3,7 @@
 const tourRegOpen = (x) => x.status === "registration" && !(x.regEnd && Date.now() >= x.regEnd);
 const tlc = (s) => String(s || "").toLowerCase();
 // The number of places: a team tournament takes any number of applications.
+const tcnt = (x) => x.mode === "team" ? x.count : x.selected ?? x.count;
 const tsz = (x) => x.mode === "team" ? "∞" : x.size;
 const tdName = (bt) => String(bt || "").split("#")[0];
 const TD = { x: null, off: 0, last: 0, poll: 0, tick: 0 };

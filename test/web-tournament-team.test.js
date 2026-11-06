@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, settleDraft, PICK_MS } from '../src/web-tournament-team.js';
-import { tournamentFields, tournamentBrief, tournamentFull, isOrganizer } from '../src/web-tournament-view.js';
+import { tournamentFields, tournamentBrief, tournamentFull, isOrganizer, participants, isSelected } from '../src/web-tournament-view.js';
 
 function room(count) {
   const f = tournamentFields({ title: 'Team cup', mode: 'team', teamCount: count, regEnd: 1000 });
@@ -143,4 +143,17 @@ test('the organizer of a tournament gets the manage tab, others do not', () => {
   assert.equal(view(user(4)).canManage, true); assert.equal(view(user(4)).canDelete, false);
   assert.equal(view(user(5)).canManage, false);
   assert.equal(view({ ...user(5), role: 'moderator' }).canManage, true);
+});
+
+test('standard tournament: the participants are picked among any number of applicants', () => {
+  const f = tournamentFields({ title: 'Cup', size: 4 });
+  const players = [{ bt: 'A#1111', sel: true }, { bt: 'B#2222', sel: false }, { bt: 'C#3333' }, { bt: 'D#4444', sel: true }];
+  const t = { ...f, status: 'registration', players, seeds: [], rounds: [], log: [] };
+  assert.deepEqual(participants(t).map(p => p.bt), ['A#1111', 'C#3333', 'D#4444'], 'a player saved before the selection counts as picked');
+  assert.equal(isSelected(players[1]), false);
+  const view = tournamentFull({ ...t, id: 1, revision: 1 }, null);
+  assert.equal(view.count, 4); assert.equal(view.selected, 3);
+  assert.deepEqual(view.players.map(p => p.sel), [true, false, true, true]);
+  assert.throws(() => tournamentFields({ title: 'Cup', size: 2 }, t), /size_too_small/);
+  assert.equal(participants({ mode: 'team', players }).length, 4, 'a team tournament takes every applicant');
 });

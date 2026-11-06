@@ -84,9 +84,9 @@ async function d2HomeExtras(poolOnly = false) {
           box.innerHTML = `<h2>${t("nav.tournaments")}</h2><p class="muted">${t("tour.none")}</p>`;
           return;
         }
-        const pct = pick.status === "registration" ? (pick.mode === "team" ? 100 : Math.round(pick.count / pick.size * 100)) : pick.progress.total ? Math.round(pick.progress.done / pick.progress.total * 100) : 0;
+        const pct = pick.status === "registration" ? (pick.mode === "team" ? 100 : Math.min(100, Math.round(tcnt(pick) / pick.size * 100))) : pick.progress.total ? Math.round(pick.progress.done / pick.progress.total * 100) : 0;
         box.innerHTML = `<h2>${t("nav.tournaments")}</h2><a class="d2tlink" href="/tournament/${pick.id}">${tstatus(pick.status)}<b>${esc(pick.title)}</b><span class="muted small">${tformat(pick)}</span>
-        ${pick.status === "finished" && pick.champion ? `<span class="d2champ">${t("tour.champion")}: ${playerLabel(pick.champion)}</span>` : `<span class="tprog"><span class="track"><i style="width:${pct}%"></i></span><span class="small">${pick.status === "registration" ? `${pick.count}/${tsz(pick)} ${t("tour.registered")} · ${tdate(pick.startAt)}` : t("tour.lobbiesPlayed", { a: pick.progress.done, b: pick.progress.total })}</span></span>`}</a>
+        ${pick.status === "finished" && pick.champion ? `<span class="d2champ">${t("tour.champion")}: ${playerLabel(pick.champion)}</span>` : `<span class="tprog"><span class="track"><i style="width:${pct}%"></i></span><span class="small">${pick.status === "registration" ? `${tcnt(pick)}/${tsz(pick)} ${t("tour.registered")} · ${tdate(pick.startAt)}` : t("tour.lobbiesPlayed", { a: pick.progress.done, b: pick.progress.total })}</span></span>`}</a>
         <a class="d2more" href="/tournaments">${t("tour.all")}</a>`;
       } catch {
         box.innerHTML = `<h2>${t("nav.tournaments")}</h2><p class="muted">${t("d2.noData")}</p>`;

@@ -2,7 +2,7 @@ import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson,
   requirePosting, requireStaff, requireUser, textField } from './web-common.js';
 import { advanceIfDone, customRound, standings, startRounds } from './web-tournament-core.js';
 import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision, getTournament, saveTournament } from './web-tournament-store.js';
-import { canDelete, canManage, isOrganizer, member, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
+import { canDelete, canManage, isOrganizer, isSelected, member, participants, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
@@ -26,7 +26,7 @@ async function countries(ctx, t) {
 }
 
 async function seedOrder(ctx, t) {
-  const tags = t.players.map(p => p.bt);
+  const tags = participants(t).map(p => p.bt);
   if (t.seeding === 'order') return tags;
   if (t.seeding === 'mmr') {
     const { results } = await ctx.db.prepare(`SELECT battletag,mmr FROM players
@@ -59,9 +59,9 @@ async function registration(ctx, body, joining) {
     if (joining) {
       if (existing) existing.uid = user.id;
       else {
-        if (!isTeam(t) && t.players.length >= t.size) throw new ApiError(403, 'full');
         if (t.players.some(p => p.bt.toLowerCase() === user.bt.toLowerCase())) throw new ApiError(409, 'already');
-        t.players.push({ uid: user.id, bt: user.bt, at: ctx.now });
+        // An application is never refused: the first ones fill the places, the rest wait and the organizer can pick others.
+        t.players.push({ uid: user.id, bt: user.bt, at: ctx.now, ...(isTeam(t) ? {} : { sel: participants(t).length < t.size }) });
       }
     } else t.players = t.players.filter(p => p !== existing);
     log(t, ctx, joining ? 'join' : 'leave');
@@ -94,8 +94,8 @@ async function action(ctx, t, body) {
     if (name === 'add') {
       if (found) throw new ApiError(400, 'already');
       if (user?.mute_until > ctx.now) throw new ApiError(403, 'muted');
-      if (!isTeam(t) && t.players.length >= t.size) throw new ApiError(403, 'full');
-      t.players.push({ uid: user?.id || null, bt: user?.battletag || bt, at: ctx.now });
+      // Added by the organizer: picked at once while there is room.
+      t.players.push({ uid: user?.id || null, bt: user?.battletag || bt, at: ctx.now, ...(isTeam(t) ? {} : { sel: participants(t).length < t.size }) });
     } else {
       t.players = t.players.filter(p => p !== found);
       // A removed teammate breaks the teams: the organizer arranges them again.
@@ -125,6 +125,18 @@ async function action(ctx, t, body) {
     t.organizer = textField(body.organizer, 64, 'bad_organizer', 0);
     log(t, ctx, 'organizer', t.organizer);
     return;
+  } else if (name === 'select') {
+    // The participants among the applicants, up to the size of the tournament.
+    if (isTeam(t)) throw new ApiError(400, 'bad_state');
+    editableRoster(t);
+    const list = body.battletags;
+    if (!Array.isArray(list) || list.length > 128) throw new ApiError(400, 'bad_players');
+    const wanted = new Set(list.map(x => String(x).toLowerCase()));
+    if (wanted.size > t.size) throw new ApiError(403, 'full');
+    if ([...wanted].some(bt => !t.players.some(p => p.bt.toLowerCase() === bt))) throw new ApiError(400, 'bad_players');
+    for (const p of t.players) p.sel = wanted.has(p.bt.toLowerCase());
+    log(t, ctx, 'select', wanted.size);
+    return;
   } else if (name === 'teams') {
     // After the registration: the organizer puts the applicants into the four teams.
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
@@ -149,7 +161,7 @@ async function action(ctx, t, body) {
     } else {
       const raw = body.lobbies;
       if (!Array.isArray(raw) || !raw.length || raw.length > 64) throw new ApiError(400, 'bad_round');
-      const roster = new Map(t.players.map(p => [p.bt.toLowerCase(), p.bt])), used = new Set();
+      const roster = new Map(participants(t).map(p => [p.bt.toLowerCase(), p.bt])), used = new Set();
       const groups = raw.map(g => {
         if (!Array.isArray(g) || !g.length || g.length > t.lobbySize) throw new ApiError(400, 'bad_round');
         return g.map(x => {
@@ -169,7 +181,7 @@ async function action(ctx, t, body) {
       if (!t.sched?.length) throw new ApiError(400, 'no_schedule');
       t.seeds = t.teams.flatMap(x => x.members);
     } else {
-      if (t.players.length < 2) throw new ApiError(400, 'few_players');
+      if (participants(t).length < 2) throw new ApiError(400, 'few_players');
       t.seeds = await seedOrder(ctx, t);
     }
     t.rounds = startRounds(t, ctx.now); t.status = 'running';
@@ -185,7 +197,7 @@ async function action(ctx, t, body) {
     if (t.status !== 'finished') throw new ApiError(400, 'bad_state');
     t.status = 'running'; t.finishedAt = null;
   } else throw new ApiError(400, 'bad_action');
-  log(t, ctx, name, name === 'start' ? t.players.length : '');
+  log(t, ctx, name, name === 'start' ? participants(t).length : '');
 }
 
 // The tournament is finished when every match is, and runs again when a finished match is reopened.
@@ -276,12 +288,11 @@ async function initialPlayers(ctx, list, size) {
     if (!/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(bt)) throw new ApiError(400, 'bad_battletag');
     return [bt.toLowerCase(), bt];
   })).values()];
-  if (size && tags.length > size) throw new ApiError(403, 'full');
   if (!tags.length) return [];
   const { results } = await ctx.db.prepare('SELECT id,battletag FROM web_users WHERE battletag IN (SELECT value FROM json_each(?))')
     .bind(JSON.stringify(tags)).all();
   const users = new Map(results.map(u => [u.battletag.toLowerCase(), u]));
-  return tags.map(bt => ({ uid: users.get(bt.toLowerCase())?.id || null, bt: users.get(bt.toLowerCase())?.battletag || bt, at: ctx.now }));
+  return tags.map((bt, i) => ({ uid: users.get(bt.toLowerCase())?.id || null, bt: users.get(bt.toLowerCase())?.battletag || bt, at: ctx.now, ...(size ? { sel: i < size } : {}) }));
 }
 
 const paths = new Set(['list', 'get', 'save', 'action', 'result', 'register', 'unregister', 'team']);

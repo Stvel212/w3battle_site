@@ -26,7 +26,7 @@ pages.tournament = async function(id, tab) {
   ({ info: tourInfo, bracket: tourBracket, table: tourTable, log: tourLog, manage: tourManageTab })[tab](x, box);
 };
 function tourTicket(x) {
-  const pct = x.progress.total ? Math.round(x.progress.done / x.progress.total * 100) : 0, n = x.status === "registration" || x.status === "upcoming" ? x.count + " / " + tsz(x) : x.count;
+  const pct = x.progress.total ? Math.round(x.progress.done / x.progress.total * 100) : 0, n = x.status === "registration" || x.status === "upcoming" ? tcnt(x) + " / " + tsz(x) : x.count;
   return `<aside class="panel tticket"><div class="tprog"><span class="track big"><i style="width:${pct}%"></i></span><span class="small muted">${t("tour.lobbiesPlayed", { a: x.progress.done, b: x.progress.total })}</span><b class="small">${pct}%</b></div>
     ${tstatus(x.status)}<h2>${esc(x.title)}</h2><p class="muted">${tfmtName(x)} · ${t("tour.nPlayers", { n: x.status === "registration" || x.status === "upcoming" ? tsz(x) : x.count })}</p>
     <dl><div><dt>${t("tour.k.format")}</dt><dd>${tfmtName(x)}</dd></div><div><dt>${t("tour.k.players")}</dt><dd>${n}</dd></div><div><dt>${t("tour.k.days")}</dt><dd>${esc(x.days || "1")}</dd></div><div><dt>${t("tour.k.games")}</dt><dd>${t("tour.lobbyK", { k: x.lobbySize || 4 })}</dd></div>
@@ -66,10 +66,10 @@ function tourInfo(x, box) {
     const left = (x.startAt || 0) - Date.now();
     hero = `<section class="panel tnow"><span class="eyebrow">${x.status === "registration" ? t("tour.regOpen") : t("tour.st." + x.status)}</span>
       <h2>${x.startAt ? t("tour.startsAt", { d: tdate(x.startAt) }) : t("tour.noDate")}</h2>${left > 0 ? `<p class="tbigcd"><span class="muted">${t("tour.u_startsIn")}</span> ${tcd(x.startAt)}</p>` : ""}
-      <div class="tprog"><span class="track big"><i style="width:${x.mode === "team" ? 100 : Math.round(x.count / x.size * 100)}%"></i></span><span><b>${x.count}/${tsz(x)}</b> ${t("tour.registered")}</span></div>
+      <div class="tprog"><span class="track big"><i style="width:${x.mode === "team" ? 100 : Math.min(100, Math.round(x.selected / x.size * 100))}%"></i></span><span><b>${x.count}</b> ${t("tour.registered")}${x.mode === "team" ? "" : ` · ${t("tour.selectedN", { a: x.selected, b: x.size })}`}</span></div>
       ${x.regEnd ? `<p class="small">${tourRegOpen(x) ? t("tour.team.regClosesIn") + ": " + tcd(x.regEnd) : t("tour.team.regOver", { d: tdate(x.regEnd) })}</p>` : ""}
-      <div class="treg">${!tourRegOpen(x) ? "" : me_.battletag ? me_.registered ? `<span class="pill ok">✓ ${t("tour.youIn")}</span><button class="btn ghost2" type="button" data-leave>${t("tour.leave")}</button>` : x.mode !== "team" && x.count >= x.size ? `<span class="muted">${t("tour.full")}</span>` : `<button class="btn primary" type="button" data-join>${t("tour.join")}</button>` : `${bnetButton()}<span class="muted small">${t("tour.loginToJoin")}</span>`}<span class="terr" role="alert"></span></div>
-      ${x.players.length ? `<h3>${t("tour.participants")}</h3><div class="tchips">${x.players.map((p) => `<a class="tchip" href="${href("player", p.bt)}">${tdot(p.bt)}${playerLabel(p.bt)}${regBadge(p.bt)}</a>`).join("")}</div>` : ""}</section>`;
+      <div class="treg">${!tourRegOpen(x) ? "" : me_.battletag ? me_.registered ? `<span class="pill ok">✓ ${t("tour.youIn")}</span><button class="btn ghost2" type="button" data-leave>${t("tour.leave")}</button>` : `<button class="btn primary" type="button" data-join>${t("tour.join")}</button>` : `${bnetButton()}<span class="muted small">${t("tour.loginToJoin")}</span>`}<span class="terr" role="alert"></span></div>
+      ${x.players.length ? `<h3>${t("tour.participants")}</h3><div class="tchips">${x.players.map((p) => `<a class="tchip" href="${href("player", p.bt)}">${tdot(p.bt)}${playerLabel(p.bt)}${regBadge(p.bt)}${x.mode !== "team" && p.sel ? `<span class="tcap" title="${esc(t("tour.selected"))}">✓</span>` : ""}</a>`).join("")}</div>` : ""}</section>`;
   }
   // All the dates in the card of the status: start, end of the registration, creation, start and end of the games.
   const dates = `<div class="tdates"><p><b>${t("tour.start")}:</b> ${tdate(x.startAt)}</p>${x.regEnd ? `<p><b>${t("tour.team.regEnd")}:</b> ${tdate(x.regEnd)}</p>` : ""}<p class="muted small">${t("tour.created", { d: tdate(x.createdAt) })}${x.startedAt ? " · " + t("tour.startedAt", { d: tdate(x.startedAt) }) : ""}</p>${x.finishedAt ? `<p><b>${t("tour.end")}:</b> ${tdate(x.finishedAt)}</p>` : ""}</div>`;

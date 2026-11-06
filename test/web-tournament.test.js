@@ -33,14 +33,19 @@ test('public tournament contracts; stable membership, permissions, origin and ga
   assert.equal((await call(f.env, `/tournaments/get?id=${id}`)).status, 404);
 });
 
-test('registration capacity and duplicate signup survive concurrent stale reads', async t => {
+test('applications are not limited and duplicate signup survives concurrent stale reads', async t => {
   const f = await fixture(t), { id } = await create(f, { size: 2 });
   await join(f, id, 1);
   const db = readBarrier(f.env.DB, 'SELECT id,revision,data FROM web_tournaments');
   const results = await Promise.all(f.players.slice(1, 3).map(user => call(f.env, '/tournaments/register', user, { id }, { db })));
-  assert.deepEqual(results.map(r => r.status).sort(), [200, 403]);
-  assert.equal(results.find(r => r.status === 403).body.error, 'full');
-  assert.equal((await get(f, id)).count, 2);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 200]);
+  const full = await get(f, id);
+  assert.equal(full.count, 3); assert.equal(full.selected, 2, 'the places are filled first come first served');
+  // The organizer picks the participants among the applicants, up to the size.
+  const tags = full.players.map(p => p.bt);
+  assert.equal((await mutate(f, id, 'action', { action: 'select', battletags: tags })).body.error, 'full');
+  assert.equal((await mutate(f, id, 'action', { action: 'select', battletags: [tags[0], tags[2]] })).status, 200);
+  assert.deepEqual((await get(f, id)).players.filter(p => p.sel).map(p => p.bt).sort(), [tags[0], tags[2]].sort());
   const next = await create(f);
   const duplicateDB = readBarrier(f.env.DB, 'SELECT id,revision,data FROM web_tournaments');
   const duplicates = await Promise.all([0, 1].map(() => call(f.env, '/tournaments/register', f.players[0], { id: next.id }, { db: duplicateDB })));

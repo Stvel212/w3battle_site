@@ -58,9 +58,10 @@ async function tourManage(x, box) {
       <label class="tf wide"><span>${t("tour.rules")}</span><textarea name="rules" rows="3" maxlength="3000">${esc(v.rules || "")}</textarea></label>
       ${locked ? `<p class="muted small wide">${t("tour.lockedNote")}</p>` : ""}
       <div class="tresa wide"><span class="terr" role="alert"></span><button class="btn primary" type="submit">${x ? t("adm.save") : t("tour.create")}</button></div></form>
-    ${x && (st === "upcoming" || st === "registration") ? `<section class="panel tbox"><h3>${t("tour.participants")} · ${x.count}/${tsz(x)}</h3>
+    ${x && (st === "upcoming" || st === "registration") ? `<section class="panel tbox"><h3>${t("tour.applications")} · ${x.count}${x.mode === "team" ? "" : ` · ${t("tour.selectedN", { a: x.selected, b: x.size })}`}</h3>
+      ${x.mode === "team" ? "" : `<p class="muted small">${t("tour.selectHint", { n: x.size })}</p><div class="mgrow"><button type="button" class="btn ghost2 sm" data-sel="first">${t("tour.selFirst", { n: x.size })}</button><button type="button" class="btn ghost2 sm" data-sel="random">${t("tour.selRandom", { n: x.size })}</button><button type="button" class="btn ghost2 sm" data-sel="none">${t("tour.selNone")}</button></div>`}
       <div class="mgrow" id="tpick2"></div><p class="terr" id="taerr" role="alert"></p>
-      <ul class="tplist">${x.players.map((p) => `<li>${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}<span class="muted small">${tdate(p.at)}</span><button type="button" class="linkbtn danger" data-rmp="${esc(p.bt)}">${t("adm.remove")}</button></li>`).join("")}</ul></section>` : ""}
+      <ul class="tplist">${x.players.map((p) => `<li>${x.mode === "team" ? "" : `<input type="checkbox" class="tselc" data-selp="${esc(p.bt)}"${p.sel ? " checked" : ""} aria-label="${esc(t("tour.selected"))}">`}${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}<span class="muted small">${tdate(p.at)}</span><button type="button" class="linkbtn danger" data-rmp="${esc(p.bt)}">${t("adm.remove")}</button></li>`).join("")}</ul></section>` : ""}
     <datalist id="tregs">${[...REG.values()].map((u) => `<option value="${esc(u.bt)}">`).join("")}</datalist>`;
   const go = (id) => {
     nav(`/tournament/${id}/manage`), x && +id === x.id && pages.tournament(String(id), "manage");
@@ -175,6 +176,19 @@ async function tourManage(x, box) {
     box.querySelectorAll("[data-rm1]").forEach((b2) => b2.onclick = () => (chosen.splice(chosen.indexOf(b2.dataset.rm1), 1), chips())), drawB();
   };
   $("#tpick1") && (tourPicker($("#tpick1"), { taken: () => chosen, onPick: (bt) => (chosen.some((c) => c.toLowerCase() === bt.toLowerCase()) || chosen.push(bt), chips()) }), chips());
+  // The participants among the applicants: ticks, up to the size.
+  const saveSel = async (tags) => {
+    try {
+      await TAPI("action", { id: x.id, action: "select", battletags: tags }), pages.tournament(String(x.id), "manage");
+    } catch (er) {
+      $("#taerr").textContent = TERR(er);
+    }
+  };
+  box.querySelectorAll("[data-selp]").forEach((c) => c.onchange = () => saveSel([...box.querySelectorAll("[data-selp]")].filter((z) => z.checked).map((z) => z.dataset.selp)));
+  box.querySelectorAll("[data-sel]").forEach((b) => b.onclick = () => {
+    const all = x.players.map((p) => p.bt), pick = b.dataset.sel === "first" ? all.slice(0, x.size) : b.dataset.sel === "random" ? all.slice().sort(() => Math.random() - .5).slice(0, x.size) : [];
+    saveSel(pick);
+  });
   $("#tpick2") && tourPicker($("#tpick2"), { taken: () => x.players.map((p) => p.bt), onPick: async (bt) => {
     try {
       await TAPI("action", { id: x.id, action: "add", battletag: bt }), pages.tournament(String(x.id), "manage");

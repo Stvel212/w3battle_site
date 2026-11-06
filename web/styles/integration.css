@@ -1722,3 +1722,9 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .st-backlog { color: #f0c040; border-color: rgba(240, 192, 64, .5); background-color: rgba(240, 192, 64, .12); }
 .st-none { color: #9aa3ad; }
 .blsvs.st-next, .blsvs.st-wontfix, .blsvs.st-backlog { border-width: 1px; border-style: solid; }
+
+/* A locked days field (no time limit) looks locked: grey, struck through */
+.blsd:disabled, .bldays input[type=number]:disabled {
+  color: #7d858f; -webkit-text-fill-color: #7d858f; text-decoration: line-through; background: rgba(255,255,255,.04);
+  border-color: rgba(255,255,255,.08); opacity: .75; cursor: not-allowed;
+}

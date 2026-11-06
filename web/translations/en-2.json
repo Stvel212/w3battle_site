@@ -217,7 +217,9 @@
       "bad_schedule": "The grid does not fit: a match has at most 4 different teams, and every team must play the set number of matches in a tour.",
       "rep_limit": "This player is already set for another match: a player plays one game only.",
       "reps_missing": "Name the representatives of the teams in all matches first.",
-      "bad_tours": "1 to 20 tours; 1 to 3 matches per team (a team has 3 players, each plays one match)."
+      "bad_tours": "1 to 20 tours; 1 to 3 matches per team (a team has 3 players, each plays one match).",
+      "bad_draw": "Every participant must be in one game, with no more players than allowed in a game.",
+      "need_places": "Several players advance from this game: enter the places."
     },
     "fmt": {
       "se": "Single Elimination",
@@ -358,7 +360,13 @@
     "selectHint": "Applications are not limited. Tick the participants among the applicants (up to {n}).",
     "selFirst": "First {n}",
     "selRandom": "Random {n}",
-    "selNone": "Clear"
+    "selNone": "Clear",
+    "draw": {
+      "title": "Draw of the first round",
+      "info": "Participants: {n}. Up to {k} players in a game. Draw by lot or place them in the games by hand; without a draw the players are spread by the seeding.",
+      "lobbyN": "Game {n}",
+      "addLobby": "game"
+    }
   },
   "d2": {
     "try": "New design",

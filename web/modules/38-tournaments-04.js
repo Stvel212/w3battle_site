@@ -4,6 +4,7 @@ function tourGroups(x) {
 }
 function tourBracket(x, box) {
   if (x.mode === "team" && x.team) return void tourTeamBracket(x, box);
+  if (x.format === "se") return void tourSeBracket(x, box);
   if (!x.rounds.length) {
     box.innerHTML = `<div class="panel empty">${x.format === "custom" ? t("tour.u_customNone") : t("tour.noBracket2", { p: planText(x.plan) })}</div>`;
     return;

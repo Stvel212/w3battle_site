@@ -1757,3 +1757,6 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .blok li:first-child { border-top: 0; }
 .blokh { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .bloktx { margin: 6px 0 0 42px; white-space: pre-line; font-size: .92rem; color: var(--muted, #b8c0cc); }
+
+.tpt .tlw { margin-left: auto; padding: 2px 8px; }
+.tpt .tlw .tico { width: 14px; height: 14px; }

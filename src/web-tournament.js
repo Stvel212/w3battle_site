@@ -1,6 +1,6 @@
 import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson,
   requirePosting, requireStaff, requireUser, textField } from './web-common.js';
-import { advanceIfDone, customRound, standings, startRounds } from './web-tournament-core.js';
+import { advanceCount, advanceIfDone, customRound, seedOf, snake, standings, startRounds } from './web-tournament-core.js';
 import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision, getTournament, saveTournament } from './web-tournament-store.js';
 import { canDelete, canManage, isOrganizer, isSelected, member, participants, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
@@ -119,6 +119,32 @@ async function action(ctx, t, body) {
     setWinner(t, Number(body.match), body.team === null ? null : Number(body.team));
     log(t, ctx, 'winner', `#${body.match}: ${body.team === null ? '-' : t.teams[Number(body.team)]?.name || ''}`);
     syncFinish(ctx, t);
+  } else if (name === 'draw') {
+    // Single elimination: the first round drawn by lot or placed by hand (before the start).
+    if (isTeam(t) || t.format !== 'se') throw new ApiError(400, 'bad_state');
+    editableRoster(t);
+    const people = participants(t).map(p => p.bt), k = t.lobbySize;
+    if (body.mode === 'clear') t.draw = [];
+    else if (body.mode === 'random') {
+      if (people.length < 2) throw new ApiError(400, 'few_players');
+      const order = people.slice();
+      for (let i = order.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+      t.draw = snake(order, Math.max(1, Math.ceil(order.length / k)));
+    } else if (body.mode === 'manual') {
+      const raw = body.groups, roster = new Map(people.map(bt => [bt.toLowerCase(), bt])), used = new Set();
+      if (!Array.isArray(raw) || !raw.length || raw.length > 64) throw new ApiError(400, 'bad_draw');
+      const groups = raw.filter(g => Array.isArray(g) && g.length).map(g => {
+        if (g.length > k) throw new ApiError(400, 'bad_draw');
+        return g.map(x => {
+          const bt = roster.get(String(x).toLowerCase());
+          if (!bt || used.has(bt)) throw new ApiError(400, 'bad_draw');
+          used.add(bt);
+          return bt;
+        });
+      });
+      if (used.size !== people.length) throw new ApiError(400, 'bad_draw');
+      t.draw = groups;
+    } else throw new ApiError(400, 'bad_draw');
   } else if (name === 'organizer') {
     // A site admin can change the organizer at any moment, whatever the state of the tournament.
     if (!canDelete(ctx.user)) throw new ApiError(403, 'forbidden');
@@ -241,10 +267,23 @@ async function result(ctx, t, body) {
   const lobby = t.rounds[index].lobbies.find(l => l.id === lobbyId);
   if (lobby.bye) throw new ApiError(400, 'bye');
   if (body.clear !== undefined && typeof body.clear !== 'boolean') throw new ApiError(400, 'bad_clear');
-  if (body.clear) {
-    Object.assign(lobby, { places: null, game: '', matchId: null, at: null, by: '' });
+  if (body.clear || body.winner === null) {
+    Object.assign(lobby, { places: null, winner: null, game: '', matchId: null, at: null, by: '' });
     t.rounds.length = index + 1;
     log(t, ctx, 'clear', `#${lobby.id}`);
+    return;
+  }
+  if (body.winner !== undefined) {
+    // Only the winner is marked: it takes the first place, the others follow by seed. Fits a lobby of which one advances.
+    const win = lobby.players.find(bt => bt.toLowerCase() === String(body.winner).toLowerCase());
+    if (!win) throw new ApiError(400, 'bad_places');
+    if (advanceCount(lobby.players.length, t.advance) !== 1) throw new ApiError(400, 'need_places');
+    const rest = lobby.players.filter(bt => bt !== win).sort((a, b) => seedOf(t, a) - seedOf(t, b));
+    Object.assign(lobby, { places: Object.fromEntries([[win, 1], ...rest.map((bt, i) => [bt, i + 2])]), winner: win, game: '', matchId: null, at: ctx.now, by: ctx.user.bt });
+    t.rounds.length = index + 1;
+    log(t, ctx, 'result', `#${lobby.id}: ${win}`);
+    advanceIfDone(t, ctx.now);
+    if (t.status === 'finished') log(t, ctx, 'finish', standings(t)[0]?.bt || '');
     return;
   }
   const places = body.places;

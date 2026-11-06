@@ -117,7 +117,7 @@ export function tournamentFull(t, user, countries = new Map()) {
   const country = bt => ({ country_code: countries.get(bt.toLowerCase()) || null });
   return { ...tournamentBrief(t), bracket: t.bracket || [], desc: t.desc, rules: t.rules, prizes: t.prizes, sponsors: t.sponsors,
     seeding: t.seeding, createdAt: t.createdAt, createdBy: t.createdBy, organizer: t.organizer,
-    startedAt: t.startedAt || null,
+    startedAt: t.startedAt || null, draw: t.draw || [],
     players: t.players.map(p => ({ bt: p.bt, at: p.at, sel: isSelected(p), seed: t.seeds.length ? seedOf(t, p.bt) : null, ...country(p.bt) })),
     rounds: t.rounds.map((r, i) => ({ n: i + 1, stage: r.stage,
       stageN: t.rounds.slice(0, i + 1).filter(x => x.stage === r.stage).length,

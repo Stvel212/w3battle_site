@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, settleDraft, PICK_MS } from '../src/web-tournament-team.js';
+import { startRounds, advanceIfDone } from '../src/web-tournament-core.js';
 import { tournamentFields, tournamentBrief, tournamentFull, isOrganizer, participants, isSelected } from '../src/web-tournament-view.js';
 
 function room(count) {
@@ -156,4 +157,19 @@ test('standard tournament: the participants are picked among any number of appli
   assert.deepEqual(view.players.map(p => p.sel), [true, false, true, true]);
   assert.throws(() => tournamentFields({ title: 'Cup', size: 2 }, t), /size_too_small/);
   assert.equal(participants({ mode: 'team', players }).length, 4, 'a team tournament takes every applicant');
+});
+
+test('single elimination: the first round follows the organizer\'s draw when it covers the participants', () => {
+  const base = { format: 'se', lobbySize: 2, advance: 1, status: 'running', seeds: ['A#1', 'B#2', 'C#3', 'D#4'], lobbySeq: 0, rounds: [], points: [1, 0] };
+  const drawn = startRounds({ ...base, draw: [['A#1', 'D#4'], ['B#2', 'C#3']] }, 1);
+  assert.deepEqual(drawn[0].lobbies.map(l => l.players), [['A#1', 'D#4'], ['B#2', 'C#3']]);
+  // A draw that does not cover everybody is ignored: the seeding decides (1 with 4, 2 with 3).
+  const seeded = startRounds({ ...base, lobbySeq: 0, draw: [['A#1', 'B#2']] }, 1);
+  assert.deepEqual(seeded[0].lobbies.map(l => l.players), [['A#1', 'D#4'], ['B#2', 'C#3']]);
+  // The winners of the drawn games meet in the final.
+  const t = { ...base, lobbySeq: 0, draw: [['A#1', 'D#4'], ['B#2', 'C#3']] };
+  t.rounds = startRounds(t, 1);
+  t.rounds[0].lobbies[0].places = { 'A#1': 1, 'D#4': 2 }; t.rounds[0].lobbies[1].places = { 'C#3': 1, 'B#2': 2 };
+  advanceIfDone(t, 2);
+  assert.deepEqual(t.rounds[1].lobbies[0].players.slice().sort(), ['A#1', 'C#3']);
 });

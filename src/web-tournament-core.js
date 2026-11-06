@@ -139,7 +139,13 @@ export function startRounds(t, now) {
     return groups.length ? [customRound(t, groups, now)] : [];
   }
   if (t.format === 'de') return [{ stage: 'de', lobbies: winnersLobbies(t, t.seeds, now) }];
-  if (t.format === 'se') return [eliminationRound(t, t.seeds, now)];
+  if (t.format === 'se') {
+    // The organizer's own draw of the first round, when it covers exactly the participants.
+    const groups = Array.isArray(t.draw) ? t.draw.map(g => g.filter(bt => t.seeds.includes(bt))).filter(g => g.length) : [];
+    if (groups.length && groups.flat().length === t.seeds.length && new Set(groups.flat()).size === t.seeds.length)
+      return [{ stage: groups.length === 1 ? 'final' : 'se', lobbies: groups.map(g => lobby(t, g, now)) }];
+    return [eliminationRound(t, t.seeds, now)];
+  }
   const stage = t.format === 'groups' ? 'group' : 'swiss';
   return [{ stage, lobbies: snake(t.seeds, lobbyCount(t.seeds.length, t.lobbySize))
     .map((g, i) => lobby(t, g, now, stage === 'group' ? { group: i } : {})) }];

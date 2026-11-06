@@ -1039,7 +1039,9 @@
       "left": "Voting",
       "status": "Status",
       "ended": "Ended"
-    }
+    },
+    "endNow": "End the voting now",
+    "endNowConfirm": "End the voting on this proposal now?"
   },
   "mp": {
     "eyebrow": "Survival Chaos Reborn",

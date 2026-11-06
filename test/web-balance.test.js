@@ -173,6 +173,22 @@ test('the days of voting are edited, or the time limit is switched off', async t
   assert.equal((await read(env, 'bob', '?state=open')).proposals.length, 1, 'still listed as open');
 });
 
+test('the time of voting is managed on its own: days, no limit, end now', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'bob#1234', 'developer');
+  const { proposal } = await (await post(env, 'alice', 'propose', human)).json();
+  const set = (user, body) => post(env, user, 'days', { id: proposal.id, ...body });
+  assert.equal((await (await set('alice', { days: 10 })).json()).proposal.closes - proposal.at, 10 * 86400000);
+  assert.equal((await set('alice', { days: 0 })).status, 400);
+  assert.equal((await (await set('bob', { unlimited: true })).json()).proposal.closes > 8e15, true);
+  const ended = (await (await set('alice', { close: true })).json()).proposal;
+  assert.equal(ended.open, false);
+  assert.equal((await set('alice', { days: 5 })).status, 409, 'the author cannot reopen it');
+  assert.equal((await (await set('bob', { days: 365 })).json()).proposal.open, true, 'a developer can');
+  assert.equal((await post(env, 'owner', 'days', { id: proposal.id, days: 4 })).status, 200);
+});
+
 test('the comparison migration keeps proposals and their votes', async t => {
   const env = await environment(t, { through: '0044_tier_likes.sql' });
   env.db.exec("INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES('1','a#1',0,0),('2','b#1',0,0)");

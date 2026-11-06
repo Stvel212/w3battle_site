@@ -40,10 +40,20 @@ async function blPage(scopeSlug, itemCode) {
     const key = BL.grp.name.toLowerCase(), ps = list.filter((p) => p.by === BL.grp.by && (p.group || "").toLowerCase() === key);
     return `<div class="blauthorbar"><button type="button" class="btn ghost2" data-gback>← ${t("bal.back")}</button><h2>${t("bal.authorTab", { who: esc(BL.grp.by.split("#")[0]) })}</h2></div><section class="blgsec blgonly"><h3>${esc(BL.grp.name)} <span class="muted small">${ps.length}</span>${ps.length && (BL.grp.by === me() || blAccess() === "developer") ? `<button type="button" class="btn ghost2 sm" data-grn="${ps.map((p) => p.id).join(",")}" data-gname="${esc(ps[0].group)}">✎ ${t("bal.rename")}</button>` : ""}</h3><div class="blgcards">${ps.map(card).join("")}</div></section>`;
   };
-  // Summary: every proposal in a short line: icon, name, the votes, the days left and what the developer decided.
+  // Summary: every proposal in a short line (icon, name, the votes, the days left, what the developer decided) in two columns;
+  // the headers sort it: a click sorts by the column, a second click turns the order round.
   const summaryHtml = () => {
-    const rows = list.filter((p) => !scope || blScopeOf(p) === scope);
-    return rows.length ? `<table class="lt blsumt"><thead><tr><th>${t("bal.sum.proposal")}</th><th class="n">▲</th><th class="n">▼</th><th>${t("bal.sum.left")}</th><th>${t("bal.sum.status")}</th></tr></thead><tbody>${rows.map((p) => { const it = itemOf(p); return `<tr class="blsr ${p.open ? "" : p.result}"><td><a class="blsl" href="#p${p.id}" data-goto="${p.id}"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b><span class="muted small">${esc(p.by.split("#")[0])}</span></a></td><td class="n bl-for">${p.votes.for}</td><td class="n bl-ag">${p.votes.against}</td><td>${p.open ? blLeft(p) : t("bal.sum.ended")}</td><td>${p.verdict ? `<span class="blverdict v-${p.verdict.mark} blsv">${t("bal.verdict." + p.verdict.mark)}</span>` : `<span class="muted">${t("bal.awaiting")}</span>`}</td></tr>`; }).join("")}</tbody></table>` : `<div class="panel empty">${t("bal.none")}</div>`;
+    const rows = list.filter((p) => !scope || blScopeOf(p) === scope), S = BL.sumSort || (BL.sumSort = { k: "", d: 1 });
+    const mark = { next: 0, backlog: 1, wontfix: 2 }, key = {
+      name: (p) => blTitle(p, itemOf(p)).toLowerCase(), for: (p) => p.votes.for, against: (p) => p.votes.against,
+      left: (p) => p.open ? p.closes : -1, status: (p) => p.verdict ? mark[p.verdict.mark] : 3 };
+    S.k && key[S.k] && rows.sort((x, y) => { const u = key[S.k](x), v = key[S.k](y); return (u < v ? -1 : u > v ? 1 : 0) * S.d || y.at - x.at; });
+    if (!rows.length) return `<div class="panel empty">${t("bal.none")}</div>`;
+    const th = (k, label, cls = "") => `<th class="blsh ${cls}" data-sk="${k}" role="button" tabindex="0" aria-sort="${S.k === k ? (S.d > 0 ? "ascending" : "descending") : "none"}">${label}${S.k === k ? (S.d > 0 ? " ↑" : " ↓") : ""}</th>`;
+    const head = `<thead><tr>${th("name", t("bal.sum.proposal"))}${th("for", "▲", "n")}${th("against", "▼", "n")}${th("left", t("bal.sum.left"))}${th("status", t("bal.sum.status"))}</tr></thead>`;
+    const row = (p) => { const it = itemOf(p); return `<tr class="blsr ${p.open ? "" : p.result}"><td><a class="blsl" href="#p${p.id}" data-goto="${p.id}"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b><span class="muted small">${esc(p.by.split("#")[0])}</span></a></td><td class="n bl-for">${p.votes.for}</td><td class="n bl-ag">${p.votes.against}</td><td>${p.canEdit ? `<span class="blsdw"><input type="number" min="1" max="365" class="bdsn blsd" data-sd="${p.id}" value="${blDays(p)}" title="${esc(t("bal.voteDays"))}"${blUnlimited(p) ? " disabled" : ""}><label class="blunl small" title="${esc(t("bal.noLimitOpt"))}"><input type="checkbox" data-su="${p.id}"${blUnlimited(p) ? " checked" : ""}>∞</label>${p.open ? `<button type="button" class="btn ghost2 sm" data-sc="${p.id}" title="${esc(t("bal.endNow"))}">⏹</button>` : ""}</span><span class="muted small blsdl">${p.open ? blLeft(p) : t("bal.sum.ended")}</span>` : p.open ? blLeft(p) : t("bal.sum.ended")}</td><td>${dev ? `<select class="bdsn blsvs" data-vs="${p.id}" aria-label="${esc(t("bal.sum.status"))}"><option value="">${t("bal.awaiting")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>` : p.verdict ? `<span class="blverdict v-${p.verdict.mark} blsv">${t("bal.verdict." + p.verdict.mark)}</span>` : `<span class="muted">${t("bal.awaiting")}</span>`}</td></tr>`; };
+    const half = Math.ceil(rows.length / 2), table = (part) => part.length ? `<table class="lt blsumt">${head}<tbody>${part.map(row).join("")}</tbody></table>` : "";
+    return `<div class="blsum2">${table(rows.slice(0, half))}${table(rows.slice(half))}</div>`;
   };
   const base = "/balance", scopePath = race ? base + "/" + raceSlug(race) : shared ? base + "/" + shared + "s" : base;
   const title = race ? `${icon(race, 72)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
@@ -92,6 +102,32 @@ async function blPage(scopeSlug, itemCode) {
   box.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => (BL.state = b.dataset.st, reload()));
   box.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => (BL.mode = b.dataset.mode, reload()));
   box.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => (BL.cat = b.dataset.cat, BL.grp = null, reload()));
+  // A developer sets the status right in the summary; the note written before stays with the same mark.
+  box.querySelectorAll("[data-vs]").forEach((s) => s.onchange = async () => {
+    const p = list.find((q) => q.id === +s.dataset.vs);
+    s.disabled = !0;
+    try {
+      await BLAPI("verdict", { id: +s.dataset.vs, verdict: s.value || null, note: p && p.verdict && p.verdict.mark === s.value ? p.verdict.note || "" : "" }), reload();
+    } catch (x) {
+      s.disabled = !1, alert(BLERR(x.message));
+    }
+  });
+  // The time of voting right in the summary: a number of days, no limit, or end it now.
+  const days = async (id, body) => {
+    try {
+      await BLAPI("days", { id, ...body }), reload();
+    } catch (x) {
+      alert(BLERR(x.message));
+    }
+  };
+  box.querySelectorAll("[data-sd]").forEach((i) => i.onchange = () => days(+i.dataset.sd, { days: +i.value || 7 }));
+  box.querySelectorAll("[data-su]").forEach((c) => c.onchange = () => days(+c.dataset.su, c.checked ? { unlimited: !0 } : { days: +box.querySelector('[data-sd="' + c.dataset.su + '"]').value || 7 }));
+  box.querySelectorAll("[data-sc]").forEach((b) => b.onclick = () => confirm(t("bal.endNowConfirm")) && days(+b.dataset.sc, { close: !0 }));
+  box.querySelectorAll("[data-sk]").forEach((h) => h.onclick = h.onkeydown = (e) => {
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    const S = BL.sumSort || (BL.sumSort = { k: "", d: 1 });
+    S.k === h.dataset.sk ? (S.d = -S.d) : (S.k = h.dataset.sk, S.d = h.dataset.sk === "name" || h.dataset.sk === "status" ? 1 : -1), reload();
+  });
   box.querySelectorAll("[data-sum]").forEach((b) => b.onclick = () => (BL.summary = !BL.summary, reload()));
   box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
   box.querySelectorAll("[data-gi]").forEach((b) => b.onclick = () => (BL.grp = groupList[+b.dataset.gi], reload()));

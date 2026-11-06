@@ -200,6 +200,27 @@ async function renameGroup(ctx, body) {
   return { ok: true, renamed: results.length };
 }
 
+// The time of voting alone, without touching the text: {days} from the day it was made, {unlimited: true}, or
+// {close: true} to end the voting now. The author while it is open; a developer any time (and may open it again).
+async function setDays(ctx, body) {
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), own = row.user_id === ctx.user.id, dev = balanceAccess(ctx.user) === 'developer';
+  if (!own && !dev) throw new ApiError(403, 'forbidden');
+  if (!dev && ctx.now >= row.closes_at) throw new ApiError(409, 'voting_closed');
+  let closes;
+  if (body.unlimited === true) closes = UNLIMITED;
+  else if (body.close === true) closes = ctx.now;
+  else closes = row.created_at + integer(body.days, 1, 365, 'bad_days') * 86400000;
+  await rateLimit(ctx, 'balance', 60);
+  const g = guard(ctx, own ? 'helper' : 'developer');
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET closes_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`).bind(closes, row.id, ...g.values);
+  if (own) {
+    const [result] = await ctx.db.batch([statement]);
+    if (!result.meta.changes) throw new ApiError(409, 'conflict');
+  } else await moderatedWrite(ctx, statement, 'balance.days', row.battletag, `${row.id}: ${body.unlimited ? 'no limit' : body.close ? 'closed' : body.days}`);
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
 // A vote stays changeable while voting is open; null takes it back.
 async function vote(ctx, body) {
   requirePosting(ctx);
@@ -390,6 +411,7 @@ export async function balanceRoute(context) {
   if (name === 'propose') return json(await propose(ctx, body));
   if (name === 'edit') return json(await edit(ctx, body));
   if (name === 'group') return json(await regroup(ctx, body));
+  if (name === 'days') return json(await setDays(ctx, body));
   if (name === 'rename') return json(await renameGroup(ctx, body));
   if (name === 'vote') return json(await vote(ctx, body));
   if (name === 'comment') return json(await note(ctx, body));

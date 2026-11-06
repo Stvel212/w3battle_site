@@ -14,23 +14,3 @@ export function mirrorRequest(request, env) {
   url.hostname = host, url.port = "";
   return new Request(url, request);
 }
-
-// A visitor Cloudflare places in a mirrored country who opens a page on the main
-// host is sent to the mirror, path and query kept. `?mirror=0` keeps them here
-// and remembers it for a year.
-const mirrorCountries = new Set(["RU"]);
-const stayCookie = "__Host-w3l_main";
-
-export function mirrorRedirect(request, env, url) {
-  const target = mirrorHosts(env)[0];
-  if (!target || mirrorHosts(env).includes(url.hostname)) return null;
-  if (url.searchParams.get("mirror") === "0") {
-    url.searchParams.delete("mirror");
-    return new Response(null, { status: 302, headers: { Location: url.pathname + url.search, "Cache-Control": "no-store",
-      "Set-Cookie": `${stayCookie}=1; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=31536000` } });
-  }
-  if (!mirrorCountries.has(request.cf?.country)) return null;
-  if ((request.headers.get("Cookie") || "").split(/;\s*/).includes(stayCookie + "=1")) return null;
-  return new Response(null, { status: 302, headers: { Location: `https://${target}${url.pathname}${url.search}`,
-    "Cache-Control": "no-store", Vary: "Cookie" } });
-}

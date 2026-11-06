@@ -27,7 +27,7 @@ import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.
 import { importW3Champions } from "./w3champions.js";
 import { fillW3cCountries } from "./w3c-countries.js";
 import { fillScrebornStatistics } from "./screborn.js";
-import { mirrorRequest } from "./mirror.js";
+import { mirrorRedirect, mirrorRequest } from "./mirror.js";
 import { backupDatabase } from "./backups.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
@@ -73,7 +73,7 @@ export async function handle(request, env, ctx) {
     return response;
   }
   if (!url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method) && isPageRequest(request, url))
-    return webPage(request, env);
+    return mirrorRedirect(request, env, url) ?? webPage(request, env);
   // Reads after a mutation must observe the primary's committed state.
   const db = primary(env);
   const replay = await replayFile(request, env, db, url);

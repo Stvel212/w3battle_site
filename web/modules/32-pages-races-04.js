@@ -56,8 +56,7 @@ async function kbRenderSection(sec) {
   try {
     const pack = await kbFetch(sec);
     if (route.current !== "races") return;
-    box.innerHTML = (sec === "artifacts" ? kbArtifacts(pack) : sec === "ultimates" ? kbUltimates(pack) : kbMisc(pack)) +
-      `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
+    box.innerHTML = (sec === "artifacts" ? kbArtifacts(pack) : sec === "ultimates" ? kbUltimates(pack) : kbMisc(pack));
   } catch {
     route.current === "races" && (box.innerHTML = errorBox());
   }

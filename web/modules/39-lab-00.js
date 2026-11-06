@@ -254,7 +254,7 @@ pages.lab = async function(kind, code) {
   // The latest data version may not match any recorded game's name: then all the games count.
   ms = byVer.length || ver ? byVer : ms;
   const own = ms.map((m) => ({ ...m, players: m.players.filter((p) => p.race === code) }));
-  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(own, "bonus"), labItemStats(own, "aura")) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
+  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(own, "bonus"), labItemStats(own, "aura"));
   labTipWire($("#labbody"));
 };
 // Paired columns (two values per item, 0..100) with the item's icon under them.

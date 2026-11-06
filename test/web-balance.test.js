@@ -157,6 +157,22 @@ test('a group is renamed for all its proposals, and the group goes with an edit'
   assert.equal((await post(env, 'bob', 'rename', { ids: [one.id], to: 'By developer' })).status, 200, 'a developer renames anyone\'s');
 });
 
+test('the days of voting are edited, or the time limit is switched off', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'bob#1234', 'helper');
+  const { proposal } = await (await post(env, 'alice', 'propose', human)).json();
+  assert.equal(proposal.closes - proposal.at, VOTING_MS);
+  const days = async body => (await post(env, 'alice', 'edit', { id: proposal.id, text: 'Cheaper.', ...body })).json();
+  assert.equal((await days({ days: 3 })).proposal.closes - proposal.at, 3 * 86400000);
+  assert.equal((await post(env, 'alice', 'edit', { id: proposal.id, text: 'Cheaper.', days: 0 })).status, 400);
+  assert.equal((await post(env, 'alice', 'edit', { id: proposal.id, text: 'Cheaper.', days: 366 })).status, 400);
+  const open = (await days({ unlimited: true })).proposal;
+  assert.equal(open.open, true); assert.ok(open.closes > 8e15, 'no time limit');
+  assert.equal((await days({})).proposal.closes, open.closes, 'no days sent: the time stays');
+  assert.equal((await read(env, 'bob', '?state=open')).proposals.length, 1, 'still listed as open');
+});
+
 test('the comparison migration keeps proposals and their votes', async t => {
   const env = await environment(t, { through: '0044_tier_likes.sql' });
   env.db.exec("INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES('1','a#1',0,0),('2','b#1',0,0)");

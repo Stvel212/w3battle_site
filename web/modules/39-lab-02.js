@@ -9,7 +9,7 @@ function labMiscBody(pack) {
   const damage = `<section class="labcard"><h2 class="labh">${t("kb.h.damage")}</h2><div class="kbscroll"><table class="kbtbl labtbl">
     <thead><tr><th></th>${KB_DEF.map((k) => `<th class="n">${kbT("def", k)}</th>`).join("")}</tr></thead>
     <tbody>${KB_ATK.filter((a) => dmg[a]).map((a) => `<tr><th>${kbT("atk", a)}</th>${dmg[a].map(cell).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="note">${t("kb.h.damageHint")}</p></section>`;
+    </section>`;
   // One value for all races: the one most of them have, "~" when some differ. A
   // race lists one bounty per summoned unit: every summon that gives any counts.
   const bounty = Object.values(d.bounty || {}), common = (k) => {
@@ -29,7 +29,7 @@ function labMiscBody(pack) {
   const triggers = `<section class="labcard"><h2 class="labh">${t("kb.h.triggers")}</h2><div class="kbscroll"><table class="kbtbl labtbl">
     <thead><tr><th>${t("kb.s.minute")}</th><th class="n">${t("kb.s.bArmor")}</th><th class="n">${t("kb.s.uMs")}</th><th class="n">${t("kb.s.uDmg")}</th></tr></thead>
     <tbody>${KB_TRIGGERS.map((r) => `<tr><th>${r[0]}</th>${r.slice(1).map((v) => `<td class="n">${v || "—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="note">${t("kb.h.triggersHint")}</p></section>`;
+    </section>`;
   // Each neutral building with the skills it offers, as icons with their tooltips.
   const neutrals = (d.neutrals || []).map((x) => `<div class="labneutral"><div class="labnhead">${labIco(pack, x, kbCard(pack, x), 40)}<h3>${esc(kbName(x))}</h3></div><div class="labicons">${
     [...(x.skills || []).filter((s) => s && (s.name || s.description)).map((s) => labIco(pack, s, labTipSkill(pack, s), 40))].join("")}</div></div>`).join("");
@@ -81,6 +81,6 @@ async function labKbPage(kind) {
     return;
   }
   if (!here()) return;
-  $("#labbody").innerHTML = (kind === "misc" ? labMiscBody(pack) : labArtsBody(pack)) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`;
+  $("#labbody").innerHTML = (kind === "misc" ? labMiscBody(pack) : labArtsBody(pack));
   labTipWire($("#labbody"));
 }

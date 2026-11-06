@@ -55,7 +55,7 @@ pages.races = async function(sec) {
     <section><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec"></div></section>` : `<div id="kb"><p class="muted">${t("kb.loading")}</p></div>`}
   </main></div>`;
   tab !== "stats" && kbRace(code).then((pack) => {
-    here() && ($("#kb").innerHTML = kbRaceTab(pack, tab) + `<p class="note">${t("kb.note", { v: esc(pack.version) })}</p>`);
+    here() && ($("#kb").innerHTML = kbRaceTab(pack, tab));
   }).catch(() => {
     here() && ($("#kb").innerHTML = errorBox());
   });

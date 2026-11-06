@@ -1662,3 +1662,21 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tteamsum .tchips { gap: 6px; }
 
 .tselc { width: 18px; height: 18px; accent-color: #f0c040; margin-right: 6px; }
+
+/* Balance: the summary button and its short list */
+.blbars { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 14px 0; }
+.blbars .bltabs { margin: 0; }
+.blbars .blsumbar { margin-left: auto; }
+.blcards.blsummary { display: block; }
+.blsumt { width: 100%; border-collapse: collapse; }
+.blsumt th, .blsumt td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line, rgba(255,255,255,.1)); }
+.blsumt .n { text-align: right; font-variant-numeric: tabular-nums; width: 56px; }
+.blsl { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.blsl:hover b { color: var(--ember, #f0c040); }
+.blsi { display: inline-flex; }
+.blsr.accepted td:first-child { box-shadow: inset 3px 0 0 var(--good, #6fcf8a); }
+.blsr.rejected td:first-child { box-shadow: inset 3px 0 0 var(--bad, #ff6a5a); }
+.blsv { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 13px; }
+.bldays { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.bldays input[type=number] { width: 90px; }
+.blunl { display: inline-flex; align-items: center; gap: 6px; }

@@ -9,6 +9,8 @@ import { moderatedWrite } from './web-admin-mutations.js';
 // Then the votes close it: more for is accepted, otherwise rejected. The developer
 // (ANIMON, admins, the owner) marks what becomes of it and grants helper access.
 export const VOTING_MS = 7 * 86400000;
+// A proposal without a time limit is open for ever: it closes at the last moment a date can hold.
+export const UNLIMITED = 8640000000000000;
 export const VERDICTS = Object.freeze(['wontfix', 'next', 'backlog']);
 // A proposal is about a race or one of its items, or about an item all races share.
 const RACE_KINDS = ['race', 'bonus', 'upgrade', 'hero', 'skill'], SHARED_KINDS = ['shrine', 'ultimate'];
@@ -141,12 +143,16 @@ async function edit(ctx, body) {
   const text = cleanText(body.text, 50000, 'bad_text', 1), before = cleanText(body.before, 50000, 'bad_text', 0), reason = cleanText(body.reason, 50000, 'bad_text', 0);
   const mode = body.mode == null ? row.mode : body.mode;
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
+  // The days of voting, counted from the day it was made: a number, or none at all (no time limit).
+  let closes = row.closes_at;
+  if (body.unlimited === true) closes = UNLIMITED;
+  else if (body.days !== undefined && body.days !== null) closes = row.created_at + integer(body.days, 1, 365, 'bad_days') * 86400000;
   // The group goes with the text when the page sends it; without it the group stays.
   const group = body.group === undefined ? row.grp : cleanGroup(body.group);
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx, own ? 'helper' : 'developer');
-  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET before=?,text=?,reason=?,mode=?,grp=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
-    .bind(before, text, reason, mode, group, ctx.now, row.id, ...g.values);
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET before=?,text=?,reason=?,mode=?,grp=?,closes_at=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(before, text, reason, mode, group, closes, ctx.now, row.id, ...g.values);
   if (own) {
     const [result] = await ctx.db.batch([statement]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');

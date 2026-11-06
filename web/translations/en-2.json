@@ -969,7 +969,8 @@
       "rate_limited": "Too fast. Wait a minute.",
       "bad_battletag": "Enter a BattleTag or account id.",
       "comment_not_found": "That comment is gone.",
-      "bad_group": "A group name is up to 60 characters."
+      "bad_group": "A group name is up to 60 characters.",
+      "bad_days": "Days of voting: 1 to 365."
     },
     "proposeFor": {
       "race": "Propose a change to {name}",
@@ -1027,7 +1028,18 @@
     "groupsNone": "No author has made a group of proposals yet.",
     "back": "Back",
     "authorTab": "Proposals of {who}",
-    "noGroup": "No group"
+    "noGroup": "No group",
+    "summary": "Summary",
+    "noLimit": "no time limit",
+    "noLimitOpt": "No time limit",
+    "voteDays": "Days of voting",
+    "awaiting": "Awaiting decision",
+    "sum": {
+      "proposal": "Proposal",
+      "left": "Voting",
+      "status": "Status",
+      "ended": "Ended"
+    }
   },
   "mp": {
     "eyebrow": "Survival Chaos Reborn",

@@ -87,7 +87,10 @@ function blGroupWire(root) {
 }
 const blCount = (n) => n ? `<span class="bdn">${n}</span>` : "";
 const blOpen = (list, f) => list.filter((p) => p.open && f(p)).length;
+// A proposal with no time limit closes at the end of time (see UNLIMITED on the server).
+const blUnlimited = (p) => p.closes > 8e15, blDays = (p) => blUnlimited(p) ? 7 : Math.max(1, Math.round((p.closes - p.at) / 864e5));
 function blLeft(p) {
+  if (blUnlimited(p)) return t("bal.noLimit");
   const h = Math.max(0, Math.ceil((p.closes - Date.now()) / 36e5));
   return h >= 48 ? t("bal.daysLeft", { n: Math.ceil(h / 24) }) : t("bal.hoursLeft", { n: Math.max(1, h) });
 }
@@ -159,7 +162,7 @@ function blCard(p, item, itemMap) {
       ${p.myVote ? `<button type="button" class="blvb" data-v="" title="${esc(t("bal.withdraw"))}" aria-label="${esc(t("bal.withdraw"))}">↺</button>` : ""}</div>
       <div class="blwhy" hidden><textarea class="bdsn" rows="2" maxlength="1000" placeholder="${esc(t("bal.whyPh"))}"></textarea><button type="button" class="btn primary" data-v="against!">${t("bal.sendAgainst")}</button></div>`
     : `<div class="blvrow"><span class="blvb static blfor">▲ ${p.votes.for}</span><span class="blvb static blag">▼ ${p.votes.against}</span></div>`;  // The author and developers correct the text in place.
-  const editbox = p.canEdit ? `<div class="bledit" hidden><label><span class="blcmph">${t("bal.cat")}</span><select class="bdsn" data-f="mode">${BL_MODES.map((m) => `<option value="${m}"${(p.mode || "rebalance") === m ? " selected" : ""}>${t("bal.mode." + m)}</option>`).join("")}</select></label>
+  const editbox = p.canEdit ? `<div class="bledit" hidden><div class="bldays"><label><span class="blcmph">${t("bal.voteDays")}</span><input class="bdsn" type="number" min="1" max="365" data-days value="${blDays(p)}"${blUnlimited(p) ? " disabled" : ""}></label><label class="blunl"><input type="checkbox" data-unl${blUnlimited(p) ? " checked" : ""}> ${t("bal.noLimitOpt")}</label></div><label><span class="blcmph">${t("bal.cat")}</span><select class="bdsn" data-f="mode">${BL_MODES.map((m) => `<option value="${m}"${(p.mode || "rebalance") === m ? " selected" : ""}>${t("bal.mode." + m)}</option>`).join("")}</select></label>
       ${beforeCard || afterCard ? `${blTools(B0.h !== 0)}<div class="blcmp blcmpf"><div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${beforeCard ? `<div class="blcardbox" data-f="before">${blCardOf(item, { ...A0, n: A0.n || (item ? item.name : p.code) }, A0.mk, !0, itemMap)}</div>` : `<textarea class="bdsn" data-f="before" rows="6">${esc(p.before)}</textarea>`}</div><span class="blarrow" aria-hidden="true">→</span><div class="blafter"><span class="blcmph">${t("bal.after")}</span>${afterCard ? `<div class="blcardbox" data-f="text">${blCardOf(item, afterData, afterData.mk, !0, itemMap)}</div>` : `<textarea class="bdsn" data-f="text" rows="8">${esc(p.text)}</textarea>`}</div></div>` : `<label><span class="blcmph">${t("bal.before")}</span><textarea class="bdsn" data-f="before" rows="4">${esc(p.before)}</textarea></label>
       <label><span class="blcmph">${t("bal.after")}</span><textarea class="bdsn" data-f="text" rows="6">${esc(p.text)}</textarea></label>`}
       <label><span class="blcmph">${t("bal.reason")}</span><textarea class="bdsn" data-f="reason" rows="2">${esc(p.reason)}</textarea></label>

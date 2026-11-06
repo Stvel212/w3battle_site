@@ -44,11 +44,10 @@ async function labChangelog(name) {
   curPath() !== path && history.replaceState(history.state, "", path + location.search);
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <p class="labnote">${t("lab.note")} · <a href="/lab/race/">${t("nav.races")}</a> · <a href="/lab/stats">${t("nav.stats")}</a></p>
     <section class="labcard"><h1 class="labh big">${t("lab.changelog")}</h1>
       <p class="clver">${name ? esc(clName(name)) : "—"}</p>
       <label class="lablbl" for="labcl">${t("lab.cl.compare")}</label> <select id="labcl">${list.map((c) => `<option value="${esc(c)}"${c === name ? " selected" : ""}>${esc(clName(c))}</option>`).join("")}</select>
-      <p class="note">${t("lab.cl.note")}</p><nav class="clnav" id="clnav"></nav></section>
+      <nav class="clnav" id="clnav"></nav></section>
     <div id="clbody">${name ? loadingBox() : `<div class="panel empty">—</div>`}</div></main></div><div id="labtip" class="labtip cltip" role="tooltip" hidden></div></div>`;
   $("#labcl").onchange = (e) => {
     history.pushState(null, "", "/lab/changelog/" + e.target.value + location.search), dispatchEvent(new Event("w3l:route"));

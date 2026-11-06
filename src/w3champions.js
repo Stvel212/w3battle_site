@@ -1,6 +1,6 @@
 import { digest, isBattleTag } from "./http.js";
 import { countryCodes } from "./player-country.js";
-import { attachLate, attachStaged, findLinks } from "./w3c-link.js";
+import { attachLate, attachPicks, attachStaged, findLinks } from "./w3c-link.js";
 
 // W3Champions hosts Survival Chaos Reborn as its own FFA mode. FLO renames every
 // player "Player N" in game, so the map can never declare BattleTags there: the
@@ -65,7 +65,7 @@ async function linkLate(db, games) {
   const links = await findLinks(db, pending);
   for (const game of pending) {
     const link = links.get(game.id);
-    if (link) await isolated(() => attachLate(db, "w3c-" + game.id, link));
+    if (link) await isolated(() => attachLate(db, "w3c-" + game.id, link, game));
   }
 }
 
@@ -186,6 +186,8 @@ async function importGame(db, game, now, link) {
       .bind(matchId, link.id, link.id.slice(1), matchId),
   );
   await db.batch(statements);
-  if (link && await db.prepare("SELECT 1 FROM custom_games WHERE id=? AND w3c_match_id=?").bind(link.id, matchId).first())
+  if (link && await db.prepare("SELECT 1 FROM custom_games WHERE id=? AND w3c_match_id=?").bind(link.id, matchId).first()) {
     await attachStaged(db, link.id, link.collector);
+    if (link.picks) await attachPicks(db, matchId, link, game);
+  }
 }

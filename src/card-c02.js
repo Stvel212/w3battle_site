@@ -16,8 +16,8 @@ const BONUS = ["bshi","e00I","e00Q","e00S","e00V","e00W","e00Y","e010","e013","e
 const alphabet = "0123456789abcdefghijklmnopqrstuv";
 const rawAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
-// Decode one c02 card payload (variable length base32) into the statistics shape.
-export function decodeCardC02(payload) {
+// A reader over one base32 card payload (LSB first), with the map's Sel encoding.
+function cardReader(payload) {
   if (typeof payload !== "string" || !/^[0-9a-v]{1,96}$/.test(payload))
     throw new ApiError(400, "invalid_card_payload");
   let bit = 0;
@@ -49,21 +49,36 @@ export function decodeCardC02(payload) {
     if (value - 2 >= table.length) throw new ApiError(400, "invalid_card_index");
     return table[value - 2];
   };
-
-  const players = Array.from({ length: 4 }, (_, slot) => {
-    const race = sel(5, RACE);
-    const bonus = [sel(8, BONUS), sel(8, BONUS)].filter(Boolean);
-    const aura = sel(6, AURA), ultimate = sel(4, ULT);
-    const place = take(2) + 1, time_alive_ms = take(17) * 1000, rerolls = take(2);
-    let initial_race = null;
-    const reroll_races = [];
-    if (rerolls >= 1) { initial_race = sel(5, RACE); reroll_races.push(sel(5, RACE)); }
-    if (rerolls >= 2) reroll_races.push(sel(5, RACE));
-    return { slot, race, bonus, aura, ultimate, place, time_alive_ms, rerolls, initial_race, reroll_races };
-  });
-
   // The flushed packet is exactly the bits written, padded to the next base32 char.
-  if (payload.length !== Math.ceil(bit / 5)) throw new ApiError(400, "invalid_card_length");
+  const done = () => { if (payload.length !== Math.ceil(bit / 5)) throw new ApiError(400, "invalid_card_length"); };
+  return { take, sel, done };
+}
+
+// What a player picked: race, bonuses, aura, ultimate and the race rerolls.
+function readPicks(take, sel) {
+  const race = sel(5, RACE);
+  const bonus = [sel(8, BONUS), sel(8, BONUS)].filter(Boolean);
+  const aura = sel(6, AURA), ultimate = sel(4, ULT);
+  return { race, bonus, aura, ultimate };
+}
+function readRerolls(take, sel) {
+  const rerolls = take(2);
+  let initial_race = null;
+  const reroll_races = [];
+  if (rerolls >= 1) { initial_race = sel(5, RACE); reroll_races.push(sel(5, RACE)); }
+  if (rerolls >= 2) reroll_races.push(sel(5, RACE));
+  return { rerolls, initial_race, reroll_races };
+}
+
+// Decode one c02 card payload (variable length base32) into the statistics shape.
+export function decodeCardC02(payload) {
+  const { take, sel, done } = cardReader(payload);
+  const players = Array.from({ length: 4 }, (_, slot) => {
+    const picks = readPicks(take, sel);
+    const place = take(2) + 1, time_alive_ms = take(17) * 1000;
+    return { slot, ...picks, place, time_alive_ms, ...readRerolls(take, sel) };
+  });
+  done();
 
   const winner = players.find((p) => p.place === 1);
   if (!winner) throw new ApiError(400, "invalid_card_winner");
@@ -115,6 +130,18 @@ export async function receiveCard(db, collector, data) {
   }
   return { duplicate: inserted[0].meta.changes === 0, match_id: session.match_id,
     fragments_received: results.length, complete: results.length === data.parts, event };
+}
+
+// c03 picks card (W3Champions games, map 1.59a fix7 onward): the c02 fields a
+// player has chosen so far, without place and alive time, sent twice during play
+// (round 0 at 5 min, round 1 at 25 min). A game the map never finishes (every
+// opponent left and the winner closed it at once) has no c02 card; its picks
+// still give the site the races and bonuses (w3c-link.js).
+export function decodePicksC03(payload) {
+  const { take, sel, done } = cardReader(payload);
+  const players = Array.from({ length: 4 }, (_, slot) => ({ slot, ...readPicks(take, sel), ...readRerolls(take, sel) }));
+  done();
+  return { players };
 }
 
 // Reference tables, exported for tests and tooling.

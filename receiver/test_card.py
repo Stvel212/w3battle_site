@@ -40,6 +40,19 @@ class CardTest(unittest.TestCase):
             a.reply(query(bad), events.append)
         self.assertEqual(events, [])
 
+    def test_c03_picks_rounds_need_a_game_id(self):
+        a, events = Authority(ZONE, "ns1.w3battle.net"), []
+        game = "g" + "1" * 15
+        a.reply(query(f"r8-2-c03-02-1.z{'a' * 25}.{game}.{ZONE}"), events.append)
+        a.reply(query(f"r8-2-c03-12-1.zbc.{game}.{ZONE}"), events.append)
+        self.assertEqual(events, [
+            {"ticket": game, "slot": 2, "event": "picks", "version": 8, "part": 0, "parts": 2, "payload": "a" * 25, "round": 1},
+            {"ticket": game, "slot": 2, "event": "picks", "version": 8, "part": 1, "parts": 2, "payload": "bc", "round": 1}])
+        # A bot ticket and a broken split are ignored.
+        a.reply(query(f"r8-2-c03-12-1.zbc.{TICKET}.{ZONE}"), events.append)
+        a.reply(query(f"r8-2-c03-22-1.zbc.{game}.{ZONE}"), events.append)
+        self.assertEqual(len(events), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -102,6 +102,8 @@ async function receiveResult(db, collector, data) {
     const result = await receiveResult(db, collector, { ticket: data.ticket, slot: data.slot, event: final.event });
     return { ...result, duplicate: final.duplicate };
   }
+  // The picks card serves only W3Champions games the map never finished (w3c-link.js).
+  if (data.version === 8 && data.event === "picks") return { ignored: true };
   if (data.version === 8) {
     const card = await receiveCard(db, collector, data);
     if (!card.complete || !card.event) return card;

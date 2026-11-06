@@ -102,6 +102,10 @@ class Authority:
         declaration = re.fullmatch(r"r7-([0-3])-([0-3])-([1-4])-([0-2])\.((?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60})\.(g[0-9a-f]{15})", prefix)
         # The compact c02 card: sender, index, part count, attempt, one 1-25 char piece.
         card = re.fullmatch(r"r8-([0-3])-c02-([0-9])([0-9])-([0-2])\.z([0-9a-v]{1,25})\.(g?[0-9a-f]{15})", prefix)
+        # The c03 picks card of a W3Champions game (game ids only): the same grammar,
+        # sent in rounds during play; its attempt field is the round.
+        picks = re.fullmatch(r"r8-([0-3])-c03-([0-9])([0-9])-([0-2])\.z([0-9a-v]{1,25})\.(g[0-9a-f]{15})", prefix)
+        card = card or picks
         # The same short grammar for a declaration part (kind d<part><parts>): the
         # map sends its 180-digit parts as up to 8 pieces of 25. Game ids only.
         fragment = re.fullmatch(r"r8-([0-3])-d([0-3])([1-4])-([0-9])([0-9])-([0-2])\.z([0-9a-v]{1,25})\.(g[0-9a-f]{15})", prefix)
@@ -118,7 +122,7 @@ class Authority:
                 declaration = None
         if card and (int(card[2]) >= int(card[3]) or not 1 <= int(card[3]) <= 3
                      or (int(card[2]) < int(card[3]) - 1 and len(card[5]) != 25)):
-            card = None
+            card = picks = None
         if fragment and (int(fragment[2]) >= int(fragment[3]) or int(fragment[4]) >= int(fragment[5])
                          or int(fragment[5]) > 8 or (int(fragment[4]) < int(fragment[5]) - 1 and len(fragment[7]) != 25)):
             fragment = None
@@ -141,8 +145,10 @@ class Authority:
                     receipt = {"ticket": statistics[6], "slot": int(statistics[1]), "event": "stats",
                                "version": 3, "part": int(statistics[2]), "payload": statistics[4] + statistics[5]}
                 elif card:
-                    receipt = {"ticket": card[6], "slot": int(card[1]), "event": "card",
+                    receipt = {"ticket": card[6], "slot": int(card[1]), "event": "picks" if picks else "card",
                                "version": 8, "part": int(card[2]), "parts": int(card[3]), "payload": card[5]}
+                    if picks:
+                        receipt["round"] = int(card[4])
                 else:
                     receipt = {"ticket": match[4], "slot": int(match[1]), "event": match[2]}
                 if departure and not statistics:

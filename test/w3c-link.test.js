@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { importW3Champions } from "../src/w3champions.js";
 import { tagsAgree } from "../src/w3c-link.js";
+import { CARD_TABLES } from "../src/card-c02.js";
 import { environment } from "./helpers.js";
-import { T0, count, declare, game, gameId, history, receipt, record } from "./custom-games-fixture.js";
+import { T0, count, declare, game, gameId, history, read, receipt, record } from "./custom-games-fixture.js";
 
 const minute = 60000;
 const anonymous = ["Player 1", "Player 2", "Player 3", "Player 4"];
@@ -214,4 +215,66 @@ test("one sender under another BattleTag still links when two others confirm the
   assert.equal(tagsAgree([own[0], [3, "Toasty#22404"]], slots), false, "one confirming sender is not enough");
   assert.equal(tagsAgree([own[0], own[1], [2, "Other#1"], [3, "Toasty#22404"]], slots), false, "two strangers");
   assert.equal(tagsAgree([[0, "zerchi#21926"], own[1], own[2]], slots), false, "a tag in the wrong seat");
+});
+
+// Independent c03 encoder: per slot race, two bonuses, aura, ultimate as Sel
+// table indices (0 = none), then the reroll count; LSB-first base32.
+function picksCard(players) {
+  const bits = [], put = (n, width) => { for (let i = 0; i < width; i++) bits.push((n >> i) & 1); };
+  const sel = (code, table, width) => put(code ? table.indexOf(code) + 2 : 0, width);
+  for (const p of players) {
+    sel(p.race, CARD_TABLES.RACE, 5); sel(p.bonus[0], CARD_TABLES.BONUS, 8); sel(p.bonus[1], CARD_TABLES.BONUS, 8);
+    sel(p.aura, CARD_TABLES.AURA, 6); sel(p.ultimate, CARD_TABLES.ULT, 4); put(0, 2);
+  }
+  while (bits.length % 5) bits.push(0);
+  return Array.from({ length: bits.length / 5 }, (_, n) =>
+    "0123456789abcdefghijklmnopqrstuv"[bits.slice(n * 5, n * 5 + 5).reduce((v, b, i) => v + (b << i), 0)]).join("");
+}
+const picked = (aura) => ["A190", "A191", "A192", "A193"].map((race, slot) =>
+  ({ race, bonus: ["halt", slot === 0 ? "nefm" : null], aura: aura ? "A0AE" : null, ultimate: null }));
+async function sendPicks(env, id, slot, round, payload) {
+  const parts = Math.ceil(payload.length / 25);
+  for (let part = 0; part < parts; part++)
+    assert.equal((await receipt(env, id, slot, "picks", { version: 8, round, part, parts,
+      payload: payload.slice(part * 25, part * 25 + 25) })).status, 202);
+}
+// FLO renames the other seats only: slot s keeps its own BattleTag.
+const own = (sender) => anonymous.map((name, slot) => slot === sender ? [tags[1], tags[3], tags[0], tags[2]][slot] : name);
+
+test("a game the map never finished links by its picks card and the senders' own BattleTags", async (t) => {
+  const e = await clocked(t), id = gameId(60);
+  // Every opponent left; the winner closed the game before its final card went out.
+  for (const sender of [0, 1, 2]) await declare(e, id, sender, record(id, { flags: 3, roster: own(sender) }));
+  for (let slot = 0; slot < 4; slot++) assert.equal((await receipt(e, id, slot, "s")).status, 202);
+  t.mock.timers.tick(minute);
+  await history(e);
+  assert.equal(game(e, id).w3c_state, "waiting");
+  for (const slot of [0, 1, 2]) await sendPicks(e, id, slot, 0, picksCard(picked(false)));
+  for (const slot of [0, 1]) await sendPicks(e, id, slot, 1, picksCard(picked(true)));
+  await sweep(e, t, [w3cMatch(20, T0 - 3 * minute, 16)], 200 * minute);
+  const matchId = "w3c-" + (20).toString(16).padStart(24, "0");
+  assert.deepEqual([game(e, id).w3c_state, game(e, id).w3c_match_id], ["linked", matchId]);
+  assert.deepEqual(seats(e, matchId), [[0, tags[1]], [1, tags[3]], [2, tags[0]], [3, tags[2]]]);
+  assert.equal(count(e, "custom_receipts"), 0);
+  const { statistics } = await read(e, "/v1/matches/" + matchId);
+  assert.equal(statistics.source, "dns_picks");
+  assert.equal(statistics.winner_slot, 2);
+  assert.deepEqual(statistics.players.map((p) => [p.slot, p.race, p.place, p.aura]),
+    [[0, "A190", 2, "A0AE"], [1, "A191", 4, "A0AE"], [2, "A192", 1, "A0AE"], [3, "A193", 3, "A0AE"]]);
+  assert.deepEqual(statistics.players[0].bonus, ["halt", "nefm"]);
+  assert.equal(statistics.players[2].time_alive_ms, 16 * minute);
+  assert.equal(count(e, "mmd_ballots"), 4, "only the import votes");
+});
+
+test("picks alone never link a game whose senders name fewer than three seats or another roster", async (t) => {
+  const e = await clocked(t), ids = [gameId(61), gameId(62)];
+  for (const sender of [0, 1]) await declare(e, ids[0], sender, record(ids[0], { flags: 3, roster: own(sender) }));
+  const strangers = (sender) => anonymous.map((name, slot) => slot === sender ? ["Alpha#1111", "Bravo#2222", "Charlie#3333", "Delta#4444"][slot] : name);
+  for (const sender of [0, 1, 2]) await declare(e, ids[1], sender, record(ids[1], { flags: 3, roster: strangers(sender) }));
+  t.mock.timers.tick(minute);
+  await history(e);
+  for (const id of ids) for (const slot of [0, 1]) await sendPicks(e, id, slot, 0, picksCard(picked(false)));
+  await sweep(e, t, [w3cMatch(21, T0 - 3 * minute, 16)], 200 * minute);
+  assert.deepEqual(ids.map((id) => game(e, id).w3c_state), ["waiting", "waiting"]);
+  assert.equal(count(e, "w3c_imports"), 1);
 });

@@ -1,9 +1,9 @@
-import { ApiError } from "./http.js";
+import { ApiError, isSlot } from "./http.js";
 import { decodeStatistics, receiveStatistics } from "./match-statistics.js";
 import { decodeFinalStatistics, persistFinalStatistics } from "./final-statistics.js";
 import { receiveTimeline } from "./match-timeline.js";
 import { countryObservation, recordCountry } from "./player-country.js";
-import { decodeCardC02, receiveCard } from "./card-c02.js";
+import { decodeCardC02, decodePicksC03, receiveCard } from "./card-c02.js";
 import { decodeDeclaration } from "./custom-declaration.js";
 
 // A W3Champions game is the declared game of the map when it began at most
@@ -52,6 +52,71 @@ export async function stagedStatistics(db, id) {
     }
   }
   return cards.size === 1 ? JSON.parse([...cards][0]) : null;
+}
+
+// The map's picks card (c03) of a game whose final card never came: each
+// sender's latest complete round. Every sender must have seen the same races;
+// the most complete of their snapshots stands for the game.
+export async function stagedPicks(db, id) {
+  const { results } = await db.prepare(`SELECT body FROM custom_receipts WHERE game_id=?
+    AND json_extract(body,'$.event')='picks' ORDER BY seq`).bind(id).all();
+  const rounds = new Map();
+  for (const { body } of results) {
+    const data = JSON.parse(body);
+    if (data.version !== 8 || !isSlot(data.slot) || !Number.isInteger(data.round)) continue;
+    const key = data.slot + "/" + data.round + "/" + data.parts;
+    rounds.set(key, { slot: data.slot, round: data.round, parts: data.parts,
+      payloads: (rounds.get(key)?.payloads ?? new Map()).set(data.part, data.payload) });
+  }
+  const latest = new Map();
+  for (const r of [...rounds.values()].sort((a, b) => b.round - a.round)) {
+    if (latest.has(r.slot) || r.payloads.size !== r.parts) continue;
+    try {
+      latest.set(r.slot, decodePicksC03(Array.from({ length: r.parts }, (_, part) => r.payloads.get(part)).join("")));
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+    }
+  }
+  if (!latest.size) return null;
+  const races = (s) => JSON.stringify(s.players.map((p) => [p.race, p.rerolls, p.initial_race, p.reroll_races]));
+  const snapshots = [...latest.values()];
+  if (new Set(snapshots.map(races)).size !== 1) return null;
+  const filled = (s) => s.players.reduce((n, p) => n + !!p.race + p.bonus.length + !!p.aura + !!p.ultimate, 0);
+  const best = snapshots.reduce((a, b) => filled(b) > filled(a) ? b : a);
+  return { senders: [...latest.keys()].sort(), players: best.players };
+}
+
+// Slot by BattleTag from the senders' own revealed tags alone (no final card):
+// every revealed tag is a player of the game in one slot, at least three slots
+// are named, and a single unnamed slot takes the single unnamed player.
+export function slotsByTags(tags, game) {
+  const players = new Map(game.players.map((p) => [p.battletag.toLowerCase(), p.battletag]));
+  const slots = new Map();
+  for (const [slot, tag] of tags) {
+    const battletag = players.get(tag.toLowerCase());
+    if (!battletag || (slots.has(battletag) && slots.get(battletag) !== slot) ||
+        [...slots].some(([other, s]) => s === slot && other !== battletag)) return null;
+    slots.set(battletag, slot);
+  }
+  if (slots.size < 3) return null;
+  if (slots.size === 3) {
+    const taken = new Set(slots.values());
+    slots.set(game.players.find((p) => !slots.has(p.battletag)).battletag, [0, 1, 2, 3].find((s) => !taken.has(s)));
+  }
+  return slots;
+}
+
+// The statistics a picks card gives a W3Champions game: W3Champions' own order,
+// winner and length with the map's picks; only the winner has an alive time.
+export function picksStatistics(picks, slots, game) {
+  const bySlot = new Map([...slots].map(([battletag, slot]) => [slot, game.players.find((p) => p.battletag === battletag)]));
+  const duration_ms = game.endedMs - game.startedMs;
+  const players = picks.players.map(({ slot, race, bonus, aura, ultimate, rerolls, initial_race, reroll_races }) => {
+    const player = bySlot.get(slot);
+    return { slot, race, bonus, aura, ultimate, place: Number.isInteger(player?.rank) ? player.rank + 1 : null,
+      time_alive_ms: player?.won ? duration_ms : null, rerolls, initial_race, reroll_races };
+  });
+  return { winner_slot: slots.get(game.players.find((p) => p.won).battletag), duration_ms, players };
 }
 
 // Slot by BattleTag: the map places 1 to 4, W3Champions ranks 0 to 3. A
@@ -106,8 +171,9 @@ export function tagsAgree(tags, slots) {
   return off.size === 0 || off.size === 1 && on.size >= 2;
 }
 
-const agrees = (candidate, card, game) =>
-  candidate.first_valid_at >= game.startedMs - startSlack && candidate.first_valid_at <= game.startedMs + startLead &&
+const starts = (candidate, game) =>
+  candidate.first_valid_at >= game.startedMs - startSlack && candidate.first_valid_at <= game.startedMs + startLead;
+const agrees = (candidate, card, game) => starts(candidate, game) &&
   card.duration_ms <= game.endedMs - game.startedMs + lengthSlack &&
   card.duration_ms >= game.endedMs - game.startedMs - startLead;
 
@@ -125,12 +191,16 @@ export async function findLinks(db, games) {
   const claims = new Map();
   for (const candidate of results) {
     const card = await stagedStatistics(db, candidate.id);
-    if (!card) continue;
+    // Without the final card (the map never finished the game) the picks card
+    // and the senders' own BattleTags still place the players.
+    const picks = card ? null : await stagedPicks(db, candidate.id);
+    if (!card && !picks) continue;
     const tags = await declaredTags(db, candidate.id);
     for (const game of games) {
-      const slots = agrees(candidate, card, game) && slotsByRank(card, game);
-      if (!slots || !tagsAgree(tags, slots)) continue;
-      fits.get(game.id).push({ id: candidate.id, collector: candidate.collector_id, slots });
+      const slots = card ? agrees(candidate, card, game) && slotsByRank(card, game)
+        : starts(candidate, game) && slotsByTags(tags, game);
+      if (!slots || (card && !tagsAgree(tags, slots))) continue;
+      fits.get(game.id).push({ id: candidate.id, collector: candidate.collector_id, slots, picks });
       claims.set(candidate.id, (claims.get(candidate.id) ?? 0) + 1);
     }
   }
@@ -146,6 +216,7 @@ export async function attachW3cReceipt(db, collector, data) {
   let result;
   if (data.version === 5 || data.version === 6) result = await receiveTimeline(db, collector, data);
   else if (data.version === 4) result = await persistFinalStatistics(db, collector, data);
+  else if (data.version === 8 && data.event === "picks") return { ignored: true };
   else if (data.version === 8) result = await receiveCard(db, collector, data);
   else if (data.version === 3) result = await receiveStatistics(db, collector, data);
   else if ((data.version === undefined || data.version === 1) && playerEvents.has(data.event)) {
@@ -173,28 +244,45 @@ export async function attachStaged(db, id, collector) {
   }
 }
 
+// A game linked at its import by its picks card: the import seated the players
+// in their map slots, so the picks' senders keep their own. Each sender's
+// statistics stand in for its end receipt, as the final card's would.
+export async function attachPicks(db, matchId, link, game) {
+  const stats = picksStatistics(link.picks, link.slots, game), ticket = link.id.slice(1);
+  const payload = JSON.stringify({ ...stats, wire_version: 8, source: "dns_picks" });
+  const linked = "EXISTS(SELECT 1 FROM ladder_sessions WHERE ticket=? AND match_id=?)";
+  await db.batch(link.picks.senders.flatMap((slot) => [
+    db.prepare(`INSERT INTO match_statistics(match_id,sender_slot,payload) SELECT ?,?,? WHERE ${linked}
+      ON CONFLICT DO NOTHING`).bind(matchId, slot, payload, ticket, matchId),
+    db.prepare(`INSERT INTO ladder_receipts(ticket,slot,event) SELECT ?,?,? WHERE ${linked}
+      ON CONFLICT DO NOTHING`).bind(ticket, slot, slot === stats.winner_slot ? "w" + slot : "l", ticket, matchId),
+  ]));
+}
+
 // A W3Champions game imported before its declaration could be linked keeps its
 // import seats (by BattleTag). Its map card and the players' start and end
 // receipts are moved onto those seats, so the site shows the races and bonuses;
 // the result and the rating stay W3Champions' own.
-export async function attachLate(db, matchId, link) {
+export async function attachLate(db, matchId, link, game) {
   const seats = new Map((await db.prepare(`SELECT mp.slot,p.battletag FROM match_players mp
     JOIN players p ON p.id=mp.player_id WHERE mp.match_id=?`).bind(matchId).all()).results
     .map((r) => [r.battletag.toLowerCase(), r.slot]));
   const seat = new Map([...link.slots].map(([tag, slot]) => [slot, seats.get(tag.toLowerCase())]));
   if (seat.size !== 4 || [...seat.values()].some((v) => !Number.isInteger(v))) return false;
   const card = await stagedStatistics(db, link.id);
-  if (!card) return false;
+  if (!card && !(link.picks && game)) return false;
   const ticket = link.id.slice(1);
-  const moved = { ...card, winner_slot: seat.get(card.winner_slot),
-    players: card.players.map((p) => ({ ...p, slot: seat.get(p.slot) })).sort((a, b) => a.slot - b.slot) };
-  const payload = JSON.stringify({ ...moved, wire_version: 8 });
+  const stats = card ?? picksStatistics(link.picks, link.slots, game);
+  const moved = { ...stats, winner_slot: seat.get(stats.winner_slot),
+    players: stats.players.map((p) => ({ ...p, slot: seat.get(p.slot) })).sort((a, b) => a.slot - b.slot) };
+  const payload = JSON.stringify({ ...moved, wire_version: 8, ...(card ? {} : { source: "dns_picks" }) });
   const { results } = await db.prepare("SELECT body FROM custom_receipts WHERE game_id=?").bind(link.id).all();
   const senders = new Set(), events = [];
   for (const { body } of results) {
     const data = JSON.parse(body);
     if (!seat.has(data.slot)) continue;
-    if (data.version === 8 && data.event === "card") senders.add(seat.get(data.slot));
+    if (data.version === 8 && data.event === (card ? "card" : "picks") && (card || link.picks.senders.includes(data.slot)))
+      senders.add(seat.get(data.slot));
     if ((data.version === undefined || data.version === 1) && data.event === "s") events.push([seat.get(data.slot), "s"]);
   }
   // The card stands in for each sender's end receipt, as the map's own card does.

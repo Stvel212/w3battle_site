@@ -61,7 +61,9 @@ async function relayed(db, collector, ticket) {
 
 // The receiver treats any 2xx as delivered, so the worker now owns the receipt.
 async function stage(db, collector, data) {
-  const identity = JSON.stringify([data.slot, data.event, data.version, data.part, data.header, data.payload]);
+  // A picks card (w3c-link.js) repeats a fragment from one round to the next: its round tells them apart.
+  const identity = JSON.stringify([data.slot, data.event, data.version, data.part, data.header, data.payload,
+    ...(data.round === undefined ? [] : [data.round])]);
   const body = JSON.stringify(data), country = countryObservation(data.country);
   const inserted = await db.batch([
     // As on the direct path, a retry can bring a newer country observation.

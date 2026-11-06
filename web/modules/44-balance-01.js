@@ -49,15 +49,16 @@ async function blPage(scopeSlug, itemCode) {
       left: (p) => p.open ? p.closes : -1, status: (p) => p.verdict ? mark[p.verdict.mark] : 3 };
     S.k && key[S.k] && rows.sort((x, y) => { const u = key[S.k](x), v = key[S.k](y); return (u < v ? -1 : u > v ? 1 : 0) * S.d || y.at - x.at; });
     if (!rows.length) return `<div class="panel empty">${t("bal.none")}</div>`;
-    // The headers are a bar of sort buttons; the proposals are short cards in four columns.
-    const sb = (k, label) => `<button type="button" class="blsh${S.k === k ? " on" : ""}" data-sk="${k}" aria-sort="${S.k === k ? (S.d > 0 ? "ascending" : "descending") : "none"}">${label}${S.k === k ? (S.d > 0 ? " ↑" : " ↓") : ""}</button>`;
-    const bar = `<div class="blsortbar"><span class="muted small">${t("bal.sum.sort")}:</span>${sb("name", t("bal.sum.proposal"))}${sb("for", "▲")}${sb("against", "▼")}${sb("left", t("bal.sum.left"))}${sb("status", t("bal.sum.status"))}</div>`;
+    // Four tables side by side (the rows are shared out in turn: first quarter, second ...); every header sorts all of them.
+    const th = (k, label, cls = "") => `<th class="blsh ${cls}" data-sk="${k}" role="button" tabindex="0" aria-sort="${S.k === k ? (S.d > 0 ? "ascending" : "descending") : "none"}">${label}${S.k === k ? (S.d > 0 ? " ↑" : " ↓") : ""}</th>`;
+    const head = `<thead><tr>${th("name", t("bal.sum.proposal"))}${th("for", "▲", "n")}${th("against", "▼", "n")}${th("left", t("bal.sum.left"))}${th("status", t("bal.sum.status"))}</tr></thead>`;
     const stc = (p) => p.verdict ? "st-" + p.verdict.mark : "st-none";
-    const card = (p) => { const it = itemOf(p); return `<div class="blsc ${p.open ? "" : p.result}"><a class="blsl" href="#p${p.id}" data-goto="${p.id}"><span class="blsi">${blIcon(p, it, 32)}</span><span class="blst"><b>${esc(blTitle(p, it))}</b><span class="muted small">${esc(p.by.split("#")[0])}</span></span></a>
-      <div class="blsv2"><span class="blup">▲ ${p.votes.for}</span><span class="bldn">▼ ${p.votes.against}</span></div>
-      <div class="blsvote">${p.canEdit ? `<span class="blsdw"><input type="number" min="1" max="365" class="bdsn blsd" data-sd="${p.id}" value="${blDays(p)}" title="${esc(t("bal.voteDays"))}"${blUnlimited(p) ? " disabled" : ""}><label class="blunl small" title="${esc(t("bal.noLimitOpt"))}"><input type="checkbox" data-su="${p.id}"${blUnlimited(p) ? " checked" : ""}>∞</label></span>` : ""}<span class="muted small blsdl">${p.open ? blLeft(p) : t("bal.sum.ended")}</span></div>
-      <div class="blsst">${dev ? `<select class="bdsn blsvs ${stc(p)}" data-vs="${p.id}" aria-label="${esc(t("bal.sum.status"))}"><option value="">${t("bal.awaiting")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>` : `<span class="blsv ${stc(p)}">${p.verdict ? t("bal.verdict." + p.verdict.mark) : t("bal.awaiting")}</span>`}</div></div>`; };
-    return `${bar}<div class="blsum4">${rows.map(card).join("")}</div>`;
+    const row = (p) => { const it = itemOf(p); return `<tr class="blsr ${p.open ? "" : p.result}"><td><a class="blsl" href="#p${p.id}" data-goto="${p.id}"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b></a></td>
+      <td class="n blup">${p.votes.for}</td><td class="n bldn">${p.votes.against}</td>
+      <td>${p.canEdit ? `<span class="blsdw"><input type="number" min="1" max="365" class="bdsn blsd" data-sd="${p.id}" value="${blDays(p)}" title="${esc(t("bal.voteDays"))}"${blUnlimited(p) ? " disabled" : ""}><label class="blunl small" title="${esc(t("bal.noLimitOpt"))}"><input type="checkbox" data-su="${p.id}"${blUnlimited(p) ? " checked" : ""}>∞</label></span>` : ""}<span class="muted small blsdl">${p.open ? blLeft(p) : t("bal.sum.ended")}</span></td>
+      <td>${dev ? `<select class="bdsn blsvs ${stc(p)}" data-vs="${p.id}" aria-label="${esc(t("bal.sum.status"))}"><option value="">${t("bal.awaiting")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>` : `<span class="blsv ${stc(p)}">${p.verdict ? t("bal.verdict." + p.verdict.mark) : t("bal.awaiting")}</span>`}</td></tr>`; };
+    const per = Math.ceil(rows.length / 4), table = (part) => part.length ? `<table class="lt blsumt">${head}<tbody>${part.map(row).join("")}</tbody></table>` : "";
+    return `<div class="blsum4">${[0, 1, 2, 3].map((i) => table(rows.slice(i * per, (i + 1) * per))).join("")}</div>`;
   };
   const base = "/balance", scopePath = race ? base + "/" + raceSlug(race) : shared ? base + "/" + shared + "s" : base;
   const title = race ? `${icon(race, 72)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;

@@ -616,6 +616,10 @@
     "barracks": "Barracks",
     "bonusUnits": "From bonuses",
     "extra": "Extra unit: the barracks spawn it too.",
+    "aspects": "Aspects",
+    "aspectTower": "Tower upgrade: {u}",
+    "aspectSu": "Special Unit of the {a}",
+    "noUlts": "There are no ultimates for v{v} of the map.",
     "extraBy": "Extra unit: the barracks spawn it once {u} is researched.",
     "changelog": "Changelog",
     "cl": {

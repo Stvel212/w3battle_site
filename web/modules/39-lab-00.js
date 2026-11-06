@@ -1,6 +1,7 @@
 // The knowledge base and statistics laid out like
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
-// same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc, /lab/artifacts.
+// same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc, /lab/artifacts,
+// /lab/ultimates.
 const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], mm: null, ref: 25, bsort: "wrp", rsort: "rr", off: new Set() };
 // The lobby MMR bounds of the statistics: typed MMR (mm, [from, to], either null
 // for open) when set, else the percentiles pc of the sorted lobby MMRs; ±Infinity is open.
@@ -182,13 +183,27 @@ function labRaceBody(code, pack, R, B, A) {
   };
   (d.bonuses || []).forEach((x) => LAB.rel[x.id] = [x.id, ...new Set([...(x.relatedID || []), ...usedUps(x),
     ...(x.unit ? [x.unit.id, ...(x.unit.upgrades || [])] : []), ...dops.filter((u) => (x.relatedID || []).includes(u.research)).map((u) => u.id)])]);
+  // Draconid's Dragon Aspects (1.59 on): the pick decides the Special Unit and one Tower
+  // upgrade, and each lights the other two.
+  const aspects = d.aspects || [], sus = aspects.filter((a) => a.unit).map((a) => ({ ...a.unit, aspect: a }));
+  aspects.forEach((a) => {
+    const set = [a.id, a.unit && a.unit.id, a.tower].filter(Boolean);
+    set.forEach((id) => LAB.rel[id] = [...new Set([...(LAB.rel[id] || [id]), ...set])]);
+  });
+  const named = (a, html) => html.replace("<h3>", `<h3 style="color:#${esc(a.color || "")}">`);
+  const aspectIco = (a) => {
+    const tower = upAll.find((u) => u.id === a.tower);
+    return labIco(pack, a, named(a, kbCard(pack, a, (tower ? `<p class="note">${t("lab.aspectTower", { u: esc(kbName(tower)) })}</p>` : "") +
+      (a.unit ? `<div class="labbunit"><b>${esc(kbName(a.unit))}</b>${kbHeroStats(a.unit)}${kbHeroLists(pack, a.unit)}</div>` : ""))));
+  };
   const panels = [
     labPanel(t("kb.tab.fort"), fort && labIco(pack, fort, unit(fort), LAB_HEAD), [
       [t("kb.h.auras"), (d.auras || []).map((a) => statIco(a, A))],
       // The fortress researches its magic levels from the top row, then its base upgrades.
       [t("kb.h.upgrades"), [...(d.magic || []).map((m, i) => labIco(pack, m, magicUp(m, i), LAB_ICO, LAB_KEYS[i])),
         ...Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))]],
-      [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))]]),
+      [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))],
+      ...aspects.length ? [[t("lab.aspects"), aspects.map(aspectIco)]] : []]),
     labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [[t("bd.towers"),
       [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || LAB_KEYS[i])),
         ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
@@ -201,7 +216,8 @@ function labRaceBody(code, pack, R, B, A) {
           return labIco(pack, u, unit(u) + `<p class="note">${t(by ? "lab.extraBy" : "lab.extra", { u: esc(kbName(by || {})) })}</p>`, LAB_ICO, i ? "" : "W");
         })]],
       [t("lab.bonusUnits"), extra.map((u) => labIco(pack, u, /^[A-Z]/.test(u.icon || u.id) ? kbHeroCard(pack, u) : unit(u), LAB_ICO, ""))],
-      [t("kb.h.heroes"), (d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h)))]])
+      [t("kb.h.heroes"), [...(d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h))),
+        ...sus.map((h) => labIco(pack, h, kbHeroCard(pack, h) + `<p class="note" style="color:#${esc(h.aspect.color || "")}">${t("lab.aspectSu", { a: esc(kbName(h.aspect)) })}</p>`))]]])
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;
 }
@@ -220,7 +236,7 @@ function labItemStats(ms, kind) {
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
   if (kind === "changelog") return labChangelog(code);
-  if (kind === "misc" || kind === "artifacts") return labKbPage(kind);
+  if (kind === "misc" || kind === "artifacts" || kind === "ultimates") return labKbPage(kind);
   code = labCode(code) || labRaceCodes()[0];
   // An earlier map version is chosen by ?v=1.57f; the latest has no parameter.
   const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";

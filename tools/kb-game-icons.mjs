@@ -146,7 +146,8 @@ for (const [dir, mapFile] of VERSIONS) {
     // The sprite is read into memory: an image sharp holds open could not be written over.
     let moved = false, sprite = null;
     for (const [id, [kind, n]] of want) {
-      const art = artOf(kind, id, n), pic = (art && await picture(art)) || (byModel(id) && await picture(byModel(id)));
+      // A node may name its picture itself (a Dragon Aspect: the menu's button, not its upgrade's).
+      const art = n.art ? (n.art.includes('\\') ? n.art : 'ReplaceableTextures\\CommandButtons\\' + n.art) : artOf(kind, id, n), pic = (art && await picture(art)) || (byModel(id) && await picture(byModel(id)));
       if (!pic) continue;
       const had = pack.icons[id];
       if (had) {

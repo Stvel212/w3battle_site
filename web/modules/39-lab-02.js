@@ -61,14 +61,28 @@ function labArtsBody(pack) {
     `<div class="labartrow"><h2 class="lablv">${t("kb.h.level", { n: lv })}</h2><div class="labicons">${list.map((x) => labIco(pack, x, kbCard(pack, x, recipes(x)))).join("")}</div></div>`).join("")}</section>
     <aside id="labdock" class="labtip labdock" aria-live="polite"></aside></div>`;
 }
-// The general rules and the artifacts share one page shell: /lab/misc, /lab/artifacts.
+// The ultimates on the fortress's command card as the game lays them out, each picker
+// with the upgrades it waits for and the spells it gives in the card on the right.
+function labUltsBody(pack) {
+  const d = pack.data, req = d.requires || {};
+  LAB.tips = [], LAB.rel = {};
+  const card = (p) => {
+    const need = Object.entries(p.requires || {}).map(([id, n]) => `<span class="kbchip">${esc(req[id] || id)}${n > 1 ? ` × ${n}` : ""}</span>`).join(""), spells = (d.spells || {})[p.id] || [];
+    return kbCard(pack, p, (need ? `<div class="kbrec"><span class="lbl">${t("kb.h.requires")}</span>${need}</div>` : "") +
+      (spells.length ? `<ul class="kbskills">${spells.map((s) => kbSkill(pack, s)).join("")}</ul>` : ""));
+  };
+  return `<div class="labartsgrid">${labPanel(t("kb.sec.ultimates"), "", [["", (d.pickers || []).map((p) => labIco(pack, p, card(p), LAB_ICO, kbKey(p)))]])}
+    <aside id="labdock" class="labtip labdock" aria-live="polite"></aside></div>`;
+}
+// The general rules, the artifacts and the ultimates share one page shell: /lab/misc,
+// /lab/artifacts, /lab/ultimates.
 async function labKbPage(kind) {
   const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
   const ver = vers.history.includes(want) ? want : "", path = "/lab/" + kind + (ver ? "?v=" + encodeURIComponent(ver) : "");
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath() + location.search, here = () => route.current === "lab" && curPath() + location.search === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <div class="labkbhead"><h1 class="labh big">${kind === "misc" ? t("lab.misc") : t("kb.sec.artifacts")}</h1><label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
+    <div class="labkbhead"><h1 class="labh big">${kind === "misc" ? t("lab.misc") : t("kb.sec." + kind)}</h1><label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
         ${verSorted(vers.history).map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></div><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
   $("#labkbv").onchange = (e) => {
     history.pushState(null, "", "/lab/" + kind + (e.target.value ? "?v=" + encodeURIComponent(e.target.value) : "")), dispatchEvent(new Event("w3l:route"));
@@ -77,10 +91,10 @@ async function labKbPage(kind) {
   try {
     pack = await kbFetch(kind, ver);
   } catch {
-    here() && ($("#labbody").innerHTML = ver ? `<div class="panel empty">${t(kind === "misc" ? "lab.noMisc" : "lab.noArts", { v: esc(ver) })}</div>` : errorBox());
+    here() && ($("#labbody").innerHTML = ver ? `<div class="panel empty">${t({ misc: "lab.noMisc", artifacts: "lab.noArts", ultimates: "lab.noUlts" }[kind], { v: esc(ver) })}</div>` : errorBox());
     return;
   }
   if (!here()) return;
-  $("#labbody").innerHTML = (kind === "misc" ? labMiscBody(pack) : labArtsBody(pack));
+  $("#labbody").innerHTML = ({ misc: labMiscBody, artifacts: labArtsBody, ultimates: labUltsBody }[kind])(pack);
   labTipWire($("#labbody"));
 }

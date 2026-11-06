@@ -1695,3 +1695,30 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .blsdw { display: inline-flex; align-items: center; gap: 6px; }
 .blsd { width: 64px; padding: 3px 6px; }
 .blsdl { display: block; margin-top: 2px; }
+
+/* Balance summary: four columns of short cards, coloured votes and statuses */
+.blsortbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.blsortbar .blsh { background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 12px; color: var(--fg); font: inherit; font-size: .9rem; cursor: pointer; }
+.blsortbar .blsh.on { border-color: var(--ember, #f0c040); color: var(--ember, #f0c040); }
+.blsum4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1500px) { .blsum4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .blsum4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .blsum4 { grid-template-columns: minmax(0, 1fr); } }
+.blsc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; background: rgba(255,255,255,.03); }
+.blsc.accepted { border-left: 4px solid var(--good, #6fcf8a); }
+.blsc.rejected { border-left: 4px solid var(--bad, #ff6a5a); }
+.blsc .blsl { min-width: 0; }
+.blsc .blst { display: flex; flex-direction: column; min-width: 0; }
+.blsc .blst b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blsv2 { display: flex; gap: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.blup { color: #4ade80; }
+.bldn { color: #ff6a5a; }
+.blsvote { grid-column: 1; }
+.blsst { grid-column: 2; justify-self: end; }
+.blsst select { min-width: 150px; }
+.blsv { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+.st-next { color: #4ade80; border-color: rgba(74, 222, 128, .5); background-color: rgba(74, 222, 128, .12); }
+.st-wontfix { color: #ff6a5a; border-color: rgba(255, 106, 90, .5); background-color: rgba(255, 106, 90, .12); }
+.st-backlog { color: #f0c040; border-color: rgba(240, 192, 64, .5); background-color: rgba(240, 192, 64, .12); }
+.st-none { color: #9aa3ad; }
+.blsvs.st-next, .blsvs.st-wontfix, .blsvs.st-backlog { border-width: 1px; border-style: solid; }

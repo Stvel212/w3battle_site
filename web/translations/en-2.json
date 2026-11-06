@@ -1030,6 +1030,13 @@
     "authorTab": "Proposals of {who}",
     "noGroup": "No group",
     "summary": "Summary",
+    "ok": {
+      "btn": "Approved",
+      "none": "No approved proposals here yet.",
+      "count": "Approved for the next patch: {n}",
+      "copy": "Copy as text",
+      "copied": "Copied"
+    },
     "noLimit": "no time limit",
     "noLimitOpt": "No time limit",
     "voteDays": "Days of voting",

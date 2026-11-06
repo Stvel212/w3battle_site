@@ -60,6 +60,27 @@ async function blPage(scopeSlug, itemCode) {
     const per = Math.ceil(rows.length / 4), table = (part) => part.length ? `<table class="lt blsumt">${head}<tbody>${part.map(row).join("")}</tbody></table>` : "";
     return `<div class="blsum4">${[0, 1, 2, 3].map((i) => table(rows.slice(i * per, (i + 1) * per))).join("")}</div>`;
   };
+  // Approved: every proposal the developer approved for the next patch, by race, as a short readable list
+  // with its text; the race and type filters apply. The whole list copies as plain text for a changelog or Discord.
+  const scopeName = (k) => BL_SHARED[k + "s"] ? t("bal.shared." + k) : codeName(k);
+  const okKind = (p) => { const it = itemOf(p); return p.kind === "race" ? "" : t("bal.kind." + (it && it.group || p.kind)); };
+  // The text of a proposal as plain lines: the card its constructor builds, or its changed tooltip.
+  const okText = (p) => { const c = blCardFields(p.text); return blPlain(blMk(c ? blCtorMk(c) : blSplit(p.text).mk)); };
+  const okList = () => {
+    const order = [...races, ...Object.values(BL_SHARED)], pos = (p) => (order.indexOf(blScopeOf(p)) + 1) || 999, by = new Map();
+    list.filter((p) => p.verdict && p.verdict.mark === "next" && (!scope || blScopeOf(p) === scope) && (BL.cat === "all" || BL.cat === "groups" || (p.mode || "rebalance") === BL.cat))
+      .sort((x, y) => pos(x) - pos(y) || blTitle(x, itemOf(x)).localeCompare(blTitle(y, itemOf(y))))
+      .forEach((p) => (by.get(blScopeOf(p)) || by.set(blScopeOf(p), []).get(blScopeOf(p))).push(p));
+    return by;
+  };
+  const okCopy = () => [...okList()].map(([k, ps]) => `**${scopeName(k)}**\n` + ps.map((p) => `• ${blTitle(p, itemOf(p))}${okKind(p) ? ` (${okKind(p)})` : ""} — ${t("bal.mode." + (p.mode || "rebalance"))}\n`
+    + okText(p).split("\n").filter(Boolean).map((l) => "   " + l).join("\n")).join("\n")).join("\n\n");
+  const okHtml = () => {
+    const by = okList(), n = [...by.values()].reduce((a, ps) => a + ps.length, 0);
+    if (!n) return `<div class="panel empty">${t("bal.ok.none")}</div>`;
+    return `<div class="blokbar"><span class="muted">${t("bal.ok.count", { n })}</span><button type="button" class="btn primary" data-okcopy>${t("bal.ok.copy")}</button></div>
+      <div class="blokg">${[...by].map(([k, ps]) => `<section class="panel blok"><h3>${BL_SHARED[k + "s"] ? "" : icon(k, 32)}<span>${esc(scopeName(k))}</span> <span class="muted small">${ps.length}</span></h3><ul>${ps.map((p) => { const it = itemOf(p); return `<li><div class="blokh"><a class="blsl" href="#p${p.id}" data-goto="${p.id}"><span class="blsi">${blIcon(p, it, 32)}</span><b>${esc(blTitle(p, it))}</b></a>${okKind(p) ? `<span class="muted small">${esc(okKind(p))}</span>` : ""}<span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span><span class="blsv2"><span class="blup">▲ ${p.votes.for}</span><span class="bldn">▼ ${p.votes.against}</span></span><span class="muted small">${esc(p.by.split("#")[0])}</span></div><p class="bloktx">${esc(okText(p))}</p></li>`; }).join("")}</ul></section>`).join("")}</div>`;
+  };
   const base = "/balance", scopePath = race ? base + "/" + raceSlug(race) : shared ? base + "/" + shared + "s" : base;
   const title = race ? `${icon(race, 72)} <a href="${scopePath}">${esc(codeName(race))}</a>` : `<a href="${scopePath}">${t("bal.shared." + shared)}</a>`;
   const formFor = item || race, mode = race ? BL.mode : "rebalance";
@@ -95,8 +116,8 @@ async function blPage(scopeSlug, itemCode) {
       ${mode === "concept" ? form : `<div class="blsplit"><div class="blcats">${cats}${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}</div><div class="blside">${form}</div></div>`}</section>`
       : ""}
     <div class="blbars"><div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
-    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES, "groups"].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : m === "groups" ? "bal.raceRework" : "bal.mode." + m)}</button>`).join("")}</div><div class="tfilter bltabs blsumbar"><button type="button" class="btn ${BL.summary ? "primary" : "ghost2"}" data-sum aria-pressed="${!!BL.summary}">${t("bal.summary")}</button></div></div>
-    <div class="blcards${BL.summary ? " blsummary" : ""}">${BL.summary ? summaryHtml() : BL.cat === "groups" ? groupsHtml() : shown.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
+    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES, "groups"].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : m === "groups" ? "bal.raceRework" : "bal.mode." + m)}</button>`).join("")}</div><div class="tfilter bltabs blsumbar"><button type="button" class="btn ${BL.approved ? "primary" : "ghost2"}" data-okview aria-pressed="${!!BL.approved}">${t("bal.ok.btn")}</button><button type="button" class="btn ${BL.summary ? "primary" : "ghost2"}" data-sum aria-pressed="${!!BL.summary}">${t("bal.summary")}</button></div></div>
+    <div class="blcards${BL.summary || BL.approved ? " blsummary" : ""}">${BL.approved ? okHtml() : BL.summary ? summaryHtml() : BL.cat === "groups" ? groupsHtml() : shown.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
   // An address by rawcode becomes the one by names.
   const named = scope ? scopePath + (item ? "/" + item.slug : "") : base;
   curPath() !== named && history.replaceState(history.state, "", named + location.search);
@@ -132,8 +153,19 @@ async function blPage(scopeSlug, itemCode) {
     const S = BL.sumSort || (BL.sumSort = { k: "", d: 1 });
     S.k === h.dataset.sk ? (S.d = -S.d) : (S.k = h.dataset.sk, S.d = h.dataset.sk === "name" || h.dataset.sk === "status" ? 1 : -1), reload();
   });
-  box.querySelectorAll("[data-sum]").forEach((b) => b.onclick = () => (BL.summary = !BL.summary, reload()));
-  box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
+  box.querySelectorAll("[data-sum]").forEach((b) => b.onclick = () => (BL.summary = !BL.summary, BL.approved = !1, reload()));
+  box.querySelectorAll("[data-okview]").forEach((b) => b.onclick = () => (BL.approved = !BL.approved, BL.summary = !1, reload()));
+  box.querySelectorAll("[data-okcopy]").forEach((b) => b.onclick = async () => {
+    const txt = okCopy();
+    try {
+      await navigator.clipboard.writeText(txt);
+    } catch {
+      const ta = Object.assign(document.createElement("textarea"), { value: txt });
+      document.body.append(ta), ta.select(), document.execCommand("copy"), ta.remove();
+    }
+    b.textContent = t("bal.ok.copied"), setTimeout(() => b.textContent = t("bal.ok.copy"), 1500);
+  });
+  box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.approved = !1, BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
   box.querySelectorAll("[data-gi]").forEach((b) => b.onclick = () => (BL.grp = groupList[+b.dataset.gi], reload()));
   box.querySelectorAll("[data-grn]").forEach((b) => b.onclick = async () => {
     const to = (prompt(t("bal.renamePrompt"), b.dataset.gname) || "").trim().replace(/\s+/g, " ");

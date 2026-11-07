@@ -79,8 +79,8 @@ test('the balance section syncs with the Trello board both ways: the Balance lis
   // The proposal already marked for the next patch got its card in Balance, labelled.
   let p = await get(proposal.id);
   const cardId = p.trello.split('/').pop(), card = trello.cards.get(cardId);
-  assert.deepEqual([card.idList, card.idLabels, card.dueComplete, card.name], [BALANCE, [NEXT], false, `#${proposal.id} [A196] Footmen cost 5 gold less.`]);
-  assert.match(card.desc, new RegExp(`https://w3battle.net/balance#p${proposal.id}$`));
+  assert.deepEqual([card.idList, card.idLabels, card.dueComplete, card.name], [BALANCE, [NEXT], false, 'Human: Footmen cost 5 gold less.']);
+  assert.equal(card.desc, 'Footmen cost 5 gold less.\nSecond line.', 'the change only');
 
   // The developer moves it to 1.6 and adds a red label of their own: both stay.
   card.idList = V160, card.idLabels.push(RED);
@@ -119,7 +119,7 @@ test('the balance section syncs with the Trello board both ways: the Balance lis
   // Editing renames the card and leaves its mark alone; the site's mark swaps the label only.
   card.idLabels = [RED];
   await post(env, 'admin', 'edit', { id: proposal.id, text: 'Footmen cost 10 gold less.' });
-  assert.deepEqual([card.name, card.idLabels], [`#${proposal.id} [A196] Footmen cost 10 gold less.`, [RED]]);
+  assert.deepEqual([card.name, card.idLabels], ['Human: Footmen cost 10 gold less.', [RED]]);
   await post(env, 'admin', 'done', { id: proposal.id, done: false });
   await post(env, 'admin', 'verdict', { id: proposal.id, verdict: 'next' });
   assert.deepEqual([card.dueComplete, card.idLabels, card.idList], [false, [RED, NEXT], V160]);
@@ -138,4 +138,11 @@ test('the balance section syncs with the Trello board both ways: the Balance lis
   assert.deepEqual([again.idList, again.idLabels], [BALANCE, [BACKLOG]]);
   await post(env, 'admin', 'delete', { id: proposal.id });
   assert.equal(again.closed, true);
+});
+
+test('a card shows the change only: the title from the card text, no markup', async () => {
+  const { plainText } = await import('../src/web-trello.js');
+  assert.deepEqual(plainText('{{{"n":"Ashmaw","i":"U00C"}}}\n|cffffcc00Damage:|r 40<br>Armor &amp; HP<span class="x">+5</span>'),
+    { title: 'Ashmaw', text: 'Damage: 40\nArmor & HP+5' });
+  assert.deepEqual(plainText('[T1] Murloc Alpha\nHP: 500'), { title: 'Murloc Alpha', text: '[T1] Murloc Alpha\nHP: 500' });
 });

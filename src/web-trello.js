@@ -40,15 +40,37 @@ const config = (db, game) => db.prepare('SELECT * FROM web_balance_trello WHERE 
 
 const cut = (text, max) => { const s = String(text || '').trim(); return s.length > max ? s.slice(0, max - 1) + '…' : s; };
 
-// The card: the proposal's number, subject and first line; its texts and a link back.
+// The races' names (map 1.59), for the cards; the site's pages take them from the game data.
+const RACES = { A196: 'Human', A198: 'Dwarf', A193: 'Rogue', A19J: "Kul'Tiras", A197: 'Orc', A19A: 'Tauren', A194: 'Vulpera', A19C: 'Goblin',
+  A19D: 'Troll', A195: 'Satyr', A19E: 'Demon', A19F: 'Fel Orc', A19G: 'Undead', A19L: 'Venthyr', A199: 'Night Elf', A19B: 'Blood Elf',
+  A19H: 'Naga', A19K: 'Murloc', A190: 'Pandaren', A191: 'Arakkoa', A192: 'Draconid', A19I: 'Gnoll' };
+const KINDS = { bonus: 'bonus', upgrade: 'tower upgrade', hero: 'hero', skill: 'fortress skill', shrine: 'shrine', ultimate: 'ultimate' };
+
+// A proposal's text as plain text: the title its card has ({{{"n": …}}} on the first
+// line, or "[T1] name" of a unit made anew) apart, the game's colours and the page's
+// line breaks undone.
+export function plainText(value) {
+  let text = String(value || ''), title = '';
+  const head = /^\{\{(\{.*\})\}\}\n?/.exec(text);
+  if (head) {
+    try { title = String(JSON.parse(head[1])?.n || ''); } catch { /* no title */ }
+    text = text.slice(head[0].length);
+  }
+  text = text.replace(/<br\s*\/?>/gi, '\n').replace(/<hr[^>]*>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/\|c[0-9a-f]{8}/gi, '').replace(/\|r/gi, '').replace(/\|n/gi, '\n')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const unit = /^\[[A-Z0-9]+\]\s*(.+)$/.exec(text.split('\n')[0]);
+  if (!title && unit) title = unit[1];
+  return { title: title.replace(/\s+/g, ' ').trim(), text };
+}
+
+// The card: what is changed (race, subject, title) and the change itself, nothing more.
 function card(cfg, p) {
-  const subject = p.kind === 'race' ? p.race : `${p.kind} ${p.code}${p.race ? ' · ' + p.race : ''}`;
-  const name = `#${p.id} [${subject}] ${cut(String(p.text).split('\n')[0], 120)}`;
-  const link = `${new URL(cfg.callback).origin}/balance#p${p.id}`;
-  const desc = [`**${subject}** · ${p.mode || 'rebalance'} · ${p.battletag || ''}`,
-    p.before ? `**Before:**\n${cut(p.before, 5000)}` : '', `**${p.before ? 'After' : 'Proposal'}:**\n${cut(p.text, 6000)}`,
-    p.reason ? `**Why:**\n${cut(p.reason, 3000)}` : '', p.verdict_note ? `**Note:** ${cut(p.verdict_note, 500)}` : '', link].filter(Boolean).join('\n\n');
-  return { name, desc };
+  const after = plainText(p.text), before = plainText(p.before), race = RACES[p.race] || p.race || '';
+  const title = after.title || before.title || (p.kind === 'race' ? cut(after.text.split('\n')[0], 120) : p.code);
+  const subject = [race, p.kind === 'race' ? '' : KINDS[p.kind] || p.kind].filter(Boolean).join(' ');
+  return { name: cut(`${subject}${title ? ': ' + title : ''}`, 160), desc: cut(after.text, 15000) };
 }
 
 const wanted = p => !p.deleted_at && (!!p.done_at || p.verdict === 'next' || p.verdict === 'backlog');

@@ -131,7 +131,21 @@ export async function trelloSyncAll(ctx, cfg) {
   let synced = 0;
   for (let i = 0; i < results.length; i += 6)
     synced += (await Promise.all(results.slice(i, i + 6).map(r => syncProposal(ctx, r.id, { mark: !r.trello_card, cfg })))).filter(Boolean).length;
-  return { ok: true, synced, total: results.length };
+  // Cards of the first version ("#12 [A196] …") that no proposal links to any more (made
+  // twice by a double click on Connect) are archived.
+  let archived = 0;
+  try {
+    const linked = new Set((await ctx.db.prepare('SELECT trello_card FROM web_balance_proposals WHERE game_id=? AND trello_card IS NOT NULL')
+      .bind(ctx.game).all()).results.map(r => r.trello_card));
+    const cards = await api(ctx.env, 'GET', `/boards/${cfg.board_id}/cards?filter=open&fields=name`);
+    for (const c of (cards || []).filter(c => /^#\d+ \[[^\]]*\] /.test(c.name || '') && !linked.has(c.id))) {
+      await api(ctx.env, 'PUT', `/cards/${c.id}`, { closed: true });
+      archived++;
+    }
+  } catch {
+    console.error('trello_cleanup_failed');
+  }
+  return { ok: true, synced, total: results.length, archived };
 }
 
 function boardRef(value) {

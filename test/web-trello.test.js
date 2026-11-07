@@ -26,6 +26,7 @@ function fakeTrello(t) {
     trello.asked.push([method, u.pathname, init.headers?.Authorization, init.headers?.['User-Agent']]);
     if (u.pathname === '/1/boards/AbCd1234') return Response.json({ id: BOARD, name: 'Survival Chaos Reborn', url: 'https://trello.com/b/AbCd1234/scr',
       lists: [{ id: V160, name: '1.6' }, { id: BALANCE, name: 'Balance' }], labels: [{ id: RED, name: '', color: 'red' }, { id: NEXT, name: 'Next patch', color: 'green' }] });
+    if (u.pathname === `/1/boards/${BOARD}/cards`) return Response.json([...trello.cards.values()].filter(c => !c.closed).map(c => ({ id: c.id, name: c.name })));
     if (u.pathname === '/1/lists' && method === 'POST') { const l = { id: id(), ...body }; trello.lists.push(l); return Response.json(l); }
     if (u.pathname === '/1/labels' && method === 'POST') { const l = { id: id(), ...body }; trello.labels.push(l); return Response.json(l); }
     if (u.pathname === '/1/webhooks' && method === 'POST') { trello.hooks.push(body); return Response.json({ id: id() }); }
@@ -132,8 +133,12 @@ test('the balance section syncs with the Trello board both ways: the Balance lis
   await hook(env, { action: { type: 'deleteCard', data: { card: { id: cardId } } } });
   assert.equal((await get(proposal.id)).trello, null);
   trello.cards.delete(cardId);
+  // A first-version card no proposal links to (a double Connect) is archived; the board's own cards stay.
+  trello.cards.set('9'.repeat(24), { id: '9'.repeat(24), name: '#7 [A196] Old twin' });
+  trello.cards.set('8'.repeat(24), { id: '8'.repeat(24), name: 'Fel Orc' });
   const sync = await (await post(env, 'admin', 'trello-sync', {})).json();
-  assert.deepEqual([sync.synced, sync.total], [1, 1]);
+  assert.deepEqual([sync.synced, sync.total, sync.archived], [1, 1, 1]);
+  assert.deepEqual([trello.cards.get('9'.repeat(24)).closed, trello.cards.get('8'.repeat(24)).closed], [true, undefined]);
   const again = trello.cards.get((await get(proposal.id)).trello.split('/').pop());
   assert.deepEqual([again.idList, again.idLabels], [BALANCE, [BACKLOG]]);
   await post(env, 'admin', 'delete', { id: proposal.id });

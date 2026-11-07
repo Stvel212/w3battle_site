@@ -432,6 +432,15 @@
       "names": "Names",
       "tiers": "Tier lists & builds",
       "games": "Games"
+    },
+    "rw": {
+      "title": "Season rewards file (test)",
+      "hint": "Download a player's rewards file. They put it in Documents\\Warcraft III\\CustomMapData\\SurvivalChaos\\ and the map (with the rewards patch) gives them the skins. A test: the file is not signed yet. 0 = no skin.",
+      "hero": "Hero model skin #",
+      "super": "Super unit skin #",
+      "download": "Download rewards.pld",
+      "badTag": "Enter a BattleTag like Name#1234.",
+      "badSkin": "A skin number is 0–99."
     }
   }
 }

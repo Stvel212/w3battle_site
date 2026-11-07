@@ -22,7 +22,7 @@ async function adSeason(box) {
     }).join("")}
         <div class="sppreview"><span class="small muted">${t("adm.sp.preview")}</span><div class="prizes" id="sppv"></div></div>
         <div class="mgsave"><span class="mgerr" role="alert"></span>${k !== "default" && own ? `<button type="button" class="btn ghost2" data-reset>${t("adm.sp.reset")}</button>` : ""}<button type="button" class="btn primary" data-save>${t("adm.save")}</button></div>
-      </section>`;
+      </section>` + rewardsTestBox();
     const read = () => [0, 1, 2].map((i) => ({ text: box.querySelector(`[data-tx="${i}"]`).value.trim(), skin: '', note: box.querySelector(`[data-nt="${i}"]`).value.trim() })), pv = () => {
       const places = read(), keep = SPZ.data;
       SPZ.data = Object.assign({}, keep, { [k]: places }), $("#sppv").innerHTML = [1, 2, 3].map((p) => `<div class="prize p${p}"><span class="medal m${p}">${p}</span><div class="pbody"><span class="lbl">${t("season.place", { n: p })}</span>${prizeBody(p, k === "default" ? null : y, q)}</div></div>`).join(""), SPZ.data = keep;
@@ -48,6 +48,49 @@ async function adSeason(box) {
         err.textContent = AERR(e);
       }
     });
+    bindRewardsTest(box);
   };
   draw();
+}
+
+// Season rewards, a test: the player's rewards file for the map (rewards.pld in
+// CustomMapData/SurvivalChaos). Warcraft runs it with Preloader: the map reads the
+// line into an ability tooltip, checks the BattleTag against its own player and
+// shares the skins (map-patches/season-rewards.patch). Not signed yet.
+const RW_CARRIER = 1097690227; // 'Amls', the map's carrier ability
+function rewardsTestBox() {
+  return `<section class="panel mgbox mgrw"><h3>${t("adm.rw.title")}</h3><p class="muted small">${t("adm.rw.hint")}</p>
+    <label class="tf"><span>BattleTag</span><input id="rwtag" maxlength="40" placeholder="Name#1234" autocomplete="off"></label>
+    <label class="tf"><span>${t("adm.rw.hero")}</span><input id="rwhero" type="number" min="0" max="99" value="1"></label>
+    <label class="tf"><span>${t("adm.rw.super")}</span><input id="rwsuper" type="number" min="0" max="99" value="1"></label>
+    <div class="mgsave"><span class="mgerr" role="alert" id="rwerr"></span><button type="button" class="btn primary" id="rwdl">${t("adm.rw.download")}</button></div>
+  </section>`;
+}
+function rewardsFile(tag, hero, superUnit) {
+  const line = `v1|${tag}|${hero}|${superUnit}`;
+  return `function PreloadFiles takes nothing returns nothing
+
+	call PreloadStart()
+	call Preload( "")
+call BlzSetAbilityTooltip(${RW_CARRIER}, "${line}", 0)
+//" )
+	call PreloadEnd( 0.0 )
+
+endfunction
+
+`;
+}
+function bindRewardsTest(box) {
+  const btn = box.querySelector("#rwdl");
+  btn && (btn.onclick = () => {
+    const tag = box.querySelector("#rwtag").value.trim(), num = (id) => Math.trunc(Number(box.querySelector(id).value));
+    const hero = num("#rwhero"), superUnit = num("#rwsuper"), err = box.querySelector("#rwerr");
+    // A BattleTag never holds a quote, backslash or bar: nothing can break out of the file's string.
+    if (!/^[^#\s"\\|]{2,16}#\d{3,8}$/u.test(tag)) return void (err.textContent = t("adm.rw.badTag"));
+    if (![hero, superUnit].every((n) => n >= 0 && n <= 99)) return void (err.textContent = t("adm.rw.badSkin"));
+    err.textContent = "";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([rewardsFile(tag, hero, superUnit)], { type: "text/plain" }));
+    a.download = "rewards.pld", document.body.appendChild(a), a.click(), a.remove(), setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
 }

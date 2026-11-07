@@ -173,9 +173,9 @@ function tourTeamBracket(x, box) {
   };
   if (!edit) return box.innerHTML = bar + tourTeamPretty(x), void bindBar();
   const quota = Array.from({ length: T.teamRounds }, (_, r) => Math.floor(T.teamGames / T.teamRounds) + (r < T.teamGames % T.teamRounds ? 1 : 0)).filter((n) => n > 0);
-  const tools = manage && pre ? `<section class="panel tbox tbtools"><h3>${t("tour.team.gridTitle")}</h3>
+  const tools = manage && (pre || x.status === "running") ? `<section class="panel tbox tbtools"><h3>${t("tour.team.gridTitle")}</h3>
       <p class="muted small">${t("tour.team.gridInfo", { r: T.teamRounds, g: T.teamGames, q: quota.join(" / "), k })}</p>
-      ${frozen ? `<div class="tresa"><span class="terr" id="tgerr" role="alert"></span><button type="button" class="btn primary" data-sched="random">${t("tour.team.gridRandom")}</button><button type="button" class="btn ghost2" data-sched="manual">${t("tour.team.gridManual")}</button>${T.sched.length ? `<button type="button" class="btn ghost2 danger" data-sched="clear">${t("tour.team.gridClear")}</button>` : ""}</div><div id="tgman"></div>` : `<p class="muted">${t("tour.team.gridFrozen")}</p>`}</section>` : "";
+      ${frozen ? `<div class="tresa"><span class="terr" id="tgerr" role="alert"></span>${pre ? `<button type="button" class="btn primary" data-sched="random">${t("tour.team.gridRandom")}</button>` : ""}<button type="button" class="btn ghost2" data-sched="manual">${t("tour.team.gridManual")}</button>${T.sched.length && pre ? `<button type="button" class="btn ghost2 danger" data-sched="clear">${t("tour.team.gridClear")}</button>` : ""}</div><div id="tgman"></div>` : `<p class="muted">${t("tour.team.gridFrozen")}</p>`}</section>` : "";
   // A player who already plays a match is not offered for another one.
   const busy = new Set(T.sched.flatMap((r) => r.matches.flatMap((m) => m.reps.filter(Boolean).map(tlc))));
   const canRep = (idx) => (manage || myCap === idx) && x.status !== "finished";
@@ -184,7 +184,7 @@ function tourTeamBracket(x, box) {
       <ol>${m.teams.map((idx, j) => { const tm = T.teams[idx], rep = m.reps[j], place = rep && m.places ? m.places[rep] : null;
         return `<li>${place ? `<i class="tplc p${place}">${place}</i>` : '<i class="tplc">·</i>'}<b>${esc(tm.name)}</b> ${!m.done && canRep(idx) ? `<select data-rep="${m.id}" data-team="${idx}"><option value="">—</option>${tm.members.filter((b) => tlc(rep) === tlc(b) || !busy.has(tlc(b))).map((b) => `<option value="${esc(b)}"${tlc(rep) === tlc(b) ? " selected" : ""}>${esc(tdName(b))}</option>`).join("")}</select>` : rep ? `<span>${tdot(rep)}${tname(rep)}</span>` : `<span class="muted small">${t("tour.team.noRep")}</span>`}</li>`; }).join("")}</ol>
       ${manage && x.status !== "cancelled" ? `<div class="tpwin"><span class="muted small">${t("tour.team.winner")}:</span>${m.teams.map((idx) => `<button type="button" class="btn ${m.winner === idx ? "primary" : "ghost2"} sm" data-win="${m.id}" data-wt="${idx}" title="${esc(t(m.winner === idx ? "tour.team.winnerClear" : "tour.team.winnerSet"))}">${tourIco("trophy")} ${esc(T.teams[idx].name)}</button>`).join("")}</div>` : ""}${manage && x.status === "running" ? `<button type="button" class="linkbtn" data-res="${m.id}">${m.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`).join("")}</section>`).join("");
-  box.innerHTML = bar + tools + (T.sched.length ? `<p class="muted small">${t("tour.team.repHint", { n: T.repLimit })}</p><p class="terr" id="tserr" role="alert"></p><div class="tbracket">${rounds}</div>` : `<div class="panel empty">${t("tour.team.noGrid")}</div>`);
+  box.innerHTML = bar + tools + tourSwapBox(x) + (T.sched.length ? `<p class="muted small">${t("tour.team.repHint", { n: T.repLimit })}</p><p class="terr" id="tserr" role="alert"></p><div class="tbracket">${rounds}</div>` : `<div class="panel empty">${t("tour.team.noGrid")}</div>`);
   bindBar();
   const send = async (path, body, errEl) => {
     try {
@@ -193,6 +193,7 @@ function tourTeamBracket(x, box) {
       (errEl || $("#tserr") || $("#tgerr")) && ((errEl || $("#tserr") || $("#tgerr")).textContent = TERR(e));
     }
   };
+  tourSwapBind(x, box, "bracket");
   box.querySelectorAll("[data-rep]").forEach((s) => s.onchange = () => manage ? send("action", { action: "rep", match: +s.dataset.rep, team: +s.dataset.team, rep: s.value || null }) : send("team", { op: "rep", match: +s.dataset.rep, rep: s.value || null }));
   box.querySelectorAll("[data-win]").forEach((b) => b.onclick = () => send("action", { action: "winner", match: +b.dataset.win, team: b.classList.contains("primary") ? null : +b.dataset.wt }));
   box.querySelectorAll("[data-res]").forEach((b) => b.onclick = () => tourTeamResult(x, +b.dataset.res, b.closest(".tlob")));

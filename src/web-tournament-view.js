@@ -1,6 +1,7 @@
 import { ApiError, integer, textField } from './web-common.js';
 import { advanceCount, championPath, groupTables, planAll, seedOf, standings } from './web-tournament-core.js';
 import { isDone, isTeam, schedMatches, teamIndex, teamStandings, teamView } from './web-tournament-team.js';
+import { benchOf, fieldOf, subOf, subsOpen } from './web-tournament-subs.js';
 
 export const canManage = user => !!user && ['moderator', 'admin', 'owner'].includes(user.role);
 // The organizer of a tournament manages it like the site staff (but does not delete it or hand it over).
@@ -131,7 +132,9 @@ export function tournamentFull(t, user, countries = new Map()) {
     plan, totalRounds: isTeam(t) ? (t.sched || []).length : plan.length, standings: st.map(p => ({ ...p, ...country(p.bt) })),
     groups: groupTables(t), champion: isTeam(t) && champ ? teamStandings(t)[0]?.name || null : champ,
     championPath: champ && !isTeam(t) ? championPath(t, champ) : [],
+    subs: (t.subs || []).map(p => ({ bt: p.bt, at: p.at, ...country(p.bt) })), subsOpen: subsOpen(t),
+    ...(user && (canManage(user) || isOrganizer(t, user)) ? { bench: benchOf(t), field: fieldOf(t) } : {}),
     log: [...t.log].reverse(), team: isTeam(t) ? teamView(t, user) : null,
-    me: user ? { battletag: user.bt, registered: !!member(t, user), canManage: canManage(user) || isOrganizer(t, user), canDelete: canDelete(user) } : null,
+    me: user ? { battletag: user.bt, registered: !!member(t, user), sub: !!subOf(t, user), canManage: canManage(user) || isOrganizer(t, user), canDelete: canDelete(user) } : null,
   };
 }

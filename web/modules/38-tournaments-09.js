@@ -20,8 +20,8 @@ function tourSeBracket(x, box) {
   const people = x.players.filter((p) => p.sel).map((p) => p.bt), k = x.lobbySize || 4;
   const tools = pre ? `<section class="panel tbox tbtools"><h3>${t("tour.draw.title")}</h3><p class="muted small">${t("tour.draw.info", { n: people.length, k })}</p>
       <div class="tresa"><span class="terr" id="tgerr" role="alert"></span><button type="button" class="btn primary" data-draw="random"${people.length < 2 ? " disabled" : ""}>${t("tour.team.gridRandom")}</button><button type="button" class="btn ghost2" data-draw="manual"${people.length < 2 ? " disabled" : ""}>${t("tour.team.gridManual")}</button>${x.draw.length ? `<button type="button" class="btn ghost2 danger" data-draw="clear">${t("tour.team.gridClear")}</button>` : ""}</div><div id="tgman"></div></section>` : "";
-  box.innerHTML = bar + tools + `<p class="terr" id="tserr" role="alert"></p>` + view(!0);
-  bindBar();
+  box.innerHTML = bar + tools + tourSwapBox(x) + `<p class="terr" id="tserr" role="alert"></p>` + view(!0);
+  bindBar(), tourSwapBind(x, box, "bracket");
   const send = async (body, errEl) => {
     try {
       await TAPI(body.action ? "action" : "result", Object.assign({ id: x.id }, body)), tgo(x.id, "bracket");

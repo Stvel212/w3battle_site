@@ -101,7 +101,13 @@ export function makeSchedule(t, mode, rounds) {
       return matches;
     });
   } else throw new ApiError(400, 'bad_schedule');
-  t.sched = plan.map(matches => ({ matches: matches.map(m => fresh(t, m)) }));
+  // A match of the same tour with the same teams stays as it was: its representatives, winner and places are kept.
+  const key = teams => teams.slice().sort((a, b) => a - b).join(',');
+  const old = (t.sched || []).map(r => r.matches.slice());
+  t.sched = plan.map((matches, r) => ({ matches: matches.map(m => {
+    const i = (old[r] || []).findIndex(x => key(x.teams) === key(m));
+    return i < 0 ? fresh(t, m) : old[r].splice(i, 1)[0];
+  }) }));
 }
 
 // A match is finished when its places are entered or the organizer marked the winner.

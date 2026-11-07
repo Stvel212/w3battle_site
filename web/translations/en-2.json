@@ -25,7 +25,8 @@
       "bracket": "Bracket",
       "table": "Standings",
       "log": "Log",
-      "manage": "Manage"
+      "manage": "Manage",
+      "subs": "Substitutes"
     },
     "se": "Single Elimination",
     "lobby4": "4-player lobbies",
@@ -159,7 +160,13 @@
       "clear": "Result reset",
       "finish": "Tournament finished",
       "cancel": "Tournament cancelled",
-      "reopen": "Reopened for edits"
+      "reopen": "Reopened for edits",
+      "swap": "Player swapped",
+      "subjoin": "Joined the substitutes",
+      "subleave": "Left the substitutes",
+      "subadd": "Substitute added",
+      "subremove": "Substitute removed",
+      "subsopen": "Substitutes list changed"
     },
     "state": "State",
     "settings": "Tournament settings",
@@ -219,7 +226,10 @@
       "reps_missing": "Name the representatives of the teams in all matches first.",
       "bad_tours": "1 to 20 tours; 1 to 3 matches per team (a team has 3 players, each plays one match).",
       "bad_draw": "Every participant must be in one game, with no more players than allowed in a game.",
-      "need_places": "Several players advance from this game: enter the places."
+      "need_places": "Several players advance from this game: enter the places.",
+      "bad_swap": "Choose a player of the bracket and a substitute.",
+      "swap_out": "This player is already out of the bracket.",
+      "bad_sub": "Invalid request."
     },
     "fmt": {
       "se": "Single Elimination",
@@ -366,6 +376,26 @@
       "info": "Participants: {n}. Up to {k} players in a game. Draw by lot or place them in the games by hand; without a draw the players are spread by the seeding.",
       "lobbyN": "Game {n}",
       "addLobby": "game"
+    },
+    "subs": {
+      "title": "Substitutes",
+      "hint": "Substitutes can apply after the main registration closes, until the tournament ends. The organizer can put a substitute into the bracket in place of a player.",
+      "open": "The list is open",
+      "closed": "The list is closed by the organizer",
+      "over": "The tournament is over",
+      "join": "Apply as a substitute",
+      "youIn": "You are a substitute",
+      "youPlay": "You are registered for the tournament itself.",
+      "none": "No substitutes yet.",
+      "close": "Close the list",
+      "reopen": "Open the list",
+      "swapTitle": "Swap a player",
+      "swapHint": "A substitute takes the place of a player in the bracket: the start, the times and the other players stay as they are, the marked winners stay. The player who goes out stays among the applicants.",
+      "out": "Goes out",
+      "in": "Comes in",
+      "swap": "Swap",
+      "applicant": "applicant",
+      "noBench": "No substitutes or waiting applicants to put in."
     }
   },
   "d2": {

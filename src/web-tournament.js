@@ -4,6 +4,7 @@ import { advanceCount, advanceIfDone, customRound, seedOf, snake, standings, sta
 import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision, getTournament, saveTournament } from './web-tournament-store.js';
 import { canDelete, canManage, isOrganizer, isSelected, member, participants, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
+import { subOf, subsOpen, swapPlayer } from './web-tournament-subs.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
@@ -21,7 +22,7 @@ async function countries(ctx, t) {
   const { results } = await ctx.db.prepare(`SELECT p.battletag,c.country_code FROM players p
     JOIN player_countries c ON c.player_id=p.id
     WHERE p.battletag IN (SELECT value FROM json_each(?))`)
-    .bind(JSON.stringify(t.players.map(p => p.bt))).all();
+    .bind(JSON.stringify([...t.players, ...(t.subs || [])].map(p => p.bt))).all();
   return new Map(results.map(p => [p.battletag.toLowerCase(), p.country_code]));
 }
 
@@ -48,6 +49,8 @@ async function seedOrder(ctx, t) {
 async function registration(ctx, body, joining) {
   const user = requireUser(ctx);
   if (joining) requirePosting(ctx);
+  if (body.sub !== undefined && typeof body.sub !== 'boolean') throw new ApiError(400, 'bad_sub');
+  if (body.sub) return subRegistration(ctx, body, joining, user);
   // Only self-service membership commands are safe to replay on a newer revision.
   for (let attempt = 0; attempt < 8; attempt++) {
     const t = await getTournament(ctx, body.id);
@@ -57,6 +60,9 @@ async function registration(ctx, body, joining) {
     if ((joining && existing?.uid === user.id) || (!joining && !existing))
       return json({ ok: true, count: t.players.length, revision: t.revision });
     if (joining) {
+      // A substitute who gets into the main registration is not a substitute any more.
+      const sub = subOf(t, user);
+      if (sub) t.subs = t.subs.filter(p => p !== sub);
       if (existing) existing.uid = user.id;
       else {
         if (t.players.some(p => p.bt.toLowerCase() === user.bt.toLowerCase())) throw new ApiError(409, 'already');
@@ -68,6 +74,30 @@ async function registration(ctx, body, joining) {
     try {
       await saveTournament(ctx, t, joining ? 'tour.join' : 'tour.leave');
       return json({ ok: true, count: t.players.length, revision: t.revision });
+    } catch (error) {
+      if (error.message !== 'revision_conflict' || body.revision !== undefined || attempt === 7) throw error;
+    }
+  }
+}
+
+// The substitutes' list: open after the main registration, until the tournament ends or the organizer closes it.
+async function subRegistration(ctx, body, joining, user) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const t = await getTournament(ctx, body.id);
+    if (body.revision !== undefined) expectedRevision(body, t.revision);
+    if (joining && !subsOpen(t)) throw new ApiError(403, 'closed');
+    const existing = subOf(t, user);
+    if ((joining && existing?.uid === user.id) || (!joining && !existing))
+      return json({ ok: true, count: (t.subs || []).length, revision: t.revision });
+    if (joining) {
+      if (member(t, user)) throw new ApiError(409, 'already');
+      if (existing) existing.uid = user.id;
+      else (t.subs ||= []).push({ uid: user.id, bt: user.bt, at: ctx.now });
+    } else t.subs = t.subs.filter(p => p !== existing);
+    log(t, ctx, joining ? 'subjoin' : 'subleave');
+    try {
+      await saveTournament(ctx, t, joining ? 'tour.join' : 'tour.leave');
+      return json({ ok: true, count: t.subs.length, revision: t.revision });
     } catch (error) {
       if (error.message !== 'revision_conflict' || body.revision !== undefined || attempt === 7) throw error;
     }
@@ -103,10 +133,34 @@ async function action(ctx, t, body) {
     }
     log(t, ctx, name, bt);
     return;
+  } else if (name === 'subsopen') {
+    // The organizer closes the substitutes' list (or opens it again).
+    if (typeof body.open !== 'boolean') throw new ApiError(400, 'bad_action');
+    if (body.open) delete t.subsClosed; else t.subsClosed = true;
+  } else if (name === 'subadd' || name === 'subremove') {
+    if (!['registration', 'upcoming', 'running'].includes(t.status)) throw new ApiError(400, 'bad_state');
+    const bt = textField(body.battletag, 64, 'bad_battletag');
+    if (!/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(bt) && !(canDelete(ctx.user) && /^[^\s\x00-\x1f\x7f#]{1,32}$/u.test(bt))) throw new ApiError(400, 'bad_battletag');
+    const user = await ctx.db.prepare('SELECT id,battletag,mute_until FROM web_users WHERE battletag=?').bind(bt).first();
+    const same = p => p.bt.toLowerCase() === bt.toLowerCase() || (user && p.uid === user.id);
+    const found = (t.subs || []).find(same);
+    if (name === 'subadd') {
+      if (found || t.players.some(same)) throw new ApiError(400, 'already');
+      if (user?.mute_until > ctx.now) throw new ApiError(403, 'muted');
+      (t.subs ||= []).push({ uid: user?.id || null, bt: user?.battletag || bt, at: ctx.now });
+    } else t.subs = (t.subs || []).filter(p => p !== found);
+    log(t, ctx, name, bt);
+    return;
+  } else if (name === 'swap') {
+    // A substitute (or a waiting applicant) takes the place of a player in the bracket; nothing else changes.
+    const { from, to } = swapPlayer(t, body.out, body.in, ctx);
+    log(t, ctx, 'swap', `${from} → ${to}`);
+    return;
   } else if (name === 'schedule') {
     // The tournament grid of a team tournament, once the teams are frozen: a random draw or the organizer's own.
+    // The organizer's own grid may be corrected while the games go on: the matches that stay keep their results.
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
-    editableRoster(t);
+    if (!(body.mode === 'manual' && t.status === 'running')) editableRoster(t);
     if (body.mode === 'clear') t.sched = [];
     else makeSchedule(t, body.mode, body.rounds);
   } else if (name === 'rep') {

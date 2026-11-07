@@ -21,6 +21,11 @@ function chunk(list, groups) {
 const lobbyCount = (n, k) => Math.max(1, Math.ceil(n / k));
 export const advanceCount = (n, advance) => Math.min(advance, Math.max(1, n - 1));
 export const seedOf = (t, bt) => t.seeds.indexOf(bt) + 1;
+// The substitute who came in for a player (the organizer's swaps), followed along the chain.
+export function swapped(t, bt) {
+  for (let i = 0; i < 64 && t.swaps && Object.hasOwn(t.swaps, String(bt).toLowerCase()); i++) bt = t.swaps[String(bt).toLowerCase()];
+  return bt;
+}
 
 function eliminationPlan(n, t) {
   const plan = [];
@@ -205,7 +210,7 @@ function advanceRound(t, now) {
     const advancing = [];
     for (let place = 1; place <= t.advance; place++) {
       advancing.push(...r.lobbies.filter(l => place <= advanceCount(l.players.length, t.advance))
-        .map(l => l.players.find(bt => l.places[bt] === place)).filter(Boolean)
+        .map(l => l.players.find(bt => l.places[bt] === place)).filter(Boolean).map(bt => swapped(t, bt))
         .sort((a, b) => seedOf(t, a) - seedOf(t, b)));
     }
     t.rounds.push(eliminationRound(t, advancing, now));

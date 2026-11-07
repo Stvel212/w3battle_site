@@ -1760,3 +1760,5 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 
 .tpt .tlw { margin-left: auto; padding: 2px 8px; }
 .tpt .tlw .tico { width: 14px; height: 14px; }
+.tswap .mgrow { align-items: flex-end; }
+.tswap .mgrow .tf { min-width: 180px; }

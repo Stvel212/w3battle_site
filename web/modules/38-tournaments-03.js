@@ -1,4 +1,4 @@
-const TTABS = ["info", "bracket", "table", "log", "manage"];
+const TTABS = ["info", "bracket", "table", "subs", "log", "manage"];
 pages.tournament = async function(id, tab) {
   if (id === "new") {
     nav("/admin/tours/new", !0);
@@ -20,10 +20,10 @@ pages.tournament = async function(id, tab) {
   $("main").innerHTML = `<header class="panel thead">${'<span class="thead-i">' + tourIco("bracket") + "</span>"}<div><h1>${esc(x.title)}</h1><p>${tformat(x)} · ${t("tour.nPlayers", { n })}</p></div>
       <span class="thead-r">${tstatus(x.status)}<a class="btn ghost2 sm" href="/tournaments">${t("tour.all")}</a></span></header>
 
-    <nav class="tfilter" role="tablist">${tabs.map((k) => `<a role="tab" href="/tournament/${x.id}/${k}" aria-selected="${k === tab}">${tourIco({ info: "info", bracket: "bracket", table: "trophy", log: "log", manage: "gear" }[k])}${t("tour.tabs." + k)}</a>`).join("")}</nav>
+    <nav class="tfilter" role="tablist">${tabs.map((k) => `<a role="tab" href="/tournament/${x.id}/${k}" aria-selected="${k === tab}">${tourIco({ info: "info", bracket: "bracket", table: "trophy", log: "log", subs: "user", manage: "gear" }[k])}${t("tour.tabs." + k)}</a>`).join("")}</nav>
     <div id="tbody"></div>`;
   const box = $("#tbody");
-  ({ info: tourInfo, bracket: tourBracket, table: tourTable, log: tourLog, manage: tourManageTab })[tab](x, box);
+  ({ info: tourInfo, bracket: tourBracket, table: tourTable, subs: tourSubs, log: tourLog, manage: tourManageTab })[tab](x, box);
 };
 function tourTicket(x) {
   const pct = x.progress.total ? Math.round(x.progress.done / x.progress.total * 100) : 0, n = x.status === "registration" || x.status === "upcoming" ? tcnt(x) + " / " + tsz(x) : x.count;

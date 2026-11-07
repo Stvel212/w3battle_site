@@ -111,10 +111,10 @@ export function slotsByTags(tags, game) {
 export function picksStatistics(picks, slots, game) {
   const bySlot = new Map([...slots].map(([battletag, slot]) => [slot, game.players.find((p) => p.battletag === battletag)]));
   const duration_ms = game.endedMs - game.startedMs;
-  const players = picks.players.map(({ slot, race, bonus, aura, ultimate, rerolls, initial_race, reroll_races }) => {
+  const players = picks.players.map(({ slot, race, bonus, aura, ultimate, rerolls, initial_race, reroll_races, aspect, aspect_random }) => {
     const player = bySlot.get(slot);
     return { slot, race, bonus, aura, ultimate, place: Number.isInteger(player?.rank) ? player.rank + 1 : null,
-      time_alive_ms: player?.won ? duration_ms : null, rerolls, initial_race, reroll_races };
+      time_alive_ms: player?.won ? duration_ms : null, rerolls, initial_race, reroll_races, ...aspect ? { aspect, aspect_random } : {} };
   });
   return { winner_slot: slots.get(game.players.find((p) => p.won).battletag), duration_ms, players };
 }

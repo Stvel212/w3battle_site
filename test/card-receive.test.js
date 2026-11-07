@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CARD_TABLES } from "../src/card-c02.js";
+import { CARD_TABLES, decodeCardC02 } from "../src/card-c02.js";
 import { environment, registration, send } from "./helpers.js";
 
 const { RACE, AURA, ULT, BONUS } = CARD_TABLES;
 const rawAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
 // Mirror the map's c02 bit stream (wurst/Ladder/LadderStatistics.wurst).
-function encodeCard(players) {
+function encodeCard(players, tail = false) {
   let bits = 0n, offset = 0n;
   const put = (n, width) => { bits |= BigInt(n) << offset; offset += BigInt(width); };
   const raw = (code) => put(code ? [...code].reduce((n, c) => n * 62 + rawAlphabet.indexOf(c), 0) + 1 : 0, 24);
@@ -29,6 +29,8 @@ function encodeCard(players) {
     if (p.rerolls >= 1) { sel(p.initial_race, RACE, 5); sel(p.reroll_races[0], RACE, 5); }
     if (p.rerolls >= 2) sel(p.reroll_races[1], RACE, 5);
   }
+  // From map 1.59b: Draconid's aspect and whether it was random, per player.
+  if (tail) for (const p of players) { put(p.aspect || 0, 2); put(p.aspect_random ? 1 : 0, 1); }
   const length = Number((offset + 4n) / 5n);
   return Array.from({ length }, (_, n) =>
     "0123456789abcdefghijklmnopqrstuv"[Number((bits >> BigInt(5 * n)) & 31n)]).join("");
@@ -97,4 +99,15 @@ test("invalid c02 card fragments are rejected", async (t) => {
   assert.equal((await frag(e, s, 0, 2, 2, "abcde")).status, 400);        // part >= parts
   assert.equal((await frag(e, s, 4, 0, 1, "abcde")).status, 400);        // bad slot
   assert.equal((await frag(e, { ticket: "000000000000000" }, 0, 0, 1, "abcde")).status, 404);
+});
+
+test("a c02 card from map 1.59b ends with each Draconid player's aspect; an older card has none", () => {
+  const ps = players();
+  ps[1].aspect = 3, ps[1].aspect_random = true, ps[2].aspect = 2;
+  const decoded = decodeCardC02(encodeCard(ps, true)).players;
+  assert.equal(decoded[1].aspect, 3); assert.equal(decoded[1].aspect_random, true);
+  assert.equal(decoded[2].aspect, 2); assert.equal(decoded[2].aspect_random, false);
+  assert.ok(!("aspect" in decoded[0]) && !("aspect" in decoded[3]));
+  assert.ok(decodeCardC02(encodeCard(ps)).players.every((p) => !("aspect" in p)));
+  assert.equal(decodeCardC02(encodeCard(ps, true)).players[0].race, RACE[0]);
 });

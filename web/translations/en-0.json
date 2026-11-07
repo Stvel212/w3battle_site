@@ -450,7 +450,12 @@
     "noUlt": "none",
     "reroll": "Reroll",
     "random": "random",
-    "pick": "pick"
+    "pick": "pick",
+    "aspect": "Aspect",
+    "aspectRnd": "random",
+    "aspect1": "Blue Aspect",
+    "aspect2": "Black Aspect",
+    "aspect3": "Green Aspect"
   },
   "news": {
     "title": "What's new",

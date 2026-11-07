@@ -51,7 +51,9 @@ function cardReader(payload) {
   };
   // The flushed packet is exactly the bits written, padded to the next base32 char.
   const done = () => { if (payload.length !== Math.ceil(bit / 5)) throw new ApiError(400, "invalid_card_length"); };
-  return { take, sel, done };
+  // More characters than the fields read so far fill: a tail follows.
+  const more = () => payload.length > Math.ceil(bit / 5);
+  return { take, sel, done, more };
 }
 
 // What a player picked: race, bonuses, aura, ultimate and the race rerolls.
@@ -70,14 +72,26 @@ function readRerolls(take, sel) {
   return { rerolls, initial_race, reroll_races };
 }
 
+// The tail both cards end with from map 1.59b: per player Draconid's aspect
+// (1 Blue, 2 Black, 3 Green; 0 none) and whether it was random. Older cards end
+// before it. A player with no aspect gets no fields.
+function readAspects(take, more, players) {
+  if (!more()) return;
+  for (const p of players) {
+    const aspect = take(2), random = take(1);
+    if (aspect) p.aspect = aspect, p.aspect_random = random === 1;
+  }
+}
+
 // Decode one c02 card payload (variable length base32) into the statistics shape.
 export function decodeCardC02(payload) {
-  const { take, sel, done } = cardReader(payload);
+  const { take, sel, done, more } = cardReader(payload);
   const players = Array.from({ length: 4 }, (_, slot) => {
     const picks = readPicks(take, sel);
     const place = take(2) + 1, time_alive_ms = take(17) * 1000;
     return { slot, ...picks, place, time_alive_ms, ...readRerolls(take, sel) };
   });
+  readAspects(take, more, players);
   done();
 
   const winner = players.find((p) => p.place === 1);
@@ -138,8 +152,9 @@ export async function receiveCard(db, collector, data) {
 // opponent left and the winner closed it at once) has no c02 card; its picks
 // still give the site the races and bonuses (w3c-link.js).
 export function decodePicksC03(payload) {
-  const { take, sel, done } = cardReader(payload);
+  const { take, sel, done, more } = cardReader(payload);
   const players = Array.from({ length: 4 }, (_, slot) => ({ slot, ...readPicks(take, sel), ...readRerolls(take, sel) }));
+  readAspects(take, more, players);
   done();
   return { players };
 }

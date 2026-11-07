@@ -30,7 +30,9 @@ function normFull(m) {
       alive: s.time_alive_ms || null,
       rerolls: s.rerolls || 0,
       initRace: s.initial_race || null,
-      rerollRaces: s.reroll_races || []
+      rerollRaces: s.reroll_races || [],
+      aspect: s.aspect || null,
+      aspectRnd: !!s.aspect_random
     };
   }), tl = m.timeline && m.timeline.events && m.timeline.events.length ? { st: m.timeline.status, e: m.timeline.events.map((e) => [e.slot, e.type, e.id, e.time]) } : null;
   return finish(applyCatalogBuild({

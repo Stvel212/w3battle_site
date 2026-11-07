@@ -83,7 +83,7 @@ function labPanel(title, head, groups) {
     `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons labcmd">${labCells(items, reserved)}</div>`).join("");
   return body ? `<section class="labcard"><h2 class="labh">${head ? `<span class="labhico">${head}</span>` : ""}${title}</h2>${body}</section>` : "";
 }
-function labRaceBody(code, pack, R, B, A) {
+function labRaceBody(code, pack, R, B, A, S) {
   const d = pack.data, b = d.buildings || {}, idx = kbUpgradeIndex(d), r = G.races[code], s = R && R[code];
   LAB.tips = [];
   const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx, true);
@@ -93,7 +93,7 @@ function labRaceBody(code, pack, R, B, A) {
     return kbUpgrade(pack, m, gives);
   };
   // A bonus or an aura with its picks and win rate in this version's recorded games.
-  const statIco = (x, stats, key) => {
+  const statIco = (x, stats, key, html) => {
     // The map file and the replays can name one bonus by two codes (Lavablood Hurler: x00| and x010): with no record under its own
     // code, take the record of the bonus of the same name that the games use.
     const alias = () => {
@@ -112,7 +112,7 @@ function labRaceBody(code, pack, R, B, A) {
     const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
     // A bonus that brings a unit ("Wizard replaces Mage") shows that unit's numbers.
     const brought = x.unit ? `<div class="labbunit"><b>${esc(kbName(x.unit))}</b>${kbHeroStats(x.unit)}${x.unit.learnt || x.unit.items ? kbHeroLists(pack, x.unit) : ""}</div>` : "";
-    return labIco(pack, x, kbCard(pack, x, brought) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
+    return labIco(pack, x, (html ?? kbCard(pack, x, brought)) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
   };
   // The picker's button position from the map wins: a tooltip may name the wrong key.
   // Two bonuses on one position (Venthyr's Source of Magic and Glory for Anime): the
@@ -213,7 +213,7 @@ function labRaceBody(code, pack, R, B, A) {
   const named = (a, html) => html.replace("<h3>", `<h3 style="color:#${esc(a.color || "")}">`);
   const aspectIco = (a) => {
     const tower = upAll.find((u) => u.id === a.tower);
-    return labIco(pack, a, named(a, kbCard(pack, a, (tower ? `<p class="note">${t("lab.aspectTower", { u: esc(kbName(tower)) })}</p>` : "") +
+    return statIco(a, S || new Map(), undefined, named(a, kbCard(pack, a, (tower ? `<p class="note">${t("lab.aspectTower", { u: esc(kbName(tower)) })}</p>` : "") +
       (a.unit ? `<div class="labbunit"><b>${esc(kbName(a.unit))}</b>${kbHeroStats(a.unit)}${kbHeroLists(pack, a.unit)}</div>` : ""))));
   };
   const panels = [
@@ -242,6 +242,18 @@ function labRaceBody(code, pack, R, B, A) {
         ...suBonus.map(suBonusIco)]]] : []])
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;
+}
+// Draconid's aspects (map 1.59b cards on): picks, wins, and random (rnd) against chosen,
+// keyed by the aspect's id in the race data, which lists them in the map's order.
+function labAspectStats(ms, pack) {
+  const ids = (pack.data.aspects || []).map((a) => a.id), M = new Map();
+  ms.forEach((m) => m.hasStats && m.players.forEach((p) => {
+    const id = p.aspect && ids[p.aspect - 1];
+    if (!id) return;
+    const r = M.get(id) || { picks: 0, wins: 0, rnd: 0, rndWins: 0, pickN: 0, pickWins: 0 }, won = p.place === 1;
+    r.picks++, won && r.wins++, p.aspectRnd ? (r.rnd++, won && r.rndWins++) : (r.pickN++, won && r.pickWins++), M.set(id, r);
+  }));
+  return M.forEach((r) => r.wr = pct(r.wins, r.picks)), M;
 }
 function labItemStats(ms, kind) {
   const rnd = new Map();
@@ -292,7 +304,7 @@ pages.lab = async function(kind, code) {
   // The latest data version may not match any recorded game's name: then all the games count.
   ms = byVer.length || ver ? byVer : ms;
   const own = ms.map((m) => ({ ...m, players: m.players.filter((p) => p.race === code) }));
-  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(own, "bonus"), labItemStats(own, "aura"));
+  $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(own, "bonus"), labItemStats(own, "aura"), labAspectStats(own, pack));
   labTipWire($("#labbody"));
 };
 // Paired columns (two values per item, 0..100) with the item's icon under them.

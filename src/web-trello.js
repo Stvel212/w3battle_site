@@ -70,7 +70,31 @@ function card(cfg, p) {
   const after = plainText(p.text), before = plainText(p.before), race = RACES[p.race] || p.race || '';
   const title = after.title || before.title || (p.kind === 'race' ? cut(after.text.split('\n')[0], 120) : p.code);
   const subject = [race, p.kind === 'race' ? '' : KINDS[p.kind] || p.kind].filter(Boolean).join(' ');
-  return { name: cut(`${subject}${title ? ': ' + title : ''}`, 160), desc: cut(after.text, 15000) };
+  return { name: cut(`${subject}${title ? ': ' + title : ''}`, 160), desc: cut(changes(before, after), 15000) };
+}
+
+// Only what changes: each changed line, the old one struck through and the new one bold;
+// a proposal without a "before" (a concept, a unit made anew) is all new.
+export function changes(before, after) {
+  const lines = s => s.split('\n').map(l => l.trim()).filter(Boolean);
+  const a = lines(before.text), b = lines(after.text), out = [];
+  if (before.title && after.title && before.title !== after.title) out.push(`~~${before.title}~~\n**${after.title}**`);
+  if (!a.length || a.length * b.length > 4e6) return [...out, b.join('\n')].join('\n\n');
+  // The longest common lines, then each run of lines between them.
+  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, del = [], add = [];
+  const flush = () => {
+    if (del.length || add.length) out.push([...del.map(l => `~~${l}~~`), ...add.map(l => `**${l}**`)].join('\n'));
+    del = [], add = [];
+  };
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) flush(), i++, j++;
+    else if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) del.push(a[i++]);
+    else add.push(b[j++]);
+  }
+  flush();
+  return out.join('\n\n');
 }
 
 // The board's label named as the patch ("1.60"), made (sky blue) when it has none.

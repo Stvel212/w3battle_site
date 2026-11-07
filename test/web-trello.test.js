@@ -160,3 +160,13 @@ test('a card shows the change only: the title from the card text, no markup', as
     { title: 'Ashmaw', text: 'Damage: 40\nArmor & HP+5' });
   assert.deepEqual(plainText('[T1] Murloc Alpha\nHP: 500'), { title: 'Murloc Alpha', text: '[T1] Murloc Alpha\nHP: 500' });
 });
+
+test('a card describes the changed lines only: the old struck through, the new bold', async () => {
+  const { changes, plainText } = await import('../src/web-trello.js');
+  const before = plainText('{{{"n":"High Population","i":"R00A"}}}\nGives: extra units<br>Lv3: Extra Scout gains Open Wounds<br>Lv4: Extra Stalker<br>Cost: 450');
+  const after = plainText('{{{"n":"High Population","i":"R00A"}}}\nGives: extra units<br>Lv3: 2 Murloc Scout and 1 Murloc Stalker<br>Lv4: 2 Murloc Scout<br>Cost: 450<br>Research: 80');
+  assert.equal(changes(before, after),
+    '~~Lv3: Extra Scout gains Open Wounds~~\n~~Lv4: Extra Stalker~~\n**Lv3: 2 Murloc Scout and 1 Murloc Stalker**\n**Lv4: 2 Murloc Scout**\n\n**Research: 80**');
+  assert.equal(changes(plainText('{{{"n":"Old"}}}\nA'), plainText('{{{"n":"New"}}}\nA')), '~~Old~~\n**New**', 'a new name');
+  assert.equal(changes(plainText(''), plainText('All new\nunit')), 'All new\nunit', 'no before: all of it');
+});

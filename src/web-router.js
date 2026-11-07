@@ -13,11 +13,14 @@ import { balanceRoute } from './web-balance.js';
 import { mapRoute } from './web-map.js';
 import { assertMutation, gameFrom, json } from './web-common.js';
 import { publicWebRoute } from './web-public.js';
+import { trelloHook } from './web-trello.js';
 
 export async function webRoute(request, env, db, url) {
   const publicResponse = await publicWebRoute(request, env, db, url);
   if (publicResponse) return publicResponse;
   if (url.pathname.startsWith('/auth/')) return authRoute(request, env, db, url);
+  // Trello's calls for the balance board, signed with the key's secret instead of a session.
+  if (url.pathname === '/trello/hook') return trelloHook(request, env, db, url);
   const area = url.pathname.split('/')[1];
   if (!['chat', 'forum', 'admin', 'tournaments', 'season', 'streams', 'tierlists', 'racebuilds', 'balancevotes', 'account-profile', 'map'].includes(area)) return null;
   if (!['GET', 'HEAD'].includes(request.method)) assertMutation(request);

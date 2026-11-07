@@ -1,0 +1,214 @@
+import { ApiError, json } from './web-common.js';
+import { moderatedWrite } from './web-admin-mutations.js';
+
+// The balance section on a Trello board, both ways. Each proposal the developer marks
+// for the next patch or the backlog, or marks done, has a card in the board's list of
+// the same name; a card moved on the board marks its proposal the same way on the site
+// (Done marks it done, Next patch / Backlog set the developer's mark and take done back).
+// A card whose proposal is deleted, marked won't fix or loses its mark is archived.
+//
+// Secrets: TRELLO_KEY and TRELLO_TOKEN (the API key and a token of the board's member)
+// for the API, TRELLO_SECRET (the key's secret) to check the board's webhook calls.
+// Without them the balance section works as before and nothing reaches Trello.
+const API = 'https://api.trello.com/1', HOOK = '/trello/hook';
+const ID = /^[0-9a-f]{24}$/, SHORT = /^[A-Za-z0-9]{8}$/;
+const LISTS = [['next', 'Next patch', /next|следующ/i], ['backlog', 'Backlog', /backlog|б[еэ]клог|позже/i], ['done', 'Done', /done|готов|сделан/i]];
+
+export const trelloReady = env => Boolean(env.TRELLO_KEY && env.TRELLO_TOKEN && env.TRELLO_SECRET);
+
+async function api(env, method, path, body) {
+  const response = await fetch(API + path, { method, headers: {
+    Authorization: `OAuth oauth_consumer_key="${env.TRELLO_KEY}", oauth_token="${env.TRELLO_TOKEN}"`,
+    'User-Agent': 'w3battle-site', Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+  ...(body ? { body: JSON.stringify(body) } : {}) });
+  if (!response.ok) {
+    const error = new Error('trello_' + response.status);
+    error.status = response.status;
+    throw error;
+  }
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+const config = (db, game) => db.prepare('SELECT * FROM web_balance_trello WHERE game_id=?').bind(game).first();
+
+const cut = (text, max) => { const s = String(text || '').trim(); return s.length > max ? s.slice(0, max - 1) + '…' : s; };
+
+// The card: the proposal's number, subject and first line; its texts and a link back.
+function card(cfg, p) {
+  const subject = p.kind === 'race' ? p.race : `${p.kind} ${p.code}${p.race ? ' · ' + p.race : ''}`;
+  const name = `#${p.id} [${subject}] ${cut(String(p.text).split('\n')[0], 120)}`;
+  const link = `${new URL(cfg.callback).origin}/balance#p${p.id}`;
+  const desc = [`**${subject}** · ${p.mode || 'rebalance'} · ${p.battletag || ''}`,
+    p.before ? `**Before:**\n${cut(p.before, 5000)}` : '', `**${p.before ? 'After' : 'Proposal'}:**\n${cut(p.text, 6000)}`,
+    p.reason ? `**Why:**\n${cut(p.reason, 3000)}` : '', p.verdict_note ? `**Note:** ${cut(p.verdict_note, 500)}` : '', link].filter(Boolean).join('\n\n');
+  return { name, desc };
+}
+
+const listOf = (cfg, p) => p.deleted_at ? null : p.done_at ? cfg.list_done
+  : p.verdict === 'next' ? cfg.list_next : p.verdict === 'backlog' ? cfg.list_backlog : null;
+
+// Brings one proposal's card in line with it: made, moved (move), renamed, or archived.
+// Trello failing never fails the site's own write; the next sync of the proposal retries.
+export async function syncProposal(ctx, id, { move = true, cfg } = {}) {
+  if (!trelloReady(ctx.env)) return false;
+  cfg ??= await config(ctx.db, ctx.game);
+  if (!cfg) return false;
+  const p = await ctx.db.prepare(`SELECT p.*,u.battletag FROM web_balance_proposals p JOIN web_users u ON u.id=p.user_id
+    WHERE p.id=? AND p.game_id=?`).bind(id, ctx.game).first();
+  if (!p) return false;
+  const list = listOf(cfg, p);
+  try {
+    if (!list) {
+      if (p.trello_card) await api(ctx.env, 'PUT', `/cards/${p.trello_card}`, { closed: true });
+      return true;
+    }
+    if (p.trello_card) {
+      try {
+        await api(ctx.env, 'PUT', `/cards/${p.trello_card}`, { ...card(cfg, p), closed: false, ...(move ? { idList: list } : {}) });
+        return true;
+      } catch (error) {
+        if (error.status !== 404) throw error;
+      }
+    }
+    const made = await api(ctx.env, 'POST', '/cards', { ...card(cfg, p), idList: list, pos: 'top' });
+    if (made?.id && ID.test(made.id))
+      await ctx.db.batch([ctx.db.prepare('UPDATE web_balance_proposals SET trello_card=? WHERE id=?').bind(made.id, p.id)]);
+    return true;
+  } catch {
+    console.error('trello_sync_failed');
+    return false;
+  }
+}
+
+export async function trelloStatus(ctx) {
+  const cfg = await config(ctx.db, ctx.game);
+  return { ready: trelloReady(ctx.env), board: cfg ? { name: cfg.board_name, url: cfg.board_url, hooked: !!cfg.webhook_id } : null };
+}
+
+// Every proposal that has, or should have, a card: missing cards are made, the rest renamed.
+export async function trelloSyncAll(ctx, cfg) {
+  cfg ??= await config(ctx.db, ctx.game);
+  if (!trelloReady(ctx.env) || !cfg) throw new ApiError(409, 'trello_off');
+  const { results } = await ctx.db.prepare(`SELECT id,trello_card FROM web_balance_proposals WHERE game_id=? AND
+    (trello_card IS NOT NULL OR (deleted_at IS NULL AND (done_at IS NOT NULL OR verdict IN ('next','backlog'))))
+    ORDER BY id LIMIT 400`).bind(ctx.game).all();
+  let synced = 0;
+  for (let i = 0; i < results.length; i += 6)
+    synced += (await Promise.all(results.slice(i, i + 6).map(r => syncProposal(ctx, r.id, { move: !r.trello_card, cfg })))).filter(Boolean).length;
+  return { ok: true, synced, total: results.length };
+}
+
+function boardRef(value) {
+  const s = String(value ?? '').trim(), m = /^https:\/\/trello\.com\/b\/([A-Za-z0-9]{8})(?:\/|$)/.exec(s);
+  const ref = m ? m[1] : s;
+  if (!SHORT.test(ref) && !ID.test(ref)) throw new ApiError(400, 'bad_board');
+  return ref;
+}
+
+// The developer connects the board ({board: its link}) or disconnects it ({board: null}).
+// The lists Next patch, Backlog and Done are found by name or made; the webhook is (re)made.
+export async function trelloConnect(ctx, body) {
+  if (!trelloReady(ctx.env)) throw new ApiError(503, 'trello_not_configured');
+  const old = await config(ctx.db, ctx.game), unhook = () => old?.webhook_id && api(ctx.env, 'DELETE', `/webhooks/${old.webhook_id}`).catch(() => {});
+  if (body.board == null || body.board === '') {
+    if (!old) return { ok: true, board: null };
+    await unhook();
+    await moderatedWrite(ctx, ctx.db.prepare('DELETE FROM web_balance_trello WHERE game_id=?').bind(ctx.game), 'balance.trello_off', old.board_name);
+    return { ok: true, board: null };
+  }
+  let board;
+  try {
+    board = await api(ctx.env, 'GET', `/boards/${boardRef(body.board)}?fields=name,url&lists=open&list_fields=name`);
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(error.status === 404 || error.status === 400 ? 404 : error.status === 401 ? 403 : 502, 'trello_board');
+  }
+  await unhook();
+  const lists = {};
+  for (const [key, name, match] of LISTS) {
+    const found = (board.lists || []).find(l => match.test(l.name));
+    lists[key] = found ? found.id : (await api(ctx.env, 'POST', '/lists', { name, idBoard: board.id, pos: 'bottom' })).id;
+  }
+  const callback = `${ctx.url.origin}${HOOK}?game=${encodeURIComponent(ctx.game)}`;
+  // Trello calls the address (HEAD) before it makes the webhook.
+  let hook = null;
+  try {
+    hook = (await api(ctx.env, 'POST', '/webhooks', { callbackURL: callback, idModel: board.id, description: 'w3battle balance' })).id;
+  } catch {
+    console.error('trello_webhook_failed');
+  }
+  await moderatedWrite(ctx, ctx.db.prepare(`INSERT INTO web_balance_trello(game_id,board_id,board_name,board_url,list_next,list_backlog,list_done,webhook_id,callback,set_by,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(game_id) DO UPDATE SET board_id=excluded.board_id,board_name=excluded.board_name,board_url=excluded.board_url,
+    list_next=excluded.list_next,list_backlog=excluded.list_backlog,list_done=excluded.list_done,webhook_id=excluded.webhook_id,callback=excluded.callback,
+    set_by=excluded.set_by,updated_at=excluded.updated_at`).bind(ctx.game, board.id, cut(board.name, 200), String(board.url || ''), lists.next, lists.backlog, lists.done,
+    hook, callback, ctx.user.id, ctx.now), 'balance.trello', board.name);
+  // A board connected anew starts without the old board's cards.
+  if (old && old.board_id !== board.id)
+    await ctx.db.batch([ctx.db.prepare('UPDATE web_balance_proposals SET trello_card=NULL WHERE game_id=? AND trello_card IS NOT NULL').bind(ctx.game)]);
+  const synced = await trelloSyncAll(ctx);
+  if (!hook) throw new ApiError(502, 'trello_webhook');
+  return { ...(await trelloStatus(ctx)), ok: true, synced: synced.synced };
+}
+
+const bytes = s => new TextEncoder().encode(s);
+
+// Trello signs each call: base64(HMAC-SHA1(secret, body + callback URL)).
+async function signed(secret, text, callback, given) {
+  const key = await crypto.subtle.importKey('raw', bytes(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, bytes(text + callback)));
+  const want = btoa(String.fromCharCode(...mac)), got = String(given || '');
+  let diff = want.length ^ got.length;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (got.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+// What a card's move on the board does to its proposal; null for nothing.
+function moveOf(cfg, row, to, from) {
+  if (to === cfg.list_done) return row.done_at ? null : { sql: 'done_at=?,done_by=NULL', values: [Date.now()], action: 'balance.done' };
+  const mark = to === cfg.list_next ? 'next' : to === cfg.list_backlog ? 'backlog' : null;
+  if (mark) return row.verdict === mark && !row.done_at ? null
+    : { sql: `done_at=NULL,done_by=NULL${row.verdict === mark ? '' : ',verdict=?,verdict_by=NULL,verdict_at=?'}`, values: row.verdict === mark ? [] : [mark, Date.now()], action: row.verdict === mark ? 'balance.undone' : 'balance.' + mark };
+  return from === cfg.list_done && row.done_at ? { sql: 'done_at=NULL,done_by=NULL', values: [], action: 'balance.undone' } : null;
+}
+
+// The board's webhook: HEAD when Trello makes it, POST for each action on the board.
+export async function trelloHook(request, env, db, url) {
+  if (request.method === 'HEAD' || request.method === 'GET') return new Response(null, { status: 200 });
+  if (request.method !== 'POST') throw new ApiError(405, 'method_not_allowed');
+  const game = url.searchParams.get('game') || '';
+  const cfg = await config(db, game);
+  // Gone (410) makes Trello drop a webhook nothing on the site listens to any more.
+  if (!cfg || !trelloReady(env)) return new Response(null, { status: 410 });
+  if (Number(request.headers.get('Content-Length') || 0) > 1000000) throw new ApiError(413, 'too_large');
+  const text = await request.text();
+  if (text.length > 1000000 || !(await signed(env.TRELLO_SECRET, text, cfg.callback, request.headers.get('X-Trello-Webhook'))))
+    return json({ error: 'bad_signature' }, 401);
+  let action;
+  try {
+    action = JSON.parse(text).action;
+  } catch {
+    return json({ ok: true });
+  }
+  const data = action?.data || {}, cardId = data.card?.id, who = String(action?.memberCreator?.username || action?.memberCreator?.fullName || 'trello').slice(0, 60);
+  if (!cardId || !ID.test(cardId)) return json({ ok: true });
+  const row = await db.prepare(`SELECT p.*,u.battletag FROM web_balance_proposals p JOIN web_users u ON u.id=p.user_id
+    WHERE p.trello_card=? AND p.game_id=? AND p.deleted_at IS NULL`).bind(cardId, game).first();
+  if (!row) return json({ ok: true });
+  // A card deleted on the board: the next sync makes a new one.
+  if (action.type === 'deleteCard') {
+    await db.batch([db.prepare('UPDATE web_balance_proposals SET trello_card=NULL WHERE id=? AND trello_card=?').bind(row.id, cardId)]);
+    return json({ ok: true });
+  }
+  const to = data.listAfter?.id ?? (action.type === 'createCard' || action.type === 'moveCardToBoard' ? data.list?.id : null);
+  if (!['updateCard', 'createCard', 'moveCardToBoard'].includes(action.type) || !to) return json({ ok: true });
+  const change = moveOf(cfg, row, to, data.listBefore?.id);
+  if (!change) return json({ ok: true });
+  const now = Date.now();
+  await db.batch([
+    db.prepare(`UPDATE web_balance_proposals SET ${change.sql} WHERE id=? AND deleted_at IS NULL AND trello_card=?`).bind(...change.values, row.id, cardId),
+    db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT NULL,?,?,?,?,? WHERE changes()>0`)
+      .bind(game, change.action, String(row.battletag).slice(0, 160), `${row.id}: trello ${who}`, now),
+  ]);
+  return json({ ok: true });
+}

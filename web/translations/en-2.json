@@ -1016,7 +1016,12 @@
       "comment_not_found": "That comment is gone.",
       "bad_group": "A group name is up to 60 characters.",
       "bad_days": "Days of voting: 1 to 365.",
-      "bad_done": "Bad mark."
+      "bad_done": "Bad mark.",
+      "trello_not_configured": "Trello is not set up on the server.",
+      "bad_board": "Paste the board's link: https://trello.com/b/…",
+      "trello_board": "Trello does not give this board: check the link and that the token's member is on it.",
+      "trello_webhook": "The board is connected, but Trello did not accept the webhook: changes on the board do not reach the site yet.",
+      "trello_off": "No board connected."
     },
     "proposeFor": {
       "race": "Propose a change to {name}",
@@ -1102,6 +1107,22 @@
       "mark": "Mark done: it is in the game. It moves to the Done tab",
       "undo": "Take the Done mark back",
       "badge": "Done: in the game"
+    },
+    "trello": {
+      "btn": "Trello",
+      "title": "Trello board",
+      "hint": "A card for each proposal marked Next patch or Backlog, or marked Done, in the board's list of the same name. Moving a card on the board marks the proposal the same way here.",
+      "off": "Trello is not set up on the server (TRELLO_KEY, TRELLO_TOKEN, TRELLO_SECRET).",
+      "board": "Board link",
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "sync": "Sync cards",
+      "synced": "Cards synced: {n}",
+      "none": "No board connected.",
+      "nohook": "The board does not send its changes back: connect it again.",
+      "card": "Card in Trello",
+      "by": "Trello",
+      "disconnectConfirm": "Disconnect the Trello board? Its cards stay on the board."
     }
   },
   "mp": {

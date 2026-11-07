@@ -1,6 +1,7 @@
 import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting, requireUser, textField } from './web-common.js';
 import { balanceAccess, ownerIds, refreshIdentity, webIdentity } from './web-auth-identity.js';
 import { moderatedWrite } from './web-admin-mutations.js';
+import { syncProposal, trelloConnect, trelloStatus, trelloSyncAll } from './web-trello.js';
 
 // Balance proposals, for helpers only: a helper proposes a change to a race, one of
 // its bonuses, tower upgrades, heroes or fortress skills, or a shrine or ultimate, as
@@ -61,8 +62,9 @@ function view(ctx, row, ballots, notes = []) {
   return { id: row.id, kind: row.kind, mode: row.mode, race: row.race, code: row.code, group: row.grp || '', before: row.before, text: row.text, reason: row.reason, by: row.battletag, byAccess: balanceAccess({ role: row.urole, balance_role: row.brole }),
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
-    verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
-    done: row.done_at ? { by: row.done_tag, at: row.done_at } : null,
+    verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
+    done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at } : null,
+    trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null,
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
@@ -158,6 +160,7 @@ async function edit(ctx, body) {
     const [result] = await ctx.db.batch([statement]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
   } else await moderatedWrite(ctx, statement, 'balance.edit', row.battletag, `${row.id}: ${text.slice(0, 120)}`);
+  if (row.trello_card) await syncProposal(ctx, row.id, { move: false });
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
@@ -286,6 +289,7 @@ async function verdict(ctx, body) {
     WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
     .bind(mark, note, mark ? ctx.user.id : null, mark ? ctx.now : null, row.id, ...g.values),
   mark ? `balance.${mark}` : 'balance.verdict_clear', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`);
+  await syncProposal(ctx, row.id);
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
@@ -299,6 +303,7 @@ async function markDone(ctx, body) {
     WHERE id=? AND deleted_at IS NULL AND (done_at IS NULL)=? AND ${g.sql}`)
     .bind(body.done ? ctx.now : null, body.done ? ctx.user.id : null, row.id, body.done ? 1 : 0, ...g.values),
   body.done ? 'balance.done' : 'balance.undone', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`, { allowEmpty: !!row.done_at === body.done });
+  await syncProposal(ctx, row.id);
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
@@ -313,6 +318,7 @@ async function remove(ctx, body) {
   const g = guard(ctx, row.user_id === ctx.user.id ? 'helper' : 'developer');
   await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET deleted_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
     .bind(ctx.now, row.id, ...g.values), 'balance.delete', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`);
+  if (row.trello_card) await syncProposal(ctx, row.id);
   return { ok: true };
 }
 
@@ -415,6 +421,10 @@ export async function balanceRoute(context) {
     if (name === 'get') return json({ proposal: await one(ctx, integer(Number(ctx.url.searchParams.get('id')), 1, Number.MAX_SAFE_INTEGER)), access });
     if (name === 'helpers') return json(await helpers(ctx));
     if (name === 'comments') return json(await comments(ctx));
+    if (name === 'trello') {
+      requireAccess(ctx, 'developer');
+      return json(await trelloStatus(ctx));
+    }
     if (name === 'users') {
       requireAccess(ctx, 'developer');
       return json({ users: await similarUsers(ctx, ctx.url.searchParams.get('q')) });
@@ -434,5 +444,12 @@ export async function balanceRoute(context) {
   if (name === 'done') return json(await markDone(ctx, body));
   if (name === 'delete') return json(await remove(ctx, body));
   if (name === 'helper') return json(await changeHelper(ctx, body));
+  // The developer connects the balance section to a Trello board, or syncs its cards again.
+  if (name === 'trello' || name === 'trello-sync') {
+    requireAccess(ctx, 'developer');
+    requirePosting(ctx);
+    await rateLimit(ctx, 'balance-trello', 10);
+    return json(await (name === 'trello' ? trelloConnect(ctx, body) : trelloSyncAll(ctx)));
+  }
   throw new ApiError(404, 'not_found');
 }

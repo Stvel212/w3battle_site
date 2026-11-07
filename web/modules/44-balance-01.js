@@ -109,8 +109,8 @@ async function blPage(scopeSlug, itemCode) {
     : `<div class="blform${mode === "concept" ? " blconcept" : ""}">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "", mode === "concept")}</div></div>${mode === "concept" ? `<div class="blwhyside"><div id="blbprev"></div>${foot.replace(/<label class="blreasonf">.*?<\/label>/s, "")}</div>` : foot}</div>`;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
-      <div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}</div></header>
-    <div id="blhelpers" hidden></div>
+      <div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}${dev ? `<button type="button" class="btn ghost2" id="bltrb">${t("bal.trello.btn")}</button>` : ""}</div></header>
+    <div id="blhelpers" hidden></div><div id="bltrello" hidden></div>
 
     <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}"><a class="blshared blall" href="${base}"${!scope ? ' aria-current="page"' : ""}><span>${t("bal.state.all")}</span></a>${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
       ${Object.entries(BL_SHARED).map(([s, k]) => `<a class="blshared" href="${base}/${s}"${k === shared ? ' aria-current="page"' : ""}><span>${t("bal.shared." + k)}</span>${blCount(blOpen(list, (p) => p.kind === k))}</a>`).join("")}</nav>
@@ -253,6 +253,48 @@ async function blPage(scopeSlug, itemCode) {
     del && (del.onclick = () => confirm(t("bal.delConfirm")) && act("delete", {}));
   });
   $("#blhelp") && ($("#blhelp").onclick = () => blHelpers($("#blhelpers")));
+  $("#bltrb") && ($("#bltrb").onclick = () => blTrello($("#bltrello"), reload));
+  // A link to one proposal (#p123, as Trello's cards give): its tab, then the card.
+  const want = /^#p(d+)$/.exec(location.hash), wanted = want && list.find((q) => q.id === +want[1]);
+  if (wanted && BL.hashed !== location.hash) {
+    BL.hashed = location.hash;
+    const el = document.getElementById("p" + wanted.id);
+    if (el) el.scrollIntoView({ block: "center" });
+    else BL.summary = BL.approved = !1, BL.doneView = !!wanted.done, BL.cat = "all", BL.state = "all", reload().then(() => { const e = document.getElementById("p" + wanted.id); e && e.scrollIntoView({ block: "center" }); });
+  }
+}
+// The developer's Trello board: connect it by its link, sync the cards again, or disconnect.
+async function blTrello(el, reload) {
+  if (el.hidden = !el.hidden) return;
+  el.innerHTML = `<section class="panel bdsec">${loadingBox()}</section>`;
+  let d;
+  try {
+    d = await BLAPI("trello");
+  } catch {
+    return el.innerHTML = `<section class="panel bdsec">${errorBox()}</section>`;
+  }
+  const b = d.board;
+  el.innerHTML = `<section class="panel bdsec bltrello"><h2>${t("bal.trello.title")}</h2><p class="muted small">${t("bal.trello.hint")}</p>
+    ${!d.ready ? `<p class="mgerr">${t("bal.trello.off")}</p>` : `
+    <p>${b ? `<a href="${esc(b.url)}" target="_blank" rel="noopener"><b>${esc(b.name)}</b></a>${b.hooked ? "" : ` <span class="mgerr">${t("bal.trello.nohook")}</span>`}` : `<span class="muted">${t("bal.trello.none")}</span>`}</p>
+    <div class="blformb"><input class="bdsn" id="bltrurl" maxlength="200" placeholder="https://trello.com/b/…" aria-label="${esc(t("bal.trello.board"))}" value="${b ? esc(b.url) : ""}">
+      <button type="button" class="btn primary" id="bltrgo">${t("bal.trello.connect")}</button>
+      ${b ? `<button type="button" class="btn ghost2" id="bltrsync">${t("bal.trello.sync")}</button><button type="button" class="btn ghost2 tldel" id="bltroff">${t("bal.trello.disconnect")}</button>` : ""}
+      <span class="mgerr" role="alert" id="bltrerr"></span></div>`}</section>`;
+  const err = $("#bltrerr"), run = async (name, body, btn) => {
+    err.textContent = "", btn.disabled = !0;
+    try {
+      const r = await BLAPI(name, body);
+      name === "trello-sync" ? err.textContent = t("bal.trello.synced", { n: r.synced }) : (el.hidden = !0, await reload(), blTrello($("#bltrello"), reload));
+    } catch (e) {
+      err.textContent = BLERR(e.message);
+    } finally {
+      btn.disabled = !1;
+    }
+  };
+  $("#bltrgo") && ($("#bltrgo").onclick = (e) => run("trello", { board: $("#bltrurl").value.trim() }, e.currentTarget));
+  $("#bltrsync") && ($("#bltrsync").onclick = (e) => run("trello-sync", {}, e.currentTarget));
+  $("#bltroff") && ($("#bltroff").onclick = (e) => confirm(t("bal.trello.disconnectConfirm")) && run("trello", { board: null }, e.currentTarget));
 }
 // Helpers and developers; admins grant developers, developers grant helpers.
 async function blHelpers(el) {

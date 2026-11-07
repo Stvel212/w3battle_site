@@ -162,8 +162,18 @@ function labRaceBody(code, pack, R, B, A) {
   };
   const extra = (d.bonuses || []).filter((x) => x.unit && x.unit.id).map((x) => [rank(x), x]).sort((p, q) => p[0] - q[0]).map(([, x]) => {
     const ic = pack.icons || {};
-    return ic[x.unit.id] || ic[x.unit.id + "-1"] ? x.unit : { ...x.unit, id: x.id, icon: x.unit.id };
+    return ic[x.unit.id] || ic[x.unit.id + "-1"] ? { ...x.unit, by: x } : { ...x.unit, id: x.id, icon: x.unit.id, by: x };
   });
+  // A hero a bonus brings stands among the bonus units, not the race's heroes, and
+  // names the hero it replaces (Nefarian replaces Ashmaw, Maxnar's title).
+  const brought = new Set((d.bonuses || []).map((x) => x.unit && x.unit.id).filter(Boolean)), ownHeroes = (d.heroes || []).filter((h) => !brought.has(h.id));
+  const replacedHero = (x) => {
+    const after = /replaces\s+(.*)/i.exec(spaced(x.description)), head = after ? words(after[1]).slice(0, 3) : [];
+    return ownHeroes.find((h) => [h.name, h.fullName].some((n) => {
+      const w = words(n);
+      return w.length && w.every((v) => head.includes(v));
+    }));
+  };
   // The barracks' extra unit (Human: the Rifleman Call to Arms brings), in the cell the
   // command card leaves free.
   const dops = d.extraUnits || [];
@@ -172,6 +182,10 @@ function labRaceBody(code, pack, R, B, A) {
   upAll.forEach((u) => LAB.rel[u.id] = [u.id, ...unitAll.filter((x) => (x.upgrades || []).includes(u.id)).map((x) => x.id),
     ...(d.bonuses || []).filter((x) => [...(x.relatedID || []), ...(x.unit && x.unit.upgrades || [])].includes(u.id)).map((x) => x.id)]);
   unitAll.forEach((x) => LAB.rel[x.id] = [x.id, ...(x.upgrades || [])]);
+  extra.forEach((u) => {
+    const h = /^[A-Z]/.test(u.icon || u.id) && replacedHero(u.by);
+    h && (u.replaces = h, LAB.rel[u.id].push(h.id), LAB.rel[h.id] = [...new Set([...(LAB.rel[h.id] || [h.id]), u.id])]);
+  });
   // A bonus that brings a unit names the upgrades that unit uses after "Upgrades used:".
   const byName = new Map(upAll.map((u) => [kbName(u).toLowerCase(), u.id]));
   const usedUps = (x) => {
@@ -190,6 +204,12 @@ function labRaceBody(code, pack, R, B, A) {
     const set = [a.id, a.unit && a.unit.id, a.tower].filter(Boolean);
     set.forEach((id) => LAB.rel[id] = [...new Set([...(LAB.rel[id] || [id]), ...set])]);
   });
+  // The bonus that gives the Special Unit its artifacts (Galakrond) stands with the
+  // aspects' Special Units and lists each one's artifacts.
+  const suBonus = sus.length ? (d.bonuses || []).filter((x) => !x.unit && /gets (?:his|her|its) artifacts/i.test(spaced(x.description))) : [];
+  suBonus.forEach((x) => LAB.rel[x.id] = [...new Set([...(LAB.rel[x.id] || [x.id]), ...sus.map((h) => h.id)])]);
+  const suBonusIco = (x) => labIco(pack, x, kbCard(pack, x, `<p class="note">${t("lab.galakItems")}</p>` + sus.map((h) =>
+    `<p style="color:#${esc(h.aspect.color || "")}"><b>${esc(kbName(h.aspect))}</b>${(h.items || []).length ? "" : " —"}</p>${kbHeroLists(pack, { items: h.items }).replace("<details", "<details open")}`).join("")), LAB_ICO, LAB_KEYS[sus.length]);
   const named = (a, html) => html.replace("<h3>", `<h3 style="color:#${esc(a.color || "")}">`);
   const aspectIco = (a) => {
     const tower = upAll.find((u) => u.id === a.tower);
@@ -215,9 +235,11 @@ function labRaceBody(code, pack, R, B, A) {
           const by = upAll.find((x) => x.id === u.research);
           return labIco(pack, u, unit(u) + `<p class="note">${t(by ? "lab.extraBy" : "lab.extra", { u: esc(kbName(by || {})) })}</p>`, LAB_ICO, i ? "" : "W");
         })]],
-      [t("lab.bonusUnits"), extra.map((u) => labIco(pack, u, /^[A-Z]/.test(u.icon || u.id) ? kbHeroCard(pack, u) : unit(u), LAB_ICO, ""))],
-      [t("kb.h.heroes"), [...(d.heroes || []).map((h) => labIco(pack, h, kbHeroCard(pack, h))),
-        ...sus.map((h) => labIco(pack, h, kbHeroCard(pack, h) + `<p class="note" style="color:#${esc(h.aspect.color || "")}">${t("lab.aspectSu", { a: esc(kbName(h.aspect)) })}</p>`))]]])
+      [t("lab.bonusUnits"), extra.map((u) => labIco(pack, u, /^[A-Z]/.test(u.icon || u.id) ? kbHeroCard(pack, u) +
+        (u.replaces ? `<p class="note">${t("lab.replacesHero", { n: esc(u.replaces.fullName ? w3Plain(u.replaces.fullName) : kbName(u.replaces)) })}</p>` : "") : unit(u), LAB_ICO, ""))],
+      [t("kb.h.heroes"), ownHeroes.map((h) => labIco(pack, h, kbHeroCard(pack, h)))],
+      ...sus.length ? [[t("lab.su"), [...sus.map((h, i) => labIco(pack, h, kbHeroCard(pack, h) + `<p class="note" style="color:#${esc(h.aspect.color || "")}">${t("lab.aspectSu", { a: esc(kbName(h.aspect)) })}</p>`, LAB_ICO, LAB_KEYS[i])),
+        ...suBonus.map(suBonusIco)]]] : []])
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;
 }

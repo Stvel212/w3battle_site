@@ -685,7 +685,10 @@
     },
     "mmrFrom": "MMR from",
     "mmrTo": "MMR to",
-    "mmrReset": "Whole range"
+    "mmrReset": "Whole range",
+    "su": "Special Unit",
+    "replacesHero": "Replaces the hero {n}",
+    "galakItems": "With this bonus the Special Unit gets its artifacts. By aspect:"
   },
   "tl": {
     "title": "Tier lists",

@@ -14,26 +14,32 @@ async function call(env, path, options = {}) {
   }
 }
 const post = (env, user, name, body) => call(env, '/balancevotes/' + name, { method: 'POST', user, body });
-const BOARD = 'a'.repeat(24), NEXT = 'b'.repeat(24), TODO = 'c'.repeat(24), DONE = 'd'.repeat(24);
+const BOARD = 'a'.repeat(24), BALANCE = 'b'.repeat(24), V160 = 'c'.repeat(24), NEXT = 'd'.repeat(24), RED = 'f'.repeat(24);
 
-// A board with the lists To do, Next patch and Done; Backlog is made on connecting.
+// The developers' board: lists by version and a Balance list; a Next patch label, no Backlog label yet.
 function fakeTrello(t) {
-  const real = globalThis.fetch, trello = { cards: new Map(), lists: [], hooks: [], asked: [], n: 0 };
+  const real = globalThis.fetch, trello = { cards: new Map(), lists: [], labels: [], hooks: [], asked: [], n: 0 };
   t.after(() => { globalThis.fetch = real; });
   const id = () => (++trello.n).toString(16).padStart(24, 'e');
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url), method = init.method || 'GET', body = init.body ? JSON.parse(init.body) : null;
     trello.asked.push([method, u.pathname, init.headers?.Authorization, init.headers?.['User-Agent']]);
-    if (u.pathname === '/1/boards/AbCd1234') return Response.json({ id: BOARD, name: 'Balance', url: 'https://trello.com/b/AbCd1234/balance',
-      lists: [{ id: TODO, name: 'To do' }, { id: NEXT, name: 'Next patch' }, { id: DONE, name: 'Done ✓' }] });
+    if (u.pathname === '/1/boards/AbCd1234') return Response.json({ id: BOARD, name: 'Survival Chaos Reborn', url: 'https://trello.com/b/AbCd1234/scr',
+      lists: [{ id: V160, name: '1.6' }, { id: BALANCE, name: 'Balance' }], labels: [{ id: RED, name: '', color: 'red' }, { id: NEXT, name: 'Next patch', color: 'green' }] });
     if (u.pathname === '/1/lists' && method === 'POST') { const l = { id: id(), ...body }; trello.lists.push(l); return Response.json(l); }
+    if (u.pathname === '/1/labels' && method === 'POST') { const l = { id: id(), ...body }; trello.labels.push(l); return Response.json(l); }
     if (u.pathname === '/1/webhooks' && method === 'POST') { trello.hooks.push(body); return Response.json({ id: id() }); }
-    if (u.pathname === '/1/cards' && method === 'POST') { const c = { id: id(), ...body }; trello.cards.set(c.id, c); return Response.json(c); }
-    const card = /^\/1\/cards\/(\w+)$/.exec(u.pathname)?.[1];
-    if (card && method === 'PUT') {
-      if (!trello.cards.has(card)) return new Response('', { status: 404 });
-      Object.assign(trello.cards.get(card), body);
-      return Response.json(trello.cards.get(card));
+    if (u.pathname === '/1/cards' && method === 'POST') {
+      const c = { id: id(), ...body, idLabels: body.idLabels ? body.idLabels.split(',') : [] };
+      trello.cards.set(c.id, c);
+      return Response.json(c);
+    }
+    const card = trello.cards.get(/^\/1\/cards\/(\w+)$/.exec(u.pathname)?.[1]);
+    if (!card) return new Response('', { status: u.pathname.startsWith('/1/cards/') ? 404 : 500 });
+    if (method === 'GET') return Response.json({ id: card.id, idLabels: card.idLabels });
+    if (method === 'PUT') {
+      Object.assign(card, body, 'idLabels' in body ? { idLabels: body.idLabels ? body.idLabels.split(',') : [] } : {});
+      return Response.json(card);
     }
     return new Response('', { status: 500 });
   };
@@ -47,14 +53,16 @@ async function hook(env, payload, { secret = env.TRELLO_SECRET, game = 'survival
   const request = new Request(callback, { method: 'POST', body, headers: { 'Content-Type': 'application/json', 'X-Trello-Webhook': btoa(String.fromCharCode(...mac)) } });
   return webRoute(request, env, env.DB, new URL(request.url));
 }
-const moved = (card, from, to) => ({ action: { type: 'updateCard', memberCreator: { username: 'animon' },
-  data: { card: { id: card }, listBefore: { id: from }, listAfter: { id: to } } } });
+const member = { username: 'animon' };
+const checked = (card, done) => ({ action: { type: 'updateCard', memberCreator: member, data: { card: { id: card, dueComplete: done }, old: { dueComplete: !done } } } });
+const labelled = (card, label) => ({ action: { type: 'addLabelToCard', memberCreator: member, data: { card: { id: card }, label: { id: label } } } });
+const moved = (card, from, to) => ({ action: { type: 'updateCard', memberCreator: member, data: { card: { id: card }, listBefore: { id: from }, listAfter: { id: to }, old: { idList: from } } } });
 
-test('the balance section syncs with a Trello board both ways', async t => {
+test('the balance section syncs with the Trello board both ways: the Balance list, labels and the check mark', async t => {
   const env = await fixture(t);
   const get = async id => (await (await call(env, '/balancevotes/get?id=' + id, { user: 'admin' })).json()).proposal;
   const { proposal } = await (await post(env, 'admin', 'propose', { kind: 'race', race: 'A196', text: 'Footmen cost 5 gold less.\nSecond line.' })).json();
-  assert.equal((await post(env, 'admin', 'trello', { board: 'https://trello.com/b/AbCd1234/balance' })).status, 503, 'no secrets, no Trello');
+  assert.equal((await post(env, 'admin', 'trello', { board: 'https://trello.com/b/AbCd1234/scr' })).status, 503, 'no secrets, no Trello');
   // Without a board nothing reaches Trello.
   assert.equal((await post(env, 'admin', 'verdict', { id: proposal.id, verdict: 'next' })).status, 200);
   Object.assign(env, { TRELLO_KEY: 'k', TRELLO_TOKEN: 'tok', TRELLO_SECRET: 'sec' });
@@ -62,69 +70,72 @@ test('the balance section syncs with a Trello board both ways', async t => {
   assert.equal((await call(env, '/balancevotes/trello', { user: 'admin' })).status, 200);
   assert.equal((await post(env, 'alice', 'trello', { board: 'AbCd1234' })).status, 403);
   assert.equal((await post(env, 'admin', 'trello', { board: 'not a board' })).status, 400);
-  const connected = await (await post(env, 'admin', 'trello', { board: 'https://trello.com/b/AbCd1234/balance' })).json();
-  assert.deepEqual([connected.board.name, connected.board.hooked, connected.synced], ['Balance', true, 1]);
-  assert.deepEqual(trello.lists.map(l => l.name), ['Backlog'], 'Next patch and Done are found by name');
+  const connected = await (await post(env, 'admin', 'trello', { board: 'https://trello.com/b/AbCd1234/scr' })).json();
+  assert.deepEqual([connected.board.name, connected.board.hooked, connected.synced], ['Survival Chaos Reborn', true, 1]);
+  assert.deepEqual([trello.lists, trello.labels.map(l => [l.name, l.color])], [[], [['Backlog', 'yellow']]], 'the Balance list and Next patch label are found');
+  const BACKLOG = trello.labels[0].id;
   assert.equal(trello.hooks[0].callbackURL, 'https://w3battle.net/trello/hook?game=survival-chaos');
   assert.ok(trello.asked.every(([, , auth, agent]) => auth === 'OAuth oauth_consumer_key="k", oauth_token="tok"' && agent === 'w3battle-site'));
-  // The proposal already marked for the next patch got its card.
+  // The proposal already marked for the next patch got its card in Balance, labelled.
   let p = await get(proposal.id);
   const cardId = p.trello.split('/').pop(), card = trello.cards.get(cardId);
-  assert.deepEqual([card.idList, card.name], [NEXT, `#${proposal.id} [A196] Footmen cost 5 gold less.`]);
+  assert.deepEqual([card.idList, card.idLabels, card.dueComplete, card.name], [BALANCE, [NEXT], false, `#${proposal.id} [A196] Footmen cost 5 gold less.`]);
   assert.match(card.desc, new RegExp(`https://w3battle.net/balance#p${proposal.id}$`));
 
-  // The site marks it done: the card moves to Done; Trello's echo of the move changes nothing.
+  // The developer moves it to 1.6 and adds a red label of their own: both stay.
+  card.idList = V160, card.idLabels.push(RED);
+  assert.equal((await hook(env, moved(cardId, BALANCE, V160))).status, 200);
+  // The site marks it done: the card is checked; Trello's echo changes nothing.
   await post(env, 'admin', 'done', { id: proposal.id, done: true });
-  assert.equal(card.idList, DONE);
-  assert.equal((await hook(env, moved(cardId, NEXT, DONE))).status, 200);
+  assert.deepEqual([card.dueComplete, card.idList, card.idLabels], [true, V160, [RED, NEXT]]);
+  await hook(env, checked(cardId, true));
   p = await get(proposal.id);
   assert.equal(p.done.by, 'admin#1234');
 
-  // Moved back to Next patch on the board: done is taken back on the site.
-  await hook(env, moved(cardId, DONE, NEXT));
-  p = await get(proposal.id);
-  assert.deepEqual([p.done, p.verdict.mark], [null, 'next']);
-  // Moved to Backlog: the developer's mark follows, by Trello.
-  const backlog = trello.lists[0].id;
-  await hook(env, moved(cardId, NEXT, backlog));
+  // Unchecked on the board: done is taken back on the site.
+  await hook(env, checked(cardId, false));
+  assert.equal((await get(proposal.id)).done, null);
+  // The Backlog label added: the developer's mark follows, by Trello.
+  await hook(env, labelled(cardId, BACKLOG));
   p = await get(proposal.id);
   assert.deepEqual([p.verdict.mark, p.verdict.by], ['backlog', null]);
-  // Moved to Done on the board: done on the site, by Trello.
-  await hook(env, moved(cardId, backlog, DONE));
+  // Another label means nothing to the site.
+  await hook(env, labelled(cardId, RED));
+  // Checked on the board: done on the site, by Trello.
+  await hook(env, checked(cardId, true));
   p = await get(proposal.id);
   assert.deepEqual([!!p.done, p.done.by], [true, null]);
-  // Out of Done into another list: no longer done.
-  await hook(env, moved(cardId, DONE, TODO));
-  assert.equal((await get(proposal.id)).done, null);
   const audit = env.db.prepare("SELECT action,actor_id,details FROM web_audit WHERE details LIKE '%trello%' ORDER BY id").all();
-  assert.deepEqual(audit.map(a => [a.action, a.actor_id]), [['balance.undone', null], ['balance.backlog', null], ['balance.done', null], ['balance.undone', null]]);
+  assert.deepEqual(audit.map(a => [a.action, a.actor_id]), [['balance.undone', null], ['balance.backlog', null], ['balance.done', null]]);
   assert.match(audit[0].details, /trello animon/);
 
   // A forged or foreign call changes nothing.
-  assert.equal((await hook(env, moved(cardId, TODO, DONE), { secret: 'wrong' })).status, 401);
-  assert.equal((await get(proposal.id)).done, null);
-  assert.equal((await hook(env, moved(cardId, TODO, DONE), { game: 'nothing' })).status, 410);
+  assert.equal((await hook(env, checked(cardId, false), { secret: 'wrong' })).status, 401);
+  assert.ok((await get(proposal.id)).done);
+  assert.equal((await hook(env, checked(cardId, false), { game: 'nothing' })).status, 410);
   const head = new Request('https://w3battle.net/trello/hook?game=survival-chaos', { method: 'HEAD' });
   assert.equal((await webRoute(head, env, env.DB, new URL(head.url))).status, 200);
 
-  // Won't fix archives the card; deleting the proposal too; editing renames it.
-  const list = card.idList;
+  // Editing renames the card and leaves its mark alone; the site's mark swaps the label only.
+  card.idLabels = [RED];
   await post(env, 'admin', 'edit', { id: proposal.id, text: 'Footmen cost 10 gold less.' });
-  assert.equal(card.name, `#${proposal.id} [A196] Footmen cost 10 gold less.`);
-  assert.equal(card.idList, list, 'the edit itself does not move it');
+  assert.deepEqual([card.name, card.idLabels], [`#${proposal.id} [A196] Footmen cost 10 gold less.`, [RED]]);
+  await post(env, 'admin', 'done', { id: proposal.id, done: false });
+  await post(env, 'admin', 'verdict', { id: proposal.id, verdict: 'next' });
+  assert.deepEqual([card.dueComplete, card.idLabels, card.idList], [false, [RED, NEXT], V160]);
+  // Won't fix archives the card; a mark again brings it back.
   await post(env, 'admin', 'verdict', { id: proposal.id, verdict: 'wontfix' });
   assert.equal(card.closed, true);
   await post(env, 'admin', 'verdict', { id: proposal.id, verdict: 'backlog' });
-  assert.deepEqual([card.closed, card.idList], [false, backlog]);
-  // A card deleted on the board is made anew by the next sync.
+  assert.deepEqual([card.closed, card.idLabels], [false, [RED, BACKLOG]]);
+  // A card deleted on the board is made anew in Balance by the next sync.
   await hook(env, { action: { type: 'deleteCard', data: { card: { id: cardId } } } });
   assert.equal((await get(proposal.id)).trello, null);
   trello.cards.delete(cardId);
   const sync = await (await post(env, 'admin', 'trello-sync', {})).json();
   assert.deepEqual([sync.synced, sync.total], [1, 1]);
-  const again = (await get(proposal.id)).trello.split('/').pop();
-  assert.notEqual(again, cardId);
-  assert.equal(trello.cards.get(again).idList, backlog);
+  const again = trello.cards.get((await get(proposal.id)).trello.split('/').pop());
+  assert.deepEqual([again.idList, again.idLabels], [BALANCE, [BACKLOG]]);
   await post(env, 'admin', 'delete', { id: proposal.id });
-  assert.equal(trello.cards.get(again).closed, true);
+  assert.equal(again.closed, true);
 });

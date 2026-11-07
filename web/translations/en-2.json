@@ -1111,7 +1111,7 @@
     "trello": {
       "btn": "Trello",
       "title": "Trello board",
-      "hint": "A card for each proposal marked Next patch or Backlog, or marked Done, in the board's list of the same name. Moving a card on the board marks the proposal the same way here.",
+      "hint": "Each proposal marked Next patch or Backlog, or marked Done, gets a card in the board's Balance list; move it to any list. The mark is the card's label, Done is its check mark. On the board, checking a card marks it Done here, unchecking takes it back, and the Next patch or Backlog label sets that mark.",
       "off": "Trello is not set up on the server (TRELLO_KEY, TRELLO_TOKEN, TRELLO_SECRET).",
       "board": "Board link",
       "connect": "Connect",

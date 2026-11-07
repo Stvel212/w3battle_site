@@ -160,7 +160,7 @@ async function edit(ctx, body) {
     const [result] = await ctx.db.batch([statement]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
   } else await moderatedWrite(ctx, statement, 'balance.edit', row.battletag, `${row.id}: ${text.slice(0, 120)}`);
-  if (row.trello_card) await syncProposal(ctx, row.id, { move: false });
+  if (row.trello_card) await syncProposal(ctx, row.id, { mark: false });
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 

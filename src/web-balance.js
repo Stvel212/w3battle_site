@@ -51,8 +51,8 @@ function cleanCode(value) {
   return value;
 }
 
-const SELECT = `SELECT p.*,u.battletag,u.role AS urole,u.balance_role AS brole,v.battletag AS verdict_tag FROM web_balance_proposals p
-  JOIN web_users u ON u.id=p.user_id LEFT JOIN web_users v ON v.id=p.verdict_by`;
+const SELECT = `SELECT p.*,u.battletag,u.role AS urole,u.balance_role AS brole,v.battletag AS verdict_tag,d.battletag AS done_tag FROM web_balance_proposals p
+  JOIN web_users u ON u.id=p.user_id LEFT JOIN web_users v ON v.id=p.verdict_by LEFT JOIN web_users d ON d.id=p.done_by`;
 
 function view(ctx, row, ballots, notes = []) {
   const open = ctx.now < row.closes_at, mine = row.user_id === ctx.user.id, access = balanceAccess(ctx.user);
@@ -62,6 +62,7 @@ function view(ctx, row, ballots, notes = []) {
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag, at: row.verdict_at } : null,
+    done: row.done_at ? { by: row.done_tag, at: row.done_at } : null,
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
@@ -288,6 +289,19 @@ async function verdict(ctx, body) {
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
+// The developer (admins, the owner) marks a proposal done, in the game, or takes the mark back: {id, done}.
+async function markDone(ctx, body) {
+  requireAccess(ctx, 'developer');
+  requirePosting(ctx);
+  if (typeof body.done !== 'boolean') throw new ApiError(400, 'bad_done');
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), g = guard(ctx, 'developer');
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET done_at=?,done_by=?
+    WHERE id=? AND deleted_at IS NULL AND (done_at IS NULL)=? AND ${g.sql}`)
+    .bind(body.done ? ctx.now : null, body.done ? ctx.user.id : null, row.id, body.done ? 1 : 0, ...g.values),
+  body.done ? 'balance.done' : 'balance.undone', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`, { allowEmpty: !!row.done_at === body.done });
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
 // The author takes a proposal back while it is being voted on; the developer any time.
 async function remove(ctx, body) {
   requirePosting(ctx);
@@ -417,6 +431,7 @@ export async function balanceRoute(context) {
   if (name === 'comment') return json(await note(ctx, body));
   if (name === 'uncomment') return json(await unnote(ctx, body));
   if (name === 'verdict') return json(await verdict(ctx, body));
+  if (name === 'done') return json(await markDone(ctx, body));
   if (name === 'delete') return json(await remove(ctx, body));
   if (name === 'helper') return json(await changeHelper(ctx, body));
   throw new ApiError(404, 'not_found');

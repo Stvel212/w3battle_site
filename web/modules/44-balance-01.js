@@ -29,8 +29,10 @@ async function blPage(scopeSlug, itemCode) {
   list.forEach((p) => p.group && (BL.byAuthor.get(p.by) || BL.byAuthor.set(p.by, new Set()).get(p.by)).add(p.group));
   items.forEach((b) => BLICO.set(b.c, b)), itemMaps.forEach((m) => m.forEach((b) => BLICO.set(b.c, b)));
   const subject = item ? { kind: item.kind, ...(race ? { race } : {}), code: item.c } : race ? { kind: "race", race, code: race } : null;
-  const shown = list.filter((p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared))
-    && (BL.state === "all" || (BL.state === "open") === p.open) && (BL.cat === "all" || (p.mode || "rebalance") === BL.cat));
+  // A proposal marked done (in the game) leaves the lists for the Done tab, where the state filter does not apply.
+  const inScope = (p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared)) && (BL.cat === "all" || BL.cat === "groups" || (p.mode || "rebalance") === BL.cat);
+  const doneList = list.filter((p) => p.done && inScope(p)).sort((a, b) => b.done.at - a.done.at);
+  const shown = list.filter((p) => !p.done && inScope(p) && (BL.state === "all" || (BL.state === "open") === p.open));
   // Race Rework: the groups the authors made, as compact tiles; a group opens the author's tab with the full proposals side by side.
   const card = (p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p))), groupList = blGroupsOf(list.filter((p) => !scope || blScopeOf(p) === scope));
   if (BL.cat !== "groups") BL.grp = null;
@@ -68,7 +70,7 @@ async function blPage(scopeSlug, itemCode) {
   const okText = (p) => { const c = blCardFields(p.text); return blPlain(blMk(c ? blCtorMk(c) : blSplit(p.text).mk)); };
   const okList = () => {
     const order = [...races, ...Object.values(BL_SHARED)], pos = (p) => (order.indexOf(blScopeOf(p)) + 1) || 999, by = new Map();
-    list.filter((p) => p.verdict && p.verdict.mark === "next" && (!scope || blScopeOf(p) === scope) && (BL.cat === "all" || BL.cat === "groups" || (p.mode || "rebalance") === BL.cat))
+    list.filter((p) => !p.done && p.verdict && p.verdict.mark === "next" && (!scope || blScopeOf(p) === scope) && (BL.cat === "all" || BL.cat === "groups" || (p.mode || "rebalance") === BL.cat))
       .sort((x, y) => pos(x) - pos(y) || blTitle(x, itemOf(x)).localeCompare(blTitle(y, itemOf(y))))
       .forEach((p) => (by.get(blScopeOf(p)) || by.set(blScopeOf(p), []).get(blScopeOf(p))).push(p));
     return by;
@@ -116,8 +118,8 @@ async function blPage(scopeSlug, itemCode) {
       ${mode === "concept" ? form : `<div class="blsplit"><div class="blcats">${cats}${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}</div><div class="blside">${form}</div></div>`}</section>`
       : ""}
     <div class="blbars"><div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
-    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES, "groups"].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : m === "groups" ? "bal.raceRework" : "bal.mode." + m)}</button>`).join("")}</div><div class="tfilter bltabs blsumbar"><button type="button" class="btn ${BL.approved ? "primary" : "ghost2"}" data-okview aria-pressed="${!!BL.approved}">${t("bal.ok.btn")}</button><button type="button" class="btn ${BL.summary ? "primary" : "ghost2"}" data-sum aria-pressed="${!!BL.summary}">${t("bal.summary")}</button></div></div>
-    <div class="blcards${BL.summary || BL.approved ? " blsummary" : ""}">${BL.approved ? okHtml() : BL.summary ? summaryHtml() : BL.cat === "groups" ? groupsHtml() : shown.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
+    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES, "groups"].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : m === "groups" ? "bal.raceRework" : "bal.mode." + m)}</button>`).join("")}</div><div class="tfilter bltabs blsumbar"><button type="button" class="btn ${BL.approved ? "primary" : "ghost2"}" data-okview aria-pressed="${!!BL.approved}">${t("bal.ok.btn")}</button><button type="button" class="btn ${BL.doneView ? "primary" : "ghost2"}" data-doneview aria-pressed="${!!BL.doneView}">✓ ${t("bal.done.tab")}${doneList.length ? ` · ${doneList.length}` : ""}</button><button type="button" class="btn ${BL.summary ? "primary" : "ghost2"}" data-sum aria-pressed="${!!BL.summary}">${t("bal.summary")}</button></div></div>
+    <div class="blcards${BL.summary || BL.approved ? " blsummary" : ""}">${BL.doneView ? doneList.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.done.none")}</div>` : BL.approved ? okHtml() : BL.summary ? summaryHtml() : BL.cat === "groups" ? groupsHtml() : shown.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
   // An address by rawcode becomes the one by names.
   const named = scope ? scopePath + (item ? "/" + item.slug : "") : base;
   curPath() !== named && history.replaceState(history.state, "", named + location.search);
@@ -153,8 +155,9 @@ async function blPage(scopeSlug, itemCode) {
     const S = BL.sumSort || (BL.sumSort = { k: "", d: 1 });
     S.k === h.dataset.sk ? (S.d = -S.d) : (S.k = h.dataset.sk, S.d = h.dataset.sk === "name" || h.dataset.sk === "status" ? 1 : -1), reload();
   });
-  box.querySelectorAll("[data-sum]").forEach((b) => b.onclick = () => (BL.summary = !BL.summary, BL.approved = !1, reload()));
-  box.querySelectorAll("[data-okview]").forEach((b) => b.onclick = () => (BL.approved = !BL.approved, BL.summary = !1, reload()));
+  box.querySelectorAll("[data-sum]").forEach((b) => b.onclick = () => (BL.summary = !BL.summary, BL.approved = BL.doneView = !1, reload()));
+  box.querySelectorAll("[data-okview]").forEach((b) => b.onclick = () => (BL.approved = !BL.approved, BL.summary = BL.doneView = !1, reload()));
+  box.querySelectorAll("[data-doneview]").forEach((b) => b.onclick = () => (BL.doneView = !BL.doneView, BL.summary = BL.approved = !1, reload()));
   box.querySelectorAll("[data-okcopy]").forEach((b) => b.onclick = async () => {
     const txt = okCopy();
     try {
@@ -165,7 +168,7 @@ async function blPage(scopeSlug, itemCode) {
     }
     b.textContent = t("bal.ok.copied"), setTimeout(() => b.textContent = t("bal.ok.copy"), 1500);
   });
-  box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.approved = !1, BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
+  box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.approved = !1, BL.doneView = !!(list.find((q) => q.id === +a.dataset.goto) || {}).done, BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
   box.querySelectorAll("[data-gi]").forEach((b) => b.onclick = () => (BL.grp = groupList[+b.dataset.gi], reload()));
   box.querySelectorAll("[data-grn]").forEach((b) => b.onclick = async () => {
     const to = (prompt(t("bal.renamePrompt"), b.dataset.gname) || "").trim().replace(/\s+/g, " ");
@@ -237,6 +240,8 @@ async function blPage(scopeSlug, itemCode) {
     unl && (unl.onchange = () => (card.querySelector("[data-days]").disabled = unl.checked));
     const gs = card.querySelector("[data-gsave]");
     gs && (gs.onclick = () => act("group", { group: blGroupValue(card.querySelector(".blgrpset") ) }));
+    const done = card.querySelector("[data-done]");
+    done && (done.onclick = () => act("done", { done: done.dataset.done !== "1" }));
     const mark = card.querySelector("[data-mark]");
     mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".bldev input").value.trim() }));
     card.querySelector("[data-note]").onclick = () => {

@@ -41,6 +41,8 @@ html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
 .blverdict.v-next b { color: var(--good); }
 .blverdict.v-backlog { border-color: var(--ember); }
 .blverdict.v-backlog b { color: var(--ember); }
+.blverdict.v-done { border-color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.blverdict.v-done b { color: var(--good); }
 .blverdict.v-wontfix { border-color: var(--bad); }
 .blverdict.v-wontfix b { color: var(--bad); }
 .blvote { display: flex; flex-wrap: wrap; gap: 8px; }

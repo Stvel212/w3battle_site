@@ -310,3 +310,20 @@ test('helpers discuss a proposal in comments apart from their votes', async t =>
   assert.deepEqual((await (await call(env, `/balancevotes/get?id=${proposal.id}`, { user: 'bob' })).json()).proposal.notes, []);
   assert.deepEqual(env.db.prepare("SELECT action FROM web_audit WHERE action='balance.comment_delete'").all().length, 1);
 });
+
+test('admins and the developer mark a proposal done, apart from its verdict, and take it back', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'bob#1234', 'developer');
+  const { proposal } = await (await post(env, 'alice', 'propose', human)).json();
+  assert.equal(proposal.done, null);
+  assert.equal((await post(env, 'alice', 'done', { id: proposal.id, done: true })).status, 403);
+  assert.equal((await post(env, 'bob', 'done', { id: proposal.id, done: 'yes' })).status, 400);
+  await post(env, 'bob', 'verdict', { id: proposal.id, verdict: 'next' });
+  const done = (await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal;
+  assert.equal(done.done.by, 'bob#1234'); assert.equal(done.verdict.mark, 'next');
+  // Marking it again changes nothing; an admin takes it back.
+  assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal.done.by, 'bob#1234');
+  assert.equal((await (await post(env, 'admin', 'done', { id: proposal.id, done: false })).json()).proposal.done, null);
+  assert.deepEqual(env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'balance.%done' ORDER BY rowid").all().map(r => r.action), ['balance.done', 'balance.undone']);
+});

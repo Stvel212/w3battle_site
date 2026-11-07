@@ -1015,7 +1015,8 @@
       "bad_battletag": "Enter a BattleTag or account id.",
       "comment_not_found": "That comment is gone.",
       "bad_group": "A group name is up to 60 characters.",
-      "bad_days": "Days of voting: 1 to 365."
+      "bad_days": "Days of voting: 1 to 365.",
+      "bad_done": "Bad mark."
     },
     "proposeFor": {
       "race": "Propose a change to {name}",
@@ -1094,7 +1095,14 @@
       "sort": "Sort by"
     },
     "endNow": "End the voting now",
-    "endNowConfirm": "End the voting on this proposal now?"
+    "endNowConfirm": "End the voting on this proposal now?",
+    "done": {
+      "tab": "Done",
+      "none": "Nothing marked done here yet.",
+      "mark": "Mark done: it is in the game. It moves to the Done tab",
+      "undo": "Take the Done mark back",
+      "badge": "Done: in the game"
+    }
   },
   "mp": {
     "eyebrow": "Survival Chaos Reborn",

@@ -26,6 +26,7 @@ function fakeTrello(t) {
     trello.asked.push([method, u.pathname, init.headers?.Authorization, init.headers?.['User-Agent']]);
     if (u.pathname === '/1/boards/AbCd1234') return Response.json({ id: BOARD, name: 'Survival Chaos Reborn', url: 'https://trello.com/b/AbCd1234/scr',
       lists: [{ id: V160, name: '1.6' }, { id: BALANCE, name: 'Balance' }], labels: [{ id: RED, name: '', color: 'red' }, { id: NEXT, name: 'Next patch', color: 'green' }] });
+    if (u.pathname === `/1/boards/${BOARD}/labels`) return Response.json([{ id: RED, name: '' }, { id: NEXT, name: 'Next patch' }, ...trello.labels]);
     if (u.pathname === `/1/boards/${BOARD}/cards`) return Response.json([...trello.cards.values()].filter(c => !c.closed).map(c => ({ id: c.id, name: c.name })));
     if (u.pathname === '/1/lists' && method === 'POST') { const l = { id: id(), ...body }; trello.lists.push(l); return Response.json(l); }
     if (u.pathname === '/1/labels' && method === 'POST') { const l = { id: id(), ...body }; trello.labels.push(l); return Response.json(l); }
@@ -87,8 +88,16 @@ test('the balance section syncs with the Trello board both ways: the Balance lis
   card.idList = V160, card.idLabels.push(RED);
   assert.equal((await hook(env, moved(cardId, BALANCE, V160))).status, 200);
   // The site marks it done: the card is checked; Trello's echo changes nothing.
-  await post(env, 'admin', 'done', { id: proposal.id, done: true });
-  assert.deepEqual([card.dueComplete, card.idList, card.idLabels], [true, V160, [RED, NEXT]]);
+  await post(env, 'admin', 'done', { id: proposal.id, done: true, patch: '1.60' });
+  const P160 = trello.labels.find(l => l.name === '1.60')?.id;
+  assert.ok(P160, 'the patch label is made');
+  assert.deepEqual([card.dueComplete, card.idList, card.idLabels], [true, V160, [RED, NEXT, P160]]);
+  // Another patch: its label replaces the first; the same patch again reuses the board's label.
+  await post(env, 'admin', 'done', { id: proposal.id, done: true, patch: '1.61' });
+  const P161 = trello.labels.find(l => l.name === '1.61').id;
+  assert.deepEqual(card.idLabels, [RED, NEXT, P161]);
+  await post(env, 'admin', 'done', { id: proposal.id, done: true, patch: '1.60' });
+  assert.deepEqual([card.idLabels, trello.labels.length], [[RED, NEXT, P160], 3]);
   await hook(env, checked(cardId, true));
   p = await get(proposal.id);
   assert.equal(p.done.by, 'admin#1234');

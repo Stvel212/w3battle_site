@@ -241,7 +241,21 @@ async function blPage(scopeSlug, itemCode) {
     const gs = card.querySelector("[data-gsave]");
     gs && (gs.onclick = () => act("group", { group: blGroupValue(card.querySelector(".blgrpset") ) }));
     const done = card.querySelector("[data-done]");
-    done && (done.onclick = () => act("done", { done: done.dataset.done !== "1" }));
+    // Marking done asks which patch it went into (empty for none); the last one is offered again.
+    const askPatch = (was) => {
+      let v = prompt(t("bal.done.patchAsk"), was != null ? was : BL.patch || "");
+      return v == null ? null : (v = v.trim(), v && (BL.patch = v), v);
+    };
+    done && (done.onclick = () => {
+      if (done.dataset.done === "1") return act("done", { done: !1 });
+      const patch = askPatch();
+      patch != null && act("done", { done: !0, patch });
+    });
+    const dp = card.querySelector("[data-dpatch]");
+    dp && (dp.onclick = () => {
+      const p = list.find((q) => q.id === id), patch = askPatch(p && p.done ? p.done.patch : "");
+      patch != null && act("done", { done: !0, patch });
+    });
     const mark = card.querySelector("[data-mark]");
     mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".bldev input").value.trim() }));
     card.querySelector("[data-note]").onclick = () => {

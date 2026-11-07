@@ -63,7 +63,7 @@ function view(ctx, row, ballots, notes = []) {
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
-    done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at } : null,
+    done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at, patch: row.done_patch || '' } : null,
     trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null,
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
@@ -298,11 +298,17 @@ async function markDone(ctx, body) {
   requireAccess(ctx, 'developer');
   requirePosting(ctx);
   if (typeof body.done !== 'boolean') throw new ApiError(400, 'bad_done');
+  // The patch it went into ("1.60"); empty for none. Sent again for a done proposal, it changes the patch alone.
+  const patch = body.done && body.patch != null ? String(body.patch).trim().replace(/\s+/g, ' ') : '';
+  if (patch.length > 24 || /[\x00-\x1f\x7f]/.test(patch)) throw new ApiError(400, 'bad_patch');
   const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), g = guard(ctx, 'developer');
-  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET done_at=?,done_by=?
+  if (body.done && row.done_at) {
+    await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET done_patch=? WHERE id=? AND deleted_at IS NULL AND done_at IS NOT NULL AND done_patch<>? AND ${g.sql}`)
+      .bind(patch, row.id, patch, ...g.values), 'balance.done_patch', row.battletag, `${row.id}: ${patch}`, { allowEmpty: true });
+  } else await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET done_at=?,done_by=?,done_patch=?
     WHERE id=? AND deleted_at IS NULL AND (done_at IS NULL)=? AND ${g.sql}`)
-    .bind(body.done ? ctx.now : null, body.done ? ctx.user.id : null, row.id, body.done ? 1 : 0, ...g.values),
-  body.done ? 'balance.done' : 'balance.undone', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`, { allowEmpty: !!row.done_at === body.done });
+    .bind(body.done ? ctx.now : null, body.done ? ctx.user.id : null, patch, row.id, body.done ? 1 : 0, ...g.values),
+  body.done ? 'balance.done' : 'balance.undone', row.battletag, `${row.id}: ${patch ? patch + ' · ' : ''}${row.text.slice(0, 120)}`, { allowEmpty: !!row.done_at === body.done });
   await syncProposal(ctx, row.id);
   return { ok: true, proposal: await one(ctx, row.id) };
 }

@@ -326,4 +326,11 @@ test('admins and the developer mark a proposal done, apart from its verdict, and
   assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal.done.by, 'bob#1234');
   assert.equal((await (await post(env, 'admin', 'done', { id: proposal.id, done: false })).json()).proposal.done, null);
   assert.deepEqual(env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'balance.%done' ORDER BY rowid").all().map(r => r.action), ['balance.done', 'balance.undone']);
+  // The patch it went into: given with done, changed alone while done, gone with the mark.
+  assert.equal((await post(env, 'bob', 'done', { id: proposal.id, done: true, patch: 'x'.repeat(25) })).status, 400);
+  assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true, patch: ' 1.60 ' })).json()).proposal.done.patch, '1.60');
+  const moved = (await (await post(env, 'admin', 'done', { id: proposal.id, done: true, patch: '1.61' })).json()).proposal.done;
+  assert.deepEqual([moved.patch, moved.by], ['1.61', 'bob#1234']);
+  await post(env, 'admin', 'done', { id: proposal.id, done: false });
+  assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal.done.patch, '');
 });

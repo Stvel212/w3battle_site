@@ -1021,7 +1021,8 @@
       "bad_board": "Paste the board's link: https://trello.com/b/…",
       "trello_board": "Trello does not give this board: check the link and that the token's member is on it.",
       "trello_webhook": "The board is connected, but Trello did not accept the webhook: changes on the board do not reach the site yet.",
-      "trello_off": "No board connected."
+      "trello_off": "No board connected.",
+      "bad_patch": "Patch: up to 24 characters."
     },
     "proposeFor": {
       "race": "Propose a change to {name}",
@@ -1106,7 +1107,10 @@
       "none": "Nothing marked done here yet.",
       "mark": "Mark done: it is in the game. It moves to the Done tab",
       "undo": "Take the Done mark back",
-      "badge": "Done: in the game"
+      "badge": "Done: in the game",
+      "patch": "Patch",
+      "patchEdit": "Change the patch",
+      "patchAsk": "Which patch is it in? For example 1.60. Leave empty for none."
     },
     "trello": {
       "btn": "Trello",

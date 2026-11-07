@@ -73,6 +73,13 @@ function card(cfg, p) {
   return { name: cut(`${subject}${title ? ': ' + title : ''}`, 160), desc: cut(after.text, 15000) };
 }
 
+// The board's label named as the patch ("1.60"), made (sky blue) when it has none.
+async function patchLabelOf(env, cfg, patch) {
+  const labels = await api(env, 'GET', `/boards/${cfg.board_id}/labels?fields=name,color&limit=1000`);
+  const found = (labels || []).find(l => String(l.name || '').trim().toLowerCase() === patch.toLowerCase());
+  return found ? found.id : (await api(env, 'POST', '/labels', { name: patch, color: 'sky', idBoard: cfg.board_id })).id;
+}
+
 const wanted = p => !p.deleted_at && (!!p.done_at || p.verdict === 'next' || p.verdict === 'backlog');
 const labelOf = (cfg, verdict) => verdict === 'next' ? cfg.label_next : verdict === 'backlog' ? cfg.label_backlog : null;
 
@@ -86,29 +93,36 @@ export async function syncProposal(ctx, id, { mark = true, cfg } = {}) {
   const p = await ctx.db.prepare(`SELECT p.*,u.battletag FROM web_balance_proposals p JOIN web_users u ON u.id=p.user_id
     WHERE p.id=? AND p.game_id=?`).bind(id, ctx.game).first();
   if (!p) return false;
-  const label = labelOf(cfg, p.verdict), ours = [cfg.label_next, cfg.label_backlog];
+  const label = labelOf(cfg, p.verdict), ours = [cfg.label_next, cfg.label_backlog, p.trello_patch_label].filter(Boolean);
+  // The patch label: the label the board has by that name, or one made for it.
+  const keepPatch = async (patchLabel) => (p.trello_patch_label || null) !== patchLabel
+    && ctx.db.batch([ctx.db.prepare('UPDATE web_balance_proposals SET trello_patch_label=? WHERE id=?').bind(patchLabel, p.id)]);
   try {
     if (!wanted(p)) {
       if (p.trello_card) await api(ctx.env, 'PUT', `/cards/${p.trello_card}`, { closed: true });
       return true;
     }
+    const patchLabel = mark && p.done_at && p.done_patch ? await patchLabelOf(ctx.env, cfg, p.done_patch) : null;
+    const add = [label, patchLabel].filter(Boolean);
     if (p.trello_card) {
       try {
         let labels = {};
         if (mark) {
           const now = await api(ctx.env, 'GET', `/cards/${p.trello_card}?fields=idLabels`);
-          labels = { idLabels: [...(now?.idLabels || []).filter(l => !ours.includes(l)), ...(label ? [label] : [])].join(',') };
+          labels = { idLabels: [...new Set([...(now?.idLabels || []).filter(l => !ours.includes(l)), ...add])].join(',') };
         }
         await api(ctx.env, 'PUT', `/cards/${p.trello_card}`, { ...card(cfg, p), closed: false, ...(mark ? { ...labels, dueComplete: !!p.done_at } : {}) });
+        if (mark) await keepPatch(patchLabel);
         return true;
       } catch (error) {
         if (error.status !== 404) throw error;
       }
     }
     const made = await api(ctx.env, 'POST', '/cards', { ...card(cfg, p), idList: cfg.list_inbox, pos: 'top',
-      ...(label ? { idLabels: label } : {}), dueComplete: !!p.done_at });
+      ...(add.length ? { idLabels: add.join(',') } : {}), dueComplete: !!p.done_at });
     if (made?.id && ID.test(made.id))
       await ctx.db.batch([ctx.db.prepare('UPDATE web_balance_proposals SET trello_card=? WHERE id=?').bind(made.id, p.id)]);
+    await keepPatch(patchLabel);
     return true;
   } catch {
     console.error('trello_sync_failed');
@@ -221,7 +235,7 @@ function changeOf(cfg, row, action) {
   if (action.type === 'updateCard' && data.old && 'dueComplete' in data.old) {
     const done = !!data.card?.dueComplete;
     if (done === !!row.done_at) return null;
-    return done ? { sql: 'done_at=?,done_by=NULL', values: [now], action: 'balance.done' } : { sql: 'done_at=NULL,done_by=NULL', values: [], action: 'balance.undone' };
+    return done ? { sql: 'done_at=?,done_by=NULL', values: [now], action: 'balance.done' } : { sql: "done_at=NULL,done_by=NULL,done_patch=''", values: [], action: 'balance.undone' };
   }
   if (action.type === 'addLabelToCard') {
     const mark = data.label?.id === cfg.label_next ? 'next' : data.label?.id === cfg.label_backlog ? 'backlog' : null;

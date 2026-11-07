@@ -3,6 +3,7 @@ import { environment } from './helpers.js';
 import { tournamentRoute } from '../src/web-tournament.js';
 import { seasonRoute } from '../src/web-season.js';
 import { streamsRoute } from '../src/web-streams.js';
+import { seasonRewardsRoute } from '../src/season-rewards.js';
 import { ApiError } from '../src/http.js';
 
 export const now = Date.UTC(2026, 9, 24, 12);
@@ -27,7 +28,7 @@ export async function call(env, path, user = null, data, options = {}) {
     ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
   const ctx = { request, url, env, db: options.db || env.DB, user, now: options.now || now, game: options.game || 'survival-chaos' };
   try {
-    const response = await tournamentRoute(ctx) || await seasonRoute(ctx) || await streamsRoute(ctx);
+    const response = await tournamentRoute(ctx) || await seasonRoute(ctx) || await streamsRoute(ctx) || await seasonRewardsRoute(ctx);
     assert.ok(response, `Unhandled route ${path}`);
     return { status: response.status, body: await response.json(), headers: response.headers };
   } catch (error) {

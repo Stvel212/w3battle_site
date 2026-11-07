@@ -5,6 +5,7 @@ import { adminRoute } from './web-admin.js';
 import { forumRoute } from './web-forum.js';
 import { tournamentRoute } from './web-tournament.js';
 import { seasonRoute } from './web-season.js';
+import { seasonRewardsRoute } from './season-rewards.js';
 import { streamsRoute } from './web-streams.js';
 import { tierListRoute } from './web-tier-lists.js';
 import { raceBuildRoute } from './web-race-builds.js';
@@ -23,7 +24,7 @@ export async function webRoute(request, env, db, url) {
   const game = gameFrom(url, { global: ['chat', 'forum', 'admin'].includes(area) });
   const ctx = { request, env, db, url, game, now: Date.now(), user: await getWebUser(request, env, db) };
   // The feature owners handle their administrative routes before the general admin router.
-  for (const route of [accountProfileRoute, mapRoute, tierListRoute, raceBuildRoute, balanceRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, adminRoute]) {
+  for (const route of [accountProfileRoute, mapRoute, tierListRoute, raceBuildRoute, balanceRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, seasonRewardsRoute, adminRoute]) {
     const response = await route(ctx);
     if (response) return response;
   }

@@ -54,10 +54,9 @@ async function adSeason(box) {
 }
 
 // Season rewards, a test: the player's rewards file for the map (rewards.pld in
-// CustomMapData/SurvivalChaos). Warcraft runs it with Preloader: the map reads the
-// line into an ability tooltip, checks the BattleTag against its own player and
-// shares the skins (map-patches/season-rewards.patch). Not signed yet.
-const RW_CARRIER = 1097690227; // 'Amls', the map's carrier ability
+// CustomMapData/SurvivalChaos). The server signs it (REWARDS_KEY): the file holds
+// the skins and a check code over the BattleTag, and the map computes the code
+// again from its own player's name (map-patches/season-rewards-signed.patch).
 function rewardsTestBox() {
   return `<section class="panel mgbox mgrw"><h3>${t("adm.rw.title")}</h3><p class="muted small">${t("adm.rw.hint")}</p>
     <label class="tf"><span>BattleTag</span><input id="rwtag" maxlength="40" placeholder="Name#1234" autocomplete="off"></label>
@@ -66,31 +65,23 @@ function rewardsTestBox() {
     <div class="mgsave"><span class="mgerr" role="alert" id="rwerr"></span><button type="button" class="btn primary" id="rwdl">${t("adm.rw.download")}</button></div>
   </section>`;
 }
-function rewardsFile(tag, hero, superUnit) {
-  const line = `v1|${tag}|${hero}|${superUnit}`;
-  return `function PreloadFiles takes nothing returns nothing
-
-	call PreloadStart()
-	call Preload( "")
-call BlzSetAbilityTooltip(${RW_CARRIER}, "${line}", 0)
-//" )
-	call PreloadEnd( 0.0 )
-
-endfunction
-
-`;
-}
 function bindRewardsTest(box) {
   const btn = box.querySelector("#rwdl");
-  btn && (btn.onclick = () => {
+  btn && (btn.onclick = async () => {
     const tag = box.querySelector("#rwtag").value.trim(), num = (id) => Math.trunc(Number(box.querySelector(id).value));
     const hero = num("#rwhero"), superUnit = num("#rwsuper"), err = box.querySelector("#rwerr");
-    // A BattleTag never holds a quote, backslash or bar: nothing can break out of the file's string.
     if (!/^[^#\s"\\|]{2,16}#\d{3,8}$/u.test(tag)) return void (err.textContent = t("adm.rw.badTag"));
-    if (![hero, superUnit].every((n) => n >= 0 && n <= 99)) return void (err.textContent = t("adm.rw.badSkin"));
-    err.textContent = "";
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([rewardsFile(tag, hero, superUnit)], { type: "text/plain" }));
-    a.download = "rewards.pld", document.body.appendChild(a), a.click(), a.remove(), setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    if (![hero, superUnit].every((n) => n >= 0 && n <= 99) || hero + superUnit === 0) return void (err.textContent = t("adm.rw.badSkin"));
+    err.textContent = "", btn.disabled = !0;
+    try {
+      const r = await AAPI("season-rewards-file", { battletag: tag, hero, super: superUnit });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([r.file], { type: "text/plain" }));
+      a.download = "rewards.pld", document.body.appendChild(a), a.click(), a.remove(), setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) {
+      err.textContent = e.message === "rewards_key_missing" ? t("adm.rw.noKey") : e.message === "bad_skin" ? t("adm.rw.badSkin") : e.message === "bad_battletag" ? t("adm.rw.badTag") : AERR(e);
+    } finally {
+      btn.disabled = !1;
+    }
   });
 }

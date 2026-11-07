@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { loadMap } from './w3map.mjs';
 import { openMpq } from './mpq.mjs';
 import { FIELDS, fmt, plain } from './kb-from-map.mjs';
+import { scriptHeroLists } from './kb-script-items.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [mapDir] = process.argv.slice(2);
@@ -29,6 +30,7 @@ for (const [dir, mapFile, from] of VERSIONS) {
   const file = path.join(mapDir, mapFile), map = loadMap(file), mpq = openMpq(file);
   const j = (mpq.get('war3map.j') ?? mpq.get('scripts' + String.fromCharCode(92) + 'war3map.j')).toString('latin1').split('\n').map((l) => l.trim());
   mpq.close?.();
+  const { given } = scriptHeroLists(j, map);
   // The menu's function: its pictures, names and texts in the order of its buttons.
   const at = j.findIndex((l) => l.includes('Choose your Dragon Aspect'));
   if (at < 0) { console.log(`${dir}: no aspects`); continue; }
@@ -65,6 +67,21 @@ for (const [dir, mapFile, from] of VERSIONS) {
       unit = { ...(old || { type: 'hero', id: unitId, name: su }), description: fmt(m.utub) || old?.description };
       // The hero abilities as this map has them: the earlier node's where the map keeps it.
       unit.skills = ids.map((a) => spell(a, (old?.skills || []).find((s) => s.id === a))).filter(Boolean);
+      // The artifacts this map's script gives it by level (with the Galakrond bonus), not
+      // the earlier pack's.
+      const items = (given[unitId] || []).map(({ id: itemId, level }) => {
+        const o = { type: 'item', id: itemId };
+        for (const [f, [, get]] of Object.entries(FIELDS.item)) {
+          if (f === 'duration' || f === 'targets') continue;
+          let v;
+          try { v = get(map.item[itemId].mods, 0); } catch { continue; }
+          if (v != null && v !== '' && !/undefined|NaN/.test(String(v)) && !(Array.isArray(v) && !v.length)) o[f] = v;
+        }
+        o.name = strip(o.name), o.level = level;
+        return o.name ? o : null;
+      }).filter(Boolean);
+      if (items.length) unit.items = items;
+      else delete unit.items;
     }
     const up = (d.towerUpgrades || []).find((u) => strip(u.name).replace(/\s*\[.*$/, '') === tower);
     return { type: 'upgrade', id: id || 'aspect' + i, name, color, art: icons[i], description: fmt(text), unit, tower: up?.id };

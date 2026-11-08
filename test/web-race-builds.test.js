@@ -48,8 +48,8 @@ test('race builds reject malformed content', async t => {
     { ...human, stages: Array.from({ length: 9 }, () => ({ until: 10, items: [] })) }, stage({ until: -1, items: [] }),
     stage({ until: 181, items: [] }), stage({ until: 20, items: [{ c: 'R000', lv: 0 }] }), stage({ until: 20, items: [{ c: 'R000', lv: 21 }] }),
     stage({ until: 20, items: [{ c: 'R000' }, { c: 'R000' }] }), stage({ until: 20, items: [{ c: 'R0' }] }),
-    stage({ until: 20, note: 'x'.repeat(501), items: [] }), { ...human, note: 'x'.repeat(2001) },
-    { ...human, bonuses: [], stages: [{ until: 20, items: [] }] }])
+    stage({ until: 20, note: 'x'.repeat(1501), items: [] }), { ...human, note: 'x'.repeat(8001) },
+    { ...human, bonuses: [], note: '', stages: [{ until: 20, items: [] }] }])
     assert.equal((await save(env, 'alice', body)).status, 400, JSON.stringify(body).slice(0, 120));
   assert.equal((await save(env, 'alice', { ...human, bonuses: [], stages: [{ until: 15, note: 'Just a note' }] })).status, 200);
 });
@@ -90,4 +90,22 @@ test('a build keeps variants for the bonuses a player takes', async t => {
     [{ bonuses: ['hwtw', 'hgtw'], stages: [{ until: 0 }] }, { bonuses: ['hgtw', 'hwtw'], stages: [{ until: 0 }] }], [{ ...variant, stages: [] }],
     Array.from({ length: 31 }, (_, i) => ({ bonuses: ['b' + String(i).padStart(3, '0')], stages: [{ until: 0 }] })), 'x', [null]])
     assert.equal((await save(env, 'alice', { ...human, variants })).status, 400, JSON.stringify(variants).slice(0, 100));
+});
+
+test('a build carries a guide and notes against races', async t => {
+  const env = await fixture(t);
+  const guide = '# Opening\n- **Crits** first\n\t- then armor\n' + 'x'.repeat(7000);
+  const body = { ...human, note: guide, matchups: [{ race: 'A193', note: 'Rush them.' }, { race: 'A196', note: 'Mirror: armor.' }] };
+  const { build } = await (await save(env, 'alice', body)).json();
+  assert.equal(build.note, guide.trim());
+  assert.deepEqual(build.matchups, [{ race: 'A193', note: 'Rush them.' }, { race: 'A196', note: 'Mirror: armor.' }]);
+  assert.deepEqual((await (await save(env, 'alice', human)).json()).build.matchups, []);
+  const textOnly = { race: 'A196', title: 'Words', bonuses: [], stages: [{ until: 0, items: [] }] };
+  assert.equal((await save(env, 'alice', { ...textOnly, note: 'Just a guide' })).status, 200, 'a guide alone is a build');
+  assert.equal((await save(env, 'alice', { ...textOnly, matchups: [{ race: 'A193', note: 'Rush.' }] })).status, 200, 'so are notes against a race');
+  assert.equal((await save(env, 'alice', { ...human, stages: [{ until: 20, note: 'n'.repeat(1500), items: [] }] })).status, 200);
+  for (const extra of [{ note: 'x'.repeat(8001) }, { matchups: [{ race: 'A193', note: '' }] }, { matchups: [{ race: 'x', note: 'a' }] },
+    { matchups: [{ race: 'A193', note: 'a' }, { race: 'A193', note: 'b' }] }, { matchups: [{ race: 'A193', note: 'x'.repeat(2001) }] }, { matchups: 'A193' },
+    { stages: [{ until: 20, note: 'n'.repeat(1501), items: [] }] }])
+    assert.equal((await save(env, 'alice', { ...human, ...extra })).status, 400, JSON.stringify(extra).slice(0, 80));
 });

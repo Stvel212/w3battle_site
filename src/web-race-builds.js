@@ -9,13 +9,16 @@ import { refreshIdentity } from './web-auth-identity.js';
 // Everyone reads them; the author edits and deletes, staff may delete any.
 const CODE = /^[!-*,-9;-~]{4}$/, VERSION = /^[0-9A-Za-z. _-]{0,24}$/;
 const PAGE = 24, MAX_BONUSES = 4, MAX_STAGES = 8, MAX_ITEMS = 24, MAX_LEVEL = 20, MAX_MINUTE = 180, MAX_BUILDS = 30;
-const MAX_VARIANTS = 30, MAX_VARIANT_BONUSES = 2;
+const MAX_VARIANTS = 30, MAX_VARIANT_BONUSES = 2, MAX_MATCHUPS = 40;
+// The author's guide, notes on a stage or a variant, and notes against a race.
+const GUIDE_LENGTH = 8000, NOTE_LENGTH = 1500, MATCHUP_LENGTH = 2000;
 const isStaff = user => ['moderator', 'admin', 'owner'].includes(user?.role);
 
 function cleanText(value, max, code, min = 0) {
   if (!min && (value == null || value === '')) return '';
   const text = textField(value, max, code, min);
-  if (/[\x00-\x09\x0b-\x1f\x7f]/.test(text)) throw new ApiError(400, code);
+  // A tab may indent a list in a note's markdown.
+  if (/[\x00-\x08\x0b-\x1f\x7f]/.test(text)) throw new ApiError(400, code);
   return text;
 }
 
@@ -41,12 +44,23 @@ export function cleanBuild(body) {
     const when = cleanBonuses(v.bonuses, 1, MAX_VARIANT_BONUSES), key = [...when].sort().join('+');
     if (seen.has(key)) throw new ApiError(400, 'bad_build');
     seen.add(key);
-    return { bonuses: when, note: cleanText(v.note, 500, 'bad_note'), stages: cleanStages(v.stages) };
+    return { bonuses: when, note: cleanText(v.note, NOTE_LENGTH, 'bad_note'), stages: cleanStages(v.stages) };
   });
-  const content = s => s.some(x => x.items.length || x.note);
-  if (!bonuses.length && !content(stages) && !cleanVariants.length) throw new ApiError(400, 'empty_build');
-  const data = { note: cleanText(body.note, 2000, 'bad_note'), stages };
+  // How to play the build against a race: one note a race.
+  const matchups = body.matchups ?? [], against = new Set();
+  if (!Array.isArray(matchups) || matchups.length > MAX_MATCHUPS) throw new ApiError(400, 'bad_build');
+  const cleanMatchups = matchups.map(m => {
+    if (!m || typeof m !== 'object' || Array.isArray(m)) throw new ApiError(400, 'bad_build');
+    const race = cleanCode(m.race);
+    if (against.has(race)) throw new ApiError(400, 'bad_build');
+    against.add(race);
+    return { race, note: cleanText(m.note, MATCHUP_LENGTH, 'bad_note', 1) };
+  });
+  const note = cleanText(body.note, GUIDE_LENGTH, 'bad_note'), content = s => s.some(x => x.items.length || x.note);
+  if (!bonuses.length && !note && !content(stages) && !cleanVariants.length && !cleanMatchups.length) throw new ApiError(400, 'empty_build');
+  const data = { note, stages };
   cleanVariants.length && (data.variants = cleanVariants);
+  cleanMatchups.length && (data.matchups = cleanMatchups);
   return { race, version: version.trim(), title, bonuses, data };
 }
 
@@ -63,7 +77,7 @@ function cleanStages(value) {
     const until = integer(stage.until, 0, MAX_MINUTE, 'bad_build'), items = stage.items ?? [];
     if (!Array.isArray(items) || items.length > MAX_ITEMS) throw new ApiError(400, 'bad_build');
     const seen = new Set();
-    return { until, note: cleanText(stage.note, 500, 'bad_note'), items: items.map(item => {
+    return { until, note: cleanText(stage.note, NOTE_LENGTH, 'bad_note'), items: items.map(item => {
       if (!item || typeof item !== 'object') throw new ApiError(400, 'bad_build');
       const c = cleanCode(item.c);
       if (seen.has(c)) throw new ApiError(400, 'bad_build');
@@ -79,7 +93,7 @@ const SELECT = `SELECT b.id,b.user_id,b.race,b.version,b.title,b.bonuses,b.data,
 function view(ctx, row) {
   const mine = row.user_id === ctx.user?.id, data = JSON.parse(row.data);
   return { id: row.id, race: row.race, version: row.version, title: row.title, bonuses: row.bonuses ? row.bonuses.split(',') : [],
-    note: data.note, stages: data.stages, variants: data.variants || [], by: row.battletag, at: row.created_at, updated: row.updated_at, mine,
+    note: data.note, stages: data.stages, variants: data.variants || [], matchups: data.matchups || [], by: row.battletag, at: row.created_at, updated: row.updated_at, mine,
     canDelete: mine || isStaff(ctx.user) };
 }
 
@@ -161,7 +175,7 @@ export async function raceBuildRoute(context) {
     throw new ApiError(404, 'not_found');
   }
   // A build with its bonus variants runs larger than other posts.
-  if (name === 'save') return json(await save(ctx, await readJson(ctx.request, 131072)));
+  if (name === 'save') return json(await save(ctx, await readJson(ctx.request, 262144)));
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
   throw new ApiError(404, 'not_found');
 }

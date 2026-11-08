@@ -203,3 +203,23 @@
 .bdtag.chg { background: color-mix(in srgb, var(--ember) 25%, transparent); color: var(--fg); }
 .bdgone { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; }
 .bdgone span { line-height: 0; opacity: .55; filter: grayscale(1); }
+/* Race build text: the guide, notes in markdown, and notes against races. */
+.bdnotep h2 { margin: 0 0 8px; font-size: 1rem; }
+.bdguide { overflow-wrap: anywhere; line-height: 1.55; }
+.bdguide > :first-child, .bdnote.md > :first-child, .bdmu .md > :first-child, .bdvnotev .md > :first-child { margin-top: 0; }
+.bdguide > :last-child, .bdnote.md > :last-child, .bdmu .md > :last-child, .bdvnotev .md > :last-child { margin-bottom: 0; }
+.bdnote.md { white-space: normal; }
+.bdnote.md p, .bdmu .md p { margin: 0 0 6px; }
+.bdvnotev { margin-top: 10px; }
+.bdvnotev .md { margin-bottom: 4px; overflow-wrap: anywhere; }
+.bdmdhint { margin: 6px 0 0; }
+.bdmus { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.bdmu { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
+.bdmu h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: .95rem; }
+.bdmu.e textarea { width: 100%; resize: vertical; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; color: var(--fg); font: inherit; font-size: .95rem; }
+.bdmu.e textarea:focus { border-color: var(--ember); outline: none; box-shadow: 0 0 0 3px var(--ember-soft); }
+.bdmuadd { margin-top: 12px; max-width: 320px; }
+.bdmus:empty { display: none; }
+.bdexc { margin: 0; color: var(--fg); opacity: .85; overflow-wrap: anywhere; }
+.bdmuline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; }
+@media (max-width: 720px) { .bdmus { grid-template-columns: 1fr; } }

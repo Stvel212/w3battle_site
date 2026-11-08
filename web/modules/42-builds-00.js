@@ -68,14 +68,21 @@ function bdStage(s, cat, base) {
       return `<span class="bditem${df.cls(i)}" title="${esc(x.tip)}">${x.ico(BD_ICO)}<span class="bdlv">${x.max > 1 ? `${i.lv}/${x.max}` : "✓"}</span><span class="bdname">${esc(x.name)}${df.note(i)}</span></span>`;
     }).join("")}</div>` : ""}
     ${df.gone(cat, 28)}
-    ${s.note ? `<p class="bdnote">${esc(s.note)}</p>` : ""}</section>`;
+    ${s.note ? `<div class="bdnote md">${mdHtml(s.note)}</div>` : ""}</section>`;
 }
+// The guide's opening words, without its markdown, for a card.
+const bdExcerpt = (s) => {
+  const plain = s.replace(/```[\s\S]*?(```|$)/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[#>*_~`|-]+/g, " ").replace(/\s+/g, " ").trim();
+  return plain.length > 180 ? plain.slice(0, 177).trimEnd() + "…" : plain;
+};
 function bdCard(b, cat) {
   return `<a class="panel bdcard" href="/builds/${b.id}"><div class="bdcard-t">${icon(b.race, 32)}<div><h2>${esc(b.title)}</h2>
       <p class="muted small">${esc(codeName(b.race))}${b.version ? ` · <span class="tlver">${esc(b.version)}</span>` : ""} · ${playerLabel(b.by)} · ${timeAgo(new Date(b.updated).toISOString())}</p></div></div>
     ${b.bonuses.length ? `<div class="bdbons">${bdBonusIcons(b, cat, 30)}</div>` : ""}
     <p class="muted small bdstages-s">${b.stages.filter((s) => s.items.length || s.note).map((s) => esc(bdStageName(s.until))).join(" → ")}</p>
-    ${b.variants.length ? `<p class="muted small bdstages-s">${t("bd.vCount", { n: b.variants.length })}</p>` : ""}</a>`;
+    ${b.variants.length ? `<p class="muted small bdstages-s">${t("bd.vCount", { n: b.variants.length })}</p>` : ""}
+    ${b.note ? `<p class="small bdexc">${esc(bdExcerpt(b.note))}</p>` : ""}
+    ${b.matchups.length ? `<p class="muted small bdmuline">${t("bd.muVs")} ${b.matchups.map((m) => icon(m.race, 20)).join("")}</p>` : ""}</a>`;
 }
 async function bdList() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage">
@@ -130,9 +137,10 @@ async function bdView(id) {
       const x = cat.bonus(c);
       return `<li title="${esc(x.tip)}">${x.ico(BD_ICO)}<span>${esc(x.name)}</span></li>`;
     }).join("")}</ol></section>` : ""}
-    ${b.note ? `<section class="panel bdnotep"><p class="bdnote">${esc(b.note)}</p></section>` : ""}
-    ${b.variants.length ? `<section class="panel bdsec bdvars"><div class="bdtabs" id="bdtabs" role="tablist"></div><p class="muted small bdvnotev" id="bdvn"></p></section>` : ""}
-    <div class="bdline" id="bdline"></div>`;
+    ${b.note ? `<section class="panel bdnotep"><h2>${t("bd.guide")}</h2><div class="md bdguide">${mdHtml(b.note)}</div></section>` : ""}
+    ${b.variants.length ? `<section class="panel bdsec bdvars"><div class="bdtabs" id="bdtabs" role="tablist"></div><div class="bdvnotev" id="bdvn"></div></section>` : ""}
+    <div class="bdline" id="bdline"></div>
+    ${b.matchups.length ? `<section class="panel bdsec"><h2>${t("bd.matchups")}</h2><div class="bdmus">${b.matchups.map((m) => `<article class="bdmu"><h3>${icon(m.race, 28)}<span>${t("bd.muAgainst", { race: codeName(m.race) })}</span></h3><div class="md">${mdHtml(m.note)}</div></article>`).join("")}</div></section>` : ""}`;
   // The base build, or a variant with what it changes.
   const show = (i) => {
     const v = b.variants[i], st = v ? v.stages : b.stages;
@@ -140,7 +148,7 @@ async function bdView(id) {
     if (!b.variants.length) return;
     $("#bdtabs").innerHTML = [-1, ...b.variants.keys()].map((k) => `<button type="button" class="bdtab" role="tab" data-tab="${k}" aria-selected="${k === i}">${k < 0 ? esc(t("bd.vBase")) : bdWhen(b.variants[k], cat)}</button>`).join("");
     $("#bdtabs").querySelectorAll("[data-tab]").forEach((x) => x.onclick = () => show(+x.dataset.tab));
-    $("#bdvn").textContent = v ? v.note || t("bd.vShowHint") : t("bd.vBaseShow");
+    $("#bdvn").innerHTML = v && v.note ? `<div class="md">${mdHtml(v.note)}</div><span class="muted small">${t("bd.vShowHint")}</span>` : `<span class="muted small">${esc(t(v ? "bd.vShowHint" : "bd.vBaseShow"))}</span>`;
   };
   show(-1);
   $("#bdcopy").onclick = async (e) => {

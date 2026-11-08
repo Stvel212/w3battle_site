@@ -14,9 +14,9 @@ async function bdEditor(id) {
   const vers = await tlVersions(), races = await tlRaceCodes(vers[0] || "").catch(() => labRaceCodes());
   const fresh = () => [20, 30, 0].map((until) => ({ until, note: "", items: [] }));
   // ED.stages is the tab being edited: the base stages (ED.base) or a variant's.
-  const ED = { id, race: BD.race && races.includes(BD.race) ? BD.race : races[0], ver: vers[0] || "", title: "", note: "", bonuses: [], base: fresh(), variants: [], cur: -1, active: 0, cat: null };
+  const ED = { id, race: BD.race && races.includes(BD.race) ? BD.race : races[0], ver: vers[0] || "", title: "", note: "", bonuses: [], base: fresh(), variants: [], matchups: [], cur: -1, active: 0, cat: null };
   const dup = (st) => st.map((s) => ({ until: s.until, note: s.note || "", items: s.items.map((i) => ({ ...i })) }));
-  const copy = (b) => Object.assign(ED, { race: b.race, ver: b.version || ED.ver, note: b.note || "", bonuses: [...b.bonuses], base: dup(b.stages),
+  const copy = (b) => Object.assign(ED, { race: b.race, ver: b.version || ED.ver, note: b.note || "", bonuses: [...b.bonuses], base: dup(b.stages), matchups: (b.matchups || []).map((m) => ({ ...m })),
     variants: (b.variants || []).map((v) => ({ bonuses: [...v.bonuses], note: v.note || "", stages: dup(v.stages) })) });
   if (id) {
     let b;
@@ -45,10 +45,13 @@ async function bdEditor(id) {
       <label class="tf"><span>${t("bd.race")}</span><select id="bdrace">${races.map((c) => opt(c, codeName(c), ED.race)).join("")}</select></label>
       <label class="tf"><span>${t("tl.version")}</span><select id="bdver">${[...new Set([...vers, ED.ver])].map((v) => opt(v, v || "—", ED.ver)).join("")}</select></label></section>
     <section class="panel bdsec"><h2>${t("bd.bonuses")} <span class="muted small">${t("bd.bonusHint")}</span></h2><div class="bdpick" id="bdbon"></div></section>
-    <section class="panel bdsec"><label class="tf"><span>${t("bd.note")}</span><textarea id="bdnote" maxlength="2000" rows="3" placeholder="${esc(t("bd.notePh"))}">${esc(ED.note)}</textarea></label></section>
+    <section class="panel bdsec"><label class="tf"><span>${t("bd.guide")} <span class="muted small" id="bdnoten"></span></span><textarea id="bdnote" maxlength="8000" rows="10" placeholder="${esc(t("bd.guidePh"))}">${esc(ED.note)}</textarea></label>
+      <p class="muted small bdmdhint">${t("bd.mdHint")}</p></section>
     <section class="panel bdsec bdvars"><div class="bdtabs" id="bdtabs" role="tablist"></div><div id="bdvar"></div></section>
     <div class="bdline bdedit" id="bdst"></div>
     <section class="panel bdsec bdpal"><h2 id="bdpalh"></h2><p class="muted small">${t("bd.palHint")}</p><div id="bdpal"></div></section>
+    <section class="panel bdsec"><h2>${t("bd.matchups")} <span class="muted small">${t("bd.muHint")}</span></h2><div class="bdmus" id="bdmus"></div>
+      <label class="tf bdmuadd"><span>${t("bd.muAdd")}</span><select id="bdmuadd"></select></label></section>
     <div class="tlsave"><span class="mgerr" role="alert" id="bderr"></span><a class="btn ghost2" href="${id ? "/builds/" + id : "/builds"}">${t("tl.cancel")}</a><button type="button" class="btn primary" id="bdsave">${t("tl.save")}</button></div>`;
   const drawBonuses = () => {
     $("#bdbon").innerHTML = ED.cat.bonuses.map((x) => {
@@ -77,7 +80,7 @@ async function bdEditor(id) {
         const on = v.bonuses.includes(x.c);
         return `<button type="button" class="bdpk${on ? " on" : ""}" data-vbon="${esc(x.c)}" title="${esc(x.tip)}" aria-pressed="${on}">${x.ico(32)}<span>${esc(x.name)}</span></button>`;
       }).join("")}</div>
-      <label class="tf bdvnote"><span>${t("bd.vNote")}</span><textarea id="bdvnote" maxlength="500" rows="2">${esc(v.note)}</textarea></label>
+      <label class="tf bdvnote"><span>${t("bd.vNote")}</span><textarea id="bdvnote" maxlength="1500" rows="3">${esc(v.note)}</textarea></label>
       <div class="bdvact"><button type="button" class="btn ghost2 small" id="bdvreset">${t("bd.vReset")}</button><button type="button" class="btn ghost2 small tldel" id="bdvdel">${t("bd.vDel")}</button></div>`
       : `<p class="muted small">${t(ED.variants.length ? "bd.vBaseHint" : "bd.vNone")}</p>`;
     if (!v) return;
@@ -111,7 +114,7 @@ async function bdEditor(id) {
           <button type="button" class="bdrm" data-rm="${si}:${ii}" aria-label="${esc(t("bd.remove"))}">×</button></span>`;
       }).join("") || `<span class="muted small">${t(si === ED.active ? "bd.stageEmptyOn" : "bd.stageEmpty")}</span>`}</div>
       ${df.gone(ED.cat, 28)}
-      <textarea class="bdsn" data-note="${si}" maxlength="500" rows="2" placeholder="${esc(t("bd.stageNote"))}">${esc(s.note)}</textarea></section>`;
+      <textarea class="bdsn" data-note="${si}" maxlength="1500" rows="2" placeholder="${esc(t("bd.stageNote"))}">${esc(s.note)}</textarea></section>`;
     }).join("")
       + (ED.stages.length < 8 ? `<button type="button" class="btn ghost2 bdadd" id="bdaddst">＋ ${t("bd.addStage")}</button>` : "");
     const box = $("#bdst");
@@ -217,17 +220,40 @@ async function bdEditor(id) {
   };
   $("#bdrace").onchange = (e) => subject(e.target.value, ED.ver);
   $("#bdver").onchange = (e) => subject(ED.race, e.target.value);
-  $("#bdnote").oninput = (e) => ED.note = e.target.value;
+  const count = () => $("#bdnoten").textContent = ED.note.length ? `${ED.note.length} / 8000` : "";
+  $("#bdnote").oninput = (e) => (ED.note = e.target.value, count());
+  // Notes against the races the player meets: one a race, added from the list.
+  const drawMatchups = () => {
+    $("#bdmus").innerHTML = ED.matchups.map((m, i) => `<div class="bdmu e"><h3>${icon(m.race, 28)}<span>${esc(t("bd.muAgainst", { race: codeName(m.race) }))}</span>
+        <button type="button" class="bdrm bdx" data-mudel="${i}" aria-label="${esc(t("bd.remove"))}">×</button></h3>
+      <textarea data-mu="${i}" maxlength="2000" rows="4" placeholder="${esc(t("bd.muPh"))}">${esc(m.note)}</textarea></div>`).join("");
+    const used = new Set(ED.matchups.map((m) => m.race)), free = labRaceCodes().filter((c) => !used.has(c));
+    $("#bdmuadd").innerHTML = `<option value="">${esc(t("bd.muPick"))}</option>` + free.map((c) => opt(c, codeName(c), "")).join("");
+    $("#bdmus").querySelectorAll("[data-mu]").forEach((el) => el.oninput = () => ED.matchups[+el.dataset.mu].note = el.value);
+    $("#bdmus").querySelectorAll("[data-mudel]").forEach((el) => el.onclick = () => {
+      const m = ED.matchups[+el.dataset.mudel];
+      (!m.note.trim() || confirm(t("bd.muDelConfirm"))) && (ED.matchups.splice(+el.dataset.mudel, 1), drawMatchups());
+    });
+  };
+  $("#bdmuadd").onchange = (e) => {
+    const race = e.target.value;
+    if (!race) return;
+    ED.matchups.push({ race, note: "" }), drawMatchups();
+    const box = $("#bdmus").querySelector(`[data-mu="${ED.matchups.length - 1}"]`);
+    box && box.focus();
+  };
+  count(), drawMatchups();
   $("#bdsave").onclick = async (e) => {
     const tidy = (st) => [...st].sort((a, b) => (a.until || 1e3) - (b.until || 1e3)).map((s) => ({ until: s.until, note: s.note.trim(), items: s.items }));
     const stages = tidy(ED.base), keys = ED.variants.map((v) => [...v.bonuses].sort().join("+"));
-    if (!ED.bonuses.length && !ED.variants.length && !stages.some((s) => s.items.length || s.note)) return err(t("bd.err.empty_build"));
+    const matchups = ED.matchups.map((m) => ({ race: m.race, note: m.note.trim() })).filter((m) => m.note);
+    if (!ED.bonuses.length && !ED.variants.length && !ED.note.trim() && !matchups.length && !stages.some((s) => s.items.length || s.note)) return err(t("bd.err.empty_build"));
     const bad = ED.variants.findIndex((v, i) => !v.bonuses.length || keys.indexOf(keys[i]) !== i);
     if (bad >= 0) return open(bad), err(t(ED.variants[bad].bonuses.length ? "bd.err.vSame" : "bd.err.vNeedBonus"));
     const variants = ED.variants.map((v) => ({ bonuses: v.bonuses, note: v.note.trim(), stages: tidy(v.stages) }));
     e.target.disabled = !0, err();
     try {
-      const j = await BDAPI("save", { ...(ED.id ? { id: ED.id } : {}), race: ED.race, version: ED.ver, title: $("#bdtitle").value.trim() || defTitle(), bonuses: ED.bonuses, note: ED.note.trim(), stages, variants });
+      const j = await BDAPI("save", { ...(ED.id ? { id: ED.id } : {}), race: ED.race, version: ED.ver, title: $("#bdtitle").value.trim() || defTitle(), bonuses: ED.bonuses, note: ED.note.trim(), stages, variants, matchups });
       BD.race = ED.race, nav("/builds/" + j.build.id);
     } catch (x) {
       e.target.disabled = !1, err(BDERR(x.message));

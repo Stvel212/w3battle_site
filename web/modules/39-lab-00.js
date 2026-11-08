@@ -111,11 +111,8 @@ function labRaceBody(code, pack, R, B, A, S) {
       <p class="labbarl">${t("lab.wrPick")}: ${st.pickWins} / ${st.pickN} · ${fmtPct(pct(st.pickWins, st.pickN))}</p>`}</div>`;
     const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
     // A bonus that brings a unit ("Wizard replaces Mage") shows that unit's numbers.
-    // A unique bonus (Dalaran's Assistance, Thieves' Guild) lists its building's abilities.
-    const plainOf = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), seen = new Set([plainOf(x.description)]);
-    const own = (x.spells || []).filter((s) => s && s.name && !seen.has(plainOf(s.description)) && seen.add(plainOf(s.description)));
     const brought = (x.unit ? `<div class="labbunit"><b>${esc(kbName(x.unit))}</b>${kbHeroStats(x.unit)}${x.unit.learnt || x.unit.items ? kbHeroLists(pack, x.unit) : ""}</div>` : "") +
-      (own.length ? kbHeroLists(pack, { skills: own }).replace("<details", "<details open") : "");
+      labBonusBuilding(pack, x);
     return labIco(pack, x, (html ?? kbCard(pack, x, brought)) + (st ? bars(st) : ""), LAB_ICO, key).replace("</button>", badge + "</button>");
   };
   // The picker's button position from the map wins: a tooltip may name the wrong key.

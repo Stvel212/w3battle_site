@@ -62,3 +62,15 @@ function labTipWire(root) {
   });
   dock || addEventListener("scroll", () => LAB.pinned || (tip.hidden = !0), { passive: !0 });
 }
+// A bonus's building: the abilities it gives (Dalaran's Assistance, Thieves' Guild)
+// and the upgrades researched in it (Source of Magic, Kobold Slaves), each as an open
+// list in the bonus's tooltip.
+function labBonusBuilding(pack, x) {
+  const plainOf = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), seen = new Set([plainOf(x.description)]);
+  const own = (x.spells || []).filter((s) => s && s.name && !seen.has(plainOf(s.description)) && seen.add(plainOf(s.description)));
+  const gold = (u) => [kbLevels(u.cost) && `${t("kb.s.gold")}: ${kbLevels(u.cost)}`, kbLevels(u.timers) && `${t("kb.s.researchTime")}: ${kbLevels(u.timers)} ${t("kb.s.sec")}`].filter(Boolean).join(" · ");
+  const ups = (x.research || []).filter((u) => u && u.name).map((u) => kbSkill(pack, { id: u.id, name: u.name, hotkey: u.hotkey, description: u.description })
+    .replace(/<\/div><\/li>$/, `${gold(u) ? `<div class="kbmeta">${esc(gold(u))}</div>` : ""}</div></li>`));
+  return (own.length ? kbHeroLists(pack, { skills: own }).replace("<details", "<details open") : "") +
+    (ups.length ? `<details class="kbmore" open><summary>${t("kb.h.upgrades")} (${ups.length})</summary><ul class="kbskills">${ups.join("")}</ul></details>` : "");
+}

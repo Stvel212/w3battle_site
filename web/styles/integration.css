@@ -1218,7 +1218,7 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .pstats4 .rtwo td b, .pstats4 .rtwo td .who b { font-weight: 400; }
 /* Home hero: the wiki's background picture, see-through; a logo placeholder over the title; no dragon */
 html.d2 .hero.d2hero { position: relative; isolation: isolate; }
-html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; inset: 0; z-index: -1; background: url(__SITE_ASSETS__/img/hero-bg.webp) center / cover no-repeat; opacity: .3; pointer-events: none; }
+html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; inset: 0; z-index: -1; background: url(__SITE_ASSETS__/img/hero-bg.webp) center / cover no-repeat; opacity: .3; pointer-events: none; transform: scaleX(-1); }
 .d2brand { display: inline-block; text-align: center; }
 .d2logo { font: 700 clamp(8rem, 17vw, 16rem)/.8 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; letter-spacing: .04em; color: #efe3cf; text-shadow: 0 0 .12em rgba(255, 120, 40, .45); margin-bottom: .08em; }
 html.d2 .d2hero h1.d2title { margin-top: .25em; }

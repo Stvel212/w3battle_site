@@ -448,6 +448,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .lb-buy { background: #a855f7; }
 .lb-wrp { background: #22c55e; }
 .lb-wrr { background: #f97316; }
+.lb-wra { background: #a855f7; }
 /* Statistics (beta): larger type and charts than the race pages */
 .labstats { --lab-h: 300px; --lab-full: 300px; --lab-ico: 38px; }
 .labstats .labnote { font-size: 1rem; }

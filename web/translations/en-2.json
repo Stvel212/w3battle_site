@@ -699,7 +699,8 @@
     "b": {
       "pick": "Pick rate",
       "wrp": "Winrate as Picked",
-      "wrr": "Winrate as Random"
+      "wrr": "Winrate as Random",
+      "wra": "Overall winrate"
     },
     "ct": {
       "pick": "Pick rate",
@@ -708,6 +709,7 @@
       "buy": "Bought by a reroll",
       "wrp": "Winrate as Picked",
       "wrr": "Winrate as Random",
+      "wra": "Overall winrate",
       "p1": "1st place",
       "p2": "2nd place",
       "p3": "3rd place",

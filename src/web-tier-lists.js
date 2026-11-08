@@ -64,6 +64,25 @@ export function cleanTiers(value, kind = 'race') {
   return rows;
 }
 
+// The author's words on a list: a description in markdown, and a short note on any
+// ranked item (shown on hover and under the board). Notes on items no longer ranked drop.
+const NOTE_LENGTH = 4000, ITEM_NOTE_LENGTH = 300;
+function cleanText(value, max) {
+  if (value == null || value === '') return '';
+  const text = textField(value, max, 'bad_note', 0);
+  if (/[\x00-\x08\x0b-\x1f\x7f]/.test(text)) throw new ApiError(400, 'bad_note');
+  return text;
+}
+export function cleanNotes(body, rows, kind) {
+  const given = body.notes ?? {}, ranked = new Set(rows.flatMap(r => r.items)), items = {};
+  if (!given || typeof given !== 'object' || Array.isArray(given)) throw new ApiError(400, 'bad_note');
+  for (const [key, value] of Object.entries(given)) {
+    const c = cleanItem(key, kind), text = cleanText(value, ITEM_NOTE_LENGTH);
+    if (text && ranked.has(c)) items[c] = text;
+  }
+  return { note: cleanText(body.note, NOTE_LENGTH), items };
+}
+
 function cleanSubject(body) {
   if (!KINDS.includes(body.kind)) throw new ApiError(400, 'bad_kind');
   // A list of one race's items names it; '' is the races list or several races.
@@ -76,12 +95,17 @@ function cleanSubject(body) {
 
 const likeFields = `(SELECT COUNT(*) FROM web_tier_likes v WHERE v.list_id=l.id) AS likes,
   EXISTS(SELECT 1 FROM web_tier_likes v WHERE v.list_id=l.id AND v.user_id=?) AS liked`;
-const SELECT = `SELECT ${likeFields}, l.id,l.user_id,l.kind,l.race,l.version,l.title,l.tiers,l.created_at,l.updated_at,l.pinned_at,u.battletag
+const SELECT = `SELECT ${likeFields}, l.id,l.user_id,l.kind,l.race,l.version,l.title,l.tiers,l.notes,l.created_at,l.updated_at,l.pinned_at,u.battletag
   FROM web_tier_lists l JOIN web_users u ON u.id=l.user_id`;
 
+const noteFields = (raw) => {
+  const n = JSON.parse(raw || '{}');
+  return { note: n.note || '', notes: n.items || {} };
+};
 function view(ctx, row) {
   const mine = row.user_id === ctx.user?.id;
   return { id: row.id, likes: row.likes, liked: Boolean(row.liked), kind: row.kind, race: row.race, version: row.version, title: row.title, tiers: JSON.parse(row.tiers),
+    ...noteFields(row.notes),
     by: row.battletag, at: row.created_at, updated: row.updated_at, mine, canDelete: mine || isStaff(ctx.user),
     pinned: row.pinned_at != null, canPin: isAdmin(ctx.user) };
 }
@@ -244,11 +268,14 @@ async function nameCard(ctx, body) {
   }
   await rateLimit(ctx, 'tierlists', 20);
   const guard = authority(ctx, 0);
-  await ctx.db.batch([title
+  const [written] = await ctx.db.batch([title
     ? ctx.db.prepare(`INSERT INTO web_tier_cards(game_id,user_id,title,updated_at) SELECT ?,?,?,? WHERE ${guard.sql}
       ON CONFLICT(game_id,user_id) DO UPDATE SET title=excluded.title, updated_at=excluded.updated_at`).bind(ctx.game, ctx.user.id, title, ctx.now, ...guard.values)
     : ctx.db.prepare('DELETE FROM web_tier_cards WHERE game_id=? AND user_id=?').bind(ctx.game, ctx.user.id)]);
-  return { ok: true, name: title || null };
+  // A name the guard kept out (the author was muted meanwhile) is no success.
+  if (title && !written.meta.changes) throw new ApiError(403, 'muted');
+  const row = await ctx.db.prepare('SELECT title FROM web_tier_cards WHERE game_id=? AND user_id=?').bind(ctx.game, ctx.user.id).first();
+  return { ok: true, name: row?.title ?? null };
 }
 
 // The author's other list of this kind, version and race ('' for races or several), if any.
@@ -259,7 +286,7 @@ const duplicate = (ctx, kind, version, race, id = 0) => ctx.db.prepare(`SELECT i
 async function save(ctx, body) {
   requirePosting(ctx);
   const { kind, race, version } = cleanSubject(body), title = cleanTitle(body.title);
-  const tiers = JSON.stringify(cleanTiers(body.tiers, kind));
+  const rows = cleanTiers(body.tiers, kind), tiers = JSON.stringify(rows), notes = JSON.stringify(cleanNotes(body, rows, kind));
   await rateLimit(ctx, 'tierlists', 20);
   // The guard re-checks inside the write that the author still exists and is not muted.
   const guard = authority(ctx, 0);
@@ -268,18 +295,18 @@ async function save(ctx, body) {
     if (row.user_id !== ctx.user.id) throw new ApiError(403, 'forbidden');
     const moved = (row.kind !== kind || row.version !== version || row.race !== race) && await duplicate(ctx, kind, version, race, row.id);
     if (moved) return { exists: moved.id };
-    const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_tier_lists SET kind=?,race=?,version=?,title=?,tiers=?,updated_at=?
+    const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_tier_lists SET kind=?,race=?,version=?,title=?,tiers=?,notes=?,updated_at=?
       WHERE id=? AND user_id=? AND deleted_at IS NULL AND ${guard.sql}`)
-      .bind(kind, race, version, title, tiers, ctx.now, row.id, ctx.user.id, ...guard.values)]);
+      .bind(kind, race, version, title, tiers, notes, ctx.now, row.id, ctx.user.id, ...guard.values)]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
     return { ok: true, list: view(ctx, await record(ctx, row.id)) };
   }
   const other = await duplicate(ctx, kind, version, race);
   if (other) return { exists: other.id };
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_tier_lists(game_id,user_id,kind,race,version,title,tiers,created_at,updated_at)
-    SELECT ?,?,?,?,?,?,?,?,? WHERE ${guard.sql} AND (SELECT COUNT(*) FROM web_tier_lists
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_tier_lists(game_id,user_id,kind,race,version,title,tiers,notes,created_at,updated_at)
+    SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${guard.sql} AND (SELECT COUNT(*) FROM web_tier_lists
       WHERE user_id=? AND deleted_at IS NULL) < ? RETURNING id`)
-    .bind(ctx.game, ctx.user.id, kind, race, version, title, tiers, ctx.now, ctx.now, ...guard.values, ctx.user.id, MAX_LISTS)]);
+    .bind(ctx.game, ctx.user.id, kind, race, version, title, tiers, notes, ctx.now, ctx.now, ...guard.values, ctx.user.id, MAX_LISTS)]);
   if (!result.results.length) throw new ApiError(403, 'too_many_lists');
   return { ok: true, list: view(ctx, await record(ctx, result.results[0].id)) };
 }

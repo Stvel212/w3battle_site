@@ -45,7 +45,9 @@ async function tlPerson(tag) {
     $("#tlpv").onchange = (e) => (ver = TL.pver = e.target.value, draw());
     const rename = async (body) => {
       try {
-        card = (await TLAPI("card", body)).name, title(), draw();
+        // The name shown is the one the server kept, with a word that it was saved.
+        card = (await TLAPI("card", body)).name, title(), await draw();
+        $("#tlcn") && $("#tlcn").insertAdjacentHTML("afterend", `<span class="tlsaved">✓ ${t("tl.cardSaved")}</span>`);
       } catch (e) {
         $("#tlcne") ? $("#tlcne").textContent = TLERR(e.message) : alert(TLERR(e.message));
       }
@@ -73,7 +75,7 @@ async function tlPerson(tag) {
             ${l.mine ? "" : `<button type="button" class="btn ghost2 small" data-tlbase="${l.id}">${t("tl.useBase")}</button>`}
             ${tlPinBtn(l, "small")}
             ${l.canDelete ? `<button type="button" class="btn ghost2 small tldel" data-tldel="${l.id}">${t("tl.delete")}</button>` : ""}</div></div>
-        ${tlLikes(l)}${tlBoard(l.tiers, cats[i])}</section>`).join("") : `<div class="panel empty tlsign"><p>${t(mine ? "tl.fillHint" : "tl.notFilled")}</p>${mine ? `<a class="btn primary" href="${fill}">${t("tl.fill")}</a>` : ""}</div>`;
+        ${tlLikes(l)}${tlBoard(l.tiers, cats[i], TL_ICO, l.notes)}${tlNotes(l, cats[i])}</section>`).join("") : `<div class="panel empty tlsign"><p>${t(mine ? "tl.fillHint" : "tl.notFilled")}</p>${mine ? `<a class="btn primary" href="${fill}">${t("tl.fill")}</a>` : ""}</div>`;
     tlBindPins($("#tlpb"), lists);
     $("#tlpb").querySelectorAll("[data-tljump]").forEach((b) => b.onclick = () => $("#tl-" + b.dataset.tljump)?.scrollIntoView({ behavior: "smooth", block: "start" }));
     $("#tlpb").querySelectorAll("[data-tlbase]").forEach((b) => b.onclick = () => {

@@ -18,7 +18,7 @@ async function tlView(id) {
         ${l.canDelete ? `<button type="button" class="btn ghost2 tldel" id="tldel">${t("tl.delete")}</button>` : ""}
         ${l.mine ? "" : `<button type="button" class="btn ghost2" id="tlbase">${t("tl.useBase")}</button>`}</div>
       <span class="mgerr" role="alert" id="tlerr"></span></section>
-    ${tlLikes(l)}${tlBoard(l.tiers, cat)}
+    ${tlLikes(l)}${tlBoard(l.tiers, cat, TL_ICO, l.notes)}${tlNotes(l, cat)}
     <p class="muted small"><a href="/tiers/by/${encodeURIComponent(l.by)}">${t("tl.moreBy", { name: esc(l.by.split("#")[0]) })}</a></p>`;
   $("#tlcopy").onclick = async (e) => {
     try {
@@ -66,7 +66,7 @@ async function tlEditor(id, presetKind, presetVer) {
     return;
   }
   const vers = await tlVersions();
-  const ED = { id, kind: TL_KINDS.includes(presetKind) ? presetKind : "race", race: labRaceCodes()[0], ver: vers.includes(presetVer) ? presetVer : vers[0] || "", title: "", rows: tlDefaultRows(), sel: null, gear: null, drag: null, cat: null, extra: [], part: null };
+  const ED = { id, kind: TL_KINDS.includes(presetKind) ? presetKind : "race", race: labRaceCodes()[0], ver: vers.includes(presetVer) ? presetVer : vers[0] || "", title: "", note: "", notes: {}, rows: tlDefaultRows(), sel: null, gear: null, drag: null, cat: null, extra: [], part: null };
   // A new races list opens the existing one; a new list of another kind starts at the
   // first race the player has no list of yet.
   if (!id) {
@@ -84,7 +84,7 @@ async function tlEditor(id, presetKind, presetVer) {
       return;
     }
     if (!l.mine) return nav("/tiers/" + id, !0);
-    Object.assign(ED, { kind: l.kind, race: l.kind === "race" ? ED.race : tlRaces(l)[0] || l.race || ED.race, ver: l.version || "", title: l.title, rows: l.tiers.map((r) => ({ ...r, items: [...r.items] })) });
+    Object.assign(ED, { kind: l.kind, race: l.kind === "race" ? ED.race : tlRaces(l)[0] || l.race || ED.race, ver: l.version || "", title: l.title, rows: l.tiers.map((r) => ({ ...r, items: [...r.items] })), note: l.note, notes: { ...l.notes } });
     l.kind === "combo" && (ED.extra = l.tiers.flatMap((r) => r.items));
   }
   // Rows taken from another list replace these until saved; items this version lacks drop.
@@ -117,6 +117,8 @@ async function tlEditor(id, presetKind, presetVer) {
     </section>
     <p class="muted small tlhint">${t("tl.hint")}</p>
     <div id="tlb"></div>
+    <section class="panel tlnotef"><label class="tf"><span>${t("tl.desc")}</span><textarea id="tlnote" maxlength="4000" rows="4" placeholder="${esc(t("tl.descPh"))}">${esc(ED.note)}</textarea></label>
+      <p class="muted small">${t("tl.notesHint")} ${t("bd.mdHint")}</p></section>
     <div class="tlsave"><span class="mgerr" role="alert" id="tlerr"></span><a class="btn ghost2" href="${home}">${t("tl.cancel")}</a><button type="button" class="btn primary" id="tlsavebtn">${t("tl.save")}</button></div>`;
   // The bar lives on the page body (a transformed ancestor would carry a fixed bar
   // along) and leaves with the editor.
@@ -125,7 +127,7 @@ async function tlEditor(id, presetKind, presetVer) {
     tlbar.remove(), removeEventListener("w3l:route", leave), removeEventListener("popstate", leave);
   };
   tlbar.className = "tlbar", tlbar.hidden = !0, document.body.appendChild(tlbar), addEventListener("w3l:route", leave), addEventListener("popstate", leave);
-  const box = $("#tlb"), item = (x, badge) => `<button type="button" class="tlitem${ED.sel === x.c ? " sel" : ""}" draggable="true" data-c="${esc(x.c)}" title="${esc(tlTitle(x))}" aria-label="${esc(tlTitle(x))}" aria-pressed="${ED.sel === x.c}">${tlPic(x, TL_ICO, badge)}</button>`;
+  const box = $("#tlb"), item = (x, badge) => `<button type="button" class="tlitem${ED.sel === x.c ? " sel" : ""}${ED.notes[x.c] ? " noted" : ""}" draggable="true" data-c="${esc(x.c)}" title="${esc(tlTitle(x) + (ED.notes[x.c] ? "\n" + ED.notes[x.c] : ""))}" aria-label="${esc(tlTitle(x))}" aria-pressed="${ED.sel === x.c}">${tlPic(x, TL_ICO, badge)}</button>`;
   const chev = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d ? "M6 9l6 6 6-6" : "M6 15l6-6 6 6"}"/></svg>`;
   const gearIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg>';
   const gear = (r, i) => `<div class="tlgear">
@@ -157,6 +159,7 @@ async function tlEditor(id, presetKind, presetVer) {
     bar.innerHTML = `<span class="tlbar-i">${x.ico(TL_MINI)}<b>${esc(tlTitle(x))}</b></span>
       <span class="tlbar-to">${ED.rows.map((r, i) => `<button type="button" data-to="${i}" style="background:${r.color}" aria-pressed="${row === i}">${esc(r.name)}</button>`).join("")}<button type="button" class="tlbar-pool" data-to="pool" aria-pressed="${row < 0}">${t("tl.unrank")}</button></span>
       ${row < 0 ? "" : `<button type="button" class="chipbtn" data-shift="-1" aria-label="${esc(t("tl.left"))}">‹</button><button type="button" class="chipbtn" data-shift="1" aria-label="${esc(t("tl.right"))}">›</button>`}
+      ${row < 0 ? "" : `<input class="tlbar-note" id="tlbnote" maxlength="300" placeholder="${esc(t("tl.itemNotePh"))}" aria-label="${esc(t("tl.itemNote"))}" value="${esc(ED.notes[ED.sel] || "")}">`}
       ${ED.sel.includes("+") ? `<button type="button" class="chipbtn tldel" data-uncombo>${t("tl.delCombo")}</button>` : ""}
       <button type="button" class="chipbtn" data-unsel aria-label="${esc(t("tl.done"))}">✕</button>`;
   };
@@ -233,6 +236,13 @@ async function tlEditor(id, presetKind, presetVer) {
   box.ondragend = () => {
     ED.drag = null, box.querySelectorAll(".dragging,.over").forEach((x) => x.classList.remove("dragging", "over"));
   };
+  // A note on the selected icon is typed in the bar; the icon is marked as it changes.
+  tlbar.oninput = (e) => {
+    if (e.target.id !== "tlbnote" || !ED.sel) return;
+    const v = e.target.value, el = box.querySelector(`.tlitem[data-c="${CSS.escape(ED.sel)}"]`);
+    v.trim() ? ED.notes[ED.sel] = v : delete ED.notes[ED.sel];
+    el && el.classList.toggle("noted", !!v.trim());
+  };
   tlbar.onclick = (e) => {
     const el = e.target.closest("button");
     if (!el || !ED.sel) return;
@@ -253,7 +263,9 @@ async function tlEditor(id, presetKind, presetVer) {
   };
   // A saved list keeps its kind and version: another kind or version opens that list,
   // or starts it, so the player's other lists are never overwritten.
-  const saved = base ? "" : JSON.stringify([ED.title, ED.rows]), dirty = () => JSON.stringify([$("#tltitle").value.trim() || ED.title, ED.rows]) !== saved;
+  const state = () => JSON.stringify([$("#tltitle").value.trim() || ED.title, ED.rows, ED.note.trim(), ED.notes]);
+  const saved = base ? "" : state(), dirty = () => state() !== saved;
+  $("#tlnote").oninput = (e) => ED.note = e.target.value;
   const subject = async (kind, race, ver) => {
     if (kind === ED.kind && race === ED.race && ver === ED.ver) return;
     if (ED.id && (kind !== ED.kind || ver !== ED.ver)) {
@@ -290,7 +302,8 @@ async function tlEditor(id, presetKind, presetVer) {
     if (!placed().size) return err(t("tl.err.empty"));
     e.target.disabled = !0, err();
     try {
-      const j = await TLAPI("save", { ...(ED.id ? { id: ED.id } : {}), kind: ED.kind, ...(ED.kind === "race" ? {} : { race: tlRaces(ED).length === 1 ? tlRaces(ED)[0] : "" }), version: ED.ver, title: $("#tltitle").value.trim() || defTitle(), tiers: rows });
+      const j = await TLAPI("save", { ...(ED.id ? { id: ED.id } : {}), kind: ED.kind, ...(ED.kind === "race" ? {} : { race: tlRaces(ED).length === 1 ? tlRaces(ED)[0] : "" }), version: ED.ver, title: $("#tltitle").value.trim() || defTitle(), tiers: rows,
+        note: ED.note.trim(), notes: Object.fromEntries(Object.entries(ED.notes).filter(([c, n]) => placed().has(c) && n.trim()).map(([c, n]) => [c, n.trim()])) });
       TL.tab = j.list.kind, TL.pver = j.list.version, nav(home);
     } catch (x) {
       e.target.disabled = !1;

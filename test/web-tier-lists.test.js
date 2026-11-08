@@ -260,3 +260,17 @@ test('a player names their card; the nickname stays beside it and staff may take
   assert.deepEqual(await (await name('alice', { title: '' })).json(), { ok: true, name: null });
   assert.deepEqual(await (await call(env, '/tierlists/card?by=alice%231234')).json(), { name: null });
 });
+
+test('a tier list carries a description and notes on its items', async t => {
+  const env = await fixture(t);
+  const body = { ...races, note: '## Why\n- **Undead** is strong', notes: { A196: 'Best late game.', A193: ' Early rush ', A19X: 'not ranked', A198: '' } };
+  const { list } = await (await save(env, 'alice', body)).json();
+  assert.equal(list.note, '## Why\n- **Undead** is strong');
+  assert.deepEqual(list.notes, { A196: 'Best late game.', A193: 'Early rush' }, 'notes of unranked items and empty ones drop');
+  const again = await (await save(env, 'alice', { ...body, id: list.id, note: '', notes: {} })).json();
+  assert.deepEqual([again.list.note, again.list.notes], ['', {}]);
+  const doubles = await (await save(env, 'alice', { title: 'D', kind: 'combo', race: 'A193', tiers: [row('S', ['A193:ofrt+obar'])], notes: { 'A193:ofrt+obar': 'Burst' } })).json();
+  assert.deepEqual(doubles.list.notes, { 'A193:obar+ofrt': 'Burst' }, 'a double note follows the stored order');
+  for (const extra of [{ note: 'x'.repeat(4001) }, { notes: { A196: 'x'.repeat(301) } }, { notes: [] }, { notes: { 'bad:A196': 'x' } }, { note: 'a\u0001' }])
+    assert.equal((await save(env, 'bob', { ...races, ...extra })).status, 400, JSON.stringify(extra).slice(0, 60));
+});

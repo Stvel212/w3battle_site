@@ -58,8 +58,10 @@ function tlCatalog(kind, ver) {
 }
 // Lists saved before races could mix name the race once, on the list.
 function tlNorm(l) {
+  l = { note: "", notes: {}, ...l };
   if (l.kind === "race" || !l.race) return l;
-  return { ...l, tiers: l.tiers.map((r) => ({ ...r, items: r.items.map((c) => c.includes(":") ? c : l.race + ":" + c) })) };
+  const full = (c) => c.includes(":") ? c : l.race + ":" + c;
+  return { ...l, tiers: l.tiers.map((r) => ({ ...r, items: r.items.map(full) })), notes: Object.fromEntries(Object.entries(l.notes).map(([c, n]) => [full(c), n])) };
 }
 // The races of a list's items (a list's tiers, or the editor's rows).
 const tlRaces = (l) => [...new Set((l.tiers || l.rows).flatMap((r) => r.items.map(tlRaceOf)).filter(Boolean))];
@@ -79,12 +81,23 @@ const tlLabel = (r) => `<div class="tllabel" style="background:${/^#[0-9a-f]{6}$
 // An item's picture; in a list of several races a small race icon marks its corner.
 const tlPic = (x, size, badge) => badge && x.race && G.races[x.race] ? `<span class="tlpic">${x.ico(size)}<span class="tlrb">${icon(x.race, 20)}</span></span>` : x.ico(size);
 const tlTitle = (x) => x.race && G.races[x.race] ? `${x.name} (${codeName(x.race)})` : x.name;
-function tlBoard(rows, cat, size = TL_ICO) {
+function tlBoard(rows, cat, size = TL_ICO, notes = {}) {
   const badge = size >= TL_ICO && new Set(rows.flatMap((r) => r.items.map(tlRaceOf)).filter(Boolean)).size > 1;
   return `<div class="tlboard${size < TL_ICO ? " mini" : ""}">${rows.map((r) => `<div class="tlrow">${tlLabel(r)}<div class="tldrop">${r.items.map((c) => {
-    const x = cat.find(c);
-    return `<span class="tlitem" title="${esc(tlTitle(x))}">${tlPic(x, size, badge)}</span>`;
+    const x = cat.find(c), n = notes[c];
+    return `<span class="tlitem${n ? " noted" : ""}" title="${esc(tlTitle(x) + (n ? "\n" + n : ""))}">${tlPic(x, size, badge)}</span>`;
   }).join("")}</div></div>`).join("")}</div>`;
+}
+// The author's words under a board: the description, then each item's note in the
+// order of the rows (the notes also show on hover over the icons).
+function tlNotes(l, cat) {
+  const noted = l.tiers.flatMap((r) => r.items.filter((c) => l.notes[c]).map((c) => [c, r]));
+  if (!l.note && !noted.length) return "";
+  return `<section class="panel tlnotes">${l.note ? `<div class="md tldesc">${mdHtml(l.note)}</div>` : ""}
+    ${noted.length ? `<ul class="tlnl">${noted.map(([c, r]) => {
+      const x = cat.find(c);
+      return `<li><span class="tlnl-i" style="--c:${esc(r.color)}">${x.ico(32)}<b>${esc(r.name)}</b></span><span><b>${esc(tlTitle(x))}</b> — ${esc(l.notes[c])}</span></li>`;
+    }).join("")}</ul>` : ""}</section>`;
 }
 // A double's border shifts along its row: the first pair takes the row's color, each next
 // one moves toward the color of the row below (the last row's own color for the bottom row).

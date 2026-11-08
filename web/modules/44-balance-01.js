@@ -248,6 +248,9 @@ async function blPage(scopeSlug, itemCode) {
     };
     done && (done.onclick = () => {
       if (done.dataset.done === "1") return act("done", { done: !1 });
+      // A patch given with the mark already: done in it, no question.
+      const own = list.find((q) => q.id === id);
+      if (own && own.patch) return act("done", { done: !0 });
       const patch = askPatch();
       patch != null && act("done", { done: !0, patch });
     });
@@ -257,7 +260,7 @@ async function blPage(scopeSlug, itemCode) {
       patch != null && act("done", { done: !0, patch });
     });
     const mark = card.querySelector("[data-mark]");
-    mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".bldev input").value.trim() }));
+    mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".blmarknote").value.trim(), patch: card.querySelector(".blpatchin").value.trim() }));
     card.querySelector("[data-note]").onclick = () => {
       const text = card.querySelector(".blnotef textarea").value.trim();
       text && act("comment", { text });

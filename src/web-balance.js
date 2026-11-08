@@ -63,6 +63,7 @@ function view(ctx, row, ballots, notes = []) {
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
+    patch: row.done_patch || '',
     done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at, patch: row.done_patch || '' } : null,
     trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null,
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
@@ -279,16 +280,24 @@ async function unnote(ctx, body) {
   return { ok: true, proposal: await one(ctx, row.proposal_id) };
 }
 
+// The patch a proposal is for or went into ("1.59c", "1.6"); empty for none; undefined keeps the one it has.
+function cleanPatch(value, now) {
+  if (value === undefined || value === null) return now || '';
+  const patch = String(value).trim().replace(/\s+/g, ' ');
+  if (patch.length > 24 || /[\x00-\x1f\x7f]/.test(patch)) throw new ApiError(400, 'bad_patch');
+  return patch;
+}
+
 async function verdict(ctx, body) {
   requireAccess(ctx, 'developer');
   requirePosting(ctx);
   const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), mark = body.verdict ?? null;
   if (mark !== null && !VERDICTS.includes(mark)) throw new ApiError(400, 'bad_verdict');
-  const note = mark ? cleanText(body.note, 500, 'bad_note', 0) : '', g = guard(ctx, 'developer');
-  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET verdict=?,verdict_note=?,verdict_by=?,verdict_at=?
+  const note = mark ? cleanText(body.note, 500, 'bad_note', 0) : '', patch = cleanPatch(body.patch, row.done_patch), g = guard(ctx, 'developer');
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET verdict=?,verdict_note=?,verdict_by=?,verdict_at=?,done_patch=?
     WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
-    .bind(mark, note, mark ? ctx.user.id : null, mark ? ctx.now : null, row.id, ...g.values),
-  mark ? `balance.${mark}` : 'balance.verdict_clear', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`);
+    .bind(mark, note, mark ? ctx.user.id : null, mark ? ctx.now : null, patch, row.id, ...g.values),
+  mark ? `balance.${mark}` : 'balance.verdict_clear', row.battletag, `${row.id}: ${patch ? patch + ' · ' : ''}${row.text.slice(0, 120)}`);
   await syncProposal(ctx, row.id);
   return { ok: true, proposal: await one(ctx, row.id) };
 }
@@ -298,10 +307,9 @@ async function markDone(ctx, body) {
   requireAccess(ctx, 'developer');
   requirePosting(ctx);
   if (typeof body.done !== 'boolean') throw new ApiError(400, 'bad_done');
-  // The patch it went into ("1.60"); empty for none. Sent again for a done proposal, it changes the patch alone.
-  const patch = body.done && body.patch != null ? String(body.patch).trim().replace(/\s+/g, ' ') : '';
-  if (patch.length > 24 || /[\x00-\x1f\x7f]/.test(patch)) throw new ApiError(400, 'bad_patch');
+  // The patch it went into; without one it keeps the patch it has. Sent again for a done proposal, it changes the patch alone.
   const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), g = guard(ctx, 'developer');
+  const patch = body.done ? cleanPatch(body.patch, row.done_patch) : row.done_patch || '';
   if (body.done && row.done_at) {
     await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET done_patch=? WHERE id=? AND deleted_at IS NULL AND done_at IS NOT NULL AND done_patch<>? AND ${g.sql}`)
       .bind(patch, row.id, patch, ...g.values), 'balance.done_patch', row.battletag, `${row.id}: ${patch}`, { allowEmpty: true });

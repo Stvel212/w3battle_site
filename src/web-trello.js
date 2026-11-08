@@ -126,7 +126,7 @@ export async function syncProposal(ctx, id, { mark = true, cfg } = {}) {
       if (p.trello_card) await api(ctx.env, 'PUT', `/cards/${p.trello_card}`, { closed: true });
       return true;
     }
-    const patchLabel = mark && p.done_at && p.done_patch ? await patchLabelOf(ctx.env, cfg, p.done_patch) : null;
+    const patchLabel = mark && p.done_patch ? await patchLabelOf(ctx.env, cfg, p.done_patch) : null;
     const add = [label, patchLabel].filter(Boolean);
     if (p.trello_card) {
       try {
@@ -259,7 +259,7 @@ function changeOf(cfg, row, action) {
   if (action.type === 'updateCard' && data.old && 'dueComplete' in data.old) {
     const done = !!data.card?.dueComplete;
     if (done === !!row.done_at) return null;
-    return done ? { sql: 'done_at=?,done_by=NULL', values: [now], action: 'balance.done' } : { sql: "done_at=NULL,done_by=NULL,done_patch=''", values: [], action: 'balance.undone' };
+    return done ? { sql: 'done_at=?,done_by=NULL', values: [now], action: 'balance.done' } : { sql: 'done_at=NULL,done_by=NULL', values: [], action: 'balance.undone' };
   }
   if (action.type === 'addLabelToCard') {
     const mark = data.label?.id === cfg.label_next ? 'next' : data.label?.id === cfg.label_backlog ? 'backlog' : null;

@@ -1127,7 +1127,8 @@
       "card": "Card in Trello",
       "by": "Trello",
       "disconnectConfirm": "Disconnect the Trello board? Its cards stay on the board."
-    }
+    },
+    "patchPh": "Patch, e.g. 1.59c"
   },
   "mp": {
     "eyebrow": "Survival Chaos Reborn",

@@ -132,12 +132,12 @@ test('the balance section syncs with the Trello board both ways: the Balance lis
   assert.deepEqual([card.name, card.idLabels], ['Human: Footmen cost 10 gold less.', [RED]]);
   await post(env, 'admin', 'done', { id: proposal.id, done: false });
   await post(env, 'admin', 'verdict', { id: proposal.id, verdict: 'next' });
-  assert.deepEqual([card.dueComplete, card.idLabels, card.idList], [false, [RED, NEXT], V160]);
+  assert.deepEqual([card.dueComplete, card.idLabels, card.idList], [false, [RED, NEXT, P160], V160], 'the patch label stays with the patch');
   // Won't fix archives the card; a mark again brings it back.
   await post(env, 'admin', 'verdict', { id: proposal.id, verdict: 'wontfix' });
   assert.equal(card.closed, true);
   await post(env, 'admin', 'verdict', { id: proposal.id, verdict: 'backlog' });
-  assert.deepEqual([card.closed, card.idLabels], [false, [RED, BACKLOG]]);
+  assert.deepEqual([card.closed, card.idLabels], [false, [RED, BACKLOG, P160]]);
   // A card deleted on the board is made anew in Balance by the next sync.
   await hook(env, { action: { type: 'deleteCard', data: { card: { id: cardId } } } });
   assert.equal((await get(proposal.id)).trello, null);
@@ -149,7 +149,7 @@ test('the balance section syncs with the Trello board both ways: the Balance lis
   assert.deepEqual([sync.synced, sync.total, sync.archived], [1, 1, 1]);
   assert.deepEqual([trello.cards.get('9'.repeat(24)).closed, trello.cards.get('8'.repeat(24)).closed], [true, undefined]);
   const again = trello.cards.get((await get(proposal.id)).trello.split('/').pop());
-  assert.deepEqual([again.idList, again.idLabels], [BALANCE, [BACKLOG]]);
+  assert.deepEqual([again.idList, again.idLabels], [BALANCE, [BACKLOG, P160]]);
   await post(env, 'admin', 'delete', { id: proposal.id });
   assert.equal(again.closed, true);
 });

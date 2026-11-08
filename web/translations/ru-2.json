@@ -1127,7 +1127,8 @@
       "card": "Карточка в Trello",
       "by": "Trello",
       "disconnectConfirm": "Отключить доску Trello? Карточки останутся на доске."
-    }
+    },
+    "patchPh": "Патч, например 1.59c"
   },
   "mp": {
     "eyebrow": "Survival Chaos Reborn",

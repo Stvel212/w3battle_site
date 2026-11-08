@@ -332,5 +332,14 @@ test('admins and the developer mark a proposal done, apart from its verdict, and
   const moved = (await (await post(env, 'admin', 'done', { id: proposal.id, done: true, patch: '1.61' })).json()).proposal.done;
   assert.deepEqual([moved.patch, moved.by], ['1.61', 'bob#1234']);
   await post(env, 'admin', 'done', { id: proposal.id, done: false });
-  assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal.done.patch, '');
+  // The patch stays with the proposal: done again without one, it is still there.
+  assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal.done.patch, '1.61');
+  // The developer's mark gives the patch it is for; a mark without a patch keeps it, an empty one clears it.
+  await post(env, 'bob', 'done', { id: proposal.id, done: false });
+  let marked = (await (await post(env, 'bob', 'verdict', { id: proposal.id, verdict: 'next', patch: '1.59c' })).json()).proposal;
+  assert.deepEqual([marked.patch, marked.verdict.mark, marked.done], ['1.59c', 'next', null]);
+  marked = (await (await post(env, 'bob', 'verdict', { id: proposal.id, verdict: 'backlog' })).json()).proposal;
+  assert.equal(marked.patch, '1.59c');
+  assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal.done.patch, '1.59c');
+  assert.equal((await (await post(env, 'bob', 'verdict', { id: proposal.id, verdict: 'next', patch: '' })).json()).proposal.patch, '');
 });

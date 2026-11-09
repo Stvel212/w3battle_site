@@ -94,7 +94,7 @@ async function nameFxEditor(tag, anchor) {
   pop.oninput = (e) => {
     e.target.type === "color" ? (color = e.target.value.toLowerCase(), draw()) : e.target.classList.contains("fxlabel") && (label = e.target.value);
   };
-  pop.onkeydown = (e) => e.key === "Escape" && pop.remove();
+  pop.onkeydown = (e) => { e.key === "Escape" && pop.remove(); };
   document.body.appendChild(pop);
   const r = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
   pop.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw)) + "px";
@@ -200,7 +200,7 @@ function gifPicker(btn) {
   search.oninput = () => {
     clearTimeout(timer), timer = setTimeout(load, 350);
   };
-  pop.onkeydown = (e) => e.key === "Escape" && close();
+  pop.onkeydown = (e) => { e.key === "Escape" && close(); };
   body.onclick = async (e) => {
     const b = e.target.closest("[data-gif]");
     if (!b || CH.busy) return;

@@ -54,7 +54,7 @@ async function tlPerson(tag) {
     };
     $("#tlcn") && ($("#tlcn").onclick = () => ($("#tlcnf").hidden = !$("#tlcnf").hidden, $("#tlcni").focus()));
     $("#tlcns") && ($("#tlcns").onclick = () => rename({ title: $("#tlcni").value.trim() }));
-    $("#tlcni") && ($("#tlcni").onkeydown = (e) => e.key === "Enter" && rename({ title: $("#tlcni").value.trim() }));
+    $("#tlcni") && ($("#tlcni").onkeydown = (e) => { e.key === "Enter" && rename({ title: $("#tlcni").value.trim() }); });
     $("#tlcnx") && ($("#tlcnx").onclick = () => confirm(t("tl.cardClearConfirm", { name: by })) && rename({ by, title: "" }));
     app.querySelectorAll("[data-tlt]").forEach((b) => b.onclick = () => (TL.tab = b.dataset.tlt, draw()));
     const own = shown.filter((l) => l.kind === TL.tab), cats = await Promise.all(own.map(tlListCatalog));

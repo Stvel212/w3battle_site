@@ -86,6 +86,6 @@ function newsHome() {
   }).join("") : `<button type="button" class="panel d2ncard d2nadd" data-nall><b>＋</b><span>${t("news.addFirst")}</span></button>`}</div>`;
   box.querySelectorAll("[data-nall],[data-nopen]").forEach((el) => {
     el.onclick = (e) => (e.stopPropagation(), newsToggle(!0));
-    el.onkeydown = (e) => e.key === "Enter" && newsToggle(!0);
+    el.onkeydown = (e) => { e.key === "Enter" && newsToggle(!0); };
   });
 }

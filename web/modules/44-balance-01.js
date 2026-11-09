@@ -243,7 +243,7 @@ async function blPage(scopeSlug, itemCode) {
     const done = card.querySelector("[data-done]");
     // The patch field in the head: saved when it changes (Enter or leaving it); Done is marked in it.
     const pf = card.querySelector(".blpatchtop"), patchNow = () => pf ? pf.value.trim().replace(/\s+/g, " ") : "";
-    pf && (pf.onchange = () => act("patch", { patch: patchNow() }), pf.onkeydown = (e) => e.key === "Enter" && pf.blur());
+    pf && (pf.onchange = () => act("patch", { patch: patchNow() }), pf.onkeydown = (e) => { e.key === "Enter" && pf.blur(); });
     done && (done.onclick = () => done.dataset.done === "1" ? act("done", { done: !1 }) : act("done", { done: !0, patch: patchNow() }));
     const mark = card.querySelector("[data-mark]");
     mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".blmarknote").value.trim() }));

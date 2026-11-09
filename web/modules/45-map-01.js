@@ -461,7 +461,7 @@ async function adMapEdit(box, c) {
     const row = raceRow(name, "");
     input.value = "", update(), row.querySelector("[data-rbody]").focus();
   };
-  $$("#mpracenew").onkeydown = (e) => e.key === "Enter" && (e.preventDefault(), $$("#mpraceadd").click());
+  $$("#mpracenew").onkeydown = (e) => { e.key === "Enter" && (e.preventDefault(), $$("#mpraceadd").click()); };
   $$("#mpimpgo").onclick = () => {
     const r = mpImport($$("#mpimp").value);
     r.version && !$$("#mpver").value.trim() && ($$("#mpver").value = r.version);

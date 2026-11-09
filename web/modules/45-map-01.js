@@ -18,7 +18,7 @@ function mpRaces(c) {
     for (const line of String(c.sections[key] || "").split("\n")) {
       const h = /^#{1,3}\s+(.+)$/.exec(line);
       if (h) {
-        race = h[1].replace(/\*\*/g, "").trim();
+        race = mpRaceName(h[1]);
         continue;
       }
       const kinds = races.get(race) || races.set(race, new Map()).get(race), ls = kinds.get(key) || kinds.set(key, []).get(key);
@@ -85,13 +85,13 @@ function mpImport(md) {
       continue;
     }
     if (level === 2) {
-      k ? (sec = k === "balance" ? "global" : k, race = null) : (race = block(text), race.want = "", under = "");
+      k ? (sec = k === "balance" ? "global" : k, race = null) : (race = block(mpRaceName(text)), race.want = "", under = "");
       continue;
     }
     // A race's own category; a section with no race; a race under a section.
     if (race && !under) race.want = text;
     else if (k) sec = k === "balance" ? "global" : k, race = null, under = "";
-    else if (sec !== "global" && sec !== "tech") race = block(text), under = sec, race.want = t("mp.sec." + sec);
+    else if (sec !== "global" && sec !== "tech") race = block(mpRaceName(text)), under = sec, race.want = t("mp.sec." + sec);
     else push(`**${text}**`);
   }
   for (const [k, ls] of Object.entries(buf)) {

@@ -1,5 +1,6 @@
 import { ApiError } from './web-common.js';
 import { FIELDS } from './web-map-fields.js';
+import { raceEmoji } from './web-map-emoji.js';
 
 // The technical changelog: what the map's source (its private GitHub repository) says
 // changed between two commits an admin picks. The site reads it with a read-only
@@ -430,7 +431,7 @@ export function techMarkdown(compare, lang = 'ru') {
     // Many objects of a race new or written anew: the race's rework.
     fresh >= 4 && a && body.push(`**${fill(L.raceRework, { r: a })}**`, '');
     for (const k of ['fixes', 'balance', 'heroes']) cats[k].length && body.push(`### ${L[k]}`, '', ...cats[k].slice(0, 60), '');
-    body.length && out.push('', `## **${a || L.general}**`, '', ...body);
+    body.length && out.push('', `## ${a ? raceEmoji({}, a) : ''}**${a || L.general}**`, '', ...body);
   }
   let text = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   text.length > MAX_TEXT && (text = text.slice(0, text.lastIndexOf('\n', MAX_TEXT)) + '\n…');

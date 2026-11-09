@@ -1,4 +1,5 @@
 import { ApiError, audit } from './web-common.js';
+import { SERVER_EMOJI, raceEmoji, raceName } from './web-map-emoji.js';
 
 // A published changelog posted to the community's Discord through a webhook (the
 // secret DISCORD_CHANGELOG_WEBHOOK): a first message with the version, the date and
@@ -35,7 +36,7 @@ export function raceBlocks(text) {
   for (const line of String(text || '').split('\n')) {
     const h = /^#{1,2}\s+(.+)$/.exec(line);
     if (h) {
-      race = h[1].replace(/\*\*/g, '').trim();
+      race = raceName(h[1]);
       blocks.has(race) || blocks.set(race, []);
       continue;
     }
@@ -102,17 +103,6 @@ export function discordMessages(c, lang = 'ru', tech = false) {
 // or not), a continued race repeating its heading.
 const KIND = { ru: { global: 'Глобальные изменения', buffs: 'Баффы', nerfs: 'Нерфы', reworks: 'Реворки', fixes: 'Исправления багов', other: 'Прочее' },
   en: { global: 'Global Changes', buffs: 'Buffs', nerfs: 'Nerfs', reworks: 'Reworks', fixes: 'Bug Fixes', other: 'Other Changes' } };
-const EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
-// A race's emoji at the head of its block. A server emoji given for the race (<:name:id>) is used; without one the emoji is
-// written by its name, as the community's emojis are named after the race (:Human:, :NightElf:, :KulTiras:), which Discord turns into the
-// picture when the text is typed or pasted in by hand. "-" for a race leaves it without.
-const raceEmoji = (emojis, race) => {
-  const own = emojis[race] || '';
-  if (own === '-') return '';
-  if (EMOJI.test(own)) return own + ' ';
-  const name = race.replace(/[^A-Za-z0-9]/g, '');
-  return name ? `:${name}: ` : '';
-};
 export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 2000, tech = false } = {}) {
   const max = limit - 10;
   const L = LABELS[lang] || LABELS.ru, K = KIND[lang] || KIND.ru, races = new Map();
@@ -121,7 +111,7 @@ export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 
     for (const line of String(c.sections[key] || '').split('\n')) {
       const h = /^#{1,3}\s+(.+)$/.exec(line);
       if (h) {
-        race = h[1].replace(/\*\*/g, '').trim();
+        race = raceName(h[1]);
         continue;
       }
       const kinds = races.get(race) || races.set(race, new Map()).get(race), ls = kinds.get(key) || kinds.set(key, []).get(key);

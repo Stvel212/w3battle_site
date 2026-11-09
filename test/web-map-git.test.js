@@ -66,9 +66,9 @@ test('the digest reads like patch notes: by race, balance numbers, descriptions,
       { filename: 'wurst/Heroes/HeroesIconsTauren.wurst', status: 'modified', patch: '@@ -1 +1 @@\n-  ..setArmor(1)\n+  ..setArmor(2)' },
       { filename: 'imports/footman.blp', status: 'added' }, { filename: 'README.md', status: 'modified' }, { filename: 'PATCHNOTES_1.60.md', status: 'added' }] }, 'en');
   // By race: bug fixes, balance changes, heroes; a hero's new abilities with the hero.
-  assert.match(md, /^## \*\*Fell Orc\*\*\n\n### Balance Changes\n\n- \*\*New:\*\* \*\*Guldan\*\*\n- \*\*Grunt\*\*: armor 1 -> 2\n\n## \*\*Human\*\*\n\n### Bug Fixes\n\n- \*\*Paladin\*\*: logic changed\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50\n\n### Heroes\n\n- \*\*New:\*\* \[Hero\] \*\*Uther\*\* — Calls down a holy light that heals 200 HP\./);
+  assert.match(md, /^## :FellOrc: \*\*Fell Orc\*\*\n\n### Balance Changes\n\n- \*\*New:\*\* \*\*Guldan\*\*\n- \*\*Grunt\*\*: armor 1 -> 2\n\n## :Human: \*\*Human\*\*\n\n### Bug Fixes\n\n- \*\*Paladin\*\*: logic changed\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50\n\n### Heroes\n\n- \*\*New:\*\* \[Hero\] \*\*Uther\*\* — Calls down a holy light that heals 200 HP\./);
   // A file mostly written anew is a rework, its numbers not listed; one race spelt two ways is one.
-  assert.match(md, /## \*\*Venthyr\*\*\n\n### Balance Changes\n\n- \*\*Reworked:\*\* \*\*Loyal Servant\*\*$/);
+  assert.match(md, /## :Venthyr: \*\*Venthyr\*\*\n\n### Balance Changes\n\n- \*\*Reworked:\*\* \*\*Loyal Servant\*\*$/);
   // Texts alone, code and the map's machinery are left out; the editor's notes come apart.
   assert.doesNotMatch(md, /Fix123|Merge|README|let x|wurst|Commits|Spawn|Icons|HP 1 -> 2|Uther Abilities|Holy Light|-#|Graphics/);
   assert.equal(md.match(/Uther/g).length, 1);
@@ -145,7 +145,7 @@ test('admins read the map repository through GitHub with the read-only token', a
   assert.equal((await call(env, '/map/git/commits?branch=a%20b', { user: 'admin' })).status, 400);
   assert.equal((await call(env, '/map/git/compare?from=xyz&to=bbbbbbb2222', { user: 'admin' })).status, 400);
   const diff = await (await call(env, '/map/git/compare?from=aaaaaaa1111&to=bbbbbbb2222&lang=ru', { user: 'admin' })).json();
-  assert.match(diff.markdown, /## \*\*Human\*\*\n\n### Изменения баланса\n\n- \*\*Footman\*\*: HP 400 -> 450/);
+  assert.match(diff.markdown, /## :Human: \*\*Human\*\*\n\n### Изменения баланса\n\n- \*\*Footman\*\*: HP 400 -> 450/);
   assert.deepEqual(diff.patchnotes, [{ name: 'PATCHNOTES_1.60.md', text: '## Buffs\n* Footman' }]);
 });
 
@@ -204,7 +204,7 @@ test('past GitHub 300 files the source files come from the trees and are compare
   for (const viaGraphql of [true, false]) {
     graphql = viaGraphql, asked.length = 0;
     const diff = await (await call(env, '/map/git/compare?from=aaaaaaa1111&to=bbbbbbb2222&lang=en', { user: 'admin' })).json();
-    assert.match(diff.markdown, /## \*\*Human\*\*\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450/);
+    assert.match(diff.markdown, /## :Human: \*\*Human\*\*\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450/);
     assert.match(diff.info, /files: 300 added/);
     // The map's machinery is not read.
     assert.ok(!asked.some(p => /blobs\/s/.test(p)));

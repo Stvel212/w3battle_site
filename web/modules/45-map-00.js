@@ -6,6 +6,8 @@ const MP = { data: null, filter: "", open: new Set() };
 // Changes", "### Heroes"); buffs, nerfs, reworks and other are older versions' sections.
 const MP_SECTIONS = [["global", "🌐"], ["fixes", "🛠️"], ["races", "🏰"], ["buffs", "⬆️"], ["nerfs", "⬇️"], ["reworks", "🔄"], ["other", "📝"], ["tech", "🧰"]];
 const MP_LEGACY = ["buffs", "nerfs", "reworks", "other"];
+// A race heading's name without a leading emoji (:Murloc: or a server emoji), and the emoji by the race's name.
+const mpRaceName = (h) => String(h || "").replace(/\*\*/g, "").trim().replace(/^(?:<a?:\w{2,32}:\d{5,25}>|:\w{2,32}:)\s*/, "").trim(), mpRaceEmo = (r) => { const n = String(r || "").replace(/[^A-Za-z0-9]/g, ""); return n ? `:${n}: ` : ""; };
 // The races section's blocks, [race, text] in order (src/web-map-discord.js reads it alike).
 function mpRaceBlocks(text) {
   const out = [];
@@ -13,7 +15,7 @@ function mpRaceBlocks(text) {
   for (const line of String(text || "").replace(/\r\n?/g, "\n").split("\n")) {
     const h = /^#{1,2}\s+(.+)$/.exec(line);
     if (h) {
-      const race = h[1].replace(/\*\*/g, "").trim();
+      const race = mpRaceName(h[1]);
       cur = out.find((b) => b[0] === race) || (out.push([race, []]), out[out.length - 1]);
       continue;
     }
@@ -22,7 +24,7 @@ function mpRaceBlocks(text) {
   }
   return out.map(([r, ls]) => [r, ls.join("\n").trim()]).filter(([, s]) => s);
 }
-const mpRacesText = (blocks) => blocks.filter(([r, s]) => r.trim() && s.trim()).map(([r, s]) => `## **${r.trim()}**\n\n${s.trim()}`).join("\n\n");
+const mpRacesText = (blocks) => blocks.filter(([r, s]) => r.trim() && s.trim()).map(([r, s]) => `## ${mpRaceEmo(r.trim())}**${r.trim()}**\n\n${s.trim()}`).join("\n\n");
 // The technical list (from the map's git history) stays on the site: Discord gets the rest.
 const MP_DC = MP_SECTIONS.filter(([k]) => k !== "tech");
 // The map's files on the site, one per platform.

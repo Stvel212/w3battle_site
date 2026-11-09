@@ -246,7 +246,7 @@ async function adMapEdit(box, c) {
       <label class="mpcheck mptech"><input type="checkbox" id="mptech"${S.tech ? " checked" : ""}> 🧰 ${t("mp.adm.techDc")}</label>
       <details class="mptools mpemo"><summary>${t("mp.adm.emoji")}</summary><p class="muted small">${t("mp.adm.emojiHint")}</p><div class="mpemos" id="mpemos"></div></details>
       ${c ? `<div class="mprow mphook"><button type="button" class="btn primary" id="mphook"${MP.data && MP.data.canPost ? "" : " disabled"}>${t("mp.adm.hook")}</button>
-        <span class="muted small" id="mphookn">${MP.data && MP.data.canPost ? t(c.published ? "mp.adm.hookHint" : "mp.adm.hookPub") : t("mp.adm.hookNone")}</span></div>` : ""}
+        <span class="muted small" id="mphookn">${MP.data && MP.data.canPost ? t("mp.adm.hookHint") : t("mp.adm.hookNone")}</span></div>` : ""}
     </section>
     <div class="mpprevs">
       <section class="panel mgbox"><h3>${t("mp.adm.preview")}</h3><div id="mpprev"></div></section>

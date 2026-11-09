@@ -68,7 +68,7 @@ test('the digest reads like patch notes: by race, balance numbers, descriptions,
   // By race: bug fixes, balance changes, heroes; a hero's new abilities with the hero.
   assert.match(md, /^## :FellOrc: \*\*Fell Orc\*\*\n\n### Balance Changes\n\n- \*\*New:\*\* \*\*Guldan\*\*\n- \*\*Grunt\*\*: armor 1 -> 2\n\n## :Human: \*\*Human\*\*\n\n### Bug Fixes\n\n- \*\*Paladin\*\*: logic changed\n\n### Balance Changes\n\n- \*\*Footman\*\*: HP 400 -> 450; Deals 20 -> 25 damage to nearby; mana cost 46\/42 -> 50\n\n### Heroes\n\n- \*\*New:\*\* \[Hero\] \*\*Uther\*\* — Calls down a holy light that heals 200 HP\./);
   // A file mostly written anew is a rework, its numbers not listed; one race spelt two ways is one.
-  assert.match(md, /## :Venthyr: \*\*Venthyr\*\*\n\n### Balance Changes\n\n- \*\*Reworked:\*\* \*\*Loyal Servant\*\*$/);
+  assert.match(md, /## <:Venthyr:1557848549733965974> \*\*Venthyr\*\*\n\n### Balance Changes\n\n- \*\*Reworked:\*\* \*\*Loyal Servant\*\*$/);
   // Texts alone, code and the map's machinery are left out; the editor's notes come apart.
   assert.doesNotMatch(md, /Fix123|Merge|README|let x|wurst|Commits|Spawn|Icons|HP 1 -> 2|Uther Abilities|Holy Light|-#|Graphics/);
   assert.equal(md.match(/Uther/g).length, 1);

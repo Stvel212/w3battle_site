@@ -13560,7 +13560,7 @@ ${a.description}`)].filter(Boolean).join(`
       <label class="mpcheck mptech"><input type="checkbox" id="mptech"${r.tech?" checked":""}> 🧰 ${n("mp.adm.techDc")}</label>
       <details class="mptools mpemo"><summary>${n("mp.adm.emoji")}</summary><p class="muted small">${n("mp.adm.emojiHint")}</p><div class="mpemos" id="mpemos"></div></details>
       ${a?`<div class="mprow mphook"><button type="button" class="btn primary" id="mphook"${_e.data&&_e.data.canPost?"":" disabled"}>${n("mp.adm.hook")}</button>
-        <span class="muted small" id="mphookn">${_e.data&&_e.data.canPost?n(a.published?"mp.adm.hookHint":"mp.adm.hookPub"):n("mp.adm.hookNone")}</span></div>`:""}
+        <span class="muted small" id="mphookn">${_e.data&&_e.data.canPost?n("mp.adm.hookHint"):n("mp.adm.hookNone")}</span></div>`:""}
     </section>
     <div class="mpprevs">
       <section class="panel mgbox"><h3>${n("mp.adm.preview")}</h3><div id="mpprev"></div></section>

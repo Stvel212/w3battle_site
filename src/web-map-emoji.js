@@ -4,6 +4,17 @@
 export const SERVER_EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
 const HEAD_EMOJI = /^(?:<a?:\w{2,32}:\d{5,25}>|:\w{2,32}:)\s*/;
 
+// The community server's race emojis with their ids (a webhook's message needs the full code to show the picture), by the race's name
+// without spaces; a code given for a race by hand wins. A race missing here falls back to :Name:.
+export const SERVER_EMOJIS = {
+  Arakkoa: '<:Arakkoa:1557848530121654393>', BloodElf: '<:BloodElf:1557848531581280287>', Demon: '<:Demon:1557848533401342054>',
+  Draconid: '<:Draconid:1557848534990979174>', Dwarf: '<:Dwarf:1557848536811311294>', FelOrc: '<:FelOrc:1557848539025903788>',
+  Gnoll: '<:Gnoll:1557848541202882610>', Goblin: '<:Goblin:1557848543979638847>', Murloc: '<:Murloc:1557848564137205832>',
+  NightElf: '<:NightElf:1557848569145196594>', Rogue: '<:Rogue:1557848823123152987>', Satyr: '<:Satyr:1557848585570361435>',
+  Tauren: '<:Tauren:1557848588157984779>', Troll: '<:Troll:1557848546131054683>', Undead: '<:Undead:1557848547762905178>',
+  Venthyr: '<:Venthyr:1557848549733965974>',
+};
+
 // Blocks that are not a race get no emoji (the name without spaces: Ultimates).
 export const NO_EMOJI = /^ultimates?$/i;
 
@@ -24,9 +35,9 @@ export function withRaceEmoji(text) {
 
 // "Night Elf" ->":NightElf: "; a server emoji given for the race is used as it is; "-" for a race leaves it without.
 export function raceEmoji(emojis, race) {
-  const own = (emojis && emojis[race]) || '';
+  const name = String(race || '').replace(/[^A-Za-z0-9]/g, '');
+  const own = (emojis && emojis[race]) || SERVER_EMOJIS[name] || '';
   if (own === '-') return '';
   if (SERVER_EMOJI.test(own)) return own + ' ';
-  const name = String(race || '').replace(/[^A-Za-z0-9]/g, '');
   return name && !NO_EMOJI.test(name) ?`:${name}: ` : '';
 }

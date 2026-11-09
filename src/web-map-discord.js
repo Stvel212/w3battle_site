@@ -50,6 +50,11 @@ export function raceBlocks(text) {
   return blocks;
 }
 const RACE_COLOR = 0xc58af9;
+// A race's embed stripe, by its name without spaces; a race not listed keeps the common colour.
+const RACE_COLORS = { BloodElf: 0xd9383a, Demon: 0x3fae49, Draconid: 0xf28c28, Dwarf: 0xc9a27a, Gnoll: 0x8b5a2b, Goblin: 0xf2d230,
+  Murloc: 0x5bc0eb, Naga: 0x1abc9c, NightElf: 0x2e9b57, Rogue: 0xc0392b, Satyr: 0x9b59b6, Tauren: 0xc9a27a, Undead: 0x3b6fd4,
+  Venthyr: 0xb22234, Arakkoa: 0x8e5bd0 };
+const raceColor = race => RACE_COLORS[String(race || '').replace(/[^A-Za-z0-9]/g, '')] ?? RACE_COLOR;
 
 export function webhookUrl(env) {
   const hook = String(env.DISCORD_CHANGELOG_WEBHOOK || '').trim();
@@ -81,7 +86,7 @@ export function discordMessages(c, lang = 'ru', tech = false, emojis = {}) {
   // is for the preview and the text to paste by hand, in `emoji` (taken off before the webhook gets the message).
   const add = (title, text, color, race = '') => pieces(text.replace(/^#{1,3}\s+(.+)$/gm, (_, h) => `**${h.replace(/\*\*/g, '')}**`), EMBED_TEXT)
     .forEach((description, i) => {
-      const em = race ? raceEmoji(emojis, race) : '', code = SERVER_EMOJI.test((emojis || {})[race] || '');
+      const em = race ? raceEmoji(emojis, race) : '', code = SERVER_EMOJI.test(em.trim());
       embeds.push({ title: `${code ? em : ''}${title}${i ? ` (${L.cont})` : ''}`, description, color, ...(race ? { race, emoji: code ? '' : em } : {}) });
     });
   // What belongs to no race, the races one embed each, older versions' sections, the technical list.
@@ -89,7 +94,7 @@ export function discordMessages(c, lang = 'ru', tech = false, emojis = {}) {
     ...SECTIONS.filter(([k]) => !first.includes(k)), ...(tech ? [TECH] : [])];
   for (const [key, emoji, color] of keys) {
     if (!c.sections[key]) continue;
-    if (key === 'races') for (const [race, ls] of raceBlocks(c.sections.races)) add(race || L.other, ls.join('\n').trim(), RACE_COLOR, race);
+    if (key === 'races') for (const [race, ls] of raceBlocks(c.sections.races)) add(race || L.other, ls.join('\n').trim(), raceColor(race), race);
     else add(`${emoji} ${L[key]}`, c.sections[key], color);
   }
   const messages = [{ content, embeds: [] }];
@@ -188,7 +193,6 @@ export async function postChangelog(ctx, c, { lang, again, format = 'plain', rol
   const messages = previewMessages(c, { lang, format, role, emojis, tech }).map(m => m.embeds ? { ...m, embeds: m.embeds.map(({ race, emoji, ...e }) => e) } : m);
   const hook = webhookUrl(ctx.env);
   if (!hook) throw new ApiError(503, 'no_webhook');
-  if (!c.published) throw new ApiError(400, 'not_published');
   const posted = await ctx.db.prepare(`SELECT details FROM web_audit WHERE game_id=? AND action='changelog.discord' AND target=?
     ORDER BY id DESC LIMIT 1`).bind(ctx.game, c.version).first();
   if (posted && !again) throw new ApiError(409, 'already_posted');

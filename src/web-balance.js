@@ -321,6 +321,17 @@ async function markDone(ctx, body) {
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
+// The developer writes the patch a proposal is for or went into, alone: {id, patch}; empty clears it.
+async function setPatch(ctx, body) {
+  requireAccess(ctx, 'developer');
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), patch = cleanPatch(body.patch ?? ''), g = guard(ctx, 'developer');
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET done_patch=? WHERE id=? AND deleted_at IS NULL AND done_patch<>? AND ${g.sql}`)
+    .bind(patch, row.id, patch, ...g.values), 'balance.patch', row.battletag, `${row.id}: ${patch}`, { allowEmpty: true });
+  await syncProposal(ctx, row.id);
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
 // The author takes a proposal back while it is being voted on; the developer any time.
 async function remove(ctx, body) {
   requirePosting(ctx);
@@ -456,6 +467,7 @@ export async function balanceRoute(context) {
   if (name === 'uncomment') return json(await unnote(ctx, body));
   if (name === 'verdict') return json(await verdict(ctx, body));
   if (name === 'done') return json(await markDone(ctx, body));
+  if (name === 'patch') return json(await setPatch(ctx, body));
   if (name === 'delete') return json(await remove(ctx, body));
   if (name === 'helper') return json(await changeHelper(ctx, body));
   // The developer connects the balance section to a Trello board, or syncs its cards again.

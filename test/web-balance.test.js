@@ -342,4 +342,11 @@ test('admins and the developer mark a proposal done, apart from its verdict, and
   assert.equal(marked.patch, '1.59c');
   assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal.done.patch, '1.59c');
   assert.equal((await (await post(env, 'bob', 'verdict', { id: proposal.id, verdict: 'next', patch: '' })).json()).proposal.patch, '');
+  // The patch field alone: developers only, written and cleared without touching the marks.
+  assert.equal((await post(env, 'alice', 'patch', { id: proposal.id, patch: '1.6' })).status, 403);
+  assert.equal((await post(env, 'bob', 'patch', { id: proposal.id, patch: 'x'.repeat(25) })).status, 400);
+  const field = (await (await post(env, 'bob', 'patch', { id: proposal.id, patch: ' 1.6 ' })).json()).proposal;
+  assert.deepEqual([field.patch, field.verdict.mark, !!field.done], ['1.6', 'next', true]);
+  assert.equal((await (await post(env, 'bob', 'patch', { id: proposal.id, patch: '1.6' })).json()).proposal.patch, '1.6', 'the same patch again is fine');
+  assert.equal((await (await post(env, 'bob', 'patch', { id: proposal.id, patch: '' })).json()).proposal.patch, '');
 });

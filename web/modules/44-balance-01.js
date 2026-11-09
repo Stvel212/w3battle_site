@@ -241,26 +241,12 @@ async function blPage(scopeSlug, itemCode) {
     const gs = card.querySelector("[data-gsave]");
     gs && (gs.onclick = () => act("group", { group: blGroupValue(card.querySelector(".blgrpset") ) }));
     const done = card.querySelector("[data-done]");
-    // Marking done asks which patch it went into (empty for none); the last one is offered again.
-    const askPatch = (was) => {
-      let v = prompt(t("bal.done.patchAsk"), was != null ? was : BL.patch || "");
-      return v == null ? null : (v = v.trim(), v && (BL.patch = v), v);
-    };
-    done && (done.onclick = () => {
-      if (done.dataset.done === "1") return act("done", { done: !1 });
-      // A patch given with the mark already: done in it, no question.
-      const own = list.find((q) => q.id === id);
-      if (own && own.patch) return act("done", { done: !0 });
-      const patch = askPatch();
-      patch != null && act("done", { done: !0, patch });
-    });
-    const dp = card.querySelector("[data-dpatch]");
-    dp && (dp.onclick = () => {
-      const p = list.find((q) => q.id === id), patch = askPatch(p && p.done ? p.done.patch : "");
-      patch != null && act("done", { done: !0, patch });
-    });
+    // The patch field in the head: saved when it changes (Enter or leaving it); Done is marked in it.
+    const pf = card.querySelector(".blpatchtop"), patchNow = () => pf ? pf.value.trim().replace(/\s+/g, " ") : "";
+    pf && (pf.onchange = () => act("patch", { patch: patchNow() }), pf.onkeydown = (e) => e.key === "Enter" && pf.blur());
+    done && (done.onclick = () => done.dataset.done === "1" ? act("done", { done: !1 }) : act("done", { done: !0, patch: patchNow() }));
     const mark = card.querySelector("[data-mark]");
-    mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".blmarknote").value.trim(), patch: card.querySelector(".blpatchin").value.trim() }));
+    mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".blmarknote").value.trim() }));
     card.querySelector("[data-note]").onclick = () => {
       const text = card.querySelector(".blnotef textarea").value.trim();
       text && act("comment", { text });
@@ -272,7 +258,7 @@ async function blPage(scopeSlug, itemCode) {
   $("#blhelp") && ($("#blhelp").onclick = () => blHelpers($("#blhelpers")));
   $("#bltrb") && ($("#bltrb").onclick = () => blTrello($("#bltrello"), reload));
   // A link to one proposal (#p123, as Trello's cards give): its tab, then the card.
-  const want = /^#p(d+)$/.exec(location.hash), wanted = want && list.find((q) => q.id === +want[1]);
+  const want = /^#p(\d+)$/.exec(location.hash), wanted = want && list.find((q) => q.id === +want[1]);
   if (wanted && BL.hashed !== location.hash) {
     BL.hashed = location.hash;
     const el = document.getElementById("p" + wanted.id);

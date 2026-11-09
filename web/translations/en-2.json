@@ -1258,6 +1258,7 @@
       "hookHint": "The saved version is posted in the chosen layout; webhook messages hold 2000 characters even with Nitro.",
       "hookPub": "Publish the changelog first.",
       "hookNone": "The Discord webhook is not set up (secret DISCORD_CHANGELOG_WEBHOOK).",
+      "emoSure": "No icon or server emoji for: {r}. Headings get :Name:, which Discord will not show until the server has that emoji. Save anyway?",
       "hookSure": "Post the changelog of {v} to Discord?",
       "hookAgain": "{v} was already posted to Discord. Post it again?",
       "hookSending": "Posting…",

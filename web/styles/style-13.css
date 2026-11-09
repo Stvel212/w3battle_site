@@ -100,6 +100,7 @@ details.mpsec[open] summary { margin-bottom: 6px; }
 .mpdc-msg .md h3.mdh { font-size: 1.5rem; } .mpdc-msg .md h4.mdh { font-size: 1.25rem; } .mpdc-msg .md h5.mdh { font-size: 1.05rem; }
 .mpdc-msg .md .mdsub { color: #949ba4; }
 .mpdc-msg .md code { background: #2b2d31; }
+.mps-races h3 .mpdc-emo { margin-right: .35em; }
 .mpdc-emo { width: 1.375em; height: 1.375em; vertical-align: -.3em; object-fit: contain; }
 .mpdc-role { background: rgba(88, 101, 242, .3); color: #c9cdfb; border-radius: 3px; padding: 0 2px; font-weight: 500; }
 .mpdc-emb { border-left: 4px solid var(--c); background: #2b2d31; border-radius: 4px; padding: 8px 14px 10px 12px; margin-top: 6px; max-width: 520px; }

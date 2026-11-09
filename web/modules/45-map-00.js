@@ -27,7 +27,9 @@ function mpRaceBlocks(text) {
   }
   return out.map(([r, ls]) => [r, ls.join("\n").trim()]).filter(([, s]) => s);
 }
-const mpRacesText = (blocks) => blocks.filter(([r, s]) => r.trim() && s.trim()).map(([r, s]) => `## ${mpRaceEmo(r.trim())}**${r.trim()}**\n\n${s.trim()}`).join("\n\n");
+// The emoji of a heading: the server emoji given for the race, none for "-", else the race's name (:Murloc:).
+const mpHeadEmo = (r, emojis) => { const own = (emojis && emojis[r]) || ""; return own === "-" ? "" : /^<a?:\w{2,32}:\d{5,25}>$/.test(own) ? own + " " : mpRaceEmo(r); };
+const mpRacesText = (blocks, emojis) => blocks.filter(([r, s]) => r.trim() && s.trim()).map(([r, s]) => `## ${mpHeadEmo(r.trim(), emojis)}**${r.trim()}**\n\n${s.trim()}`).join("\n\n");
 // The technical list (from the map's git history) stays on the site: Discord gets the rest.
 const MP_DC = MP_SECTIONS.filter(([k]) => k !== "tech");
 // The map's files on the site, one per platform.
@@ -133,7 +135,7 @@ function mpCard(c, open) {
       <div class="mpacts">${mpDlButtons(c, "btn ghost2 small mpfile", !1)}
       ${open != null ? `<button type="button" class="btn ghost2 small" data-tog="${c.id}" aria-expanded="${open}">${t(open ? "mp.hide" : "mp.show")}</button>` : ""}
       ${MP.data && MP.data.canEdit && c.id ? `<a class="btn ghost2 small" href="/admin/map/${c.id}">${t("tl.edit")}</a>` : ""}</div></header>
-    <div class="mpbody"${open === !1 ? " hidden" : ""}>${secs.length ? secs.map(([k, e]) => k === "races" ? mpRaceBlocks(c.sections.races).map(([race, s]) => `<section class="mpsec mps-races"><h3>${race ? esc(race) : t("mp.sec.races")}</h3><div class="md">${mdHtml(s)}</div></section>`).join("")
+    <div class="mpbody"${open === !1 ? " hidden" : ""}>${secs.length ? secs.map(([k, e]) => k === "races" ? mpRaceBlocks(c.sections.races).map(([race, s]) => `<section class="mpsec mps-races"><h3>${race ? (mpRaceImg(race.replace(/[^A-Za-z0-9]/g, "")) && mpRaceImg(race.replace(/[^A-Za-z0-9]/g, "")) + " ") + esc(race) : t("mp.sec.races")}</h3><div class="md">${mdHtml(s)}</div></section>`).join("")
       : k === "tech" && MP.filter !== "tech" ? `<details class="mpsec mps-tech"><summary><h3><span aria-hidden="true">${e}</span> ${t("mp.sec.tech")}</h3></summary><div class="md">${mdHtml(c.sections[k])}</div></details>`
       : `<section class="mpsec mps-${k}"><h3><span aria-hidden="true">${e}</span> ${t("mp.sec." + k)}</h3><div class="md">${mdHtml(c.sections[k])}</div></section>`).join("") : `<p class="muted">${t("mp.noneInFilter")}</p>`}</div>
   </article>`;

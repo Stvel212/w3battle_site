@@ -2,6 +2,7 @@ import { ApiError, gameFrom, integer, json, readJson, requirePosting, requireSta
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { postChangelog, previewMessages, webhookUrl } from './web-map-discord.js';
+import { withRaceEmoji } from './web-map-emoji.js';
 import { gitCommits, gitCompare } from './web-map-git.js';
 import { deleteFile, deleteFiles, download, filesOf, uploadAbort, uploadDone, uploadPart, uploadStart } from './web-map-files.js';
 
@@ -47,7 +48,7 @@ export function cleanChangelog(body, now) {
   const sections = {};
   for (const key of SECTIONS) {
     const text = cleanText(given[key], key === 'races' ? MAX_RACES : MAX_SECTION, 'bad_section');
-    text && (sections[key] = text);
+    text && (sections[key] = key === 'races' ? withRaceEmoji(text) : text);
   }
   if (typeof body.published !== 'boolean' && body.published != null) throw new ApiError(400, 'bad_changelog');
   const published = body.published === true;

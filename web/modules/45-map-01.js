@@ -263,7 +263,7 @@ async function adMapEdit(box, c) {
       const v = el.value.trim();
       v ? x.sections[el.dataset.s] = v : delete x.sections[el.dataset.s];
     });
-    const races = mpRacesText([...box.querySelectorAll(".mprace")].map((r) => [r.querySelector("[data-race]").value, r.querySelector("[data-rbody]").value]));
+    const races = mpRacesText([...box.querySelectorAll(".mprace")].map((r) => [r.querySelector("[data-race]").value, r.querySelector("[data-rbody]").value]), S.emojis);
     races ? x.sections.races = races : delete x.sections.races;
     return x;
   };
@@ -462,7 +462,12 @@ async function adMapEdit(box, c) {
     e.target.disabled = !1;
   };
   $$("#mpsave").onclick = async (e) => {
-    read(), err.textContent = "", e.target.disabled = !0;
+    // Before saving, every race heading is checked once more: the stored text is compared with the headings as they should be
+    // (the emoji by the race's name or its server emoji); a race with no picture to show asks first.
+    read();
+    const odd = [...box.querySelectorAll(".mprace")].map((r) => r.querySelector("[data-race]").value.trim()).filter((n) => n && !S.emojis[n] && !MP_RACE_ICO.includes(n.replace(/[^A-Za-z0-9]/g, "")));
+    if (odd.length && !confirm(t("mp.adm.emoSure", { r: odd.join(", ") }))) return;
+    err.textContent = "", e.target.disabled = !0;
     try {
       const body = { version: x.version, title: x.title, released: x.released, sections: x.sections, download: x.download, published: x.published };
       c && (body.id = c.id, body.updated = c.updated);

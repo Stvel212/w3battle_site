@@ -103,6 +103,16 @@ export function discordMessages(c, lang = 'ru', tech = false) {
 const KIND = { ru: { global: 'Глобальные изменения', buffs: 'Баффы', nerfs: 'Нерфы', reworks: 'Реворки', fixes: 'Исправления багов', other: 'Прочее' },
   en: { global: 'Global Changes', buffs: 'Buffs', nerfs: 'Nerfs', reworks: 'Reworks', fixes: 'Bug Fixes', other: 'Other Changes' } };
 const EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
+// A race's emoji at the head of its block. A server emoji given for the race (<:name:id>) is used; without one the emoji is
+// written by its name, as the community's emojis are named after the race (:Human:, :NightElf:, :KulTiras:), which Discord turns into the
+// picture when the text is typed or pasted in by hand. "-" for a race leaves it without.
+const raceEmoji = (emojis, race) => {
+  const own = emojis[race] || '';
+  if (own === '-') return '';
+  if (EMOJI.test(own)) return own + ' ';
+  const name = race.replace(/[^A-Za-z0-9]/g, '');
+  return name ? `:${name}: ` : '';
+};
 export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 2000, tech = false } = {}) {
   const max = limit - 10;
   const L = LABELS[lang] || LABELS.ru, K = KIND[lang] || KIND.ru, races = new Map();
@@ -124,7 +134,7 @@ export function plainMessages(c, lang = 'ru', { role = '', emojis = {}, limit = 
   const blocks = [], own = raceBlocks(c.sections.races);
   const order = [...new Set(['', ...own.keys(), ...races.keys()])].filter(r => races.has(r) || own.has(r));
   for (const race of order) {
-    const kinds = races.get(race) || new Map(), title = race ? `## ${EMOJI.test(emojis[race] || '') ? emojis[race] + ' ' : ''}**${race}**` : '';
+    const kinds = races.get(race) || new Map(), title = race ? `## ${raceEmoji(emojis, race)}**${race}**` : '';
     const body = race && own.has(race) ? [...own.get(race), ''] : [];
     for (const [key] of SECTIONS) {
       const ls = (kinds.get(key) || []).join('\n').trim();

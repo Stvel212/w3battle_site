@@ -1269,7 +1269,7 @@
       "role": "Role ID to mention",
       "roleHint": "E.g. Reborn enjoyer: right-click the role in the server settings → Copy Role ID (developer mode). Only this role is pinged.",
       "emoji": "Race emojis",
-      "emojiHint": "A server emoji code: type \\:rogue: in Discord and copy what it turns into, like <:rogue:123…>. Kept in this browser.",
+      "emojiHint": "The emoji at the head of a race is put in by itself from the race's name (:Human:, :NightElf:, :KulTiras:), and Discord turns it into the picture when pasted by hand. To use a server emoji code instead, paste it here (<:rogue:123…>); a dash (-) leaves the race without. Kept in this browser.",
       "emojiNone": "The text has no race headings yet (### Race).",
       "git": "Technical list from git",
       "gitHint": "The map repository's commits: pick the first and the last, and the site drafts patch notes by race. In each race: bug fixes (how a mechanic works changed), balance changes (numbers of bonuses, upgrades and units) and heroes (heroes and SU). What is new or reworked comes with what it does, from its tooltip. The map's technical files are left out. The draft goes into the race blocks, what belongs to no race into Global changes. A PATCHNOTES_*.md changed in the repository can be imported.",

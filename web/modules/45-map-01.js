@@ -303,7 +303,7 @@ async function adMapEdit(box, c) {
     $$("#mpprev").innerHTML = Object.keys(x.sections).length ? mpCard(Object.assign({}, x, { published: !0, version: x.version || "?" })) : `<p class="muted">${t("mp.adm.empty")}</p>`;
     // One emoji field per race the changelog names, kept while typing in them.
     const emos = $$("#mpemos"), names = [...mpRaces(x).keys()].filter(Boolean);
-    emos.dataset.names !== names.join("|") && (emos.dataset.names = names.join("|"), emos.innerHTML = names.map((n) => `<label class="tf"><span>${esc(n)}</span><input data-emo="${esc(n)}" maxlength="60" placeholder="<:name:123…>" value="${esc(S.emojis[n] || "")}"></label>`).join("") || `<p class="muted small">${t("mp.adm.emojiNone")}</p>`,
+    emos.dataset.names !== names.join("|") && (emos.dataset.names = names.join("|"), emos.innerHTML = names.map((n) => `<label class="tf"><span>${esc(n)}</span><input data-emo="${esc(n)}" maxlength="60" placeholder=":${esc(n.replace(/[^A-Za-z0-9]/g, ""))}:" value="${esc(S.emojis[n] || "")}"></label>`).join("") || `<p class="muted small">${t("mp.adm.emojiNone")}</p>`,
       emos.querySelectorAll("[data-emo]").forEach((el) => el.oninput = () => {
         const v = el.value.trim();
         v ? S.emojis[el.dataset.emo] = v : delete S.emojis[el.dataset.emo], el.classList.toggle("bad", !!v && !MP_EMOJI.test(v)), store.set("mpemoji", JSON.stringify(S.emojis)), update();

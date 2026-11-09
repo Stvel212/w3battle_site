@@ -173,3 +173,16 @@ test('single elimination: the first round follows the organizer\'s draw when it 
   advanceIfDone(t, 2);
   assert.deepEqual(t.rounds[1].lobbies[0].players.slice().sort(), ['A#1', 'C#3']);
 });
+
+test('single elimination: a game with a marked winner sends only the winner to round 2, even when two advance', () => {
+  const t = { format: 'se', lobbySize: 4, advance: 2, status: 'running', seeds: ['A#1', 'B#2', 'C#3', 'D#4', 'E#5', 'F#6', 'G#7', 'H#8'], lobbySeq: 0, rounds: [], points: [3, 2, 1, 0] };
+  t.rounds = startRounds(t, 1);
+  const [one, two] = t.rounds[0].lobbies;
+  // Game one: only the winner is marked; game two: full places, two advance.
+  Object.assign(one, { winner: one.players[0], places: Object.fromEntries(one.players.map((bt, i) => [bt, i + 1])) });
+  Object.assign(two, { places: Object.fromEntries(two.players.map((bt, i) => [bt, i + 1])) });
+  advanceIfDone(t, 2);
+  const next = t.rounds[1].lobbies.flatMap(l => l.players);
+  assert.equal(next.includes(one.players[0]), true); assert.equal(next.includes(one.players[1]), false, 'the second of a game with a winner does not advance');
+  assert.equal(next.includes(two.players[0]) && next.includes(two.players[1]), true);
+});

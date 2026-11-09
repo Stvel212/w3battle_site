@@ -209,7 +209,8 @@ function advanceRound(t, now) {
   } else if (r.stage === 'se') {
     const advancing = [];
     for (let place = 1; place <= t.advance; place++) {
-      advancing.push(...r.lobbies.filter(l => place <= advanceCount(l.players.length, t.advance))
+      // A game with a winner marked sends the winner alone to the next round.
+      advancing.push(...r.lobbies.filter(l => place <= (l.winner ? 1 : advanceCount(l.players.length, t.advance)))
         .map(l => l.players.find(bt => l.places[bt] === place)).filter(Boolean).map(bt => swapped(t, bt))
         .sort((a, b) => seedOf(t, a) - seedOf(t, b)));
     }

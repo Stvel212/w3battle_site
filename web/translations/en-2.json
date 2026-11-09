@@ -375,7 +375,8 @@
       "title": "Draw of the first round",
       "info": "Participants: {n}. Up to {k} players in a game. Draw by lot or place them in the games by hand; without a draw the players are spread by the seeding.",
       "lobbyN": "Game {n}",
-      "addLobby": "game"
+      "addLobby": "game",
+      "startFirst": "Winners and results can be entered once the tournament has started (the Start button on the Manage tab)."
     },
     "subs": {
       "title": "Substitutes",

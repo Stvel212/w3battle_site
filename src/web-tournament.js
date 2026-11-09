@@ -328,10 +328,9 @@ async function result(ctx, t, body) {
     return;
   }
   if (body.winner !== undefined) {
-    // Only the winner is marked: it takes the first place, the others follow by seed. Fits a lobby of which one advances.
+    // Only the winner is marked: it takes the first place and alone goes on, the others follow by seed.
     const win = lobby.players.find(bt => bt.toLowerCase() === String(body.winner).toLowerCase());
     if (!win) throw new ApiError(400, 'bad_places');
-    if (advanceCount(lobby.players.length, t.advance) !== 1) throw new ApiError(400, 'need_places');
     const rest = lobby.players.filter(bt => bt !== win).sort((a, b) => seedOf(t, a) - seedOf(t, b));
     Object.assign(lobby, { places: Object.fromEntries([[win, 1], ...rest.map((bt, i) => [bt, i + 2])]), winner: win, game: '', matchId: null, at: ctx.now, by: ctx.user.bt });
     t.rounds.length = index + 1;

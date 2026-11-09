@@ -125,7 +125,7 @@ export function tournamentFull(t, user, countries = new Map()) {
       lobbies: r.lobbies.map(l => ({ id: l.id, group: l.group, track: l.track || null, final: !!l.final, bye: !!l.bye,
         players: l.players.map(bt => ({ bt, seed: seedOf(t, bt), team: isTeam(t) ? teamIndex(t, bt) : null, place: l.places?.[bt] ?? null,
           pts: l.places && ['group', 'swiss'].includes(r.stage) ? t.points[l.places[bt] - 1] : null,
-          advances: !!l.places && ['se', 'de'].includes(r.stage) && l.track !== 'F' && l.places[bt] <= advanceCount(l.players.length, t.advance), ...country(bt) })),
+          advances: !!l.places && ['se', 'de'].includes(r.stage) && l.track !== 'F' && l.places[bt] <= (l.winner ? 1 : advanceCount(l.players.length, t.advance)), ...country(bt) })),
         done: !!l.places, game: l.game, matchId: l.matchId, at: l.at,
       })),
     })),

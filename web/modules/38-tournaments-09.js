@@ -12,7 +12,7 @@ function tourSeBracket(x, box) {
   const card = (title, l, canEdit) => {
     const won = l.done && !l.bye, sorted = l.players.slice().sort((a, b) => (a.place || 9) - (b.place || 9) || a.seed - b.seed);
     return `<article class="tpm${l.done ? " done" : ""}"><header><b>${esc(title)}</b>${tgame(l.game)}<span class="tpst">${l.bye ? t("tour.bye") : l.done ? t("tour.team.finished") : t("tour.pending")}</span></header>
-      ${sorted.map((p) => `<div class="tpt${won && p.place === 1 ? " win" : p.place ? " p" + p.place : ""}"><i class="tpp">${won && p.place === 1 ? tourIco("trophy") : p.place || "·"}</i><div class="tpw"><b>${tdot(p.bt)}${tname(p.bt)}</b></div>${canEdit && !l.bye && x.status === "running" && x.advance === 1 ? `<button type="button" class="btn ${won && p.place === 1 ? "primary" : "ghost2"} sm tlw" data-lw="${l.id}" data-lb="${esc(p.bt)}" title="${esc(t(won && p.place === 1 ? "tour.team.winnerClear" : "tour.team.winnerSet"))}">${tourIco("trophy")}</button>` : ""}</div>`).join("")}
+      ${sorted.map((p) => `<div class="tpt${won && p.place === 1 ? " win" : p.place ? " p" + p.place : ""}"><i class="tpp">${won && p.place === 1 ? tourIco("trophy") : p.place || "·"}</i><div class="tpw"><b>${tdot(p.bt)}${tname(p.bt)}</b></div>${canEdit && !l.bye && x.status === "running" ? `<button type="button" class="btn ${won && p.place === 1 ? "primary" : "ghost2"} sm tlw" data-lw="${l.id}" data-lb="${esc(p.bt)}" title="${esc(t(won && p.place === 1 ? "tour.team.winnerClear" : "tour.team.winnerSet"))}">${tourIco("trophy")}</button>` : ""}</div>`).join("")}
       ${canEdit && !l.bye && x.status === "running" ? `<button type="button" class="linkbtn" data-res="${l.id}">${l.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`;
   };
   const view = (canEdit) => rounds.length ? `<div class="tptours">${rounds.map((r) => `<section class="tptour"><div class="tpgrid">${r.lobbies.map((l) => card(r.title, l, canEdit)).join("")}</div></section>`).join("")}</div>` : `<div class="panel empty">${t("tour.team.noGrid")}</div>`;
@@ -20,7 +20,7 @@ function tourSeBracket(x, box) {
   const people = x.players.filter((p) => p.sel).map((p) => p.bt), k = x.lobbySize || 4;
   const tools = pre ? `<section class="panel tbox tbtools"><h3>${t("tour.draw.title")}</h3><p class="muted small">${t("tour.draw.info", { n: people.length, k })}</p>
       <div class="tresa"><span class="terr" id="tgerr" role="alert"></span><button type="button" class="btn primary" data-draw="random"${people.length < 2 ? " disabled" : ""}>${t("tour.team.gridRandom")}</button><button type="button" class="btn ghost2" data-draw="manual"${people.length < 2 ? " disabled" : ""}>${t("tour.team.gridManual")}</button>${x.draw.length ? `<button type="button" class="btn ghost2 danger" data-draw="clear">${t("tour.team.gridClear")}</button>` : ""}</div><div id="tgman"></div></section>` : "";
-  box.innerHTML = bar + tools + tourSwapBox(x) + `<p class="terr" id="tserr" role="alert"></p>` + view(!0);
+  box.innerHTML = bar + tools + tourSwapBox(x) + (x.status === "running" ? "" : `<p class="muted small">${t("tour.draw.startFirst")}</p>`) + `<p class="terr" id="tserr" role="alert"></p>` + view(!0);
   bindBar(), tourSwapBind(x, box, "bracket");
   const send = async (body, errEl) => {
     try {

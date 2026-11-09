@@ -4,6 +4,9 @@
 export const SERVER_EMOJI = /^<a?:\w{2,32}:\d{5,25}>$/;
 const HEAD_EMOJI = /^(?:<a?:\w{2,32}:\d{5,25}>|:\w{2,32}:)\s*/;
 
+// Blocks that are not a race get no emoji (the name without spaces: Ultimates).
+export const NO_EMOJI = /^ultimates?$/i;
+
 // A race heading's name: the bold marks and a leading emoji taken off.
 export const raceName = heading => String(heading || '').replace(/\*\*/g, '').trim().replace(HEAD_EMOJI, '').trim();
 
@@ -25,5 +28,5 @@ export function raceEmoji(emojis, race) {
   if (own === '-') return '';
   if (SERVER_EMOJI.test(own)) return own + ' ';
   const name = String(race || '').replace(/[^A-Za-z0-9]/g, '');
-  return name ? `:${name}: ` : '';
+  return name && !NO_EMOJI.test(name) ?`:${name}: ` : '';
 }

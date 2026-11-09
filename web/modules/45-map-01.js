@@ -315,15 +315,34 @@ async function adMapEdit(box, c) {
   let msgs = [], seq = 0, timer = 0;
   const opts = () => ({ tech: S.tech, lang: S.lang, format: S.fmt === "kind" ? "embeds" : "plain", role: /^\d{5,25}$/.test(S.role) ? S.role : "",
     emojis: Object.fromEntries(Object.entries(S.emojis).filter(([, v]) => MP_EMOJI.test(v))) });
+  // The messages' text in pieces of at most the limit, broken between lines (a longer line between words).
+  const textParts = () => {
+    const max = (S.fmt === "kind" ? 2000 : S.limit) - 10, out = [];
+    for (const s of msgs.map(mpDcPlain)) {
+      if (s.length <= max) { out.push(s); continue; }
+      let cur = "";
+      for (let line of s.split("\n")) {
+        for (; line.length > max;) {
+          const cut = line.lastIndexOf(" ", max), at = cut > max / 2 ? cut : max;
+          cur && (out.push(cur), cur = ""), out.push(line.slice(0, at)), line = line.slice(at).trimStart();
+        }
+        cur && cur.length + 1 + line.length > max ? (out.push(cur), cur = line) : cur = cur ? cur + "\n" + line : line;
+      }
+      cur.trim() && out.push(cur);
+    }
+    return out.map((p) => p.trim()).filter(Boolean);
+  };
   const draw = () => {
     const el = $$("#mpparts"), lim = S.fmt === "kind" ? 2000 : S.limit, role = /^\d{5,25}$/.test(S.role) ? "Reborn enjoyer" : "";
     if (!Object.keys(x.sections).filter((k) => S.tech || k !== "tech").length) return el.innerHTML = `<p class="muted">${t("mp.adm.empty")}</p>`;
     const total = msgs.reduce((n, m) => n + mpDcSize(m), 0);
-    el.innerHTML = `<p class="muted small">${t("mp.adm.total", { n: total, p: msgs.length })}${x.sections.tech && !S.tech ? " " + t("mp.adm.noTech") : ""}</p>` + msgs.map((m, i) => S.view === "text"
-      ? `<div class="mppart"><div class="mppart-h"><b>${t("mp.adm.part", { i: i + 1, n: msgs.length })}</b><span class="muted small">${mpDcSize(m)} / ${lim}</span>
-        <button type="button" class="btn ghost2 small" data-copy="${i}">${t("mp.adm.copy")}</button></div><pre class="mppre">${esc(mpDcPlain(m))}</pre></div>`
-      : mpDcMsg(m, i, msgs.length, lim, role)).join("");
-    el.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copy(mpDcPlain(msgs[+b.dataset.copy]), b));
+    // The text to paste by hand is cut into messages of the limit (an embed layout's message is longer: 6000 characters of embeds).
+    const texts = textParts();
+    el.innerHTML = `<p class="muted small">${t("mp.adm.total", { n: S.view === "text" ? texts.reduce((n, s) => n + s.length, 0) : total, p: S.view === "text" ? texts.length : msgs.length })}${x.sections.tech && !S.tech ? " " + t("mp.adm.noTech") : ""}</p>` + (S.view === "text" ? texts.map((s, i) =>
+      `<div class="mppart"><div class="mppart-h"><b>${t("mp.adm.part", { i: i + 1, n: texts.length })}</b><span class="muted small">${s.length} / ${lim}</span>
+        <button type="button" class="btn ghost2 small" data-copy="${i}">${t("mp.adm.copy")}</button></div><pre class="mppre">${esc(s)}</pre></div>`)
+      : msgs.map((m, i) => mpDcMsg(m, i, msgs.length, lim, role))).join("");
+    el.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copy(texts[+b.dataset.copy], b));
   };
   const messages = async () => {
     const n = ++seq;
@@ -465,7 +484,7 @@ async function adMapEdit(box, c) {
     // Before saving, every race heading is checked once more: the stored text is compared with the headings as they should be
     // (the emoji by the race's name or its server emoji); a race with no picture to show asks first.
     read();
-    const odd = [...box.querySelectorAll(".mprace")].map((r) => r.querySelector("[data-race]").value.trim()).filter((n) => n && !S.emojis[n] && !MP_RACE_ICO.includes(n.replace(/[^A-Za-z0-9]/g, "")));
+    const odd = [...box.querySelectorAll(".mprace")].map((r) => r.querySelector("[data-race]").value.trim()).filter((n) => n && !S.emojis[n] && !/^ultimates?$/i.test(n.replace(/[^A-Za-z0-9]/g, "")) && !MP_RACE_ICO.includes(n.replace(/[^A-Za-z0-9]/g, "")));
     if (odd.length && !confirm(t("mp.adm.emoSure", { r: odd.join(", ") }))) return;
     err.textContent = "", e.target.disabled = !0;
     try {

@@ -2,7 +2,7 @@
 // screborn.uk (a race strip, icon panels with tooltips, race charts), drawn from the
 // same map data and recorded matches as the regular pages. /lab/race/<code>, /lab/stats, /lab/misc, /lab/artifacts,
 // /lab/ultimates.
-const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], mm: null, ref: 25, bsort: "wrp", rsort: "rr", off: new Set() };
+const LAB = { tips: [], pinned: null, mode: "metrics", sort: "wr", min: 1, race: null, rmode: "metrics", src: "w3c", ver: "", pc: [0, 100], mm: null, ref: 25, bsort: "wra", rsort: "rr", off: new Set() };
 // The lobby MMR bounds of the statistics: typed MMR (mm, [from, to], either null
 // for open) when set, else the percentiles pc of the sorted lobby MMRs; ±Infinity is open.
 function labMmrBounds(sorted, pc, mm) {
@@ -315,8 +315,8 @@ function labColumns(items, keys, ref, cut) {
   const mx = Math.max(0, ...items.flatMap((x) => keys.map((k) => x[k] || 0))), top = cut ? [25, 50, 75, 100].find((v) => mx <= v) || 100 : 100;
   const scale = cut ? ` style="--lab-h:calc(var(--lab-full, 300px) * ${top / 100});--lab-step:calc(var(--lab-full, 300px) / 4)"` : "";
   return `<div class="labchart"${scale}><div class="labaxis">${[100, 75, 50, 25, 0].filter((v) => v <= top).map((v) => `<span style="bottom:${v / top * 100}%">${v}%</span>`).join("")}</div>
-    <div class="labcols k${keys.length}">${ref != null && ref <= top ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / top} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, keys.map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]))}>
-      <div class="labbars">${keys.map((k) => `<i class="lb-${k}${LAB.off.has("lb-" + k) ? " off" : ""}" style="height:${Math.max(0.5, Math.min(100, (x[k] || 0) / top * 100))}%"><span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
+    <div class="labcols k${keys.length}">${ref != null && ref <= top ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / top} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, (x.tipKeys || keys).map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]))}>
+      <div class="labbars">${keys.map((k) => `<i class="lb-${k}${LAB.off.has("lb-" + k) ? " off" : ""}" style="height:${Math.max(0.5, Math.min(100, (x[k] || 0) / top * 100))}%">${k === "wra" && x.seg ? `<b class="lb-wrp${LAB.off.has("lb-wrp") ? " off" : ""}" style="height:${x.seg[0]}%"></b><b class="lb-wrr${LAB.off.has("lb-wrr") ? " off" : ""}" style="height:${x.seg[1]}%"></b>` : ""}<span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
 }
 // Four columns per item, the share of its games finished in each place.
 function labPlaces(items, ref, cut) {
@@ -370,7 +370,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const k = b.dataset.lk, off = !LAB.off.has(k);
   off ? LAB.off.add(k) : LAB.off.delete(k);
-  document.querySelectorAll(`.labbars i.${k}`).forEach((i) => i.classList.toggle("off", off));
+  document.querySelectorAll(`.labbars .${k}`).forEach((i) => i.classList.toggle("off", off));
   document.querySelectorAll(`.lablegend [data-lk="${k}"]`).forEach((x) => x.setAttribute("aria-pressed", !off));
 });
 // Metrics or places, as a switch between its two names (either name also picks it).
@@ -442,7 +442,7 @@ async function labStats() {
         <div class="labhr"><div class="labctl"><label>${t("lab.sort")} <select id="labrsort">${["rr", "buy"].map((k) => `<option value="${k}"${LAB.rsort === k ? " selected" : ""}>${t("lab.rs." + k)}</option>`).join("")}</select></label></div></div></div><div id="labrr"></div></section>
       <section class="labcard"><div class="labhead labhead3"><h2 class="labh">${t("lab.byRace")}</h2>
         <div class="labhr"><div class="labctl"><label>${t("lab.ref")} <input id="labbref" type="number" min="0" max="100" value="${LAB.ref}"></label>
-          <label>${t("lab.sort")} <select id="labbsort">${["pick", "wrp", "wrr", "wra", "p1", "p2", "p3", "p4"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${/^p\d$/.test(k) ? t("lab.place", { n: k[1] }) : t("lab.b." + k)}</option>`).join("")}</select></label></div>${labToggle("labrm", LAB.rmode)}</div></div>
+          <label>${t("lab.sort")} <select id="labbsort">${["pick", "wra", "wrp", "wrr", "p1", "p2", "p3", "p4"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${/^p\d$/.test(k) ? t("lab.place", { n: k[1] }) : t("lab.b." + k)}</option>`).join("")}</select></label></div>${labToggle("labrm", LAB.rmode)}</div></div>
         ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
     function races() {
       const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 43)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
@@ -552,11 +552,12 @@ async function labStats() {
       });
       const bonuses = [...B.values()].map((b) => ({ title: `${codeName(b.c)} — ${t("lab.chosen")}: ${b.pick}, ${fmtPct(pct(b.pickW, b.pick))} · ${t("lab.rolled")}: ${b.rnd}, ${fmtPct(pct(b.rndW, b.rnd))}`,
         icon: icon(b.c, 43), pick: pct(b.pick, ownP.length || 1), wrp: b.pick ? pct(b.pickW, b.pick) : null, wrr: b.rnd ? pct(b.rndW, b.rnd) : null,
-        // Overall: the picked and the rolled games together.
-        wra: b.pick + b.rnd ? pct(b.pickW + b.rndW, b.pick + b.rnd) : null }))
+        // Overall: the picked and the rolled games together, split by each one's share of the wins.
+        wra: b.pick + b.rnd ? pct(b.pickW + b.rndW, b.pick + b.rnd) : null,
+        seg: b.pickW + b.rndW ? [b.pickW / (b.pickW + b.rndW) * 100, b.rndW / (b.pickW + b.rndW) * 100] : [0, 0], tipKeys: ["wra", "wrp", "wrr"] }))
         .sort((x, y) => (y[LAB.bsort] ?? -1) - (x[LAB.bsort] ?? -1) || y.pick - x.pick);
       const block = (title, list, keys, legend, ref) => `<div class="labsub"><h4>${title}</h4>${labColumns(list, keys, ref)}${legend}</div>`;
-      $("#labrd").innerHTML = head + `<div class="labsub">${labColumns(bonuses, ["pick", "wrp", "wrr", "wra"], LAB.ref, !0)}${labLegend([["lb-pick", t("lab.b.pick")], ["lb-wrp", t("lab.b.wrp")], ["lb-wrr", t("lab.b.wrr")], ["lb-wra", t("lab.b.wra")]])}</div>
+      $("#labrd").innerHTML = head + `<div class="labsub">${labColumns(bonuses.map((b) => ({ ...b, tipKeys: ["pick", "wra", "wrp", "wrr"] })), ["pick", "wra"], LAB.ref, !0)}${labLegend([["lb-pick", t("lab.b.pick")], ["lb-wrp", t("lab.chosen")], ["lb-wrr", t("lab.rolled")]])}</div>
         <div class="labsubs">
         ${block(t("stats.itab.aura"), aura.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}
         ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}</div>`;
@@ -564,7 +565,7 @@ async function labStats() {
     races(), rerolls(), mmrHist(), percentiles(), total && race();
     labToggleWire("labm", () => LAB.mode, (m) => (LAB.mode = m, races())), labToggleWire("labrm", () => LAB.rmode, (m) => {
       // Back to the metrics, a sort by a place gives way to the picks.
-      LAB.rmode = m, m === "metrics" && /^p\d$/.test(LAB.bsort) && (LAB.bsort = "pick", $("#labbsort").value = "pick"), total && race();
+      LAB.rmode = m, m === "metrics" && /^p\d$/.test(LAB.bsort) && (LAB.bsort = "wra", $("#labbsort").value = "wra"), total && race();
     });
     $("#labbref").onchange = (e) => {
       LAB.ref = Math.max(0, Math.min(100, +e.target.value || 0)), total && race();

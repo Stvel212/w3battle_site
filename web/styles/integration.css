@@ -447,8 +447,12 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .lb-rr { background: #f97316; }
 .lb-buy { background: #a855f7; }
 .lb-wrp { background: #22c55e; }
-.lb-wrr { background: #f97316; }
-.lb-wra { background: #a855f7; }
+.lb-wrr { background: #a3e635; }
+.lb-wra { background: linear-gradient(90deg, #22c55e 50%, #a3e635 50%); }
+.labbars i.lb-wra { display: flex; flex-direction: column-reverse; overflow: visible; }
+.labbars i.lb-wra b { display: block; width: 100%; flex: none; }
+.labbars i.lb-wra b:first-of-type { border-radius: 0 0 0 0; }
+.labbars b.off { display: none; }
 /* Statistics (beta): larger type and charts than the race pages */
 .labstats { --lab-h: 300px; --lab-full: 300px; --lab-ico: 38px; }
 .labstats .labnote { font-size: 1rem; }

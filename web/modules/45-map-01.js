@@ -37,10 +37,10 @@ function mpDcText(s, role) {
   return mdHtml(s).replace(/\u0002(\d+)\u0002/g, (_, i) => {
     const [n, id, a] = emo[+i];
     return `<img class="mpdc-emo" alt=":${esc(n)}:" title=":${esc(n)}:" src="https://cdn.discordapp.com/emojis/${id}.${a ? "gif" : "webp"}?size=48">`;
-  }).replace(/\u0003/g, `<span class="mpdc-role">@${esc(role || "role")}</span>`);
+  }).replace(/:([A-Za-z0-9]{2,32}):/g, (m, n) => mpRaceImg(n) || m).replace(/\u0003/g, `<span class="mpdc-role">@${esc(role || "role")}</span>`);
 }
 // The text of a message to paste by hand: an embed's title and text as Markdown.
-const mpDcPlain = (m) => [m.content || "", ...(m.embeds || []).map((e) => `## ${e.title}\n${e.description}`)].filter(Boolean).join("\n\n");
+const mpDcPlain = (m) => [m.content || "", ...(m.embeds || []).map((e) => `## ${e.emoji || ""}${e.title}\n${e.description}`)].filter(Boolean).join("\n\n");
 const mpDcSize = (m) => (m.content || "").length + (m.embeds || []).reduce((n, e) => n + e.title.length + e.description.length, 0);
 function mpDcMsg(m, i, n, limit, role) {
   const size = mpDcSize(m), over = (m.content || "").length > limit;
@@ -49,7 +49,7 @@ function mpDcMsg(m, i, n, limit, role) {
       <button type="button" class="btn ghost2 small" data-copy="${i}">${t("mp.adm.copy")}</button></div>
     <div class="mpdc-msg"><div class="mpdc-av" aria-hidden="true">W3</div><div class="mpdc-b"><div class="mpdc-n"><b>W3Battle</b> <span class="mpdc-bot">${t("mp.adm.app")}</span></div>
       ${m.content ? `<div class="md mpdc-t">${mpDcText(m.content, role)}</div>` : ""}
-      ${(m.embeds || []).map((e) => `<div class="mpdc-emb" style="--c:#${e.color.toString(16).padStart(6, "0")}"><b>${esc(e.title)}</b><div class="md">${mpDcText(e.description, role)}</div></div>`).join("")}</div></div></div>`;
+      ${(m.embeds || []).map((e) => `<div class="mpdc-emb" style="--c:#${e.color.toString(16).padStart(6, "0")}"><b>${e.emoji ? mpRaceImg(e.race.replace(/[^A-Za-z0-9]/g, "")) : ""}${esc(e.title)}</b><div class="md">${mpDcText(e.description, role)}</div></div>`).join("")}</div></div></div>`;
 }
 
 // Pasted Markdown (the repository's PATCHNOTES_*.md, say) into the sections: a

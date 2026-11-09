@@ -8,6 +8,9 @@ const MP_SECTIONS = [["global", "🌐"], ["fixes", "🛠️"], ["races", "🏰"]
 const MP_LEGACY = ["buffs", "nerfs", "reworks", "other"];
 // A race heading's name without a leading emoji (:Murloc: or a server emoji), and the emoji by the race's name.
 const mpRaceName = (h) => String(h || "").replace(/\*\*/g, "").trim().replace(/^(?:<a?:\w{2,32}:\d{5,25}>|:\w{2,32}:)\s*/, "").trim(), mpRaceEmo = (r) => { const n = String(r || "").replace(/[^A-Za-z0-9]/g, ""); return n ? `:${n}: ` : ""; };
+// The race icons the site holds (web/img/<Name>.png, the names of the community's emojis): shown in place of the emoji.
+const MP_RACE_ICO = ["Arakkoa", "BloodElf", "Demon", "Draconid", "Dwarf", "FelOrc", "Gnoll", "Goblin", "Human", "KulTiras", "Murloc", "Naga", "NightElf", "Orc", "Pandaren", "Rogue", "Satyr", "Tauren", "Troll", "Undead", "Venthyr", "Vulpera"];
+const mpRaceImg = (name) => MP_RACE_ICO.includes(name) ? `<img class="mpdc-emo" alt=":${name}:" title=":${name}:" src="__SITE_ASSETS__/img/${name}.png">` : "";
 // The races section's blocks, [race, text] in order (src/web-map-discord.js reads it alike).
 function mpRaceBlocks(text) {
   const out = [];

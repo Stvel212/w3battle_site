@@ -174,7 +174,7 @@ test('the Discord preview gives the messages the webhook would post, without the
   assert.match(r.content, /\n## \*\*Global Changes\*\*\n\* Gold for kills\n\n## <:human:1234567> \*\*Human\*\*\n### Bug Fixes\n\n- Fixed \*\*Footman\*\*\n\n## :Orc: \*\*Orc\*\*\n### Heroes\n\n- \*\*Thrall\*\*: armor 2 -> 4$/);
   const re = (await (await call(env, '/map/discord/preview', { method: 'POST', user: 'admin', body: { ...races, format: 'embeds' } })).json()).messages;
   assert.deepEqual(re.flatMap(m => m.embeds.map(e => [e.title, e.description])),
-    [['🌐 Global changes', '* Gold for kills'], ['Human', '**Bug Fixes**\n\n- Fixed **Footman**'], ['Orc', '**Heroes**\n\n- **Thrall**: armor 2 -> 4']]);
+    [['🌐 Global changes', '* Gold for kills'], ['<:human:1234567> Human', '**Bug Fixes**\n\n- Fixed **Footman**'], ['Orc', '**Heroes**\n\n- **Thrall**: armor 2 -> 4']]);
 });
 
 test('past GitHub 300 files the source files come from the trees and are compared here', async t => {

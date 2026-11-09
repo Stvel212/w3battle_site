@@ -71,20 +71,25 @@ function pieces(text, max) {
   return out.map(p => p.trim()).filter(Boolean);
 }
 
-export function discordMessages(c, lang = 'ru', tech = false) {
+export function discordMessages(c, lang = 'ru', tech = false, emojis = {}) {
   const L = LABELS[lang] || LABELS.ru, day = new Date(c.released).toISOString().slice(0, 10);
   const content = [`# Survival Chaos Reborn ${c.version}${c.title ? ' — ' + c.title : ''}`, `-# ${day}`,
     ...downloads(c, L)].join('\n');
   const embeds = [];
   // Embeds draw no headings: a heading inside is bold there.
-  const add = (title, text, color) => pieces(text.replace(/^#{1,3}\s+(.+)$/gm, (_, h) => `**${h.replace(/\*\*/g, '')}**`), EMBED_TEXT)
-    .forEach((description, i) => embeds.push({ title: `${title}${i ? ` (${L.cont})` : ''}`, description, color }));
+  // A race's embed carries its emoji: a server emoji code goes in its title (Discord shows it there); the name form (:Murloc:)
+  // is for the preview and the text to paste by hand, in `emoji` (taken off before the webhook gets the message).
+  const add = (title, text, color, race = '') => pieces(text.replace(/^#{1,3}\s+(.+)$/gm, (_, h) => `**${h.replace(/\*\*/g, '')}**`), EMBED_TEXT)
+    .forEach((description, i) => {
+      const em = race ? raceEmoji(emojis, race) : '', code = SERVER_EMOJI.test((emojis || {})[race] || '');
+      embeds.push({ title: `${code ? em : ''}${title}${i ? ` (${L.cont})` : ''}`, description, color, ...(race ? { race, emoji: code ? '' : em } : {}) });
+    });
   // What belongs to no race, the races one embed each, older versions' sections, the technical list.
   const first = ['global', 'fixes'], keys = [...SECTIONS.filter(([k]) => first.includes(k)), ['races'],
     ...SECTIONS.filter(([k]) => !first.includes(k)), ...(tech ? [TECH] : [])];
   for (const [key, emoji, color] of keys) {
     if (!c.sections[key]) continue;
-    if (key === 'races') for (const [race, ls] of raceBlocks(c.sections.races)) add(race || L.other, ls.join('\n').trim(), RACE_COLOR);
+    if (key === 'races') for (const [race, ls] of raceBlocks(c.sections.races)) add(race || L.other, ls.join('\n').trim(), RACE_COLOR, race);
     else add(`${emoji} ${L[key]}`, c.sections[key], color);
   }
   const messages = [{ content, embeds: [] }];
@@ -172,14 +177,15 @@ async function send(hook, body, roles = []) {
 export function previewMessages(c, { lang, format = 'plain', role = '', emojis = {}, limit = 2000, tech = false }) {
   if (role && !/^\d{5,25}$/.test(role)) throw new ApiError(400, 'bad_role');
   if (!emojis || typeof emojis !== 'object' || Array.isArray(emojis) || Object.keys(emojis).length > 60) throw new ApiError(400, 'bad_emoji');
-  const messages = format === 'embeds' ? discordMessages(c, lang, tech) : plainMessages(c, lang, { role, emojis, limit, tech });
+  const messages = format === 'embeds' ? discordMessages(c, lang, tech, emojis) : plainMessages(c, lang, { role, emojis, limit, tech });
   // An embed message names the role in its first message too.
   role && format === 'embeds' && (messages[0].content += `\n<@&${role}>`);
   return messages;
 }
 
 export async function postChangelog(ctx, c, { lang, again, format = 'plain', role = '', emojis = {}, tech = false }) {
-  const messages = previewMessages(c, { lang, format, role, emojis, tech });
+  // The webhook gets the embeds without the preview's own marks.
+  const messages = previewMessages(c, { lang, format, role, emojis, tech }).map(m => m.embeds ? { ...m, embeds: m.embeds.map(({ race, emoji, ...e }) => e) } : m);
   const hook = webhookUrl(ctx.env);
   if (!hook) throw new ApiError(503, 'no_webhook');
   if (!c.published) throw new ApiError(400, 'not_published');

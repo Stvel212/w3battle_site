@@ -321,6 +321,19 @@ async function markDone(ctx, body) {
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
+// Work in progress: the developer takes a done or closed proposal back to the helpers. The Done mark goes and
+// voting opens again for a week (or keeps a longer time it has); the mark, the patch, votes and discussion stay.
+async function markWip(ctx, body) {
+  requireAccess(ctx, 'developer');
+  requirePosting(ctx);
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), g = guard(ctx, 'developer');
+  const closes = Math.max(row.closes_at, ctx.now + VOTING_MS);
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET done_at=NULL,done_by=NULL,closes_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(closes, row.id, ...g.values), 'balance.wip', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`);
+  await syncProposal(ctx, row.id);
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
 // The developer writes the patch a proposal is for or went into, alone: {id, patch}; empty clears it.
 async function setPatch(ctx, body) {
   requireAccess(ctx, 'developer');
@@ -468,6 +481,7 @@ export async function balanceRoute(context) {
   if (name === 'verdict') return json(await verdict(ctx, body));
   if (name === 'done') return json(await markDone(ctx, body));
   if (name === 'patch') return json(await setPatch(ctx, body));
+  if (name === 'wip') return json(await markWip(ctx, body));
   if (name === 'delete') return json(await remove(ctx, body));
   if (name === 'helper') return json(await changeHelper(ctx, body));
   // The developer connects the balance section to a Trello board, or syncs its cards again.

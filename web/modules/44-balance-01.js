@@ -245,6 +245,19 @@ async function blPage(scopeSlug, itemCode) {
     const pf = card.querySelector(".blpatchtop"), patchNow = () => pf ? pf.value.trim().replace(/\s+/g, " ") : "";
     pf && (pf.onchange = () => act("patch", { patch: patchNow() }), pf.onkeydown = (e) => { e.key === "Enter" && pf.blur(); });
     done && (done.onclick = () => done.dataset.done === "1" ? act("done", { done: !1 }) : act("done", { done: !0, patch: patchNow() }));
+    const wip = card.querySelector("[data-wip]");
+    // Back to voting: the card leaves the Done tab, so the list follows it there.
+    wip && (wip.onclick = async () => {
+      try {
+        await BLAPI("wip", { id });
+        BL.doneView = BL.summary = BL.approved = !1, BL.state = "all";
+        await reload();
+        const el = document.getElementById("p" + id);
+        el && el.scrollIntoView({ block: "center" });
+      } catch (x) {
+        err.textContent = BLERR(x.message);
+      }
+    });
     const mark = card.querySelector("[data-mark]");
     mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".blmarknote").value.trim() }));
     card.querySelector("[data-note]").onclick = () => {

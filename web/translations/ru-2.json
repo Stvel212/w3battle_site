@@ -1148,7 +1148,8 @@
       "by": "Trello",
       "disconnectConfirm": "Отключить доску Trello? Карточки останутся на доске."
     },
-    "patchPh": "Патч, например 1.59c"
+    "patchPh": "Патч, например 1.59c",
+    "wipTitle": "В работе: снять Done и снова открыть голосование и обсуждение на неделю"
   },
   "mp": {
     "eyebrow": "Survival Chaos Reborn",

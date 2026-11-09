@@ -342,6 +342,13 @@ test('admins and the developer mark a proposal done, apart from its verdict, and
   assert.equal(marked.patch, '1.59c');
   assert.equal((await (await post(env, 'bob', 'done', { id: proposal.id, done: true })).json()).proposal.done.patch, '1.59c');
   assert.equal((await (await post(env, 'bob', 'verdict', { id: proposal.id, verdict: 'next', patch: '' })).json()).proposal.patch, '');
+  // WIP: a done, closed proposal goes back to voting for a week; the mark stays. Developers only.
+  env.db.prepare('UPDATE web_balance_proposals SET closes_at=?,done_patch=? WHERE id=?').run(Date.now() - 1, '1.6', proposal.id);
+  assert.equal((await post(env, 'alice', 'wip', { id: proposal.id })).status, 403);
+  const wip = (await (await post(env, 'bob', 'wip', { id: proposal.id })).json()).proposal;
+  assert.deepEqual([wip.done, wip.open, wip.canVote, wip.verdict.mark, wip.patch], [null, true, true, 'next', '1.6']);
+  assert.ok(wip.closes - Date.now() > VOTING_MS - 60000);
+  await post(env, 'bob', 'done', { id: proposal.id, done: true });
   // The patch field alone: developers only, written and cleared without touching the marks.
   assert.equal((await post(env, 'alice', 'patch', { id: proposal.id, patch: '1.6' })).status, 403);
   assert.equal((await post(env, 'bob', 'patch', { id: proposal.id, patch: 'x'.repeat(25) })).status, 400);

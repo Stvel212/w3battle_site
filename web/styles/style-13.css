@@ -132,3 +132,6 @@ details.mpsec[open] summary { margin-bottom: 6px; }
 .nbeta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1.5;
   letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; color: var(--accent, #f0b54a); border: 1px solid currentColor; opacity: .9; }
 h1 .nbeta { font-size: 12px; vertical-align: .4em; }
+/* Map parameters: the general rules, artifacts and ultimates as tabs of one page. */
+.labkbtabs { justify-content: center; gap: 6px; margin: 12px 0 16px; }
+.labkbtabs .btn { text-decoration: none; }

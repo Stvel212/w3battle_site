@@ -25,11 +25,6 @@
     "admin": "Админ-панель",
     "mapadmin": "Инструменты чейнжлога"
   },
-  "theme": {
-    "system": "Тема: системная",
-    "light": "Тема: светлая",
-    "dark": "Тема: тёмная"
-  },
   "langBtn": "EN",
   "langTitle": "Switch to English",
   "hero": {

@@ -1,7 +1,3 @@
-function d2FanAccountCard(){
-  const tag=AUTH.user?.battletag;
-  return tag ? `<a class="fan-join fan-profile" href="/me"><img class="fan-profile-crest" src="/assets/chaos/survival-chaos-emblem-v2.svg" alt="" width="48" height="48"><small>ЛИЧНЫЙ ПРОФИЛЬ</small><strong>${esc(tag.split('#')[0])}</strong><span>МОЙ КАБИНЕТ →</span></a>` : `<a class="fan-join" href="/me"><strong>ВСТУПАЙ В БИТВУ</strong><span>ВОЙТИ ЧЕРЕЗ BATTLE.NET →</span></a>`;
-}
 // "Survival Chaos" on one line, the last word ("Reborn") centred under them.
 function d2Title() {
   const w = t("d2.heroTitle").trim().split(/\s+/), last = w.length > 2 ? w.pop() : "";
@@ -26,18 +22,7 @@ function d2ModernHomeShell() {
     </main></div>`;
 }
 
-function d2HomeShell(){return D2.fan ? d2FanHomeShell() : d2ModernHomeShell();}
-function d2FanHomeShell() {
-return `<div class="fan-home"><section class="fan-cover"><div class="fan-cover-art"></div><div class="fan-title"><span>WARCRAFT III COMMUNITY</span><h1>SURVIVAL<br><em>CHAOS</em></h1><p>Четыре армии. Одна арена. Один победитель.</p></div></section>
-<main class="fan-layout wrap page d2home"><div class="fan-primary">
-<a class="fan-feature" href="/guide"><div><span class="fan-tag">SURVIVAL CHAOS REBORN</span><h2>Твоя армия.<br>Твоя история.</h2><p>Вступай в битву за центр арены</p><span class="fan-feature-link">Начать играть <b>↗</b></span><span class="fan-feature-chapter">01 / ВСТУПЛЕНИЕ В АРЕНУ</span></div></a>
-<div class="fan-ticker"><b>W3BATTLE</b><span>Рейтинг · Сезоны · Матчи · Сообщество</span><a href="/matches">Все матчи →</a></div>
-<div class="d2chat fan-block fan-chat-priority">${chatPanel()}</div>
-<section class="fan-block fan-streams"><div class="sec-h"><h2>НАБЛЮДАЙ ЗА ИГРОЙ</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">Twitch ↗</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
-</div><aside class="fan-sidebar">${d2FanAccountCard()}<div class="fan-side-links"><a href="/ladder"><i>01</i><strong>Рейтинг</strong><small>Путь к вершине</small><b aria-hidden="true">↗</b></a><a href="/stats"><i>03</i><strong>Статистика</strong><small>Изучи свою игру</small><b aria-hidden="true">↗</b></a><a href="/guide"><i>04</i><strong>Как играть</strong><small>Твой первый бой</small><b aria-hidden="true">↗</b></a></div>
-<div class="fan-race-art"><span>ЗНАЙ СВОЮ АРМИЮ</span><strong>Сила каждой расы</strong><a href="/stats">Исследовать →</a></div>
-<div class="facts" id="facts"><div><b>—</b><span>игроков</span></div><div><b>—</b><span>матчей сегодня</span></div><div><b>—</b><span>минут в игре</span></div></div></aside><div class="fan-personal">${snapNote()}<div id="h-me"></div></div></main></div>`;
-}
+function d2HomeShell(){return d2ModernHomeShell();}
 function d2FitChat() {
   const box = document.querySelector(".d2home .d2chat .chatbox");
   if (!box || route.current !== "home") return;

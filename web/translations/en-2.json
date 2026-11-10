@@ -400,11 +400,6 @@
     }
   },
   "d2": {
-    "try": "New design",
-    "tryHint": "Preview the new site design (beta). One click to switch back.",
-    "back": "Back to old design",
-    "backShort": "Old design",
-    "backHint": "Return to the previous look",
     "ng": {
       "play": "Play",
       "know": "Knowledge Base",
@@ -443,7 +438,6 @@
     "skin": "Style",
     "skins": {
       "red": "Red",
-      "white": "Light",
       "map": "Blue"
     },
     "skinHint": "Choose the site style",

@@ -37,48 +37,6 @@ html.d2 {
   --rail-w: 248px;
   color-scheme: dark;
 }
-@media (prefers-color-scheme: light) {
-  html.d2:not([data-theme=dark]) {
-    --bg: #e8e0cb;
-    --surface: #f4eedf;
-    --surface-2: #ece3cd;
-    --line: #cbbd9c;
-    --rail: #ddd2b8;
-    --fg: #1b2733;
-    --muted: #5a6670;
-    --ember: #1d6b82;
-    --ember-soft: rgba(29, 107, 130, .12);
-    --gold: #8a6418;
-    --silver: #626c74;
-    --bronze: #8e5a2c;
-    --ash: #7c8790;
-    --good: #2f7a3b;
-    --bad: #a3352a;
-    --warn: #8a6418;
-    --shadow: 0 1px 2px rgba(60, 45, 20, .1), 0 10px 24px rgba(60, 45, 20, .08);
-    color-scheme: light;
-  }
-}
-html.d2[data-theme=light] {
-  --bg: #e8e0cb;
-  --surface: #f4eedf;
-  --surface-2: #ece3cd;
-  --line: #cbbd9c;
-  --rail: #ddd2b8;
-  --fg: #1b2733;
-  --muted: #5a6670;
-  --ember: #1d6b82;
-  --ember-soft: rgba(29, 107, 130, .12);
-  --gold: #8a6418;
-  --silver: #626c74;
-  --bronze: #8e5a2c;
-  --ash: #7c8790;
-  --good: #2f7a3b;
-  --bad: #a3352a;
-  --warn: #8a6418;
-  --shadow: 0 1px 2px rgba(60, 45, 20, .1), 0 10px 24px rgba(60, 45, 20, .08);
-  color-scheme: light;
-}
 html.d2 body {
   font-size: 15px;
   letter-spacing: .005em;
@@ -288,11 +246,6 @@ html.d2 .pal kbd {
   border-radius: 3px;
   color: var(--muted);
 }
-html.d2 .designbtn {
-  color: var(--muted);
-  font-weight: 600;
-  letter-spacing: 0;
-}
 @media (min-width: 1200px) {
   html.d2 body {
     padding-left: var(--rail-w);
@@ -350,9 +303,7 @@ html.d2 .designbtn {
     padding-top: 14px;
     border-top: 1px solid var(--line);
   }
-  html.d2 .tools .btn.bnet,
-  html.d2 .tools .userchip,
-  html.d2 .tools .designbtn {
+  html.d2 .tools .btn.bnet, html.d2 .tools .userchip {
     flex: 1 1 100%;
     justify-content: center;
     text-align: center;

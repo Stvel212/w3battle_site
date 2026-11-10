@@ -25,11 +25,6 @@
     "admin": "Admin panel",
     "mapadmin": "Changelog tools"
   },
-  "theme": {
-    "system": "Theme: system",
-    "light": "Theme: light",
-    "dark": "Theme: dark"
-  },
   "langBtn": "RU",
   "langTitle": "Переключить на русский",
   "hero": {

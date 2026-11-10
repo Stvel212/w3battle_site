@@ -309,11 +309,3 @@ html.d2 .d2side {
     animation: none;
   }
 }
-html.d2.white .d2dragon {
-  animation: none;
-  filter: drop-shadow(0 .08em .12em rgba(60, 20, 0, .35));
-}
-html.d2.white .d2born::before {
-  opacity: .45;
-  animation: none;
-}

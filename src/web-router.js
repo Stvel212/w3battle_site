@@ -10,6 +10,7 @@ import { streamsRoute } from './web-streams.js';
 import { tierListRoute } from './web-tier-lists.js';
 import { raceBuildRoute } from './web-race-builds.js';
 import { balanceRoute } from './web-balance.js';
+import { devBoardRoute } from './web-devboard.js';
 import { mapRoute } from './web-map.js';
 import { assertMutation, gameFrom, json } from './web-common.js';
 import { publicWebRoute } from './web-public.js';
@@ -22,12 +23,12 @@ export async function webRoute(request, env, db, url) {
   // Trello's calls for the balance board, signed with the key's secret instead of a session.
   if (url.pathname === '/trello/hook') return trelloHook(request, env, db, url);
   const area = url.pathname.split('/')[1];
-  if (!['chat', 'forum', 'admin', 'tournaments', 'season', 'streams', 'tierlists', 'racebuilds', 'balancevotes', 'account-profile', 'map'].includes(area)) return null;
+  if (!['chat', 'forum', 'admin', 'tournaments', 'season', 'streams', 'tierlists', 'racebuilds', 'balancevotes', 'devboard', 'account-profile', 'map'].includes(area)) return null;
   if (!['GET', 'HEAD'].includes(request.method)) assertMutation(request);
   const game = gameFrom(url, { global: ['chat', 'forum', 'admin'].includes(area) });
   const ctx = { request, env, db, url, game, now: Date.now(), user: await getWebUser(request, env, db) };
   // The feature owners handle their administrative routes before the general admin router.
-  for (const route of [accountProfileRoute, mapRoute, tierListRoute, raceBuildRoute, balanceRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, seasonRewardsRoute, adminRoute]) {
+  for (const route of [accountProfileRoute, mapRoute, tierListRoute, raceBuildRoute, balanceRoute, devBoardRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, seasonRewardsRoute, adminRoute]) {
     const response = await route(ctx);
     if (response) return response;
   }

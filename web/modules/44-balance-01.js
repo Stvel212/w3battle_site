@@ -109,7 +109,7 @@ async function blPage(scopeSlug, itemCode) {
     : `<div class="blform${mode === "concept" ? " blconcept" : ""}">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "", mode === "concept")}</div></div>${mode === "concept" ? `<div class="blwhyside"><div id="blbprev"></div>${foot.replace(/<label class="blreasonf">.*?<\/label>/s, "")}</div>` : foot}</div>`;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
-      <div class="tlacts"><a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}${dev ? `<button type="button" class="btn ghost2" id="bltrb">${t("bal.trello.btn")}</button>` : ""}</div></header>
+      <div class="tlacts">${dev ? `<a class="btn primary" href="/balance/board">${t("dev.btn")}</a>` : ""}<a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}${dev ? `<button type="button" class="btn ghost2" id="bltrb">${t("bal.trello.btn")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div><div id="bltrello" hidden></div>
 
     <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}"><a class="blshared blall" href="${base}"${!scope ? ' aria-current="page"' : ""}><span>${t("bal.state.all")}</span></a>${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
@@ -364,4 +364,4 @@ async function blHelpers(el) {
     el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => send(b.dataset.rm, null));
   }
 }
-pages.balance = (a, b) => a === "comments" ? blComments() : blPage(a || "", b || "");
+pages.balance = (a, b) => a === "comments" ? blComments() : a === "board" ? dvBoard() : blPage(a || "", b || "");

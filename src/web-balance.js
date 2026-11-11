@@ -19,14 +19,14 @@ const RACE_KINDS = ['race', 'bonus', 'upgrade', 'hero', 'skill'], SHARED_KINDS =
 export const MODES = Object.freeze(['rebalance', 'rework', 'concept']);
 const CODE = /^[!-*,-9;-~]{4}$/, LIMIT = 200, COMMENTS_PAGE = 100;
 
-function requireAccess(ctx, level = 'helper') {
+export function requireAccess(ctx, level = 'helper') {
   const access = balanceAccess(requireUser(ctx));
   if (!access || (level === 'developer' && access !== 'developer')) throw new ApiError(403, 'forbidden');
   return access;
 }
 
 // Re-checked inside each write, after any concurrent revocation or mute.
-function guard(ctx, level = 'helper') {
+export function guard(ctx, level = 'helper') {
   return { sql: `EXISTS(SELECT 1 FROM web_users actor WHERE actor.id=? AND actor.mute_until<=? AND
     (?=1 OR actor.role='admin' OR actor.balance_role='developer'${level === 'developer' ? '' : " OR actor.balance_role='helper'"}))`,
   values: [ctx.user.id, ctx.now, ownerIds(ctx.env).includes(ctx.user.id) ? 1 : 0] };

@@ -1335,5 +1335,91 @@
       "balance": "Balance Changes",
       "heroes": "Heroes"
     }
+  },
+  "dev": {
+    "btn": "Dev board",
+    "title": "Developers' board",
+    "lead": "Plans, notes and the balance proposals in one place: what is being voted on, what passed, what goes into the next patch. The patch's cards make its patch notes.",
+    "noAccess": "The board is for the balance developers only.",
+    "kind": {
+      "plan": "Plan",
+      "note": "Note"
+    },
+    "color": {
+      "none": "No colour",
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple"
+    },
+    "titlePh": "What is it (title)",
+    "textPh": "Details, Markdown: * list, **bold**. In a patch, each line becomes a line of the notes.",
+    "patch": "Patch",
+    "patchNow": "Patch on the board",
+    "section": "Patch notes section",
+    "race": "Race",
+    "sub": "Heading in the race",
+    "sec": {
+      "global": "Global",
+      "races": "Races",
+      "fixes": "Bug fixes",
+      "other": "Other",
+      "tech": "Technical"
+    },
+    "col": {
+      "notes": "Notes",
+      "plans": "Plans and backlog",
+      "voting": "Being voted on",
+      "passed": "Passed the voting",
+      "patch": "Patch {p}",
+      "nopatch": "Patch (pick one above)",
+      "other": "Other patches",
+      "done": "Done"
+    },
+    "empty": {
+      "notes": "No notes yet.",
+      "plans": "No plans yet.",
+      "voting": "Nothing is being voted on.",
+      "passed": "Nothing is waiting for a decision.",
+      "patch": "Nothing in this patch yet: move cards and proposals here with →.",
+      "other": "No cards for other patches.",
+      "done": "Nothing done yet."
+    },
+    "add": {
+      "note": "Add a note",
+      "plan": "Add a plan",
+      "patch": "Add a card",
+      "inPatch": "Card in this patch"
+    },
+    "toPatch": "Into patch {p}",
+    "unpatch": "Out of the patch",
+    "done": "Mark done",
+    "undone": "Not done after all",
+    "backlog": "Backlog",
+    "delConfirm": "Delete this card?",
+    "notes": "Patch notes",
+    "notesFor": "Patch notes {p}",
+    "notesHint": "Made from the patch's cards and proposals. Edit freely before copying: the text is not saved.",
+    "notesNone": "Nothing in this patch yet.",
+    "clDraft": "Create a draft changelog",
+    "clExists": "The Map page already has {p} ({s}).",
+    "clOpen": "Open the changelogs",
+    "clTaken": "This version already has a changelog: copy the text and paste it in its editor.",
+    "err": {
+      "bad_title": "Write a title (up to 200 characters).",
+      "bad_text": "The text is too long (up to 20000 characters).",
+      "bad_patch": "A patch is a version like 1.60 or 1.59c (letters, digits, dots).",
+      "bad_kind": "Unknown kind of card.",
+      "bad_section": "Unknown section.",
+      "bad_color": "Unknown colour.",
+      "bad_race": "Pick the race the card is about.",
+      "bad_sub": "The heading is too long (up to 60 characters).",
+      "card_changed": "Someone changed this card meanwhile: the board is reloaded, try again.",
+      "card_not_found": "This card has been deleted."
+    },
+    "kindL": "Kind",
+    "colorL": "Colour"
   }
 }

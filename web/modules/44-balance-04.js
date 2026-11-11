@@ -108,13 +108,13 @@ async function dvBoard() {
   }
   if (!here()) return;
   const sectionTag = (c) => c.section === "races" ? (c.race ? dvRaceName(c.race) : t("dev.sec.races")) + (c.sub ? " · " + c.sub : "") : t("dev.sec." + c.section);
-  const cardHtml = (c) => DV.edit === c.id ? `<article class="panel dvcard dvediting">${dvForm(c, patch)}</article>` : `<article class="panel dvcard k-${c.kind} c-${c.color || "none"}${c.done ? " done" : ""}" data-card="${c.id}">
-      <div class="dvhead"><b class="dvtitle">${c.done ? "✓ " : ""}${esc(c.title)}</b><span class="dvacts">
+  const cardHtml = (c) => DV.edit === c.id ? `<article class="panel dvcard dvediting">${dvForm(c, patch)}</article>` : `<article class="panel dvcard k-${c.kind} c-${c.color || "none"}${c.done ? " done" : ""}" data-card="${c.id}" draggable="true">
+      <div class="dvhead"><b class="dvtitle">${c.done ? "✓ " : ""}${esc(c.title)}</b></div><div class="dvacts">
         ${c.patch !== patch && patch && !c.done ? `<button type="button" class="btn ghost2" data-c="topatch" title="${esc(t("dev.toPatch", { p: patch }))}">→ ${esc(patch)}</button>` : ""}
         ${c.patch && !c.done ? `<button type="button" class="btn ghost2" data-c="unpatch" title="${esc(t("dev.unpatch"))}">↩</button>` : ""}
         <button type="button" class="btn ${c.done ? "primary" : "ghost2"}" data-c="done" aria-pressed="${!!c.done}" title="${esc(t(c.done ? "dev.undone" : "dev.done"))}">✓</button>
         <button type="button" class="btn ghost2" data-c="edit" title="${esc(t("bal.edit"))}" aria-label="${esc(t("bal.edit"))}">✎</button>
-        <button type="button" class="btn ghost2 tldel" data-c="del" title="${esc(t("tl.delete"))}" aria-label="${esc(t("tl.delete"))}">✕</button></span></div>
+        <button type="button" class="btn ghost2 tldel" data-c="del" title="${esc(t("tl.delete"))}" aria-label="${esc(t("tl.delete"))}">✕</button></div>
       ${c.text ? `<div class="md dvtext">${mdHtml(c.text)}</div>` : ""}
       <p class="dvmeta muted small">${c.patch ? `<span class="blpatch">${esc(c.patch)}</span>` : ""}${c.kind === "plan" || c.patch ? `<span class="dvsec">${esc(sectionTag(c))}</span>` : ""}<span>${esc(c.by.split("#")[0])}${c.editedBy && c.editedBy !== c.by ? " · ✎ " + esc(c.editedBy.split("#")[0]) : ""} · ${fdate(c.updated)}</span></p></article>`;
   const propHtml = (p) => {
@@ -126,11 +126,27 @@ async function dvBoard() {
       p.verdict !== "backlog" && !p.done ? `<button type="button" class="btn ghost2" data-p="backlog" title="${esc(t("bal.verdict.backlog"))}">${t("dev.backlog")}</button>` : "",
       here2 && !p.done ? `<button type="button" class="btn ghost2" data-p="done" title="${esc(t("bal.done.mark"))}">✓</button>` : "",
       p.done ? `<button type="button" class="btn primary" data-p="undone" title="${esc(t("bal.done.undo"))}">✓</button>` : ""].join("");
-    return `<article class="panel dvcard dvprop${p.open ? "" : " " + p.result}" data-prop="${p.id}">
-      <div class="dvhead"><a class="blsl dvtitle" href="/balance#p${p.id}"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b></a><span class="dvacts">${acts}</span></div>
+    return `<article class="panel dvcard dvprop${p.open ? "" : " " + p.result}" data-prop="${p.id}" draggable="true">
+      <div class="dvhead"><a class="blsl dvtitle" href="/balance#p${p.id}" draggable="false"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b></a></div>${acts ? `<div class="dvacts">${acts}</div>` : ""}
       <p class="dvmeta muted small">${p.race && p.kind !== "race" ? `<span>${esc(codeName(p.race))}</span>` : ""}${p.kind !== "race" ? `<span>${t("bal.kind." + (it && it.group || p.kind))}</span>` : ""}<span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${p.patch ? `<span class="blpatch">${esc(p.patch)}</span>` : ""}</p>
       <div class="dvmeta">${state}<span class="blsv2"><span class="blup">▲ ${p.votes.for}</span><span class="bldn">▼ ${p.votes.against}</span></span><span class="muted small">${esc(p.by.split("#")[0])}</span></div>
       ${p.note ? `<p class="muted small dvnote">${esc(p.note)}</p>` : ""}</article>`;
+  };
+  const cardCol = (c) => patch && c.patch === patch ? "patch" : c.done ? "done" : c.patch ? "other" : c.kind === "note" ? "notes" : "plans";
+  // Where a dragged card or proposal may go, and stays: what its buttons do, as columns. The
+  // voting and its result are the players', so nothing is dropped there; what is done in the
+  // board's patch stays in the patch's column, so it is marked by its ✓ there.
+  const dropsOf = (x) => x.c ? ["notes", "plans", patch && "patch", !x.c.done && x.c.patch !== patch && "done"].filter((k) => k && k !== cardCol(x.c))
+    : ["plans", patch && "patch"].filter((k) => k && k !== columnOf(x.p));
+  const moveCard = async (c, k) => {
+    if (k === "done") return DVAPI("done", { id: c.id, done: !0 });
+    // A done card taken back to the notes or the plans is not done any more.
+    const cur = c.done && k !== "patch" ? (await DVAPI("done", { id: c.id, done: !1 })).card : c;
+    return DVAPI("save", { ...cur, id: c.id, kind: k === "notes" ? "note" : k === "plans" ? "plan" : cur.kind, patch: k === "patch" ? patch : "", updated: cur.updated });
+  };
+  const moveProp = async (p, k) => {
+    if (k === "plans") return p.done && await BLAPI("done", { id: p.id, done: !1 }), BLAPI("verdict", { id: p.id, verdict: "backlog", note: p.note, patch: "" });
+    return BLAPI("verdict", { id: p.id, verdict: "next", note: p.note, patch });
   };
   const render = () => {
     const cards = d.cards, props = d.proposals;
@@ -153,7 +169,7 @@ async function dvBoard() {
           ${cl ? `<span class="muted small">${t("dev.clExists", { p: esc(patch), s: t("mp." + (cl === "published" ? "published" : "draft")) })}</span><a class="btn ghost2" href="/admin/map">${t("dev.clOpen")}</a>` : ""}
           <button type="button" class="btn ghost2" id="dvcopy">${t("bal.ok.copy")}</button>
           ${d.canChangelog && !cl ? `<button type="button" class="btn primary" id="dvdraft"${md ? "" : " disabled"}>${t("dev.clDraft")}</button>` : ""}</div></section>` : ""}
-      <div class="dvboard">${cols.map(([k, e, cs, ps, add]) => `<section class="dvcol dv-${k}"><h3><span aria-hidden="true">${e}</span> ${k === "patch" ? (patch ? t("dev.col.patch", { p: esc(patch) }) : t("dev.col.nopatch")) : t("dev.col." + k)} <span class="muted small">${cs.length + ps.length}</span>${add ? `<button type="button" class="btn ghost2 dvadd" data-add="${add}" aria-label="${esc(t("dev.add." + add))}" title="${esc(t("dev.add." + add))}">＋</button>` : ""}</h3>
+      <div class="dvboard">${cols.map(([k, e, cs, ps, add]) => `<section class="dvcol dv-${k}" data-col="${k}"><h3><span aria-hidden="true">${e}</span> ${k === "patch" ? (patch ? t("dev.col.patch", { p: esc(patch) }) : t("dev.col.nopatch")) : t("dev.col." + k)} <span class="muted small">${cs.length + ps.length}</span>${add ? `<button type="button" class="btn ghost2 dvadd" data-add="${add}" aria-label="${esc(t("dev.add." + add))}" title="${esc(t("dev.add." + add))}">＋</button>` : ""}</h3>
         ${DV.edit === "new-" + add ? `<article class="panel dvcard dvediting">${dvForm({ kind: add, title: "", text: "", patch: "", section: "global", race: "", sub: "", color: "" }, patch)}</article>` : ""}
         ${k === "patch" && DV.edit === "new-patch" ? `<article class="panel dvcard dvediting">${dvForm({ kind: "plan", title: "", text: "", patch, section: "global", race: "", sub: "", color: "" }, patch)}</article>` : ""}
         ${cs.map(cardHtml).join("")}${ps.map(propHtml).join("")}
@@ -231,6 +247,34 @@ async function dvBoard() {
           b.disabled = !1, fail(el, err);
         }
       });
+    });
+    // Dragged to another column, a card or a proposal is moved as that column's button would move it.
+    const clear = () => (DV.drag = null, box.classList.remove("dvdragging"), box.querySelectorAll(".dvok,.dvover,.dvlift").forEach((x) => x.classList.remove("dvok", "dvover", "dvlift")));
+    box.querySelectorAll("[draggable=true]").forEach((el) => {
+      el.ondragstart = (e) => {
+        const x = el.dataset.card ? { c: d.cards.find((c) => c.id === +el.dataset.card) } : { p: d.proposals.find((p) => p.id === +el.dataset.prop) };
+        if (DV.edit != null || box.classList.contains("dvbusy") || e.target.closest("button, input, textarea, select")) return e.preventDefault();
+        DV.drag = { ...x, to: dropsOf(x) }, e.dataTransfer.effectAllowed = "move", e.dataTransfer.setData("text/plain", el.dataset.card ? "card " + el.dataset.card : "proposal " + el.dataset.prop);
+        el.classList.add("dvlift"), box.classList.add("dvdragging"), DV.drag.to.forEach((k) => box.querySelector(`[data-col="${k}"]`).classList.add("dvok"));
+      };
+      el.ondragend = clear;
+    });
+    box.querySelectorAll("[data-col]").forEach((col) => {
+      const ok = () => DV.drag && DV.drag.to.includes(col.dataset.col);
+      col.ondragover = (e) => ok() && (e.preventDefault(), e.dataTransfer.dropEffect = "move", col.classList.add("dvover"));
+      col.ondragleave = (e) => col.contains(e.relatedTarget) || col.classList.remove("dvover");
+      col.ondrop = async (e) => {
+        if (!ok()) return;
+        e.preventDefault();
+        const x = DV.drag, k = col.dataset.col;
+        clear(), box.classList.add("dvbusy");
+        try {
+          x.c ? await moveCard(x.c, k) : await moveProp(x.p, k);
+        } catch (err) {
+          alert(x.c ? DVERR(err.message) : BLERR(err.message));
+        }
+        box.classList.remove("dvbusy"), await reload();
+      };
     });
     // Proposals move through the Balance page's own marks, so Trello and the log follow them.
     box.querySelectorAll("[data-prop]").forEach((el) => {

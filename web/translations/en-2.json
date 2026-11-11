@@ -1339,7 +1339,7 @@
   "dev": {
     "btn": "Dev board",
     "title": "Developers' board",
-    "lead": "Plans, notes and the balance proposals in one place: what is being voted on, what passed, what goes into the next patch. The patch's cards make its patch notes.",
+    "lead": "Plans, notes and the balance proposals in one place: what is being voted on, what passed, what goes into the next patch. The patch's cards make its patch notes. Drag a card to another column to move it, or use its buttons.",
     "noAccess": "The board is for the balance developers only.",
     "kind": {
       "plan": "Plan",

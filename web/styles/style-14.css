@@ -22,8 +22,8 @@ html .dvcol > .dvcard.panel.dvprop.accepted { border-left-color: var(--good); }
 html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .dvcard.done { opacity: .75; }
 .dvhead { display: flex; align-items: flex-start; gap: 6px; }
-.dvtitle { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; }
-.dvacts { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex: 0 1 auto; }
+.dvtitle { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; hyphens: auto; display: inline-flex; align-items: center; gap: 6px; }
+.dvacts { display: flex; flex-wrap: wrap; gap: 4px; }
 .dvacts .btn { padding: 2px 8px; font-size: .8rem; min-height: 0; }
 .dvtext { font-size: .9rem; overflow-wrap: anywhere; max-height: 16em; overflow: auto; }
 .dvtext > :first-child { margin-top: 0; }
@@ -52,3 +52,11 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .dvpn h2 { margin: 0; }
 .dvmd { width: 100%; resize: vertical; font-family: var(--f-data, monospace); font-size: .85rem; }
 @media (max-width: 700px) { .dvboard { grid-auto-columns: 85%; } }
+/* Dragging: the card lifted, the columns it may go to outlined, the one under it lit. */
+.dvcard[draggable=true] { cursor: grab; }
+.dvcard.dvlift { opacity: .45; }
+.dvdragging .dvcol { transition: border-color .12s, background-color .12s; }
+.dvdragging .dvcol:not(.dvok) { opacity: .6; }
+.dvcol.dvok { border-style: dashed; border-color: var(--ember); }
+.dvcol.dvover { background: color-mix(in srgb, var(--ember) 14%, transparent); }
+.dvbusy .dvboard { opacity: .6; pointer-events: none; }

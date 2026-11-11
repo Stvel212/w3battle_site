@@ -91,7 +91,7 @@ test('a published changelog goes to Discord through the webhook, once unless ask
   assert.equal((await post({ id: changelog.id, again: true })).status, 200);
   await save(env, 'admin', { ...log, version: '1.59c', published: false });
   const draft = (await list(env, 'admin')).changelogs.find(c => c.version === '1.59c');
-  assert.equal((await post({ id: draft.id })).status, 400, 'drafts stay off Discord');
+  assert.equal((await post({ id: draft.id })).status, 200, 'a draft can be posted before it is published');
 });
 
 test('the usual Discord layout goes by race, with the race emoji and the role pinged', async t => {

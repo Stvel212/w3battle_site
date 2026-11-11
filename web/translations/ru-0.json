@@ -23,7 +23,8 @@
     "railShow": "Показать меню",
     "map": "Карта",
     "admin": "Админ-панель",
-    "mapadmin": "Инструменты чейнжлога"
+    "mapadmin": "Инструменты чейнжлога",
+    "devboard": "Доска разработчиков"
   },
   "langBtn": "EN",
   "langTitle": "Switch to English",

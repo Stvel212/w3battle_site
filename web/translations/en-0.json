@@ -23,7 +23,8 @@
     "railShow": "Show the menu",
     "map": "Map",
     "admin": "Admin panel",
-    "mapadmin": "Changelog tools"
+    "mapadmin": "Changelog tools",
+    "devboard": "Developer board"
   },
   "langBtn": "RU",
   "langTitle": "Переключить на русский",

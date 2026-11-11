@@ -17,7 +17,7 @@ function shell() {
     <a href="https://w3battle.net/exports/daily/" target="_blank" rel="noopener">${t("common.exports")}</a></span>`, markNav();
 }
 function markNav() {
-  const navKey = route.current === "admin" && curPath().startsWith("/admin/map") ? "mapadmin" : route.current === "lab" && curPath().startsWith("/lab/stats") ? "labstats" : route.current === "lab" && /^\/lab\/(misc|artifacts|ultimates)/.test(curPath()) ? "misc" : route.current === "lab" && curPath().startsWith("/lab/changelog") ? "changelog" : { match: "matches", player: "player", race: "races", tournament: "tournaments" }[route.current] || route.current, ab = $("#adminbtn");
+  const navKey = route.current === "admin" && curPath().startsWith("/admin/map") ? "mapadmin" : route.current === "balance" && curPath().startsWith("/balance/board") ? "devboard" : route.current === "lab" && curPath().startsWith("/lab/stats") ? "labstats" : route.current === "lab" && /^\/lab\/(misc|artifacts|ultimates)/.test(curPath()) ? "misc" : route.current === "lab" && curPath().startsWith("/lab/changelog") ? "changelog" : { match: "matches", player: "player", race: "races", tournament: "tournaments" }[route.current] || route.current, ab = $("#adminbtn");
   ab && (route.current === "admin" ? ab.setAttribute("aria-current", "page") : ab.removeAttribute("aria-current")), document.querySelectorAll("#nav a").forEach((a) => {
     a.dataset.k === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });

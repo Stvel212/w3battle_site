@@ -2,9 +2,8 @@ import { ApiError, textField } from './web-common.js';
 
 // Team tournament. Applications are not limited. After the registration the organizer names a captain for each
 // of the teams; when every captain is ready they roll, and take the other players of their teams in turns
-// (a snake order, 30 seconds a pick). Every match has one representative of some of the teams (2 to 4).
+// (a snake order, no time limit on a pick). Every match has one representative of some of the teams (2 to 4).
 export const TEAM_SIZE = 3;
-export const PICK_MS = 30000;
 export const isTeam = t => t.mode === 'team';
 export const teamCount = t => t.teamCount || 4;
 const lc = s => String(s || '').toLowerCase();
@@ -181,7 +180,7 @@ function randomInt(max) {
 
 function turn(t, now) {
   const d = t.draft, idx = d.seq[d.pos];
-  d.deadline = now + PICK_MS;
+  d.deadline = null;
   say(t, now, 'turn', { team: t.teams[idx].name, who: nameOf(t.teams[idx].captain), n: d.pos + 1, of: d.seq.length });
 }
 
@@ -203,23 +202,13 @@ function finish(t, now) {
   say(t, now, 'done');
 }
 
-function pickPlayer(t, now, bt, auto) {
+function pickPlayer(t, now, bt) {
   const d = t.draft, idx = d.seq[d.pos], team = t.teams[idx];
   team.members.push(bt);
-  say(t, now, 'pick', { who: nameOf(team.captain), bt: nameOf(bt), auto: !!auto });
+  say(t, now, 'pick', { who: nameOf(team.captain), bt: nameOf(bt) });
   d.pos++;
   if (d.pos >= d.seq.length || !pool(t).length) finish(t, now);
   else turn(t, now);
-}
-
-// A pick whose time is up is made for the captain, with a random player of the list.
-export function settleDraft(t, now) {
-  const d = t.draft;
-  if (!d || d.phase !== 'pick' || now < d.deadline) return false;
-  const free = pool(t);
-  if (!free.length) finish(t, now);
-  else pickPlayer(t, now, free[randomInt(free.length)], true);
-  return true;
 }
 
 const eventNumber = v => { if (!Number.isSafeInteger(v) || v < 1) throw new ApiError(400, 'not_found'); return v; };
@@ -287,7 +276,7 @@ export function teamView(t, user, now = Date.now()) {
       ready: !!t.ready?.[lc(team.captain)],
       rolls: d?.rolls?.[lc(team.captain)] || [], needsRoll: d?.phase === 'roll' && needsRoll(d, lc(team.captain)) })),
     pool: (t.teams || []).length ? pool(t) : [],
-    draft: d ? { phase: d.phase, order: d.order, seq: d.seq, pos: d.pos, deadline: d.deadline, log: d.log.slice(-120) } : null,
+    draft: d ? { phase: d.phase, order: d.order, seq: d.seq, pos: d.pos, deadline: d.deadline, log: d.log } : null,
     standings: teamStandings(t),
     repLimit: repLimit(t), teamRounds: t.teamRounds || 1, teamGames: t.teamGames || 1,
     sched: (t.sched || []).map((r, i) => ({ n: i + 1, matches: r.matches.map(m => ({ id: m.id, teams: m.teams,

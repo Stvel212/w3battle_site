@@ -262,7 +262,7 @@
       "yours": "your team",
       "captain": "captain",
       "noTeams": "The organizer has not named the captains yet.",
-      "rule": "The organizer names the captains. When all captains are ready they roll for the order and take two players each from the applicants in turns (a snake, 30 seconds a pick). The captain chooses the representative for a match.",
+      "rule": "The organizer names the captains. When all captains are ready they roll for the order and take two players each from the applicants in turns (a snake, no time limit). The captain chooses the representative for a match.",
       "takeHint": "Take more players from the applicants: {n}.",
       "take": "to team",
       "release": "release",

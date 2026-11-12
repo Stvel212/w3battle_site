@@ -1,5 +1,5 @@
 // Team tournament: teams of three, one representative of a team in a match. The organizer names the captains;
-// when all of them are ready the pick room opens: rolls, then the snake order of picks, 30 seconds a pick.
+// when all of them are ready the pick room opens: rolls, then the snake order of picks, no time limit.
 const tourRegOpen = (x) => x.status === "registration" && !(x.regEnd && Date.now() >= x.regEnd);
 const tlc = (s) => String(s || "").toLowerCase();
 // The number of places: a team tournament takes any number of applications.
@@ -9,7 +9,7 @@ const tdName = (bt) => String(bt || "").split("#")[0];
 const TD = { x: null, off: 0, last: 0, poll: 0, tick: 0 };
 
 function tdStop() {
-  clearInterval(TD.poll), clearInterval(TD.tick), TD.poll = TD.tick = 0;
+  clearInterval(TD.poll), TD.poll = 0;
 }
 // One line of the room's log, worded in the language of the viewer.
 function tdLine(e) {
@@ -34,7 +34,7 @@ function tdDraw() {
   if (!nowEl) return void tdStop();
   const phase = d ? d.phase : "ready", myTurn = phase === "pick" && d.seq[d.pos] === me, err = $("#tderr");
   const cap = (tm) => `${tm.captain ? tdot(tm.captain) + "<b>" + esc(tdName(tm.captain)) + "</b>" : '<b class="muted">—</b>'} <span class="muted small">${esc(tm.name)}</span>`;
-  nowEl.innerHTML = phase === "pick" ? `<div class="tdbig"><span>${t("tour.team.picks")}</span><b>${esc(tdName(T.teams[d.seq[d.pos]].captain))}</b><i id="tdtimer" data-end="${d.deadline}"></i><small>${t("tour.team.pickN", { n: d.pos + 1, of: d.seq.length })}</small></div>` : phase === "done" ? `<h3>${t("tour.team.done")}</h3>` : phase === "roll" ? `<h3>${t("tour.team.rollTitle")}</h3>` : `<h3>${t("tour.team.readyTitle")}</h3>`;
+  nowEl.innerHTML = phase === "pick" ? `<div class="tdbig"><span>${t("tour.team.picks")}</span><b>${esc(tdName(T.teams[d.seq[d.pos]].captain))}</b><small>${t("tour.team.pickN", { n: d.pos + 1, of: d.seq.length })}</small></div>` : phase === "done" ? `<h3>${t("tour.team.done")}</h3>` : phase === "roll" ? `<h3>${t("tour.team.rollTitle")}</h3>` : `<h3>${t("tour.team.readyTitle")}</h3>`;
   let main = "";
   if (phase === "ready") {
     main = `<ul class="tplist">${T.teams.map((tm, i) => `<li>${cap(tm)} ${tm.ready ? `<span class="pill ok">✓ ${t("tour.team.ready")}</span>` : `<span class="muted small">${t("tour.team.waiting")}</span>`}${me === i ? `<button type="button" class="btn ${tm.ready ? "ghost2" : "primary"} sm" data-ready="${tm.ready ? 0 : 1}">${tm.ready ? t("tour.team.notReady") : t("tour.team.readyBtn")}</button>` : ""}</li>`).join("")}</ul><p class="muted small">${t("tour.team.readyHint")}</p>`;
@@ -58,18 +58,8 @@ function tdDraw() {
   });
   $("#tdmain").querySelectorAll("[data-roll]").forEach((b) => b.onclick = () => tdSend({ op: "roll" }, err));
   $("#tdmain").querySelectorAll("[data-dpick]").forEach((b) => b.onclick = () => tdSend({ op: "draftpick", bt: b.dataset.dpick }, err));
-  tdTick();
   d && d.phase === "done" && tdStop();
 }
-function tdTick() {
-  const el = $("#tdtimer");
-  if (!el) return;
-  const left = Math.ceil((+el.dataset.end - (Date.now() + TD.off)) / 1e3);
-  el.textContent = Math.max(0, left) + " s", el.classList.toggle("low", left <= 10);
-  // The time is up: whoever looks makes the server settle the pick.
-  left <= 0 && Date.now() - TD.last > 1500 && tdFetch().catch(() => {});
-}
-
 // The room: the readiness of the captains, the rolls, the picks and the chat; live while it is on the page.
 function tourRoom(x, host) {
   tdStop();
@@ -81,7 +71,7 @@ function tourRoom(x, host) {
     text && (input.value = "", tdSend({ op: "say", text }, $("#tderr")));
   };
   tdDraw();
-  TD.tick = setInterval(tdTick, 500), TD.poll = setInterval(() => tdFetch().catch(() => {}), 2500);
+  TD.poll = setInterval(() => tdFetch().catch(() => {}), 2500);
 }
 
 // The info tab: the registration time, the room, the teams, the team table.
@@ -98,7 +88,7 @@ function tourTeam(x, box) {
       <ul class="tplist">${tm.members.map((m) => `<li>${tdot(m)}${tname(m)}${tlc(tm.captain) === tlc(m) ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : ""}</li>`).join("")}</ul>
       </div>`;
   }).join("");
-  const played = T.standings.some((r) => r.played), room = T.teams.length && ["registration", "upcoming"].includes(x.status) && !tourRegOpen(x);
+  const played = T.standings.some((r) => r.played), room = T.teams.length && (T.draft || ["registration", "upcoming"].includes(x.status) && !tourRegOpen(x));
   sec.innerHTML = `<h3>${t("tour.team.teams")} · ${T.count}</h3>
     ${room ? '<div class="tdraft" id="tdraft"></div>' : ""}
     ${T.teams.length ? `<p class="muted small">${t("tour.team.rule")}</p>${room ? "" : `<div class="tteamgrid">${cards}</div>`}` : `<p class="muted">${t("tour.team.noTeams")}</p>`}

@@ -1694,3 +1694,12 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tpt .tlw .tico { width: 14px; height: 14px; }
 .tswap .mgrow { align-items: flex-end; }
 .tswap .mgrow .tf { min-width: 180px; }
+
+/* The developer's verdict: the status, then the developer's name in the status colour on the same line, the note below. */
+.blverdict { --vc: var(--muted); }
+.blverdict.v-next, .blverdict.v-done { --vc: var(--good); }
+.blverdict.v-backlog { --vc: var(--ember); }
+.blverdict.v-wontfix { --vc: var(--bad); }
+.blverdict .blauthn, .blverdict .blauthn .blvn { color: var(--vc); }
+.blverdict .blauthn .blri { fill: none; stroke: currentColor; }
+.blverdict .blvnote { flex-basis: 100%; order: 5; }

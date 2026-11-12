@@ -6,7 +6,7 @@ import { canDelete, canManage, isOrganizer, isSelected, member, participants, to
 import { tournamentMatch } from './web-tournament-match.js';
 import { subOf, subsOpen, swapPlayer } from './web-tournament-subs.js';
 import { refreshIdentity } from './web-auth-identity.js';
-import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, settleDraft, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
+import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
 function log(t, ctx, type, text = '') {
   t.log.push({ at: ctx.now, by: ctx.user.bt, type, text: String(text).slice(0, 300) });
@@ -359,7 +359,6 @@ async function teamSelf(ctx, body) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const t = await getTournament(ctx, body.id);
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
-    settleDraft(t, ctx.now);
     const type = teamCommand(t, user, body, ctx.now);
     log(t, ctx, type, body.bt || body.rep || '');
     try {
@@ -405,13 +404,6 @@ export async function tournamentRoute(context) {
     }
     if (route === 'get') {
       const t = await getTournament(ctx, url.searchParams.get('id'));
-      // A pick whose time is up is made by whoever looks at the room first.
-      if (isTeam(t) && ctx.user && t.draft?.phase === 'pick' && ctx.now >= t.draft.deadline && settleDraft(t, ctx.now)) {
-        try { await saveTournament(ctx, t, 'tour.vote'); } catch (error) {
-          if (error.message !== 'revision_conflict') throw error;
-          return json(tournamentFull(await getTournament(ctx, t.id), ctx.user, await countries(ctx, t)));
-        }
-      }
       return json(tournamentFull(t, ctx.user, await countries(ctx, t)));
     }
     throw new ApiError(405, 'method_not_allowed');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, settleDraft, PICK_MS } from '../src/web-tournament-team.js';
+import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen } from '../src/web-tournament-team.js';
 import { startRounds, advanceIfDone } from '../src/web-tournament-core.js';
 import { tournamentFields, tournamentBrief, tournamentFull, isOrganizer, participants, isSelected } from '../src/web-tournament-view.js';
 
@@ -48,10 +48,9 @@ test('team tournament: ready, rolls, snake picks, timeout and frozen teams', () 
   teamCommand(t, user(first), { op: 'draftpick', bt: bt(20) }, now);
   assert.deepEqual(t.teams[first].members, [bt(first), bt(20)]);
   assert.throws(() => teamCommand(t, user(second), { op: 'draftpick', bt: bt(20) }, now), /bad_teams/);
-  // The time is up: a random player is picked for the captain.
-  assert.equal(settleDraft(t, now + PICK_MS - 1), false);
-  assert.equal(settleDraft(t, now + PICK_MS + 5), true);
-  assert.equal(t.teams[second].members.length, 2);
+  // No timer: the turn waits for the captain, and the log keeps every step.
+  assert.equal(t.draft.deadline, null);
+  assert.ok(t.draft.log.some(e => e.k === 'pick'));
   // The rest are picked by the captains.
   while (t.draft.phase === 'pick') {
     const free = t.players.find(p => !t.teams.some(x => x.members.includes(p.bt))).bt;

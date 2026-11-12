@@ -1793,3 +1793,16 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
   html[data-page="match"] .kv > div { min-width: 0; }
   html[data-page="match"] .kv b, html[data-page="match"] .mhead h1 { overflow-wrap: anywhere; }
 }
+
+/* Size reward columns from the panel width, including the narrow ladder header. */
+.league-rewards[open] .league-rewards-grid,
+.lhead .league-rewards[open] .league-rewards-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)) !important;
+}
+.league-rewards-grid strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.league-rewards-grid article { box-sizing: border-box; }
+.league-rewards summary { flex-wrap: wrap; }

@@ -1,3 +1,5 @@
+import {chatFile,extraAttachment,publishFile} from './web-chat-files.js';
+import {privateChat} from './web-chat-private.js';
 import { ApiError, assertMutation, gameFrom, integer, json, readJson, requirePosting, requireStaff, textField } from './web-common.js';
 import { authorityRank, refreshIdentity, roleRank } from './web-auth-identity.js';
 import { changeMute, deleteChat } from './web-admin-mutations.js';
@@ -31,7 +33,7 @@ async function sendChat(ctx) {
   const hasMedia = body.media !== undefined && body.media !== null;
   const text = textField(body.text ?? (hasMedia ? '' : undefined), 300, 'invalid_text', hasMedia ? 0 : 1);
   if (/[\x00-\x08\x0b-\x1f\x7f]/.test(text)) throw new ApiError(400, 'invalid_text');
-  const media = await attachment(ctx, body.media, user);
+  const media = await extraAttachment(ctx,body.media) || await attachment(ctx, body.media, user);
   // The mute and cooldown checks are part of the insertion, not a check-then-write race.
   const message = await ctx.db.prepare(`INSERT INTO web_chat(game_id,user_id,text,created_at,media)
     SELECT ?,id,?,?,? FROM web_users WHERE id=? AND mute_until<=?
@@ -39,19 +41,22 @@ async function sendChat(ctx) {
       AND (? IS NULL OR EXISTS(SELECT 1 FROM web_chat_media WHERE key=? AND user_id=? AND message_id IS NULL))
     RETURNING id,text,created_at AS at,media`)
     .bind(ctx.game, text, ctx.now, media ? JSON.stringify(media) : null, user.id, ctx.now, user.id, ctx.now - 3000,
-      media?.k ?? null, media?.k ?? null, user.id).first();
+      (media?.t==='img'?media.k:null), (media?.t==='img'?media.k:null), user.id).first();
   if (!message) {
     await refreshIdentity(ctx);
     requirePosting(ctx);
     throw new ApiError(429, 'too_fast');
   }
   await ctx.db.batch([ctx.db.prepare('UPDATE web_users SET seen_at=MAX(seen_at,?) WHERE id=?').bind(ctx.now, user.id),
-    ...(media?.k ? [ctx.db.prepare('UPDATE web_chat_media SET message_id=? WHERE key=? AND message_id IS NULL').bind(message.id, media.k)] : [])]);
+    ...(media?.t==='img' ? [ctx.db.prepare('UPDATE web_chat_media SET message_id=? WHERE key=? AND message_id IS NULL').bind(message.id, media.k)] : [])]);
+  await publishFile(ctx,media);
   return json({ message: withMedia({ ...message, bt: user.bt }) });
 }
 
 export async function chatRoute(ctx) {
   const path = ctx.url.pathname;
+  if(path.startsWith('/chat/files/'))return chatFile(ctx);
+  if(path === '/chat/private')return privateChat(ctx);
   const mediaKey = path.startsWith('/chat/media/') ? path.slice('/chat/media/'.length) : null;
   if (mediaKey === null && !['/chat/messages', '/chat/users', '/chat/send', '/chat/delete', '/chat/mute', '/chat/presence',
     '/chat/upload', '/chat/gifs', '/chat/style', '/chat/lobby-admin', '/chat/news', '/chat/news/delete'].includes(path)) return null;

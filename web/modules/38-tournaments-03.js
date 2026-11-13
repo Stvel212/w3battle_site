@@ -75,13 +75,16 @@ function tourInfo(x, box) {
   const dates = `<div class="tdates"><p><b>${t("tour.start")}:</b> ${tdate(x.startAt)}</p>${x.regEnd ? `<p><b>${t("tour.team.regEnd")}:</b> ${tdate(x.regEnd)}</p>` : ""}<p class="muted small">${t("tour.created", { d: tdate(x.createdAt) })}${x.startedAt ? " · " + t("tour.startedAt", { d: tdate(x.startedAt) }) : ""}</p>${x.finishedAt ? `<p><b>${t("tour.end")}:</b> ${tdate(x.finishedAt)}</p>` : ""}</div>`;
   hero = hero.replace(/<\/section>\s*$/, dates + "</section>");
   const prizes = (x.prizes || []).map((p, i) => [i + 1, p]).filter(([, p]) => p);
-  box.innerHTML = `<div class="tinfo">${tourTicket(x)}<div class="tright"><div class="thero2">${hero}<aside class="tside" id="tside">
-    <section class="panel tbox tsettings"><h3>${t("tour.gameSettings")}</h3><img src="__SITE_ASSETS__/img/tournament_settings.png" alt="${esc(t("tour.gameSettings"))}" loading="lazy"></section>
-    <div class="tgrid2" id="tgrid2">
- 
-      <section class="panel tbox"><h3>${t("tour.organizer")}</h3><div class="torg"><span class="tava">${esc(initials(String(x.organizer || "?").split("#")[0]))}</span>${x.organizer ? tname(x.organizer) : "—"}</div></section>     <section class="panel tbox"><h3>${t("tour.prizeFund")}${x.prizeFund ? ` <span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}</h3>${prizes.length ? `<ul class="tprizes">${prizes.map(([p, v]) => `<li><span>${t("tour.placeN", { n: p })}</span><b>${esc(v)}</b></li>`).join("")}</ul>` : `<p class="muted">${t("tour.noPrizes")}</p>`}</section>
+  // Left, under the ticket: the organizer and the sponsors side by side, the prize fund below. The teams of a team tournament sit in the status card.
+  const tleft = `<div class="tleft">${tourTicket(x)}<div class="tleftcards">
+      <section class="panel tbox"><h3>${t("tour.organizer")}</h3><div class="torg"><span class="tava">${esc(initials(String(x.organizer || "?").split("#")[0]))}</span>${x.organizer ? tname(x.organizer) : "—"}</div></section>
       <section class="panel tbox"><h3>${t("tour.sponsors")}</h3>${x.sponsors && x.sponsors.length ? `<div class="tchips">${x.sponsors.map((s) => `<span class="tchip">${playerLabel(s)}</span>`).join("")}</div>` : '<p class="muted">—</p>'}</section>
-    </div></aside></div>
+      <section class="panel tbox tprizebox"><h3>${t("tour.prizeFund")}${x.prizeFund ? ` <span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}</h3>${prizes.length ? `<ul class="tprizes">${prizes.map(([p, v]) => `<li><span>${t("tour.placeN", { n: p })}</span><b>${esc(v)}</b></li>`).join("")}</ul>` : `<p class="muted">${t("tour.noPrizes")}</p>`}</section>
+    </div></div>`;
+  x.mode === "team" && (hero = hero.replace('<section class="panel tnow">', '<section class="panel tnow tteamhero"><div class="tteamslot" id="tteamslot"></div>'));
+  box.innerHTML = `<div class="tinfo">${tleft}<div class="tright"><div class="thero2">${hero}<aside class="tside" id="tside">
+    <section class="panel tbox tsettings"><h3>${t("tour.gameSettings")}</h3><img src="__SITE_ASSETS__/img/tournament_settings.png" alt="${esc(t("tour.gameSettings"))}" loading="lazy"></section>
+    </aside></div>
     <div id="tteamfull"></div>
     ${x.desc ? `<section class="panel tbox"><h3>${t("tour.about")}</h3><div class="post-body">${bb(x.desc)}</div></section>` : ""}
     ${x.rules ? `<section class="panel tbox"><h3>${t("tour.rules")}</h3><div class="post-body">${bb(x.rules)}</div></section>` : ""}

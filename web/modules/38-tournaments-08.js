@@ -96,7 +96,7 @@ function tourTeam(x, box) {
     <p class="terr" role="alert"></p>`;
   host.appendChild(sec);
   // The short card beside the organizer: the number of teams and who leads them.
-  const mini = box.querySelector("#tgrid2"), card = document.createElement("section");
+  const mini = box.querySelector("#tteamslot"), card = document.createElement("section");
   card.className = "panel tbox tteamsum";
   card.innerHTML = `<h3>${t("tour.team.teams")} · ${T.count}</h3>${T.teams.length ? `<div class="tchips">${T.teams.map((tm) => `<span class="tchip">${esc(tm.name)}${tm.captain ? ' <span class="tcap">★</span>' : ""}</span>`).join("")}</div>` : `<p class="muted">${t("tour.team.noTeams")}</p>`}`;
   mini && mini.insertBefore(card, mini.firstChild);

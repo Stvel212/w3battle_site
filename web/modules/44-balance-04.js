@@ -133,11 +133,12 @@ async function dvBoard() {
       ${p.note ? `<p class="muted small dvnote">${esc(p.note)}</p>` : ""}</article>`;
   };
   const cardCol = (c) => patch && c.patch === patch ? "patch" : c.done ? "done" : c.patch ? "other" : c.kind === "note" ? "notes" : "plans";
-  // Where a dragged card or proposal may go, and stays: what its buttons do, as columns. The
-  // voting and its result are the players', so nothing is dropped there; what is done in the
-  // board's patch stays in the patch's column, so it is marked by its ✓ there.
+  // Where a dragged card or proposal may go, and stays. A proposal goes anywhere but the notes:
+  // back to the voting (open again for a week), to passed (the voting closes now), to the plans,
+  // into the patch, or done — what is done in the board's patch stays in the patch's column, marked by its ✓.
   const dropsOf = (x) => x.c ? ["notes", "plans", patch && "patch", !x.c.done && x.c.patch !== patch && "done"].filter((k) => k && k !== cardCol(x.c))
-    : ["plans", patch && "patch"].filter((k) => k && k !== columnOf(x.p));
+    // Passed only with more votes for: the voting closed on anything else rejects it, and the board leaves rejected ones out.
+    : ["plans", "voting", x.p.votes.for > x.p.votes.against && "passed", patch && "patch", patch && !x.p.done && "done"].filter((k) => k && k !== columnOf(x.p));
   const moveCard = async (c, k) => {
     if (k === "done") return DVAPI("done", { id: c.id, done: !0 });
     // A done card taken back to the notes or the plans is not done any more.
@@ -146,6 +147,11 @@ async function dvBoard() {
   };
   const moveProp = async (p, k) => {
     if (k === "plans") return p.done && await BLAPI("done", { id: p.id, done: !1 }), BLAPI("verdict", { id: p.id, verdict: "backlog", note: p.note, patch: "" });
+    if (k === "done") return BLAPI("done", { id: p.id, done: !0, patch });
+    // Back to the voting: no mark, and a done or closed proposal opens again for a week (WIP).
+    if (k === "voting") return p.verdict && await BLAPI("verdict", { id: p.id, verdict: null, note: "", patch: "" }), (p.done || !p.open) && BLAPI("wip", { id: p.id });
+    // Passed the voting: not done, no mark, the voting closed now.
+    if (k === "passed") return p.done && await BLAPI("done", { id: p.id, done: !1 }), p.verdict && await BLAPI("verdict", { id: p.id, verdict: null, note: "", patch: "" }), p.open && BLAPI("days", { id: p.id, close: !0 });
     return BLAPI("verdict", { id: p.id, verdict: "next", note: p.note, patch });
   };
   const render = () => {

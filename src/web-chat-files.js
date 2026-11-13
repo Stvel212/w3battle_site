@@ -1,6 +1,6 @@
 import {refreshIdentity} from './web-auth-identity.js';
 import {ApiError,assertMutation,json,requirePosting,requireUser,rateLimit} from './web-common.js';
-export const STICKERS = ['PikachuSticker'];
+export const STICKERS = ["PikachuSticker","PikaHappy","PikaHearts","PikaLove","PikaLaugh","PikaSurprise","PikaYeah"];
 const LIMIT=8*1024*1024;
 export async function extraAttachment(ctx, media, recipient=null) {
   if(media?.sticker) {

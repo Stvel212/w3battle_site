@@ -1908,3 +1908,11 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .chat-dialog .private-history{gap:2px;background:#202127;padding:10px 6px}.private-history article:hover{background:#ffffff04}.private-history p{font-size:14px;margin:2px 0;line-height:1.4}.private-history [data-reply-id]{font-size:11px;min-height:22px;padding:2px 5px;margin-top:1px}
 .chat-dialog header{padding:12px 16px}.chat-dialog header b{font-size:15px}.chat-dialog .social-actions [type=submit]{background:#645c99}.chat-dialog textarea{min-height:48px;font-size:14px}.chat-dialog form{padding:10px 12px}
 @media(max-width:600px){.chat .cm,.chat .cm.mine{grid-template-columns:32px minmax(0,1fr);gap:7px;padding:6px}.chat .cm .cb{padding:0}.chat .ct{font-size:9px}.chat .chat-quote,.private-history .chat-quote{max-width:100%}.chat-sticker{width:128px}.chat .chform{padding:8px}}
+/* Distinct sticker and emoji actions, with comfortable touch targets. */
+.chat .chemobtn,.chat .chtools>[data-social-stickers],.chat-dialog .social-actions>[data-stickers]{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:9px;border:1px solid #8273bc66;border-radius:10px;background:#66579829;color:#d0c0ff;box-shadow:inset 0 1px 0 #ffffff0c;transition:background .15s,color .15s,border-color .15s}
+.chat .chemobtn svg,.chat [data-social-stickers] svg,.chat-dialog [data-stickers] svg{width:25px;height:25px;flex:none}
+.chat .chemobtn{color:#ffcf70;background:#aa78221a;border-color:#b68a424d}
+.chat .chemobtn:hover,.chat .chemobtn[aria-expanded=true]{color:#ffe0a0;background:#aa78223d;border-color:#d6aa64}
+.chat [data-social-stickers]:hover,.chat [data-social-stickers][aria-expanded=true],.chat-dialog [data-stickers]:hover,.chat-dialog [data-stickers][aria-expanded=true]{color:#eee5ff;background:#7861b35c;border-color:#ae96e7}
+.chat .chemobtn:focus-visible,.chat [data-social-stickers]:focus-visible,.chat-dialog [data-stickers]:focus-visible{outline:2px solid #e5d2ff;outline-offset:3px}
+.sticker-credit{grid-column:1/-1;font-size:11px;text-align:right;color:#aaa3bb;text-decoration:none;padding:2px 4px}

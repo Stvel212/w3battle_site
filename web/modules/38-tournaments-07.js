@@ -49,6 +49,7 @@ async function tourManage(x, box) {
       <p class="tplanbox wide" id="tplan"></p>
       <div class="tf wide" data-for="custom"><span>${t("tour.u_bracketTitle")}</span><div class="mgrow"><label class="tf"><span>${t("tour.u_lobbiesN2")}</span><input id="tbn" type="number" min="1" max="64" value="${Math.max(1, (v.bracket || []).length || 1)}"></label><button type="button" class="btn ghost2 sm" id="tbfill">${t("tour.u_fill")}</button></div><ul class="tplist tcplist" id="tbl"></ul></div>
       <label class="tf" data-for="se de custom swiss groups"><span>${t("tour.k.seeding")}</span><select name="seeding" ${locked ? "disabled" : ""}>${["mmr", "random", "order"].map((k) => `<option value="${k}"${v.seeding === k ? " selected" : ""}>${t("tour.seed." + k)}</option>`).join("")}</select></label>
+      <label class="tf"><span>${t("tour.k.gameMode")}</span><select name="gameMode">${["ladder", "tournament", "allrandom", "allpick", "threeracespick"].map((k) => `<option value="${k}"${(v.gameMode || "tournament") === k ? " selected" : ""}>${t("tour.gm." + k)}</option>`).join("")}</select></label>
       <label class="tf"><span>${t("tour.k.map")}</span><input name="map" maxlength="60" value="${esc(v.map || "")}"></label>
       <label class="tf"><span>${t("tour.organizer")}</span><input name="organizer" maxlength="32" value="${esc(v.organizer || "")}" placeholder="Name#1234" list="tregs"></label>
       <label class="tf"><span>${t("tour.prizeFund")}</span><input name="prizeFund" maxlength="60" value="${esc(v.prizeFund || "")}" placeholder="5000 ₽"></label>
@@ -109,6 +110,7 @@ async function tourManage(x, box) {
       points: [...f.querySelectorAll("[data-pts] input")].map((i) => +i.value || 0),
       seeding: val("seeding"),
       map: val("map"),
+      gameMode: val("gameMode"),
       organizer: val("organizer").trim(),
       prizeFund: val("prizeFund"),
       prizes: [1, 2, 3, 4].map((p) => val("prize" + p)),

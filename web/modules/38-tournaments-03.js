@@ -29,7 +29,7 @@ function tourTicket(x) {
   const pct = x.progress.total ? Math.round(x.progress.done / x.progress.total * 100) : 0, n = x.status === "registration" || x.status === "upcoming" ? tcnt(x) + " / " + tsz(x) : x.count;
   return `<aside class="panel tticket"><div class="tprog"><span class="track big"><i style="width:${pct}%"></i></span><span class="small muted">${t("tour.lobbiesPlayed", { a: x.progress.done, b: x.progress.total })}</span><b class="small">${pct}%</b></div>
     ${tstatus(x.status)}<h2>${esc(x.title)}</h2><p class="muted">${tfmtName(x)} · ${t("tour.nPlayers", { n: x.status === "registration" || x.status === "upcoming" ? tsz(x) : x.count })}</p>
-    <dl><div><dt>${t("tour.k.format")}</dt><dd>${tfmtName(x)}</dd></div><div><dt>${t("tour.k.players")}</dt><dd>${n}</dd></div><div><dt>${t("tour.k.days")}</dt><dd>${esc(x.days || "1")}</dd></div><div><dt>${t("tour.k.games")}</dt><dd>${t("tour.lobbyK", { k: x.lobbySize || 4 })}</dd></div>
+    <dl><div><dt>${t("tour.k.format")}</dt><dd>${tfmtName(x)}</dd></div><div><dt>${t("tour.k.players")}</dt><dd>${n}</dd></div><div><dt>${t("tour.k.days")}</dt><dd>${esc(x.days || "1")}</dd></div><div><dt>${t("tour.k.gameMode")}</dt><dd>${t("tour.gm." + (x.gameMode || "tournament"))}</dd></div>
       ${x.format === "swiss" ? `<div><dt>${t("tour.k.tours")}</dt><dd>${x.swissRounds}${x.finalTop ? " + " + t("tour.final").toLowerCase() : ""}</dd></div><div><dt>${t("tour.k.points")}</dt><dd>${(x.points || []).join(" / ")}</dd></div>` : x.format === "groups" ? `<div><dt>${t("tour.k.groupGames")}</dt><dd>${x.groupGames}</dd></div><div><dt>${t("tour.k.qual")}</dt><dd>${x.groupAdvance}</dd></div><div><dt>${t("tour.k.points")}</dt><dd>${(x.points || []).join(" / ")}</dd></div><div><dt>${t("tour.k.advance")}</dt><dd>${t("tour.advN", { n: x.advance })}</dd></div>` : `<div><dt>${t("tour.k.advance")}</dt><dd>${t("tour.advN", { n: x.advance })}</dd></div>`}
       <div><dt>${t("tour.k.rounds")}</dt><dd>${x.totalRounds}</dd></div><div><dt>${t("tour.k.seeding")}</dt><dd>${t("tour.seed." + (x.seeding || "mmr"))}</dd></div><div><dt>${t("tour.k.map")}</dt><dd>${esc(x.map || "—")}</dd></div></dl>
     <div class="tstub">${esc(x.map || "Survival Chaos")}</div></aside>`;
@@ -76,9 +76,10 @@ function tourInfo(x, box) {
   hero = hero.replace(/<\/section>\s*$/, dates + "</section>");
   const prizes = (x.prizes || []).map((p, i) => [i + 1, p]).filter(([, p]) => p);
   box.innerHTML = `<div class="tinfo">${tourTicket(x)}<div class="tright"><div class="thero2">${hero}<aside class="tside" id="tside">
+    <section class="panel tbox tsettings"><h3>${t("tour.gameSettings")}</h3><img src="__SITE_ASSETS__/img/tournament_settings.png" alt="${esc(t("tour.gameSettings"))}" loading="lazy"></section>
     <div class="tgrid2" id="tgrid2">
-      <section class="panel tbox"><h3>${t("tour.organizer")}</h3><div class="torg"><span class="tava">${esc(initials(String(x.organizer || "?").split("#")[0]))}</span>${x.organizer ? tname(x.organizer) : "—"}</div></section>
-      <section class="panel tbox"><h3>${t("tour.prizeFund")}${x.prizeFund ? ` <span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}</h3>${prizes.length ? `<ul class="tprizes">${prizes.map(([p, v]) => `<li><span>${t("tour.placeN", { n: p })}</span><b>${esc(v)}</b></li>`).join("")}</ul>` : `<p class="muted">${t("tour.noPrizes")}</p>`}</section>
+ 
+      <section class="panel tbox"><h3>${t("tour.organizer")}</h3><div class="torg"><span class="tava">${esc(initials(String(x.organizer || "?").split("#")[0]))}</span>${x.organizer ? tname(x.organizer) : "—"}</div></section>     <section class="panel tbox"><h3>${t("tour.prizeFund")}${x.prizeFund ? ` <span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}</h3>${prizes.length ? `<ul class="tprizes">${prizes.map(([p, v]) => `<li><span>${t("tour.placeN", { n: p })}</span><b>${esc(v)}</b></li>`).join("")}</ul>` : `<p class="muted">${t("tour.noPrizes")}</p>`}</section>
       <section class="panel tbox"><h3>${t("tour.sponsors")}</h3>${x.sponsors && x.sponsors.length ? `<div class="tchips">${x.sponsors.map((s) => `<span class="tchip">${playerLabel(s)}</span>`).join("")}</div>` : '<p class="muted">—</p>'}</section>
     </div></aside></div>
     <div id="tteamfull"></div>

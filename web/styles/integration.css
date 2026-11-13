@@ -1806,3 +1806,17 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 }
 .league-rewards-grid article { box-sizing: border-box; }
 .league-rewards summary { flex-wrap: wrap; }
+/* Info tab, right part: the game settings picture on the left, the compact cards (teams, prize fund, organizer, sponsors) in a column on the right. */
+.tside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.tside .tsettings { margin: 0; text-align: center; }
+.tside .tsettings img { display: block; width: 100%; height: auto; border-radius: 8px; margin-top: 8px; }
+.tside .tgrid2 { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tside .tgrid2 > .tbox { padding: 10px 12px; }
+.tside .tgrid2 > .tbox h3 { margin: 0 0 6px; font-size: 1rem; }
+.tside .tgrid2 .tchip { padding: 3px 8px; font-size: .85rem; }
+.tside .tgrid2 .tchips { gap: 4px; }
+.tside .tgrid2 .torg { gap: 8px; }
+.tside .tgrid2 .tava { width: 28px; height: 28px; font-size: .75rem; }
+.tside .tgrid2 .tprizes li { padding: 2px 0; }
+.tside .tgrid2 .muted { margin: 0; font-size: .85rem; }
+@media (max-width: 560px) { .tside { grid-template-columns: minmax(0, 1fr); } }

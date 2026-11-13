@@ -36,6 +36,9 @@ function firstRound(value, k) {
   });
 }
 
+// The game mode the tournament is played in, shown on its Info tab; set by the organizer on the Manage tab.
+export const GAME_MODES = ['ladder', 'tournament', 'allrandom', 'allpick', 'threeracespick'];
+
 function gameDays(value) {
   const text = textField(value ?? '1', 24, 'bad_days', 1).replace(/\s+/g, ' ');
   if (!/^\d{1,2}( ?(-|–|—|\/|or|или) ?\d{1,2})?$/iu.test(text)) throw new ApiError(400, 'bad_days');
@@ -81,6 +84,7 @@ export function tournamentFields(fields, old) {
     lobbySize: k, advance: integer(f.advance ?? 1, 1, k - 1, 'bad_advance'),
     format: choice(f.format ?? 'se', ['se', 'de', 'custom', 'swiss', 'groups'], 'bad_format'),
     days: gameDays(f.days),
+    gameMode: choice(f.gameMode ?? 'tournament', GAME_MODES, 'bad_game_mode'),
     bracket: f.format === 'custom' ? firstRound(f.bracket, k) : [],
     seeding: choice(f.seeding ?? 'mmr', ['mmr', 'random', 'order'], 'bad_seeding'),
     points, swissRounds: integer(f.swissRounds ?? 3, 1, 12, 'bad_rounds'), finalTop: f.finalTop ?? true,
@@ -107,7 +111,8 @@ export function tournamentBrief(t) {
   const total = plan.reduce((sum, r, i) => sum + (t.rounds[i]?.lobbies.filter(l => !l.bye).length ?? r.lobbies), 0);
   const fields = ['id', 'revision', 'title', 'status', 'size', 'startAt', 'map', 'prizeFund', 'format',
     'lobbySize', 'advance', 'points', 'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'days'];
-  return { ...Object.fromEntries(fields.map(key => [key, t[key]])), mode: t.mode || 'standard', teamCount: t.teamCount || 0, teamRounds: t.teamRounds || 0, teamGames: t.teamGames || 0, regEnd: t.regEnd || null, count: t.players.length, selected: participants(t).length,
+  const mode = GAME_MODES.includes(t.gameMode) ? t.gameMode : 'tournament';
+  return { ...Object.fromEntries(fields.map(key => [key, t[key]])), gameMode: mode, mode: t.mode || 'standard', teamCount: t.teamCount || 0, teamRounds: t.teamRounds || 0, teamGames: t.teamGames || 0, regEnd: t.regEnd || null, count: t.players.length, selected: participants(t).length,
     finishedAt: t.finishedAt || null, champion: t.status === 'finished' ? (isTeam(t) ? teamStandings(t)[0]?.name : standings(t)[0]?.bt) || null : null,
     progress: isTeam(t) ? { done: schedMatches(t).filter(isDone).length, total: schedMatches(t).length } : { done, total: Math.max(done, total) } };
 }

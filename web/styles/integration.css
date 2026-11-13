@@ -1887,3 +1887,24 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .thero2 { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); }
 @media (max-width: 1100px) { .thero2 { grid-template-columns: minmax(0, 1fr); } }
 .tside .tsettings img { max-width: 360px; margin-left: auto; margin-right: auto; }
+/* Compact Discord-inspired conversation rows. */
+.chat .chlist{padding:12px 6px;gap:0;background:#202127}
+.chat .cm,.chat .cm.mine{display:grid;grid-template-columns:42px minmax(0,1fr);width:100%;max-width:100%;justify-self:stretch;gap:10px;padding:7px 12px;box-sizing:border-box;align-items:start;border-radius:4px;position:relative}
+.chat .cm:hover{background:#ffffff04}
+.chat .cm .cb,.chat .cm.mine .cb{padding:0;background:none;border:0;box-shadow:none;border-radius:0;min-width:0}
+.chat .ct{font-size:10px;padding-top:3px;padding-bottom:0;color:#828690;text-align:right}
+.chat-heading{display:flex;flex-wrap:wrap;align-items:center;gap:3px;min-height:20px}
+.chat .cn{font-size:13px;line-height:20px}.chat .cr{font-size:10px}.chat .cx{font-size:14px;margin-top:1px;line-height:1.4}
+.chat .cm [data-chat-reply],.chat .cm [data-chat-personal]{font-size:12px;min-height:22px;padding:1px 6px;margin-top:2px;color:#8c929f}
+.chat .chat-quote,.private-history .chat-quote{display:flex;gap:8px;align-items:baseline;margin:3px 0;padding:3px 8px;border-left:2px solid #9893ba;background:#ffffff04;border-radius:0;font-size:11px;line-height:1.4;max-width:600px}
+.chat-quote b{flex-shrink:0}.chat-quote span{min-width:0}
+.chat .chform{padding:9px 12px;background:#24262d;border-top:1px solid #363840}.chat .chform #chin{min-height:38px;border:0;background:#343740;border-radius:7px;padding:8px 12px;font-size:14px}
+.chat .chform .btn.primary{min-height:38px;padding:7px 14px;border-radius:7px;font-size:13px;background:#645c99;border-color:#7369ae}
+.chat .chtools>button,.chat .chemobtn{background:none;border-radius:6px;min-height:32px;padding:6px 8px;font-size:14px}.chat .chtools [data-social-private]{font-size:12px}
+.chat-sticker{width:144px;height:auto;max-height:160px;object-fit:contain;margin:5px 0;border-radius:6px}
+.chat [data-social-grid],.chat-dialog [data-sticker-grid]{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));max-height:260px;overflow:auto}
+.chat [data-social-grid] img,.chat-dialog [data-sticker-grid] img{width:110px;height:110px;object-fit:contain}
+.private-history article,.private-history article.mine{align-self:stretch;max-width:100%;background:none;border:0;border-radius:0;padding:6px 10px}
+.chat-dialog .private-history{gap:2px;background:#202127;padding:10px 6px}.private-history article:hover{background:#ffffff04}.private-history p{font-size:14px;margin:2px 0;line-height:1.4}.private-history [data-reply-id]{font-size:11px;min-height:22px;padding:2px 5px;margin-top:1px}
+.chat-dialog header{padding:12px 16px}.chat-dialog header b{font-size:15px}.chat-dialog .social-actions [type=submit]{background:#645c99}.chat-dialog textarea{min-height:48px;font-size:14px}.chat-dialog form{padding:10px 12px}
+@media(max-width:600px){.chat .cm,.chat .cm.mine{grid-template-columns:32px minmax(0,1fr);gap:7px;padding:6px}.chat .cm .cb{padding:0}.chat .ct{font-size:9px}.chat .chat-quote,.private-history .chat-quote{max-width:100%}.chat-sticker{width:128px}.chat .chform{padding:8px}}

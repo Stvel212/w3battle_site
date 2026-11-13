@@ -146,7 +146,7 @@ async function chatUpload() {
   return j.key;
 }
 function chatMediaControls(f, input) {
-  const feats = CH.features || {};
+  const feats = {...CH.features, images:false};
   const bar = f.querySelector("#chtools");
   if (!bar) return;
   bar.innerHTML = `${feats.images ? `<label class="chtool" title="${esc(t("chat.media.photo"))}"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden id="chfile">📎</label>` : ""}${feats.gifs ? `<span class="chgifw"><button type="button" class="chtool chgifbtn" id="chgifbtn" aria-haspopup="dialog" title="GIF">GIF</button></span>` : ""}`;

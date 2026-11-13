@@ -1,4 +1,4 @@
-const CHAT_STICKERS=['Human','Orc','Undead','NightElf','Pandaren','Murloc','Tauren','Demon'];
+const CHAT_STICKERS=['PikachuSticker'];
 const chatWords=(ru,en)=>lang==='ru'?ru:en;
 async function socialRequest(path,body){
   const response=await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{Accept:'application/json'},body:body?JSON.stringify(body):undefined});
@@ -13,26 +13,10 @@ function socialMedia(media){
     return '<a class="chat-file" href="/chat/files/'+media.k+'" download>📎 '+esc(media.name)+' · '+Math.ceil(media.size/1024)+' KB</a>';
   return '';
 }
-async function pickChatFile(to){
-  return new Promise(resolve=>{
-    const input=document.createElement('input');input.type='file';
-    input.oncancel=()=>resolve(null);
-    input.onchange=async()=>{
-      const file=input.files[0];if(!file)return resolve(null);
-      if(file.size>8*1024*1024)return resolve({error:chatWords('Максимум 8 МБ','Maximum 8 MB')});
-      try{
-        const url='/chat/files/upload?name='+encodeURIComponent(file.name)+(to?'&to='+encodeURIComponent(to):'');
-        const response=await fetch(url,{method:'POST',body:file});
-        const data=await response.json();if(!response.ok)throw new Error(data.error);
-        resolve({file:data.key,name:file.name});
-      }catch(error){resolve({error:error.message});}
-    };input.click();
-  });
-}
 function socialDialog(initialTo=''){
   if(!me())return;
   const dialog=document.createElement('dialog');dialog.className='chat-dialog';
-  dialog.innerHTML='<header><b>'+chatWords('Личные сообщения','Private messages')+'</b><button type="button" data-close>✕</button></header><label>'+chatWords('Получатель','Recipient')+'<select data-peer><option value="">—</option></select></label><div data-history class="private-history"></div><form><div data-reply class="reply-draft" hidden></div><textarea maxlength="2000" required aria-label="'+chatWords('Сообщение','Message')+'"></textarea><div data-ready></div><button type="button" data-clear>'+chatWords('Убрать вложение','Remove attachment')+'</button><div class="social-actions"><button type="button" data-file>📎 '+chatWords('Файл','File')+'</button><button type="button" data-stickers>🎭</button><button type="submit">'+t('chat.send')+'</button></div><div data-sticker-grid hidden></div><p role="status"></p></form>';
+  dialog.innerHTML='<header><b>'+chatWords('Личные сообщения','Private messages')+'</b><button type="button" data-close>✕</button></header><label>'+chatWords('Получатель','Recipient')+'<select data-peer><option value="">—</option></select></label><div data-history class="private-history"></div><form><div data-reply class="reply-draft" hidden></div><textarea maxlength="2000" required aria-label="'+chatWords('Сообщение','Message')+'"></textarea><div data-ready></div><button type="button" data-clear>'+chatWords('Убрать вложение','Remove attachment')+'</button><div class="social-actions"><button type="button" data-stickers>🎭</button><button type="submit">'+t('chat.send')+'</button></div><div data-sticker-grid hidden></div><p role="status"></p></form>';
   document.body.append(dialog);dialog.showModal();
   const peer=dialog.querySelector('[data-peer]'),history=dialog.querySelector('[data-history]'),form=dialog.querySelector('form'),input=dialog.querySelector('textarea'),status=dialog.querySelector('[role=status]');
   let media=null,reply=null,loading=false,generation=0;
@@ -58,14 +42,6 @@ function socialDialog(initialTo=''){
     peer.value=initialTo;
     refresh();
   }).catch(error=>status.textContent=error.message);
-  dialog.querySelector('[data-file]').onclick=async()=>{
-    if(!peer.value)return;
-    const to=peer.value,button=dialog.querySelector('[data-file]');button.disabled=true;
-    const file=await pickChatFile(to);button.disabled=false;
-    if(to!==peer.value)return;
-    if(file?.error){status.textContent=file.error;return;}
-    if(file){media={file:file.file};input.required=false;dialog.querySelector('[data-ready]').textContent=file.name;}
-  };
   dialog.querySelector('[data-clear]').onclick=()=>{media=null;dialog.querySelector('[data-ready]').textContent='';input.required=true;};
   const grid=dialog.querySelector('[data-sticker-grid]');
   grid.innerHTML=CHAT_STICKERS.map(id=>'<button type="button" data-sticker="'+id+'"><img src="__SITE_ASSETS__/img/'+id+'.png" alt="'+id+'"></button>').join('');
@@ -80,15 +56,9 @@ function socialDialog(initialTo=''){
 }
 function socialControls(){
   const tools=$('#chtools');if(!tools||!me())return;
-  tools.insertAdjacentHTML('beforeend','<button type="button" data-social-file>📎</button><button type="button" data-social-stickers>🎭</button><button type="button" data-social-private>'+chatWords('Личные','Messages')+'</button><button type="button" data-social-clear hidden>✕</button><span data-social-grid hidden></span>');
+  tools.insertAdjacentHTML('beforeend','<button type="button" data-social-stickers>🎭</button><button type="button" data-social-private>'+chatWords('Личные','Messages')+'</button><button type="button" data-social-clear hidden>✕</button><span data-social-grid hidden></span>');
   tools.querySelector('[data-social-clear]').onclick=()=>{CH.extraMedia=null;chatReadyView();};
   tools.querySelector('[data-social-private]').onclick=()=>socialDialog();
-  tools.querySelector('[data-social-file]').onclick=async()=>{
-    const button=tools.querySelector('[data-social-file]');button.disabled=true;
-    const file=await pickChatFile();button.disabled=false;
-    if(file?.error)$('#cherr').textContent=file.error;
-    else if(file){CH.extraMedia={file:file.file};CH.extraName=file.name;chatReadyView();}
-  };
   const grid=tools.querySelector('[data-social-grid]');
   grid.innerHTML=CHAT_STICKERS.map(id=>'<button type="button" data-sticker="'+id+'"><img width="48" height="48" src="__SITE_ASSETS__/img/'+id+'.png" alt="'+id+'"></button>').join('');
   tools.querySelector('[data-social-stickers]').onclick=()=>grid.hidden=!grid.hidden;

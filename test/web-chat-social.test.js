@@ -20,7 +20,7 @@ test('file upload, publication and forwarding use separate private scopes',async
 });
 test('social media escapes filenames and rejects unsafe sticker and file paths',async()=>{
  const c=await client();
- assert.match(c.run(`socialMedia({t:'sticker',id:'Orc'})`),/chat-sticker/);
+ assert.match(c.run(`socialMedia({t:'sticker',id:'PikachuSticker'})`),/chat-sticker/);
  assert.equal(c.run(`socialMedia({t:'sticker',id:'../../bad'})`),'');
  assert.equal(c.run(`socialMedia({t:'file',k:'javascript:bad'})`),'');
  assert.match(c.run(`socialMedia({t:'file',k:'12345678-1234-1234-1234-123456789abc',name:'<script>',size:10})`),/&lt;script&gt;/);

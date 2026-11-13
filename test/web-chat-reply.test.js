@@ -14,6 +14,6 @@ test('private reply is restricted to the exact conversation and works with stick
  const env=await fixture(t);
  await call(env,'/chat/private',{method:'POST',user:'alice',body:{to:'bob#1234',text:'private source'}});
  let r=await call(env,'/chat/private',{method:'POST',user:'bob',body:{to:'admin#1234',text:'leak',replyTo:1}});assert.equal(r.status,404);
- r=await call(env,'/chat/private',{method:'POST',user:'bob',body:{to:'alice#1234',media:{sticker:'Orc'},replyTo:1}});assert.equal(r.status,200);
- const data=await (await call(env,'/chat/private?to=bob%231234',{user:'alice'})).json();assert.equal(data.messages[1].media.reply.text,'private source');assert.equal(data.messages[1].media.id,'Orc');
+ r=await call(env,'/chat/private',{method:'POST',user:'bob',body:{to:'alice#1234',media:{sticker:'PikachuSticker'},replyTo:1}});assert.equal(r.status,200);
+ const data=await (await call(env,'/chat/private?to=bob%231234',{user:'alice'})).json();assert.equal(data.messages[1].media.reply.text,'private source');assert.equal(data.messages[1].media.id,'PikachuSticker');
 });

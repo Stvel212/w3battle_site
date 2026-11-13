@@ -1844,3 +1844,8 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tteamslot .tteamsum { margin: 0; padding: 10px 12px; }
 .tteamslot .tteamsum h3 { margin: 0 0 6px; font-size: 1rem; }
 @media (max-width: 700px) { .tnow.tteamhero { grid-template-columns: minmax(0, 1fr); } .tnow.tteamhero > .tteamslot { grid-column: 1; grid-row: auto; } }
+
+/* The status card takes the width; the game settings picture is narrower. */
+.thero2 { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); }
+@media (max-width: 1100px) { .thero2 { grid-template-columns: minmax(0, 1fr); } }
+.tside .tsettings img { max-width: 360px; margin-left: auto; margin-right: auto; }

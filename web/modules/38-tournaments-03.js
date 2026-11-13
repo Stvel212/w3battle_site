@@ -77,7 +77,7 @@ function tourInfo(x, box) {
   const prizes = (x.prizes || []).map((p, i) => [i + 1, p]).filter(([, p]) => p);
   // Left, under the ticket: the organizer and the sponsors side by side, the prize fund below. The teams of a team tournament sit in the status card.
   const tleft = `<div class="tleft">${tourTicket(x)}<div class="tleftcards">
-      <section class="panel tbox"><h3>${t("tour.organizer")}</h3><div class="torg"><span class="tava">${esc(initials(String(x.organizer || "?").split("#")[0]))}</span>${x.organizer ? tname(x.organizer) : "—"}</div></section>
+      <section class="panel tbox"><h3>${t("tour.organizer")}</h3><div class="torg">${x.organizer ? tname(x.organizer) : "—"}</div></section>
       <section class="panel tbox"><h3>${t("tour.sponsors")}</h3>${x.sponsors && x.sponsors.length ? `<div class="tchips">${x.sponsors.map((s) => `<span class="tchip">${playerLabel(s)}</span>`).join("")}</div>` : '<p class="muted">—</p>'}</section>
       <section class="panel tbox tprizebox"><h3>${t("tour.prizeFund")}${x.prizeFund ? ` <span class="tfund">${tourIco("money")}${esc(x.prizeFund)}</span>` : ""}</h3>${prizes.length ? `<ul class="tprizes">${prizes.map(([p, v]) => `<li><span>${t("tour.placeN", { n: p })}</span><b>${esc(v)}</b></li>`).join("")}</ul>` : `<p class="muted">${t("tour.noPrizes")}</p>`}</section>
     </div></div>`;

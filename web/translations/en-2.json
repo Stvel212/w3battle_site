@@ -122,6 +122,7 @@
     "startedAt": "started {d}",
     "organizer": "Organizer",
     "gameSettings": "Game Settings",
+    "prizeFund": "Prize fund",
     "gm": { "ladder": "Ladder", "tournament": "Tournament", "allrandom": "All Random", "allpick": "All Pick", "threeracespick": "Three Races Pick" },
     "noPrizes": "No prizes listed.",
     "sponsors": "Sponsors",

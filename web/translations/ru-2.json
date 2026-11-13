@@ -122,6 +122,7 @@
     "startedAt": "запущен {d}",
     "organizer": "Организатор",
     "gameSettings": "Game Settings",
+    "prizeFund": "Призовой фонд",
     "gm": { "ladder": "Ladder", "tournament": "Tournament", "allrandom": "All Random", "allpick": "All Pick", "threeracespick": "Three Races Pick" },
     "noPrizes": "Призы не указаны.",
     "sponsors": "Спонсоры",

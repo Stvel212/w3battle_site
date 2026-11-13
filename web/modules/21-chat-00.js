@@ -15,7 +15,7 @@ function chatMsg(m) {
     <span class="ct num" title="${esc(fmtDate(d.toISOString()))}">${mskHM(+d)}</span>
     <span class="cb"><span class="chat-heading"><a class="cn" href="${href("player", m.bt)}">${lb && lb.rank <= 3 ? rankBadge(lb.rank) : ""}${styledName(m.bt)}</a>${nameTags(m.bt)}${lb ? `<span class="cr num">#${lb.rank} · ${lb.mmr}</span>` : ""}
       ${CH.me && CH.me.admin ? `<button type="button" class="cdel" data-del="${m.id}" title="${esc(t("chat.del"))}">✕</button><button type="button" class="cdel" data-mute="${esc(m.bt)}" title="${esc(t("chat.mute"))}">🔇</button><button type="button" class="cdel" data-fx="${esc(m.bt)}" title="${esc(t("chat.fx.edit"))}">✨</button>` : ""}
-      </span>${chatQuote(m.media?.reply)}${m.text ? `<span class="cx${emojiOnly(m.text) ? " cx-emoji" : ""}">${esc(m.text)}</span>` : ""}${chatMedia(m)}${socialMedia(m.media)}${me()? `<button type="button" data-chat-reply="${m.id}" title="${chatWords("Ответить","Reply")}">↩</button><button type="button" data-chat-personal="${esc(m.bt)}" title="${chatWords("Написать лично","Private message")}">✉</button>`:""}</span></div>`;
+      </span>${chatQuote(m.media?.reply)}${m.text ? `<span class="cx${emojiOnly(m.text) ? " cx-emoji" : ""}">${esc(m.text)}</span>` : ""}${chatMedia(m)}${socialMedia(m.media)}${me()? `<button type="button" data-chat-reply="${m.id}" title="${chatWords("Ответить","Reply")}">↩</button>`:""}</span></div>`;
 }
 function chatRender(scroll) {
   const list = $("#chlist");

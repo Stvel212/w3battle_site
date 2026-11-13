@@ -25,3 +25,15 @@ test('social media escapes filenames and rejects unsafe sticker and file paths',
  assert.equal(c.run(`socialMedia({t:'file',k:'javascript:bad'})`),'');
  assert.match(c.run(`socialMedia({t:'file',k:'12345678-1234-1234-1234-123456789abc',name:'<script>',size:10})`),/&lt;script&gt;/);
 });
+
+test('sticker picker uses actual GIF assets and has no source or direct-message controls',async()=>{
+ const c=await client();
+ const html=c.run('chatStickerChoices()');
+ const paths=[...html.matchAll(/src="[^"]*\/img\/([^"/]+)"/g)].map(m=>m[1]);
+ assert.equal(paths.length,6);
+ const {existsSync,readFileSync}=await import('node:fs');
+ for(const path of paths){assert.match(path,/\.gif$/);assert.ok(existsSync(new URL('../web/img/'+path,import.meta.url)));}
+ assert.doesNotMatch(html,/tenor\.com/);
+ const source=readFileSync(new URL('../web/modules/21-chat-03.js',import.meta.url),'utf8');
+ assert.doesNotMatch(source,/data-social-private|data-chat-personal|function socialDialog|sticker-credit/);
+});

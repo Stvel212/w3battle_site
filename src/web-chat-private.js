@@ -1,3 +1,4 @@
+import {replyQuote} from './web-chat-reply.js';
 import {extraAttachment,publishFile} from './web-chat-files.js';
 import {ApiError, assertMutation, json, readJson, requirePosting, requireUser, textField, rateLimit} from './web-common.js';
 import {refreshIdentity} from './web-auth-identity.js';
@@ -48,6 +49,8 @@ export async function privateChat(ctx) {
       media={...media,k:key};
     }
   }
+  const reply=await replyQuote(ctx,body.replyTo,peer.id);
+  if(reply)media={...(media||{t:'reply'}),reply};
   await ctx.db.batch([ctx.db.prepare('INSERT INTO web_private_messages(sender,recipient,text,created_at,media) VALUES(?,?,?,?,?)')
     .bind(user.id,peer.id,text,ctx.now,media?JSON.stringify(media):null)]);
   await publishFile(ctx,media);

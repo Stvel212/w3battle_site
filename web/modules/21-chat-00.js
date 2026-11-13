@@ -15,7 +15,7 @@ function chatMsg(m) {
     <span class="ct num" title="${esc(fmtDate(d.toISOString()))}">${mskHM(+d)}</span>
     <span class="cb"><a class="cn" href="${href("player", m.bt)}">${lb && lb.rank <= 3 ? rankBadge(lb.rank) : ""}${styledName(m.bt)}</a>${nameTags(m.bt)}${lb ? `<span class="cr num">#${lb.rank} · ${lb.mmr}</span>` : ""}
       ${CH.me && CH.me.admin ? `<button type="button" class="cdel" data-del="${m.id}" title="${esc(t("chat.del"))}">✕</button><button type="button" class="cdel" data-mute="${esc(m.bt)}" title="${esc(t("chat.mute"))}">🔇</button><button type="button" class="cdel" data-fx="${esc(m.bt)}" title="${esc(t("chat.fx.edit"))}">✨</button>` : ""}
-      ${m.text ? `<span class="cx${emojiOnly(m.text) ? " cx-emoji" : ""}">${esc(m.text)}</span>` : ""}${chatMedia(m)}${socialMedia(m.media)}${me()? `<button type="button" data-chat-forward="${m.id}" title="${chatWords("Переслать","Forward")}">↪</button><button type="button" data-chat-personal="${esc(m.bt)}" title="${chatWords("Написать лично","Private message")}">✉</button>`:""}</span></div>`;
+      ${chatQuote(m.media?.reply)}${m.text ? `<span class="cx${emojiOnly(m.text) ? " cx-emoji" : ""}">${esc(m.text)}</span>` : ""}${chatMedia(m)}${socialMedia(m.media)}${me()? `<button type="button" data-chat-reply="${m.id}" title="${chatWords("Ответить","Reply")}">↩</button><button type="button" data-chat-personal="${esc(m.bt)}" title="${chatWords("Написать лично","Private message")}">✉</button>`:""}</span></div>`;
 }
 function chatRender(scroll) {
   const list = $("#chlist");
@@ -36,7 +36,7 @@ function chatForm() {
       f.innerHTML = `<span class="muted small">${t("chat.loginToWrite")}</span>${bnetButton(!1)}`;
       return;
     }
-    f.innerHTML = `<label class="sr" for="chin">${t("chat.ph")}</label><div class="chattach" id="chattach" hidden></div><span class="chtools" id="chtools"></span><span class="chemo" id="chemo"><button type="button" class="chemobtn" id="chemobtn" aria-haspopup="dialog" aria-controls="chemopop" title="${esc(t("chat.emoji.title"))}" aria-label="${esc(t("chat.emoji.title"))}">😊</button></span><input id="chin" type="text" maxlength="300" placeholder="${t("chat.ph")}" autocomplete="off"><button class="btn primary" type="submit">${t("chat.send")}</button><span class="cherr small" id="cherr" role="status"></span>`, emojiPicker($("#chin")), emojiShortcodes($("#chin")), chatMediaControls(f, $("#chin")), chatAttachView(), socialControls(), f.onsubmit = async (e) => {
+    f.innerHTML = `<div id="chreply" class="reply-draft" hidden></div><div id="chready" class="attachment-draft" hidden></div><label class="sr" for="chin">${t("chat.ph")}</label><div class="chattach" id="chattach" hidden></div><span class="chtools" id="chtools"></span><span class="chemo" id="chemo"><button type="button" class="chemobtn" id="chemobtn" aria-haspopup="dialog" aria-controls="chemopop" title="${esc(t("chat.emoji.title"))}" aria-label="${esc(t("chat.emoji.title"))}">😊</button></span><input id="chin" type="text" maxlength="300" placeholder="${t("chat.ph")}" autocomplete="off"><button class="btn primary" type="submit">${t("chat.send")}</button><span class="cherr small" id="cherr" role="status"></span>`, emojiPicker($("#chin")), emojiShortcodes($("#chin")), chatMediaControls(f, $("#chin")), chatAttachView(), socialControls(), f.onsubmit = async (e) => {
       e.preventDefault(), await chatSend(null);
     };
   }
@@ -52,9 +52,9 @@ async function chatSend(media) {
   CH.busy = !0, err && (err.textContent = "");
   try {
     if (!media && CH.attach) media = { image: await chatUpload() };
-    const r = await fetch("/chat/send", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(media ? { text, media } : { text }) }), j = await r.json().catch(() => ({}));
+    const r = await fetch("/chat/send", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({text,media,replyTo:CH.reply?.id}) }), j = await r.json().catch(() => ({}));
     if (r.ok) {
-      CH.extraMedia=null, inp && (inp.value = ""), media && media.image && CH.attach && (URL.revokeObjectURL(CH.attach.url), CH.attach = null, chatAttachView()), await chatPoll(!0);
+      CH.reply=null, chatReplyView(), CH.extraMedia=null, chatReadyView(), inp && (inp.value = ""), media && media.image && CH.attach && (URL.revokeObjectURL(CH.attach.url), CH.attach = null, chatAttachView()), await chatPoll(!0);
     } else err && (err.textContent = chatError(j.error));
   } catch (x) {
     err && (err.textContent = chatError(x && x.code));

@@ -1,3 +1,4 @@
+import {replyQuote} from './web-chat-reply.js';
 import {chatFile,extraAttachment,publishFile} from './web-chat-files.js';
 import {privateChat} from './web-chat-private.js';
 import { ApiError, assertMutation, gameFrom, integer, json, readJson, requirePosting, requireStaff, textField } from './web-common.js';
@@ -33,7 +34,9 @@ async function sendChat(ctx) {
   const hasMedia = body.media !== undefined && body.media !== null;
   const text = textField(body.text ?? (hasMedia ? '' : undefined), 300, 'invalid_text', hasMedia ? 0 : 1);
   if (/[\x00-\x08\x0b-\x1f\x7f]/.test(text)) throw new ApiError(400, 'invalid_text');
-  const media = await extraAttachment(ctx,body.media) || await attachment(ctx, body.media, user);
+  let media = await extraAttachment(ctx,body.media) || await attachment(ctx, body.media, user);
+  const reply=await replyQuote(ctx,body.replyTo);
+  if(reply)media={...(media||{t:'reply'}),reply};
   // The mute and cooldown checks are part of the insertion, not a check-then-write race.
   const message = await ctx.db.prepare(`INSERT INTO web_chat(game_id,user_id,text,created_at,media)
     SELECT ?,id,?,?,? FROM web_users WHERE id=? AND mute_until<=?

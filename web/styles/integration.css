@@ -1821,3 +1821,26 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tside .tgrid2 .muted { margin: 0; font-size: .85rem; }
 @media (max-width: 560px) { .tside { grid-template-columns: minmax(0, 1fr); } }
 .chat-dialog{width:min(560px,94vw);max-height:88dvh;box-sizing:border-box;background:var(--surface,#202126);color:var(--text,#eee);border:1px solid var(--line,#555);border-radius:10px;padding:16px}.chat-dialog::backdrop{background:#0009}.chat-dialog header,.social-actions{display:flex;justify-content:space-between;gap:8px;align-items:center}.chat-dialog label{display:grid;gap:6px;margin:12px 0}.chat-dialog select,.chat-dialog textarea{width:100%;box-sizing:border-box}.chat-dialog textarea{min-height:70px}.private-history{height:36dvh;overflow:auto;overflow-wrap:anywhere}.private-history article{padding:10px;border-bottom:1px solid var(--line,#555)}.private-history p{white-space:pre-wrap}.chat-sticker{display:block;width:88px;height:88px;object-fit:contain}.chat-file{display:block;overflow-wrap:anywhere;margin:8px 0}.chat-dialog [data-sticker-grid] img{width:48px;height:48px}.chtools{flex-wrap:wrap}.chat-dialog button,.chtools button{cursor:pointer;min-height:32px}.chat-dialog [hidden],.chtools [hidden]{display:none!important}
+
+/* Info tab: the organizer, the sponsors and the prize fund under the ticket; the teams in the status card; the game settings on the right. */
+.tleft { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.tleft .tticket { position: static; }
+.tleftcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tleftcards > .tbox { margin: 0; padding: 10px 12px; min-width: 0; }
+.tleftcards > .tprizebox { grid-column: 1 / -1; }
+.tleftcards h3 { margin: 0 0 6px; font-size: 1rem; }
+.tleftcards .tchip { padding: 3px 8px; font-size: .85rem; }
+.tleftcards .tchips { gap: 4px; }
+.tleftcards .torg { gap: 8px; }
+.tleftcards .tava { width: 28px; height: 28px; font-size: .75rem; }
+.tleftcards .tprizes li { padding: 2px 0; }
+.tleftcards .muted { margin: 0; font-size: .85rem; }
+.tside { grid-template-columns: minmax(0, 1fr); }
+.tnow.tteamhero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); column-gap: 14px; align-items: start; }
+.tnow.tteamhero > * { grid-column: 1; }
+.tnow.tteamhero > .tteamslot { grid-column: 2; grid-row: 1 / span 5; }
+.tnow.tteamhero > .tprog, .tnow.tteamhero > .treg, .tnow.tteamhero > h3, .tnow.tteamhero > .tchips, .tnow.tteamhero > .tdates { grid-column: 1 / -1; }
+.tnow.tteamhero > .tprog { grid-column: 1; }
+.tteamslot .tteamsum { margin: 0; padding: 10px 12px; }
+.tteamslot .tteamsum h3 { margin: 0 0 6px; font-size: 1rem; }
+@media (max-width: 700px) { .tnow.tteamhero { grid-template-columns: minmax(0, 1fr); } .tnow.tteamhero > .tteamslot { grid-column: 1; grid-row: auto; } }

@@ -883,6 +883,17 @@
     "ratingAny": "any"
   },
   "bd": {
+    "st": {
+      "title": "In the recorded games",
+      "hint": "Games where a {race} player took {b}, on {v}; the race's own numbers in the same games beside them.",
+      "games": "games",
+      "wr": "win rate",
+      "place": "average place",
+      "vsRace": "against the race's {wr} in {n} games",
+      "few": "Fewer than {n} games: too few to tell.",
+      "recent": "Latest games",
+      "none": "No recorded games with these bonuses yet."
+    },
     "title": "Race builds",
     "sub": "Which bonuses to take with a race, and which tower upgrades and auras to have by each stage of the game",
     "create": "Make a build",

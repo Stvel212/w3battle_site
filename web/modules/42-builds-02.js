@@ -1,0 +1,38 @@
+// A build checked against the recorded games: the games where a player of the build's race
+// took its bonuses (the first two, as a game records two), on the build's version (all
+// versions for a build without one): how many, the winrate and the average place, beside
+// the race's own in the same games; and the latest of them to open. Under BD_STATS_MIN
+// games the numbers are shown but marked as too few to tell. Computed in the page from the
+// games it loads anyway; for an older version without recent games, the W3Champions archive.
+const BD_STATS_MIN = 20;
+async function bdStatsHtml(b, cat) {
+  const want = b.bonuses.slice(0, 2).filter(Boolean);
+  if (!want.length) return "";
+  const ver = b.version ? verKey(b.version) : "";
+  let games = (await loadMatches(!0)).filter((m) => m.hasStats && verMatch(m.ver, ver));
+  ver && !games.length && (games = (await labArchive().catch(() => [])).filter((m) => verMatch(m.ver, ver)));
+  const race = [], took = [];
+  games.forEach((m) => m.players.forEach((p) => {
+    if (p.race !== b.race || !p.place) return;
+    race.push({ m, p });
+    const has = new Set((p.bonus || []).filter(Boolean));
+    want.every((c) => has.has(c)) && took.push({ m, p });
+  }));
+  const sum = (xs) => ({ n: xs.length, wr: pct(xs.filter((x) => x.p.place === 1).length, xs.length), place: xs.length ? xs.reduce((s, x) => s + x.p.place, 0) / xs.length : null });
+  const a = sum(took), r = sum(race), d = a.n && r.n ? Math.round((a.wr - r.wr) * 10) / 10 : null;
+  const place = (v) => v == null ? "—" : String(Math.round(v * 100) / 100).replace(".", lang === "ru" ? "," : ".");
+  const recent = took.filter((x) => !x.m.arch).sort((x, y) => (y.m.t || 0) - (x.m.t || 0)).slice(0, 6);
+  return `<section class="panel bdsec bdstats"><h2>${t("bd.st.title")}</h2>
+    <p class="muted small">${t("bd.st.hint", { b: want.map((c) => esc(cat.bonus(c).name)).join(" + "), race: esc(codeName(b.race)), v: ver ? esc(ver) : t("tl.allVersions") })}</p>
+    ${a.n ? `<div class="labkv bdkv${a.n < BD_STATS_MIN ? " few" : ""}"><div><b>${fmtInt(a.n)}</b><span>${t("bd.st.games")}</span></div>
+      <div><b>${fmtPct(a.wr)}</b><span>${t("bd.st.wr")}</span></div><div><b>${place(a.place)}</b><span>${t("bd.st.place")}</span></div>
+      <div><b class="${d > 0 ? "lpeup" : d < 0 ? "lpedn" : ""}">${d == null ? "—" : (d > 0 ? "+" : d < 0 ? "−" : "") + String(Math.abs(d)).replace(".", lang === "ru" ? "," : ".")}</b><span>${t("bd.st.vsRace", { wr: fmtPct(r.wr), n: fmtInt(r.n) })}</span></div></div>
+      ${a.n < BD_STATS_MIN ? `<p class="muted small">${t("bd.st.few", { n: BD_STATS_MIN })}</p>` : ""}
+      ${recent.length ? `<h3 class="bdsth">${t("bd.st.recent")}</h3><ul class="bdstg">${recent.map((x) => `<li><a href="${href("match", x.m.id)}">${x.p.place === 1 ? "🏆" : "#" + x.p.place}</a> ${x.p.tag ? playerLabel(x.p.tag) : ""}<span class="muted small">${x.m.t ? fdate(x.m.t) : ""}${x.m.ver ? " · " + esc(verKey(x.m.ver)) : ""}</span></li>`).join("")}</ul>` : ""}`
+    : `<p class="muted">${t("bd.st.none")}</p>`}</section>`;
+}
+// Filled in after the page is drawn, so the build shows at once.
+function bdStatsMount(b, cat, here) {
+  const box = $("#bdstats");
+  box && bdStatsHtml(b, cat).then((html) => here() && (box.outerHTML = html || "")).catch(() => here() && box.remove());
+}

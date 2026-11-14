@@ -110,3 +110,11 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .pdiscord > svg { width: 22px; height: 22px; flex: none; fill: #5865f2; }
 .pdiscord > span { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .pdiscord .btn.wide { flex: 1; }
+/* A build checked against the recorded games. */
+.bdstats .bdkv { margin: 8px 0; }
+.bdstats .bdkv.few { opacity: .6; }
+.bdstats .bdkv .lpeup { color: var(--good); }
+.bdstats .bdkv .lpedn { color: var(--bad); }
+.bdstats .bdsth { margin: 12px 0 4px; font-size: 1rem; }
+.bdstg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.bdstg li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }

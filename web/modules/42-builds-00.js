@@ -137,6 +137,7 @@ async function bdView(id) {
       const x = cat.bonus(c);
       return `<li title="${esc(x.tip)}">${x.ico(BD_ICO)}<span>${esc(x.name)}</span></li>`;
     }).join("")}</ol></section>` : ""}
+    ${b.bonuses.length ? `<div id="bdstats"></div>` : ""}
     ${b.note ? `<section class="panel bdnotep"><h2>${t("bd.guide")}</h2><div class="md bdguide">${mdHtml(b.note)}</div></section>` : ""}
     ${b.variants.length ? `<section class="panel bdsec bdvars"><div class="bdtabs" id="bdtabs" role="tablist"></div><div class="bdvnotev" id="bdvn"></div></section>` : ""}
     <div class="bdline" id="bdline"></div>
@@ -150,7 +151,7 @@ async function bdView(id) {
     $("#bdtabs").querySelectorAll("[data-tab]").forEach((x) => x.onclick = () => show(+x.dataset.tab));
     $("#bdvn").innerHTML = v && v.note ? `<div class="md">${mdHtml(v.note)}</div><span class="muted small">${t("bd.vShowHint")}</span>` : `<span class="muted small">${esc(t(v ? "bd.vShowHint" : "bd.vBaseShow"))}</span>`;
   };
-  show(-1);
+  show(-1), bdStatsMount(b, cat, here);
   $("#bdcopy").onclick = async (e) => {
     try {
       await navigator.clipboard.writeText(location.origin + "/builds/" + b.id), e.target.textContent = t("tl.copied");

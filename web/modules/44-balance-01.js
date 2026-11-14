@@ -32,7 +32,9 @@ async function blPage(scopeSlug, itemCode) {
   // A proposal marked done (in the game) leaves the lists for the Done tab, where the state filter does not apply.
   const inScope = (p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared)) && (BL.cat === "all" || BL.cat === "groups" || (p.mode || "rebalance") === BL.cat);
   const doneList = list.filter((p) => p.done && inScope(p)).sort((a, b) => b.done.at - a.done.at);
-  const shown = list.filter((p) => !p.done && inScope(p) && (BL.state === "all" || (BL.state === "open") === p.open));
+  // "Not voted": the open proposals of others this helper has no vote on yet.
+  const unvoted = (p) => p.canVote && !p.myVote, unvotedN = list.filter((p) => !p.done && inScope(p) && unvoted(p)).length;
+  const shown = list.filter((p) => !p.done && inScope(p) && (BL.state === "all" || (BL.state === "unvoted" ? unvoted(p) : (BL.state === "open") === p.open)));
   // Race Rework: the groups the authors made, as compact tiles; a group opens the author's tab with the full proposals side by side.
   const card = (p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p))), groupList = blGroupsOf(list.filter((p) => !scope || blScopeOf(p) === scope));
   if (BL.cat !== "groups") BL.grp = null;
@@ -117,7 +119,7 @@ async function blPage(scopeSlug, itemCode) {
     ${scope ? `<section class="panel bdsec"><div class="blsech"><h2>${title}${item ? ` › ${esc(item.name)}` : ""}</h2>${modeBar}</div>
       ${mode === "concept" ? form : `<div class="blsplit"><div class="blcats">${cats}${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}</div><div class="blside">${form}</div></div>`}</section>`
       : ""}
-    <div class="blbars"><div class="tfilter bltabs" role="tablist">${["open", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}">${t("bal.state." + s)}</button>`).join("")}</div>
+    <div class="blbars"><div class="tfilter bltabs" role="tablist">${["open", "unvoted", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}"${s === "unvoted" ? ` title="${esc(t("bal.unvotedTitle"))}"` : ""}>${t("bal.state." + s)}${s === "unvoted" && unvotedN ? ` · ${unvotedN}` : ""}</button>`).join("")}</div>
     <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES, "groups"].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : m === "groups" ? "bal.raceRework" : "bal.mode." + m)}</button>`).join("")}</div><div class="tfilter bltabs blsumbar"><button type="button" class="btn ${BL.approved ? "primary" : "ghost2"}" data-okview aria-pressed="${!!BL.approved}">${t("bal.ok.btn")}</button><button type="button" class="btn ${BL.doneView ? "primary" : "ghost2"}" data-doneview aria-pressed="${!!BL.doneView}">✓ ${t("bal.done.tab")}${doneList.length ? ` · ${doneList.length}` : ""}</button><button type="button" class="btn ${BL.summary ? "primary" : "ghost2"}" data-sum aria-pressed="${!!BL.summary}">${t("bal.summary")}</button></div></div>
     <div class="blcards${BL.summary || BL.approved ? " blsummary" : ""}">${BL.doneView ? doneList.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.done.none")}</div>` : BL.approved ? okHtml() : BL.summary ? summaryHtml() : BL.cat === "groups" ? groupsHtml() : shown.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
   // An address by rawcode becomes the one by names.

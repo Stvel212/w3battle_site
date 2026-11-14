@@ -60,3 +60,19 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .dvcol.dvok { border-style: dashed; border-color: var(--ember); }
 .dvcol.dvover { background: color-mix(in srgb, var(--ember) 14%, transparent); }
 .dvbusy .dvboard { opacity: .6; pointer-events: none; }
+/* The board's search, race filter and compact view; checklists on the cards; the voting's time badges. */
+.dvbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; }
+.dvbar .bdsn { width: auto; min-width: 0; }
+.dvbar #dvq { flex: 1 1 220px; max-width: 420px; }
+.dvbar #dvrace { flex: 0 1 220px; }
+.dvcheck { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: .9rem; }
+.dvcheck label { display: flex; align-items: flex-start; gap: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.dvcheck input { margin-top: .2em; flex: none; }
+.dvcheck li.on span { text-decoration: line-through; opacity: .65; }
+.dvprog { padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); }
+.dvprog.full { border-color: var(--good); color: var(--good); }
+.dvbadge { padding: 0 6px; border-radius: 999px; font-size: .75rem; white-space: nowrap; }
+.dvbadge.soon { background: color-mix(in srgb, var(--ember) 22%, transparent); }
+.dvbadge.waits { background: color-mix(in srgb, var(--bad) 20%, transparent); }
+.dvcompact .dvtext, .dvcompact .dvcheck, .dvcompact .dvnote { display: none; }
+.dvcompact .dvcard { gap: 4px; padding: 6px 10px; }

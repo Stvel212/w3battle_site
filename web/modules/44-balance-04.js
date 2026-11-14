@@ -4,7 +4,7 @@
 // proposals put in a patch make its notes: Markdown the Map page's changelog editor takes
 // ("## Global", "## **Race**" with "### Balance Changes", "## Bug Fixes"…), copied, or saved
 // by an admin as a draft changelog of that version.
-const DV = { data: null, edit: null, note: !1 }, DV_COLORS = ["", "red", "orange", "yellow", "green", "blue", "purple"], DV_SECTIONS = ["global", "races", "fixes", "other", "tech"];
+const DV = { data: null, edit: null, note: !1, q: "", race: store.get("dvb.race") || "", compact: store.get("dvb.compact") === "1" }, DV_COLORS = ["", "red", "orange", "yellow", "green", "blue", "purple"], DV_SECTIONS = ["global", "races", "fixes", "other", "tech"];
 async function DVAPI(pathq, body) {
   const r = await fetch("/devboard/" + pathq, body ? { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) } : { headers: { Accept: "application/json" }, cache: "no-store" });
   let j = null;
@@ -18,6 +18,14 @@ async function DVAPI(pathq, body) {
   }
   return j;
 }
+// A card's checklist: its "- [ ] task" and "- [x] task" lines, ticked right on the card and kept out of the patch notes.
+const DV_CHECK = /^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/;
+const dvChecks = (text) => String(text || "").split("\n").map((l) => DV_CHECK.exec(l)).filter(Boolean).map((m) => ({ on: m[1] !== " ", text: m[2] }));
+const dvPlain = (text) => String(text || "").split("\n").filter((l) => !DV_CHECK.test(l)).join("\n").trim();
+const dvToggle = (text, i) => {
+  let k = -1;
+  return text.split("\n").map((l) => DV_CHECK.test(l) && ++k === i ? l.replace(/\[([ xX])\]/, (_, v) => v === " " ? "[x]" : "[ ]") : l).join("\n");
+};
 const DVERR = (e) => t("dev.err." + e) !== "dev.err." + e ? t("dev.err." + e) : BLERR(e);
 // A card's race: a race's rawcode, a list every race shares, or a name typed by hand.
 const dvRaceName = (r) => G.races[r] ? codeName(r) : BL_SHARED[r + "s"] ? t("bal.shared." + r) : r;
@@ -48,7 +56,7 @@ function dvNotes(patch, cards, props, itemOf) {
   const raceBlock = (r) => races.get(r) || races.set(r, new Map()).get(r), put = (r, sub, ls) => (raceBlock(r).get(sub) || raceBlock(r).set(sub, []).get(sub)).push(...ls);
   const item = (head, body) => [`* ${head}`, ...body.map((l) => `  * ${l}`)];
   for (const c of cards.filter((c) => c.patch === patch)) {
-    const body = c.text ? c.text.split("\n").map((l) => l.replace(/^\s*[-*+]\s+/, "")).filter((l) => l.trim()) : [];
+    const body = c.text ? dvPlain(c.text).split("\n").map((l) => l.replace(/^\s*[-*+]\s+/, "")).filter((l) => l.trim()) : [];
     const lines = body.length === 1 ? [`* **${c.title}**: ${body[0]}`] : item(`**${c.title}**`, body);
     c.section === "races" ? put(c.race || "", c.sub || "Balance Changes", lines) : secs[c.section].push(...lines);
   }
@@ -108,15 +116,31 @@ async function dvBoard() {
   }
   if (!here()) return;
   const sectionTag = (c) => c.section === "races" ? (c.race ? dvRaceName(c.race) : t("dev.sec.races")) + (c.sub ? " · " + c.sub : "") : t("dev.sec." + c.section);
-  const cardHtml = (c) => DV.edit === c.id ? `<article class="panel dvcard dvediting">${dvForm(c, patch)}</article>` : `<article class="panel dvcard k-${c.kind} c-${c.color || "none"}${c.done ? " done" : ""}" data-card="${c.id}" draggable="true">
+  const cardHtml = (c) => {
+    if (DV.edit === c.id) return `<article class="panel dvcard dvediting">${dvForm(c, patch)}</article>`;
+    const ck = dvChecks(c.text), plain = dvPlain(c.text), got = ck.filter((x) => x.on).length;
+    return `<article class="panel dvcard k-${c.kind} c-${c.color || "none"}${c.done ? " done" : ""}" data-card="${c.id}" draggable="true">
       <div class="dvhead"><b class="dvtitle">${c.done ? "✓ " : ""}${esc(c.title)}</b></div><div class="dvacts">
         ${c.patch !== patch && patch && !c.done ? `<button type="button" class="btn ghost2" data-c="topatch" title="${esc(t("dev.toPatch", { p: patch }))}">→ ${esc(patch)}</button>` : ""}
         ${c.patch && !c.done ? `<button type="button" class="btn ghost2" data-c="unpatch" title="${esc(t("dev.unpatch"))}">↩</button>` : ""}
         <button type="button" class="btn ${c.done ? "primary" : "ghost2"}" data-c="done" aria-pressed="${!!c.done}" title="${esc(t(c.done ? "dev.undone" : "dev.done"))}">✓</button>
         <button type="button" class="btn ghost2" data-c="edit" title="${esc(t("bal.edit"))}" aria-label="${esc(t("bal.edit"))}">✎</button>
         <button type="button" class="btn ghost2 tldel" data-c="del" title="${esc(t("tl.delete"))}" aria-label="${esc(t("tl.delete"))}">✕</button></div>
-      ${c.text ? `<div class="md dvtext">${mdHtml(c.text)}</div>` : ""}
-      <p class="dvmeta muted small">${c.patch ? `<span class="blpatch">${esc(c.patch)}</span>` : ""}${c.kind === "plan" || c.patch ? `<span class="dvsec">${esc(sectionTag(c))}</span>` : ""}<span>${esc(c.by.split("#")[0])}${c.editedBy && c.editedBy !== c.by ? " · ✎ " + esc(c.editedBy.split("#")[0]) : ""} · ${fdate(c.updated)}</span></p></article>`;
+      ${plain ? `<div class="md dvtext">${mdHtml(plain)}</div>` : ""}
+      ${ck.length ? `<ul class="dvcheck">${ck.map((x, i) => `<li${x.on ? ' class="on"' : ""}><label><input type="checkbox" data-ck="${i}"${x.on ? " checked" : ""}><span>${mdInline(x.text)}</span></label></li>`).join("")}</ul>` : ""}
+      <p class="dvmeta muted small">${ck.length ? `<span class="dvprog${got === ck.length ? " full" : ""}" title="${esc(t("dev.check", { n: got, m: ck.length }))}">☑ ${got}/${ck.length}</span>` : ""}${c.patch ? `<span class="blpatch">${esc(c.patch)}</span>` : ""}${c.kind === "plan" || c.patch ? `<span class="dvsec">${esc(sectionTag(c))}</span>` : ""}<span>${esc(c.by.split("#")[0])}${c.editedBy && c.editedBy !== c.by ? " · ✎ " + esc(c.editedBy.split("#")[0]) : ""} · ${fdate(c.updated)}</span></p></article>`;
+  };
+  // A voting about to end, and a proposal that passed a week or more ago with no decision since.
+  const dvTimeBadge = (p) => {
+    const day = 864e5, waits = !p.open && !p.done && !p.verdict ? Math.floor((d.now - p.closes) / day) : 0;
+    return p.open && p.closes - d.now < day ? `<span class="dvbadge soon" title="${esc(t("dev.soonTitle"))}">${t("dev.soon")}</span>`
+      : waits >= 7 ? `<span class="dvbadge waits" title="${esc(t("dev.waitsTitle", { n: waits }))}">${t("dev.waits", { n: waits })}</span>` : "";
+  };
+  // The search and the race filter: what a card or a proposal says, who wrote it, and its race or shared list.
+  const norm = (s) => String(s || "").toLowerCase();
+  const seen = (txt, r) => (!DV.race || r === DV.race) && (!DV.q || norm(txt).includes(norm(DV.q).trim()));
+  const cShown = (c) => seen([c.title, c.text, c.by, c.patch].join("\n"), c.section === "races" ? c.race : "");
+  const pShown = (p) => seen([blTitle(p, itemOf(p)), p.text, p.reason, p.by, p.note, p.patch].join("\n"), blScopeOf(p));
   const propHtml = (p) => {
     const it = itemOf(p), state = p.done ? `<span class="blstate accepted">✓ ${t("bal.done.badge")}</span>` : p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>`
       : p.verdict ? `<span class="blsv v-${p.verdict}">${t("bal.verdict." + p.verdict)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
@@ -129,7 +153,7 @@ async function dvBoard() {
     return `<article class="panel dvcard dvprop${p.open ? "" : " " + p.result}" data-prop="${p.id}" draggable="true">
       <div class="dvhead"><a class="blsl dvtitle" href="/balance#p${p.id}" draggable="false"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b></a></div>${acts ? `<div class="dvacts">${acts}</div>` : ""}
       <p class="dvmeta muted small">${p.race && p.kind !== "race" ? `<span>${esc(codeName(p.race))}</span>` : ""}${p.kind !== "race" ? `<span>${t("bal.kind." + (it && it.group || p.kind))}</span>` : ""}<span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${p.patch ? `<span class="blpatch">${esc(p.patch)}</span>` : ""}</p>
-      <div class="dvmeta">${state}<span class="blsv2"><span class="blup">▲ ${p.votes.for}</span><span class="bldn">▼ ${p.votes.against}</span></span><span class="muted small">${esc(p.by.split("#")[0])}</span></div>
+      <div class="dvmeta">${state}${dvTimeBadge(p)}<span class="blsv2"><span class="blup">▲ ${p.votes.for}</span><span class="bldn">▼ ${p.votes.against}</span></span><span class="muted small">${esc(p.by.split("#")[0])}</span></div>
       ${p.note ? `<p class="muted small dvnote">${esc(p.note)}</p>` : ""}</article>`;
   };
   const cardCol = (c) => patch && c.patch === patch ? "patch" : c.done ? "done" : c.patch ? "other" : c.kind === "note" ? "notes" : "plans";
@@ -164,10 +188,18 @@ async function dvBoard() {
       ["patch", "📦", cards.filter((c) => patch && c.patch === patch), props.filter((p) => columnOf(p) === "patch")],
       ["other", "🗂️", cards.filter((c) => c.patch && c.patch !== patch && !c.done), []],
       ["done", "✓", cards.filter((c) => c.done && c.patch !== patch), []]];
+    const all = cols.reduce((n, c) => n + c[2].length + c[3].length, 0);
+    cols.forEach((c) => (c[2] = c[2].filter(cShown), c[3] = c[3].filter(pShown)));
+    const found = cols.reduce((n, c) => n + c[2].length + c[3].length, 0), races = [...labRaceCodes(), ...Object.values(BL_SHARED)];
     const md = patch ? dvNotes(patch, cards, props, itemOf) : "", cl = patch && d.changelogs[patch];
+    box.classList.toggle("dvcompact", DV.compact);
     box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("dev.title")}</h1><p>${t("dev.lead")}</p></div>
         <div class="tlacts"><label class="dvpatchsel"><span class="blcmph">${t("dev.patchNow")}</span><input class="bdsn" id="dvpatch" maxlength="24" list="dvpatches" value="${esc(patch)}" placeholder="1.60"></label>
           <button type="button" class="btn ${DV.note ? "primary" : "ghost2"}" id="dvnotebtn" aria-pressed="${DV.note}"${patch ? "" : " disabled"}>📄 ${t("dev.notes")}</button></div></header>
+      <div class="dvbar"><input type="search" class="bdsn" id="dvq" placeholder="${esc(t("dev.search"))}" aria-label="${esc(t("dev.search"))}" value="${esc(DV.q)}">
+        <select class="bdsn" id="dvrace" aria-label="${esc(t("dev.race"))}"><option value="">${t("dev.raceAll")}</option>${races.map((r) => `<option value="${r}"${DV.race === r ? " selected" : ""}>${esc(dvRaceName(r))}</option>`).join("")}</select>
+        <button type="button" class="btn ${DV.compact ? "primary" : "ghost2"}" id="dvcompact" aria-pressed="${DV.compact}" title="${esc(t("dev.compactTitle"))}">${t("dev.compact")}</button>
+        ${DV.q.trim() || DV.race ? `<span class="muted small">${t("dev.found", { n: found, m: all })}</span>` : ""}</div>
       <datalist id="dvpatches">${d.patches.map((x) => `<option value="${esc(x)}">`).join("")}</datalist><datalist id="dvsubs">${["Balance Changes", "Heroes", "Bug Fixes", "Reworks", "New"].map((x) => `<option value="${x}">`).join("")}</datalist>
       ${DV.note ? `<section class="panel dvpn"><div class="blsech"><h2>${t("dev.notesFor", { p: esc(patch) })}</h2><span class="muted small">${t("dev.notesHint")}</span></div>
         <textarea class="bdsn dvmd" rows="16" spellcheck="false">${esc(md || "")}</textarea>
@@ -196,6 +228,17 @@ async function dvBoard() {
     const pin = $("#dvpatch");
     pin.onchange = () => (patch = pin.value.trim(), DV.edit = null, reload());
     $("#dvnotebtn").onclick = () => (DV.note = !DV.note, render());
+    // Typing in the search redraws the board a moment later, keeping the caret; a card being edited keeps its form.
+    const q = $("#dvq");
+    q.oninput = () => (DV.q = q.value, clearTimeout(DV.qt), DV.edit == null && (DV.qt = setTimeout(() => {
+      if (!here()) return;
+      const at2 = q.selectionStart;
+      render();
+      const q2 = $("#dvq");
+      q2.focus(), q2.setSelectionRange(at2, at2);
+    }, 200)));
+    $("#dvrace").onchange = (e) => (DV.race = e.target.value, store.set("dvb.race", DV.race), render());
+    $("#dvcompact").onclick = () => (DV.compact = !DV.compact, store.set("dvb.compact", DV.compact ? "1" : ""), render());
     $("#dvcopy") && ($("#dvcopy").onclick = async (e) => {
       const txt = box.querySelector(".dvmd").value;
       try {
@@ -239,6 +282,16 @@ async function dvBoard() {
     });
     box.querySelectorAll("[data-card]").forEach((el) => {
       const c = d.cards.find((x) => x.id === +el.dataset.card);
+      // A ticked task is saved at once, over the card as the board read it (someone's newer edit refuses it).
+      el.querySelectorAll("[data-ck]").forEach((b) => b.onchange = async () => {
+        el.querySelectorAll("[data-ck]").forEach((x) => x.disabled = !0);
+        try {
+          await DVAPI("save", { ...c, id: c.id, text: dvToggle(c.text, +b.dataset.ck), updated: c.updated });
+        } catch (err) {
+          alert(DVERR(err.message));
+        }
+        await reload();
+      });
       el.querySelectorAll("[data-c]").forEach((b) => b.onclick = async () => {
         const a = b.dataset.c;
         if (a === "edit") return DV.edit = c.id, render();

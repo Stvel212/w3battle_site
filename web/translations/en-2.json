@@ -980,8 +980,10 @@
     "state": {
       "open": "Voting",
       "all": "All",
-      "closed": "Closed"
+      "closed": "Closed",
+      "unvoted": "Not voted"
     },
+    "unvotedTitle": "Open proposals you have not voted on yet",
     "none": "No proposals here yet.",
     "voting": "Voting",
     "daysLeft": "{n} days left",
@@ -1360,7 +1362,17 @@
       "purple": "Purple"
     },
     "titlePh": "What is it (title)",
-    "textPh": "Details, Markdown: * list, **bold**. In a patch, each line becomes a line of the notes.",
+    "textPh": "Details, Markdown: * list, **bold**. In a patch, each line becomes a line of the notes. A checklist: - [ ] task (stays out of the notes).",
+    "search": "Search the board",
+    "raceAll": "All races",
+    "compact": "Compact",
+    "compactTitle": "Titles only: no text or checklists",
+    "check": "Checklist {n} of {m} done",
+    "soon": "⏰ under a day",
+    "soonTitle": "The voting ends in less than a day",
+    "waits": "⌛ {n} d",
+    "waitsTitle": "Passed the voting {n} days ago and has no decision yet",
+    "found": "Shown {n} of {m}",
     "patch": "Patch",
     "patchNow": "Patch on the board",
     "section": "Patch notes section",

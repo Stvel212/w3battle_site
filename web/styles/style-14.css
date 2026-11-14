@@ -118,3 +118,7 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .bdstats .bdsth { margin: 12px 0 4px; font-size: 1rem; }
 .bdstg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .bdstg li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.bduse{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.bdcard .bduse{margin-top:6px}
+.bduse.on,.bduseb.on{color:var(--ember)}
+.bduseb.on{border-color:var(--ember)}

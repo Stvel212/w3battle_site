@@ -894,6 +894,16 @@
       "recent": "Latest games",
       "none": "No recorded games with these bonuses yet."
     },
+    "useful": {
+      "btn": "Useful",
+      "hint": "Mark this build useful; it rises in the list sorted by usefulness",
+      "n": "Marked useful by {n}"
+    },
+    "sort": {
+      "label": "Sort",
+      "new": "Latest",
+      "top": "Most useful"
+    },
     "title": "Race builds",
     "sub": "Which bonuses to take with a race, and which tower upgrades and auras to have by each stage of the game",
     "create": "Make a build",
@@ -969,7 +979,9 @@
       "build_not_found": "This build does not exist or was deleted.",
       "forbidden": "Only the author can change this build.",
       "muted": "You are muted and cannot post now.",
-      "not_signed_in": "Sign in first."
+      "not_signed_in": "Sign in first.",
+      "own_build": "You can’t mark your own build.",
+      "bad_vote": "Couldn’t save the mark."
     }
   },
   "bal": {

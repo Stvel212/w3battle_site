@@ -109,3 +109,27 @@ test('a build carries a guide and notes against races', async t => {
     { stages: [{ until: 20, note: 'n'.repeat(1501), items: [] }] }])
     assert.equal((await save(env, 'alice', { ...human, ...extra })).status, 400, JSON.stringify(extra).slice(0, 80));
 });
+
+test('players mark others\' builds useful, and the list sorts by the marks', async t => {
+  const env = await fixture(t);
+  const a = (await (await save(env, 'alice', human)).json()).build;
+  await save(env, 'bob', { ...human, title: 'Orc rush' });
+  const vote = (user, body) => call(env, '/racebuilds/vote', { method: 'POST', user, body });
+  assert.equal((await vote(undefined, { id: a.id, useful: true })).status, 401);
+  assert.equal((await vote('alice', { id: a.id, useful: true })).status, 403, 'not one\'s own');
+  assert.equal((await vote('bob', { id: a.id, useful: 'yes' })).status, 400);
+  assert.equal((await vote('bob', { id: 999, useful: true })).status, 404);
+  const one = (await (await vote('bob', { id: a.id, useful: true })).json()).build;
+  assert.deepEqual([one.useful, one.liked, one.canVote], [1, true, true]);
+  assert.equal((await (await vote('bob', { id: a.id, useful: true })).json()).build.useful, 1, 'once a player');
+
+  const list = async (q, user) => (await (await call(env, '/racebuilds/list' + q, { user })).json()).builds;
+  assert.deepEqual((await list('')).map(x => x.title), ['Orc rush', 'Templar tower']);
+  assert.deepEqual((await list('?sort=top')).map(x => [x.title, x.useful]), [['Templar tower', 1], ['Orc rush', 0]]);
+  assert.deepEqual((await list('?sort=top', 'bob')).map(x => [x.liked, x.canVote]), [[true, true], [false, false]]);
+  const got = (await (await call(env, `/racebuilds/get?id=${a.id}`, { user: 'alice' })).json()).build;
+  assert.deepEqual([got.useful, got.liked, got.canVote], [1, false, false]);
+
+  assert.equal((await (await vote('bob', { id: a.id, useful: false })).json()).build.useful, 0);
+  assert.deepEqual((await list('?sort=top')).map(x => x.title), ['Orc rush', 'Templar tower']);
+});

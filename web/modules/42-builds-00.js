@@ -1,7 +1,7 @@
 // Race builds: for a race and map version, the bonuses a player takes and, stage by
 // stage ("by 20 minutes", "by 30", late game), the tower upgrades, auras and base
 // upgrades to have by then and at what level. /builds, /builds/<id>, /builds/<id>/edit, /builds/new.
-const BD = { race: "", ver: null, base: null }, BD_ICO = 40, BD_STAGES = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 0];
+const BD = { race: "", ver: null, base: null, sort: "" }, BD_ICO = 40, BD_STAGES = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 0];
 const bdSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><circle cx="4" cy="7" r="2"/><circle cx="16" cy="10" r="2"/></svg>';
 const BDERR = (e) => t("bd.err." + e) !== "bd.err." + e ? t("bd.err." + e) : t("tl.err.other");
 async function BDAPI(pathq, body) {
@@ -82,20 +82,22 @@ function bdCard(b, cat) {
     <p class="muted small bdstages-s">${b.stages.filter((s) => s.items.length || s.note).map((s) => esc(bdStageName(s.until))).join(" → ")}</p>
     ${b.variants.length ? `<p class="muted small bdstages-s">${t("bd.vCount", { n: b.variants.length })}</p>` : ""}
     ${b.note ? `<p class="small bdexc">${esc(bdExcerpt(b.note))}</p>` : ""}
-    ${b.matchups.length ? `<p class="muted small bdmuline">${t("bd.muVs")} ${b.matchups.map((m) => icon(m.race, 20)).join("")}</p>` : ""}</a>`;
+    ${b.matchups.length ? `<p class="muted small bdmuline">${t("bd.muVs")} ${b.matchups.map((m) => icon(m.race, 20)).join("")}</p>` : ""}
+    ${b.useful ? `<span class="bduse${b.liked ? " on" : ""}" title="${esc(t("bd.useful.n", { n: b.useful }))}">👍 ${fmtInt(b.useful)}</span>` : ""}</a>`;
 }
 async function bdList() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage">
     <header class="panel thead"><span class="thead-i tlhico">${bdSvg}</span><div><h1>${t("bd.title")} <b class="nbeta">${t("common.beta")}</b></h1><p>${t("bd.sub")}</p></div>
       <div class="tlacts"><a class="btn primary" href="/builds/new">＋ ${t("bd.create")}</a></div></header>
     <div class="tfilter"><select id="bdrf" aria-label="${esc(t("bd.race"))}"><option value="">${t("bd.allRaces")}</option></select>
-      <select id="bdvf" aria-label="${esc(t("tl.version"))}"><option value="">${t("tl.allVersions")}</option></select></div>
+      <select id="bdvf" aria-label="${esc(t("tl.version"))}"><option value="">${t("tl.allVersions")}</option></select>
+      <select id="bdsf" aria-label="${esc(t("bd.sort.label"))}">${["", "top"].map((k) => `<option value="${k}"${k === BD.sort ? " selected" : ""}>${t("bd.sort." + (k || "new"))}</option>`).join("")}</select></div>
     <div id="bdlist">${loadingBox()}</div><div class="tlmore" id="bdmore"></div></main></div>`;
   const at = curPath(), here = () => route.current === "builds" && curPath() === at;
   let page = 1;
   const load = async () => {
     const q = new URLSearchParams({ page: String(page) });
-    BD.race && q.set("race", BD.race), BD.ver && q.set("version", BD.ver);
+    BD.race && q.set("race", BD.race), BD.ver && q.set("version", BD.ver), BD.sort && q.set("sort", BD.sort);
     const d = await BDAPI("list?" + q), cats = await Promise.all(d.builds.map((b) => bdCatalog(b.race, b.version).catch(() => bdCatalog(b.race, ""))));
     if (!here()) return;
     const html = d.builds.map((b, i) => bdCard(b, cats[i])).join(""), box = $("#bdlist");
@@ -107,6 +109,7 @@ async function bdList() {
   const rf = $("#bdrf");
   rf.insertAdjacentHTML("beforeend", labRaceCodes().map((c) => `<option value="${c}"${c === BD.race ? " selected" : ""}>${esc(codeName(c))}</option>`).join(""));
   rf.onchange = () => (BD.race = rf.value, reload());
+  $("#bdsf").onchange = (e) => (BD.sort = e.target.value, reload());
   tlVersions().then((vs) => {
     const sel = here() && $("#bdvf");
     if (!sel) return;
@@ -130,6 +133,7 @@ async function bdView(id) {
   $("#bdv").innerHTML = `<section class="panel tlhead"><div class="tlhead-t"><h1>${esc(b.title)}</h1>
       <p class="muted small tlmeta">${icon(b.race, 24)}<span>${esc(codeName(b.race))}</span>${b.version ? ` · <span class="tlver">${esc(b.version)}</span>` : ""} · ${tlWho(b.by)} · ${fdateFull(b.updated)}</p></div>
       <div class="tlacts">${b.mine ? `<a class="btn primary" href="/builds/${b.id}/edit">${t("tl.edit")}</a>` : `<button type="button" class="btn ghost2" id="bdbase">${t("tl.useBase")}</button>`}
+        ${bdUseBtn(b)}
         <button type="button" class="btn ghost2" id="bdcopy">${t("tl.copy")}</button>
         ${b.canDelete ? `<button type="button" class="btn ghost2 tldel" id="bddel">${t("tl.delete")}</button>` : ""}</div>
       <span class="mgerr" role="alert" id="bderr"></span></section>
@@ -151,7 +155,7 @@ async function bdView(id) {
     $("#bdtabs").querySelectorAll("[data-tab]").forEach((x) => x.onclick = () => show(+x.dataset.tab));
     $("#bdvn").innerHTML = v && v.note ? `<div class="md">${mdHtml(v.note)}</div><span class="muted small">${t("bd.vShowHint")}</span>` : `<span class="muted small">${esc(t(v ? "bd.vShowHint" : "bd.vBaseShow"))}</span>`;
   };
-  show(-1), bdStatsMount(b, cat, here);
+  show(-1), bdStatsMount(b, cat, here), bdUseWire(b);
   $("#bdcopy").onclick = async (e) => {
     try {
       await navigator.clipboard.writeText(location.origin + "/builds/" + b.id), e.target.textContent = t("tl.copied");

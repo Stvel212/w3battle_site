@@ -36,3 +36,22 @@ function bdStatsMount(b, cat, here) {
   const box = $("#bdstats");
   box && bdStatsHtml(b, cat).then((html) => here() && (box.outerHTML = html || "")).catch(() => here() && box.remove());
 }
+// "Useful": a signed-in player marks another's build, or takes the mark back; the list
+// sorts by the marks. The author and a signed-out reader see the count only.
+function bdUseBtn(b) {
+  const n = b.useful ? ` <b>${fmtInt(b.useful)}</b>` : "";
+  return b.canVote ? `<button type="button" class="btn ghost2 bduseb${b.liked ? " on" : ""}" id="bduse" aria-pressed="${b.liked}" title="${esc(t("bd.useful.hint"))}">👍 ${t("bd.useful.btn")}${n}</button>`
+    : b.useful ? `<span class="bduse" title="${esc(t("bd.useful.n", { n: b.useful }))}">👍 ${fmtInt(b.useful)}</span>` : "";
+}
+function bdUseWire(b) {
+  const btn = $("#bduse");
+  btn && (btn.onclick = async () => {
+    btn.disabled = !0;
+    try {
+      const nb = (await BDAPI("vote", { id: b.id, useful: !b.liked })).build;
+      b.liked = nb.liked, b.useful = nb.useful, btn.outerHTML = bdUseBtn(b), bdUseWire(b);
+    } catch (e) {
+      btn.disabled = !1, $("#bderr").textContent = BDERR(e.message);
+    }
+  });
+}

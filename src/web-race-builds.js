@@ -87,14 +87,39 @@ function cleanStages(value) {
   });
 }
 
-const SELECT = `SELECT b.id,b.user_id,b.race,b.version,b.title,b.bonuses,b.data,b.created_at,b.updated_at,u.battletag
+const SELECT = `SELECT b.id,b.user_id,b.race,b.version,b.title,b.bonuses,b.data,b.created_at,b.updated_at,u.battletag,
+  (SELECT COUNT(*) FROM web_race_build_votes v WHERE v.build_id=b.id) AS useful
   FROM web_race_builds b JOIN web_users u ON u.id=b.user_id`;
 
-function view(ctx, row) {
+// liked: the ids of the builds the reader marked useful, among those shown.
+function view(ctx, row, liked = new Set()) {
   const mine = row.user_id === ctx.user?.id, data = JSON.parse(row.data);
   return { id: row.id, race: row.race, version: row.version, title: row.title, bonuses: row.bonuses ? row.bonuses.split(',') : [],
     note: data.note, stages: data.stages, variants: data.variants || [], matchups: data.matchups || [], by: row.battletag, at: row.created_at, updated: row.updated_at, mine,
-    canDelete: mine || isStaff(ctx.user) };
+    canDelete: mine || isStaff(ctx.user), useful: row.useful ?? 0, liked: liked.has(row.id), canVote: !!ctx.user && !mine };
+}
+
+async function likedOf(ctx, ids) {
+  if (!ctx.user || !ids.length) return new Set();
+  const { results } = await ctx.db.prepare(`SELECT build_id FROM web_race_build_votes WHERE user_id=? AND build_id IN (SELECT value FROM json_each(?))`)
+    .bind(ctx.user.id, JSON.stringify(ids)).all();
+  return new Set(results.map(r => r.build_id));
+}
+
+// A signed-in player marks another's build useful, or takes the mark back: {id, useful}.
+async function vote(ctx, body) {
+  requirePosting(ctx);
+  if (typeof body.useful !== 'boolean') throw new ApiError(400, 'bad_vote');
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER));
+  if (row.user_id === ctx.user.id) throw new ApiError(403, 'own_build');
+  await rateLimit(ctx, 'build-votes', 60);
+  const guard = authority(ctx, 0);
+  await ctx.db.batch([body.useful
+    ? ctx.db.prepare(`INSERT OR IGNORE INTO web_race_build_votes(build_id,user_id,created_at) SELECT ?,?,? WHERE ${guard.sql}
+        AND EXISTS(SELECT 1 FROM web_race_builds WHERE id=? AND deleted_at IS NULL)`).bind(row.id, ctx.user.id, ctx.now, ...guard.values, row.id)
+    : ctx.db.prepare('DELETE FROM web_race_build_votes WHERE build_id=? AND user_id=?').bind(row.id, ctx.user.id)]);
+  const r = await record(ctx, row.id);
+  return { ok: true, build: view(ctx, r, await likedOf(ctx, [r.id])) };
 }
 
 async function record(ctx, id) {
@@ -114,9 +139,12 @@ async function list(ctx) {
   if (bonus) { where.push("(','||b.bonuses||',') LIKE ?"); values.push(`%,${cleanCode(bonus)},%`); }
   if (by) { where.push('u.battletag=?'); values.push(textField(by, 64, 'bad_battletag')); }
   const page = Math.max(1, Math.min(1000, Number.parseInt(q.get('page') || '1', 10) || 1));
+  // sort=top: the most marked useful first; otherwise the latest edited.
+  const order = q.get('sort') === 'top' ? 'useful DESC, b.updated_at DESC, b.id DESC' : 'b.updated_at DESC, b.id DESC';
   const { results } = await ctx.db.prepare(`${SELECT} WHERE ${where.join(' AND ')}
-    ORDER BY b.updated_at DESC, b.id DESC LIMIT ? OFFSET ?`).bind(...values, PAGE + 1, (page - 1) * PAGE).all();
-  return { builds: results.slice(0, PAGE).map(row => view(ctx, row)), page, more: results.length > PAGE };
+    ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...values, PAGE + 1, (page - 1) * PAGE).all();
+  const rows = results.slice(0, PAGE), liked = await likedOf(ctx, rows.map(r => r.id));
+  return { builds: rows.map(row => view(ctx, row, liked)), page, more: results.length > PAGE };
 }
 
 async function save(ctx, body) {
@@ -170,12 +198,14 @@ export async function raceBuildRoute(context) {
     if (name === 'list') return json(await list(ctx));
     if (name === 'get') {
       const id = Number(ctx.url.searchParams.get('id'));
-      return json({ build: view(ctx, await record(ctx, integer(id, 1, Number.MAX_SAFE_INTEGER))) });
+      const row = await record(ctx, integer(id, 1, Number.MAX_SAFE_INTEGER));
+      return json({ build: view(ctx, row, await likedOf(ctx, [row.id])) });
     }
     throw new ApiError(404, 'not_found');
   }
   // A build with its bonus variants runs larger than other posts.
   if (name === 'save') return json(await save(ctx, await readJson(ctx.request, 262144)));
   if (name === 'delete') return json(await remove(ctx, await readJson(ctx.request)));
+  if (name === 'vote') return json(await vote(ctx, await readJson(ctx.request)));
   throw new ApiError(404, 'not_found');
 }

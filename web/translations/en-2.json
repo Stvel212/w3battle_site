@@ -622,6 +622,22 @@
     "ladder": "W3Battle",
     "w3c": "W3Champions"
   },
+  "bell": {
+    "title": "Notifications",
+    "new": "New notifications: {n}",
+    "days": "last 30 days",
+    "none": "Nothing yet: answers, votes and marks on your proposals will show here.",
+    "reply": "{who} answered you in the discussion of {p}",
+    "comment": "{who} commented on your proposal {p}",
+    "voteFor": "{who} voted for your proposal {p}",
+    "voteAgainst": "{who} voted against your proposal {p}",
+    "closed": {
+      "accepted": "The voting on your proposal {p} ended: accepted",
+      "rejected": "The voting on your proposal {p} ended: rejected"
+    },
+    "verdict": "{who} marked your proposal {p}: {v}",
+    "done": "{who} put your proposal {p} in the game, patch {patch}"
+  },
   "lab": {
     "note": "The knowledge base and statistics laid out like screborn.uk, from our data",
     "noData": "No games with full statistics yet",

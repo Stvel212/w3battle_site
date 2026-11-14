@@ -14,7 +14,7 @@ function shell() {
     <a href="/guide">${t("nav.guide")}</a>
     <a href="${DISCORD_URL}" target="_blank" rel="noopener">${t("common.ourDiscord")}</a>
     <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>
-    <a href="https://w3battle.net/exports/daily/" target="_blank" rel="noopener">${t("common.exports")}</a></span>`, markNav();
+    <a href="https://w3battle.net/exports/daily/" target="_blank" rel="noopener">${t("common.exports")}</a></span>`, notifyBell(uc), markNav();
 }
 function markNav() {
   const navKey = route.current === "admin" && curPath().startsWith("/admin/map") ? "mapadmin" : route.current === "balance" && curPath().startsWith("/balance/board") ? "devboard" : route.current === "lab" && curPath().startsWith("/lab/stats") ? "labstats" : route.current === "lab" && /^\/lab\/(misc|artifacts|ultimates)/.test(curPath()) ? "misc" : route.current === "lab" && curPath().startsWith("/lab/changelog") ? "changelog" : { match: "matches", player: "player", race: "races", tournament: "tournaments" }[route.current] || route.current, ab = $("#adminbtn");

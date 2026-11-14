@@ -91,3 +91,17 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .lpe .lpeup { color: var(--good); }
 .lpe .lpedn { color: var(--bad); }
 .lpe tr.lpefew { opacity: .5; }
+/* The bell beside the user's chip and its list. */
+.bellbtn { position: relative; display: inline-flex; align-items: center; justify-content: center; padding-inline: 8px; }
+.bellbtn[hidden] { display: none; }
+.bellbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.bellbtn .bellc:empty { display: none; }
+.bellbtn .bellc { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--ember); color: #fff; font-size: .7rem; line-height: 18px; text-align: center; }
+.bellpop { position: fixed; z-index: 60; width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 520px); overflow: auto; padding: 10px 0; }
+.bellpop .bellh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 14px 8px; border-bottom: 1px solid var(--line); }
+.bellpop ul { list-style: none; margin: 0; padding: 0; }
+.bellpop li a { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+.bellpop li a:hover, .bellpop li a:focus-visible { background: color-mix(in srgb, var(--ember) 10%, transparent); }
+.bellpop li.new a { border-left: 3px solid var(--ember); padding-left: 11px; }
+.bellpop q { font-size: .85rem; opacity: .8; overflow-wrap: anywhere; }
+.bellpop > p { padding: 10px 14px; margin: 0; }

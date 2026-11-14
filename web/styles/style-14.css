@@ -105,3 +105,8 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .bellpop li.new a { border-left: 3px solid var(--ember); padding-left: 11px; }
 .bellpop q { font-size: .85rem; opacity: .8; overflow-wrap: anywhere; }
 .bellpop > p { padding: 10px 14px; margin: 0; }
+/* The linked Discord account on the user's own profile. */
+.pdiscord { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.pdiscord > svg { width: 22px; height: 22px; flex: none; fill: #5865f2; }
+.pdiscord > span { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.pdiscord .btn.wide { flex: 1; }

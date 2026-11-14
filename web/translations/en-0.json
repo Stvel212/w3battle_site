@@ -416,6 +416,16 @@
     "verified": "✓ Battle.net",
     "viaBnet": "signed in with Battle.net",
     "logout": "Sign out",
+    "discordLink": "Connect Discord",
+    "discordLinked": "Discord connected",
+    "discordUnlink": "Disconnect",
+    "discordUnlinkConfirm": "Disconnect your Discord account from the site?",
+    "discord": {
+      "linked": "Discord connected.",
+      "taken": "This Discord account is already connected to another site account.",
+      "cancelled": "Discord connection cancelled.",
+      "failed": "Could not connect Discord. Try again."
+    },
     "or": "or without signing in",
     "bnetWhy": "We only receive your BattleTag from Blizzard. Your password and email stay with Blizzard.",
     "privacy2": "Without signing in, your choice is stored only in this browser and is not verified.",

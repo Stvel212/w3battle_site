@@ -70,6 +70,7 @@ pages.player = async function(tag) {
         </div>${more}${rec && rec.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
         ${isW3 && !rec ? `<small class="muted">${lang === "ru" ? "Нет рейтинговых данных W3Champions" : "No W3Champions rating data"}</small>` : ""}</section>
         ${REG_OK ? `<div class="regline ${isReg(realTag) ? "yes" : "no"}">${isReg(realTag) ? `${VB_OK}<span><b>${t("reg.yes")}</b>${regSince(realTag) ? `<small>${t("reg.since", { d: regSince(realTag) })}</small>` : ""}</span>` : `${VB_NO}<span><b>${t("reg.noShort")}</b><small>${t("reg.no")}</small></span>`}</div>` : ""}
+        ${isMe ? discordBox() : ""}
         ${isMe ? `<button class="btn ghost2 wide" id="plogout" type="button">${t("cab.logout")}</button>` : ""}
       </aside>
       <section class="pmain">
@@ -152,6 +153,7 @@ pages.player = async function(tag) {
   mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);
+  isMe && discordWire();
   }
   draw();
 };

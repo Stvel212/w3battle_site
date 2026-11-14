@@ -12,6 +12,7 @@ import { raceBuildRoute } from './web-race-builds.js';
 import { balanceRoute } from './web-balance.js';
 import { devBoardRoute } from './web-devboard.js';
 import { notifyRoute } from './web-notify.js';
+import { discordRoute } from './web-discord-link.js';
 import { mapRoute } from './web-map.js';
 import { assertMutation, gameFrom, json } from './web-common.js';
 import { publicWebRoute } from './web-public.js';
@@ -20,6 +21,7 @@ import { trelloHook } from './web-trello.js';
 export async function webRoute(request, env, db, url) {
   const publicResponse = await publicWebRoute(request, env, db, url);
   if (publicResponse) return publicResponse;
+  if (url.pathname.startsWith('/auth/discord/')) return discordRoute(request, env, db, url);
   if (url.pathname.startsWith('/auth/')) return authRoute(request, env, db, url);
   // Trello's calls for the balance board, signed with the key's secret instead of a session.
   if (url.pathname === '/trello/hook') return trelloHook(request, env, db, url);

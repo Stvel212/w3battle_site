@@ -15,3 +15,36 @@ async function logout() {
   } catch { adminToast(t("common.error")); return; }
   AUTH.user = null, shell(), route();
 }
+// The user's own Discord account on their profile: linked (its name, a button to unlink) or a
+// button to link it; offered where the server says the link can finish. Coming back from Discord,
+// the page says how it went (?discord=linked|taken|cancelled|failed) and drops that from the address.
+function discordBox() {
+  const d = AUTH.user && AUTH.user.discord;
+  if (!d && !AUTH.user.discordLink) return "";
+  const ico = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.3 5.3A17 17 0 0 0 15 4l-.5 1a15.6 15.6 0 0 0-5 0L9 4a17 17 0 0 0-4.3 1.3C2 9.4 1.3 13.4 1.6 17.3A17 17 0 0 0 6.9 20l1.1-1.8c-.6-.2-1.2-.5-1.7-.9l.4-.3a12 12 0 0 0 10.6 0l.4.3c-.5.4-1.1.7-1.7.9l1.1 1.8a17 17 0 0 0 5.3-2.7c.4-4.5-.7-8.5-3.1-12zM8.7 14.9c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z"/></svg>`;
+  return `<div class="pdiscord">${ico}${d ? `<span><b>${esc(d.name)}</b><small class="muted">${t("cab.discordLinked")}</small></span><button type="button" class="btn ghost2 sm" id="pdunlink">${t("cab.discordUnlink")}</button>`
+    : `<a class="btn ghost2 wide" id="pdlink" href="/auth/discord/link?return=${encodeURIComponent(location.pathname + location.search.replace(/[?&]discord=[a-z]+/, ""))}">${t("cab.discordLink")}</a>`}</div>`;
+}
+function discordWire() {
+  const st = new URLSearchParams(location.search).get("discord");
+  if (st && ["linked", "taken", "cancelled", "failed"].includes(st)) {
+    adminToast(t("cab.discord." + st));
+    const q = new URLSearchParams(location.search);
+    q.delete("discord"), history.replaceState(history.state, "", location.pathname + (q.size ? "?" + q : ""));
+  }
+  // A real page load: Discord's sign-in is another site, not a page of this one.
+  const a = $("#pdlink");
+  a && (a.onclick = (e) => (e.stopPropagation(), e.preventDefault(), location.assign(a.href)));
+  const u = $("#pdunlink");
+  u && (u.onclick = async () => {
+    if (!confirm(t("cab.discordUnlinkConfirm"))) return;
+    u.disabled = !0;
+    try {
+      const r = await fetch("/auth/discord/unlink", { method: "POST", credentials: "same-origin" });
+      if (!r.ok) throw new Error();
+      AUTH.user.discord = null, route({ preserveScroll: !0 });
+    } catch {
+      u.disabled = !1, adminToast(t("common.error"));
+    }
+  });
+}

@@ -64,7 +64,7 @@ test('Cloudflare runtime completes OAuth and rejects token/profile redirects wit
   const cookies = success.headers.getSetCookie();
   const session = cookies.find(value => value.startsWith('__Host-w3l_session=')).split(';')[0];
   const me = await mf.dispatchFetch(origin + '/auth/me', { headers: { Cookie: session } });
-  assert.deepEqual(await me.json(), { battletag: 'Verified#1234', id: '999', role: null, balance: null });
+  assert.deepEqual(await me.json(), { battletag: 'Verified#1234', id: '999', role: null, balance: null, discord: null, discordLink: false });
   for (const stage of ['token', 'userinfo']) {
     redirectStage = stage;
     requests.length = 0;

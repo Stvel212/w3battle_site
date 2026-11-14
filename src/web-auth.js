@@ -11,11 +11,11 @@ const OAUTH = 'https://oauth.battle.net';
 const opaque = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 const b64url = bytes => btoa(String.fromCharCode(...bytes))
   .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-const randomToken = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
-const cookie = (name, value, seconds) =>
+export const randomToken = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
+export const cookie = (name, value, seconds) =>
   `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${seconds}`;
 
-function readCookie(request, name) {
+export function readCookie(request, name) {
   const values = (request.headers.get('Cookie') || '').split(';').map(part => part.trim())
     .filter(part => part.startsWith(`${name}=`)).map(part => part.slice(name.length + 1));
   return values.length === 1 && opaque(values[0]) ? values[0] : null;
@@ -52,7 +52,7 @@ function config(env, url) {
   return { redirect, id: env.BNET_CLIENT_ID, secret: env.BNET_CLIENT_SECRET };
 }
 
-function redirectResponse(location, cookies) {
+export function redirectResponse(location, cookies) {
   const headers = new Headers({ ...security, 'Cache-Control': 'no-store', Location: location });
   for (const value of cookies) headers.append('Set-Cookie', value);
   return new Response(null, { status: 302, headers });
@@ -199,7 +199,12 @@ export async function authRoute(request, env, db, url) {
   if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
   if (path === '/auth/me') {
     const user = await getWebUser(request, env, db);
-    return user ? json({ battletag: user.bt, id: user.id, role: user.role, balance: balanceAccess(user) })
+    // The linked Discord account is shown to its owner only; the link is offered where it can finish (the main host, once configured).
+    let main = '';
+    try { main = new URL(env.BNET_REDIRECT_URI).origin; } catch { /* not configured */ }
+    const discordLink = [env.DISCORD_CLIENT_ID, env.DISCORD_CLIENT_SECRET].every(v => typeof v === 'string' && v.trim()) && url.origin === main;
+    return user ? json({ battletag: user.bt, id: user.id, role: user.role, balance: balanceAccess(user),
+      discord: user.discord_id ? { name: user.discord_name } : null, discordLink })
       : json({ error: 'not_signed_in' }, 401);
   }
   const cfg = config(env, url);

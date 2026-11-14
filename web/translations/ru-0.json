@@ -416,6 +416,16 @@
     "verified": "✓ Battle.net",
     "viaBnet": "вход через Battle.net",
     "logout": "Выйти",
+    "discordLink": "Подключить Discord",
+    "discordLinked": "Discord подключён",
+    "discordUnlink": "Отключить",
+    "discordUnlinkConfirm": "Отключить ваш Discord от сайта?",
+    "discord": {
+      "linked": "Discord подключён.",
+      "taken": "Этот Discord уже подключён к другому аккаунту сайта.",
+      "cancelled": "Подключение Discord отменено.",
+      "failed": "Не получилось подключить Discord. Попробуйте ещё раз."
+    },
     "or": "или без входа",
     "bnetWhy": "Мы получаем от Blizzard только ваш BattleTag. Пароль и почта остаются у Blizzard.",
     "privacy2": "Без входа выбор хранится только в этом браузере и никак не подтверждён.",

@@ -11,6 +11,36 @@ const TD = { x: null, off: 0, last: 0, poll: 0, tick: 0 };
 function tdStop() {
   clearInterval(TD.poll), TD.poll = 0;
 }
+// The organizer edits the players of the teams (the teams are not in the pick room then): a player is exchanged for
+// a player of another team, or replaced by an applicant or a substitute; another member is named the captain.
+const TE = { edit: 0 };
+const tteamCanEdit = (x) => !!(x.me && x.me.canManage) && ["registration", "upcoming", "running"].includes(x.status) && x.team.teams.length > 0 && !(x.team.draft && ["roll", "pick"].includes(x.team.draft.phase));
+const tteamEditing = (x) => tteamCanEdit(x) && TE.edit === x.id;
+function tteamEditBar(x) {
+  if (!tteamCanEdit(x)) return "";
+  const on = tteamEditing(x);
+  return `<div class="tbbar"><span class="muted small">${on ? t("tour.team.rosterHint") : ""}</span><button type="button" class="btn ${on ? "primary" : "ghost2"} sm" data-tmedit>${on ? t("tour.team.editDone") : "✎ " + t("tour.team.editRoster")}</button></div><p class="terr" data-tmerr role="alert"></p>`;
+}
+function tteamMember(x, tm, i, m) {
+  const T = x.team, cap = tlc(tm.captain) === tlc(m);
+  const base = `${tdot(m)}${tname(m)}${cap ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : ""}`;
+  if (!tteamEditing(x)) return `<li>${base}</li>`;
+  const others = T.teams.map((o, j) => j === i ? "" : `<optgroup label="${esc(o.name)}">${o.members.map((b) => `<option value="${esc(b)}">${esc(tdName(b))} · ${esc(o.name)}</option>`).join("")}</optgroup>`).join("");
+  const bench = (x.bench || []).length ? `<optgroup label="${esc(t("tour.team.rosterBench"))}">${x.bench.map((b) => `<option value="${esc(b)}">${esc(tdName(b))}</option>`).join("")}</optgroup>` : "";
+  return `<li class="tmedit">${base}<span class="tmctl"><select data-tmswap="${esc(m)}" aria-label="${esc(t("tour.team.replaceWith"))}"><option value="">${esc(t("tour.team.replaceWith"))}</option>${others}${bench}</select>${cap ? "" : `<button type="button" class="btn ghost2 sm" data-tmcap="${i}" data-bt="${esc(m)}" title="${esc(t("tour.team.makeCaptain"))}">★</button>`}</span></li>`;
+}
+function tteamBind(x, host) {
+  const err = host.querySelector("[data-tmerr]"), run = async (body) => {
+    try {
+      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "info");
+    } catch (e) {
+      err && (err.textContent = TERR(e));
+    }
+  };
+  host.querySelectorAll("[data-tmedit]").forEach((b) => b.onclick = () => (TE.edit = tteamEditing(x) ? 0 : x.id, tgo(x.id, "info")));
+  host.querySelectorAll("[data-tmswap]").forEach((s) => s.onchange = () => s.value && run({ action: "swap", out: s.dataset.tmswap, in: s.value }));
+  host.querySelectorAll("[data-tmcap]").forEach((b) => b.onclick = () => run({ action: "captain", team: +b.dataset.tmcap, battletag: b.dataset.bt }));
+}
 // One line of the room's log, worded in the language of the viewer.
 function tdLine(e) {
   if (e.k === "msg") return `<b>${esc(e.who)}</b>: ${esc(e.text)}`;
@@ -42,8 +72,8 @@ function tdDraw() {
     main = `<ul class="tplist">${T.teams.map((tm, i) => `<li>${cap(tm)} <span class="tdroll">${tm.rolls.length ? tm.rolls.join(" → ") : "—"}</span>${tm.needsRoll && tm.rolls.length ? `<span class="muted small">${t("tour.team.tie")}</span>` : ""}${me === i && tm.needsRoll ? `<button type="button" class="btn primary sm" data-roll>${t("tour.team.roll")}</button>` : ""}</li>`).join("")}</ul><p class="muted small">${t("tour.team.rollHint")}</p>`;
   } else {
     const order = d.order.map((i) => `<span class="tchip">${esc(tdName(T.teams[i].captain))}</span>`).join("");
-    main = `<p class="small"><span class="muted">${t("tour.team.orderL")}:</span> ${order}</p>
-      <div class="tteamgrid">${T.teams.map((tm, i) => `<div class="tteam${me === i ? " mine" : ""}${phase === "pick" && d.seq[d.pos] === i ? " now" : ""}"><h4>${esc(tm.name)} <span class="muted small">${tm.members.length}/3</span></h4><ul class="tplist">${tm.members.map((m) => `<li>${tdot(m)}${tname(m)}${tlc(tm.captain) === tlc(m) ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : ""}</li>`).join("")}</ul></div>`).join("")}</div>
+    main = `<p class="small"><span class="muted">${t("tour.team.orderL")}:</span> ${order}</p>${phase === "done" ? tteamEditBar(x) : ""}
+      <div class="tteamgrid">${T.teams.map((tm, i) => `<div class="tteam${me === i ? " mine" : ""}${phase === "pick" && d.seq[d.pos] === i ? " now" : ""}"><h4>${esc(tm.name)} <span class="muted small">${tm.members.length}/3</span></h4><ul class="tplist">${tm.members.map((m) => tteamMember(x, tm, i, m)).join("")}</ul></div>`).join("")}</div>
       ${phase === "pick" && T.pool.length ? `<h4>${t("tour.team.pool")} · ${T.pool.length}</h4><div class="tchips">${T.pool.map((bt) => myTurn ? `<button type="button" class="tchip" data-dpick="${esc(bt)}">${tdot(bt)}${playerLabel(bt)}</button>` : `<span class="tchip">${tdot(bt)}${playerLabel(bt)}</span>`).join("")}</div>` : ""}`;
   }
   $("#tdmain").innerHTML = main + (me >= 0 && (phase === "ready" || phase === "roll") ? `<p><button type="button" class="btn ghost2 sm danger" data-resign>${t("tour.team.resign")}</button></p>` : "") + (T.teams.some((tm) => !tm.captain) ? `<p class="muted small">${t("tour.team.noCaptainYet")}</p>` : "");
@@ -58,7 +88,7 @@ function tdDraw() {
   });
   $("#tdmain").querySelectorAll("[data-roll]").forEach((b) => b.onclick = () => tdSend({ op: "roll" }, err));
   $("#tdmain").querySelectorAll("[data-dpick]").forEach((b) => b.onclick = () => tdSend({ op: "draftpick", bt: b.dataset.dpick }, err));
-  d && d.phase === "done" && tdStop();
+  d && d.phase === "done" && (tdStop(), tteamBind(x, $("#tdmain")));
 }
 // The room: the readiness of the captains, the rolls, the picks and the chat; live while it is on the page.
 function tourRoom(x, host) {
@@ -85,16 +115,17 @@ function tourTeam(x, box) {
   const cards = T.teams.map((tm, i) => {
     const mine = T.capIdx === i || T.myTeam === i;
     return `<div class="tteam${mine ? " mine" : ""}"><h4>${esc(tm.name)}${mine ? ` <span class="pill ok">${t("tour.team.yours")}</span>` : ""} <span class="muted small">${tm.members.length}/3</span></h4>
-      <ul class="tplist">${tm.members.map((m) => `<li>${tdot(m)}${tname(m)}${tlc(tm.captain) === tlc(m) ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : ""}</li>`).join("")}</ul>
+      <ul class="tplist">${tm.members.map((m) => tteamMember(x, tm, i, m)).join("")}</ul>
       </div>`;
   }).join("");
   const played = T.standings.some((r) => r.played), room = T.teams.length && (T.draft || ["registration", "upcoming"].includes(x.status) && !tourRegOpen(x));
   sec.innerHTML = `<h3>${t("tour.team.teams")} · ${T.count}</h3>
     ${room ? '<div class="tdraft" id="tdraft"></div>' : ""}
-    ${T.teams.length ? `<p class="muted small">${t("tour.team.rule")}</p>${room ? "" : `<div class="tteamgrid">${cards}</div>`}` : `<p class="muted">${t("tour.team.noTeams")}</p>`}
+    ${T.teams.length ? `<p class="muted small">${t("tour.team.rule")}</p>${room ? "" : `${tteamEditBar(x)}<div class="tteamgrid">${cards}</div>`}` : `<p class="muted">${t("tour.team.noTeams")}</p>`}
     ${played ? `<h3>${t("tour.team.standings")}</h3><div class="tablewrap"><table class="mgt"><thead><tr><th>#</th><th>${t("tour.team.team")}</th><th class="n">${t("tour.pts")}</th><th class="n">${t("tour.firstsShort")}</th></tr></thead><tbody>${T.standings.map((r) => `<tr class="${x.status === "finished" && r.place === 1 ? "pz1" : ""}"><td>${r.place}</td><td>${esc(r.name)}</td><td class="n"><b>${r.points}</b></td><td class="n">${r.firsts}/${r.played}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <p class="terr" role="alert"></p>`;
   host.appendChild(sec);
+  room || tteamBind(x, sec);
   // The short card beside the organizer: the number of teams and who leads them.
   const mini = box.querySelector("#tteamslot"), card = document.createElement("section");
   card.className = "panel tbox tteamsum";

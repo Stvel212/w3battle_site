@@ -165,3 +165,35 @@ test('team tournament: a substitute takes a team member\'s place without stoppin
   assert.deepEqual(view.subs, []);
   assert.ok(view.log.some(e => e.type === 'swap'));
 });
+
+test('team tournament: the organizer exchanges players of two teams and names another captain', async t => {
+  const f = await fixture(t), { id, bt } = await teamCup(f);
+  await mutate(f, id, 'action', { action: 'schedule', mode: 'manual', rounds: [[[0, 1], [2, 3], [0, 2], [1, 3]]] });
+  let m = (await see(f, id)).team.sched[0].matches;
+  await mutate(f, id, 'action', { action: 'rep', match: m[0].id, team: 0, rep: bt(1) });
+  await mutate(f, id, 'action', { action: 'rep', match: m[0].id, team: 1, rep: bt(4) });
+  await mutate(f, id, 'action', { action: 'rep', match: m[2].id, team: 2, rep: bt(6) });
+  await mutate(f, id, 'action', { action: 'winner', match: m[2].id, team: 2 });
+  // A player of the same team is not an exchange; only the organizer edits.
+  assert.equal((await mutate(f, id, 'action', { action: 'swap', out: bt(1), in: bt(2) })).body.error, 'bad_swap');
+  assert.equal((await mutate(f, id, 'action', { action: 'swap', out: bt(1), in: bt(4) }, f.players[0])).status, 403);
+  assert.equal((await mutate(f, id, 'action', { action: 'swap', out: bt(1), in: bt(4) })).status, 200);
+  // A captain exchanged: the other player leads the team now; the played match keeps who played it.
+  assert.equal((await mutate(f, id, 'action', { action: 'swap', out: bt(0), in: bt(6) })).status, 200);
+  let view = await see(f, id);
+  assert.deepEqual(view.team.teams[0].members, [bt(6), bt(4), bt(2)]);
+  assert.deepEqual(view.team.teams[1].members, [bt(3), bt(1), bt(5)]);
+  assert.deepEqual(view.team.teams[2].members, [bt(0), bt(7), bt(8)]);
+  assert.equal(view.team.teams[0].captain, bt(6)); assert.equal(view.team.teams[2].captain, bt(0));
+  m = view.team.sched[0].matches;
+  assert.deepEqual(m[0].reps, [bt(4), bt(1)]);
+  assert.equal(m[2].reps[1], bt(6)); assert.equal(m[2].winner, 2);
+  assert.ok(view.log.some(e => e.type === 'swap' && e.text.includes('↔')));
+  // Another member is named the captain.
+  assert.equal((await mutate(f, id, 'action', { action: 'captain', team: 0, battletag: bt(9) })).body.error, 'bad_teams');
+  assert.equal((await mutate(f, id, 'action', { action: 'captain', team: 0, battletag: bt(2) }, f.players[6])).status, 403);
+  assert.equal((await mutate(f, id, 'action', { action: 'captain', team: 0, battletag: bt(2) })).status, 200);
+  view = await see(f, id);
+  assert.equal(view.team.teams[0].captain, bt(2));
+  assert.ok(view.log.some(e => e.type === 'captain'));
+});

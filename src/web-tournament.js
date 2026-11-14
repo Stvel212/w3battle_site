@@ -4,7 +4,7 @@ import { advanceCount, advanceIfDone, customRound, seedOf, snake, standings, sta
 import { createTournament, eventAuthority, eventId, eventWrite, expectedRevision, getTournament, saveTournament } from './web-tournament-store.js';
 import { canDelete, canManage, isOrganizer, isSelected, member, participants, tournamentBrief, tournamentFields, tournamentFull } from './web-tournament-view.js';
 import { tournamentMatch } from './web-tournament-match.js';
-import { subOf, subsOpen, swapPlayer } from './web-tournament-subs.js';
+import { setCaptain, subOf, subsOpen, swapPlayer } from './web-tournament-subs.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
@@ -153,8 +153,13 @@ async function action(ctx, t, body) {
     return;
   } else if (name === 'swap') {
     // A substitute (or a waiting applicant) takes the place of a player in the bracket; nothing else changes.
-    const { from, to } = swapPlayer(t, body.out, body.in, ctx);
-    log(t, ctx, 'swap', `${from} → ${to}`);
+    const { from, to, exchange } = swapPlayer(t, body.out, body.in, ctx);
+    log(t, ctx, 'swap', `${from} ${exchange ? '↔' : '→'} ${to}`);
+    return;
+  } else if (name === 'captain') {
+    // The organizer names another member of a team its captain.
+    if (!isTeam(t) || !['registration', 'upcoming', 'running'].includes(t.status)) throw new ApiError(400, 'bad_state');
+    log(t, ctx, 'captain', setCaptain(t, integer(body.team, 0, 63, 'bad_teams'), body.battletag));
     return;
   } else if (name === 'schedule') {
     // The tournament grid of a team tournament, once the teams are frozen: a random draw or the organizer's own.

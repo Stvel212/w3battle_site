@@ -165,6 +165,7 @@
       "cancel": "Tournament cancelled",
       "reopen": "Reopened for edits",
       "swap": "Player swapped",
+      "captain": "Captain named",
       "subjoin": "Joined the substitutes",
       "subleave": "Left the substitutes",
       "subadd": "Substitute added",
@@ -339,7 +340,12 @@
       "winnerSet": "Set as the winner",
       "winnerClear": "Remove the winner",
       "gameCol": "GAME {n}",
-      "gamesPlayed": "{a} / {b} games played"
+      "gamesPlayed": "{a} / {b} games played",
+      "editRoster": "Edit the players",
+      "rosterHint": "Pick a player of another team to exchange the two, or an applicant or substitute to put in. Played matches keep who played them.",
+      "rosterBench": "Applicants and substitutes",
+      "replaceWith": "Replace with…",
+      "makeCaptain": "Make the captain"
     },
     "toursN": "{n} rounds",
     "lobbyK": "{k}-player lobbies",

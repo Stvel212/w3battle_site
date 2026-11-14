@@ -43,9 +43,38 @@ function moveRoster(t, from, to, ctx) {
   if (!isTeam(t)) { const out = t.players.find(p => p.bt === from); if (out) out.sel = false; }
 }
 
+// Two players of different teams change places: each takes the other's place in the team (the captaincy as well)
+// and in the matches not played yet; the played matches keep who played them.
+function exchangePlayers(t, a, b) {
+  if (t.draft && ['roll', 'pick'].includes(t.draft.phase)) throw new ApiError(400, 'draft_started');
+  const ia = teamIndex(t, a), ib = teamIndex(t, b), ta = t.teams[ia], tb = t.teams[ib];
+  ta.members = rename(ta.members, a, b); tb.members = rename(tb.members, b, a);
+  if (ta.captain === a) ta.captain = b;
+  if (tb.captain === b) tb.captain = a;
+  for (const m of schedMatches(t)) {
+    if (isDone(m)) continue;
+    const ra = m.reps[ia] === a, rb = m.reps[ib] === b;
+    if (ra) m.reps[ia] = b;
+    if (rb) m.reps[ib] = a;
+  }
+  return { from: a, to: b, exchange: true };
+}
+
+// The organizer names another member of a team its captain.
+export function setCaptain(t, teamIdx, tag) {
+  const team = (t.teams || [])[teamIdx], bt = team && team.members.find(m => lc(m) === lc(tag));
+  if (!bt) throw new ApiError(400, 'bad_teams');
+  if (t.draft && ['roll', 'pick'].includes(t.draft.phase)) throw new ApiError(400, 'draft_started');
+  team.captain = bt;
+  return bt;
+}
+
 export function swapPlayer(t, outTag, inTag, ctx) {
   if (!['registration', 'upcoming', 'running'].includes(t.status)) throw new ApiError(400, 'bad_state');
   const from = fieldOf(t).find(bt => lc(bt) === lc(outTag));
+  // In a team tournament a player of another team may come in as well: the two players change teams.
+  const other = isTeam(t) && from ? fieldOf(t).find(bt => lc(bt) === lc(inTag) && teamIndex(t, bt) !== teamIndex(t, from)) : null;
+  if (other) return exchangePlayers(t, from, other);
   const to = benchOf(t).find(bt => lc(bt) === lc(inTag));
   if (!from || !to) throw new ApiError(400, 'bad_swap');
   if (isTeam(t)) {

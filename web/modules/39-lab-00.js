@@ -437,7 +437,7 @@ async function labStats() {
         <div class="labhr"><div class="labctl"><label>${t("lab.min")} <input id="labmin" type="number" min="1" max="999" value="${LAB.min}"></label>
           <label>${t("lab.ref")} <input id="labrref" type="number" min="0" max="100" value="${LAB.ref}"></label>
           <label>${t("lab.sort")} <select id="labsort">${["wr", "pick", "place", "p1", "p2", "p3", "p4"].map((k) => `<option value="${k}"${LAB.sort === k ? " selected" : ""}>${/^p\d$/.test(k) ? t("lab.place", { n: k[1] }) : t("lab.s." + k)}</option>`).join("")}</select></label></div>${labToggle("labm", LAB.mode)}</div></div>
-        <div id="labrc"></div></section>
+        <div id="labrc"></div></section><section class="labcard" id="labpe"></section>
       <section class="labcard"><div class="labhead labhead3"><h2 class="labh">${t("lab.rerolls")}</h2><p class="muted small labrrn" id="labrrn"></p>
         <div class="labhr"><div class="labctl"><label>${t("lab.sort")} <select id="labrsort">${["rr", "buy"].map((k) => `<option value="${k}"${LAB.rsort === k ? " selected" : ""}>${t("lab.rs." + k)}</option>`).join("")}</select></label></div></div></div><div id="labrr"></div></section>
       <section class="labcard"><div class="labhead labhead3"><h2 class="labh">${t("lab.byRace")}</h2>
@@ -563,6 +563,8 @@ async function labStats() {
         ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}</div>`;
     }
     races(), rerolls(), mmrHist(), percentiles(), total && race();
+    // The patch's effect compares versions, so it takes every version of the source, in the same lobby MMR range.
+    labPatchEffect($("#labpe"), all.filter((m) => ofSrc(m) && (whole || Number.isFinite(mmrOf(m)) && mmrOf(m) >= from && mmrOf(m) <= to)));
     labToggleWire("labm", () => LAB.mode, (m) => (LAB.mode = m, races())), labToggleWire("labrm", () => LAB.rmode, (m) => {
       // Back to the metrics, a sort by a place gives way to the picks.
       LAB.rmode = m, m === "metrics" && /^p\d$/.test(LAB.bsort) && (LAB.bsort = "wra", $("#labbsort").value = "wra"), total && race();

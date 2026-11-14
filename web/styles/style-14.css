@@ -85,3 +85,9 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .dvpv { padding: 10px 14px; max-height: 32em; overflow: auto; overflow-wrap: anywhere; }
 .dvpv > :first-child { margin-top: 0; }
 @media (max-width: 800px) { .dvpnw { grid-template-columns: 1fr; } }
+/* The effect of a patch on the statistics page: winrate and pick rate changes, few-game races dimmed. */
+.lpe td, .lpe th { white-space: nowrap; }
+.lpe .lpec { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.lpe .lpeup { color: var(--good); }
+.lpe .lpedn { color: var(--bad); }
+.lpe tr.lpefew { opacity: .5; }

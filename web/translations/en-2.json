@@ -625,6 +625,14 @@
   "lab": {
     "note": "The knowledge base and statistics laid out like screborn.uk, from our data",
     "noData": "No games with full statistics yet",
+    "pe": {
+      "title": "Effect of the patch",
+      "patch": "Patch",
+      "vs": "against",
+      "race": "Race",
+      "hint": "Games: {a} on the patch, {b} on the one compared. Under each percentage, the race's games; a race with fewer than {n} in either is dimmed and listed last.",
+      "few": "Fewer than {n} games in one of the patches: the change says little"
+    },
     "metrics": "Metrics",
     "places": "Places",
     "min": "Min. picks",

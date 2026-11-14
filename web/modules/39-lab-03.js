@@ -74,3 +74,31 @@ function labBonusBuilding(pack, x) {
   return (own.length ? kbHeroLists(pack, { skills: own }).replace("<details", "<details open") : "") +
     (ups.length ? `<details class="kbmore" open><summary>${t("kb.h.upgrades")} (${ups.length})</summary><ul class="kbskills">${ups.join("")}</ul></details>` : "");
 }
+// The effect of a patch: each race's winrate and pick rate in the games of one version beside
+// an older one (the version before it unless chosen), the biggest winrate change first. A race
+// with fewer than LAB_PE_MIN games in either version is dimmed and put last: its change says little.
+const LAB_PE_MIN = 30;
+function labPatchEffect(box, games) {
+  const vers = [...new Set(games.map((m) => verKey(m.ver)).filter(verNum))].sort(verCmp);
+  if (vers.length < 2) return void (box.hidden = !0);
+  box.hidden = !1;
+  vers.includes(LAB.peA) && LAB.peA !== vers[vers.length - 1] || (LAB.peA = vers[0]);
+  const older = vers.slice(vers.indexOf(LAB.peA) + 1);
+  older.includes(LAB.peB) || (LAB.peB = older[0]);
+  const of = (v) => games.filter((m) => verKey(m.ver) === v), A = of(LAB.peA), B = of(LAB.peB), sa = raceStats(A).R, sb = raceStats(B).R;
+  const rows = labRaceCodes().map((c) => {
+    const a = sa[c], b = sb[c], few = a.picks < LAB_PE_MIN || b.picks < LAB_PE_MIN;
+    return { c, a, b, few, d: a.picks && b.picks ? Math.round((a.wr - b.wr) * 10) / 10 : null, pa: pct(a.picks, A.length), pb: pct(b.picks, B.length) };
+  }).sort((x, y) => x.few - y.few || (y.d ?? -999) - (x.d ?? -999));
+  const signed = (v, unit) => v == null ? "—" : `<b class="${v > 0 ? "lpeup" : v < 0 ? "lpedn" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${String(Math.abs(v)).replace(".", lang === "ru" ? "," : ".")}${unit}</b>`;
+  const cell = (r) => `${fmtPct(r.wr)} <span class="muted small">${fmtInt(r.picks)}</span>`;
+  const opts = (list, cur) => list.map((v) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
+  box.innerHTML = `<div class="labhead labhead3"><p class="muted small labhint">${t("lab.pe.hint", { a: fmtInt(A.length), b: fmtInt(B.length), n: LAB_PE_MIN })}</p><h2 class="labh">${t("lab.pe.title")}</h2>
+      <div class="labhr"><div class="labctl"><label>${t("lab.pe.patch")} <select id="lpea">${opts(vers.slice(0, -1), LAB.peA)}</select></label>
+        <label>${t("lab.pe.vs")} <select id="lpeb">${opts(older, LAB.peB)}</select></label></div></div></div>
+    <div class="tablewrap"><table class="kbtbl lpe"><thead><tr><th>${t("lab.pe.race")}</th><th>${t("lab.wr")} ${esc(LAB.peB)}</th><th>${t("lab.wr")} ${esc(LAB.peA)}</th><th>Δ ${t("lab.wr")}</th><th>${t("lab.pick")} ${esc(LAB.peB)}</th><th>${t("lab.pick")} ${esc(LAB.peA)}</th><th>Δ ${t("lab.pick")}</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr${r.few ? ` class="lpefew" title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 28)}<span>${esc(codeName(r.c))}</span></a></td>
+        <td>${cell(r.b)}</td><td>${cell(r.a)}</td><td>${signed(r.d, "")}</td><td>${fmtPct(r.pb)}</td><td>${fmtPct(r.pa)}</td><td>${signed(Math.round((r.pa - r.pb) * 10) / 10, "")}</td></tr>`).join("")}</tbody></table></div>`;
+  box.querySelector("#lpea").onchange = (e) => (LAB.peA = e.target.value, LAB.peB = "", labPatchEffect(box, games));
+  box.querySelector("#lpeb").onchange = (e) => (LAB.peB = e.target.value, labPatchEffect(box, games));
+}

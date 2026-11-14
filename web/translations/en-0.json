@@ -24,7 +24,8 @@
     "map": "Map",
     "admin": "Admin panel",
     "mapadmin": "Changelog tools",
-    "devboard": "Developer board"
+    "devboard": "Developer board",
+    "datadiff": "Version diff"
   },
   "langBtn": "RU",
   "langTitle": "Переключить на русский",

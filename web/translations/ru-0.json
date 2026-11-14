@@ -24,7 +24,8 @@
     "map": "Карта",
     "admin": "Админ-панель",
     "mapadmin": "Инструменты чейнжлога",
-    "devboard": "Доска разработчиков"
+    "devboard": "Доска разработчиков",
+    "datadiff": "Сравнение версий"
   },
   "langBtn": "EN",
   "langTitle": "Switch to English",

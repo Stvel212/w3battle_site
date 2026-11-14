@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen } from '../src/web-tournament-team.js';
+import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, pairsMet } from '../src/web-tournament-team.js';
 import { startRounds, advanceIfDone } from '../src/web-tournament-core.js';
 import { tournamentFields, tournamentBrief, tournamentFull, isOrganizer, participants, isSelected } from '../src/web-tournament-view.js';
 
@@ -184,4 +184,16 @@ test('single elimination: a game with a marked winner sends only the winner to r
   const next = t.rounds[1].lobbies.flatMap(l => l.players);
   assert.equal(next.includes(one.players[0]), true); assert.equal(next.includes(one.players[1]), false, 'the second of a game with a winner does not advance');
   assert.equal(next.includes(two.players[0]) && next.includes(two.players[1]), true);
+});
+
+test('team tournament: the random draw of 8 teams in 3 tours meets every pair of teams, as the organizers sheet', () => {
+  const { t, bt } = room(8);
+  Object.assign(t, { teamRounds: 3, teamGames: 3 });
+  setTeams(t, [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ captain: bt(i), members: [bt(i), bt(10 + i), bt(20 + i)] })));
+  for (let n = 0; n < 10; n++) {
+    makeSchedule(t, 'random');
+    const plan = t.sched.map(r => r.matches.map(m => m.teams));
+    assert.deepEqual(plan.map(r => r.map(m => m.length)), [[4, 4], [4, 4], [4, 4]]);
+    assert.equal(pairsMet(plan), 28);
+  }
 });

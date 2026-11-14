@@ -75,6 +75,39 @@ function packRound(order, q, k) {
   }
   return matches.filter(x => x.length);
 }
+// The random draw: of many draws the one where most pairs of teams meet (every pair, when the numbers allow it,
+// as 8 teams of 3 matches in 4-team games), then the one where the fewest pairs meet twice.
+const pairKey = (a, b) => a < b ? a * 64 + b : b * 64 + a;
+function meetings(plan) {
+  const met = new Map();
+  for (const round of plan) for (const m of round) for (let i = 0; i < m.length; i++) for (let j = i + 1; j < m.length; j++) {
+    const key = pairKey(m[i], m[j]);
+    met.set(key, (met.get(key) || 0) + 1);
+  }
+  return met;
+}
+const planScore = plan => { const met = meetings(plan); let twice = 0; for (const c of met.values()) twice += c - 1; return met.size * 1000 - twice; };
+function randomPlan(n, q, k) {
+  const all = n * (n - 1) / 2;
+  let best = null, bestScore = -Infinity;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const plan = [];
+    for (const count of q) {
+      // Each tour: the draw of a few that meets the most new pairs.
+      let pick = null, pickScore = -Infinity;
+      for (let i = 0; i < 12; i++) {
+        const round = packRound(shuffle([...Array(n).keys()]), count, k), score = planScore([...plan, round]);
+        if (score > pickScore) { pick = round; pickScore = score; }
+      }
+      plan.push(pick);
+    }
+    const score = planScore(plan);
+    if (score > bestScore) { best = plan; bestScore = score; }
+    if (meetings(best).size === all && bestScore === all * 1000) break;
+  }
+  return best;
+}
+export const pairsMet = plan => meetings(plan).size;
 const fresh = (t, teams) => ({ id: ++t.lobbySeq, teams, reps: {}, places: null, game: '', matchId: null, at: null, by: '' });
 
 // mode "random": a random draw; mode "manual": the organizer's own tours, {rounds: [[[team, team…], …], …]}.
@@ -82,7 +115,7 @@ export function makeSchedule(t, mode, rounds) {
   if (!teamsFull(t)) throw new ApiError(400, 'no_teams');
   const n = t.teams.length, k = matchSize(t), q = quotas(t);
   let plan;
-  if (mode === 'random') plan = q.map(count => packRound(shuffle([...Array(n).keys()]), count, k));
+  if (mode === 'random') plan = randomPlan(n, q, k);
   else if (mode === 'manual') {
     if (!Array.isArray(rounds) || rounds.length !== q.length) throw new ApiError(400, 'bad_schedule');
     plan = rounds.map((round, r) => {

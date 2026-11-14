@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planAll } from '../src/web-tournament-core.js';
-import { modules, plain } from './web-client-helpers.js';
+import { client, modules, plain } from './web-client-helpers.js';
 
 test('tournament form predicts the persisted bracket for uneven lobbies and all formats', async () => {
   const c = await modules(['38-tournaments-01.js']);
@@ -12,4 +12,27 @@ test('tournament form predicts the persisted bracket for uneven lobbies and all 
       assert.deepEqual(plain(c.get('tplan')(fields,n)),expected,JSON.stringify({...fields,n}));
     }
   }
+});
+
+test('a team tournament shows GAME 1 … GAME N with the teams of each game, places and points where known', async () => {
+  const c = await client();
+  const names = ['MoonShine', 'MoonWalkerXP', 'tatoeba', 'snupi', 'TheKindMan', 'Agenie', 'opaca', 'kolman74'];
+  const tours = [[[0, 1, 2, 3], [4, 5, 6, 7]], [[0, 1, 4, 5], [2, 3, 6, 7]], [[0, 2, 5, 7], [1, 3, 4, 6]]];
+  let id = 10;
+  const match = teams => ({ id: id++, teams, reps: teams.map(() => null), places: null, winner: null, game: '', done: false });
+  const sched = tours.map((r, i) => ({ n: i + 1, matches: r.map(match) }));
+  // GAME 1 has places, GAME 2 only a marked winner, the rest are not played.
+  Object.assign(sched[0].matches[0], { reps: ['A#1', 'B#1', 'C#1', 'D#1'], places: { 'A#1': 2, 'B#1': 1, 'C#1': 4, 'D#1': 3 }, winner: 1, done: true, game: '#293' });
+  Object.assign(sched[0].matches[1], { winner: 6, done: true });
+  const html = c.get('tourTeamPretty')({ points: [3, 2, 1, 0], team: { sched, teams: names.map(name => ({ name })), myTeam: null } });
+  const cols = html.split('class="tgg-c').slice(1);
+  assert.equal(cols.length, 6);
+  cols.forEach((col, i) => {
+    assert.match(col, new RegExp(`GAME ${i + 1}<`));
+    assert.deepEqual([...col.matchAll(/class="tpw"><b>([^<]+)<\/b>/g)].map(m => m[1]), tours.flat()[i].map(x => names[x]));
+  });
+  assert.deepEqual([...cols[0].matchAll(/tgg-pts">\+(\d)/g)].map(m => +m[1]), [2, 3, 0, 1]);
+  assert.deepEqual([...cols[1].matchAll(/tgg-pts">\+(\d)/g)].map(m => +m[1]), [0, 0, 3, 0]);
+  assert.doesNotMatch(cols[2], /tgg-pts/);
+  assert.match(html, /2 \/ 6 games played/);
 });

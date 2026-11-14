@@ -337,7 +337,9 @@
       "finished": "Game Finished",
       "winner": "Победитель",
       "winnerSet": "Назначить победителем",
-      "winnerClear": "Убрать победителя"
+      "winnerClear": "Убрать победителя",
+      "gameCol": "ИГРА {n}",
+      "gamesPlayed": "{a} / {b} игр сыграно"
     },
     "toursN": "туров: {n}",
     "lobbyK": "лобби по {k}",

@@ -337,7 +337,9 @@
       "finished": "Game Finished",
       "winner": "Winner",
       "winnerSet": "Set as the winner",
-      "winnerClear": "Remove the winner"
+      "winnerClear": "Remove the winner",
+      "gameCol": "GAME {n}",
+      "gamesPlayed": "{a} / {b} games played"
     },
     "toursN": "{n} rounds",
     "lobbyK": "{k}-player lobbies",

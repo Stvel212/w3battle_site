@@ -1563,6 +1563,27 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .tptour { flex: 0 0 280px; margin: 0; }
 .tptour .tpgrid { grid-template-columns: minmax(0, 1fr); }
 
+/* Team bracket for the visitors: GAME 1 … GAME N as columns, the teams of each game under it (as the organizers' sheet) */
+.tgg { display: grid; grid-template-columns: repeat(var(--tgg-n), minmax(170px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+.tgg-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 12px; padding: 8px; }
+.tgg-c.done { border-color: rgba(120, 200, 140, .45); }
+.tgg-c > header { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 8px; border-bottom: 1px solid var(--line, rgba(255,255,255,.12)); margin-bottom: 4px; }
+.tgg-c > header b { font-size: 15px; letter-spacing: .06em; }
+.tgg-c > header span { font-size: 12px; color: var(--muted, #9aa); }
+.tgg-c > footer { margin-top: auto; padding: 6px 4px 0; font-size: 12px; color: var(--muted, #9aa); }
+.tgg-c.done > footer { color: #6fcf8a; font-weight: 700; }
+.tgg-t { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 8px; min-width: 0; }
+.tgg-t .tpw { flex: 1; }
+.tgg-t .tpw b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tgg-t .tpw span { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tgg-t.me { box-shadow: inset 0 0 0 1px rgba(240, 192, 64, .55); }
+.tgg-t.p1, .tgg-t.win { background: rgba(240, 192, 64, .16); }
+.tgg-t.p1 .tpp, .tgg-t.win .tpp { background: #f0c040; color: #231b14; }
+.tgg-t.p2 .tpp { background: #c5ccd6; color: #1b2128; }
+.tgg-t.p3 .tpp { background: #c98a52; color: #231b14; }
+.tgg-t.win .tpp .tico { width: 16px; height: 16px; }
+.tgg-pts { flex: none; font-size: 13px; font-weight: 700; color: #6fcf8a; }
+
 /* Tournament info: the registration card on the left, teams, dates, organizer, prize fund and sponsors on its right */
 .thero2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 14px; }
 .thero2 > .panel { margin: 0; }

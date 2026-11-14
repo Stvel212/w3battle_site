@@ -94,3 +94,29 @@ test('the board reads proposals by where they are, and a patch shows what is don
   await post(env, 'bob', '/balancevotes/done', { id: done.id, done: true, patch: 'Осень!' });
   assert.deepEqual(ids(await board(env, 'bob', '?patch=' + encodeURIComponent('Осень!'))), ['Open', 'Passed', 'Next', 'Done']);
 });
+
+test('a developer takes a card or a proposal, and anyone of them takes it off', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'bob#1234', 'developer');
+  const card = (await save(env, 'bob', { title: 'Rework the shrine' })).card;
+  assert.equal(card.owner, null);
+  const took = (await (await post(env, 'bob', '/devboard/take', { card: card.id, take: true })).json()).card;
+  assert.deepEqual([took.owner, took.updated], ['bob#1234', card.updated], 'taking a card is not an edit of it');
+  assert.equal((await post(env, 'alice', '/devboard/take', { card: card.id, take: true })).status, 403);
+  assert.equal((await (await post(env, 'admin', '/devboard/take', { card: card.id, take: true })).json()).card.owner, 'admin#1234');
+  assert.equal((await (await post(env, 'bob', '/devboard/take', { card: card.id, take: false })).json()).card.owner, null);
+  // An edit of the card keeps who took it.
+  await post(env, 'bob', '/devboard/take', { card: card.id, take: true });
+  const cur = (await board(env, 'bob')).cards[0];
+  assert.equal((await save(env, 'admin', { ...cur, id: cur.id, title: 'Shrine', updated: cur.updated })).card.owner, 'bob#1234');
+
+  const p = (await (await post(env, 'alice', '/balancevotes/propose', { ...human, text: 'Cheaper' })).json()).proposal;
+  assert.equal((await (await post(env, 'bob', '/devboard/take', { proposal: p.id, take: true })).json()).owner, 'bob#1234');
+  assert.equal((await board(env, 'bob')).proposals[0].owner, 'bob#1234');
+  await post(env, 'bob', '/devboard/take', { proposal: p.id, take: false });
+  assert.equal((await board(env, 'bob')).proposals[0].owner, null);
+  for (const bad of [{ card: card.id }, { take: true }, { card: card.id, proposal: p.id, take: true }])
+    assert.equal((await post(env, 'bob', '/devboard/take', bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await post(env, 'bob', '/devboard/take', { proposal: 99999, take: true })).status, 404);
+});

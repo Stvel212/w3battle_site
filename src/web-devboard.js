@@ -48,11 +48,11 @@ export function cleanCard(body) {
     race: section === 'races' ? line(body.race, 40, 'bad_race', 1) : '', sub: section === 'races' ? line(body.sub, 60, 'bad_sub') : '', color };
 }
 
-const CARD = `SELECT c.*,u.battletag,e.battletag AS editor FROM web_dev_cards c JOIN web_users u ON u.id=c.user_id
-  LEFT JOIN web_users e ON e.id=c.updated_by`;
+const CARD = `SELECT c.*,u.battletag,e.battletag AS editor,o.battletag AS owner FROM web_dev_cards c JOIN web_users u ON u.id=c.user_id
+  LEFT JOIN web_users e ON e.id=c.updated_by LEFT JOIN web_users o ON o.id=c.owner_id`;
 
 const cardView = row => ({ id: row.id, kind: row.kind, title: row.title, text: row.text, patch: row.patch, section: row.section,
-  race: row.race, sub: row.sub, color: row.color, by: row.battletag, editedBy: row.editor ?? null, done: row.done_at ?? null,
+  race: row.race, sub: row.sub, color: row.color, by: row.battletag, editedBy: row.editor ?? null, done: row.done_at ?? null, owner: row.owner ?? null,
   at: row.created_at, updated: row.updated_at });
 
 async function cardRecord(ctx, id) {
@@ -66,10 +66,10 @@ async function cardRecord(ctx, id) {
 // Rejected, won't-fix and other patches' done proposals stay on the Balance page.
 async function proposals(ctx, patch) {
   const { results } = await ctx.db.prepare(`SELECT * FROM (SELECT p.id,p.kind,p.mode,p.race,p.code,p.before,p.text,p.reason,p.grp,
-      p.created_at,p.closes_at,p.verdict,p.verdict_note,p.done_at,p.done_patch,p.trello_card,u.battletag,
+      p.created_at,p.closes_at,p.verdict,p.verdict_note,p.done_at,p.done_patch,p.trello_card,u.battletag,o.battletag AS owner,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=1) AS yes,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=-1) AS no
-    FROM web_balance_proposals p JOIN web_users u ON u.id=p.user_id WHERE p.game_id=? AND p.deleted_at IS NULL) p
+    FROM web_balance_proposals p JOIN web_users u ON u.id=p.user_id LEFT JOIN web_users o ON o.id=p.owner_id WHERE p.game_id=? AND p.deleted_at IS NULL) p
     WHERE (p.done_at IS NULL AND (p.closes_at>? OR p.verdict IN ('next','backlog') OR (p.verdict IS NULL AND p.yes>p.no)))
       OR (p.done_at IS NOT NULL AND ?<>'' AND p.done_patch=?)
     ORDER BY p.created_at, p.id`).bind(ctx.game, ctx.now, patch, patch).all();
@@ -78,7 +78,7 @@ async function proposals(ctx, patch) {
     return { id: r.id, kind: r.kind, mode: r.mode, race: r.race, code: r.code, before: r.before, text: r.text, reason: r.reason,
       group: r.grp || '', by: r.battletag, at: r.created_at, closes: r.closes_at, open, votes: { for: r.yes, against: r.no },
       result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict || null, note: r.verdict_note || '',
-      patch: r.done_patch || '', done: r.done_at ?? null, trello: r.trello_card ? 'https://trello.com/c/' + r.trello_card : null };
+      patch: r.done_patch || '', done: r.done_at ?? null, owner: r.owner ?? null, trello: r.trello_card ? 'https://trello.com/c/' + r.trello_card : null };
   });
 }
 
@@ -142,6 +142,29 @@ async function markDone(ctx, body) {
   return { ok: true, card: cardView(await cardRecord(ctx, row.id)) };
 }
 
+// "I'll take it": a developer puts themself on a card or a proposal, {card|proposal: id, take: true},
+// or takes anyone off it, {…, take: false}. Only the owner column changes; the card's edit stamp stays.
+async function take(ctx, body) {
+  requirePosting(ctx);
+  if (typeof body.take !== 'boolean' || (body.card == null) === (body.proposal == null)) throw new ApiError(400, 'bad_take');
+  const g = guard(ctx, 'developer'), owner = body.take ? ctx.user.id : null;
+  await rateLimit(ctx, 'devboard', 60);
+  if (body.card != null) {
+    const row = await cardRecord(ctx, integer(body.card, 1, Number.MAX_SAFE_INTEGER));
+    const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_dev_cards SET owner_id=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+      .bind(owner, row.id, ...g.values)]);
+    if (!result.meta.changes) throw new ApiError(403, 'forbidden');
+    return { ok: true, card: cardView(await cardRecord(ctx, row.id)) };
+  }
+  const id = integer(body.proposal, 1, Number.MAX_SAFE_INTEGER);
+  const found = await ctx.db.prepare(`SELECT id FROM web_balance_proposals WHERE id=? AND game_id=? AND deleted_at IS NULL`).bind(id, ctx.game).first();
+  if (!found) throw new ApiError(404, 'proposal_not_found');
+  const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_balance_proposals SET owner_id=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(owner, id, ...g.values)]);
+  if (!result.meta.changes) throw new ApiError(403, 'forbidden');
+  return { ok: true, proposal: id, owner: body.take ? ctx.user.battletag : null };
+}
+
 async function remove(ctx, body) {
   requirePosting(ctx);
   const row = await cardRecord(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), g = guard(ctx, 'developer');
@@ -165,5 +188,6 @@ export async function devBoardRoute(context) {
   if (name === 'save') return json(await save(ctx, body));
   if (name === 'done') return json(await markDone(ctx, body));
   if (name === 'delete') return json(await remove(ctx, body));
+  if (name === 'take') return json(await take(ctx, body));
   throw new ApiError(404, 'not_found');
 }

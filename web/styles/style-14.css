@@ -76,3 +76,6 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .dvbadge.waits { background: color-mix(in srgb, var(--bad) 20%, transparent); }
 .dvcompact .dvtext, .dvcompact .dvcheck, .dvcompact .dvnote { display: none; }
 .dvcompact .dvcard { gap: 4px; padding: 6px 10px; }
+/* Who took a card or a proposal; mine stands out. */
+.dvowner { padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.dvowner.me { border-color: var(--ember); color: var(--fg); }

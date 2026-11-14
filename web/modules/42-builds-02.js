@@ -13,9 +13,10 @@ async function bdStatsHtml(b, cat) {
   ver && !games.length && (games = (await labArchive().catch(() => [])).filter((m) => verMatch(m.ver, ver)));
   const race = [], took = [];
   games.forEach((m) => m.players.forEach((p) => {
-    if (p.race !== b.race || !p.place) return;
-    race.push({ m, p });
+    // A player whose bonuses the game didn't record counts on neither side.
     const has = new Set((p.bonus || []).filter(Boolean));
+    if (p.race !== b.race || !p.place || !has.size) return;
+    race.push({ m, p });
     want.every((c) => has.has(c)) && took.push({ m, p });
   }));
   const sum = (xs) => ({ n: xs.length, wr: pct(xs.filter((x) => x.p.place === 1).length, xs.length), place: xs.length ? xs.reduce((s, x) => s + x.p.place, 0) / xs.length : null });

@@ -262,9 +262,15 @@ async function blPage(scopeSlug, itemCode) {
     });
     const mark = card.querySelector("[data-mark]");
     mark && (mark.onclick = () => act("verdict", { verdict: card.querySelector(".bldev select").value || null, note: card.querySelector(".blmarknote").value.trim() }));
+    // ↩ answers a comment: the box above the field names whom, ✕ makes it a plain comment again.
+    const rbox = card.querySelector(".blreplyto"), field = card.querySelector(".blnotef textarea");
+    card.querySelectorAll("[data-reply]").forEach((b) => b.onclick = () => {
+      rbox.dataset.to = b.dataset.reply, rbox.querySelector("span").textContent = t("bal.replyTo", { who: b.dataset.who }), rbox.hidden = !1, field.focus();
+    });
+    card.querySelector("[data-unreply]").onclick = () => (delete rbox.dataset.to, rbox.hidden = !0);
     card.querySelector("[data-note]").onclick = () => {
-      const text = card.querySelector(".blnotef textarea").value.trim();
-      text && act("comment", { text });
+      const text = field.value.trim();
+      text && act("comment", { text, ...(rbox.dataset.to ? { replyTo: rbox.dataset.to } : {}) });
     };
     card.querySelectorAll("[data-unnote]").forEach((b) => b.onclick = () => confirm(t("bal.noteDelConfirm")) && act("uncomment", { id: +b.dataset.unnote }));
     const del = card.querySelector("[data-del]");

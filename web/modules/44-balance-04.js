@@ -208,7 +208,8 @@ async function dvBoard() {
         ${DV.q.trim() || DV.race || DV.mine ?`<span class="muted small">${t("dev.found", { n: found, m: all })}</span>` : ""}</div>
       <datalist id="dvpatches">${d.patches.map((x) => `<option value="${esc(x)}">`).join("")}</datalist><datalist id="dvsubs">${["Balance Changes", "Heroes", "Bug Fixes", "Reworks", "New"].map((x) => `<option value="${x}">`).join("")}</datalist>
       ${DV.note ? `<section class="panel dvpn"><div class="blsech"><h2>${t("dev.notesFor", { p: esc(patch) })}</h2><span class="muted small">${t("dev.notesHint")}</span></div>
-        <textarea class="bdsn dvmd" rows="16" spellcheck="false">${esc(md || "")}</textarea>
+        <div class="dvpnw"><div class="dvpvw"><span class="blcmph">${t("dev.preview")}</span><div class="panel md dvpv">${md ? mdHtml(md) : `<p class="muted">${t("dev.notesNone")}</p>`}</div></div>
+          <label class="dvpvw"><span class="blcmph">Markdown</span><textarea class="bdsn dvmd" rows="16" spellcheck="false">${esc(md || "")}</textarea></label></div>
         <div class="blformb"><span class="mgerr" role="alert" id="dvnerr"></span>${md ? "" : `<span class="muted">${t("dev.notesNone")}</span>`}
           ${cl ? `<span class="muted small">${t("dev.clExists", { p: esc(patch), s: t("mp." + (cl === "published" ? "published" : "draft")) })}</span><a class="btn ghost2" href="/admin/map">${t("dev.clOpen")}</a>` : ""}
           <button type="button" class="btn ghost2" id="dvcopy">${t("bal.ok.copy")}</button>
@@ -234,6 +235,9 @@ async function dvBoard() {
     const pin = $("#dvpatch");
     pin.onchange = () => (patch = pin.value.trim(), DV.edit = null, reload());
     $("#dvnotebtn").onclick = () => (DV.note = !DV.note, render());
+    // The preview follows the Markdown as it is touched up before copying or saving.
+    const mdBox = box.querySelector(".dvmd");
+    mdBox && (mdBox.oninput = () => box.querySelector(".dvpv").innerHTML = mdBox.value.trim() ? mdHtml(mdBox.value) : `<p class="muted">${t("dev.notesNone")}</p>`);
     // Typing in the search redraws the board a moment later, keeping the caret; a card being edited keeps its form.
     const q = $("#dvq");
     q.oninput = () => (DV.q = q.value, clearTimeout(DV.qt), DV.edit == null && (DV.qt = setTimeout(() => {

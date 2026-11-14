@@ -79,3 +79,9 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 /* Who took a card or a proposal; mine stands out. */
 .dvowner { padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
 .dvowner.me { border-color: var(--ember); color: var(--fg); }
+/* The patch notes: how they will look beside their Markdown, one under the other on a narrow screen. */
+.dvpnw { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.dvpvw { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dvpv { padding: 10px 14px; max-height: 32em; overflow: auto; overflow-wrap: anywhere; }
+.dvpv > :first-child { margin-top: 0; }
+@media (max-width: 800px) { .dvpnw { grid-template-columns: 1fr; } }

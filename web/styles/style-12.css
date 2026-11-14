@@ -102,3 +102,10 @@ html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
 .blpatchrow { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
 .blpatchrow .blcmph { margin: 0; }
 .blpatchrow .blpatchtop { width: 14em; max-width: 100%; }
+/* Answers in a proposal's discussion: under the comment the thread began with, set in. */
+.blnotes .blreplyb { margin-left: auto; padding: 0 8px; min-height: 0; font-size: .8rem; }
+.blnotes .blreplyb + .blunnote { margin-left: 0; }
+.blnotes li.blreply { margin-left: 22px; padding-left: 10px; border-left: 2px solid var(--line); }
+.blreplyto { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.blreplyto[hidden] { display: none; }
+.blreplyto .btn { padding: 0 8px; min-height: 0; }

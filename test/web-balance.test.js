@@ -357,3 +357,22 @@ test('admins and the developer mark a proposal done, apart from its verdict, and
   assert.equal((await (await post(env, 'bob', 'patch', { id: proposal.id, patch: '1.6' })).json()).proposal.patch, '1.6', 'the same patch again is fine');
   assert.equal((await (await post(env, 'bob', 'patch', { id: proposal.id, patch: '' })).json()).proposal.patch, '');
 });
+
+test('a comment answers another comment or a vote with a reason in the same discussion', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'moderator#1234', 'helper');
+  const p = (await (await post(env, 'alice', 'propose', { kind: 'race', race: 'A196', text: 'Cheaper footmen' })).json()).proposal;
+  const other = (await (await post(env, 'alice', 'propose', { kind: 'race', race: 'A196', text: 'Faster footmen' })).json()).proposal;
+  await post(env, 'moderator', 'vote', { id: p.id, vote: 'against', comment: 'Too cheap.' });
+  let r = await (await post(env, 'alice', 'comment', { id: p.id, text: 'They cost 135.', replyTo: 'v:moderator#1234' })).json();
+  const first = r.proposal.notes[0];
+  assert.equal(first.replyTo, 'v:moderator#1234');
+  r = await (await post(env, 'moderator', 'comment', { id: p.id, text: 'Still.', replyTo: 'n:' + first.id })).json();
+  assert.deepEqual(r.proposal.notes.map(n => n.replyTo), ['v:moderator#1234', 'n:' + first.id]);
+  assert.equal((await (await post(env, 'alice', 'comment', { id: p.id, text: 'Plain.' })).json()).proposal.notes[2].replyTo, null);
+  // Only what is in this proposal's discussion can be answered.
+  assert.equal((await post(env, 'alice', 'comment', { id: other.id, text: 'x', replyTo: 'n:' + first.id })).status, 404);
+  assert.equal((await post(env, 'alice', 'comment', { id: p.id, text: 'x', replyTo: 'v:alice#1234' })).status, 404);
+  for (const bad of ['x:1', 'n:abc', 7]) assert.equal((await post(env, 'alice', 'comment', { id: p.id, text: 'x', replyTo: bad })).status, 400, String(bad));
+});

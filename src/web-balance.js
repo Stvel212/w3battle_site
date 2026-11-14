@@ -69,7 +69,7 @@ function view(ctx, row, ballots, notes = []) {
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
-    notes: notes.map(n => ({ id: n.id, by: n.battletag, access: balanceAccess({ role: n.urole, balance_role: n.brole }), text: n.text, at: n.created_at,
+    notes: notes.map(n => ({ id: n.id, by: n.battletag, access: balanceAccess({ role: n.urole, balance_role: n.brole }), text: n.text, at: n.created_at, replyTo: n.reply_to ?? null,
       canDelete: n.user_id === ctx.user.id || access === 'developer' })) };
 }
 
@@ -84,7 +84,7 @@ async function ballotsFor(ctx, ids) {
 
 // The discussion under each proposal, oldest first.
 async function notesFor(ctx, ids) {
-  const { results } = await ctx.db.prepare(`SELECT c.id,c.proposal_id,c.user_id,c.text,c.created_at,u.battletag,u.role AS urole,u.balance_role AS brole
+  const { results } = await ctx.db.prepare(`SELECT c.id,c.proposal_id,c.user_id,c.text,c.created_at,c.reply_to,u.battletag,u.role AS urole,u.balance_role AS brole
     FROM web_balance_comments c JOIN web_users u ON u.id=c.user_id
     WHERE c.proposal_id IN (SELECT value FROM json_each(?)) AND c.deleted_at IS NULL ORDER BY c.created_at, c.id`).bind(JSON.stringify(ids)).all();
   const by = new Map(ids.map(id => [id, []]));
@@ -254,11 +254,21 @@ async function vote(ctx, body) {
 async function note(ctx, body) {
   requirePosting(ctx);
   const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), text = cleanText(body.text, 1000, 'bad_comment', 1);
+  // An answer names what it answers in this proposal's discussion: a comment there, or a helper's vote with a reason.
+  let replyTo = null;
+  if (body.replyTo != null && body.replyTo !== '') {
+    const m = /^(?:n:(\d{1,15})|v:(.{1,64}))$/s.exec(typeof body.replyTo === 'string' ? body.replyTo : '');
+    if (!m) throw new ApiError(400, 'bad_reply');
+    const found = m[1] ? await ctx.db.prepare(`SELECT 1 FROM web_balance_comments WHERE id=? AND proposal_id=? AND deleted_at IS NULL`).bind(+m[1], row.id).first()
+      : await ctx.db.prepare(`SELECT 1 FROM web_balance_votes b JOIN web_users u ON u.id=b.user_id WHERE b.proposal_id=? AND u.battletag=? AND b.comment<>''`).bind(row.id, m[2]).first();
+    if (!found) throw new ApiError(404, 'comment_not_found');
+    replyTo = body.replyTo;
+  }
   await rateLimit(ctx, 'balance-note', 20);
   const g = guard(ctx);
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_comments(proposal_id,user_id,text,created_at)
-    SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM web_balance_proposals WHERE id=? AND deleted_at IS NULL) AND ${g.sql}`)
-    .bind(row.id, ctx.user.id, text, ctx.now, row.id, ...g.values)]);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_comments(proposal_id,user_id,text,created_at,reply_to)
+    SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM web_balance_proposals WHERE id=? AND deleted_at IS NULL) AND ${g.sql}`)
+    .bind(row.id, ctx.user.id, text, ctx.now, replyTo, row.id, ...g.values)]);
   if (!result.meta.changes) throw new ApiError(409, 'conflict');
   return { ok: true, proposal: await one(ctx, row.id) };
 }

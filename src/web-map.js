@@ -3,7 +3,8 @@ import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { postChangelog, previewMessages, webhookUrl } from './web-map-discord.js';
 import { withRaceEmoji } from './web-map-emoji.js';
-import { gitCommits, gitCompare } from './web-map-git.js';
+import { gitCommits, gitCompare, gitPatchnotes } from './web-map-git.js';
+import { requireAccess } from './web-balance.js';
 import { deleteFile, deleteFiles, download, filesOf, uploadAbort, uploadDone, uploadPart, uploadStart } from './web-map-files.js';
 
 // The Map page: the map's changelogs, one per version, and where to download it.
@@ -130,6 +131,8 @@ export async function mapRoute(context) {
     const q = ctx.url.searchParams;
     if (name === 'git/commits') return requireStaff(ctx, 'admin'), json(await gitCommits(ctx.env, q.get('branch') || ''));
     if (name === 'git/compare') return requireStaff(ctx, 'admin'), json(await gitCompare(ctx.env, q.get('from'), q.get('to'), q.get('lang') === 'en' ? 'en' : 'ru'));
+    // For the version data diff, the balance developers' page.
+    if (name === 'git/patchnotes') return requireAccess(ctx, 'developer'), json(await gitPatchnotes(ctx.env));
     throw new ApiError(404, 'not_found');
   }
   if (name === 'save') {

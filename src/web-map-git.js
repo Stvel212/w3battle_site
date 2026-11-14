@@ -547,3 +547,22 @@ export async function gitCompare(env, from, to, lang) {
   }
   return { from: compare.base_commit?.sha || from, to, markdown, info, general, patchnotes };
 }
+
+// The patch notes the repository keeps (PATCHNOTES_<version>.md), from every branch, for
+// the version data diff to look its changes up in: each file once by its content, a file
+// whose text differs between branches once per text. Version "1.59a_fix1" → "1.59a fix1".
+export async function gitPatchnotes(env) {
+  const branches = (await github(env, '/branches?per_page=100')).map(b => b.name).slice(0, 30);
+  const seen = new Map();
+  await Promise.all(branches.map(async b => {
+    const list = await github(env, `/contents?ref=${encodeURIComponent(b)}`).catch(() => []);
+    for (const f of Array.isArray(list) ? list : []) {
+      if (f.type === 'file' && /^PATCHNOTES_[\w.-]{1,40}\.md$/i.test(f.name) && !seen.has(f.sha)) seen.set(f.sha, f.name);
+    }
+  }));
+  const notes = await Promise.all([...seen].slice(0, 40).map(async ([sha, name]) => {
+    const blob = await github(env, `/git/blobs/${sha}`).catch(() => null);
+    return blob?.content && blob.encoding === 'base64' ? { version: name.replace(/^PATCHNOTES_|\.md$/gi, '').replace(/_/g, ' '), name, text: decode(blob).slice(0, 60000) } : null;
+  }));
+  return { notes: notes.filter(Boolean) };
+}

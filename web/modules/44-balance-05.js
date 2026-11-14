@@ -1,4 +1,4 @@
-// Version data diff (/balance/diff), for the balance helpers and developers: two map
+// Version data diff (/balance/diff), for the balance developers (admins among them): two map
 // versions' data from the knowledge base (the current one and the snapshots of earlier ones)
 // compared race by race, and the artifacts, ultimates and shrines: what was added or
 // removed, every number that changed (HP, damage, armor, costs, cooldowns, areas,
@@ -116,17 +116,25 @@ function kdCompare(a, b) {
   const order = Object.values(KD_GROUPS);
   return list.sort((x, y) => order.indexOf(x.group) - order.indexOf(y.group) || kbName(x.o).localeCompare(kbName(y.o)));
 }
-// The changelogs' text for the versions after `from` up to `to`: a race's block and the
-// sections every race shares. Null when none was written for those versions.
+// The notes written for the versions after `from` up to `to`: the Map page's changelogs
+// (drafts too, for whoever sees them) and the patch notes in the map's repository
+// (PATCHNOTES_<version>.md, any branch). A race's block and the text every race shares;
+// null when nothing was written for those versions.
+const KD_GIT = { p: null };
 async function kdNotes(from, to) {
-  const d = await mpLoad(!0).catch(() => null), cls = (d && d.changelogs || []).filter((c) => kdCmp(c.version, from) > 0 && kdCmp(c.version, to) <= 0);
-  if (!cls.length) return null;
-  const shared = [], races = new Map();
-  for (const c of cls) for (const [k, v] of Object.entries(c.sections || {})) {
-    if (k !== "races") shared.push(String(v));
-    else for (const [r, s] of mpRaceBlocks(v)) races.set(r.toLowerCase(), (races.get(r.toLowerCase()) || "") + "\n" + s);
-  }
-  return { versions: cls.map((c) => c.version), text: (race) => ((race ? races.get(race.toLowerCase()) || "" : "") + "\n" + shared.join("\n")).toLowerCase() };
+  const inRange = (v) => kdCmp(v, from) > 0 && kdCmp(v, to) <= 0;
+  KD_GIT.p ||= fetch("/map/git/patchnotes", { headers: { Accept: "application/json" } }).then((r) => r.ok ? r.json() : { notes: [] }).catch(() => ({ notes: [] }));
+  const [d, git] = await Promise.all([mpLoad(!0).catch(() => null), KD_GIT.p]);
+  const cls = (d && d.changelogs || []).filter((c) => inRange(c.version)), pns = (git.notes || []).filter((n) => inRange(n.version));
+  if (!cls.length && !pns.length) return null;
+  const shared = [], races = new Map(), keyOf = (r) => r.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  // A heading is a race's when it is a race's key in the knowledge base ("Kul'Tiras" → kul_tiras).
+  const raceKeys = new Set(Object.values((await kbFetch("index").catch(() => ({ races: {} }))).races));
+  const toRace = (r, s) => races.set(r.toLowerCase(), (races.get(r.toLowerCase()) || "") + "\n" + s);
+  for (const c of cls) for (const [k, v] of Object.entries(c.sections || {})) k !== "races" ? shared.push(String(v)) : mpRaceBlocks(v).forEach(([r, s]) => toRace(r, s));
+  // A patch notes file: its race blocks by race, the rest (the title, general fixes) for all.
+  for (const n of pns) mpRaceBlocks(n.text.split("\n").map((l) => l.trimStart()).join("\n")).forEach(([r, s]) => raceKeys.has(keyOf(r)) ? toRace(r, s) : shared.push(r + "\n" + s));
+  return { site: cls.map((c) => c.version), git: pns.map((n) => n.version).sort(kdCmp), text: (race) => ((race ? races.get(race.toLowerCase()) || "" : "") + "\n" + shared.join("\n")).toLowerCase() };
 }
 const kdNamed = (x) => [kbName(x.o), x.was && kbName(x.was), ...x.changes.flatMap((c) => [...c.path, c.added, c.removed])]
   // Without the level or hotkey in brackets: "Castle (Lv2)" is named "Castle" in a changelog.
@@ -155,7 +163,7 @@ async function kdPage() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage kdpage"><a href="/balance" class="back">‹ ${t("bal.title")}</a><div id="kdbox">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "balance" && curPath() === at, box = $("#kdbox");
   if (!me()) return box.innerHTML = `<div class="panel empty tlsign"><p>${t("bal.signIn")}</p>${bnetButton(!0)}</div>`;
-  if (!blAccess()) return box.innerHTML = `<div class="panel empty">${t("bal.noAccess")}</div>`;
+  if (blAccess() !== "developer") return box.innerHTML = `<div class="panel empty">${t("dev.noAccess")}</div>`;
   let vers;
   try {
     vers = await kbFetch("versions");
@@ -185,7 +193,7 @@ async function kdPage() {
     out.innerHTML = loadingBox(), $("#kdnote").textContent = "", blocks = [];
     const notes = await kdNotes(KD.from, KD.to);
     if (run !== KD.runs || !here()) return;
-    $("#kdnote").textContent = notes ? t("kd.notesFrom", { v: notes.versions.join(", ") }) : t("kd.noNotes");
+    $("#kdnote").textContent = notes ? [notes.site.length && t("kd.notesSite", { v: notes.site.join(", ") }), notes.git.length && t("kd.notesGit", { v: notes.git.join(", ") })].filter(Boolean).join(" ") : t("kd.noNotes");
     const [ia, ib] = await Promise.all([kbFetch("index", from), kbFetch("index", to)]);
     const codes = KD.race === "global" ? [] : KD.race ? [KD.race] : labRaceCodes().filter((c) => ia.races[c] || ib.races[c]);
     const jobs = [...(KD.race && KD.race !== "global" ? [] : [["artifacts", t("kd.g.artifact")], ["ultimates", t("kd.g.ultimate")], ["misc", t("kd.global")]].map(([f, label]) => ({ label, a: () => kbFetch(f, from), b: () => kbFetch(f, to) }))),

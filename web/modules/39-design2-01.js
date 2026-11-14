@@ -35,7 +35,7 @@ const NAV_ICO = {
 // Pages still in beta: a badge after their name.
 const NAV_BETA = ["builds"];
 // Staff: the admin panel for every staff role, the map changelog's tools for admins.
-const NAV_ADMIN = ["races", "stats", "mapadmin"], navShown = (k) => k === "balance" ? !!(AUTH.user && AUTH.user.balance) : k === "devboard" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "datadiff" ? !!(AUTH.user && AUTH.user.balance) : k === "admin" ? isStaff()
+const NAV_ADMIN = ["races", "stats", "mapadmin"], navShown = (k) => k === "balance" ? !!(AUTH.user && AUTH.user.balance) : k === "devboard" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "datadiff" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "admin" ? isStaff()
   : !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
 function navHtml(keys) {
   keys = keys.filter(navShown);

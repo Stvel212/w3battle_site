@@ -210,3 +210,23 @@ test('past GitHub 300 files the source files come from the trees and are compare
     assert.ok(!asked.some(p => /blobs\/s/.test(p)));
   }
 });
+
+test('the balance developers read the patch notes of every branch, each text once', async t => {
+  const env = await fixture(t), real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  env.GITHUB_MAP_TOKEN = 'test-token';
+  const file = (name, sha) => ({ type: 'file', name, sha });
+  globalThis.fetch = async url => {
+    const u = new URL(url), ref = u.searchParams.get('ref');
+    if (u.pathname.endsWith('/branches')) return Response.json([{ name: 'main' }, { name: '1.59_New' }, { name: 'old' }]);
+    if (u.pathname.endsWith('/contents')) return ref === 'main' ? Response.json([file('README.md', 'r1')])
+      : ref === 'old' ? new Response('', { status: 404 })
+      : Response.json([file('PATCHNOTES_1.59a_fix1.md', 'b1'), file('PATCHNOTES_1.59.md', 'b2'), file('war3map.j', 'x')]);
+    if (u.pathname.endsWith('/git/blobs/b1')) return Response.json({ encoding: 'base64', content: btoa('## **Dwarf**\n* Grenadier') });
+    if (u.pathname.endsWith('/git/blobs/b2')) return Response.json({ encoding: 'base64', content: btoa('## **Human**') });
+    return new Response('', { status: 500 });
+  };
+  for (const user of [undefined, 'alice', 'moderator']) assert.notEqual((await call(env, '/map/git/patchnotes', { user })).status, 200, String(user));
+  const { notes } = await (await call(env, '/map/git/patchnotes', { user: 'admin' })).json();
+  assert.deepEqual(notes.map(n => [n.version, n.text]).sort(), [['1.59', '## **Human**'], ['1.59a fix1', '## **Dwarf**\n* Grenadier']]);
+});

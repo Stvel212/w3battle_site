@@ -1504,7 +1504,7 @@
   },
   "kd": {
     "title": "Version data diff",
-    "sub": "Two map versions compared from the game data, race by race: what was added or removed and every number that changed. A change the changelogs written for the versions between them don’t name is marked.",
+    "sub": "Two map versions compared from the game data, race by race: what was added or removed and every number that changed. A change named neither in the site changelogs nor in the GitHub patch notes of the versions between them is marked.",
     "from": "From",
     "to": "To",
     "current": "current",
@@ -1513,8 +1513,7 @@
     "search": "Find a unit, spell…",
     "onlyMiss": "Only not in the changelog",
     "copy": "Copy as Markdown",
-    "notesFrom": "Checked against the changelogs of {v}.",
-    "noNotes": "No changelog is written for the versions in this range: nothing is checked against one.",
+    "noNotes": "Neither a site changelog nor a GitHub patch notes file is written for the versions in this range: nothing is checked against one.",
     "count": "{n} changed",
     "none": "No differences in the data.",
     "added": "added",
@@ -1523,7 +1522,7 @@
     "renamed": "renamed",
     "text": "description changed",
     "miss": "not in changelog",
-    "missHint": "Its name isn’t found in the changelog text of these versions",
+    "missHint": "Its name isn’t found in the site changelogs or GitHub patch notes of these versions",
     "g": {
       "aura": "Aura",
       "bonus": "Bonus",
@@ -1542,6 +1541,8 @@
       "shrine": "Shrine",
       "neutral": "Neutral",
       "other": "Other"
-    }
+    },
+    "notesSite": "Checked against the site changelogs of {v}.",
+    "notesGit": "GitHub patch notes: {v}."
   }
 }

@@ -1967,3 +1967,25 @@ html.d2 .top .tools #skin button { width: 26px; height: 26px; }
 .lpe .lpesort { all: unset; cursor: pointer; font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
 .lpe .lpesort:hover, .lpe .lpesort:focus-visible { color: var(--fg); text-decoration: underline; }
 .lpe th[aria-sort="ascending"], .lpe th[aria-sort="descending"] { color: var(--fg); }
+
+/* Side menu: the colour toggle, the nick and the bell sit at the top, between the logo and the first group of the menu. */
+@media (min-width: 1200px) {
+  html.d2 .top .wrap > .brandrow { order: 0; }
+  html.d2 .top .wrap > .tools { order: 1; margin-top: 0; padding: 0 0 12px; border-top: 0; border-bottom: 1px solid var(--line); }
+  html.d2 .top .wrap > .nav { order: 2; }
+}
+
+/* The profile button: taller, with the avatar (the photo or the coloured initials) before the nick. */
+html.d2 .top .tools > #userchip { height: 48px; min-height: 48px; gap: 10px; padding: 0 12px 0 6px; }
+html.d2 .top .tools > #skin, html.d2 .top .tools > .bellbtn { height: 48px; min-height: 48px; }
+html.d2 .top .tools > .bellbtn { width: 40px; }
+#userchip .unm { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#userchip .uava { flex: none; width: 36px; height: 36px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; font-weight: 700; font-size: .9rem; color: #fff; background: var(--ember-soft); }
+#userchip .uava.ini { background: hsl(var(--h) 45% 42%); }
+#userchip .uava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* The colour toggle looks and measures like the language selector (a pill: round swatch with the ring, the swap sign instead of the arrow). */
+html.d2 .top .tools > #skin { width: auto; height: auto; min-height: 0; padding: 0; border-radius: 999px; display: inline-flex; flex: none; }
+html.d2 .top .tools #skin button { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; padding: 3px 10px 3px 4px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: .8rem; cursor: pointer; }
+html.d2 .top .tools #skin .skdot { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ember); }
+html.d2 .top .tools #skin button:focus-visible { outline: 2px solid var(--ember); outline-offset: 1px; }

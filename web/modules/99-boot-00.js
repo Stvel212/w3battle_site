@@ -1,3 +1,21 @@
+// The avatar in the profile button: the player's own photo when the account has one, else the colour circle with the initials.
+const USER_AVA = new Map();
+function userAvatar(uc, tag) {
+  let h = 0;
+  for (const ch of String(tag)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  const own = USER_AVA.get(tag);
+  const html = (src) => src ? `<span class="uava"><img src="${esc(src)}" alt=""></span>` : `<span class="uava ini" style="--h:${h}">${esc(initials(String(tag).split("#")[0]))}</span>`;
+  if (own !== undefined) return html(own);
+  USER_AVA.set(tag, null);
+  fetch("/account-profile?tag=" + encodeURIComponent(tag)).then((r) => r.ok ? r.json() : {}).then((d) => {
+    const src = d && d.avatar && safeWebUrl(d.avatar);
+    if (!src) return;
+    USER_AVA.set(tag, src);
+    const el = $("#userchip .uava");
+    el && el.replaceWith(Object.assign(document.createElement("span"), { innerHTML: html(src) }).firstChild);
+  }).catch(() => {});
+  return html(null);
+}
 function shell() {
   document.documentElement.lang = lang;
   railSync();
@@ -10,7 +28,7 @@ function shell() {
     lb.hidden = !show, lb.textContent = t("cab.bnetShort"), lb.href = loginUrl();
   }
   let ab = $("#adminbtn");
-  ab && ab.remove(), ab = null, uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = "/me", uc.innerHTML = `<span class="dot-me on"></span>${playerLabel(AUTH.user.battletag)}`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
+  ab && ab.remove(), ab = null, uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = "/me", uc.innerHTML = `${userAvatar(uc, AUTH.user.battletag)}<span class="unm"><span class="dot-me on"></span>${playerLabel(AUTH.user.battletag)}</span>`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
     <a href="/guide">${t("nav.guide")}</a>
     <a href="${DISCORD_URL}" target="_blank" rel="noopener">${t("common.ourDiscord")}</a>
     <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>

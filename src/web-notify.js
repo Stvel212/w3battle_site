@@ -9,34 +9,6 @@ import { balanceAccess, refreshIdentity } from './web-auth-identity.js';
 // race builds marked useful. What is newer than the last time the user opened the bell is new.
 export const NOTIFY_DAYS = 30, NOTIFY_LIMIT = 40;
 
-// ?1 the user's id, ?2 their battletag, ?3 a month ago, ?4 now.
-const EVENTS = `
-  SELECT 'reply' AS kind, c.created_at AS at, p.id AS pid, u.battletag AS who, c.text AS text, NULL AS n
-    FROM web_balance_comments c JOIN web_users u ON u.id=c.user_id JOIN web_balance_proposals p ON p.id=c.proposal_id
-    WHERE c.deleted_at IS NULL AND c.user_id<>?1 AND c.created_at>?3
-      AND (c.reply_to='v:'||?2 OR c.reply_to IN (SELECT 'n:'||m.id FROM web_balance_comments m WHERE m.user_id=?1))
-  UNION ALL
-  SELECT 'comment', c.created_at, p.id, u.battletag, c.text, NULL
-    FROM web_balance_comments c JOIN web_users u ON u.id=c.user_id JOIN web_balance_proposals p ON p.id=c.proposal_id
-    WHERE p.user_id=?1 AND c.deleted_at IS NULL AND c.user_id<>?1 AND c.created_at>?3
-      AND NOT (c.reply_to IS NOT NULL AND (c.reply_to='v:'||?2 OR c.reply_to IN (SELECT 'n:'||m.id FROM web_balance_comments m WHERE m.user_id=?1)))
-  UNION ALL
-  SELECT 'vote', b.updated_at, p.id, u.battletag, b.comment, b.vote
-    FROM web_balance_votes b JOIN web_users u ON u.id=b.user_id JOIN web_balance_proposals p ON p.id=b.proposal_id
-    WHERE p.user_id=?1 AND b.user_id<>?1 AND b.updated_at>?3
-  UNION ALL
-  SELECT 'closed', p.closes_at, p.id, NULL, NULL,
-      (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=1) - (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=-1)
-    FROM web_balance_proposals p WHERE p.user_id=?1 AND p.closes_at<=?4 AND p.closes_at>?3
-  UNION ALL
-  SELECT 'verdict', p.verdict_at, p.id, v.battletag, p.verdict, NULL
-    FROM web_balance_proposals p LEFT JOIN web_users v ON v.id=p.verdict_by
-    WHERE p.user_id=?1 AND p.verdict IS NOT NULL AND p.verdict_at>?3 AND IFNULL(p.verdict_by,'')<>?1
-  UNION ALL
-  SELECT 'done', p.done_at, p.id, d.battletag, p.done_patch, NULL
-    FROM web_balance_proposals p LEFT JOIN web_users d ON d.id=p.done_by
-    WHERE p.user_id=?1 AND p.done_at>?3 AND IFNULL(p.done_by,'')<>?1`;
-
 async function list(ctx) {
   const user = requireUser(ctx);
   const seen = (await ctx.db.prepare('SELECT notify_seen_at FROM web_users WHERE id=?').bind(user.id).first())?.notify_seen_at ?? 0;
@@ -56,13 +28,46 @@ export async function notifyItems(ctx, user, seen, since) {
   return [...balance, ...builds].sort((a, b) => b.at - a.at).slice(0, NOTIFY_LIMIT);
 }
 
+// The events, read with plain queries each on its own index and put together here (one
+// query of six unions was too much for the production database): an answer to the user's
+// comment or to the reason of their vote, on any proposal; a comment or a vote on their
+// proposal; its voting closed; the developer's mark; it done in a patch.
+const ids = (xs) => JSON.stringify([...new Set(xs)]);
 async function balanceEvents(ctx, user, seen, since) {
-  const { results } = await ctx.db.prepare(`SELECT e.kind,e.at,e.pid,e.who,e.text,e.n,q.kind AS pkind,q.race,q.code,q.text AS ptext FROM (${EVENTS}) e
-    JOIN web_balance_proposals q ON q.id=e.pid WHERE q.game_id=?5 AND q.deleted_at IS NULL ORDER BY e.at DESC LIMIT ?6`)
-    .bind(user.id, user.battletag, since, ctx.now, ctx.game, NOTIFY_LIMIT).all();
-  return results.map(r => ({ kind: r.kind, at: r.at, by: r.who ?? null, text: r.kind === 'vote' && !r.text ? '' : r.text ?? '',
-    ...(r.kind === 'vote' ? { vote: r.n === 1 ? 'for' : 'against' } : r.kind === 'closed' ? { result: r.n > 0 ? 'accepted' : 'rejected' } : {}),
-    proposal: { id: r.pid, kind: r.pkind, race: r.race, code: r.code, text: String(r.ptext || '').slice(0, 300) }, new: r.at > seen }));
+  const db = ctx.db;
+  const mine = (await db.prepare(`SELECT id,kind,race,code,text,closes_at,verdict,verdict_at,verdict_by,done_at,done_patch,done_by
+    FROM web_balance_proposals WHERE user_id=? AND game_id=? AND deleted_at IS NULL`).bind(user.id, ctx.game).all()).results;
+  const myNotes = new Set((await db.prepare('SELECT id FROM web_balance_comments WHERE user_id=?').bind(user.id).all()).results.map(r => 'n:' + r.id));
+  const comments = (await db.prepare(`SELECT c.proposal_id,c.text,c.created_at,c.reply_to,u.battletag FROM web_balance_comments c JOIN web_users u ON u.id=c.user_id
+    WHERE c.deleted_at IS NULL AND c.created_at>? AND c.user_id<>? ORDER BY c.created_at DESC LIMIT 2000`).bind(since, user.id).all()).results;
+  const byId = new Map(mine.map(p => [p.id, p])), toMe = (c) => c.reply_to && (c.reply_to === 'v:' + user.battletag || myNotes.has(c.reply_to));
+  const replies = comments.filter(toMe), onMine = comments.filter(c => !toMe(c) && byId.has(c.proposal_id));
+  // The proposals of others the answers are in.
+  const others = replies.map(c => c.proposal_id).filter(id => !byId.has(id));
+  if (others.length) for (const p of (await db.prepare(`SELECT id,kind,race,code,text FROM web_balance_proposals
+    WHERE id IN (SELECT value FROM json_each(?)) AND game_id=? AND deleted_at IS NULL`).bind(ids(others), ctx.game).all()).results) byId.set(p.id, p);
+  const votes = mine.length ? (await db.prepare(`SELECT b.proposal_id,b.user_id,b.vote,b.comment,b.updated_at,u.battletag FROM web_balance_votes b
+    JOIN web_users u ON u.id=b.user_id WHERE b.proposal_id IN (SELECT value FROM json_each(?))`).bind(ids(mine.map(p => p.id))).all()).results : [];
+  const marks = mine.flatMap(p => [p.verdict_by, p.done_by]).filter(Boolean);
+  const names = new Map(marks.length ? (await db.prepare('SELECT id,battletag FROM web_users WHERE id IN (SELECT value FROM json_each(?))')
+    .bind(ids(marks)).all()).results.map(r => [r.id, r.battletag]) : []);
+  const out = [], add = (kind, at, pid, who, text, extra = {}) => {
+    const q = byId.get(pid);
+    q && out.push({ kind, at, by: who ?? null, text: text ?? '', ...extra,
+      proposal: { id: q.id, kind: q.kind, race: q.race, code: q.code, text: String(q.text || '').slice(0, 300) }, new: at > seen });
+  };
+  replies.forEach(c => add('reply', c.created_at, c.proposal_id, c.battletag, c.text));
+  onMine.forEach(c => add('comment', c.created_at, c.proposal_id, c.battletag, c.text));
+  votes.filter(v => v.user_id !== user.id && v.updated_at > since).forEach(v => add('vote', v.updated_at, v.proposal_id, v.battletag, v.comment || '', { vote: v.vote === 1 ? 'for' : 'against' }));
+  for (const p of mine) {
+    if (p.closes_at <= ctx.now && p.closes_at > since) {
+      const n = votes.filter(v => v.proposal_id === p.id).reduce((s, v) => s + v.vote, 0);
+      add('closed', p.closes_at, p.id, null, '', { result: n > 0 ? 'accepted' : 'rejected' });
+    }
+    p.verdict != null && p.verdict_at > since && p.verdict_by !== user.id && add('verdict', p.verdict_at, p.id, names.get(p.verdict_by), p.verdict);
+    p.done_at > since && p.done_by !== user.id && add('done', p.done_at, p.id, names.get(p.done_by), p.done_patch);
+  }
+  return out.sort((x, y) => y.at - x.at).slice(0, NOTIFY_LIMIT);
 }
 
 // The bell opened: what it showed is no longer new. Never later than now, never back in time.

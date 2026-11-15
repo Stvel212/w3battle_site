@@ -5,11 +5,14 @@
 const NT = { d: null, open: !1, timer: 0, busy: !1 };
 async function notifyLoad() {
   if (NT.busy || !AUTH.user) return;
-  NT.busy = !0;
+  NT.busy = !0, NT.err = !1;
   try {
     const r = await fetch("/notify/list", { headers: { Accept: "application/json" }, cache: "no-store" });
-    r.ok && (NT.d = await r.json(), notifyPaint());
+    if (!r.ok) throw new Error();
+    NT.d = await r.json(), NT.err = !1, notifyPaint();
   } catch {
+    // Not left loading: the pop-up says it failed, and the next opening tries again.
+    NT.err = !0, notifyPaint();
   }
   NT.busy = !1;
 }
@@ -33,7 +36,7 @@ function notifyPaint() {
   let pop = $("#bellpop");
   if (!NT.open) return void (pop && pop.remove());
   pop || (pop = Object.assign(document.createElement("div"), { id: "bellpop", className: "panel bellpop" }), pop.setAttribute("role", "dialog"), pop.setAttribute("aria-label", t("bell.title")), document.body.append(pop));
-  pop.innerHTML = `<div class="bellh"><b>${t("bell.title")}</b><span class="muted small">${t("bell.days")}</span></div>${!d ? loadingBox() : d.items.length ? `<ul>${d.items.map((x) => `<li class="${x.new ? "new" : ""}"><a ${x.build ? `href="/builds/${x.build.id}"` : `href="/balance#p${x.proposal.id}" data-bp="${x.proposal.id}"`}><span>${notifyText(x)}</span>${x.text && ["reply", "comment", "vote"].includes(x.kind) ? `<q>${esc(x.text.length > 140 ? x.text.slice(0, 140) + "…" : x.text)}</q>` : ""}<span class="muted small">${fdate(x.at)}</span></a></li>`).join("")}</ul>` : `<p class="muted">${t("bell.none")}</p>`}`;
+  pop.innerHTML = `<div class="bellh"><b>${t("bell.title")}</b><span class="muted small">${t("bell.days")}</span></div>${!d ? (NT.err ? `<p class="muted">${t("common.error")}</p>` : loadingBox()) : d.items.length ? `<ul>${d.items.map((x) => `<li class="${x.new ? "new" : ""}"><a ${x.build ? `href="/builds/${x.build.id}"` : `href="/balance#p${x.proposal.id}" data-bp="${x.proposal.id}"`}><span>${notifyText(x)}</span>${x.text && ["reply", "comment", "vote"].includes(x.kind) ? `<q>${esc(x.text.length > 140 ? x.text.slice(0, 140) + "…" : x.text)}</q>` : ""}<span class="muted small">${fdate(x.at)}</span></a></li>`).join("")}</ul>` : `<p class="muted">${t("bell.none")}</p>`}`;
   // Under the bell, from its left edge, kept inside the window wherever the header puts the bell.
   const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   pop.style.top = r.bottom + 6 + "px", pop.style.left = Math.max(8, Math.min(r.left, vw - pop.offsetWidth - 8)) + "px";

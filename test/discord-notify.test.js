@@ -38,3 +38,21 @@ test('a player turns on the bell in Discord messages and gets what is new, once'
   assert.equal(await sendDiscordNotifications(env.DB, env, Date.now() + 4000, dm), 0, 'turned off');
   assert.equal(await sendDiscordNotifications(env.DB, {}, Date.now() + 4000, dm), 0, 'no bot, nothing');
 });
+
+test('a helper hears in Discord of a comment, a vote and a mark on their proposal', async t => {
+  const env = await fixture(t), dms = [], dm = async (e, id, text) => dms.push([id, text]);
+  env.DISCORD_BOT_TOKEN = 'x'.repeat(40);
+  const post = (user, path, body) => call(env, path, { method: 'POST', user, body });
+  await post('owner', '/balancevotes/helper', { battletag: 'alice#1234', role: 'helper' });
+  await post('owner', '/balancevotes/helper', { battletag: 'bob#1234', role: 'developer' });
+  await env.DB.batch([env.DB.prepare("UPDATE web_users SET discord_id='111111111111111111' WHERE battletag='alice#1234'")]);
+  await post('alice', '/auth/discord/notify', { on: true, lang: 'en' });
+  const { proposal: p } = await (await post('alice', '/balancevotes/propose', { kind: 'race', race: 'A196', code: 'A196', text: 'Footmen cost 5 gold less.' })).json();
+  assert.ok(p && p.id, 'proposed');
+  assert.equal((await post('bob', '/balancevotes/comment', { id: p.id, text: '123' })).status, 200);
+  assert.equal((await post('bob', '/balancevotes/vote', { id: p.id, vote: 'for' })).status, 200);
+  assert.equal(await sendDiscordNotifications(env.DB, env, Date.now() + 1000, dm), 1);
+  assert.match(dms[0][1], /2 new/);
+  assert.match(dms[0][1], /bob commented on your proposal: «Footmen cost 5 gold less\.» — https:\/\/w3battle\.net\/balance#p\d+/);
+  assert.match(dms[0][1], /bob voted for your proposal/);
+});

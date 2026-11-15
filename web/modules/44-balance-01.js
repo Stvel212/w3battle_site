@@ -1,7 +1,7 @@
 // The balance page: races and the lists every race shares (shrines, ultimates); the
 // chosen one's items, the proposal form for the chosen subject and its proposals (a
 // race shows its items' too); the developer also manages helpers here.
-const BL_GROUPS = [["bonus", "bd.bonuses"], ["upgrade", "bd.towers"], ["hero", "kb.h.heroes"], ["super", "bal.kind.superH"], ["skill", "bal.skills"], ["shrine", ""], ["ultimate", ""]];
+const BL_GROUPS = [["bonus", "bd.bonuses"], ["upgrade", "bd.towers"], ["main", "bal.mainUps"], ["hero", "kb.h.heroes"], ["super", "bal.kind.superH"], ["skill", "bal.skills"], ["shrine", ""], ["ultimate", ""]];
 async function blPage(scopeSlug, itemCode) {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage"><div id="blbox">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "balance" && curPath() === at, box = $("#blbox");
@@ -96,7 +96,7 @@ async function blPage(scopeSlug, itemCode) {
   // Bonuses and fortress skills in the left column, towers, heroes and the Super Unit in the right.
   // Row one: bonuses | towers; row two: fortress skills | heroes and the Super Unit.
   const cell = (keys) => keys.map((k) => grp(BL_GROUPS.find(([g]) => g === k))).join("");
-  const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade"])}</div><div class="blcol blhs">${cell(["skill", "shrine", "ultimate", "super"])}</div><div class="blcol">${cell(["hero"])}</div>`;
+  const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade", "main"])}</div><div class="blcol blhs">${cell(["skill", "shrine", "ultimate", "super"])}</div><div class="blcol">${cell(["hero"])}</div>`;
   const head = `<h3 class="bdpalg">${t(mode === "concept" ? "bal.conceptFor" : item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item && mode !== "concept" ? item.name : race ? codeName(race) : "" })}</h3>`;
   const foot = `<label class="blgroupf"><span class="blcmph">${t("bal.group")}</span><span id="blgroup">${blGroupField(me(), "")}</span></label><label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;
@@ -111,7 +111,7 @@ async function blPage(scopeSlug, itemCode) {
     : `<div class="blform${mode === "concept" ? " blconcept" : ""}">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "", mode === "concept")}</div></div>${mode === "concept" ? `<div class="blwhyside"><div id="blbprev"></div>${foot.replace(/<label class="blreasonf">.*?<\/label>/s, "")}</div>` : foot}</div>`;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
-      <div class="tlacts">${dev ? `<a class="btn primary" href="/balance/board">${t("dev.btn")}</a>` : ""}<a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}${dev ? `<button type="button" class="btn ghost2" id="bltrb">${t("bal.trello.btn")}</button>` : ""}</div></header>
+      <div class="tlacts">${dev ? `<a class="btn primary" href="/balance/board">${t("dev.btn")}</a>` : ""}<a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a><a class="btn ghost2" href="/balance/costs">${t("uc.btn")}</a><a class="btn ghost2" href="/balance/time">${t("nav.gametime")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}${dev ? `<button type="button" class="btn ghost2" id="bltrb">${t("bal.trello.btn")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div><div id="bltrello" hidden></div>
 
     <nav class="labstrip blraces" aria-label="${esc(t("bd.race"))}"><a class="blshared blall" href="${base}"${!scope ? ' aria-current="page"' : ""}><span>${t("bal.state.all")}</span></a>${races.map((c) => `<a href="${base}/${raceSlug(c)}"${c === race ? ' aria-current="page"' : ""} title="${esc(codeName(c))}">${icon(c, 50)}${blCount(blOpen(list, (p) => p.race === c))}</a>`).join("")}
@@ -372,4 +372,4 @@ async function blHelpers(el) {
     el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => send(b.dataset.rm, null));
   }
 }
-pages.balance = (a, b) => a === "comments" ? blComments() : a === "board" ? dvBoard() : a === "diff" ? kdPage() : a === "time" ? gtPage() : blPage(a || "", b || "");
+pages.balance = (a, b) => a === "comments" ? blComments() : a === "board" ? dvBoard() : a === "diff" ? kdPage() : a === "time" ? gtPage() : a === "costs" ? ucPage() : blPage(a || "", b || "");

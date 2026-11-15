@@ -164,3 +164,13 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .gttable td,.gttable th{white-space:nowrap}
 .gtshare{display:flex;align-items:center;gap:8px;min-width:220px}
 .gtshare .track{flex:1;min-width:60px}
+.ucrace h2{display:flex;align-items:center;gap:8px}
+.uctable{overflow-x:auto}
+.uctable td,.uctable th{white-space:nowrap}
+.ucname{display:inline-flex;align-items:center;gap:8px}
+.ucform td{background:var(--surface-2)}
+.ucedit{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;white-space:normal}
+.ucedit label{display:inline-flex;flex-direction:column;gap:4px}
+.ucedit input[type=number]{width:110px}
+.ucprev,.ucwhy,.ucedit .blformb{flex-basis:100%;margin:0}
+.ucwhy textarea{width:100%}

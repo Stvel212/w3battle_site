@@ -33,7 +33,7 @@ const blPlain = (s) => String(s || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[
 // A race's bonuses and tower upgrades from the latest knowledge base:
 // { kind, c, name, slug, desc, now, ico(size) }; one whose name is not unique in its
 // race keeps its rawcode as the slug.
-const blItem = (pack, kind) => (x) => ({ kind, c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "",
+const blItem = (pack, kind) => (x) => ({ kind, raw: x, c: x.id, name: kbName(x), slug: blSlug(kbName(x)), desc: x.description || "",
   mk: [x.description || "", Array.isArray(x.cost) && x.cost.some((v) => v) ? t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "",
     Array.isArray(x.timers) && x.timers.some((v) => v) ? t("kb.s.researchTime") + ": " + x.timers.filter((v) => v != null).join(" / ") : ""].filter(Boolean).join("<br>"),
   now: [kbName(x), blPlain(x.description), Array.isArray(x.cost) && x.cost.some((v) => v) ? t("bal.cost") + ": " + x.cost.filter((v) => v != null).join(" / ") : "",
@@ -47,6 +47,8 @@ const blUnique = (list) => list.map((b) => (!b.slug || list.filter((o) => o.slug
 async function blItems(race) {
   const pack = await kbRace(race), d = pack.data, item = (kind) => blItem(pack, kind);
   return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map(item("upgrade")),
+    // The main building's upgrades (melee, armor, range): upgrades to the server too, in a group of their own.
+    ...Object.values(d.baseUpgrades || {}).filter((x) => x && x.id).map((x) => ({ ...item("upgrade")(x), group: "main" })),
     ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
 }
 // The units and heroes of a race a reworked or new bonus can replace.

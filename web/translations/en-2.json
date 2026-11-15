@@ -1102,7 +1102,9 @@
       "trello_off": "No board connected.",
       "bad_patch": "Patch: up to 24 characters."
     },
+    "mainUps": "Main building upgrades",
     "proposeFor": {
+      "main": "Propose a change to the main building upgrade {name}",
       "race": "Propose a change to {name}",
       "bonus": "Propose a change to the bonus {name}",
       "upgrade": "Propose a change to the tower upgrade {name}",
@@ -1114,6 +1116,7 @@
     },
     "kind": {
       "race": "race",
+      "main": "main building upgrade",
       "bonus": "bonus",
       "upgrade": "tower upgrade",
       "hero": "hero",
@@ -1504,6 +1507,31 @@
     },
     "kindL": "Kind",
     "colorL": "Colour"
+  },
+  "uc": {
+    "btn": "Upgrade prices",
+    "title": "Upgrade prices",
+    "sub": "Every race's main building and tower upgrades: the starting price and the markup each level adds. Set a new start and markup, check the levels it gives, and propose it for 1.6: it goes to the vote like any proposal.",
+    "where": "Where",
+    "w": {
+      "all": "Main building and towers",
+      "main": "Main building",
+      "upgrade": "Tower"
+    },
+    "up": "Upgrade",
+    "levels": "Levels",
+    "start": "Start price",
+    "step": "Markup per level",
+    "total": "All levels",
+    "time": "Research time",
+    "sec": "s",
+    "propose": "Propose",
+    "now": "Now",
+    "same": "The price is the same as now.",
+    "negative": "A level would cost less than 0.",
+    "sent": "Proposal sent",
+    "none": "Nothing found.",
+    "openN": "Open proposals: {n}"
   },
   "gt": {
     "title": "Game length by version",

@@ -70,7 +70,7 @@ async function structureOf(dir, mapFile) {
     const d = JSON.parse(await fs.readFile(path.join(dir, key + '.json'), 'utf8')).data, byItem = {};
     for (const b of d.bonuses || []) for (const item of b.relatedID || []) byItem[item] = idOf(b);
     races.push({
-      id: d.id, key, bonusPicker: d.bonusPickerId, bonuses: ids(d.bonuses), bonusByItemId: byItem,
+      id: d.id, key, name: d.name, description: d.description, bonusPicker: d.bonusPickerId, bonuses: ids(d.bonuses), bonusByItemId: byItem,
       auras: ids(d.auras), towerUpgrades: ids(d.towerUpgrades), t1spell: idOf(d.t1spell), t2spell: idOf(d.t2spell),
       buildings: { fort: ids(d.buildings?.fort), tower: idOf(d.buildings?.tower), barrack: ids(d.buildings?.barrack) },
       heroes: ids(d.heroes), magic: (d.magic || []).map(idOf),

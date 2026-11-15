@@ -96,6 +96,13 @@ const misc = (map) => {
 export async function buildVersion(version, mapFile, races, refs) {
   const artIcons = Object.assign({}, ...refs.map((r) => r.icons).reverse());
   const T = loadMap(mapFile);
+  // Since 1.59b a race is picked with a unit, not an ability: its tooltip ("The Horde -
+  // Vulpera [A]") and text are on the unit. By the race's key, for a race whose ability is gone.
+  const pickUnits = {};
+  for (const u of Object.values(T.unit)) {
+    const m = u.mods ?? {}, tip = /^.+? - (.+?)(?: \[.\])?$/.exec(P(m.utip));
+    if (tip && /Units:/.test(m.utub ?? '')) pickUnits[tip[1].replace(/^Admiralty of /i, '').toLowerCase().replace(/[^a-z]+/g, '_')] ??= { atp1: [m.utip], aub1: [m.utub] };
+  }
   const mpq = openMpq(mapFile), C = misc(mpq.get('war3mapMisc.txt')?.toString());
   const dir = path.join(root, 'public/assets/kb-v1', version.replace(/ /g, '-'));
   await fs.mkdir(path.join(dir, 'img'), { recursive: true });
@@ -199,14 +206,16 @@ export async function buildVersion(version, mapFile, races, refs) {
     return o;
   };
   for (const r of races) {
-    const key = r.key, race = T.ability[r.id]?.mods ?? {};
+    const key = r.key, race = T.ability[r.id]?.mods ?? pickUnits[key] ?? {};
     // Bonuses as the version's picker lists them.
     const bonusIds = list(T.unit[r.bonusPicker]?.mods.uupt) .length ? list(T.unit[r.bonusPicker].mods.uupt) : r.bonuses;
     const related = {};
     for (const [item, bonus] of Object.entries(r.bonusByItemId || {})) if (T.upgrade[item]) (related[bonus] ||= []).push(item);
     const data = {
-      id: r.id, key, name: P([].concat(race.atp1 ?? [])[0]).replace(/^.*-\s*/, '').replace(/\s*\[.*$/, '') || key,
-      description: [P([].concat(race.atp1 ?? [])[0]), fmt([].concat(race.aub1 ?? [])[0])].filter(Boolean).join('<br/>'),
+      // A race without its pick ability keeps the name it had ("Kul Tiras", not the unit's
+      // "Admiralty of Kul'Tiras"), and its text when the map has none for it either.
+      id: r.id, key, name: (!T.ability[r.id] && r.name) || P([].concat(race.atp1 ?? [])[0]).replace(/^.*-\s*/, '').replace(/\s*\[.*$/, '') || key,
+      description: [P([].concat(race.atp1 ?? [])[0]), fmt([].concat(race.aub1 ?? [])[0])].filter(Boolean).join('<br/>') || r.description || '',
       bonusBuildings: [],
       auras: r.auras.map((a, i) => spell(a, 'aura', KEYS[i])).filter(Boolean),
       bonuses: bonusIds.filter((b) => T.unit[b]).map((b) => {

@@ -10,7 +10,7 @@ function shell() {
     lb.hidden = !show, lb.textContent = t("cab.bnetShort"), lb.href = loginUrl();
   }
   let ab = $("#adminbtn");
-  !ab && uc && (ab = document.createElement("a"), ab.id = "adminbtn", ab.className = "chipbtn adminbtn", ab.href = "/admin", uc.parentNode.insertBefore(ab, uc)), ab && (ab.hidden = !isStaff(), ab.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO.builds}</svg><span>${t("adm.short")}</span>`, ab.title = t("adm.title"), ab.setAttribute("aria-label", t("adm.title"))), uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = "/me", uc.innerHTML = `<span class="dot-me on"></span>${playerLabel(AUTH.user.battletag)}`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
+  ab && ab.remove(), ab = null, uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = "/me", uc.innerHTML = `<span class="dot-me on"></span>${playerLabel(AUTH.user.battletag)}`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
     <a href="/guide">${t("nav.guide")}</a>
     <a href="${DISCORD_URL}" target="_blank" rel="noopener">${t("common.ourDiscord")}</a>
     <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>

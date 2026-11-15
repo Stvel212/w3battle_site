@@ -86,19 +86,31 @@ function labPatchEffect(box, games) {
   const older = vers.slice(vers.indexOf(LAB.peA) + 1);
   older.includes(LAB.peB) || (LAB.peB = older[0]);
   const of = (v) => games.filter((m) => verKey(m.ver) === v), A = of(LAB.peA), B = of(LAB.peB), sa = raceStats(A).R, sb = raceStats(B).R;
-  const rows = labRaceCodes().map((c) => {
-    const a = sa[c], b = sb[c], few = a.picks < LAB_PE_MIN || b.picks < LAB_PE_MIN;
-    return { c, a, b, few, d: a.picks && b.picks ? Math.round((a.wr - b.wr) * 10) / 10 : null, pa: pct(a.picks, A.length), pb: pct(b.picks, B.length) };
-  }).sort((x, y) => x.few - y.few || (y.d ?? -999) - (x.d ?? -999));
+  // Sorted by the header clicked (the biggest winrate change first to begin with); a race with too few games stays last.
+  const S = LAB.peSort || (LAB.peSort = { k: "d", dir: -1 });
+  const raw = labRaceCodes().map((c) => {
+    const a = sa[c], b = sb[c], few = a.picks < LAB_PE_MIN || b.picks < LAB_PE_MIN, pa = pct(a.picks, A.length), pb = pct(b.picks, B.length);
+    return { c, a, b, few, pa, pb, d: a.picks && b.picks ? Math.round((a.wr - b.wr) * 10) / 10 : null, dp: Math.round((pa - pb) * 10) / 10,
+      v: { race: codeName(c), wb: b.picks ? b.wr : null, wa: a.picks ? a.wr : null, d: a.picks && b.picks ? Math.round((a.wr - b.wr) * 10) / 10 : null, pb, pa, dp: Math.round((pa - pb) * 10) / 10 } };
+  });
+  const val = (r) => r.v[S.k];
+  const rows = raw.sort((x, y) => x.few - y.few || (val(x) == null) - (val(y) == null) || (S.k === "race" ? String(val(x)).localeCompare(String(val(y))) * S.dir : ((val(x) ?? 0) - (val(y) ?? 0)) * S.dir));
   const signed = (v, unit) => v == null ? "—" : `<b class="${v > 0 ? "lpeup" : v < 0 ? "lpedn" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${String(Math.abs(v)).replace(".", lang === "ru" ? "," : ".")}${unit}</b>`;
-  const cell = (r) => `${fmtPct(r.wr)} <span class="muted small">${fmtInt(r.picks)}</span>`;
+  const cell = (r) => `<span title="${esc(fmtInt(r.picks))}">${fmtPct(r.wr)}</span>`;
   const opts = (list, cur) => list.map((v) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
+  const heads = [["race", t("lab.pe.race"), 0], ["wb", `${t("lab.wr")} ${LAB.peB}`, 1], ["wa", `${t("lab.wr")} ${LAB.peA}`, 1], ["d", `Δ ${t("lab.wr")}`, 1], ["pb", `${t("lab.pick")} ${LAB.peB}`, 1], ["pa", `${t("lab.pick")} ${LAB.peA}`, 1], ["dp", `Δ ${t("lab.pick")}`, 1]];
+  const thead = `<thead><tr>${heads.map(([k, label, n]) => `<th${n ? ' class="n"' : ""} data-s="${k}" aria-sort="${S.k === k ? (S.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="lpesort">${esc(label)}${S.k === k ? (S.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}</tr></thead>`;
+  const row = (r) => `<tr${r.few ? ` class="lpefew" title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 22)}<span>${esc(codeName(r.c))}</span></a></td>
+    <td class="n">${cell(r.b)}</td><td class="n">${cell(r.a)}</td><td class="n">${signed(r.d, "")}</td><td class="n">${fmtPct(r.pb)}</td><td class="n">${fmtPct(r.pa)}</td><td class="n">${signed(r.dp, "")}</td></tr>`;
+  // Three tables side by side, the sorted list cut in three.
+  const per = Math.ceil(rows.length / 3), parts = [0, 1, 2].map((i) => rows.slice(i * per, (i + 1) * per)).filter((p) => p.length);
   box.innerHTML = `<div class="labhead labhead3"><p class="muted small labhint">${t("lab.pe.hint", { a: fmtInt(A.length), b: fmtInt(B.length), n: LAB_PE_MIN })}</p><h2 class="labh">${t("lab.pe.title")}</h2>
       <div class="labhr"><div class="labctl"><label>${t("lab.pe.patch")} <select id="lpea">${opts(vers.slice(0, -1), LAB.peA)}</select></label>
         <label>${t("lab.pe.vs")} <select id="lpeb">${opts(older, LAB.peB)}</select></label></div></div></div>
-    <div class="tablewrap"><table class="kbtbl lpe"><thead><tr><th>${t("lab.pe.race")}</th><th>${t("lab.wr")} ${esc(LAB.peB)}</th><th>${t("lab.wr")} ${esc(LAB.peA)}</th><th>Δ ${t("lab.wr")}</th><th>${t("lab.pick")} ${esc(LAB.peB)}</th><th>${t("lab.pick")} ${esc(LAB.peA)}</th><th>Δ ${t("lab.pick")}</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr${r.few ? ` class="lpefew" title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 28)}<span>${esc(codeName(r.c))}</span></a></td>
-        <td>${cell(r.b)}</td><td>${cell(r.a)}</td><td>${signed(r.d, "")}</td><td>${fmtPct(r.pb)}</td><td>${fmtPct(r.pa)}</td><td>${signed(Math.round((r.pa - r.pb) * 10) / 10, "")}</td></tr>`).join("")}</tbody></table></div>`;
-  box.querySelector("#lpea").onchange = (e) => (LAB.peA = e.target.value, LAB.peB = "", labPatchEffect(box, games));
+    <div class="lpegrid">${parts.map((p) => `<div class="tablewrap"><table class="kbtbl lpe">${thead}<tbody>${p.map(row).join("")}</tbody></table></div>`).join("")}</div>`;
+  box.querySelectorAll("th[data-s]").forEach((th) => th.onclick = () => {
+    const k = th.dataset.s;
+    LAB.peSort = S.k === k ? { k, dir: -S.dir } : { k, dir: k === "race" ? 1 : -1 }, labPatchEffect(box, games);
+  });  box.querySelector("#lpea").onchange = (e) => (LAB.peA = e.target.value, LAB.peB = "", labPatchEffect(box, games));
   box.querySelector("#lpeb").onchange = (e) => (LAB.peB = e.target.value, labPatchEffect(box, games));
 }

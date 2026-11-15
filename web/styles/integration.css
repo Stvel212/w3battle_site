@@ -1950,3 +1950,20 @@ html.d2 .top .tools > .userchip { flex: 1 1 0; min-width: 0; overflow: hidden; t
 html.d2 .top .tools > #skin { flex: none; display: flex; gap: 4px; padding: 3px; min-width: 0; }
 html.d2 .top .tools #skin button { width: 26px; height: 26px; padding: 0; justify-content: center; }
 html.d2 .top .tools #skin .skdot { display: block; width: 14px; height: 14px; border-radius: 3px; }
+
+/* Header tools, one row: the colour toggle (one square) on the left, the nick takes the room, the bell on the right. */
+html.d2 .top .tools > #skin { order: -2; width: 34px; padding: 3px; justify-content: center; }
+html.d2 .top .tools > .userchip { order: 1; }
+html.d2 .top .tools > .bellbtn { order: 2; }
+html.d2 .top .tools > #lang { order: 3; }
+html.d2 .top .tools #skin button { width: 26px; height: 26px; }
+
+/* Effect of the patch: three compact tables side by side, sorted by the header clicked. */
+.lpegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 12px; align-items: start; }
+.lpe { font-size: .85rem; }
+.lpe th, .lpe td { padding: 4px 6px; }
+.lpe th.n, .lpe td.n { text-align: right; }
+.lpe th { white-space: normal; vertical-align: bottom; }
+.lpe .lpesort { all: unset; cursor: pointer; font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
+.lpe .lpesort:hover, .lpe .lpesort:focus-visible { color: var(--fg); text-decoration: underline; }
+.lpe th[aria-sort="ascending"], .lpe th[aria-sort="descending"] { color: var(--fg); }

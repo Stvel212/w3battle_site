@@ -127,7 +127,8 @@ function labRaceBody(code, pack, R, B, A, S) {
   const bonusIco = (x) => statIco(x, B, bonusKey(x));
   // The barracks train each kind of unit from its own key.
   const unitKeys = { melee: "A", range: "S", mage: "D", siege: "F", air: "E", catapult: "R" }, units = d.units || {};
-  const barrackSkills = ((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || [];
+  // The barracks' own skills; the Item Damage Bonus (a note on items, not a command) is no unit here.
+  const barrackSkills = (((b.barrack || []).find((x) => (x.skills || []).length) || {}).skills || []).filter((x) => x.id !== "ULVL" && !/^Item Damage Bonus/i.test(kbName(x)));
   const fort = (b.fort || [])[1] || (b.fort || [])[0], barrack = (b.barrack || [])[0];
   // The map's trailing "Difficulty: X" line moves under the race name.
   // Some races misspell it ("Dificulty") or list "Created:" / "Reworked:" lines after it.
@@ -226,11 +227,13 @@ function labRaceBody(code, pack, R, B, A, S) {
       [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))],
       ...aspects.length ? [[t("lab.aspects"), aspects.map(aspectIco)]] : []]),
     labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [[t("bd.towers"),
-      [...(b.tower && b.tower.skills || []).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || LAB_KEYS[i])),
+      // The tower's passive (when it has one) takes the first cell, the Anti-Hero Sentry is always the second.
+      [...((b.tower && b.tower.skills) || []).filter((x) => !/^Anti-Hero Sentry/i.test(kbName(x))).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || ["Q", "E", "R"][i])),
+        ...((b.tower && b.tower.skills) || []).filter((x) => /^Anti-Hero Sentry/i.test(kbName(x))).map((x) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, "W")),
         ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
     labPanel(t("kb.tab.bonuses"), "", [[t("lab.curBonuses"), (d.bonuses || []).map(bonusIco)]]),
     labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), LAB_HEAD), [
-      [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x))),
+      [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, /^Anti-Hero Sentry/i.test(kbName(x)) ? "W" : x.hotkey)),
         ...Object.entries(units).map(([k, u]) => labIco(pack, u, unit(u), LAB_ICO, unitKeys[k])),
         ...dops.map((u, i) => {
           const by = upAll.find((x) => x.id === u.research);

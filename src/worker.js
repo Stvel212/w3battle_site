@@ -240,7 +240,7 @@ export default {
       if (error instanceof ApiError)
         response = json({ error: error.message }, error.status);
       else {
-        console.error("w3ladder_request_failed");
+        console.error("w3ladder_request_failed", new URL(request.url).pathname, String(error && error.message || error).slice(0, 300));
         response = json({ error: "service_unavailable" }, 503);
       }
     }

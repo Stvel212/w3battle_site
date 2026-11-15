@@ -53,8 +53,9 @@ test("an admin annuls a ladder game: its results leave the records and the ratin
   await ladderGame(env, "match-ladder-00003", 1);
   const full = players(env);
 
-  // Only admins, only with a reason and a confirmation.
-  assert.equal((await act(env, "annul", { match_id: "match-ladder-00002", reason: "abuse" }, "moderator")).status, 403);
+  // Only moderators and admins, only with a reason and a confirmation.
+  assert.equal((await act(env, "annul", { match_id: "match-ladder-00002", reason: "abuse" }, "alice")).status, 403);
+  assert.equal((await act(env, "annul", { match_id: "match-ladder-00002" }, "moderator")).status, 400);
   assert.equal((await act(env, "annul", { match_id: "match-ladder-00002" })).status, 400);
   assert.equal((await call(env, "/admin/matches/annul", { method: "POST", user: "admin",
     body: { match_id: "match-ladder-00002", reason: "abuse" } })).status, 400);
@@ -145,4 +146,15 @@ test("an annulment planned before a newer result is refused and changes nothing"
   assert.deepEqual(players(env), before);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM match_annulments").get().n, 0);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM web_audit WHERE action LIKE 'match.%'").get().n, 0);
+});
+
+test("a moderator annuls a game and restores it, logged under their name", async (t) => {
+  const env = await fixture(t);
+  await ladderGame(env, "match-ladder-00001", 0);
+  const before = players(env);
+  assert.equal((await act(env, "annul", { match_id: "match-ladder-00001", reason: "leaver abuse" }, "moderator")).status, 200);
+  assert.notDeepEqual(players(env), before);
+  assert.equal(env.db.prepare("SELECT COUNT(*) AS n FROM match_annulments").get().n, 1);
+  assert.equal((await act(env, "restore", { match_id: "match-ladder-00001" }, "moderator")).status, 200);
+  assert.deepEqual(players(env), before);
 });

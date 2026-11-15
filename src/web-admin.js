@@ -77,7 +77,8 @@ export async function adminRoute(ctx) {
   // Annuls a game (its results leave the records, both ratings are replayed
   // without it) or restores an annulled one.
   if (path === '/admin/matches/annul' || path === '/admin/matches/restore') {
-    requireStaff(ctx, 'admin');
+    // Moderators too: every annulment has a reason and is logged with who made it.
+    requireStaff(ctx);
     requirePosting(ctx);
     const body = await readJson(ctx.request);
     if (body?.confirm !== true) throw new ApiError(400, 'confirm_required');

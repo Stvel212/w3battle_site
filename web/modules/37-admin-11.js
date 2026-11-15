@@ -1,9 +1,9 @@
-// Annulled games. Admins annul a game on its match page (with a reason) and
+// Annulled games. Moderators and admins annul a game on its match page (with a reason) and
 // restore it there or from the list on the admin overview. The server replays
 // both ratings without the game, so cached ratings and match lists reload.
 // A logged game action names a match, every other action a player.
 const adTarget = (e) => e.action.startsWith("match.") ? `<a href="${href("match", e.target)}">${esc(e.target)}</a>` : adWho(e.target);
-const isAdmin = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.admin);
+const isAdmin = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.admin), canAnnul = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.moderator);
 function annulRefresh() {
   LB = null, POOL.lb = {};
   try {
@@ -45,7 +45,7 @@ function annulRestoreWire(root, done) {
 // Match page: the annulment state of this game and the admin's buttons.
 async function matchAnnulPanel(m) {
   const el = $("#mannul");
-  if (!el || !isAdmin() || m.src === "w3c") return;
+  if (!el || !canAnnul() || m.src === "w3c") return;
   let list;
   try {
     list = (await AAPI("annulments")).matches || [];
@@ -84,7 +84,7 @@ async function matchAnnulPanel(m) {
 }
 // Admin overview: every annulled game, with a restore button.
 async function adAnnuls(box) {
-  if (!box || !isAdmin()) return;
+  if (!box || !canAnnul()) return;
   let el = $("#mgannul");
   el || (el = document.createElement("section"), el.id = "mgannul", el.className = "panel mgbox", box.appendChild(el));
   let list;

@@ -109,7 +109,8 @@ async function list(ctx) {
     proposals(ctx, patch), patches(ctx)]);
   const devs = await developers(ctx);
   const changelogs = (await ctx.db.prepare(`SELECT version,published FROM web_map_changelogs WHERE game_id=? AND deleted_at IS NULL`).bind(ctx.game).all()).results;
-  return { cards: results.map(cardView), proposals: props, patches: names, patch, now: ctx.now,
+  const archived = (await ctx.db.prepare(`SELECT patch FROM web_dev_archived_patches WHERE game_id=?`).bind(ctx.game).all()).results.map(r => r.patch);
+  return { cards: results.map(cardView), proposals: props, patches: names, patch, now: ctx.now, archived,
     changelogs: Object.fromEntries(changelogs.map(c => [c.version, c.published ? 'published' : 'draft'])),
     canChangelog: ['admin', 'owner'].includes(ctx.user.role), developers: devs.map(d => d.battletag) };
 }
@@ -188,6 +189,25 @@ async function remove(ctx, body) {
   return { ok: true };
 }
 
+// A released patch to the archive, {patch, archive: true}, or back, {patch, archive: false}:
+// what was done in it leaves the board (the page hides it); the cards and proposals stay.
+async function archive(ctx, body) {
+  requirePosting(ctx);
+  const patch = String(body.patch ?? '').trim().slice(0, 40), g = guard(ctx, 'developer');
+  if (!patch || typeof body.archive !== 'boolean') throw new ApiError(400, 'bad_patch');
+  await rateLimit(ctx, 'devboard', 60);
+  const [result] = await ctx.db.batch([body.archive
+    ? ctx.db.prepare(`INSERT OR IGNORE INTO web_dev_archived_patches(game_id,patch,user_id,archived_at) SELECT ?,?,?,? WHERE ${g.sql}`)
+      .bind(ctx.game, patch, ctx.user.id, ctx.now, ...g.values)
+    : ctx.db.prepare(`DELETE FROM web_dev_archived_patches WHERE game_id=? AND patch=? AND ${g.sql}`).bind(ctx.game, patch, ...g.values)]);
+  // Nothing changed: already so, or a muted developer (the guard), told apart by the row.
+  if (!result.meta.changes) {
+    const there = await ctx.db.prepare(`SELECT 1 FROM web_dev_archived_patches WHERE game_id=? AND patch=?`).bind(ctx.game, patch).first();
+    if (!!there !== body.archive) throw new ApiError(403, 'forbidden');
+  }
+  return { ok: true, patch, archived: body.archive };
+}
+
 export async function devBoardRoute(context) {
   const path = context.url.pathname;
   if (!path.startsWith('/devboard/')) return null;
@@ -204,5 +224,6 @@ export async function devBoardRoute(context) {
   if (name === 'done') return json(await markDone(ctx, body));
   if (name === 'delete') return json(await remove(ctx, body));
   if (name === 'take') return json(await take(ctx, body));
+  if (name === 'archive') return json(await archive(ctx, body));
   throw new ApiError(404, 'not_found');
 }

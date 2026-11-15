@@ -128,3 +128,20 @@ test('a developer takes a card or a proposal, and anyone of them takes it off', 
   assert.equal((await post(env, 'bob', '/devboard/take', { card: card.id, take: true, to: 'alice#1234' })).status, 400);
   assert.equal((await post(env, 'bob', '/devboard/take', { card: card.id, take: true, to: 'nobody#1' })).status, 400);
 });
+
+test('a released patch goes to the archive and comes back', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'bob#1234', 'developer');
+  assert.deepEqual((await board(env, 'bob')).archived, []);
+  const arch = (user, body) => post(env, user, '/devboard/archive', body);
+  assert.equal((await arch('alice', { patch: '1.59b', archive: true })).status, 403);
+  for (const bad of [{ archive: true }, { patch: '', archive: true }, { patch: '1.59b', archive: 'yes' }])
+    assert.equal((await arch('bob', bad)).status, 400, JSON.stringify(bad));
+  assert.deepEqual(await (await arch('bob', { patch: '1.59b', archive: true })).json(), { ok: true, patch: '1.59b', archived: true });
+  assert.equal((await arch('admin', { patch: '1.59b', archive: true })).status, 200, 'twice is fine');
+  assert.deepEqual((await board(env, 'bob')).archived, ['1.59b']);
+  assert.deepEqual((await board(env, 'bob', '?game=other')).archived ?? [], [], 'per game');
+  assert.equal((await arch('bob', { patch: '1.59b', archive: false })).status, 200);
+  assert.deepEqual((await board(env, 'bob')).archived, []);
+});

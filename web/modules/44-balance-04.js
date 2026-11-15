@@ -99,7 +99,7 @@ async function dvBoard() {
   const load = async () => {
     d = await DVAPI("list?patch=" + encodeURIComponent(patch));
     // A board opened for the first time shows the patch last worked on.
-    if (!patch && d.patches.length) patch = d.patches[0], d = await DVAPI("list?patch=" + encodeURIComponent(patch));
+    if (!patch && d.patches.length) patch = d.patches.find((x) => !(d.archived || []).includes(x)) || d.patches[0], d = await DVAPI("list?patch=" + encodeURIComponent(patch));
     await Promise.all([...new Set(d.proposals.filter((p) => p.kind !== "race" && !itemMaps.has(blScopeOf(p))).map(blScopeOf))]
       .map((s) => blScopeItems(s).then((bs) => itemMaps.set(s, new Map(bs.map((b) => [b.c, b])))).catch(() => itemMaps.set(s, new Map()))));
     d.proposals.forEach((p) => blRelink(p, itemMaps.get(blScopeOf(p))));
@@ -187,7 +187,11 @@ async function dvBoard() {
     return BLAPI("verdict", { id: p.id, verdict: "next", note: p.note, patch });
   };
   const render = () => {
-    const cards = d.cards, props = d.proposals;
+    // A patch in the archive: what was done in it leaves the board (its notes still count it).
+    const arch = new Set(d.archived || []), gone = (x) => !!x.done && arch.has(x.patch);
+    const cards = d.cards.filter((c) => !gone(c)), props = d.proposals.filter((p) => !gone(p));
+    const inArch = patch && arch.has(patch) ? d.cards.filter(gone).filter((c) => c.patch === patch).length + d.proposals.filter(gone).filter((p) => p.patch === patch).length : 0;
+    const canArch = patch && !arch.has(patch) && (cards.some((c) => c.done && c.patch === patch) || props.some((p) => p.done && p.patch === patch));
     const cols = [
       ["notes", "📝", cards.filter((c) => c.kind === "note" && !c.done && !c.patch), [], "note"],
       ["plans", "🗺️", cards.filter((c) => c.kind === "plan" && !c.done && !c.patch), props.filter((p) => columnOf(p) === "plans"), "plan"],
@@ -199,7 +203,7 @@ async function dvBoard() {
     const all = cols.reduce((n, c) => n + c[2].length + c[3].length, 0);
     cols.forEach((c) => (c[2] = c[2].filter(cShown), c[3] = c[3].filter(pShown)));
     const found = cols.reduce((n, c) => n + c[2].length + c[3].length, 0), races = [...labRaceCodes(), ...Object.values(BL_SHARED)];
-    const md = patch ? dvNotes(patch, cards, props, itemOf) : "", cl = patch && d.changelogs[patch];
+    const md = patch ? dvNotes(patch, d.cards, d.proposals, itemOf) : "", cl = patch && d.changelogs[patch];
     box.classList.toggle("dvcompact", DV.compact);
     box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("dev.title")}</h1><p>${t("dev.lead")}</p></div>
         <div class="tlacts"><label class="dvpatchsel"><span class="blcmph">${t("dev.patchNow")}</span><input class="bdsn" id="dvpatch" maxlength="24" list="dvpatches" value="${esc(patch)}" placeholder="1.60"></label>
@@ -217,12 +221,13 @@ async function dvBoard() {
           ${cl ? `<span class="muted small">${t("dev.clExists", { p: esc(patch), s: t("mp." + (cl === "published" ? "published" : "draft")) })}</span><a class="btn ghost2" href="/admin/map">${t("dev.clOpen")}</a>` : ""}
           <button type="button" class="btn ghost2" id="dvcopy">${t("bal.ok.copy")}</button>
           ${d.canChangelog && !cl ? `<button type="button" class="btn primary" id="dvdraft"${md ? "" : " disabled"}>${t("dev.clDraft")}</button>` : ""}</div></section>` : ""}
-      <div class="dvboard">${cols.map(([k, e, cs, ps, add]) => `<section class="dvcol dv-${k}" data-col="${k}"><h3><span aria-hidden="true">${e}</span> ${k === "patch" ? (patch ? t("dev.col.patch", { p: esc(patch) }) : t("dev.col.nopatch")) : t("dev.col." + k)} <span class="muted small">${cs.length + ps.length}</span>${add ? `<button type="button" class="btn ghost2 dvadd" data-add="${add}" aria-label="${esc(t("dev.add." + add))}" title="${esc(t("dev.add." + add))}">＋</button>` : ""}</h3>
+      <div class="dvboard">${cols.map(([k, e, cs, ps, add]) => `<section class="dvcol dv-${k}" data-col="${k}"><h3><span aria-hidden="true">${e}</span> ${k === "patch" ? (patch ? t("dev.col.patch", { p: esc(patch) }) : t("dev.col.nopatch")) : t("dev.col." + k)} <span class="muted small">${cs.length + ps.length}</span>${k === "patch" && canArch ? `<button type="button" class="btn ghost2 dvarch" data-arch="1" title="${esc(t("dev.archTitle", { p: patch }))}">🗄 ${t("dev.arch")}</button>` : ""}${add ? `<button type="button" class="btn ghost2 dvadd" data-add="${add}" aria-label="${esc(t("dev.add." + add))}" title="${esc(t("dev.add." + add))}">＋</button>` : ""}</h3>
         ${DV.edit === "new-" + add ? `<article class="panel dvcard dvediting">${dvForm({ kind: add, title: "", text: "", patch: "", section: "global", race: "", sub: "", color: "" }, patch)}</article>` : ""}
         ${k === "patch" && DV.edit === "new-patch" ? `<article class="panel dvcard dvediting">${dvForm({ kind: "plan", title: "", text: "", patch, section: "global", race: "", sub: "", color: "" }, patch)}</article>` : ""}
+        ${k === "patch" && inArch ? `<p class="dvarchd muted small">🗄 ${t("dev.archived", { p: esc(patch), n: inArch })} <button type="button" class="btn ghost2" data-arch="0">${t("dev.unarch")}</button></p>` : ""}
         ${cs.map(cardHtml).join("")}${ps.map(propHtml).join("")}
         ${k === "patch" && patch ? `<button type="button" class="btn ghost2 dvaddp" data-add="patch">＋ ${t("dev.add.inPatch")}</button>` : ""}
-        ${!cs.length && !ps.length && String(DV.edit || "") !== "new-" + (add || k) ? `<p class="muted small dvempty">${t("dev.empty." + k)}</p>` : ""}</section>`).join("")}</div>`;
+        ${!cs.length && !ps.length && !(k === "patch" && inArch) && String(DV.edit || "") !== "new-" + (add || k) ? `<p class="muted small dvempty">${t("dev.empty." + k)}</p>` : ""}</section>`).join("")}</div>`;
     wire();
   };
   const reload = async () => {
@@ -238,6 +243,16 @@ async function dvBoard() {
     const pin = $("#dvpatch");
     pin.onchange = () => (patch = pin.value.trim(), DV.edit = null, reload());
     $("#dvnotebtn").onclick = () => (DV.note = !DV.note, render());
+    box.querySelectorAll("[data-arch]").forEach((b) => b.onclick = async () => {
+      const on = b.dataset.arch === "1";
+      if (on && !confirm(t("dev.archSure", { p: patch }))) return;
+      b.disabled = !0;
+      try {
+        await DVAPI("archive", { patch, archive: on }), await reload();
+      } catch (e) {
+        b.disabled = !1, fail(null, e);
+      }
+    });
     // The preview follows the Markdown as it is touched up before copying or saving.
     const mdBox = box.querySelector(".dvmd");
     mdBox && (mdBox.oninput = () => box.querySelector(".dvpv").innerHTML = mdBox.value.trim() ? mdHtml(mdBox.value) : `<p class="muted">${t("dev.notesNone")}</p>`);

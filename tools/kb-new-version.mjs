@@ -109,7 +109,9 @@ async function build(name, mapFile, races) {
 
 const map = path.resolve(mapFile);
 const built = await build(version, map, await structureOf(dirOf(from), map));
-await addVersions([version]);
+// The new map is the one played: Races opens on it ("latest"); web/kb stays the base the
+// rest of the site reads (Misc, Balance, tier lists), listed as its own version.
+await addVersions([version], { latest: version });
 
 // The changelog compares like with like: a version the wiki parsed is built again from
 // its map (when the references have it) into a folder of its own, removed after.

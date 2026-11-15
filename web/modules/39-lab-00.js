@@ -273,15 +273,18 @@ pages.lab = async function(kind, code) {
   if (kind === "changelog") return labChangelog(code);
   if (kind === "misc" || kind === "artifacts" || kind === "ultimates") return labKbPage(kind);
   code = labCode(code) || labRaceCodes()[0];
-  // An earlier map version is chosen by ?v=1.57f; the latest has no parameter.
+  // A version by ?v=1.57f; none is the newest map built (versions.latest), else the base data (web/kb, ver "").
   const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
-  const ver = vers.history.includes(want) ? want : "", q = ver ? "?v=" + encodeURIComponent(ver) : "";
+  const latest = vers.history.includes(vers.latest) ? vers.latest : "";
+  const ver = vers.history.includes(want) ? want : want && want === vers.current ? "" : latest;
+  const q = ver === latest ? "" : "?v=" + encodeURIComponent(ver || vers.current), sel = ver === latest ? "" : ver || vers.current;
+  const others = latest ? [vers.current, ...vers.history.filter((v) => v !== latest)].filter(Boolean) : vers.history;
   const path = "/lab/race/" + labSlug(code) + q;
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <div class="labrow">${labStrip(code, "/lab/race/")}<label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
-        ${verSorted(vers.history).map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></div><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
+    <div class="labrow">${labStrip(code, "/lab/race/")}<label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(latest || vers.current || "")} (${t("lab.latest")})</option>
+        ${verSorted(others).map((v) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></div><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
   // The site's links keep the query, so the chosen version follows from race to race.
   $("#labkbv").onchange = (e) => {
     history.pushState(null, "", "/lab/race/" + labSlug(code) + (e.target.value ? "?v=" + encodeURIComponent(e.target.value) : "")), dispatchEvent(new Event("w3l:route"));

@@ -275,11 +275,9 @@ pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
   if (kind === "changelog") return labChangelog(code);
   if (kind === "misc" || kind === "artifacts" || kind === "ultimates") return labKbPage(kind);
-  code = labCode(code) || labRaceCodes()[0];
-  // A version by ?v=1.57f; none is the newest map built (versions.latest), else the base data (web/kb, ver "").
+  code = labCode(code) || labRaceCodes()[0]; // ?v=1.57f picks a version; none: versions.latest, else web/kb (ver "").
   const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
-  const latest = vers.history.includes(vers.latest) ? vers.latest : "";
-  const ver = vers.history.includes(want) ? want : want && want === vers.current ? "" : latest;
+  const latest = vers.history.includes(vers.latest) ? vers.latest : "", ver = vers.history.includes(want) ? want : want && want === vers.current ? "" : latest;
   const q = ver === latest ? "" : "?v=" + encodeURIComponent(ver || vers.current), sel = ver === latest ? "" : ver || vers.current;
   const others = latest ? [vers.current, ...vers.history.filter((v) => v !== latest)].filter(Boolean) : vers.history;
   const path = "/lab/race/" + labSlug(code) + q;

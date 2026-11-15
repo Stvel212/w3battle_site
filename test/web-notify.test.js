@@ -54,3 +54,14 @@ test('the bell shows what others did to my proposals and comments, and counts wh
   await bv(env, 'owner', 'helper', { battletag: 'alice#1234', role: null });
   assert.deepEqual((await bell(env, 'alice')).items, []);
 });
+
+test('every player hears of their race builds marked useful', async t => {
+  const env = await fixture(t);
+  const build = { race: 'A196', version: '1.59a', title: 'Templar tower', bonuses: ['hwtw'], note: '', stages: [{ until: 0, note: 'Late', items: [] }] };
+  const { build: b } = await (await call(env, '/racebuilds/save', { method: 'POST', user: 'alice', body: build })).json();
+  await call(env, '/racebuilds/vote', { method: 'POST', user: 'bob', body: { id: b.id, useful: true } });
+  const d = await bell(env, 'alice');
+  assert.deepEqual(d.items.map(i => [i.kind, i.by, i.build.title]), [['useful', 'bob#1234', 'Templar tower']], 'no balance access needed');
+  assert.equal(d.unseen, 1);
+  assert.deepEqual((await bell(env, 'bob')).items, [], 'the one who marked hears nothing');
+});

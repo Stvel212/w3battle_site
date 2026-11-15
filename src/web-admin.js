@@ -5,6 +5,7 @@ import { authority, moderatedWrite, targetUser, changeMute, changeRole, clearCha
 import { logList, muteView, overview, permissions, staffList, userList } from './web-admin-read.js';
 import { chatMessages } from './web-chat.js';
 import { checkRankedMaps, rankedMaps } from './ranked-maps.js';
+import { dataHealth } from './data-health.js';
 import { getForumSections, setForumSections, recentForumPosts } from './web-forum-sections.js';
 
 export async function adminRoute(ctx) {
@@ -12,7 +13,7 @@ export async function adminRoute(ctx) {
   if (!['/admin/streamer', '/admin/me', '/admin/overview', '/admin/staff', '/admin/users', '/admin/mutes',
     '/admin/chat', '/admin/log', '/admin/role', '/admin/mute', '/admin/chat/clear',
     '/admin/sections', '/admin/posts', '/admin/mmr-pools', '/admin/mmr-pools/rebuild',
-    '/admin/annulments', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
+    '/admin/annulments', '/admin/health', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
   ctx.game = gameFrom(ctx.url, { global: true });
   if (ctx.request.method !== 'GET') assertMutation(ctx.request);
   await refreshIdentity(ctx);
@@ -28,6 +29,7 @@ export async function adminRoute(ctx) {
       ctx.url.searchParams.get('page') || 1, ctx.url.searchParams.get('q') || ''));
     if (path === '/admin/chat') return json({ messages: await chatMessages(ctx, { admin: true }) });
     if (path === '/admin/mmr-pools') return json(await poolStatus(ctx.db));
+    if (path === '/admin/health') return json(await dataHealth(ctx.db, ctx.env, ctx.now));
     if (path === '/admin/ranked-maps') return json({ maps: await rankedMaps(ctx.db) });
     if (path === '/admin/annulments') return json({ matches: await annulledMatches(ctx.db), perms: permissions(ctx.user) });
     if (path === '/admin/mutes') {

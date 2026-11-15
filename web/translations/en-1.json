@@ -108,6 +108,7 @@
     "noService": "The admin panel will work once the auth service (with admin.js) is installed on the server.",
     "tabs": {
       "overview": "Overview",
+      "data": "Data",
       "staff": "Team",
       "users": "Players",
       "forum": "Forum",
@@ -442,6 +443,21 @@
       "badTag": "Enter a BattleTag like Name#1234.",
       "badSkin": "A skin number is 0–99, and not both 0.",
       "noKey": "The REWARDS_KEY secret is not set on the server."
+    },
+    "hl": {
+      "ago": "{h} h ago",
+      "hourly": "Games an hour, the last 7 days",
+      "now": "now",
+      "day": "24 h",
+      "week": "{n} in 7 days",
+      "last": "Latest",
+      "silence": "Warning after {h} h without games",
+      "stuck": "Pending over 6 h",
+      "alerts": "Discord warning",
+      "alertsOn": "On: when a source has no games for longer than its limit, a message goes to the webhook DISCORD_ALERT_WEBHOOK, and another when they come back (checked every hour).",
+      "alertsOff": "Off: set the secret DISCORD_ALERT_WEBHOOK (a webhook of the channel to warn in) to get a message when the games stop coming in.",
+      "silentNow": "Silent now: {s}.",
+      "w3cSince": "The W3Champions import reads games from {at}."
     }
   }
 }

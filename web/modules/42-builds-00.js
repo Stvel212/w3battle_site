@@ -76,7 +76,7 @@ const bdExcerpt = (s) => {
   return plain.length > 180 ? plain.slice(0, 177).trimEnd() + "…" : plain;
 };
 function bdCard(b, cat) {
-  return `<a class="panel bdcard" href="/builds/${b.id}"><div class="bdcard-t">${icon(b.race, 32)}<div><h2>${esc(b.title)}</h2>
+  return `<a class="panel bdcard" href="/builds/${b.id}" data-bid="${b.id}"><div class="bdcard-t">${icon(b.race, 32)}<div><h2>${esc(b.title)}</h2>
       <p class="muted small">${esc(codeName(b.race))}${b.version ? ` · <span class="tlver">${esc(b.version)}</span>` : ""} · ${playerLabel(b.by)} · ${timeAgo(new Date(b.updated).toISOString())}</p></div></div>
     ${b.bonuses.length ? `<div class="bdbons">${bdBonusIcons(b, cat, 30)}</div>` : ""}
     <p class="muted small bdstages-s">${b.stages.filter((s) => s.items.length || s.note).map((s) => esc(bdStageName(s.until))).join(" → ")}</p>
@@ -101,6 +101,8 @@ async function bdList() {
     const d = await BDAPI("list?" + q), cats = await Promise.all(d.builds.map((b) => bdCatalog(b.race, b.version).catch(() => bdCatalog(b.race, ""))));
     if (!here()) return;
     const html = d.builds.map((b, i) => bdCard(b, cats[i])).join(""), box = $("#bdlist");
+    // Each card's numbers from the recorded games, after the cards are drawn.
+    setTimeout(() => d.builds.forEach((b) => { const el = box.querySelector(`[data-bid="${b.id}"]`); el && bdCardStats(el, b); }));
     page === 1 ? box.innerHTML = html ? `<div class="bdcards">${html}</div>` : `<div class="panel empty">${t("bd.none")}</div>` : box.querySelector(".bdcards").insertAdjacentHTML("beforeend", html);
     $("#bdmore").innerHTML = d.more ? `<button type="button" class="btn ghost2" id="bdmorebtn">${t("tl.more")}</button>` : "";
     d.more && ($("#bdmorebtn").onclick = (e) => (e.target.disabled = !0, page++, load().catch(() => e.target.disabled = !1)));

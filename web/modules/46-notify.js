@@ -1,10 +1,10 @@
-// The bell beside the user's chip, for the balance helpers and developers: answers to their
-// comments, votes and comments on their proposals, their votings closed, the developer's
-// marks, what was done in a patch. Fetched with the page and every few minutes while signed
-// in; opening it marks all it shows as seen. Anyone else never asks the server.
+// The bell beside the user's chip: for every player, their race builds marked useful; for the
+// balance helpers and developers also answers to their comments, votes and comments on their
+// proposals, their votings closed, the developer's marks, what was done in a patch. Fetched
+// with the page and every few minutes while signed in; opening it marks all it shows as seen.
 const NT = { d: null, open: !1, timer: 0, busy: !1 };
 async function notifyLoad() {
-  if (NT.busy || !(AUTH.user && blAccess())) return;
+  if (NT.busy || !AUTH.user) return;
   NT.busy = !0;
   try {
     const r = await fetch("/notify/list", { headers: { Accept: "application/json" }, cache: "no-store" });
@@ -14,7 +14,9 @@ async function notifyLoad() {
   NT.busy = !1;
 }
 function notifyText(n) {
-  const who = n.by ? esc(n.by.split("#")[0]) : "", p = n.proposal, subj = `<b>${esc(blTitle(p, BLICO.get(p.code)))}</b>`;
+  const who = n.by ? esc(n.by.split("#")[0]) : "";
+  if (n.kind === "useful") return t("bell.useful", { who, b: `<b>${esc(n.build.title)}</b>` });
+  const p = n.proposal, subj = `<b>${esc(blTitle(p, BLICO.get(p.code)))}</b>`;
   return n.kind === "reply" ? t("bell.reply", { who, p: subj }) : n.kind === "comment" ? t("bell.comment", { who, p: subj })
     : n.kind === "vote" ? t(n.vote === "for" ? "bell.voteFor" : "bell.voteAgainst", { who, p: subj })
     : n.kind === "closed" ? t("bell.closed." + n.result, { p: subj })
@@ -24,14 +26,14 @@ function notifyText(n) {
 function notifyPaint() {
   const b = $("#bellbtn"), d = NT.d;
   if (!b) return;
-  b.hidden = !(AUTH.user && blAccess());
+  b.hidden = !AUTH.user;
   const n = d ? d.unseen : 0;
   b.querySelector(".bellc").textContent = n > 9 ? "9+" : n || "", b.classList.toggle("on", n > 0), b.setAttribute("aria-expanded", NT.open);
   b.title = n ? t("bell.new", { n }) : t("bell.title");
   let pop = $("#bellpop");
   if (!NT.open) return void (pop && pop.remove());
   pop || (pop = Object.assign(document.createElement("div"), { id: "bellpop", className: "panel bellpop" }), pop.setAttribute("role", "dialog"), pop.setAttribute("aria-label", t("bell.title")), document.body.append(pop));
-  pop.innerHTML = `<div class="bellh"><b>${t("bell.title")}</b><span class="muted small">${t("bell.days")}</span></div>${!d ? loadingBox() : d.items.length ? `<ul>${d.items.map((x) => `<li class="${x.new ? "new" : ""}"><a href="/balance#p${x.proposal.id}" data-bp="${x.proposal.id}"><span>${notifyText(x)}</span>${x.text && ["reply", "comment", "vote"].includes(x.kind) ? `<q>${esc(x.text.length > 140 ? x.text.slice(0, 140) + "…" : x.text)}</q>` : ""}<span class="muted small">${fdate(x.at)}</span></a></li>`).join("")}</ul>` : `<p class="muted">${t("bell.none")}</p>`}`;
+  pop.innerHTML = `<div class="bellh"><b>${t("bell.title")}</b><span class="muted small">${t("bell.days")}</span></div>${!d ? loadingBox() : d.items.length ? `<ul>${d.items.map((x) => `<li class="${x.new ? "new" : ""}"><a ${x.build ? `href="/builds/${x.build.id}"` : `href="/balance#p${x.proposal.id}" data-bp="${x.proposal.id}"`}><span>${notifyText(x)}</span>${x.text && ["reply", "comment", "vote"].includes(x.kind) ? `<q>${esc(x.text.length > 140 ? x.text.slice(0, 140) + "…" : x.text)}</q>` : ""}<span class="muted small">${fdate(x.at)}</span></a></li>`).join("")}</ul>` : `<p class="muted">${t("bell.none")}</p>`}`;
   // Under the bell, from its left edge, kept inside the window wherever the header puts the bell.
   const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   pop.style.top = r.bottom + 6 + "px", pop.style.left = Math.max(8, Math.min(r.left, vw - pop.offsetWidth - 8)) + "px";
@@ -52,7 +54,7 @@ async function notifyToggle() {
   } catch {
   }
 }
-// Made once beside the user's chip; shown only to a signed-in helper or developer.
+// Made once beside the user's chip; shown to a signed-in user.
 function notifyBell(uc) {
   let b = $("#bellbtn");
   if (!b && uc) {
@@ -65,7 +67,7 @@ function notifyBell(uc) {
   }
   if (!b) return;
   notifyPaint();
-  if (AUTH.user && blAccess()) {
+  if (AUTH.user) {
     NT.d || notifyLoad();
     NT.timer || (NT.timer = setInterval(() => document.hidden || notifyLoad(), 3e5));
   } else NT.d = null, NT.open = !1, notifyPaint();

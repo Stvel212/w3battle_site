@@ -623,6 +623,7 @@
     "w3c": "W3Champions"
   },
   "bell": {
+    "useful": "{who} marked your build {b} useful",
     "title": "Notifications",
     "new": "New notifications: {n}",
     "days": "last 30 days",
@@ -884,6 +885,8 @@
   },
   "bd": {
     "st": {
+      "card": "{wr} won in {n} games",
+      "cardHint": "The games with this build’s bonuses on its version; the difference from the race in the same games. Under {n} games, too few to tell.",
       "title": "In the recorded games",
       "hint": "Games where a {race} player took {b}, on {v}; the race's own numbers in the same games beside them.",
       "games": "games",

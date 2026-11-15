@@ -142,3 +142,11 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .kdtext p{margin:4px 0;font-size:12px}
 .kdtext .kdnow{color:var(--fg)}
 .kdtext .kdwas{text-decoration:none}
+.hlbars{display:flex;align-items:flex-end;gap:1px;height:90px;margin-top:6px}
+.hlbars i{flex:1;background:var(--ember);opacity:.85;min-width:1px;border-radius:1px 1px 0 0}
+.hlbars i.z{background:var(--line);opacity:.6}
+.hlaxis{display:flex;justify-content:space-between;margin-top:4px}
+.mgstat.bad{border-color:var(--bad)}
+.hlwarn{color:var(--bad)}
+.bdcst{margin:6px 0 0;color:var(--fg)}
+.bdcst.few{opacity:.6}

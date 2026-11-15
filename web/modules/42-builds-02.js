@@ -5,9 +5,10 @@
 // games the numbers are shown but marked as too few to tell. Computed in the page from the
 // games it loads anyway; for an older version without recent games, the W3Champions archive.
 const BD_STATS_MIN = 20;
-async function bdStatsHtml(b, cat) {
+// The numbers alone (the build page and the cards of the list): null for a build without bonuses.
+async function bdStatsCalc(b) {
   const want = b.bonuses.slice(0, 2).filter(Boolean);
-  if (!want.length) return "";
+  if (!want.length) return null;
   const ver = b.version ? verKey(b.version) : "";
   let games = (await loadMatches(!0)).filter((m) => m.hasStats && verMatch(m.ver, ver));
   ver && !games.length && (games = (await labArchive().catch(() => [])).filter((m) => verMatch(m.ver, ver)));
@@ -21,6 +22,12 @@ async function bdStatsHtml(b, cat) {
   }));
   const sum = (xs) => ({ n: xs.length, wr: pct(xs.filter((x) => x.p.place === 1).length, xs.length), place: xs.length ? xs.reduce((s, x) => s + x.p.place, 0) / xs.length : null });
   const a = sum(took), r = sum(race), d = a.n && r.n ? Math.round((a.wr - r.wr) * 10) / 10 : null;
+  return { want, ver, took, a, r, d };
+}
+async function bdStatsHtml(b, cat) {
+  const s = await bdStatsCalc(b);
+  if (!s) return "";
+  const { want, ver, took, a, r, d } = s;
   const place = (v) => v == null ? "—" : String(Math.round(v * 100) / 100).replace(".", lang === "ru" ? "," : ".");
   const recent = took.filter((x) => !x.m.arch).sort((x, y) => (y.m.t || 0) - (x.m.t || 0)).slice(0, 6);
   return `<section class="panel bdsec bdstats"><h2>${t("bd.st.title")}</h2>
@@ -31,6 +38,13 @@ async function bdStatsHtml(b, cat) {
       ${a.n < BD_STATS_MIN ? `<p class="muted small">${t("bd.st.few", { n: BD_STATS_MIN })}</p>` : ""}
       ${recent.length ? `<h3 class="bdsth">${t("bd.st.recent")}</h3><ul class="bdstg">${recent.map((x) => `<li><a href="${href("match", x.m.id)}">${x.p.place === 1 ? "🏆" : "#" + x.p.place}</a> ${x.p.tag ? playerLabel(x.p.tag) : ""}<span class="muted small">${x.m.t ? fdate(x.m.t) : ""}${x.m.ver ? " · " + esc(verKey(x.m.ver)) : ""}</span></li>`).join("")}</ul>` : ""}`
     : `<p class="muted">${t("bd.st.none")}</p>`}</section>`;
+}
+// A card's line: the winrate of the games with its bonuses and the difference from the race's.
+async function bdCardStats(el, b) {
+  const s = await bdStatsCalc(b).catch(() => null);
+  if (!s || !s.a.n || !el.isConnected || el.querySelector(".bdcst")) return;
+  const few = s.a.n < BD_STATS_MIN, d = s.d;
+  el.insertAdjacentHTML("beforeend", `<p class="small bdcst${few ? " few" : ""}" title="${esc(t("bd.st.cardHint", { n: BD_STATS_MIN }))}">${t("bd.st.card", { wr: fmtPct(s.a.wr), n: fmtInt(s.a.n) })}${d == null ? "" : ` <b class="${d > 0 ? "lpeup" : d < 0 ? "lpedn" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${String(Math.abs(d)).replace(".", lang === "ru" ? "," : ".")}</b>`}</p>`);
 }
 // Filled in after the page is drawn, so the build shows at once.
 function bdStatsMount(b, cat, here) {

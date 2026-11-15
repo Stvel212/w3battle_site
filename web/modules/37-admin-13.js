@@ -1,0 +1,28 @@
+// The Data tab: how the games come in. By source (the bot's lobbies, W3Champions, custom
+// games): the latest game, the games of a day and a week, and a bar an hour for the week,
+// a source silent longer than it should be in red; games by status, those pending for
+// hours; whether the Discord warning is set up (the secret DISCORD_ALERT_WEBHOOK).
+const AD_SRC = { bot: "Bot", w3c: "W3Champions", custom: "Custom" };
+async function adData(box) {
+  const d = await AAPI("health"), H = 3600000, srcs = Object.keys(d.sources).sort((a, b) => (d.sources[b].week || 0) - (d.sources[a].week || 0));
+  const ago = (ms) => ms ? `${fdate(ms)} · ${t("adm.hl.ago", { h: Math.max(0, Math.floor((d.now - ms) / H)) })}` : "—";
+  const bars = (s) => {
+    const max = Math.max(1, ...s.hourly);
+    return `<div class="hlbars" role="img" aria-label="${esc(t("adm.hl.hourly"))}">${s.hourly.map((n, i) => {
+      const at = d.start + i * H;
+      return `<i style="height:${n ? Math.max(8, Math.round(n / max * 100)) : 2}%"${n ? "" : ' class="z"'} title="${esc(fdateFull(at))}: ${n}"></i>`;
+    }).join("")}</div><div class="hlaxis muted small"><span>${fdate(d.start)}</span><span>${t("adm.hl.now")}</span></div>`;
+  };
+  box.innerHTML = `<div class="mgstats">${srcs.map((k) => {
+    const s = d.sources[k];
+    return `<div class="panel mgstat hlsrc${s.silent ? " bad" : ""}"><b class="num">${fmtInt(s.day)}</b><span>${esc(AD_SRC[k] || k)} · ${t("adm.hl.day")}</span>
+      <small class="muted">${t("adm.hl.week", { n: fmtInt(s.week) })}</small><small class="${s.silent ? "hlwarn" : "muted"}">${t("adm.hl.last")}: ${ago(s.last)}</small>
+      ${s.silence ? `<small class="muted">${t("adm.hl.silence", { h: s.silence })}</small>` : ""}</div>`;
+  }).join("")}
+    <div class="panel mgstat${d.stuck ? " bad" : ""}"><b class="num">${fmtInt(d.stuck)}</b><span>${t("adm.hl.stuck")}</span><small class="muted">${Object.entries(d.status).map(([k, n]) => `${esc(k)} ${fmtInt(n)}`).join(" · ")}</small></div></div>
+    ${srcs.map((k) => `<section class="panel mgbox"><div class="sec-h"><h2>${esc(AD_SRC[k] || k)}</h2><span class="muted small">${t("adm.hl.hourly")}</span></div>${bars(d.sources[k])}</section>`).join("")}
+    <section class="panel mgbox"><h2>${t("adm.hl.alerts")}</h2>
+      <p>${d.alerts.configured ? `✅ ${t("adm.hl.alertsOn")}` : `⚪ ${t("adm.hl.alertsOff")}`}</p>
+      ${Object.keys(d.alerts.state || {}).length ? `<p class="hlwarn">${t("adm.hl.silentNow", { s: Object.keys(d.alerts.state).map((k) => AD_SRC[k] || k).join(", ") })}</p>` : ""}
+      ${d.w3cSince ? `<p class="muted small">${t("adm.hl.w3cSince", { at: fdateFull(d.w3cSince) })}</p>` : ""}</section>`;
+}

@@ -25,6 +25,7 @@ import { canaryRoute } from "./canarytokens.js";
 import { createSession } from "./ladder-sessions.js";
 import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
 import { importW3Champions } from "./w3champions.js";
+import { checkIntake } from "./data-health.js";
 import { fillW3cCountries } from "./w3c-countries.js";
 import { fillScrebornStatistics } from "./screborn.js";
 import { mirrorRequest } from "./mirror.js";
@@ -254,6 +255,8 @@ export default {
       await importW3Champions(primary(env));
       await fillW3cCountries(primary(env));
       await fillScrebornStatistics(primary(env));
+      // After the import, so a W3Champions game it just brought in counts.
+      await checkIntake(primary(env), env, Date.now()).catch(() => console.error("w3ladder_intake_check_failed"));
       // Last: the largest read of the hour, once a day.
       await backupDatabase(primary(env), env.REPLAYS);
     }

@@ -36,6 +36,7 @@ function discordWire() {
   const a = $("#pdlink");
   a && (a.onclick = (e) => (e.stopPropagation(), e.preventDefault(), location.assign(a.href)));
   const u = $("#pdunlink");
+  u && discordAlerts();
   u && (u.onclick = async () => {
     if (!confirm(t("cab.discordUnlinkConfirm"))) return;
     u.disabled = !0;
@@ -47,4 +48,32 @@ function discordWire() {
       u.disabled = !1, adminToast(t("common.error"));
     }
   });
+}
+// For a person the admins chose to get the data warnings in Discord direct messages: on or off for them.
+async function discordAlerts() {
+  const box = $(".pdiscord");
+  let d;
+  try {
+    d = await (await fetch("/auth/discord/alerts", { headers: { Accept: "application/json" }, cache: "no-store" })).json();
+  } catch {
+    return;
+  }
+  if (!d.chosen || !box || !box.isConnected) return;
+  const paint = () => {
+    let el = $("#pdalerts");
+    el || (box.insertAdjacentHTML("afterend", '<label class="pdalerts" id="pdalerts"></label>'), el = $("#pdalerts"));
+    el.innerHTML = `<input type="checkbox" id="pdalertsc"${d.on ? " checked" : ""}> <span>${t("cab.discordAlerts")}</span>`;
+    $("#pdalertsc").onchange = async (e) => {
+      e.target.disabled = !0;
+      try {
+        const r = await fetch("/auth/discord/alerts", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ on: e.target.checked }) });
+        if (!r.ok) throw new Error();
+        d = await r.json();
+      } catch {
+        adminToast(t("common.error"));
+      }
+      paint();
+    };
+  };
+  paint();
 }

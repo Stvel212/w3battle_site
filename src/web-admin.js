@@ -5,7 +5,7 @@ import { authority, moderatedWrite, targetUser, changeMute, changeRole, clearCha
 import { logList, muteView, overview, permissions, staffList, userList } from './web-admin-read.js';
 import { chatMessages } from './web-chat.js';
 import { checkRankedMaps, rankedMaps } from './ranked-maps.js';
-import { dataHealth } from './data-health.js';
+import { dataHealth, deliver, setAlertPerson } from './data-health.js';
 import { getForumSections, setForumSections, recentForumPosts } from './web-forum-sections.js';
 
 export async function adminRoute(ctx) {
@@ -13,7 +13,7 @@ export async function adminRoute(ctx) {
   if (!['/admin/streamer', '/admin/me', '/admin/overview', '/admin/staff', '/admin/users', '/admin/mutes',
     '/admin/chat', '/admin/log', '/admin/role', '/admin/mute', '/admin/chat/clear',
     '/admin/sections', '/admin/posts', '/admin/mmr-pools', '/admin/mmr-pools/rebuild',
-    '/admin/annulments', '/admin/health', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
+    '/admin/annulments', '/admin/health', '/admin/alerts', '/admin/alerts/test', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
   ctx.game = gameFrom(ctx.url, { global: true });
   if (ctx.request.method !== 'GET') assertMutation(ctx.request);
   await refreshIdentity(ctx);
@@ -54,6 +54,19 @@ export async function adminRoute(ctx) {
     return json({ ok: true, staff: await staffList(ctx) });
   }
   if (path === '/admin/mute') return changeMute(ctx, await readJson(ctx.request));
+  // Who gets the data warnings in Discord direct messages: the admins choose; a test to them all.
+  if (path === '/admin/alerts') {
+    requireStaff(ctx, 'admin');
+    const body = await readJson(ctx.request);
+    if (typeof body.on !== 'boolean') throw new ApiError(400, 'bad_alerts');
+    const why = await setAlertPerson(ctx.db, await targetUser(ctx, body.battletag), body.on);
+    if (why) throw new ApiError(400, why);
+    return json({ ok: true, ...(await dataHealth(ctx.db, ctx.env, ctx.now)).alerts });
+  }
+  if (path === '/admin/alerts/test') {
+    requireStaff(ctx, 'admin');
+    return json(await deliver(ctx.db, { DISCORD_BOT_TOKEN: ctx.env.DISCORD_BOT_TOKEN }, [`🔔 A test of the W3Battle data warnings, sent by ${ctx.user.bt}.`]));
+  }
   // Replays every validated match into its own rating (W3Ladder, W3Champions).
   if (path === '/admin/mmr-pools/rebuild') {
     requireStaff(ctx, 'admin');

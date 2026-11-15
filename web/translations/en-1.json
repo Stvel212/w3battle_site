@@ -457,7 +457,27 @@
       "alertsOn": "On: when a source has no games for longer than its limit, a message goes to the webhook DISCORD_ALERT_WEBHOOK, and another when they come back (checked every hour).",
       "alertsOff": "Off: set the secret DISCORD_ALERT_WEBHOOK (a webhook of the channel to warn in) to get a message when the games stop coming in.",
       "silentNow": "Silent now: {s}.",
-      "w3cSince": "The W3Champions import reads games from {at}."
+      "w3cSince": "The W3Champions import reads games from {at}.",
+      "dm": "Discord direct messages",
+      "dmOn": "On: the bot (secret DISCORD_BOT_TOKEN) sends each warning to the people below. The bot must share a Discord server with them.",
+      "dmNoBot": "Off: set the secret DISCORD_BOT_TOKEN (a Discord bot on our server) to send the warnings to the people below in direct messages.",
+      "dmNone": "Nobody chosen yet.",
+      "dmOff": "turned them off",
+      "dmNoDiscord": "no Discord linked: they link it on their profile",
+      "dmRemove": "Remove",
+      "dmAdd": "Add",
+      "dmAddPh": "BattleTag, e.g. Name#1234",
+      "dmTest": "Send a test",
+      "why": {
+        "off": "turned off",
+        "no_discord": "no Discord linked",
+        "unreachable": "the bot can’t reach them (no shared server or DMs closed)",
+        "failed": "failed"
+      },
+      "err": {
+        "too_many": "Twenty people at most.",
+        "user_not_found": "No such user on the site."
+      }
     }
   }
 }

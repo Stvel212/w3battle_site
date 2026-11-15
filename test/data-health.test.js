@@ -34,3 +34,32 @@ test("the staff see how the games come in, and Discord hears when a source goes 
   assert.match(sent[1][1], /bot lobbies come in again/);
   assert.equal((await dataHealth(e.DB, { DISCORD_ALERT_WEBHOOK: hook }, now + 2 * HOUR)).alerts.configured, true);
 });
+
+test("the admins choose who gets the warnings as Discord messages; each turns them off for themselves", async (t) => {
+  const { fixture, webRequest } = await import("./web-auth-helpers.js");
+  const { webRoute } = await import("../src/web-router.js");
+  const { ApiError, json } = await import("../src/http.js");
+  const env = await fixture(t);
+  const call = async (path, options = {}) => {
+    const request = webRequest(path, options);
+    try { return await webRoute(request, env, env.DB, new URL(request.url)); } catch (e) { if (!(e instanceof ApiError)) throw e; return json({ error: e.message }, e.status); }
+  };
+  await env.DB.batch([env.DB.prepare("UPDATE web_users SET discord_id='111111111111111111',discord_name='alice_dc' WHERE battletag='alice#1234'")]);
+  assert.equal((await call("/admin/alerts", { method: "POST", user: "moderator", body: { battletag: "alice#1234", on: true } })).status, 403, "admins only");
+  const set = await (await call("/admin/alerts", { method: "POST", user: "admin", body: { battletag: "alice#1234", on: true } })).json();
+  assert.deepEqual(set.people.map((p) => [p.bt, p.discord, p.off]), [["alice#1234", "alice_dc", false]]);
+  await call("/admin/alerts", { method: "POST", user: "admin", body: { battletag: "bob#1234", on: true } });
+
+  const dms = [], deps = { send: async () => {}, dm: async (e, id, text) => dms.push([id, text]) };
+  const { deliver } = await import("../src/data-health.js");
+  const r = await deliver(env.DB, { DISCORD_BOT_TOKEN: "x".repeat(40) }, ["hello"], deps);
+  assert.deepEqual(r.people, [{ bt: "alice#1234", ok: true }, { bt: "bob#1234", ok: false, why: "no_discord" }]);
+  assert.deepEqual(dms, [["111111111111111111", "hello"]]);
+
+  assert.deepEqual(await (await call("/auth/discord/alerts", { user: "alice" })).json(), { chosen: true, on: true });
+  assert.deepEqual(await (await call("/auth/discord/alerts", { method: "POST", user: "alice", body: { on: false } })).json(), { chosen: true, on: false });
+  assert.deepEqual(await (await call("/auth/discord/alerts", { method: "POST", user: "moderator", body: { on: true } })).json(), { chosen: false, on: false }, "not chosen, nothing to switch on");
+  dms.length = 0;
+  await deliver(env.DB, { DISCORD_BOT_TOKEN: "x".repeat(40) }, ["again"], deps);
+  assert.deepEqual(dms, [], "turned off");
+});

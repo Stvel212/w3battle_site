@@ -24,5 +24,40 @@ async function adData(box) {
     <section class="panel mgbox"><h2>${t("adm.hl.alerts")}</h2>
       <p>${d.alerts.configured ? `✅ ${t("adm.hl.alertsOn")}` : `⚪ ${t("adm.hl.alertsOff")}`}</p>
       ${Object.keys(d.alerts.state || {}).length ? `<p class="hlwarn">${t("adm.hl.silentNow", { s: Object.keys(d.alerts.state).map((k) => AD_SRC[k] || k).join(", ") })}</p>` : ""}
-      ${d.w3cSince ? `<p class="muted small">${t("adm.hl.w3cSince", { at: fdateFull(d.w3cSince) })}</p>` : ""}</section>`;
+      ${d.w3cSince ? `<p class="muted small">${t("adm.hl.w3cSince", { at: fdateFull(d.w3cSince) })}</p>` : ""}</section>
+    <section class="panel mgbox" id="hldm"></section>`;
+  adDms($("#hldm"), d.alerts);
+}
+// The people who get the warnings in Discord direct messages: the admins add and remove them
+// and send a test; a person without Discord linked, or who turned them off, is shown so.
+function adDms(box, a) {
+  const admin = (ROLE_RANK[AUTH.user && AUTH.user.role] || 0) >= 2;
+  const why = (p) => p.off ? t("adm.hl.dmOff") : p.discord == null ? t("adm.hl.dmNoDiscord") : "Discord: " + esc(p.discord);
+  box.innerHTML = `<h2>${t("adm.hl.dm")}</h2><p>${a.dm ? "✅ " + t("adm.hl.dmOn") : "⚪ " + t("adm.hl.dmNoBot")}</p>
+    ${a.people.length ? `<ul class="hlppl">${a.people.map((p) => `<li>${adWho(p.bt)}<span class="${p.off || p.discord == null ? "hlwarn" : "muted"} small">${why(p)}</span>${admin ? `<button type="button" class="btn ghost2 small" data-rm="${esc(p.bt)}">${t("adm.hl.dmRemove")}</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted">${t("adm.hl.dmNone")}</p>`}
+    ${admin ? `<div class="hladd"><input id="hlbt" placeholder="${esc(t("adm.hl.dmAddPh"))}" autocomplete="off"><button type="button" class="btn ghost2" id="hladdb">${t("adm.hl.dmAdd")}</button>
+      ${a.dm && a.people.length ? `<button type="button" class="btn ghost2" id="hltest">${t("adm.hl.dmTest")}</button>` : ""}</div>` : ""}<p class="mgerr" role="alert" id="hlerr"></p>`;
+  const say = (e) => {
+    const k = e.message, own = t("adm.hl.err." + k);
+    $("#hlerr").textContent = own !== "adm.hl.err." + k ? own : t("adm.err." + k) !== "adm.err." + k ? t("adm.err." + k) : t("tl.err.other");
+  };
+  const set = async (bt, on) => {
+    try {
+      adDms(box, await AAPI("alerts", { battletag: bt, on }));
+    } catch (e) {
+      say(e);
+    }
+  };
+  box.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => set(b.dataset.rm, !1));
+  $("#hladdb") && ($("#hladdb").onclick = () => $("#hlbt").value.trim() && set($("#hlbt").value.trim(), !0));
+  $("#hltest") && ($("#hltest").onclick = async (e) => {
+    e.target.disabled = !0;
+    try {
+      const r = await AAPI("alerts/test", {});
+      $("#hlerr").textContent = r.people.map((p) => `${p.bt.split("#")[0]}: ${p.ok ? "✅" : "❌ " + t("adm.hl.why." + p.why)}`).join(" · ");
+    } catch (x) {
+      say(x);
+    }
+    e.target.disabled = !1;
+  });
 }

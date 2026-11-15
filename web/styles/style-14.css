@@ -150,3 +150,9 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .hlwarn{color:var(--bad)}
 .bdcst{margin:6px 0 0;color:var(--fg)}
 .bdcst.few{opacity:.6}
+.pdalerts{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;cursor:pointer}
+.hlppl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.hlppl li{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hlppl li button{margin-left:auto}
+.hladd{display:flex;gap:8px;flex-wrap:wrap}
+.hladd input{min-width:200px}

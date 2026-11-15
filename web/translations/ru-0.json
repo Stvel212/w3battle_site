@@ -420,6 +420,7 @@
     "discordLink": "Подключить Discord",
     "discordLinked": "Discord подключён",
     "discordUnlink": "Отключить",
+    "discordAlerts": "Предупреждения о данных в личку Discord (вас выбрали админы)",
     "discordUnlinkConfirm": "Отключить ваш Discord от сайта?",
     "discord": {
       "linked": "Discord подключён.",

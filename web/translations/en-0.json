@@ -420,6 +420,7 @@
     "discordLink": "Connect Discord",
     "discordLinked": "Discord connected",
     "discordUnlink": "Disconnect",
+    "discordAlerts": "Data warnings in Discord direct messages (the admins chose you)",
     "discordUnlinkConfirm": "Disconnect your Discord account from the site?",
     "discord": {
       "linked": "Discord connected.",

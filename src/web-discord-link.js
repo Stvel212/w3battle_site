@@ -1,6 +1,7 @@
 import { ApiError, digest, json } from './http.js';
 import { assertMutation } from './web-common.js';
 import { cookie, getWebUser, randomToken, readCookie, redirectResponse, safeReturnPath } from './web-auth.js';
+import { myAlerts } from './data-health.js';
 
 // A Discord account linked to a site account: not a way to sign in. A user signed in with
 // Battle.net opens /auth/discord/link, Discord asks them (scope identify: the id and the
@@ -96,7 +97,18 @@ async function callback(request, env, db, url, cfg) {
 
 export async function discordRoute(request, env, db, url) {
   const path = url.pathname;
-  if (!['/auth/discord/link', '/auth/discord/callback', '/auth/discord/unlink'].includes(path)) return null;
+  if (!['/auth/discord/link', '/auth/discord/callback', '/auth/discord/unlink', '/auth/discord/alerts'].includes(path)) return null;
+  // The data warnings in direct messages: whether the admins chose this user, and on or off for them.
+  if (path === '/auth/discord/alerts') {
+    const user = await getWebUser(request, env, db);
+    if (!user) throw new ApiError(401, 'not_signed_in');
+    if (request.method === 'GET') return json(await myAlerts(db, user.id));
+    if (request.method !== 'POST') throw new ApiError(405, 'method_not_allowed');
+    assertMutation(request);
+    const body = await request.json().catch(() => ({}));
+    if (typeof body.on !== 'boolean') throw new ApiError(400, 'bad_alerts');
+    return json(await myAlerts(db, user.id, body.on));
+  }
   if (path === '/auth/discord/unlink') {
     if (request.method !== 'POST') throw new ApiError(405, 'method_not_allowed');
     assertMutation(request);

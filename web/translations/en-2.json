@@ -1509,6 +1509,7 @@
     "colorL": "Colour"
   },
   "uc": {
+    "allRaces": "All races",
     "btn": "Upgrade prices",
     "title": "Upgrade prices",
     "sub": "Every race's main building and tower upgrades: the starting price and the markup each level adds. Set a new start and markup, check the levels it gives, and propose it for 1.6: it goes to the vote like any proposal.",

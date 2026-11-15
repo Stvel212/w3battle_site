@@ -27,7 +27,7 @@ async function ucPage() {
   packs.forEach(([, items]) => items.forEach((b) => BLICO.set(b.c, b)));
   const openOf = (r, b) => list.filter((p) => p.open && !p.done && p.kind === "upgrade" && p.race === r && p.code === b.c);
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div><h1>${t("uc.title")}</h1><p>${t("uc.sub")}</p></div></header>
-    <div class="tfilter kdbar"><select id="ucrace" aria-label="${esc(t("bd.race"))}"><option value="">${t("kd.allRaces")}</option>${races.map((c) => `<option value="${c}"${c === UC.race ? " selected" : ""}>${esc(codeName(c))}</option>`).join("")}</select>
+    <div class="tfilter kdbar"><select id="ucrace" aria-label="${esc(t("bd.race"))}"><option value="">${t("uc.allRaces")}</option>${races.map((c) => `<option value="${c}"${c === UC.race ? " selected" : ""}>${esc(codeName(c))}</option>`).join("")}</select>
       <select id="ucwhere" aria-label="${esc(t("uc.where"))}">${["", "main", "upgrade"].map((w) => `<option value="${w}"${w === UC.where ? " selected" : ""}>${t("uc.w." + (w || "all"))}</option>`).join("")}</select>
       <input type="search" id="ucq" placeholder="${esc(t("kd.search"))}" value="${esc(UC.q)}"></div>
     <div id="ucout"></div>`;

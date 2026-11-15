@@ -1,4 +1,4 @@
-// Upgrade prices (/balance/costs), for the balance helpers and developers: every race's main
+// Upgrade prices (/prices, a page of its own in the Staff menu), for the balance helpers and developers: every race's main
 // building upgrades (melee, armor, range) and tower upgrades with their starting price and the
 // markup each level adds (all of them rise evenly), the levels and what all of them cost, and
 // the open proposals on each. A helper sets a new start and markup, sees the levels it gives,
@@ -11,8 +11,8 @@ const ucSteps = (x) => {
 const ucLevels = (start, step, n) => Array.from({ length: n }, (_, i) => start + step * i);
 const ucLine = (c) => t("bal.cost") + ": " + c.join(" / ");
 async function ucPage() {
-  app.innerHTML = `<div class="wrap"><main class="page tlpage blpage ucpage"><a href="/balance" class="back">‹ ${t("bal.title")}</a><div id="ucbox">${loadingBox()}</div></main></div>`;
-  const at = curPath(), here = () => route.current === "balance" && curPath() === at, box = $("#ucbox");
+  app.innerHTML = `<div class="wrap"><main class="page tlpage blpage ucpage"><div id="ucbox">${loadingBox()}</div></main></div>`;
+  const at = curPath(), here = () => route.current === "prices" && curPath() === at, box = $("#ucbox");
   if (!me()) return box.innerHTML = `<div class="panel empty tlsign"><p>${t("bal.signIn")}</p>${bnetButton(!0)}</div>`;
   if (!blAccess()) return box.innerHTML = `<div class="panel empty">${t("bal.noAccess")}</div>`;
   const races = labRaceCodes();
@@ -87,3 +87,4 @@ function ucForm(b, s) {
     <label class="ucwhy"><span class="blcmph">${t("bal.reason")}</span><textarea id="ucwhy" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert"></span><button type="button" class="btn primary" id="ucsend">${t("bal.propose")}</button></div></div>`;
 }
+pages.prices = () => ucPage();

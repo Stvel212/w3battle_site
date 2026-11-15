@@ -445,6 +445,8 @@
       "noKey": "The REWARDS_KEY secret is not set on the server."
     },
     "hl": {
+      "notifyErr": "The run of {at} broke with this error:",
+      "notifyRunning": "A run began {at} and did not finish.",
       "notify": "Bell in Discord messages",
       "notifyRun": "Last run {at}: with it on {on}, with news {news}, sent {sent}.",
       "notifyNone": "It has not run yet (every 5 minutes, once someone turns it on).",

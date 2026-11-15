@@ -55,6 +55,17 @@ export function messageOf(items, lang) {
 // for each that failed), for the admins' Data tab.
 export async function sendDiscordNotifications(db, env, now, dm = sendDm) {
   if (!botToken(env)) return 0;
+  // Written first too, so a run that breaks on the way still shows it began, and why it broke.
+  await writeSetting(db, "discord_notify_run", { at: now, running: true });
+  try {
+    return await sendAll(db, env, now, dm);
+  } catch (e) {
+    await writeSetting(db, "discord_notify_run", { at: now, error: String(e && e.message || e).slice(0, 300) }).catch(() => {});
+    throw e;
+  }
+}
+
+async function sendAll(db, env, now, dm) {
   const { results } = await db.prepare(`SELECT * FROM web_users WHERE discord_notify=1 AND discord_id IS NOT NULL LIMIT 200`).all();
   let sent = 0, news = 0;
   const failed = [];

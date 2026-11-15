@@ -68,3 +68,13 @@ test('a helper hears in Discord of a comment, a vote and a mark on their proposa
   const health = await (await call(env, "/admin/health", { user: "admin" })).json();
   assert.equal(health.notify.failed[0].why, "dm_send 403");
 });
+
+test('a run that breaks leaves its error for the Data tab', async t => {
+  const env = await fixture(t);
+  env.DISCORD_BOT_TOKEN = 'x'.repeat(40);
+  await env.DB.batch([env.DB.prepare("UPDATE web_users SET discord_id='111111111111111111',discord_notify=1 WHERE battletag='alice#1234'")]);
+  const { readSetting } = await import('../src/data-health.js');
+  const broken = { prepare: (sql) => /FROM web_users WHERE discord_notify/.test(sql) ? { all: async () => { throw new Error('D1_ERROR: boom'); } } : env.DB.prepare(sql), batch: (s) => env.DB.batch(s) };
+  await assert.rejects(sendDiscordNotifications(broken, env, 5, async () => {}), /boom/);
+  assert.deepEqual(await readSetting(env.DB, 'discord_notify_run', null), { at: 5, error: 'D1_ERROR: boom' });
+});

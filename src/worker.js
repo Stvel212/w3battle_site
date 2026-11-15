@@ -252,7 +252,7 @@ export default {
     // The bell's news to those who want it in Discord, every five minutes; first, so a step
     // after it that fails does not hold it back.
     new Date(controller.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0
-      && await sendDiscordNotifications(primary(env), env, Date.now()).catch(() => console.error("w3ladder_discord_notify_failed"));
+      && await sendDiscordNotifications(primary(env), env, Date.now()).catch((e) => console.error("w3ladder_discord_notify_failed", String(e && e.message || e).slice(0, 300)));
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);

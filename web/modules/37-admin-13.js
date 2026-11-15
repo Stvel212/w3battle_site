@@ -25,7 +25,10 @@ async function adData(box) {
       <p>${d.alerts.configured ? `✅ ${t("adm.hl.alertsOn")}` : `⚪ ${t("adm.hl.alertsOff")}`}</p>
       ${Object.keys(d.alerts.state || {}).length ? `<p class="hlwarn">${t("adm.hl.silentNow", { s: Object.keys(d.alerts.state).map((k) => AD_SRC[k] || k).join(", ") })}</p>` : ""}
       ${d.w3cSince ? `<p class="muted small">${t("adm.hl.w3cSince", { at: fdateFull(d.w3cSince) })}</p>` : ""}</section>
-    <section class="panel mgbox" id="hldm"></section>`;
+    <section class="panel mgbox" id="hldm"></section>
+    <section class="panel mgbox"><h2>${t("adm.hl.notify")}</h2>${d.notify ? `<p>${t("adm.hl.notifyRun", { at: fdateFull(d.notify.at), on: d.notify.on, news: d.notify.news, sent: d.notify.sent })}</p>
+      ${(d.notify.failed || []).length ? `<ul class="hlppl">${d.notify.failed.map((f) => `<li>${adWho(f.bt)}<span class="hlwarn small">${esc(f.why)}</span></li>`).join("")}</ul><p class="muted small">${t("adm.hl.notifyWhy")}</p>` : ""}`
+      : `<p class="muted">${t("adm.hl.notifyNone")}</p>`}</section>`;
   adDms($("#hldm"), d.alerts);
 }
 // The people who get the warnings in Discord direct messages: the admins add and remove them

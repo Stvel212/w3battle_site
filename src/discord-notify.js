@@ -1,7 +1,7 @@
 import { DEFAULT_GAME } from './web-common.js';
 import { webIdentity } from './web-auth-identity.js';
 import { notifyItems } from './web-notify.js';
-import { botToken, sendDm } from './data-health.js';
+import { botToken, sendDm, writeSetting } from './data-health.js';
 
 // A user's setting: the bell's notifications (answers, votes, verdicts on their proposals,
 // their builds marked useful) also come to them as a Discord direct message from the site's
@@ -50,24 +50,30 @@ export function messageOf(items, lang) {
   return [t.head(items.length), ...lines, '', `-# ${t.off}`].join('\n').slice(0, 1990);
 }
 
-// Run by the cron. Returns how many users were written to.
+// Run by the cron. Returns how many users were written to. Each run is written down
+// (web_settings 'discord_notify_run': when, how many had it on, sent, and Discord's answer
+// for each that failed), for the admins' Data tab.
 export async function sendDiscordNotifications(db, env, now, dm = sendDm) {
   if (!botToken(env)) return 0;
   const { results } = await db.prepare(`SELECT * FROM web_users WHERE discord_notify=1 AND discord_id IS NOT NULL LIMIT 200`).all();
-  let sent = 0;
+  let sent = 0, news = 0;
+  const failed = [];
   for (const row of results) {
     const user = webIdentity(row, env);
     const items = (await notifyItems({ db, now, game: DEFAULT_GAME }, user, 0, row.discord_notified_at)).reverse();
     if (!items.length) continue;
+    news++;
     // Moved on even when Discord refuses (DMs closed): the same news is never retried in a loop.
     const upTo = Math.min(now, Math.max(...items.map(i => i.at)));
     try {
       await dm(env, row.discord_id, messageOf(items, row.discord_notify_lang));
       sent++;
-    } catch {
+    } catch (e) {
       console.error('w3ladder_discord_notify_failed');
+      failed.push({ bt: row.battletag, why: String(e && e.message || 'failed').slice(0, 60) });
     }
     await db.batch([db.prepare('UPDATE web_users SET discord_notified_at=MAX(discord_notified_at,?) WHERE id=?').bind(upTo, row.id)]);
   }
+  await writeSetting(db, 'discord_notify_run', { at: now, on: results.length, news, sent, failed: failed.slice(0, 20) });
   return sent;
 }

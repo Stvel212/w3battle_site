@@ -445,6 +445,10 @@
       "noKey": "The REWARDS_KEY secret is not set on the server."
     },
     "hl": {
+      "notify": "Bell in Discord messages",
+      "notifyRun": "Last run {at}: with it on {on}, with news {news}, sent {sent}.",
+      "notifyNone": "It has not run yet (every 5 minutes, once someone turns it on).",
+      "notifyWhy": "dm_channel 403 or dm_send 403: Discord refused, most often the person does not take direct messages from the server's members, or shares no server with the bot.",
       "ago": "{h} h ago",
       "hourly": "Games an hour, the last 7 days",
       "now": "now",

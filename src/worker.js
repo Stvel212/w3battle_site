@@ -249,12 +249,13 @@ export default {
   // Decides due custom games at T0 + 60 s even when no request arrives, and
   // retries the bot lobby links a failure left out.
   async scheduled(controller, env) {
+    // The bell's news to those who want it in Discord, every five minutes; first, so a step
+    // after it that fails does not hold it back.
+    new Date(controller.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0
+      && await sendDiscordNotifications(primary(env), env, Date.now()).catch(() => console.error("w3ladder_discord_notify_failed"));
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);
-    // The bell's news to those who want it in Discord, every five minutes.
-    new Date(controller.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0
-      && await sendDiscordNotifications(primary(env), env, Date.now()).catch(() => console.error("w3ladder_discord_notify_failed"));
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));
       await fillW3cCountries(primary(env));

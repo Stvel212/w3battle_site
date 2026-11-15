@@ -55,4 +55,16 @@ test('a helper hears in Discord of a comment, a vote and a mark on their proposa
   assert.match(dms[0][1], /2 new/);
   assert.match(dms[0][1], /bob commented on your proposal: «Footmen cost 5 gold less\.» — https:\/\/w3battle\.net\/balance#p\d+/);
   assert.match(dms[0][1], /bob voted for your proposal/);
+
+  // Each run is written down for the Data tab, with what Discord said to a message it refused.
+  const { readSetting } = await import("../src/data-health.js");
+  const { at, ...run } = await readSetting(env.DB, "discord_notify_run", null);
+  assert.ok(at > 0);
+  assert.deepEqual(run, { on: 1, news: 1, sent: 1, failed: [] });
+  await post("bob", "/balancevotes/comment", { id: p.id, text: "again" });
+  const refuse = async () => { throw new Error("dm_send 403"); };
+  assert.equal(await sendDiscordNotifications(env.DB, env, Date.now() + 2000, refuse), 0);
+  assert.deepEqual((await readSetting(env.DB, "discord_notify_run", null)).failed, [{ bt: "alice#1234", why: "dm_send 403" }]);
+  const health = await (await call(env, "/admin/health", { user: "admin" })).json();
+  assert.equal(health.notify.failed[0].why, "dm_send 403");
 });

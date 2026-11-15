@@ -47,7 +47,8 @@ export async function dataHealth(db, env, now) {
   for (const [k, at] of Object.entries(last)) (sources[k] ||= { hourly: Array(hours).fill(0), day: 0, week: 0 }).last = at;
   for (const [k, s] of Object.entries(sources)) s.silence = SILENCE_HOURS[k] ?? null, s.silent = !!(s.silence && s.last && now - s.last > s.silence * HOUR);
   return { now, start, hours, sources, status, stuck, w3cSince: imp?.since ? iso(imp.since) : null,
-    alerts: { configured: !!alertHook(env), dm: !!botToken(env), people: (await alertPeople(db)).map(({ discordId, ...p }) => p), state } };
+    alerts: { configured: !!alertHook(env), dm: !!botToken(env), people: (await alertPeople(db)).map(({ discordId, ...p }) => p), state },
+    notify: await readSetting(db, 'discord_notify_run', null) };
 }
 
 async function readState(db) {
@@ -65,11 +66,11 @@ const NAMES = { w3c: 'W3Champions', bot: 'the bot lobbies' };
 const PEOPLE_KEY = 'alert_people', MAX_PEOPLE = 20, DISCORD_API = 'https://discord.com/api/v10';
 export const botToken = env => { const v = String(env.DISCORD_BOT_TOKEN || '').trim(); return v.length > 20 ? v : null; };
 
-async function readSetting(db, key, fallback) {
+export async function readSetting(db, key, fallback) {
   const row = await db.prepare('SELECT value FROM web_settings WHERE game_id=? AND key=?').bind(DEFAULT_GAME, key).first();
   return row ? JSON.parse(row.value) : fallback;
 }
-const writeSetting = (db, key, value) => db.batch([db.prepare(`INSERT INTO web_settings(game_id,key,value) VALUES(?,?,?)
+export const writeSetting = (db, key, value) => db.batch([db.prepare(`INSERT INTO web_settings(game_id,key,value) VALUES(?,?,?)
   ON CONFLICT(game_id,key) DO UPDATE SET value=excluded.value`).bind(DEFAULT_GAME, key, JSON.stringify(value))]);
 const readPeople = async db => { const p = await readSetting(db, PEOPLE_KEY, {}); return { ids: p.ids || [], off: p.off || [] }; };
 

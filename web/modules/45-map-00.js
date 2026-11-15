@@ -33,9 +33,9 @@ const mpRacesText = (blocks, emojis) => blocks.filter(([r, s]) => r.trim() && s.
 // The technical list (from the map's git history) stays on the site: Discord gets the rest.
 const MP_DC = MP_SECTIONS.filter(([k]) => k !== "tech");
 // The map's files on the site, one per platform.
-const MP_PLATFORMS = [["w3c", "W3Champions"], ["bnet", "Battle.net"]];
+const MP_PLATFORMS = [["w3c", "W3Champions"], ["bnet", "Battle.net"], ["bot", "Bot (Deadnoobs)"]];
 const mpMb = (n) => t("mp.mb", { n: (n / 1048576).toFixed(n < 10485760 ? 1 : 0) });
-const mpHasFiles = (c) => !!(c.files && (c.files.w3c || c.files.bnet));
+const mpHasFiles = (c) => !!(c.files && MP_PLATFORMS.some(([k]) => c.files[k]));
 // Download buttons: the files of the version, else the post that carries it.
 function mpDlButtons(c, cls, withVersion) {
   const files = MP_PLATFORMS.filter(([k]) => c.files && c.files[k]);

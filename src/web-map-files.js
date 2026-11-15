@@ -6,7 +6,7 @@ import { security } from './http.js';
 // holds at most 100 MB, so the admin's browser sends it in parts of PART bytes (R2's
 // multipart upload: every part the same size but the last). Everyone downloads the files
 // of published versions from /map/file/<id>/<name>, ranges included; admins those of drafts.
-export const PLATFORMS = Object.freeze(['w3c', 'bnet']);
+export const PLATFORMS = Object.freeze(['w3c', 'bnet', 'bot']);
 export const PART = 10 * 1024 * 1024;
 const MAX_SIZE = 512 * 1024 * 1024, NAME = /^[^\\/:*?"<>|\x00-\x1f\x7f]{1,110}\.w3[xm]$/i;
 

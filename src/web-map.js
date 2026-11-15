@@ -167,7 +167,7 @@ export async function mapRoute(context) {
   throw new ApiError(404, 'not_found');
 }
 
-const PLATFORM_NAME = { w3c: 'W3Champions', bnet: 'Battle.net' };
+const PLATFORM_NAME = { w3c: 'W3Champions', bnet: 'Battle.net', bot: 'Bot (Deadnoobs)' };
 async function links(ctx, id) {
   const files = id ? (await filesOf(ctx, [id])).get(id) || {} : {};
   return Object.entries(PLATFORM_NAME).filter(([k]) => files[k]).map(([k, label]) => [label, ctx.url.origin + files[k].url]);

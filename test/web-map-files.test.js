@@ -79,11 +79,12 @@ test('admins upload the map in parts per platform; everyone downloads published 
   const done = await upload(env, changelog.id, 'w3c', bytes);
   assert.deepEqual([done.file.name, done.file.size], ['SurvivalChaos.w3x', bytes.length]);
   await upload(env, changelog.id, 'bnet', bytes.slice(0, 50), 'SurvivalChaos (BNet).w3x');
+  await upload(env, changelog.id, 'bot', bytes.slice(0, 40), 'SurvivalChaos (Bot).w3x');
 
   // A draft's files: admins only.
   assert.equal((await call(env, done.file.url)).status, 404);
   assert.equal((await call(env, done.file.url, { user: 'admin' })).status, 200);
-  assert.deepEqual(Object.keys((await (await call(env, '/map/changelogs', { user: 'admin' })).json()).changelogs[0].files).sort(), ['bnet', 'w3c']);
+  assert.deepEqual(Object.keys((await (await call(env, '/map/changelogs', { user: 'admin' })).json()).changelogs[0].files).sort(), ['bnet', 'bot', 'w3c']);
 
   await post(env, '/map/save', { ...log, id: changelog.id, published: true });
   const file = await call(env, done.file.url);
@@ -97,16 +98,16 @@ test('admins upload the map in parts per platform; everyone downloads published 
 
   // The Discord messages link the files.
   const { messages } = await post(env, '/map/discord/preview', { ...log, id: changelog.id, lang: 'en' });
-  assert.match(messages[0].content, /📥 \*\*Download the map \(W3Champions\):\*\* <https:\/\/[^/]+\/map\/file\/\d+\/SurvivalChaos\.w3x>\n📥 \*\*Download the map \(Battle\.net\):\*\*/);
+  assert.match(messages[0].content, /📥 \*\*Download the map \(W3Champions\):\*\* <https:\/\/[^/]+\/map\/file\/\d+\/SurvivalChaos\.w3x>\n📥 \*\*Download the map \(Battle\.net\):\*\*.*\n📥 \*\*Download the map \(Bot \(Deadnoobs\)\):\*\* <https:\/\/[^/]+\/map\/file\/\d+\/SurvivalChaos%20\(Bot\)\.w3x>/);
 
   // Uploaded again, a platform's file replaces the one before.
   const again = await upload(env, changelog.id, 'w3c', bytes.slice(0, 9));
   assert.equal((await call(env, done.file.url)).status, 404);
   assert.equal((await call(env, again.file.url)).status, 200);
-  assert.equal(env.REPLAYS.objects.size, 2);
+  assert.equal(env.REPLAYS.objects.size, 3);
 
   assert.equal((await post(env, '/map/file/delete', { id: changelog.id, platform: 'bnet' })).ok, true);
-  assert.equal(env.REPLAYS.objects.size, 1);
+  assert.equal(env.REPLAYS.objects.size, 2);
   await post(env, '/map/delete', { id: changelog.id });
   assert.equal(env.REPLAYS.objects.size, 0);
 });

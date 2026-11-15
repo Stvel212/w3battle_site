@@ -1939,3 +1939,14 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .chat [data-social-stickers]:hover,.chat [data-social-stickers][aria-expanded=true],.chat-dialog [data-stickers]:hover,.chat-dialog [data-stickers][aria-expanded=true]{color:#eee5ff;background:#7861b35c;border-color:#ae96e7}
 .chat .chemobtn:focus-visible,.chat [data-social-stickers]:focus-visible,.chat-dialog [data-stickers]:focus-visible{outline:2px solid #e5d2ff;outline-offset:3px}
 .sticker-credit{grid-column:1/-1;font-size:11px;text-align:right;color:#aaa3bb;text-decoration:none;padding:2px 4px}
+
+/* The header tools in one row at every width: the hammer (admin), the bell, the nick, and the two squares of the colour style. */
+html.d2 .top .tools { display: flex; flex-flow: row wrap; align-items: center; gap: 6px; }
+html.d2 .top .tools > :not([hidden]) { width: auto; height: 34px; min-height: 34px; margin: 0; }
+html.d2 .top .tools > .adminbtn, html.d2 .top .tools > .bellbtn { flex: none; width: 34px; padding: 0; justify-content: center; }
+html.d2 .top .tools > .adminbtn span { display: none; }
+html.d2 .top .tools > .adminbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html.d2 .top .tools > .userchip { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; justify-content: flex-start; }
+html.d2 .top .tools > #skin { flex: none; display: flex; gap: 4px; padding: 3px; min-width: 0; }
+html.d2 .top .tools #skin button { width: 26px; height: 26px; padding: 0; justify-content: center; }
+html.d2 .top .tools #skin .skdot { display: block; width: 14px; height: 14px; border-radius: 3px; }

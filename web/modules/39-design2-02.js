@@ -59,7 +59,7 @@ function designButtons() {
     const o = e.target.closest("[data-skin]");
     o && o.dataset.skin !== D2.skin && setSkin(o.dataset.skin);
   }), tools.appendChild(k), k.setAttribute("aria-label", t("d2.skin")), k.title = t("d2.skinHint"),
-  k.innerHTML = D2_SKINS.map((s) => `<button type="button" role="radio" data-skin="${s}" aria-checked="${D2.skin === s}"${D2.skin === s ? ' class="on"' : ""}><i class="skdot sk-${s}" aria-hidden="true"></i>${t("d2.skins." + s)}</button>`).join("")) : k && k.remove();
+  k.innerHTML = D2_SKINS.map((s) => `<button type="button" role="radio" data-skin="${s}" aria-checked="${D2.skin === s}"${D2.skin === s ? ' class="on"' : ""} title="${t("d2.skins." + s)}" aria-label="${t("d2.skins." + s)}"><i class="skdot sk-${s}" aria-hidden="true"></i></button>`).join("")) : k && k.remove();
   let s = $("#d2search");
   D2.on ? (s || (s = document.createElement("button"), s.id = "d2search", s.type = "button", s.className = "d2search", document.querySelector(".top .wrap").insertBefore(s, $("#nav")), s.onclick = () => palette()), s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>${t("d2.search")}</span><kbd>Ctrl K</kbd>`) : s && s.remove();
 }

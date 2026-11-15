@@ -421,6 +421,7 @@
     "discordLinked": "Discord connected",
     "discordUnlink": "Disconnect",
     "discordAlerts": "Data warnings in Discord direct messages (the admins chose you)",
+    "discordNotify": "Send my notifications (answers, votes, builds marked useful) to Discord direct messages",
     "discordUnlinkConfirm": "Disconnect your Discord account from the site?",
     "discord": {
       "linked": "Discord connected.",

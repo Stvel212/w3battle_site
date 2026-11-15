@@ -1,0 +1,73 @@
+import { DEFAULT_GAME } from './web-common.js';
+import { webIdentity } from './web-auth-identity.js';
+import { notifyItems } from './web-notify.js';
+import { botToken, sendDm } from './data-health.js';
+
+// A user's setting: the bell's notifications (answers, votes, verdicts on their proposals,
+// their builds marked useful) also come to them as a Discord direct message from the site's
+// bot. Turned on and off on their profile, with Discord linked; what happened before it was
+// turned on is not sent. Every few minutes the cron sends each one what is new since the last
+// message, in one message, in the language they turned it on in.
+const MAX_LINES = 10, SITE = 'https://w3battle.net';
+
+export async function discordNotifySetting(db, env, user, change, now) {
+  if (change) {
+    const on = change.on && !!user.discord_id;
+    await db.batch([db.prepare(`UPDATE web_users SET discord_notify=?,discord_notify_lang=?,
+      discord_notified_at=CASE WHEN ?=1 AND discord_notify=0 THEN ? ELSE discord_notified_at END WHERE id=?`)
+      .bind(on ? 1 : 0, change.lang === 'ru' ? 'ru' : 'en', on ? 1 : 0, now, user.id)]);
+    user = { ...user, discord_notify: on ? 1 : 0 };
+  }
+  return { on: !!user.discord_notify && !!user.discord_id, available: !!botToken(env), linked: !!user.discord_id };
+}
+
+const T = {
+  en: { head: n => `🔔 W3Battle: ${n} new`, reply: 'answered you on', comment: 'commented on your proposal', voteFor: 'voted for your proposal',
+    voteAgainst: 'voted against your proposal', accepted: 'Voting closed, accepted:', rejected: 'Voting closed, rejected:', verdict: 'marked your proposal',
+    done: 'done in patch', useful: 'marked your build useful:', more: n => `…and ${n} more`, off: 'Turn these off on your profile on the site.' },
+  ru: { head: n => `🔔 W3Battle: новых ${n}`, reply: 'ответ вам в', comment: 'комментарий к вашему предложению', voteFor: 'голос «за» ваше предложение',
+    voteAgainst: 'голос «против» вашего предложения', accepted: 'Голосование закрыто, принято:', rejected: 'Голосование закрыто, отклонено:', verdict: 'отметка вашего предложения',
+    done: 'сделано в патче', useful: 'ваша сборка отмечена полезной:', more: n => `…и ещё ${n}`, off: 'Отключить можно в профиле на сайте.' } };
+const VERDICT = { en: { wontfix: "won't do", next: 'next patch', backlog: 'backlog' }, ru: { wontfix: 'не будет', next: 'в следующий патч', backlog: 'в бэклог' } };
+const short = (s, n = 70) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+// "bob voted for…" in English; in Russian "bob — голос «за»…", with no verb to agree with bob.
+const who = (n, lang) => n.by ? n.by.split('#')[0] + (lang === 'ru' ? ' —' : '') : '';
+
+export function lineOf(n, lang) {
+  const t = T[lang] || T.en;
+  if (n.kind === 'useful') return `• ${who(n, lang)} ${t.useful} «${short(n.build.title)}» — ${SITE}/builds/${n.build.id}`;
+  const p = `«${short(n.proposal.text)}» — ${SITE}/balance#p${n.proposal.id}`;
+  if (n.kind === 'closed') return `• ${t[n.result]} ${p}`;
+  if (n.kind === 'verdict') return `• ${who(n, lang)} ${t.verdict} (${(VERDICT[lang] || VERDICT.en)[n.text] || n.text}): ${p}`;
+  if (n.kind === 'done') return `• ${t.done} ${short(n.text, 20)}: ${p}`;
+  const verb = n.kind === 'vote' ? (n.vote === 'for' ? t.voteFor : t.voteAgainst) : t[n.kind];
+  return `• ${who(n, lang)} ${verb}: ${p}`;
+}
+
+export function messageOf(items, lang) {
+  const t = T[lang] || T.en, lines = items.slice(0, MAX_LINES).map(n => lineOf(n, lang));
+  items.length > MAX_LINES && lines.push(t.more(items.length - MAX_LINES));
+  return [t.head(items.length), ...lines, '', `-# ${t.off}`].join('\n').slice(0, 1990);
+}
+
+// Run by the cron. Returns how many users were written to.
+export async function sendDiscordNotifications(db, env, now, dm = sendDm) {
+  if (!botToken(env)) return 0;
+  const { results } = await db.prepare(`SELECT * FROM web_users WHERE discord_notify=1 AND discord_id IS NOT NULL LIMIT 200`).all();
+  let sent = 0;
+  for (const row of results) {
+    const user = webIdentity(row, env);
+    const items = (await notifyItems({ db, now, game: DEFAULT_GAME }, user, 0, row.discord_notified_at)).reverse();
+    if (!items.length) continue;
+    // Moved on even when Discord refuses (DMs closed): the same news is never retried in a loop.
+    const upTo = Math.min(now, Math.max(...items.map(i => i.at)));
+    try {
+      await dm(env, row.discord_id, messageOf(items, row.discord_notify_lang));
+      sent++;
+    } catch {
+      console.error('w3ladder_discord_notify_failed');
+    }
+    await db.batch([db.prepare('UPDATE web_users SET discord_notified_at=MAX(discord_notified_at,?) WHERE id=?').bind(upTo, row.id)]);
+  }
+  return sent;
+}

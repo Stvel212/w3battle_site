@@ -36,7 +36,7 @@ function discordWire() {
   const a = $("#pdlink");
   a && (a.onclick = (e) => (e.stopPropagation(), e.preventDefault(), location.assign(a.href)));
   const u = $("#pdunlink");
-  u && discordAlerts();
+  u && discordNotify().then(discordAlerts);
   u && (u.onclick = async () => {
     if (!confirm(t("cab.discordUnlinkConfirm"))) return;
     u.disabled = !0;
@@ -48,6 +48,35 @@ function discordWire() {
       u.disabled = !1, adminToast(t("common.error"));
     }
   });
+}
+// The setting: the bell's notifications also in Discord direct messages, from the site's bot.
+// Shown once the bot is set up and Discord is linked; the language is the one the page is in.
+async function discordNotify() {
+  const box = $(".pdiscord");
+  let d;
+  try {
+    d = await (await fetch("/auth/discord/notify", { headers: { Accept: "application/json" }, cache: "no-store" })).json();
+  } catch {
+    return;
+  }
+  if (!d.available || !d.linked || !box || !box.isConnected) return;
+  const paint = () => {
+    let el = $("#pdnotify");
+    el || (box.insertAdjacentHTML("afterend", '<label class="pdalerts" id="pdnotify"></label>'), el = $("#pdnotify"));
+    el.innerHTML = `<input type="checkbox" id="pdnotifyc"${d.on ? " checked" : ""}> <span>${t("cab.discordNotify")}</span>`;
+    $("#pdnotifyc").onchange = async (e) => {
+      e.target.disabled = !0;
+      try {
+        const r = await fetch("/auth/discord/notify", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ on: e.target.checked, lang }) });
+        if (!r.ok) throw new Error();
+        d = await r.json();
+      } catch {
+        adminToast(t("common.error"));
+      }
+      paint();
+    };
+  };
+  paint();
 }
 // For a person the admins chose to get the data warnings in Discord direct messages: on or off for them.
 async function discordAlerts() {
@@ -61,7 +90,7 @@ async function discordAlerts() {
   if (!d.chosen || !box || !box.isConnected) return;
   const paint = () => {
     let el = $("#pdalerts");
-    el || (box.insertAdjacentHTML("afterend", '<label class="pdalerts" id="pdalerts"></label>'), el = $("#pdalerts"));
+    el || (($("#pdnotify") || box).insertAdjacentHTML("afterend", '<label class="pdalerts" id="pdalerts"></label>'), el = $("#pdalerts"));
     el.innerHTML = `<input type="checkbox" id="pdalertsc"${d.on ? " checked" : ""}> <span>${t("cab.discordAlerts")}</span>`;
     $("#pdalertsc").onchange = async (e) => {
       e.target.disabled = !0;

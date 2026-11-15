@@ -38,16 +38,22 @@ const EVENTS = `
     WHERE p.user_id=?1 AND p.done_at>?3 AND IFNULL(p.done_by,'')<>?1`;
 
 async function list(ctx) {
-  const user = requireUser(ctx), since = ctx.now - NOTIFY_DAYS * 86400000;
+  const user = requireUser(ctx);
   const seen = (await ctx.db.prepare('SELECT notify_seen_at FROM web_users WHERE id=?').bind(user.id).first())?.notify_seen_at ?? 0;
+  const items = await notifyItems({ db: ctx.db, now: ctx.now, game: ctx.game }, user, seen, ctx.now - NOTIFY_DAYS * 86400000);
+  return { items, unseen: items.filter(i => i.new).length, seen };
+}
+
+// The user's notifications after `since`, newest first; those after `seen` marked new
+// (the bell, and the Discord messages: src/discord-notify.js).
+export async function notifyItems(ctx, user, seen, since) {
   const builds = (await ctx.db.prepare(`SELECT v.created_at AS at,u.battletag AS who,b.id,b.title,b.race FROM web_race_build_votes v
     JOIN web_race_builds b ON b.id=v.build_id JOIN web_users u ON u.id=v.user_id
     WHERE b.user_id=? AND v.user_id<>? AND v.created_at>? AND b.deleted_at IS NULL AND b.game_id=? ORDER BY v.created_at DESC LIMIT ?`)
     .bind(user.id, user.id, since, ctx.game, NOTIFY_LIMIT).all()).results
     .map(r => ({ kind: 'useful', at: r.at, by: r.who, text: '', build: { id: r.id, title: r.title, race: r.race }, new: r.at > seen }));
   const balance = balanceAccess(user) ? await balanceEvents(ctx, user, seen, since) : [];
-  const items = [...balance, ...builds].sort((a, b) => b.at - a.at).slice(0, NOTIFY_LIMIT);
-  return { items, unseen: items.filter(i => i.new).length, seen };
+  return [...balance, ...builds].sort((a, b) => b.at - a.at).slice(0, NOTIFY_LIMIT);
 }
 
 async function balanceEvents(ctx, user, seen, since) {

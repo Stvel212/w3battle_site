@@ -26,6 +26,7 @@ import { createSession } from "./ladder-sessions.js";
 import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
 import { importW3Champions } from "./w3champions.js";
 import { checkIntake } from "./data-health.js";
+import { sendDiscordNotifications } from "./discord-notify.js";
 import { fillW3cCountries } from "./w3c-countries.js";
 import { fillScrebornStatistics } from "./screborn.js";
 import { mirrorRequest } from "./mirror.js";
@@ -251,6 +252,9 @@ export default {
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);
+    // The bell's news to those who want it in Discord, every five minutes.
+    new Date(controller.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0
+      && await sendDiscordNotifications(primary(env), env, Date.now()).catch(() => console.error("w3ladder_discord_notify_failed"));
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));
       await fillW3cCountries(primary(env));

@@ -2,6 +2,7 @@ import { ApiError, digest, json } from './http.js';
 import { assertMutation } from './web-common.js';
 import { cookie, getWebUser, randomToken, readCookie, redirectResponse, safeReturnPath } from './web-auth.js';
 import { myAlerts } from './data-health.js';
+import { discordNotifySetting } from './discord-notify.js';
 
 // A Discord account linked to a site account: not a way to sign in. A user signed in with
 // Battle.net opens /auth/discord/link, Discord asks them (scope identify: the id and the
@@ -97,7 +98,18 @@ async function callback(request, env, db, url, cfg) {
 
 export async function discordRoute(request, env, db, url) {
   const path = url.pathname;
-  if (!['/auth/discord/link', '/auth/discord/callback', '/auth/discord/unlink', '/auth/discord/alerts'].includes(path)) return null;
+  if (!['/auth/discord/link', '/auth/discord/callback', '/auth/discord/unlink', '/auth/discord/alerts', '/auth/discord/notify'].includes(path)) return null;
+  // The setting: the bell's notifications in Discord direct messages, { on, lang }.
+  if (path === '/auth/discord/notify') {
+    const user = await getWebUser(request, env, db);
+    if (!user) throw new ApiError(401, 'not_signed_in');
+    if (request.method === 'GET') return json(await discordNotifySetting(db, env, user, null, Date.now()));
+    if (request.method !== 'POST') throw new ApiError(405, 'method_not_allowed');
+    assertMutation(request);
+    const body = await request.json().catch(() => ({}));
+    if (typeof body.on !== 'boolean') throw new ApiError(400, 'bad_notify');
+    return json(await discordNotifySetting(db, env, user, body, Date.now()));
+  }
   // The data warnings in direct messages: whether the admins chose this user, and on or off for them.
   if (path === '/auth/discord/alerts') {
     const user = await getWebUser(request, env, db);
@@ -114,7 +126,7 @@ export async function discordRoute(request, env, db, url) {
     assertMutation(request);
     const user = await getWebUser(request, env, db);
     if (!user) throw new ApiError(401, 'not_signed_in');
-    await db.batch([db.prepare('UPDATE web_users SET discord_id=NULL,discord_name=NULL,discord_linked_at=NULL WHERE id=?').bind(user.id)]);
+    await db.batch([db.prepare('UPDATE web_users SET discord_id=NULL,discord_name=NULL,discord_linked_at=NULL,discord_notify=0 WHERE id=?').bind(user.id)]);
     return json({ ok: true });
   }
   if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');

@@ -31,12 +31,22 @@ const T = {
 const VERDICT = { en: { wontfix: "won't do", next: 'next patch', backlog: 'backlog' }, ru: { wontfix: 'не будет', next: 'в следующий патч', backlog: 'в бэклог' } };
 const short = (s, n = 70) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 // "bob voted for…" in English; in Russian "bob — голос «за»…", with no verb to agree with bob.
+// A proposal named as the site names it: the title its card chose ({{{"n": …}}} on its first
+// line), else its first line of text, markup taken off.
+export function titleOf(text) {
+  const t = String(text || ""), m = /^\{\{(\{.*\})\}\}\n?/.exec(t);
+  let meta = {};
+  if (m) try { meta = JSON.parse(m[1]) || {}; } catch {}
+  const plain = (m ? t.slice(m[0].length) : t).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, " ").split("\n")
+    .map(l => l.replace(/\s+/g, " ").trim()).find(Boolean) || "";
+  return String(meta.n || "").trim() || plain;
+}
 const who = (n, lang) => n.by ? n.by.split('#')[0] + (lang === 'ru' ? ' —' : '') : '';
 
 export function lineOf(n, lang) {
   const t = T[lang] || T.en;
-  if (n.kind === 'useful') return `• ${who(n, lang)} ${t.useful} «${short(n.build.title)}» — ${SITE}/builds/${n.build.id}`;
-  const p = `«${short(n.proposal.text)}» — ${SITE}/balance#p${n.proposal.id}`;
+  if (n.kind === 'useful') return `• ${who(n, lang)} ${t.useful} «${short(n.build.title)}» — <${SITE}/builds/${n.build.id}>`;
+  const p = `«${short(titleOf(n.proposal.text))}» — <${SITE}/balance#p${n.proposal.id}>`;
   if (n.kind === 'closed') return `• ${t[n.result]} ${p}`;
   if (n.kind === 'verdict') return `• ${who(n, lang)} ${t.verdict} (${(VERDICT[lang] || VERDICT.en)[n.text] || n.text}): ${p}`;
   if (n.kind === 'done') return `• ${t.done} ${short(n.text, 20)}: ${p}`;

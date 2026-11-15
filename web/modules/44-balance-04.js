@@ -188,9 +188,10 @@ async function dvBoard() {
   };
   const render = () => {
     // A patch in the archive: what was done in it leaves the board (its notes still count it).
-    const arch = new Set(d.archived || []), gone = (x) => !!x.done && arch.has(x.patch);
+    // Opened (DV.arch), the board's archived patch shows what was done in it again, in its column.
+    const arch = new Set(d.archived || []), open = DV.arch && arch.has(patch), gone = (x) => !!x.done && arch.has(x.patch) && !(open && x.patch === patch);
     const cards = d.cards.filter((c) => !gone(c)), props = d.proposals.filter((p) => !gone(p));
-    const inArch = patch && arch.has(patch) ? d.cards.filter(gone).filter((c) => c.patch === patch).length + d.proposals.filter(gone).filter((p) => p.patch === patch).length : 0;
+    const inArch = patch && arch.has(patch) ? d.cards.filter((x) => x.done && arch.has(x.patch)).filter((c) => c.patch === patch).length + d.proposals.filter((x) => x.done && arch.has(x.patch)).filter((p) => p.patch === patch).length : 0;
     const canArch = patch && !arch.has(patch) && (cards.some((c) => c.done && c.patch === patch) || props.some((p) => p.done && p.patch === patch));
     const cols = [
       ["notes", "📝", cards.filter((c) => c.kind === "note" && !c.done && !c.patch), [], "note"],
@@ -207,6 +208,7 @@ async function dvBoard() {
     box.classList.toggle("dvcompact", DV.compact);
     box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("dev.title")}</h1><p>${t("dev.lead")}</p></div>
         <div class="tlacts"><label class="dvpatchsel"><span class="blcmph">${t("dev.patchNow")}</span><input class="bdsn" id="dvpatch" maxlength="24" list="dvpatches" value="${esc(patch)}" placeholder="1.60"></label>
+          ${arch.size ? `<select class="bdsn" id="dvarchsel" aria-label="${esc(t("dev.archive"))}" title="${esc(t("dev.archive"))}"><option value="">🗄 ${t("dev.archive")} (${arch.size})</option>${[...arch].map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select>` : ""}
           <button type="button" class="btn ${DV.note ? "primary" : "ghost2"}" id="dvnotebtn" aria-pressed="${DV.note}"${patch ? "" : " disabled"}>📄 ${t("dev.notes")}</button></div></header>
       <div class="dvbar"><input type="search" class="bdsn" id="dvq" placeholder="${esc(t("dev.search"))}" aria-label="${esc(t("dev.search"))}" value="${esc(DV.q)}">
         <select class="bdsn" id="dvrace" aria-label="${esc(t("dev.race"))}"><option value="">${t("dev.raceAll")}</option>${races.map((r) => `<option value="${r}"${DV.race === r ? " selected" : ""}>${esc(dvRaceName(r))}</option>`).join("")}</select>
@@ -224,7 +226,7 @@ async function dvBoard() {
       <div class="dvboard">${cols.map(([k, e, cs, ps, add]) => `<section class="dvcol dv-${k}" data-col="${k}"><h3><span aria-hidden="true">${e}</span> ${k === "patch" ? (patch ? t("dev.col.patch", { p: esc(patch) }) : t("dev.col.nopatch")) : t("dev.col." + k)} <span class="muted small">${cs.length + ps.length}</span>${k === "patch" && canArch ? `<button type="button" class="btn ghost2 dvarch" data-arch="1" title="${esc(t("dev.archTitle", { p: patch }))}">🗄 ${t("dev.arch")}</button>` : ""}${add ? `<button type="button" class="btn ghost2 dvadd" data-add="${add}" aria-label="${esc(t("dev.add." + add))}" title="${esc(t("dev.add." + add))}">＋</button>` : ""}</h3>
         ${DV.edit === "new-" + add ? `<article class="panel dvcard dvediting">${dvForm({ kind: add, title: "", text: "", patch: "", section: "global", race: "", sub: "", color: "" }, patch)}</article>` : ""}
         ${k === "patch" && DV.edit === "new-patch" ? `<article class="panel dvcard dvediting">${dvForm({ kind: "plan", title: "", text: "", patch, section: "global", race: "", sub: "", color: "" }, patch)}</article>` : ""}
-        ${k === "patch" && inArch ? `<p class="dvarchd muted small">🗄 ${t("dev.archived", { p: esc(patch), n: inArch })} <button type="button" class="btn ghost2" data-arch="0">${t("dev.unarch")}</button></p>` : ""}
+        ${k === "patch" && inArch ? `<p class="dvarchd muted small">🗄 ${t("dev.archived", { p: esc(patch), n: inArch })} <button type="button" class="btn ${open ? "primary" : "ghost2"}" id="dvarchopen" aria-pressed="${!!open}">${t(open ? "dev.archHide" : "dev.archShow")}</button><button type="button" class="btn ghost2" data-arch="0">${t("dev.unarch")}</button></p>` : ""}
         ${cs.map(cardHtml).join("")}${ps.map(propHtml).join("")}
         ${k === "patch" && patch ? `<button type="button" class="btn ghost2 dvaddp" data-add="patch">＋ ${t("dev.add.inPatch")}</button>` : ""}
         ${!cs.length && !ps.length && !(k === "patch" && inArch) && String(DV.edit || "") !== "new-" + (add || k) ? `<p class="muted small dvempty">${t("dev.empty." + k)}</p>` : ""}</section>`).join("")}</div>`;
@@ -243,6 +245,10 @@ async function dvBoard() {
     const pin = $("#dvpatch");
     pin.onchange = () => (patch = pin.value.trim(), DV.edit = null, reload());
     $("#dvnotebtn").onclick = () => (DV.note = !DV.note, render());
+    // The archive: an archived patch picked becomes the board's patch, opened.
+    const archSel = $("#dvarchsel"), archOpen = $("#dvarchopen");
+    archSel && (archSel.onchange = () => archSel.value && (patch = archSel.value, DV.arch = !0, DV.edit = null, reload()));
+    archOpen && (archOpen.onclick = () => (DV.arch = !DV.arch, render()));
     box.querySelectorAll("[data-arch]").forEach((b) => b.onclick = async () => {
       const on = b.dataset.arch === "1";
       if (on && !confirm(t("dev.archSure", { p: patch }))) return;

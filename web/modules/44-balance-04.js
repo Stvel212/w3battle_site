@@ -4,7 +4,7 @@
 // proposals put in a patch make its notes: Markdown the Map page's changelog editor takes
 // ("## Global", "## **Race**" with "### Balance Changes", "## Bug Fixes"…), copied, or saved
 // by an admin as a draft changelog of that version.
-const DV = { data: null, edit: null, note: !1, q: "", race: store.get("dvb.race") || "", compact: store.get("dvb.compact") === "1" }, DV_COLORS = ["", "red", "orange", "yellow", "green", "blue", "purple"], DV_SECTIONS = ["global", "races", "fixes", "other", "tech"];
+const DV = { data: null, edit: null, note: !1, q: "", race: store.get("dvb.race") || "", compact: store.get("dvb.compact") === "1", who: store.get("dvb.who") || "" }, DV_COLORS = ["", "red", "orange", "yellow", "green", "blue", "purple"], DV_SECTIONS = ["global", "races", "fixes", "other", "tech"];
 async function DVAPI(pathq, body) {
   const r = await fetch("/devboard/" + pathq, body ? { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) } : { headers: { Accept: "application/json" }, cache: "no-store" });
   let j = null;
@@ -118,7 +118,10 @@ async function dvBoard() {
   const sectionTag = (c) => c.section === "races" ? (c.race ? dvRaceName(c.race) : t("dev.sec.races")) + (c.sub ? " · " + c.sub : "") : t("dev.sec." + c.section);
   // "I'll take it": who does a card or a proposal; the button puts me on it, or takes me (or whoever) off.
   const mine = (x) => !!x.owner && x.owner === me();
-  const takeBtn = (x, a) => x.done ? "" : `<button type="button" class="btn ${mine(x) ? "primary" : "ghost2"}" data-${a}="take" aria-pressed="${mine(x)}" title="${esc(t(mine(x) ? "dev.untake" : x.owner ? "dev.takeOver" : "dev.take", { who: x.owner ? x.owner.split("#")[0] : "" }))}">✋</button>`;
+  // The developer filter: everyone's, mine, one developer's, or what nobody has taken.
+  const devs = d.developers || [], whoOk = (x) => !DV.who || (DV.who === "me" ? mine(x) : DV.who === "none" ? !x.owner : x.owner === DV.who);
+  DV.who && !["me", "none"].includes(DV.who) && !devs.includes(DV.who) && (DV.who = "");
+  const takeBtn = (x, a) => x.done ? "" : `<button type="button" class="btn ${mine(x) ? "primary" : "ghost2"}" data-${a}="take" aria-pressed="${mine(x)}" title="${esc(t(x.owner ? "dev.assignNow" : "dev.assign", { who: x.owner ? x.owner.split("#")[0] : "" }))}">✋</button>`;
   const ownerTag = (x) => x.owner ? `<span class="dvowner${mine(x) ? " me" : ""}" title="${esc(t("dev.owner"))}">👤 ${esc(x.owner.split("#")[0])}</span>` : "";
   const cardHtml = (c) => {
     if (DV.edit === c.id) return `<article class="panel dvcard dvediting">${dvForm(c, patch)}</article>`;
@@ -144,8 +147,8 @@ async function dvBoard() {
   // The search and the race filter: what a card or a proposal says, who wrote it, and its race or shared list.
   const norm = (s) => String(s || "").toLowerCase();
   const seen = (txt, r) => (!DV.race || r === DV.race) && (!DV.q || norm(txt).includes(norm(DV.q).trim()));
-  const cShown = (c) => (!DV.mine || mine(c)) && seen([c.title, c.text, c.by, c.patch].join("\n"), c.section === "races" ? c.race : "");
-  const pShown = (p) => (!DV.mine || mine(p)) && seen([blTitle(p, itemOf(p)), p.text, p.reason, p.by, p.note, p.patch].join("\n"), blScopeOf(p));
+  const cShown = (c) => whoOk(c) && seen([c.title, c.text, c.by, c.patch].join("\n"), c.section === "races" ? c.race : "");
+  const pShown = (p) => whoOk(p) && seen([blTitle(p, itemOf(p)), p.text, p.reason, p.by, p.note, p.patch].join("\n"), blScopeOf(p));
   const propHtml = (p) => {
     const it = itemOf(p), state = p.done ? `<span class="blstate accepted">✓ ${t("bal.done.badge")}</span>` : p.open ? `<span class="blstate open">${t("bal.voting")} · ${blLeft(p)}</span>`
       : p.verdict ? `<span class="blsv v-${p.verdict}">${t("bal.verdict." + p.verdict)}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;
@@ -204,8 +207,8 @@ async function dvBoard() {
       <div class="dvbar"><input type="search" class="bdsn" id="dvq" placeholder="${esc(t("dev.search"))}" aria-label="${esc(t("dev.search"))}" value="${esc(DV.q)}">
         <select class="bdsn" id="dvrace" aria-label="${esc(t("dev.race"))}"><option value="">${t("dev.raceAll")}</option>${races.map((r) => `<option value="${r}"${DV.race === r ? " selected" : ""}>${esc(dvRaceName(r))}</option>`).join("")}</select>
         <button type="button" class="btn ${DV.compact ? "primary" : "ghost2"}" id="dvcompact" aria-pressed="${DV.compact}" title="${esc(t("dev.compactTitle"))}">${t("dev.compact")}</button>
-        <button type="button" class="btn ${DV.mine ? "primary" : "ghost2"}" id="dvmine" aria-pressed="${DV.mine}" title="${esc(t("dev.mineTitle"))}">✋ ${t("dev.mine")}</button>
-        ${DV.q.trim() || DV.race || DV.mine ?`<span class="muted small">${t("dev.found", { n: found, m: all })}</span>` : ""}</div>
+        <select class="bdsn${DV.who ? " on" : ""}" id="dvwho" aria-label="${esc(t("dev.whoTitle"))}" title="${esc(t("dev.whoTitle"))}"><option value="">✋ ${t("dev.whoAll")}</option><option value="me"${DV.who === "me" ? " selected" : ""}>✋ ${t("dev.mine")}</option>${devs.filter((x) => x !== me()).map((x) => `<option value="${esc(x)}"${DV.who === x ? " selected" : ""}>👤 ${esc(x.split("#")[0])}</option>`).join("")}<option value="none"${DV.who === "none" ? " selected" : ""}>${t("dev.whoNone")}</option></select>
+        ${DV.q.trim() || DV.race || DV.who ?`<span class="muted small">${t("dev.found", { n: found, m: all })}</span>` : ""}</div>
       <datalist id="dvpatches">${d.patches.map((x) => `<option value="${esc(x)}">`).join("")}</datalist><datalist id="dvsubs">${["Balance Changes", "Heroes", "Bug Fixes", "Reworks", "New"].map((x) => `<option value="${x}">`).join("")}</datalist>
       ${DV.note ? `<section class="panel dvpn"><div class="blsech"><h2>${t("dev.notesFor", { p: esc(patch) })}</h2><span class="muted small">${t("dev.notesHint")}</span></div>
         <div class="dvpnw"><div class="dvpvw"><span class="blcmph">${t("dev.preview")}</span><div class="panel md dvpv">${md ? mdHtml(md) : `<p class="muted">${t("dev.notesNone")}</p>`}</div></div>
@@ -248,7 +251,7 @@ async function dvBoard() {
       q2.focus(), q2.setSelectionRange(at2, at2);
     }, 200)));
     $("#dvrace").onchange = (e) => (DV.race = e.target.value, store.set("dvb.race", DV.race), render());
-    $("#dvmine").onclick = () => (DV.mine = !DV.mine, render());
+    $("#dvwho").onchange = (e) => (DV.who = e.target.value, store.set("dvb.who", DV.who), render());
     $("#dvcompact").onclick =() => (DV.compact = !DV.compact, store.set("dvb.compact", DV.compact ? "1" : ""), render());
     $("#dvcopy") && ($("#dvcopy").onclick = async (e) => {
       const txt = box.querySelector(".dvmd").value;
@@ -307,11 +310,13 @@ async function dvBoard() {
         const a = b.dataset.c;
         if (a === "edit") return DV.edit = c.id, render();
         if (a === "del" && !confirm(t("dev.delConfirm"))) return;
+        const own = a === "take" ? await dvOwnerPick(b, c, devs) : null;
+        if (a === "take" && !own) return;
         b.disabled = !0;
         try {
           a === "del" ? await DVAPI("delete", { id: c.id })
             : a === "done" ? await DVAPI("done", { id: c.id, done: !c.done })
-            : a === "take" ? await DVAPI("take", { card: c.id, take: !mine(c) })
+            : a === "take" ? await DVAPI("take", { card: c.id, ...own })
             : await DVAPI("save", { ...c, id: c.id, patch: a === "topatch" ? patch : "", updated: c.updated });
           await reload();
         } catch (err) {
@@ -354,10 +359,11 @@ async function dvBoard() {
       el.querySelector("a.dvtitle").onclick = (e) => e.button || e.ctrlKey || e.metaKey || e.shiftKey || (e.preventDefault(), e.stopPropagation(),
         history.pushState(null, "", "/balance#p" + p.id), dispatchEvent(new Event("w3l:route")));
       el.querySelectorAll("[data-p]").forEach((b) => b.onclick = async () => {
-        const a = b.dataset.p;
+        const a = b.dataset.p, own = a === "take" ? await dvOwnerPick(b, p, devs) : null;
+        if (a === "take" && !own) return;
         b.disabled = !0;
         try {
-          a === "take" ? await DVAPI("take", { proposal: p.id, take: !mine(p) })
+          a === "take" ? await DVAPI("take", { proposal: p.id, ...own })
             : a === "next" ? await BLAPI("verdict", { id: p.id, verdict: "next", note: p.note, patch })
             : a === "backlog" ? await BLAPI("verdict", { id: p.id, verdict: "backlog", note: p.note, patch: "" })
             : await BLAPI("done", { id: p.id, done: a === "done", ...(a === "done" ? { patch } : {}) });
@@ -369,4 +375,27 @@ async function dvBoard() {
     });
   };
   render();
+}
+// Who does a card or a proposal: the ✋ button opens the developers, me first, the one on it
+// marked, and "nobody" to take whoever off; the choice as the take call's body, null when closed.
+function dvOwnerPick(btn, x, devs) {
+  const old = document.querySelector(".dvownpick");
+  if (old) { old.remove(); if (old.dataset.for === String(x.id) + btn.dataset.c + btn.dataset.p) return Promise.resolve(null); }
+  const list = [...new Set([me(), ...devs].filter(Boolean))];
+  if (list.length < 2) return Promise.resolve({ take: x.owner !== me() });
+  return new Promise((done) => {
+    const pop = document.createElement("div");
+    pop.className = "dvownpick", pop.dataset.for = String(x.id) + btn.dataset.c + btn.dataset.p, pop.setAttribute("role", "menu");
+    pop.innerHTML = `<span class="muted small">${t("dev.assignTo")}</span>${list.map((bt) => `<button type="button" role="menuitem" class="btn ghost2${x.owner === bt ? " on" : ""}" data-to="${esc(bt)}">${x.owner === bt ? "✓ " : ""}${bt === me() ? "✋ " + t("dev.me", { n: esc(bt.split("#")[0]) }) : "👤 " + esc(bt.split("#")[0])}</button>`).join("")}
+      ${x.owner ? `<button type="button" role="menuitem" class="btn ghost2" data-to="">✕ ${t("dev.nobody")}</button>` : ""}`;
+    const close = (v) => (pop.remove(), document.removeEventListener("pointerdown", away, !0), done(v));
+    const away = (e) => !pop.contains(e.target) && e.target !== btn && close(null);
+    pop.onclick = (e) => {
+      const b = e.target.closest("[data-to]");
+      if (!b) return;
+      const to = b.dataset.to;
+      close(to === x.owner ? null : to ? { take: !0, to } : { take: !1 });
+    };
+    btn.insertAdjacentElement("afterend", pop), document.addEventListener("pointerdown", away, !0);
+  });
 }

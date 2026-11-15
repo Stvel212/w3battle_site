@@ -1,5 +1,5 @@
 import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting, textField } from './web-common.js';
-import { refreshIdentity } from './web-auth-identity.js';
+import { ownerIds, refreshIdentity } from './web-auth-identity.js';
 import { moderatedWrite } from './web-admin-mutations.js';
 import { guard, requireAccess } from './web-balance.js';
 
@@ -93,16 +93,25 @@ async function patches(ctx) {
   return results.map(r => r.patch);
 }
 
+// The balance developers (admins, the owner, those granted it), to put on a card: by name.
+async function developers(ctx) {
+  const owners = ownerIds(ctx.env);
+  const { results } = await ctx.db.prepare(`SELECT id,battletag FROM web_users WHERE role='admin' OR balance_role='developer'${owners.length ? ` OR id IN (${owners.map(() => '?').join(',')})` : ''}
+    ORDER BY battletag COLLATE NOCASE LIMIT 50`).bind(...owners).all();
+  return results;
+}
+
 async function list(ctx) {
   // Only looked up: a proposal's patch was written by the Balance page's own looser rule.
   const patch = String(ctx.url.searchParams.get('patch') || '').trim().slice(0, 40);
   const [{ results }, props, names] = await Promise.all([
     ctx.db.prepare(`${CARD} WHERE c.game_id=? AND c.deleted_at IS NULL ORDER BY c.created_at, c.id LIMIT ?`).bind(ctx.game, LIMIT).all(),
     proposals(ctx, patch), patches(ctx)]);
+  const devs = await developers(ctx);
   const changelogs = (await ctx.db.prepare(`SELECT version,published FROM web_map_changelogs WHERE game_id=? AND deleted_at IS NULL`).bind(ctx.game).all()).results;
   return { cards: results.map(cardView), proposals: props, patches: names, patch, now: ctx.now,
     changelogs: Object.fromEntries(changelogs.map(c => [c.version, c.published ? 'published' : 'draft'])),
-    canChangelog: ['admin', 'owner'].includes(ctx.user.role) };
+    canChangelog: ['admin', 'owner'].includes(ctx.user.role), developers: devs.map(d => d.battletag) };
 }
 
 // A developer makes a card or changes any developer's; `updated` (the stamp the page
@@ -143,11 +152,17 @@ async function markDone(ctx, body) {
 }
 
 // "I'll take it": a developer puts themself on a card or a proposal, {card|proposal: id, take: true},
-// or takes anyone off it, {…, take: false}. Only the owner column changes; the card's edit stamp stays.
+// or another developer, {…, take: true, to: battletag}, or takes anyone off it, {…, take: false}. Only the owner column changes; the card's edit stamp stays.
 async function take(ctx, body) {
   requirePosting(ctx);
   if (typeof body.take !== 'boolean' || (body.card == null) === (body.proposal == null)) throw new ApiError(400, 'bad_take');
-  const g = guard(ctx, 'developer'), owner = body.take ? ctx.user.id : null;
+  const g = guard(ctx, 'developer');
+  let owner = body.take ? ctx.user.id : null, ownerTag = ctx.user.battletag;
+  if (body.take && body.to != null && body.to !== ctx.user.battletag) {
+    const dev = typeof body.to === 'string' && (await developers(ctx)).find(d => d.battletag.toLowerCase() === body.to.trim().toLowerCase());
+    if (!dev) throw new ApiError(400, 'not_developer');
+    owner = dev.id, ownerTag = dev.battletag;
+  }
   await rateLimit(ctx, 'devboard', 60);
   if (body.card != null) {
     const row = await cardRecord(ctx, integer(body.card, 1, Number.MAX_SAFE_INTEGER));
@@ -162,7 +177,7 @@ async function take(ctx, body) {
   const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_balance_proposals SET owner_id=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
     .bind(owner, id, ...g.values)]);
   if (!result.meta.changes) throw new ApiError(403, 'forbidden');
-  return { ok: true, proposal: id, owner: body.take ? ctx.user.battletag : null };
+  return { ok: true, proposal: id, owner: body.take ? ownerTag : null };
 }
 
 async function remove(ctx, body) {

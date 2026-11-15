@@ -1406,6 +1406,14 @@
     }
   },
   "dev": {
+    "assign": "Nobody does it yet: choose who",
+    "assignNow": "{who} does it: change who",
+    "assignTo": "Who does it",
+    "me": "Me ({n})",
+    "nobody": "Nobody",
+    "whoAll": "All developers",
+    "whoNone": "Nobody took it",
+    "whoTitle": "Cards and proposals of one developer",
     "btn": "Dev board",
     "title": "Developers' board",
     "lead": "Plans, notes and the balance proposals in one place: what is being voted on, what passed, what goes into the next patch. The patch's cards make its patch notes. Drag a card to another column to move it, or use its buttons.",

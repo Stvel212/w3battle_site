@@ -119,4 +119,12 @@ test('a developer takes a card or a proposal, and anyone of them takes it off', 
   for (const bad of [{ card: card.id }, { take: true }, { card: card.id, proposal: p.id, take: true }])
     assert.equal((await post(env, 'bob', '/devboard/take', bad)).status, 400, JSON.stringify(bad));
   assert.equal((await post(env, 'bob', '/devboard/take', { proposal: 99999, take: true })).status, 404);
+
+  // A developer puts another developer on it; a helper or a stranger is no one to put there.
+  assert.ok((await board(env, 'bob')).developers.includes('admin#1234'));
+  assert.ok(!(await board(env, 'bob')).developers.includes('alice#1234'));
+  assert.equal((await (await post(env, 'bob', '/devboard/take', { card: card.id, take: true, to: 'ADMIN#1234' })).json()).card.owner, 'admin#1234');
+  assert.equal((await (await post(env, 'bob', '/devboard/take', { proposal: p.id, take: true, to: 'admin#1234' })).json()).owner, 'admin#1234');
+  assert.equal((await post(env, 'bob', '/devboard/take', { card: card.id, take: true, to: 'alice#1234' })).status, 400);
+  assert.equal((await post(env, 'bob', '/devboard/take', { card: card.id, take: true, to: 'nobody#1' })).status, 400);
 });

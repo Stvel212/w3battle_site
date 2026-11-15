@@ -174,3 +174,7 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .ucedit input[type=number]{width:110px}
 .ucprev,.ucwhy,.ucedit .blformb{flex-basis:100%;margin:0}
 .ucwhy textarea{width:100%}
+.dvownpick{position:absolute;z-index:30;display:flex;flex-direction:column;gap:4px;min-width:170px;padding:8px;margin-top:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.dvownpick .btn{justify-content:flex-start;text-align:left}
+.dvownpick .btn.on{border-color:var(--ember);color:var(--ember)}
+#dvwho.on{border-color:var(--ember)}

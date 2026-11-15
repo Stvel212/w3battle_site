@@ -12,7 +12,9 @@ export const SERVER_EMOJIS = {
   Gnoll: '<:Gnoll:1557848541202882610>', Goblin: '<:Goblin:1557848543979638847>', Murloc: '<:Murloc:1557848564137205832>',
   NightElf: '<:NightElf:1557848569145196594>', Rogue: '<:Rogue:1557848823123152987>', Satyr: '<:Satyr:1557848585570361435>',
   Tauren: '<:Tauren:1557848588157984779>', Troll: '<:Troll:1557848546131054683>', Undead: '<:Undead:1557848547762905178>',
-  Venthyr: '<:Venthyr:1557848549733965974>',
+  Venthyr: '<:Venthyr:1557848549733965974>', Orc: '<:Orc:1557848570625917020>', Naga: '<:Naga:1557848566741860392>',
+  Human: '<:Human:1557848865510526987>', KulTiras: '<:KulTiras:1557848560890806312>', Pandaren: '<:Pandaren:1557848572056051842>',
+  Vulpera: '<:Vulpera:1557848551311155290>',
 };
 
 // Blocks that are not a race get no emoji (the name without spaces: Ultimates).

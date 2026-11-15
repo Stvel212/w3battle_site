@@ -273,7 +273,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbcard .kbstats + .kbstats { margin-top: 6px; border-top: 0; padding-top: 0; }
 
 /* Style picker: three options, the chosen one stays until the person picks another */
-html.d2 .tools > .skinseg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; }
+html.d2 .tools > .skinseg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; }
 html.d2 .skinseg button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 5px 4px; border: 0; border-radius: 2px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 html.d2 .skinseg button:hover { color: var(--fg); }
 html.d2 .skinseg button.on { background: var(--ember-soft); color: var(--fg); box-shadow: inset 0 -2px 0 var(--ember); }

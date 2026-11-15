@@ -1505,6 +1505,28 @@
     "kindL": "Kind",
     "colorL": "Colour"
   },
+  "gt": {
+    "title": "Game length by version",
+    "sub": "Fix by fix: how many games, how long they last, and how many went past the minutes you choose. From the site's games and, for older versions, the W3Champions archive.",
+    "lim": "Longer than",
+    "minutes": "min",
+    "src": "Games",
+    "s": {
+      "w3c": "W3Champions",
+      "bot": "Bot lobbies and custom games",
+      "all": "All games"
+    },
+    "ver": "Version",
+    "period": "Period",
+    "games": "Games",
+    "avg": "Average",
+    "med": "Median",
+    "longer": "Longer than {m} min",
+    "guessed": "The bot's lobbies record no fix: their games are given the fix W3Champions was playing when they started.",
+    "note": "Versions with fewer than {n} games are not shown. Left out: games under 5 minutes or over 4 hours, voided games, and games whose length is only estimated. ± is the 95% margin of the share.",
+    "none": "No games to show.",
+    "noAccess": "This page is for the balance helpers, developers and admins."
+  },
   "kd": {
     "title": "Version data diff",
     "sub": "Two map versions compared from the game data, race by race: what was added or removed and every number that changed. A change named neither in the site changelogs nor in the GitHub patch notes of the versions between them is marked.",

@@ -25,7 +25,8 @@
     "admin": "Admin panel",
     "mapadmin": "Changelog tools",
     "devboard": "Developer board",
-    "datadiff": "Version diff"
+    "datadiff": "Version diff",
+    "gametime": "Game length"
   },
   "langBtn": "RU",
   "langTitle": "Переключить на русский",

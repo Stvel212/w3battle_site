@@ -372,4 +372,4 @@ async function blHelpers(el) {
     el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => send(b.dataset.rm, null));
   }
 }
-pages.balance = (a, b) => a === "comments" ? blComments() : a === "board" ? dvBoard() : a === "diff" ? kdPage() : blPage(a || "", b || "");
+pages.balance = (a, b) => a === "comments" ? blComments() : a === "board" ? dvBoard() : a === "diff" ? kdPage() : a === "time" ? gtPage() : blPage(a || "", b || "");

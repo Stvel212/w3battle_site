@@ -156,3 +156,11 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .hlppl li button{margin-left:auto}
 .hladd{display:flex;gap:8px;flex-wrap:wrap}
 .hladd input{min-width:200px}
+.gtlim{width:72px}
+.gtpre{display:inline-flex;gap:4px;flex-wrap:wrap}
+.gtpre .btn.on{border-color:var(--ember);color:var(--ember)}
+.gttable{overflow-x:auto;padding:0}
+.gttable table{width:100%}
+.gttable td,.gttable th{white-space:nowrap}
+.gtshare{display:flex;align-items:center;gap:8px;min-width:220px}
+.gtshare .track{flex:1;min-width:60px}

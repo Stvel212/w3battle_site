@@ -1,0 +1,27 @@
+{
+ "version": "1.58c fix8",
+ "races": {
+  "A191": "arakkoa",
+  "A19B": "blood",
+  "A19E": "demon",
+  "A192": "draconid",
+  "A198": "dwarf",
+  "A19F": "fel",
+  "A19I": "gnoll",
+  "A19C": "goblin",
+  "A196": "human",
+  "A19J": "kul",
+  "A19K": "murloc",
+  "A19H": "naga",
+  "A199": "night",
+  "A197": "orc",
+  "A190": "pandaren",
+  "A193": "rogue",
+  "A195": "satyr",
+  "A19A": "tauren",
+  "A19D": "troll",
+  "A19G": "undead",
+  "A19L": "venthyr",
+  "A194": "vulpera"
+ }
+}

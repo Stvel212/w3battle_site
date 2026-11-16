@@ -1,0 +1,704 @@
+{
+  "source": "local SurvivalChaosReborn_v1.59_test8.w3x",
+  "models": [
+    {
+      "key": "nightelf-hall",
+      "url": "/assets/chaos/models/nightelf-hall.json",
+      "sourcePath": "NETownhall.mdx",
+      "bounds": {
+        "min": [
+          -312.97299,
+          -892.76099,
+          -490.45599
+        ],
+        "max": [
+          267.07501,
+          854.28601,
+          783.21698
+        ]
+      },
+      "meshCount": 7,
+      "availableTextures": 1,
+      "missingTextures": 7,
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            60000,
+            63333
+          ]
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            66667,
+            70000
+          ]
+        },
+        {
+          "name": "Stand Work",
+          "interval": [
+            73333,
+            76667
+          ]
+        },
+        {
+          "name": "Portrait",
+          "interval": [
+            80000,
+            83333
+          ]
+        },
+        {
+          "name": "Death",
+          "interval": [
+            86667,
+            88333
+          ]
+        },
+        {
+          "name": "Stand Upgrade First",
+          "interval": [
+            88334,
+            88994
+          ]
+        },
+        {
+          "name": "Birth Upgrade First",
+          "interval": [
+            88995,
+            90995
+          ]
+        },
+        {
+          "name": "Stand Work Upgrade First",
+          "interval": [
+            90996,
+            91996
+          ]
+        },
+        {
+          "name": "Death Upgrade First",
+          "interval": [
+            91997,
+            92997
+          ]
+        },
+        {
+          "name": "Portrait Upgrade First",
+          "interval": [
+            92998,
+            93500
+          ]
+        },
+        {
+          "name": "Birth Upgrade Second",
+          "interval": [
+            93501,
+            94500
+          ]
+        },
+        {
+          "name": "Stand Upgrade Second",
+          "interval": [
+            94501,
+            95500
+          ]
+        },
+        {
+          "name": "Portrait Upgrade Second",
+          "interval": [
+            95501,
+            96500
+          ]
+        },
+        {
+          "name": "Stand Work Upgrade Second",
+          "interval": [
+            96501,
+            97500
+          ]
+        },
+        {
+          "name": "Death Upgrade Second",
+          "interval": [
+            97501,
+            98000
+          ]
+        }
+      ]
+    },
+    {
+      "key": "kultiras-barrack",
+      "url": "/assets/chaos/models/kultiras-barrack.json",
+      "sourcePath": "KultirasBarracksV2.mdx",
+      "bounds": {
+        "min": [
+          -357.49799,
+          -550.03302,
+          -366.10199
+        ],
+        "max": [
+          170.802,
+          660.93597,
+          500.86099
+        ]
+      },
+      "meshCount": 26,
+      "availableTextures": 1,
+      "missingTextures": 19,
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            0,
+            60000
+          ]
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            61667,
+            66667
+          ]
+        },
+        {
+          "name": "Stand 2",
+          "interval": [
+            68333,
+            71667
+          ]
+        },
+        {
+          "name": "Stand Work",
+          "interval": [
+            73333,
+            76667
+          ]
+        },
+        {
+          "name": "Portrait -1",
+          "interval": [
+            77000,
+            83000
+          ]
+        },
+        {
+          "name": "Death",
+          "interval": [
+            83333,
+            85667
+          ]
+        },
+        {
+          "name": "Decay",
+          "interval": [
+            85800,
+            145800
+          ]
+        }
+      ]
+    },
+    {
+      "key": "blackrock-grunt",
+      "url": "/assets/chaos/models/blackrock-grunt.json",
+      "sourcePath": "BlackrockGrunt.mdx",
+      "bounds": {
+        "min": [
+          -53.65331,
+          -73.5959,
+          0.51335
+        ],
+        "max": [
+          47.88259,
+          50.7318,
+          161.371
+        ]
+      },
+      "meshCount": 12,
+      "availableTextures": 1,
+      "missingTextures": 6,
+      "sequences": [
+        {
+          "name": "walk",
+          "interval": [
+            667,
+            1333
+          ]
+        },
+        {
+          "name": "Stand - 1",
+          "interval": [
+            1833,
+            4833
+          ]
+        },
+        {
+          "name": "Attack - 1",
+          "interval": [
+            5133,
+            6100
+          ]
+        },
+        {
+          "name": "Death",
+          "interval": [
+            6833,
+            8400
+          ]
+        },
+        {
+          "name": "Decay Flesh",
+          "interval": [
+            8967,
+            68967
+          ]
+        },
+        {
+          "name": "Attack - 2",
+          "interval": [
+            71067,
+            72033
+          ]
+        },
+        {
+          "name": "Stand - 2",
+          "interval": [
+            73067,
+            76400
+          ]
+        },
+        {
+          "name": "Stand Victory",
+          "interval": [
+            77067,
+            78400
+          ]
+        },
+        {
+          "name": "Stand - 3",
+          "interval": [
+            79067,
+            80500
+          ]
+        },
+        {
+          "name": "Spell",
+          "interval": [
+            87733,
+            89167
+          ]
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            93067,
+            94033
+          ]
+        },
+        {
+          "name": "Decay Bone",
+          "interval": [
+            141067,
+            201067
+          ]
+        }
+      ]
+    },
+    {
+      "key": "demon-archer",
+      "url": "/assets/chaos/models/demon-archer.json",
+      "sourcePath": "DemonArcher.mdx",
+      "bounds": {
+        "min": [
+          -95.5,
+          -62.75,
+          -0.67969
+        ],
+        "max": [
+          72.0,
+          79.5,
+          249.0
+        ]
+      },
+      "meshCount": 10,
+      "availableTextures": 1,
+      "missingTextures": 4,
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            3333,
+            5000
+          ]
+        },
+        {
+          "name": "Stand - 2",
+          "interval": [
+            6667,
+            9833
+          ]
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            13333,
+            14333
+          ]
+        },
+        {
+          "name": "Walk Fast",
+          "interval": [
+            15000,
+            15800
+          ]
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            16667,
+            17667
+          ]
+        },
+        {
+          "name": "Attack - 1",
+          "interval": [
+            20000,
+            21000
+          ]
+        },
+        {
+          "name": "Attack - 2",
+          "interval": [
+            23333,
+            24333
+          ]
+        },
+        {
+          "name": "Spell Attack",
+          "interval": [
+            26667,
+            27833
+          ]
+        },
+        {
+          "name": "Spell Throw",
+          "interval": [
+            30000,
+            31000
+          ]
+        },
+        {
+          "name": "Death",
+          "interval": [
+            33333,
+            34833
+          ]
+        },
+        {
+          "name": "Dissipate",
+          "interval": [
+            36667,
+            38667
+          ]
+        },
+        {
+          "name": "Portrait 1",
+          "interval": [
+            40000,
+            42000
+          ]
+        },
+        {
+          "name": "Portrait 2",
+          "interval": [
+            43333,
+            45167
+          ]
+        },
+        {
+          "name": "Portrait 3",
+          "interval": [
+            46667,
+            48500
+          ]
+        },
+        {
+          "name": "Portrait Talk",
+          "interval": [
+            50000,
+            51500
+          ]
+        },
+        {
+          "name": "Portrait Talk",
+          "interval": [
+            53333,
+            54833
+          ]
+        }
+      ]
+    },
+    {
+      "key": "kultiras-footman",
+      "url": "/assets/chaos/models/kultiras-footman.json",
+      "sourcePath": "Footman_Kul-Tiras_HD_TC.mdx",
+      "bounds": {
+        "min": [
+          -78.156,
+          -49.8235,
+          0.10449
+        ],
+        "max": [
+          58.9352,
+          55.95508,
+          128.73935
+        ]
+      },
+      "meshCount": 16,
+      "availableTextures": 2,
+      "missingTextures": 7,
+      "sequences": [
+        {
+          "name": "Stand - 1",
+          "interval": [
+            167,
+            1667
+          ]
+        },
+        {
+          "name": "Stand - 2",
+          "interval": [
+            1833,
+            4333
+          ]
+        },
+        {
+          "name": "Stand Victory",
+          "interval": [
+            4500,
+            6833
+          ]
+        },
+        {
+          "name": "Attack - 1",
+          "interval": [
+            12500,
+            13500
+          ]
+        },
+        {
+          "name": "Attack - 2",
+          "interval": [
+            13667,
+            14667
+          ]
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            17667,
+            18467
+          ]
+        },
+        {
+          "name": "Stand Defend",
+          "interval": [
+            18833,
+            19833
+          ]
+        },
+        {
+          "name": "Walk Defend",
+          "interval": [
+            20000,
+            21100
+          ]
+        },
+        {
+          "name": "Death",
+          "interval": [
+            21333,
+            24367
+          ]
+        },
+        {
+          "name": "Decay Flesh",
+          "interval": [
+            25000,
+            85000
+          ]
+        },
+        {
+          "name": "Attack Defend",
+          "interval": [
+            92200,
+            93200
+          ]
+        },
+        {
+          "name": "Decay Bone",
+          "interval": [
+            159967,
+            219967
+          ]
+        },
+        {
+          "name": "Spell",
+          "interval": [
+            220000,
+            221000
+          ]
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            222000,
+            223500
+          ]
+        },
+        {
+          "name": "Portrait",
+          "interval": [
+            223800,
+            225266
+          ]
+        },
+        {
+          "name": "Portrait 2",
+          "interval": [
+            225566,
+            228500
+          ]
+        },
+        {
+          "name": "Portrait Talk",
+          "interval": [
+            228800,
+            231566
+          ]
+        },
+        {
+          "name": "Portrait Talk 2",
+          "interval": [
+            231866,
+            234666
+          ]
+        }
+      ]
+    },
+    {
+      "key": "satyr",
+      "url": "/assets/chaos/models/satyr.json",
+      "sourcePath": "Satyr_DemonWors.mdx",
+      "bounds": {
+        "min": [
+          -202.131,
+          -205.10298,
+          -2.63182
+        ],
+        "max": [
+          99.7222,
+          38.33875,
+          299.18799
+        ]
+      },
+      "meshCount": 10,
+      "availableTextures": 3,
+      "missingTextures": 3,
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            333,
+            1533
+          ]
+        },
+        {
+          "name": "Stand - 3",
+          "interval": [
+            1867,
+            4267
+          ]
+        },
+        {
+          "name": "Stand - 2",
+          "interval": [
+            4800,
+            7200
+          ]
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            10867,
+            11667
+          ]
+        },
+        {
+          "name": "Attack",
+          "interval": [
+            12133,
+            13067
+          ]
+        },
+        {
+          "name": "Attack - 2",
+          "interval": [
+            13267,
+            14200
+          ]
+        },
+        {
+          "name": "Stand - 4",
+          "interval": [
+            14967,
+            17367
+          ]
+        },
+        {
+          "name": "Death",
+          "interval": [
+            18700,
+            22100
+          ]
+        },
+        {
+          "name": "Decay Flesh",
+          "interval": [
+            22167,
+            82167
+          ]
+        },
+        {
+          "name": "Decay Bone",
+          "interval": [
+            82333,
+            142333
+          ]
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            143533,
+            144267
+          ]
+        },
+        {
+          "name": "Portrait",
+          "interval": [
+            144500,
+            148500
+          ]
+        },
+        {
+          "name": "spell",
+          "interval": [
+            149333,
+            151000
+          ]
+        }
+      ]
+    }
+  ]
+}

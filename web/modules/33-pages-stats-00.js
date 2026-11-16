@@ -11,6 +11,12 @@ const verKey = (v) => { const s = String(v || "").trim(), x = /^v?(\d+)\.(\d+)([
   verNum = (k) => { const x = /^(\d+)\.(\d+)([a-z]?)$/.exec(k); return x ? [+x[1], +x[2], x[3]] : null; },
   verCmp = (a, b) => { const A = verNum(a), B = verNum(b); return A && B ? B[0] - A[0] || B[1] - A[1] || (A[2] < B[2] ? 1 : A[2] > B[2] ? -1 : 0) : A ? -1 : B ? 1 : a < b ? 1 : -1; },
   verMatch = (ver, v) => !v || verKey(ver) === v;
+// A game's map version as people write it: W3Champions sends its file name
+// ("3SurvivalChaosRebornv1_59afix7", since 1.59b fix1 cut to "vivalChaosRebornv1_59bfix1").
+const verLabel = (v) => {
+  const s = String(v || "").trim(), x = /(\d+)[._](\d+)([a-z]?)(?:[ _-]*(fix\d*))?(?!\w)/i.exec(s.replace(/^.*?ChaosReborn/i, ""));
+  return x ? `${x[1]}.${x[2]}${x[3].toLowerCase()}${x[4] ? " " + x[4].toLowerCase() : ""}` : s;
+};
 function verLatest(list) { return [...new Set(list.filter(Boolean).map(verKey))].filter(verNum).sort(verCmp)[0] || ""; }
 function verOptions(list) {
   return [...new Set(list.filter(Boolean).map(verKey))].sort(verCmp).map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");

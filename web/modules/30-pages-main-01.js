@@ -50,7 +50,7 @@ pages.matches = async function() {
   }
   function fillVersions() {
     const vers = [...new Set(MS.list.map((m) => m.ver).filter(Boolean))].sort().reverse();
-    $("#mv").innerHTML = `<option value="">${t("matches.allVer")}</option>` + vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join(""), $("#mv").value = MF.ver;
+    $("#mv").innerHTML = `<option value="">${t("matches.allVer")}</option>` + vers.map((v) => `<option value="${esc(v)}">${esc(verLabel(v))}</option>`).join(""), $("#mv").value = MF.ver;
   }
   let rMin = 1400, rMax = 1700;
   function setupRange() {
@@ -107,7 +107,7 @@ pages.matches = async function() {
       return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}"><td>
         <div class="hmhead"><span class="hmk"><i>${t("matches.colNum")}</i><b class="num">${esc(gameNo(m))}</b></span>
           <span class="hmk"><i>${t("matches.colDate")}</i><b class="num">${fmtDateNum(m.start)}</b></span>
-          <span class="hmk"><i>${t("matches.colGame")}</i><b>${esc(m.name ? m.name.replace(/^\[RANKED\]\s*/, "") : "#" + m.num)}</b><span class="muted small">v${esc(m.ver)}</span></span>
+          <span class="hmk"><i>${t("matches.colGame")}</i><b>${esc(m.name ? m.name.replace(/^\[RANKED\]\s*/, "") : "#" + m.num)}</b><span class="muted small">v${esc(verLabel(m.ver))}</span></span>
           <span class="hmk"><i>${t("match.duration")}</i><b class="num">${fmtDur(m.dur, m.durApprox)}</b>${mmr ? `<b class="lobby small">MMR ${mmr}</b>` : ""}</span>
           <span class="hmk"><i>${t("match.status")}</i>${statusPill(m.status)}</span>
           <span class="hmrp">${replayBtn(m)}</span></div>
@@ -200,7 +200,7 @@ pages.matches = async function() {
       <div><b class="sm">${fmtDate(m.start)}</b><span>${t("match.started")}</span></div>
       <div><b>${fmtDur(m.dur, m.durApprox)}</b><span>${t("match.duration")}</span></div>
       <div><b>${mmr || "—"}</b><span>${t("matches.lobby")}</span></div>
-      <div><b class="sm">v${esc(m.ver)}</b><span>${t("match.version")}</span></div>
+      <div><b class="sm">v${esc(verLabel(m.ver))}</b><span>${t("match.version")}</span></div>
       <div><b class="sm">${statusPill(m.status)}</b><span>${t("match.status")}</span></div>
     </div>
     <div id="mannul"></div>

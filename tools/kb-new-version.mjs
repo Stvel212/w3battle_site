@@ -45,6 +45,8 @@ const dirOf = (v) => v === versions.current ? path.join(root, 'web/kb') : path.j
 // Versions the wiki parsed itself (the others were built from their maps here).
 const WIKI = new Set([versions.current, '1.59', '1.57f', '1.57d', '1.57c', '1.57b', '1.57', '1.56', '1.55b', '1.55a', '1.55', '1.54m']);
 const norm = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/\|[cC][0-9a-fA-F]{8}|\|[rRnN]/g, '').replace(/\s*\[[^\]]*\]\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+// A level the wiki writes into a name the map does not ("Black Magic (Lv2)"): tried when the full name finds nothing.
+const noLevel = (n) => n.replace(/\s*\(lv\s*\d+\)/g, '').replace(/\s+/g, ' ').trim();
 const KIND = { unit: 'unit', hero: 'unit', bonus: 'unit', spell: 'ability', aura: 'ability', upgrade: 'upgrade' };
 const namesOf = (kind, m) => (kind === 'unit' ? [m.unam, m.utip] : kind === 'ability' ? [m.anam, [].concat(m.atp1 ?? [])[0]] : [[].concat(m.gnam ?? [])[0], [].concat(m.gtp1 ?? [])[0]])
   .filter((v) => v != null).map(norm).filter(Boolean);
@@ -52,22 +54,50 @@ const namesOf = (kind, m) => (kind === 'unit' ? [m.unam, m.utip] : kind === 'abi
 // The races' structure from a version's packs, in the shape the wiki's list has. A
 // wiki node whose id is another object in the map (the wiki's ids are not always the
 // map's) takes the id of the map's one object of its name.
-async function structureOf(dir, mapFile) {
-  const T = loadMap(mapFile), byName = {}, moved = [];
+async function structureOf(dir, mapFile, prevFile) {
+  const T = loadMap(mapFile), byName = {}, moved = [], prev = prevFile && existsSync(prevFile) ? loadMap(prevFile) : null;
   for (const kind of ['unit', 'ability', 'upgrade']) for (const [id, o] of Object.entries(T[kind]))
     for (const n of new Set(namesOf(kind, o.mods))) ((byName[kind] ||= {})[n] ||= new Set()).add(id);
+  // A name several objects share (Gunpowder, Critical Strike, Foundation: 1.59b renumbered
+  // them) is the one tied to this race: its own buildings and units research, upgrade or
+  // carry it, or it lists the race's objects (a Foundation upgrades into the race's
+  // bonuses). Still several: the one that had another name in the version before (the
+  // object moved there), not one that already had this name.
+  let own = new Set(), race = new Set();
+  const listOf = (v) => [].concat(v ?? []).flatMap((s) => String(s).split(',')).map((s) => s.trim()).filter(Boolean);
+  const LISTS = ['ures', 'upgr', 'uabi', 'uhab', 'utra', 'useu', 'uupt'];
+  // How much an object belongs to the race: carried by its own units first, then how many
+  // of the race's objects it lists (every Foundation lists the shared Item Merchant).
+  const tied = (kind, id) => (own.has(id) ? 1000 : 0) + listOf(LISTS.flatMap((f) => T[kind][id]?.mods[f] ?? [])).filter((x) => race.has(x)).length;
   const idOf = (node) => {
     if (!node?.id) return node?.id;
     const kind = KIND[node.type], o = kind && T[kind][node.id], want = norm(node.name);
-    if (!kind || !want || (o && (!namesOf(kind, o.mods).length || namesOf(kind, o.mods).includes(want)))) return node.id;
-    const hit = [...(byName[kind]?.[want] || [])];
+    // A stock object the map leaves its game name (Udea) has no name of its own: it stays.
+    const own = o && { unit: o.mods.unam, ability: o.mods.anam, upgrade: o.mods.gnam }[kind];
+    if (!kind || !want || (o && (own == null || namesOf(kind, o.mods).includes(want)))) return node.id;
+    const name = byName[kind]?.[want] ? want : noLevel(want);
+    let hit = [...(byName[kind]?.[name] || [])];
+    const best = Math.max(0, ...hit.map((id) => tied(kind, id)));
+    if (hit.length > 1 && best) hit = hit.filter((id) => tied(kind, id) === best);
+    const fresh = (id) => !prev || !namesOf(kind, prev[kind][id]?.mods ?? {}).map(noLevel).includes(name);
+    if (hit.length > 1 && hit.some(fresh)) hit = hit.filter(fresh);
     if (hit.length !== 1) return node.id;
     return moved.push(`${node.id} -> ${hit[0]} (${node.name.replace(/<[^>]+>/g, '')})`), hit[0];
   };
+  const ownOf = (unitIds) => new Set(unitIds.filter(Boolean).flatMap((id) => {
+    const m = T.unit[id]?.mods ?? {};
+    return LISTS.flatMap((f) => listOf(m[f]));
+  }));
   const index = JSON.parse(await fs.readFile(path.join(dir, 'index.json'), 'utf8')), races = [];
   const ids = (list) => (list || []).filter(Boolean).map(idOf);
   for (const key of Object.values(index.races)) {
     const d = JSON.parse(await fs.readFile(path.join(dir, key + '.json'), 'utf8')).data, byItem = {};
+    own = new Set(), race = new Set();
+    const unitNodes = [...(d.buildings?.fort || []), d.buildings?.tower, ...(d.buildings?.barrack || []), ...Object.values(d.units || {}), ...(d.heroes || [])];
+    // The race's objects found without doubt first: what the doubtful ones are tied to.
+    race = new Set([...unitNodes, ...(d.bonuses || []), ...(d.towerUpgrades || []), ...(d.magic || []), ...Object.values(d.baseUpgrades || {})]
+      .map(idOf).filter(Boolean));
+    own = ownOf(unitNodes.map(idOf));
     for (const b of d.bonuses || []) for (const item of b.relatedID || []) byItem[item] = idOf(b);
     races.push({
       id: d.id, key, name: d.name, description: d.description, bonusPicker: d.bonusPickerId, bonuses: ids(d.bonuses), bonusByItemId: byItem,
@@ -108,7 +138,8 @@ async function build(name, mapFile, races) {
 }
 
 const map = path.resolve(mapFile);
-const built = await build(version, map, await structureOf(dirOf(from), map));
+const ref = REFERENCES.find(([label]) => label === from), fromMap = ref && path.join(refsDir, ref[1]);
+const built = await build(version, map, await structureOf(dirOf(from), map, fromMap));
 // The new map is the one played: Races opens on it ("latest"); web/kb stays the base the
 // rest of the site reads (Misc, Balance, tier lists), listed as its own version.
 await addVersions([version], { latest: version });
@@ -116,7 +147,6 @@ await addVersions([version], { latest: version });
 // The changelog compares like with like: a version the wiki parsed is built again from
 // its map (when the references have it) into a folder of its own, removed after.
 let side = from, temp = null, edge = WIKI.has(from);
-const ref = REFERENCES.find(([label]) => label === from), fromMap = ref && path.join(refsDir, ref[1]);
 if (edge && fromMap && existsSync(fromMap)) {
   side = temp = `${from} map`, edge = false;
   console.log(`\n${from} is the wiki's parse: built again from ${ref[1]} to compare with`);

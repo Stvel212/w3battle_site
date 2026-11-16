@@ -100,7 +100,7 @@ function labPatchEffect(box, games) {
   const opts = (list, cur) => list.map((v) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
   const heads = [["race", t("lab.pe.race"), 0], ["wb", `${t("lab.wr")} ${LAB.peB}`, 1], ["wa", `${t("lab.wr")} ${LAB.peA}`, 1], ["d", `Δ ${t("lab.wr")}`, 1], ["pb", `${t("lab.pick")} ${LAB.peB}`, 1], ["pa", `${t("lab.pick")} ${LAB.peA}`, 1], ["dp", `Δ ${t("lab.pick")}`, 1]];
   const thead = `<thead><tr>${heads.map(([k, label, n]) => `<th${n ? ' class="n"' : ""} data-s="${k}" aria-sort="${S.k === k ? (S.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="lpesort">${esc(label)}${S.k === k ? (S.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}</tr></thead>`;
-  const row = (r) => `<tr${r.few ? ` class="lpefew" title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 22)}<span>${esc(codeName(r.c))}</span></a></td>
+  const row = (r) => `<tr${r.few ? ` class="lpefew" title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 24)}<span>${esc(codeName(r.c))}</span></a></td>
     <td class="n">${cell(r.b)}</td><td class="n">${cell(r.a)}</td><td class="n">${signed(r.d, "")}</td><td class="n">${fmtPct(r.pb)}</td><td class="n">${fmtPct(r.pa)}</td><td class="n">${signed(r.dp, "")}</td></tr>`;
   // Three tables side by side, the sorted list cut in three.
   const per = Math.ceil(rows.length / 3), parts = [0, 1, 2].map((i) => rows.slice(i * per, (i + 1) * per)).filter((p) => p.length);

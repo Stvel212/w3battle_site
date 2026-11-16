@@ -2024,3 +2024,12 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
   html.d2 .brandrow #lang img { width: 16px; height: 16px; }
   html.d2 .brandrow .brand { margin-right: 8px; }
 }
+
+/* Effect of the patch: the three tables stand in one row across the page. */
+.lpegrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lpe { font-size: .78rem; width: 100%; }
+.lpe th, .lpe td { padding: 3px 4px; }
+.lpe th { font-size: .68rem; }
+.lpe .lpec { gap: 5px; }
+.lpe .lpec .ic { flex: none; }
+@media (max-width: 1100px) { .lpegrid { grid-template-columns: minmax(0, 1fr); } }

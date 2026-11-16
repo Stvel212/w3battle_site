@@ -24,6 +24,7 @@ import { loadMap } from './w3map.mjs';
 import { buildChangelog } from './kb-changelogs.mjs';
 import { addVersions, addChangelogs } from './kb-versions-list.mjs';
 import { addBaseAttack } from './kb-hero-attack.mjs';
+import { wikiCheck } from './kb-wiki-check.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
@@ -163,6 +164,12 @@ if (temp) {
   cl = { ...cl, name };
 }
 await addChangelogs([cl.name]);
+// Each race's places against the wiki's: an object found under a wrong id shows here,
+// not only on the Races page. A name the map really changed goes into
+// tools/kb-wiki-check-accepted.json; anything else is a mapping to fix in structureOf.
+const check = wikiCheck(version);
+console.log(`\nAgainst the wiki (tools/kb-wiki-check.mjs): ${check.places} places, ${check.differ.length} differ` +
+  (check.differ.length ? ':\n  ' + check.differ.join('\n  ') + '\nEach is a real change (add it to tools/kb-wiki-check-accepted.json) or an id to fix.' : '.'));
 console.log(`
 ${version}: ${built.races} races, ${built.missing.length} icons without a picture; changelog ${from} -> ${version}: ${cl.count} changes.
 Next: npm run build, npm test, then commit public/assets/kb-v1 and web/kb/versions.json with the rebuilt site and push.`);

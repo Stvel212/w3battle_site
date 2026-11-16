@@ -1,0 +1,14 @@
+{
+  "1.59b": {
+    "blood_elf/bonuses[3]": "Lava Spawn",
+    "blood_elf/bonuses[4]": "Blood Priest",
+    "blood_elf/bonuses[5]": "Phoenix Eggs",
+    "blood_elf/bonuses[6]": "Source of Magic",
+    "blood_elf/bonuses[7]": "Item Merchant",
+    "blood_elf/bonuses[8]": "Phoenix Archer",
+    "fel_orc/towerUp[4]": "Abyssal Guard",
+    "tauren/bonuses[0]": "The Rock God",
+    "venthyr/bonuses[0]": "Venthyr Statue",
+    "venthyr/auras[1]": "Execution Aura"
+  }
+}

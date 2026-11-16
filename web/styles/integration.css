@@ -2046,7 +2046,6 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
 .lpe tr.lpefew { opacity: 1; }
 .lpe .lpec { gap: 8px; font-size: .9rem; }
 .lpe td { padding-block: 5px; }
-.history-freshness{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--muted)}.history-freshness .stale{color:#efb665}.history-freshness button{flex-shrink:0}.history-freshness button:disabled{opacity:.55}
 
 /* Effect of the patch: four groups across the page (two on a medium screen, one on a narrow one). */
 .lpegrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

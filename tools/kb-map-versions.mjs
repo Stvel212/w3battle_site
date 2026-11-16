@@ -138,11 +138,15 @@ export async function buildVersion(version, mapFile, races, refs) {
     return blp.get(art);
   };
   const iconOf = (key, kind, id, lvl = 0) => {
-    const t = T[kind][id]?.mods ?? {};
+    const t = T[kind][id]?.mods ?? {}, base = T[kind][id]?.base;
+    // A reference map's object of the id is this one only when it is made from the same
+    // object: 1.59b's AM9m is a stock Mana Shield, fix5's AM9m another ability with a ring.
+    const same = (r) => !T[kind][id] || !r.map[kind][id] || r.map[kind][id].base === base;
     let art = ART[kind](t, lvl);
-    if (!art) for (const r of refs) { const o = r.map[kind][id]; if (o && ART[kind](o.mods, lvl)) { art = ART[kind](o.mods, lvl); break; } }
-    // The game's default icon: the same object's icon in a wiki sprite.
-    const src = art ? artIcons[art.toLowerCase()] ?? imported(art) : refs.map((r) => r.byId[kind + ':' + key] ?? r.byId[kind + ':' + id]).find(Boolean);
+    if (!art) for (const r of refs.filter(same)) { const o = r.map[kind][id]; if (o && ART[kind](o.mods, lvl)) { art = ART[kind](o.mods, lvl); break; } }
+    // The game's default icon: the same object's icon in a wiki sprite. Else it stays
+    // missing here, and tools/kb-game-icons.mjs adds the game's own art for its base.
+    const src = art ? artIcons[art.toLowerCase()] ?? imported(art) : refs.filter(same).map((r) => r.byId[kind + ':' + key] ?? r.byId[kind + ':' + id]).find(Boolean);
     if (src) icons.set(key, src);
     else missing.add(art || id);
   };
@@ -153,6 +157,9 @@ export async function buildVersion(version, mapFile, races, refs) {
   };
   const spell = (id, type = 'spell', hotkey) => {
     if (!T.ability[id] && !refs.some((r) => r.nodes['ability:' + id])) return null;
+    // An item's ability the map gives no name of its own (ULVL, the "Item Damage Bonus" on
+    // every barracks) is a hidden counter without a button: no skill to show.
+    if (/^AI/.test(T.ability[id]?.base ?? '') && T.ability[id].mods.anam == null) return null;
     const o = { type, id, ...pick('ability', id, ['name', 'hotkey', 'description', 'area', 'range', 'cooldown', 'cost', 'targets']), duration: [], summonUnit: [] };
     if (type === 'spell' && o.name) o.name = P(o.name);
     // Hidden helpers (an upgrade's level counter) have no text to show.

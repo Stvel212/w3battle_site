@@ -100,6 +100,17 @@ async function structureOf(dir, mapFile, prevFile) {
     const m = T.unit[id]?.mods ?? {};
     return LISTS.flatMap((f) => listOf(m[f]));
   }));
+  // A race's auras are its Pick Aura's list in the new map (1.59b gave Venthyr Phantom
+  // Carriage for Reconstruction Aura): the picker is the ability that lists most of them.
+  const aurasOf = (found) => {
+    let best = null, most = 1;
+    for (const o of Object.values(T.ability)) {
+      const list = listOf(o.mods.spb1);
+      const n = list.filter((id) => found.includes(id)).length;
+      if (n > most && list.every((id) => T.ability[id])) best = list, most = n;
+    }
+    return best ?? found;
+  };
   const index = JSON.parse(await fs.readFile(path.join(dir, 'index.json'), 'utf8')), races = [];
   const ids = (list) => (list || []).filter(Boolean).map(idOf);
   for (const key of Object.values(index.races)) {
@@ -114,7 +125,7 @@ async function structureOf(dir, mapFile, prevFile) {
     for (const b of d.bonuses || []) for (const item of b.relatedID || []) byItem[item] = idOf(b);
     races.push({
       id: d.id, key, name: d.name, description: d.description, bonusPicker: d.bonusPickerId, bonuses: ids(d.bonuses), bonusByItemId: byItem,
-      auras: ids(d.auras), towerUpgrades: ids(d.towerUpgrades), t1spell: idOf(d.t1spell), t2spell: idOf(d.t2spell),
+      auras: aurasOf(ids(d.auras)), towerUpgrades: ids(d.towerUpgrades), t1spell: idOf(d.t1spell), t2spell: idOf(d.t2spell),
       buildings: { fort: ids(d.buildings?.fort), tower: idOf(d.buildings?.tower), barrack: ids(d.buildings?.barrack) },
       heroes: ids(d.heroes), magic: (d.magic || []).map(idOf),
       baseUpgrades: Object.fromEntries(Object.entries(d.baseUpgrades || {}).map(([k, u]) => [k, idOf(u)])),

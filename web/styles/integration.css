@@ -2087,3 +2087,54 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
 .labct-r .lb-a1 { background: #6fa8d8; }
 .labct-r .lb-a2 { background: #1b1d21; box-shadow: 0 0 0 1px #4a4f58; }
 .labct-r .lb-a3 { background: #8fc24f; }
+
+/* The Draconid's pick rate: solid aspect colours (blue, dark blue, teal); the win rate keeps its light tint. */
+.labbars i.lb-pick .labasp .lb-a1 { background: #3b82f6; }
+.labbars i.lb-pick .labasp .lb-a2 { background: #2b4c86; }
+.labbars i.lb-pick .labasp .lb-a3 { background: #3b6e78; }
+
+/* The Draconid's win rate: solid aspect colours (blue, grey, green). */
+.labbars i.lb-wr .labasp .lb-a1, .labbars i.lb-wra .labasp .lb-a1 { background: #38b6ff; }
+.labbars i.lb-wr .labasp .lb-a2, .labbars i.lb-wra .labasp .lb-a2 { background: #5a5d61; }
+.labbars i.lb-wr .labasp .lb-a3, .labbars i.lb-wra .labasp .lb-a3 { background: #22c55e; }
+
+/* Every field and selector of the statistics page in the style of the MMR bounds: no box, a line below, outlined on hover and focus. */
+html body .labctl input, html body .labctl select, html body .labmmrin select {
+  height: 24px; min-height: 0; padding: 0 4px; font-size: .85rem; color: var(--fg); background-color: transparent; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 4px; box-shadow: none;
+}
+html body .labctl input { width: 46px; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+html body .labctl input::-webkit-outer-spin-button, html body .labctl input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+html body .labctl select { width: auto; cursor: pointer; }
+html body .labctl select option, html body .labmmrin select option { background: var(--surface); color: var(--fg); }
+html body .labctl input:hover, html body .labctl select:hover, html body .labmmrin select:hover { border-color: var(--line); }
+html body .labctl input:focus, html body .labctl select:focus, html body .labmmrin select:focus { outline: none; border-color: var(--ember); background-color: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* Reference line: sparser, fainter dashes; the numbers above the bars sit over it and hide it. */
+.labref { border-top: 0; height: 1px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--lab-gold) 38%, transparent) 0 5px, transparent 5px 16px); }
+.labbars i span { z-index: 2; opacity: 1; text-shadow: 0 0 2px var(--surface), 0 0 2px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface); }
+
+/* Four groups in a row on any desktop width; on narrower ones the race name gives way to its icon. */
+@media (min-width: 900px) and (max-width: 1499px) {
+  .lpegrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .lpe .lpec span { display: none; }
+  .lpe th, .lpe td { padding-inline: 2px; }
+  .lpe .lpe3, .lpe .lpesub { column-gap: 3px; grid-template-columns: minmax(0, 1fr) minmax(2.2em, auto) minmax(0, 1fr); }
+  .lpe .lpes { font-size: .66rem; }
+  .lpe .lpe3 b { font-size: .88rem; }
+}
+
+/* Five groups in a row; race names only when there is room for them. */
+@media (min-width: 900px) { .lpegrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } }
+@media (min-width: 900px) and (max-width: 1799px) {
+  .lpe .lpec span { display: none; }
+  .lpe th, .lpe td { padding-inline: 2px; }
+  .lpe .lpe3, .lpe .lpesub { column-gap: 3px; grid-template-columns: minmax(0, 1fr) minmax(2.2em, auto) minmax(0, 1fr); }
+  .lpe .lpes { font-size: .66rem; }
+  .lpe .lpe3 b { font-size: .88rem; }
+}
+
+/* Tooltip rows with a count: name, number of games, percent in three aligned columns. */
+.labct-r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; column-gap: 8px; }
+.labct-r:not(:has(em)) b { grid-column: 3 / 5; }
+.labct-r em { min-width: 2.2em; text-align: right; font: normal .85rem var(--f-data); color: var(--muted); }
+.labct-r b { margin-left: 0; text-align: right; min-width: 3.6em; }

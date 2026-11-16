@@ -334,7 +334,7 @@ function labColumns(items, keys, ref, cut) {
   const mx = Math.max(0, ...items.flatMap((x) => keys.map((k) => x[k] || 0))), top = cut ? [25, 50, 75, 100].find((v) => mx <= v) || 100 : 100;
   const scale = cut ? ` style="--lab-h:calc(var(--lab-full, 300px) * ${top / 100});--lab-step:calc(var(--lab-full, 300px) / 4)"` : "";
   return `<div class="labchart"${scale}><div class="labaxis">${[100, 75, 50, 25, 0].filter((v) => v <= top).map((v) => `<span style="bottom:${v / top * 100}%">${v}%</span>`).join("")}</div>
-    <div class="labcols k${keys.length}">${ref != null && ref <= top ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / top} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, [...(x.tipKeys || keys).map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]), ...(x.asp ? x.asp.rows : [])])}>
+    <div class="labcols k${keys.length}">${ref != null && ref <= top ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / top} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, [...(x.tipKeys || keys).map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k]), x.cnt ? x.cnt[k] : undefined]), ...(x.asp ? x.asp.rows : [])])}>
       <div class="labbars">${keys.map((k) => `<i class="lb-${k}${LAB.off.has("lb-" + k) ? " off" : ""}" style="height:${Math.max(0.5, Math.min(100, (x[k] || 0) / top * 100))}%">${k === "wra" && x.seg ? `<b class="lb-wrp${LAB.off.has("lb-wrp") ? " off" : ""}" style="height:${x.seg[0]}%"></b><b class="lb-wrr${LAB.off.has("lb-wrr") ? " off" : ""}" style="height:${x.seg[1]}%"></b>` : ""}${x.asp && x.asp[k] ? `<u class="labasp">${x.asp[k].map((h, j) => `<b class="lb-a${j + 1}${LAB.off.has("lb-a" + (j + 1)) ? " off" : ""}" style="height:${h.toFixed(2)}%"></b>`).join("")}</u>` : ""}<span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
 }
 // Four columns per item, the share of its games finished in each place.
@@ -349,7 +349,7 @@ const labPlaceLegend = () => labLegend([1, 2, 3, 4].map((i) => ["lb-p" + i, Stri
 // colour, and the counts its title gives after the name ("Orc — 584 picks, 28.8%").
 function labColTip(x, rows) {
   const [name, ...rest] = String(x.title || "").split(" — "), pic = String(x.icon || "").replace(/<\/?a\b[^>]*>/g, "");
-  const html = `<div class="labct-h"><b>${esc(name)}</b>${pic}</div>${rows.map(([cls, label, v]) => `<div class="labct-r"><i class="${cls}"></i><span>${esc(label)}</span><b>${esc(v)}</b></div>`).join("")}${rest.length ? `<p>${esc(rest.join(" — "))}</p>` : ""}`;
+  const html = `<div class="labct-h"><b>${esc(name)}</b>${pic}</div>${rows.map(([cls, label, v, n]) => `<div class="labct-r"><i class="${cls}"></i><span>${esc(label)}</span>${n === undefined ? "" : `<em>${esc(n)}</em>`}<b>${esc(v)}</b></div>`).join("")}${rest.length ? `<p>${esc(rest.join(" — "))}</p>` : ""}`;
   return ` data-ct="${esc(html)}" aria-label="${esc(x.title || name)}" tabindex="0"`;
 }
 // One card for every chart, wired once.
@@ -502,10 +502,9 @@ async function labStats() {
       $("#labpc").innerHTML = `<div class="labpc"><div class="labrange">
         <b class="labpv" id="labpv0"></b><b class="labpv" id="labpv1"></b>
         <input type="range" id="labpc0" min="0" max="100" step="5" value="${lo}" aria-label="${esc(t("lab.pcFrom"))}"><input type="range" id="labpc1" min="0" max="100" step="5" value="${hi}" aria-label="${esc(t("lab.pcTo"))}"></div>
-        <span>${t("lab.pcShort")} <i class="labinfo" tabindex="0" title="${esc(`${t("lab.pc")}: ${lo}–${hi} · MMR ${bottom}–${top}`)}">i</i></span>
+        <span><i class="labinfo" tabindex="0" title="${esc(`${t("lab.pc")}: ${lo}–${hi} · MMR ${bottom}–${top}`)}">i</i></span>
         <span class="labmmrin"><label>${t("lab.mmrFrom")} <input id="labmm0" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${bottom}"></label>
-          <label>${t("lab.mmrTo")} <input id="labmm1" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${top}"></label>
-          ${whole ? "" : `<button type="button" class="btn ghost2 small" id="labmmx">${t("lab.mmrReset")}</button>`}</span></div>`;
+          <label>${t("lab.mmrTo")} <input id="labmm1" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${top}"></label></span></div>`;
       // Typed MMR bounds replace the percentiles; the slider, or the reset, brings them back.
       const typed = (el, i) => el.onchange = () => {
         const v = /^\d{1,5}$/.test(el.value.trim()) ? Math.min(10000, +el.value) : null, mm = LAB.mm ? [...LAB.mm] : [null, null];
@@ -598,13 +597,13 @@ async function labStats() {
       const aspOf = (b) => {
         const x = BA.get(b.c);
         return x && x.n.some(Boolean) ? { pick: x.pk.map((v) => v / (b.pick || 1) * 100), wra: x.win.map((v) => v / ((b.pickW + b.rndW) || 1) * 100),
-          rows: x.n.map((v, j) => ["lb-a" + (j + 1), t("lo.aspect" + (j + 1)), `${v} · ${fmtPct(pct(x.w[j], v))}`]) } : null;
+          rows: x.n.map((v, j) => ["lb-a" + (j + 1), t("lo.aspect" + (j + 1)), fmtPct(pct(x.w[j], v)), v]) } : null;
       };
       const bonuses = [...B.values()].map((b) => ({ asp: aspOf(b), title: `${codeName(b.c)} — ${t("lab.chosen")}: ${b.pick}, ${fmtPct(pct(b.pickW, b.pick))} · ${t("lab.rolled")}: ${b.rnd}, ${fmtPct(pct(b.rndW, b.rnd))}`,
         icon: icon(b.c, 43), pick: pct(b.pick, ownP.length || 1), wrp: b.pick ? pct(b.pickW, b.pick) : null, wrr: b.rnd ? pct(b.rndW, b.rnd) : null,
         // Overall: the picked and the rolled games together, split by each one's share of the wins.
         wra: b.pick + b.rnd ? pct(b.pickW + b.rndW, b.pick + b.rnd) : null,
-        seg: b.pickW + b.rndW ? [b.pickW / (b.pickW + b.rndW) * 100, b.rndW / (b.pickW + b.rndW) * 100] : [0, 0], tipKeys: ["wra", "wrp", "wrr"] }))
+        seg: b.pickW + b.rndW ? [b.pickW / (b.pickW + b.rndW) * 100, b.rndW / (b.pickW + b.rndW) * 100] : [0, 0], tipKeys: ["wra", "wrp", "wrr"], cnt: { pick: b.pick, wra: b.pick + b.rnd, wrp: b.pick, wrr: b.rnd } }))
         .sort((x, y) => (y[LAB.bsort] ?? -1) - (x[LAB.bsort] ?? -1) || y.pick - x.pick);
       // The Draconid's aspects, counted like the bonuses: how often each was taken (of the race's games) and the win rate with it.
       const aspects = G.races[c] && G.races[c].en === "Draconid" ? [1, 2, 3].map((j) => {

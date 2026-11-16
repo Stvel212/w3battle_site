@@ -95,7 +95,7 @@ function labPatchEffect(box, games) {
       v: { race: codeName(c), wb: b.picks ? b.wr : null, wa: a.picks ? a.wr : null, d: a.picks && b.picks ? Math.round((a.wr - b.wr) * 10) / 10 : null, pb, pa, dp: Math.round((pa - pb) * 10) / 10 } };
   });
   const val = (r) => r.v[S.k];
-  const rows = raw.sort((x, y) => x.few - y.few || (val(x) == null) - (val(y) == null) || (S.k === "race" ? String(val(x)).localeCompare(String(val(y))) * S.dir : ((val(x) ?? 0) - (val(y) ?? 0)) * S.dir));
+  const rows = raw.sort((x, y) => (val(x) == null) - (val(y) == null) || (S.k === "race" ? String(val(x)).localeCompare(String(val(y))) * S.dir : ((val(x) ?? 0) - (val(y) ?? 0)) * S.dir));
   const signed = (v, unit) => v == null ? "—" : `<b class="${v > 0 ? "lpeup" : v < 0 ? "lpedn" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${String(Math.abs(v)).replace(".", lang === "ru" ? "," : ".")}${unit}</b>`;
   const opts = (list, cur) => list.map((v) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
   // Two measures, each as: the older patch's value (grey, small), the change in the middle (green or red), the newer patch's value.
@@ -105,7 +105,7 @@ function labPatchEffect(box, games) {
   const triple = (before, delta, after, gamesB, gamesA) => `<td class="lpem"><span class="lpe3"><span class="lpes" title="${esc(gamesB)}">${before}</span>${signed(delta, "")}<span class="lpes" title="${esc(gamesA)}">${after}</span></span></td>`;
   const row = (r) => `<tr${r.few ? ` title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 32)}<span>${esc(codeName(r.c))}</span></a></td>
     ${triple(fmtPct(r.b.wr), r.d, fmtPct(r.a.wr), fmtInt(r.b.picks), fmtInt(r.a.picks))}${triple(fmtPct(r.pb), r.dp, fmtPct(r.pa), fmtInt(r.b.picks), fmtInt(r.a.picks))}</tr>`;  // Four tables side by side, the sorted list cut in four.
-  const per = Math.ceil(rows.length / 4), parts = [0, 1, 2, 3].map((i) => rows.slice(i * per, (i + 1) * per)).filter((p) => p.length);
+  const per = Math.ceil(rows.length / 5), parts = [0, 1, 2, 3, 4].map((i) => rows.slice(i * per, (i + 1) * per)).filter((p) => p.length);
   box.innerHTML = `<div class="labhead labhead3"><p class="muted small labhint">${t("lab.pe.hint", { a: fmtInt(A.length), b: fmtInt(B.length), n: LAB_PE_MIN })}</p><h2 class="labh">${t("lab.pe.title")}</h2>
       <div class="labhr"><div class="labctl"><label>${t("lab.pe.patch")} <select id="lpea">${opts(vers.slice(0, -1), LAB.peA)}</select></label>
         <label>${t("lab.pe.vs")} <select id="lpeb">${opts(older, LAB.peB)}</select></label></div></div></div>

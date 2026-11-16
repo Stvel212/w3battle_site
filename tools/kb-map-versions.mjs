@@ -146,7 +146,9 @@ export async function buildVersion(version, mapFile, races, refs) {
     if (!art) for (const r of refs.filter(same)) { const o = r.map[kind][id]; if (o && ART[kind](o.mods, lvl)) { art = ART[kind](o.mods, lvl); break; } }
     // The game's default icon: the same object's icon in a wiki sprite. Else it stays
     // missing here, and tools/kb-game-icons.mjs adds the game's own art for its base.
-    const src = art ? artIcons[art.toLowerCase()] ?? imported(art) : refs.filter(same).map((r) => r.byId[kind + ':' + key] ?? r.byId[kind + ':' + id]).find(Boolean);
+    // A picture the map imports is the one it shows: a wiki sprite's icon of that art path
+    // can be another object's (Rogue's Mortar showed a panda).
+    const src = art ? imported(art) ?? artIcons[art.toLowerCase()] :refs.filter(same).map((r) => r.byId[kind + ':' + key] ?? r.byId[kind + ':' + id]).find(Boolean);
     if (src) icons.set(key, src);
     else missing.add(art || id);
   };

@@ -104,8 +104,8 @@ function labPatchEffect(box, games) {
   const thead = `<thead><tr>${heads.map(([k, label, sub]) => `<th data-s="${k}" class="${sub ? "lpem" : ""}" aria-sort="${S.k === k ? (S.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="lpesort">${esc(label)}${arrow(k)}</button>${sub ? `<span class="lpesub"><i>${esc(LAB.peB)}</i><i>Δ</i><i>${esc(LAB.peA)}</i></span>` : ""}</th>`).join("")}</tr></thead>`;
   const triple = (before, delta, after, gamesB, gamesA) => `<td class="lpem"><span class="lpe3"><span class="lpes" title="${esc(gamesB)}">${before}</span>${signed(delta, "")}<span class="lpes" title="${esc(gamesA)}">${after}</span></span></td>`;
   const row = (r) => `<tr${r.few ? ` title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 32)}<span>${esc(codeName(r.c))}</span></a></td>
-    ${triple(fmtPct(r.b.wr), r.d, fmtPct(r.a.wr), fmtInt(r.b.picks), fmtInt(r.a.picks))}${triple(fmtPct(r.pb), r.dp, fmtPct(r.pa), fmtInt(r.b.picks), fmtInt(r.a.picks))}</tr>`;  // Three tables side by side, the sorted list cut in three.
-  const per = Math.ceil(rows.length / 3), parts = [0, 1, 2].map((i) => rows.slice(i * per, (i + 1) * per)).filter((p) => p.length);
+    ${triple(fmtPct(r.b.wr), r.d, fmtPct(r.a.wr), fmtInt(r.b.picks), fmtInt(r.a.picks))}${triple(fmtPct(r.pb), r.dp, fmtPct(r.pa), fmtInt(r.b.picks), fmtInt(r.a.picks))}</tr>`;  // Four tables side by side, the sorted list cut in four.
+  const per = Math.ceil(rows.length / 4), parts = [0, 1, 2, 3].map((i) => rows.slice(i * per, (i + 1) * per)).filter((p) => p.length);
   box.innerHTML = `<div class="labhead labhead3"><p class="muted small labhint">${t("lab.pe.hint", { a: fmtInt(A.length), b: fmtInt(B.length), n: LAB_PE_MIN })}</p><h2 class="labh">${t("lab.pe.title")}</h2>
       <div class="labhr"><div class="labctl"><label>${t("lab.pe.patch")} <select id="lpea">${opts(vers.slice(0, -1), LAB.peA)}</select></label>
         <label>${t("lab.pe.vs")} <select id="lpeb">${opts(older, LAB.peB)}</select></label></div></div></div>

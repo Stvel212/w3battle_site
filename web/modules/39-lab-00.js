@@ -323,7 +323,9 @@ function labAspectShares(ms, c) {
     const won = p.place === 1, a = p.aspect;
     n++, won && w++, a >= 1 && a <= 3 && (cnt[a - 1]++, won && win[a - 1]++);
   }));
-  return cnt.some(Boolean) ? { pick: cnt.map((v) => v / (n || 1) * 100), wr: win.map((v) => v / (w || 1) * 100) } : null;
+  return cnt.some(Boolean) ? { pick: cnt.map((v) => v / (n || 1) * 100), wr: win.map((v) => v / (w || 1) * 100),
+    // The tooltip's lines: each aspect with the games it was taken in and the win rate with it.
+    rows: cnt.map((v, j) => ["lb-a" + (j + 1), t("lo.aspect" + (j + 1)), `${v} · ${fmtPct(pct(win[j], v))}`]) } : null;
 }
 // Paired columns (two values per item, 0..100) with the item's icon under them.
 // With cut, the chart stops at the first mark (25/50/75/100%) the values reach.
@@ -332,7 +334,7 @@ function labColumns(items, keys, ref, cut) {
   const mx = Math.max(0, ...items.flatMap((x) => keys.map((k) => x[k] || 0))), top = cut ? [25, 50, 75, 100].find((v) => mx <= v) || 100 : 100;
   const scale = cut ? ` style="--lab-h:calc(var(--lab-full, 300px) * ${top / 100});--lab-step:calc(var(--lab-full, 300px) / 4)"` : "";
   return `<div class="labchart"${scale}><div class="labaxis">${[100, 75, 50, 25, 0].filter((v) => v <= top).map((v) => `<span style="bottom:${v / top * 100}%">${v}%</span>`).join("")}</div>
-    <div class="labcols k${keys.length}">${ref != null && ref <= top ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / top} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, (x.tipKeys || keys).map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]))}>
+    <div class="labcols k${keys.length}">${ref != null && ref <= top ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / top} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, [...(x.tipKeys || keys).map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]), ...(x.asp ? x.asp.rows : [])])}>
       <div class="labbars">${keys.map((k) => `<i class="lb-${k}${LAB.off.has("lb-" + k) ? " off" : ""}" style="height:${Math.max(0.5, Math.min(100, (x[k] || 0) / top * 100))}%">${k === "wra" && x.seg ? `<b class="lb-wrp${LAB.off.has("lb-wrp") ? " off" : ""}" style="height:${x.seg[0]}%"></b><b class="lb-wrr${LAB.off.has("lb-wrr") ? " off" : ""}" style="height:${x.seg[1]}%"></b>` : ""}${x.asp && x.asp[k] ? `<u class="labasp">${x.asp[k].map((h, j) => `<b class="lb-a${j + 1}${LAB.off.has("lb-a" + (j + 1)) ? " off" : ""}" style="height:${h.toFixed(2)}%"></b>`).join("")}</u>` : ""}<span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
 }
 // Four columns per item, the share of its games finished in each place.
@@ -398,6 +400,20 @@ const labToggleWire = (id, cur, set) => $("#" + id).onclick = (e) => {
   const m = b.dataset.m || (cur() === "places" ? "metrics" : "places");
   $("#" + id + " .labsw").setAttribute("aria-checked", m === "places"), set(m);
 };
+// The Draconid's pack of the latest data version holds the pictures of the Dragon Aspects (RM0n blue, RM0o black, RM0p green); without it the stats show plates.
+const LAB_ASPECT_IDS = ["RM0n", "RM0o", "RM0p"];
+async function labAspectPack() {
+  try {
+    const code = labRaceCodes().find((c) => G.races[c].en === "Draconid"), vers = await kbFetch("versions"), ver = vers.history.includes(vers.latest) ? vers.latest : "";
+    LAB.aspPack = await kbRace(code, ver);
+  } catch {
+    LAB.aspPack = null;
+  }
+}
+const labAspectIcon = (j) => {
+  const pack = LAB.aspPack, id = LAB_ASPECT_IDS[j - 1];
+  return pack && pack.icons && pack.icons[id] ? kbIcon(pack, id, 43, t("lo.aspect" + j)) : `<span class="labaspb lb-a${j}" style="--c:#${ASPECT_COLOR[j]}">${esc(t("lo.aspect" + j).replace(/ ?(Aspect|аспект)$/i, ""))}</span>`;
+};
 async function labStats() {
   labColTipWire();
   app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
@@ -407,7 +423,7 @@ async function labStats() {
     <div id="labsb">${loadingBox()}</div></main></div></div>`;
   let all;
   try {
-    [all] = await Promise.all([loadMatches(!0), loadLadderPool().catch(() => null)]), all = all.filter((m) => m.hasStats);
+    [all] = await Promise.all([loadMatches(!0), loadLadderPool().catch(() => null), labAspectPack()]), all = all.filter((m) => m.hasStats);
   } catch {
     $("#labsb").innerHTML = errorBox();
     return;
@@ -468,7 +484,7 @@ async function labStats() {
       list.sort((a, b) => pi >= 0 ? share(b, pi) - share(a, pi) : LAB.sort === "pick" ? b.pick - a.pick : LAB.sort === "place" ? (a.r.place ?? 9) - (b.r.place ?? 9) : (b.wr ?? -1) - (a.wr ?? -1) || b.pick - a.pick);
       $("#labhint").textContent = t("lab.pickHint", { n: total });
       $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list, LAB.ref, !0) + labPlaceLegend() :
-        labColumns(list, ["pick", "wr"], LAB.ref, !0) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")], ...(list.some((x) => x.asp) ? [1, 2, 3].map((j) => ["lb-a" + j, t("lo.aspect" + j)]) : [])]);
+        labColumns(list, ["pick", "wr"], LAB.ref, !0) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]);
     }
     // All games of the source and version, the chosen percentile range brighter.
     function mmrHist() {
@@ -567,7 +583,24 @@ async function labStats() {
         const won = p.place === 1, [rnd, picked] = p.bonus;
         rnd && (bonusOf(rnd).rnd++, won && bonusOf(rnd).rndW++), picked && (bonusOf(picked).pick++, won && bonusOf(picked).pickW++);
       });
-      const bonuses = [...B.values()].map((b) => ({ title: `${codeName(b.c)} — ${t("lab.chosen")}: ${b.pick}, ${fmtPct(pct(b.pickW, b.pick))} · ${t("lab.rolled")}: ${b.rnd}, ${fmtPct(pct(b.rndW, b.rnd))}`,
+      // The Draconid's aspects on each bonus: of the games the bonus was picked in, and of the wins with it, the share of each aspect (the tint on the bars),
+      // and in the tooltip the games with the bonus (rolled or picked) under each aspect with the win rate.
+      const BA = new Map();
+      G.races[c] && G.races[c].en === "Draconid" && ownP.forEach((p) => {
+        const a = p.aspect;
+        if (!(a >= 1 && a <= 3)) return;
+        const [r, pk] = p.bonus || [], won = p.place === 1;
+        new Set([r, pk].filter(Boolean)).forEach((code) => {
+          const x = BA.get(code) || { pk: [0, 0, 0], win: [0, 0, 0], n: [0, 0, 0], w: [0, 0, 0] };
+          code === pk && x.pk[a - 1]++, x.n[a - 1]++, won && (x.win[a - 1]++, x.w[a - 1]++), BA.set(code, x);
+        });
+      });
+      const aspOf = (b) => {
+        const x = BA.get(b.c);
+        return x && x.n.some(Boolean) ? { pick: x.pk.map((v) => v / (b.pick || 1) * 100), wra: x.win.map((v) => v / ((b.pickW + b.rndW) || 1) * 100),
+          rows: x.n.map((v, j) => ["lb-a" + (j + 1), t("lo.aspect" + (j + 1)), `${v} · ${fmtPct(pct(x.w[j], v))}`]) } : null;
+      };
+      const bonuses = [...B.values()].map((b) => ({ asp: aspOf(b), title: `${codeName(b.c)} — ${t("lab.chosen")}: ${b.pick}, ${fmtPct(pct(b.pickW, b.pick))} · ${t("lab.rolled")}: ${b.rnd}, ${fmtPct(pct(b.rndW, b.rnd))}`,
         icon: icon(b.c, 43), pick: pct(b.pick, ownP.length || 1), wrp: b.pick ? pct(b.pickW, b.pick) : null, wrr: b.rnd ? pct(b.rndW, b.rnd) : null,
         // Overall: the picked and the rolled games together, split by each one's share of the wins.
         wra: b.pick + b.rnd ? pct(b.pickW + b.rndW, b.pick + b.rnd) : null,
@@ -576,7 +609,7 @@ async function labStats() {
       // The Draconid's aspects, counted like the bonuses: how often each was taken (of the race's games) and the win rate with it.
       const aspects = G.races[c] && G.races[c].en === "Draconid" ? [1, 2, 3].map((j) => {
         const g = ownP.filter((p) => p.aspect === j), wins = g.filter((p) => p.place === 1).length;
-        return { n: g.length, title: `${t("lo.aspect" + j)} — ${g.length} ${t("races.picks")}, ${fmtPct(pct(wins, g.length))}`, icon: `<span class="labaspb lb-a${j}" style="--c:#${ASPECT_COLOR[j]}">${esc(t("lo.aspect" + j).replace(/ ?(Aspect|аспект)$/i, ""))}</span>`,
+        return { n: g.length, title: `${t("lo.aspect" + j)} — ${g.length} ${t("races.picks")}, ${fmtPct(pct(wins, g.length))}`, icon: labAspectIcon(j),
           pick: pct(g.length, ownP.length || 1), wr: g.length ? pct(wins, g.length) : null };
       }) : [];
       const aspectBlock = aspects.some((x) => x.n) ? `<div class="labsub"><h4>${t("lab.aspects")}</h4>${labColumns(aspects, ["pick", "wr"], LAB.ref, !0)}${labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]])}</div>` : "";

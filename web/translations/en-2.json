@@ -647,7 +647,7 @@
       "patch": "Patch",
       "vs": "against",
       "race": "Race",
-      "hint": "Games: {a} on the patch, {b} on the one compared. Under each percentage, the race's games; a race with fewer than {n} in either is dimmed and listed last.",
+      "hint": "Games: {a} on the patch, {b} on the one compared. The race's games are in the tooltip of each percentage; a race with fewer than {n} in either is listed last.",
       "few": "Fewer than {n} games in one of the patches: the change says little"
     },
     "metrics": "Metrics",

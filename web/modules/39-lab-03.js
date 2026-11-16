@@ -88,6 +88,7 @@ function labPatchEffect(box, games) {
   const of = (v) => games.filter((m) => verKey(m.ver) === v), A = of(LAB.peA), B = of(LAB.peB), sa = raceStats(A).R, sb = raceStats(B).R;
   // Sorted by the header clicked (the biggest winrate change first to begin with); a race with too few games stays last.
   const S = LAB.peSort || (LAB.peSort = { k: "d", dir: -1 });
+  ["race", "d", "dp"].includes(S.k) || (S.k = "d", S.dir = -1);
   const raw = labRaceCodes().map((c) => {
     const a = sa[c], b = sb[c], few = a.picks < LAB_PE_MIN || b.picks < LAB_PE_MIN, pa = pct(a.picks, A.length), pb = pct(b.picks, B.length);
     return { c, a, b, few, pa, pb, d: a.picks && b.picks ? Math.round((a.wr - b.wr) * 10) / 10 : null, dp: Math.round((pa - pb) * 10) / 10,
@@ -96,13 +97,14 @@ function labPatchEffect(box, games) {
   const val = (r) => r.v[S.k];
   const rows = raw.sort((x, y) => x.few - y.few || (val(x) == null) - (val(y) == null) || (S.k === "race" ? String(val(x)).localeCompare(String(val(y))) * S.dir : ((val(x) ?? 0) - (val(y) ?? 0)) * S.dir));
   const signed = (v, unit) => v == null ? "—" : `<b class="${v > 0 ? "lpeup" : v < 0 ? "lpedn" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${String(Math.abs(v)).replace(".", lang === "ru" ? "," : ".")}${unit}</b>`;
-  const cell = (r) => `<span title="${esc(fmtInt(r.picks))}">${fmtPct(r.wr)}</span>`;
   const opts = (list, cur) => list.map((v) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
-  const heads = [["race", t("lab.pe.race"), 0], ["wb", `${t("lab.wr")} ${LAB.peB}`, 1], ["wa", `${t("lab.wr")} ${LAB.peA}`, 1], ["d", `Δ ${t("lab.wr")}`, 1], ["pb", `${t("lab.pick")} ${LAB.peB}`, 1], ["pa", `${t("lab.pick")} ${LAB.peA}`, 1], ["dp", `Δ ${t("lab.pick")}`, 1]];
-  const thead = `<thead><tr>${heads.map(([k, label, n]) => `<th${n ? ' class="n"' : ""} data-s="${k}" aria-sort="${S.k === k ? (S.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="lpesort">${esc(label)}${S.k === k ? (S.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}</tr></thead>`;
-  const row = (r) => `<tr${r.few ? ` class="lpefew" title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 24)}<span>${esc(codeName(r.c))}</span></a></td>
-    <td class="n">${cell(r.b)}</td><td class="n">${cell(r.a)}</td><td class="n">${signed(r.d, "")}</td><td class="n">${fmtPct(r.pb)}</td><td class="n">${fmtPct(r.pa)}</td><td class="n">${signed(r.dp, "")}</td></tr>`;
-  // Three tables side by side, the sorted list cut in three.
+  // Two measures, each as: the older patch's value (grey, small), the change in the middle (green or red), the newer patch's value.
+  const heads = [["race", t("lab.pe.race"), ""], ["d", t("lab.wr"), 1], ["dp", t("lab.pick"), 1]];
+  const arrow = (k) => S.k === k ? (S.dir > 0 ? " ▲" : " ▼") : "";
+  const thead = `<thead><tr>${heads.map(([k, label, sub]) => `<th data-s="${k}" class="${sub ? "lpem" : ""}" aria-sort="${S.k === k ? (S.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="lpesort">${esc(label)}${arrow(k)}</button>${sub ? `<span class="lpesub"><i>${esc(LAB.peB)}</i><i>Δ</i><i>${esc(LAB.peA)}</i></span>` : ""}</th>`).join("")}</tr></thead>`;
+  const triple = (before, delta, after, gamesB, gamesA) => `<td class="lpem"><span class="lpe3"><span class="lpes" title="${esc(gamesB)}">${before}</span>${signed(delta, "")}<span class="lpes" title="${esc(gamesA)}">${after}</span></span></td>`;
+  const row = (r) => `<tr${r.few ? ` title="${esc(t("lab.pe.few", { n: LAB_PE_MIN }))}"` : ""}><td><a class="lpec" href="/lab/race/${labSlug(r.c)}">${icon(r.c, 32)}<span>${esc(codeName(r.c))}</span></a></td>
+    ${triple(fmtPct(r.b.wr), r.d, fmtPct(r.a.wr), fmtInt(r.b.picks), fmtInt(r.a.picks))}${triple(fmtPct(r.pb), r.dp, fmtPct(r.pa), fmtInt(r.b.picks), fmtInt(r.a.picks))}</tr>`;  // Three tables side by side, the sorted list cut in three.
   const per = Math.ceil(rows.length / 3), parts = [0, 1, 2].map((i) => rows.slice(i * per, (i + 1) * per)).filter((p) => p.length);
   box.innerHTML = `<div class="labhead labhead3"><p class="muted small labhint">${t("lab.pe.hint", { a: fmtInt(A.length), b: fmtInt(B.length), n: LAB_PE_MIN })}</p><h2 class="labh">${t("lab.pe.title")}</h2>
       <div class="labhr"><div class="labctl"><label>${t("lab.pe.patch")} <select id="lpea">${opts(vers.slice(0, -1), LAB.peA)}</select></label>

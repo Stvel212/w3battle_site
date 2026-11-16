@@ -2033,3 +2033,16 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
 .lpe .lpec { gap: 5px; }
 .lpe .lpec .ic { flex: none; }
 @media (max-width: 1100px) { .lpegrid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Effect of the patch, two measures: the older patch's value, the change (green or red) in the middle, the newer patch's value. */
+.lpe th.lpem, .lpe td.lpem { text-align: center; }
+.lpe .lpesub, .lpe .lpe3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.4em, auto) minmax(0, 1fr); align-items: center; column-gap: 8px; }
+.lpe .lpesub { margin-top: 2px; font-size: .62rem; color: var(--muted); font-style: normal; letter-spacing: 0; }
+.lpe .lpesub i { font-style: normal; }
+.lpe .lpesub i:first-child, .lpe .lpe3 .lpes:first-child { text-align: right; }
+.lpe .lpesub i:last-child, .lpe .lpe3 .lpes:last-child { text-align: left; }
+.lpe .lpes { color: var(--muted); font-size: .72rem; }
+.lpe .lpe3 b { font-size: 1rem; font-weight: 700; }
+.lpe tr.lpefew { opacity: 1; }
+.lpe .lpec { gap: 8px; font-size: .9rem; }
+.lpe td { padding-block: 5px; }

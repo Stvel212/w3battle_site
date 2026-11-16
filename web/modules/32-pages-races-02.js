@@ -2,14 +2,15 @@
 // from the static files tools/kb-import.mjs writes to web/kb.
 // Earlier map versions (tools/kb-versions.mjs) are served from /assets/kb-v1/<version>
 // ("1.58b fix2" from 1.58b-fix2); "" is the latest.
-const KB_ROOT = "__SITE_ASSETS__/kb", KB = { files: {} };
+// Their URLs carry the build's digest of /assets/kb-v1, served immutable: a rebuilt version is fetched anew.
+const KB_ROOT = "__SITE_ASSETS__/kb", KB = { files: {} }, KB_REV = "?r=__KB_REVISION__";
 const kbBase = (ver) => ver ? `/assets/kb-v1/${encodeURIComponent(ver.replace(/ /g, "-"))}` : KB_ROOT;
 function kbFetch(name, ver = "") {
   const id = ver + "/" + name;
-  return KB.files[id] || (KB.files[id] = window.fetch(kbBase(ver) + "/" + name + ".json", { headers: { Accept: "application/json" } }).then((r) => {
+  return KB.files[id] || (KB.files[id] = window.fetch(kbBase(ver) + "/" + name + ".json" + (ver ? KB_REV : ""), { headers: { Accept: "application/json" } }).then((r) => {
     if (!r.ok) throw new Error("kb " + r.status);
     return r.json();
-  }).then((pack) => (pack.base = kbBase(ver), pack)).catch((e) => {
+  }).then((pack) => (pack.base = kbBase(ver), pack.q = ver ? KB_REV : "", pack)).catch((e) => {
     delete KB.files[id];
     throw e;
   }));
@@ -51,7 +52,7 @@ function kbIcon(pack, id, size = 40, title) {
   const ic = pack && pack.icons || {}, key = kbIconId(pack, id), r = ic[key], tt = esc(title || id);
   if (!r || !pack.sprite) return `<span class="kbi blank" style="width:${size}px;height:${size}px" role="img" aria-label="${tt}" title="${tt}">${esc(initials(title || id))}</span>`;
   const k = size / r[2], px = (v) => +(v * k).toFixed(2) + "px";
-  return `<span class="kbi" role="img" aria-label="${tt}" title="${tt}" style="width:${size}px;height:${size}px;background-image:url(${pack.base || KB_ROOT}/img/${esc(pack.key)}.webp);background-size:${px(pack.sprite.w)} ${px(pack.sprite.h)};background-position:-${px(r[0])} -${px(r[1])}"></span>`;
+  return `<span class="kbi" role="img" aria-label="${tt}" title="${tt}" style="width:${size}px;height:${size}px;background-image:url(${pack.base || KB_ROOT}/img/${esc(pack.key)}.webp${pack.q || ""});background-size:${px(pack.sprite.w)} ${px(pack.sprite.h)};background-position:-${px(r[0])} -${px(r[1])}"></span>`;
 }
 const kbNum = (v) => v == null || v === "" || v === " - " || /NaN|undefined/.test(String(v)) ? "—" : typeof v == "number" ? fmtNum(Math.round(v * 100) / 100) : esc(String(v).trim());
 function fmtNum(v) {

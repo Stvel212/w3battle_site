@@ -2007,3 +2007,20 @@ html.d2 .top #skin { width: auto; height: auto; min-height: 0; padding: 0; borde
 html.d2 .top #skin button { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; padding: 3px 10px 3px 4px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: .8rem; cursor: pointer; box-shadow: none; }
 html.d2 .top #skin .skdot { display: block; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ember); }
 html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outline-offset: 1px; }
+
+/* The profile button takes the row's room, the bell stays on its right. */
+@media (min-width: 1200px) {
+  html.d2 .top .tools { flex-wrap: nowrap; }
+  html.d2 .top .tools > #userchip { flex: 1 1 0; min-width: 0; }
+}
+
+/* Side menu top row: the collapse button beside the language selector, both a little smaller and away from the logo. */
+@media (min-width: 1200px) {
+  html.d2 .railbtn { top: 22px; left: calc(var(--rail-w) - 42px); width: 24px; height: 24px; border-radius: 6px; }
+  html.d2 .railbtn svg { width: 15px; height: 15px; }
+  html.d2.railmin .railbtn { left: 12px; top: 12px; width: 30px; height: 30px; }
+  html.d2.railmin .railbtn svg { width: 18px; height: 18px; }
+  html.d2 .brandrow #lang { margin-right: 32px; padding: 2px 8px 2px 3px; gap: 4px; font-size: .75rem; }
+  html.d2 .brandrow #lang img { width: 16px; height: 16px; }
+  html.d2 .brandrow .brand { margin-right: 8px; }
+}

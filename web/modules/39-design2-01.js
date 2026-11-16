@@ -49,13 +49,10 @@ function navHtml(keys) {
 }
 // On wide screens the menu rail hides behind its button and comes back by it; the
 // choice is kept for the visitor. Drawn again with the shell, in its language.
-// The collapse button stands level with the first group's title (PLAY) of the side menu.
+// The collapse button stands in the top row of the side menu, beside the language selector (CSS places it).
 function railAlign() {
-  const btn = $("#railbtn"), g = document.querySelector(".top .nglabel");
-  if (!btn) return;
-  if (document.documentElement.classList.contains("railmin") || !g || !innerWidth || innerWidth < 1200) return void (btn.style.top = "");
-  const r = g.getBoundingClientRect();
-  btn.style.top = Math.round(r.top + r.height / 2 - btn.offsetHeight / 2) + "px";
+  const btn = $("#railbtn");
+  btn && (btn.style.top = "");
 }
 function railSync() {
   let btn = $("#railbtn");

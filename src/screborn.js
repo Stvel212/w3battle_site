@@ -62,9 +62,14 @@ export async function fillScrebornStatistics(db, fetcher = fetch, now = Date.now
   }
 }
 
-// The map's own statistics win; screborn's stand in for a game that has none.
-export function withScreborn(view, payload, players) {
+// The map's own statistics win; screborn's, then the game's W3Champions replay
+// (src/w3c-replay.js), stand in for a game that has none.
+export function withScreborn(view, payload, players, source = "screborn") {
   if (view.status !== "missing" || !payload) return view;
   const stats = JSON.parse(payload), scoredWinner = players.find((p) => p.result === "WIN");
-  return scoredWinner && scoredWinner.slot !== stats.winner_slot ? view : { status: "reported", source: "screborn", reporters: [], ...stats };
+  return scoredWinner && scoredWinner.slot !== stats.winner_slot ? view : { status: "reported", source, reporters: [], ...stats };
 }
+// The stand-in's payload and source for one match, as SQL columns.
+export const standIn = (match) => `COALESCE((SELECT payload FROM screborn_statistics WHERE match_id=${match}),
+    (SELECT payload FROM w3c_gaps WHERE match_id=${match} AND payload IS NOT NULL)) AS screborn_json,
+  CASE WHEN EXISTS(SELECT 1 FROM screborn_statistics WHERE match_id=${match}) THEN 'screborn' ELSE 'w3c_replay' END AS stand_in_source`;

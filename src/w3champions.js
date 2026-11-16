@@ -1,6 +1,7 @@
 import { digest, isBattleTag } from "./http.js";
 import { countryCodes } from "./player-country.js";
 import { attachLate, attachPicks, attachStaged, findLinks } from "./w3c-link.js";
+import { fillReplayStatistics } from "./w3c-replay.js";
 
 // W3Champions hosts Survival Chaos Reborn as its own FFA mode. FLO renames every
 // player "Player N" in game, so the map can never declare BattleTags there: the
@@ -41,6 +42,7 @@ export async function importW3Champions(db, fetcher = fetch, now = Date.now()) {
     await isolated(() => recordRatings(db, [...found.values()], since));
     await isolated(() => linkLate(db, [...found.values()].filter((g) => known.has(g.id))));
     await isolated(() => attachLeftovers(db));
+    await isolated(() => fillReplayStatistics(db, [...found.values()], fetcher, now));
   } catch {
     console.error("w3ladder_w3c_import_failed");
   }

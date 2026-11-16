@@ -23,8 +23,10 @@ function w3cMatch(n, start, { players = tags, winner = 0, mode = 1002, teams, co
 }
 
 function api(pages) {
-  const calls = [];
+  const calls = [], replays = [];
   const fetcher = async (url) => {
+    // A game five hours old without statistics: its replay (src/w3c-replay.js), not found here.
+    if (url.includes("/api/replays/")) return replays.push(url), new Response("", { status: 404 });
     calls.push(url);
     const offset = +new URL(url).searchParams.get("offset");
     const matches = pages[offset / 50] ?? [];

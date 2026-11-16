@@ -1,5 +1,5 @@
 import { ApiError, isSlot } from "./http.js";
-import { withScreborn } from "./screborn.js";
+import { standIn, withScreborn } from "./screborn.js";
 
 // r3: winner(1), duration seconds(6), then four 72-hex player records.
 // Each record: race/bonus1/bonus2/aura/ultimate (5*8), place(1), alive(6),
@@ -79,6 +79,7 @@ export async function matchStatistics(db, id, players) {
     AND EXISTS(SELECT 1 FROM ladder_receipts r WHERE r.ticket=s.ticket AND r.slot=st.sender_slot AND r.event='s')
     AND EXISTS(SELECT 1 FROM ladder_receipts r WHERE r.ticket=s.ticket AND r.slot=st.sender_slot AND r.event IN ('l','w0','w1','w2','w3'))
     ORDER BY st.sender_slot`).bind(id).all();
-  const screborn = results.length ? null : await db.prepare("SELECT payload FROM screborn_statistics WHERE match_id=?").bind(id).first();
-  return withScreborn(statisticsView(results.map((r) => ({ ...r, payload: JSON.parse(r.payload) })), players), screborn?.payload, players);
+  const screborn = results.length ? null : await db.prepare(`SELECT ${standIn("?1")}`).bind(id).first();
+  return withScreborn(statisticsView(results.map((r) => ({ ...r, payload: JSON.parse(r.payload) })), players),
+    screborn?.screborn_json, players, screborn?.stand_in_source);
 }

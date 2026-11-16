@@ -1066,5 +1066,11 @@
     "n": "Spirit Of Corruption",
     "d": "Ranged Unit\nStrong Vs Spellcaster\nWeak Vs Melee Unit",
     "i": 890
+  },
+  "A3C0": {
+    "k": "aura",
+    "n": "Phantom Carriage",
+    "d": "Every 20 sec sends Phantom Carriage from each Barrack in clock-wise order.\n\nUnique Aura",
+    "i": 1038
   }
 }

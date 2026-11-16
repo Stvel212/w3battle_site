@@ -312,6 +312,19 @@ pages.lab = async function(kind, code) {
   $("#labbody").innerHTML = labRaceBody(code, pack, raceStats(ms).R, labItemStats(own, "bonus"), labItemStats(own, "aura"), labAspectStats(own, pack));
   labTipWire($("#labbody"));
 };
+// The Draconid's Dragon Aspects in the games: for each aspect (1 blue, 2 black, 3 green) its share of the race's picks and of its wins, as the heights
+// (percent of the bar) of the hatching in the race's pick and win bars. Null for any other race, or when no game recorded an aspect.
+function labAspectShares(ms, c) {
+  if (!G.races[c] || G.races[c].en !== "Draconid") return null;
+  let n = 0, w = 0;
+  const cnt = [0, 0, 0], win = [0, 0, 0];
+  ms.forEach((m) => m.players.forEach((p) => {
+    if (p.race !== c) return;
+    const won = p.place === 1, a = p.aspect;
+    n++, won && w++, a >= 1 && a <= 3 && (cnt[a - 1]++, won && win[a - 1]++);
+  }));
+  return cnt.some(Boolean) ? { pick: cnt.map((v) => v / (n || 1) * 100), wr: win.map((v) => v / (w || 1) * 100) } : null;
+}
 // Paired columns (two values per item, 0..100) with the item's icon under them.
 // With cut, the chart stops at the first mark (25/50/75/100%) the values reach.
 function labColumns(items, keys, ref, cut) {
@@ -320,7 +333,7 @@ function labColumns(items, keys, ref, cut) {
   const scale = cut ? ` style="--lab-h:calc(var(--lab-full, 300px) * ${top / 100});--lab-step:calc(var(--lab-full, 300px) / 4)"` : "";
   return `<div class="labchart"${scale}><div class="labaxis">${[100, 75, 50, 25, 0].filter((v) => v <= top).map((v) => `<span style="bottom:${v / top * 100}%">${v}%</span>`).join("")}</div>
     <div class="labcols k${keys.length}">${ref != null && ref <= top ? `<i class="labref" style="bottom:calc(var(--lab-ico, 30px) + ${ref / top} * var(--lab-h, 220px))"></i>` : ""}${items.map((x) => `<div class="labcol"${labColTip(x, (x.tipKeys || keys).map((k) => [`lb-${k}`, t("lab.ct." + k), fmtPct(x[k])]))}>
-      <div class="labbars">${keys.map((k) => `<i class="lb-${k}${LAB.off.has("lb-" + k) ? " off" : ""}" style="height:${Math.max(0.5, Math.min(100, (x[k] || 0) / top * 100))}%">${k === "wra" && x.seg ? `<b class="lb-wrp${LAB.off.has("lb-wrp") ? " off" : ""}" style="height:${x.seg[0]}%"></b><b class="lb-wrr${LAB.off.has("lb-wrr") ? " off" : ""}" style="height:${x.seg[1]}%"></b>` : ""}<span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
+      <div class="labbars">${keys.map((k) => `<i class="lb-${k}${LAB.off.has("lb-" + k) ? " off" : ""}" style="height:${Math.max(0.5, Math.min(100, (x[k] || 0) / top * 100))}%">${k === "wra" && x.seg ? `<b class="lb-wrp${LAB.off.has("lb-wrp") ? " off" : ""}" style="height:${x.seg[0]}%"></b><b class="lb-wrr${LAB.off.has("lb-wrr") ? " off" : ""}" style="height:${x.seg[1]}%"></b>` : ""}${x.asp && x.asp[k] ? `<u class="labasp">${x.asp[k].map((h, j) => `<b class="lb-a${j + 1}${LAB.off.has("lb-a" + (j + 1)) ? " off" : ""}" style="height:${h.toFixed(2)}%"></b>`).join("")}</u>` : ""}<span>${x[k] == null ? "" : Math.round(x[k])}</span></i>`).join("")}</div>${x.icon}</div>`).join("")}</div></div>`;
 }
 // Four columns per item, the share of its games finished in each place.
 function labPlaces(items, ref, cut) {
@@ -399,18 +412,18 @@ async function labStats() {
     $("#labsb").innerHTML = errorBox();
     return;
   }
-  const ofSrc = (m) => (m.src === "w3c") === (LAB.src === "w3c");
+  const ofSrc = (m) => LAB.src === "all" || (m.src === "w3c") === (LAB.src === "w3c");
   // The older W3Champions games are fetched only once W3Champions is chosen.
   const withArchive = async () => {
-    LAB.src !== "w3c" || all.some((m) => m.arch) || (all = all.concat(await labArchive().catch(() => [])));
+    LAB.src === "battle" || all.some((m) => m.arch) || (all = all.concat(await labArchive().catch(() => [])));
   };
-  // W3Champions and W3Battle games apart first, then the versions of the chosen one, named as recorded.
+  // W3Champions and W3Battle games apart (or both together) first, then the versions of the chosen ones, named as recorded.
   const versions = (auto) => {
     const vers = all.filter(ofSrc).map((m) => m.ver), opts = verOptions(vers);
     auto ? LAB.ver = verLatest(vers) : opts.includes(`value="${LAB.ver}"`) || (LAB.ver = "");
     $("#labver").innerHTML = `<option value="">${t("matches.allVer")}</option>${opts}`, $("#labver").value = LAB.ver;
   };
-  $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
+  $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"], ["all", t("lab.srcAll")]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
     <select id="labver" aria-label="${esc(t("match.version"))}"></select>`;
   $("#labsrc").onclick = (e) => {
     const b = e.target.closest("[data-src]");
@@ -449,13 +462,13 @@ async function labStats() {
           <label>${t("lab.sort")} <select id="labbsort">${["pick", "wra", "wrp", "wrr", "p1", "p2", "p3", "p4"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${/^p\d$/.test(k) ? t("lab.place", { n: k[1] }) : t("lab.b." + k)}</option>`).join("")}</select></label></div>${labToggle("labrm", LAB.rmode)}</div></div>
         ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
     function races() {
-      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 43)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places }));
+      const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 43)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places, asp: labAspectShares(ms, c) }));
       // Place 1-4: the share of the race's games finished in that place.
       const share = (x, i) => x.places[i] / (x.places.reduce((s, v) => s + v, 0) || 1), pi = /^p\d$/.test(LAB.sort) ? LAB.sort[1] - 1 : -1;
       list.sort((a, b) => pi >= 0 ? share(b, pi) - share(a, pi) : LAB.sort === "pick" ? b.pick - a.pick : LAB.sort === "place" ? (a.r.place ?? 9) - (b.r.place ?? 9) : (b.wr ?? -1) - (a.wr ?? -1) || b.pick - a.pick);
       $("#labhint").textContent = t("lab.pickHint", { n: total });
       $("#labrc").innerHTML = LAB.mode === "places" ? labPlaces(list, LAB.ref, !0) + labPlaceLegend() :
-        labColumns(list, ["pick", "wr"], LAB.ref, !0) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]);
+        labColumns(list, ["pick", "wr"], LAB.ref, !0) + labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")], ...(list.some((x) => x.asp) ? [1, 2, 3].map((j) => ["lb-a" + j, t("lo.aspect" + j)]) : [])]);
     }
     // All games of the source and version, the chosen percentile range brighter.
     function mmrHist() {
@@ -560,11 +573,18 @@ async function labStats() {
         wra: b.pick + b.rnd ? pct(b.pickW + b.rndW, b.pick + b.rnd) : null,
         seg: b.pickW + b.rndW ? [b.pickW / (b.pickW + b.rndW) * 100, b.rndW / (b.pickW + b.rndW) * 100] : [0, 0], tipKeys: ["wra", "wrp", "wrr"] }))
         .sort((x, y) => (y[LAB.bsort] ?? -1) - (x[LAB.bsort] ?? -1) || y.pick - x.pick);
+      // The Draconid's aspects, counted like the bonuses: how often each was taken (of the race's games) and the win rate with it.
+      const aspects = G.races[c] && G.races[c].en === "Draconid" ? [1, 2, 3].map((j) => {
+        const g = ownP.filter((p) => p.aspect === j), wins = g.filter((p) => p.place === 1).length;
+        return { n: g.length, title: `${t("lo.aspect" + j)} — ${g.length} ${t("races.picks")}, ${fmtPct(pct(wins, g.length))}`, icon: `<span class="labaspb lb-a${j}" style="--c:#${ASPECT_COLOR[j]}">${esc(t("lo.aspect" + j).replace(/ ?(Aspect|аспект)$/i, ""))}</span>`,
+          pick: pct(g.length, ownP.length || 1), wr: g.length ? pct(wins, g.length) : null };
+      }) : [];
+      const aspectBlock = aspects.some((x) => x.n) ? `<div class="labsub"><h4>${t("lab.aspects")}</h4>${labColumns(aspects, ["pick", "wr"], LAB.ref, !0)}${labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]])}</div>` : "";
       const block = (title, list, keys, legend, ref) => `<div class="labsub"><h4>${title}</h4>${labColumns(list, keys, ref)}${legend}</div>`;
       $("#labrd").innerHTML = head + `<div class="labsub">${labColumns(bonuses.map((b) => ({ ...b, tipKeys: ["pick", "wra", "wrp", "wrr"] })), ["pick", "wra"], LAB.ref, !0)}${labLegend([["lb-pick", t("lab.b.pick")], ["lb-wrp", t("lab.chosen")], ["lb-wrr", t("lab.rolled")]])}</div>
         <div class="labsubs">
         ${block(t("stats.itab.aura"), aura.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}
-        ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}</div>`;
+        ${block(t("stats.itab.ult"), ult.map(item), ["pick", "wr"], labLegend([["lb-pick", t("lab.pick")], ["lb-wr", t("lab.wr")]]), LAB.ref)}</div>${aspectBlock}`;
     }
     races(), rerolls(), mmrHist(), percentiles(), total && race();
     // The patch's effect compares versions, so it takes every version of the source, in the same lobby MMR range.

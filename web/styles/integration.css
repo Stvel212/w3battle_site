@@ -2056,3 +2056,19 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
 .lpe th, .lpe td { padding-inline: 3px; }
 @media (max-width: 1499px) { .lpegrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1100px) { .lpegrid { grid-template-columns: minmax(0, 1fr); } }
+
+/* The MMR bounds of the statistics: small fields that blend into the card, outlined only on hover and focus. */
+.labmmrin input { width: 58px; height: 24px; min-height: 0; padding: 0 4px; font-size: .85rem; text-align: center; color: var(--fg); background: transparent; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 4px; box-shadow: none; -moz-appearance: textfield; appearance: textfield; }
+.labmmrin input::-webkit-outer-spin-button, .labmmrin input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.labmmrin input:hover { border-color: var(--line); }
+.labmmrin input:focus { outline: none; border-color: var(--ember); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* The Draconid's aspects in the statistics: hatching on its pick and win bars (blue, black, green stripes, stacked), and the aspect's own columns. */
+.labbars i .labasp { position: absolute; left: 0; right: 0; bottom: 0; top: 0; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: inherit; pointer-events: none; text-decoration: none; }
+.labbars i .labasp b { display: block; width: 100%; flex: none; }
+.lb-a1 { background: repeating-linear-gradient(135deg, #8fd0ff 0 3px, transparent 3px 6px); }
+.lb-a2 { background: repeating-linear-gradient(135deg, #0b0b0b 0 3px, transparent 3px 6px); }
+.lb-a3 { background: repeating-linear-gradient(135deg, #b5f55e 0 3px, transparent 3px 6px); }
+.lablegend .lb-a1, .lablegend .lb-a2, .lablegend .lb-a3 { background-color: #3b3f46; }
+.labaspb { display: inline-grid; place-items: center; min-width: 43px; height: 43px; padding: 0 4px; border-radius: 6px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 18%, #14161a); color: #fff; font-size: .7rem; font-weight: 700; text-align: center; }
+.labaspb.lb-a1, .labaspb.lb-a2, .labaspb.lb-a3 { background-image: none; }

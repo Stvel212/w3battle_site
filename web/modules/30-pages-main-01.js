@@ -10,7 +10,7 @@ pages.matches = async function() {
   clearInterval(matchRefreshTimer);
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("matches.title")}</h1><p>${t("matches.sub")}</p></header>
-    ${snapNote()}<div class="history-freshness"><span id="mfresh" role="status"></span><button type="button" class="chipbtn" id="mrefresh">${lang === "ru" ? "Обновить" : "Refresh"}</button></div><div id="mnote"></div>
+    ${snapNote()}<div class="history-freshness"><span id="mfresh" role="status"></span></div><div id="mnote"></div>
     ${poolSwitch()}
     <section class="panel mfilter">
       <div class="mf-row">
@@ -37,14 +37,13 @@ pages.matches = async function() {
     <div id="ml">${loadingBox()}</div><nav class="pager pages" id="mm" aria-label="${t("matches.pages")}"></nav>
   </main></div>`, $("#mq").value = MF.q, $("#ms").value = MF.status, $("#mo").value = MF.sort, $("#mst").checked = MF.stats;
   const freshness=()=>{
-    const el=$("#mfresh"),btn=$("#mrefresh");if(!el||route.current!=="matches")return;
+    const el=$("#mfresh");if(!el||route.current!=="matches")return;
     const old=MS.stale||!MS.checkedAt||Date.now()-MS.checkedAt>90000;
     const stamp=MS.checkedAt?new Date(MS.checkedAt).toLocaleString(loc()):null;
     el.textContent=(MS.refreshing?(lang==="ru"?"Проверяем новые игры… · ":"Checking for new games… · "):old?(lang==="ru"?"Данные могут быть устаревшими · ":"Data may be outdated · "):"")+(stamp?(lang==="ru"?"Обновлено: ":"Updated: ")+stamp:(lang==="ru"?"Нет успешного обновления":"No successful update"));
-    el.classList.toggle("stale",old);btn.disabled=MS.refreshing;
+    el.classList.toggle("stale",old);
   };
   const update=async()=>{try{const pending=refreshMatches();freshness();await pending;}catch{}finally{if(route.current==="matches"){freshness();if(MS.list)MS.onUpdate?.();}}};
-  $("#mrefresh").onclick=update;
   matchRefreshTimer=setInterval(()=>{if(route.current!=="matches"){clearInterval(matchRefreshTimer);return;}freshness();if(!document.hidden&&!MS.refreshing)update();},60000);
   freshness();
   try {

@@ -24,18 +24,23 @@ export function selectCatalogBuild(match, builds) {
   return candidates.find(b=>b.map.endsWith(`_${match.ver}.w3x`)) || candidates.at(-1) || latest;
 }
 
+// Codes the 1.59b map gives to bonuses that the site's catalog knows under another code: x00q, in the games of 1.59b, is the Draconid's
+// Lavablood Hurler bonus (x010 in the catalog), while the catalog's x00q is a Fort (Lv3). Used in the bonus slots only.
+const BONUS_ALIAS = {x00q: 'x010'};
+
 export function applyCatalogBuild(match, builds) {
   const build=selectCatalogBuild(match,builds);
   const resolve=code=>build.codes[code] || code;
+  const resolveBonus=code=>build.codes[code] || BONUS_ALIAS[code] || code;
   match.catalogBuild=build.id;
   for(const player of match.players){
     player.rawBonus=[...player.bonus];
     player.rawAura=player.aura;
     player.rawUltimate=player.ult;
-    player.bonus=player.bonus.map(resolve);
+    player.bonus=player.bonus.map(resolveBonus);
     player.aura=resolve(player.aura);
     player.ult=resolve(player.ult);
   }
-  if(match.tl) match.tl.e=match.tl.e.map(event=>[event[0],event[1],resolve(event[2]),event[3],event[2]]);
+  if(match.tl) match.tl.e=match.tl.e.map(event=>[event[0],event[1],event[1]==='PICK_BONUS' ? resolveBonus(event[2]) : resolve(event[2]),event[3],event[2]]);
   return match;
 }

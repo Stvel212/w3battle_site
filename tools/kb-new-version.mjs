@@ -64,8 +64,17 @@ async function structureOf(dir, mapFile, prevFile) {
   // carry it, or it lists the race's objects (a Foundation upgrades into the race's
   // bonuses). Still several: the one that had another name in the version before (the
   // object moved there), not one that already had this name.
-  let own = new Set(), race = new Set();
+  let own = new Set(), race = new Set(), wiki = new Set();
   const listOf = (v) => [].concat(v ?? []).flatMap((s) => String(s).split(',')).map((s) => s.trim()).filter(Boolean);
+  // The ids each id is listed with (a race's Pick Aura lists its auras): an object the map
+  // renamed in place (1.59b's Venthyr Inspiration Aura became Soul Sacrifice Aura) is
+  // still listed with the race's other objects, and keeps its place.
+  const kin = new Map();
+  for (const kind of ['unit', 'ability', 'upgrade']) for (const o of Object.values(T[kind])) for (const v of Object.values(o.mods)) {
+    const list = listOf(v);
+    if (list.length > 1) for (const id of list) for (const other of list) other !== id && (kin.get(id) ?? kin.set(id, new Set()).get(id)).add(other);
+  }
+  const inPlace = (id) => [...(kin.get(id) ?? [])].some((x) => wiki.has(x));
   const LISTS = ['ures', 'upgr', 'uabi', 'uhab', 'utra', 'useu', 'uupt'];
   // How much an object belongs to the race: carried by its own units first, then how many
   // of the race's objects it lists (every Foundation lists the shared Item Merchant).
@@ -79,6 +88,8 @@ async function structureOf(dir, mapFile, prevFile) {
     const name = byName[kind]?.[want] ? want : noLevel(want);
     let hit = [...(byName[kind]?.[name] || [])];
     const best = Math.max(0, ...hit.map((id) => tied(kind, id)));
+    // No object of the name belongs to the race, and the id is still listed with its others.
+    if (o && !best && inPlace(node.id)) return node.id;
     if (hit.length > 1 && best) hit = hit.filter((id) => tied(kind, id) === best);
     const fresh = (id) => !prev || !namesOf(kind, prev[kind][id]?.mods ?? {}).map(noLevel).includes(name);
     if (hit.length > 1 && hit.some(fresh)) hit = hit.filter(fresh);
@@ -94,6 +105,7 @@ async function structureOf(dir, mapFile, prevFile) {
   for (const key of Object.values(index.races)) {
     const d = JSON.parse(await fs.readFile(path.join(dir, key + '.json'), 'utf8')).data, byItem = {};
     own = new Set(), race = new Set();
+    wiki = new Set(JSON.stringify(d).match(/"id":"[^"]+"/g)?.map((s) => s.slice(6, -1)));
     const unitNodes = [...(d.buildings?.fort || []), d.buildings?.tower, ...(d.buildings?.barrack || []), ...Object.values(d.units || {}), ...(d.heroes || [])];
     // The race's objects found without doubt first: what the doubtful ones are tied to.
     race = new Set([...unitNodes, ...(d.bonuses || []), ...(d.towerUpgrades || []), ...(d.magic || []), ...Object.values(d.baseUpgrades || {})]

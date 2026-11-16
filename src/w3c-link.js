@@ -60,13 +60,23 @@ export async function stagedStatistics(db, id) {
 export async function stagedPicks(db, id) {
   const { results } = await db.prepare(`SELECT body FROM custom_receipts WHERE game_id=?
     AND json_extract(body,'$.event')='picks' ORDER BY seq`).bind(id).all();
-  const rounds = new Map();
+  const rounds = new Map(), seen = new Map();
   for (const { body } of results) {
     const data = JSON.parse(body);
-    if (data.version !== 8 || !isSlot(data.slot) || !Number.isInteger(data.round)) continue;
-    const key = data.slot + "/" + data.round + "/" + data.parts;
-    rounds.set(key, { slot: data.slot, round: data.round, parts: data.parts,
+    if (data.version !== 8 || !isSlot(data.slot)) continue;
+    // The receiver's queue dropped the round until 2026-11-16: without it, a
+    // fragment's turn among its sender's copies of that part is its round.
+    const nth = seen.get(data.slot + "/" + data.part) ?? 0, round = data.round ?? nth;
+    seen.set(data.slot + "/" + data.part, nth + 1);
+    if (!Number.isInteger(round)) continue;
+    const key = data.slot + "/" + round + "/" + data.parts;
+    rounds.set(key, { slot: data.slot, round, parts: data.parts, guessed: data.round === undefined,
       payloads: (rounds.get(key)?.payloads ?? new Map()).set(data.part, data.payload) });
+  }
+  // Without the round, a part repeated unchanged was dropped as a duplicate: it is the round before's.
+  for (const r of [...rounds.values()].sort((a, b) => a.round - b.round)) {
+    const before = r.guessed && rounds.get(r.slot + "/" + (r.round - 1) + "/" + r.parts);
+    if (before) for (const [part, payload] of before.payloads) r.payloads.has(part) || r.payloads.set(part, payload);
   }
   const latest = new Map();
   for (const r of [...rounds.values()].sort((a, b) => b.round - a.round)) {

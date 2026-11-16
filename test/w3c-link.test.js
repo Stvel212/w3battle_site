@@ -266,6 +266,25 @@ test("a game the map never finished links by its picks card and the senders' own
   assert.equal(count(e, "mmd_ballots"), 4, "only the import votes");
 });
 
+test("picks the receiver sent without their round link by their order of arrival", async (t) => {
+  const e = await clocked(t), id = gameId(63);
+  for (const sender of [0, 1, 2]) await declare(e, id, sender, record(id, { flags: 3, roster: own(sender) }));
+  for (let slot = 0; slot < 4; slot++) assert.equal((await receipt(e, id, slot, "s")).status, 202);
+  t.mock.timers.tick(minute);
+  await history(e);
+  // A fragment the next round repeats unchanged is a duplicate (200) here.
+  const send = async (slot, payload) => { for (let part = 0; part < Math.ceil(payload.length / 25); part++)
+    assert.ok([200, 202].includes((await receipt(e, id, slot, "picks", { version: 8, part, parts: Math.ceil(payload.length / 25),
+      payload: payload.slice(part * 25, part * 25 + 25) })).status)); };
+  for (const slot of [0, 1, 2]) await send(slot, picksCard(picked(false)));
+  for (const slot of [0, 1, 2]) await send(slot, picksCard(picked(true)));
+  await sweep(e, t, [w3cMatch(22, T0 - 3 * minute, 16)], 200 * minute);
+  const matchId = "w3c-" + (22).toString(16).padStart(24, "0");
+  assert.equal(game(e, id).w3c_state, "linked");
+  const { statistics } = await read(e, "/v1/matches/" + matchId);
+  assert.deepEqual(statistics.players.map((p) => [p.race, p.aura]), [["A190", "A0AE"], ["A191", "A0AE"], ["A192", "A0AE"], ["A193", "A0AE"]]);
+});
+
 test("picks alone never link a game whose senders name fewer than three seats or another roster", async (t) => {
   const e = await clocked(t), ids = [gameId(61), gameId(62)];
   for (const sender of [0, 1]) await declare(e, ids[0], sender, record(ids[0], { flags: 3, roster: own(sender) }));

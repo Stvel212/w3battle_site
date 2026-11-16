@@ -27,7 +27,7 @@ export async function client(extra = {}) {
   const window = { GAMEDATA: await data(new URL('../web/games/survival-chaos/', import.meta.url)),
     I18N: await data(new URL('../web/translations/', import.meta.url)),
     fetch: async () => ({ ok: false, status: 503, json: async () => ({error:'unavailable'}) }),
-    addEventListener() {}, scrollTo() {} };
+    addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) };
   window.GUIDE = {en: await fs.readFile(new URL('../web/games/survival-chaos/guide-en.html', import.meta.url), 'utf8')};
   window.GAMEDATA.catalogBuilds = JSON.parse(await fs.readFile(new URL('../web/games/survival-chaos/catalog-builds.json', import.meta.url)));
   if (extra.fetcher) window.fetch = extra.fetcher;
@@ -35,7 +35,7 @@ export async function client(extra = {}) {
   return modules(names, { window, document, localStorage: {getItem: () => null, setItem() {}},
     location: {origin:'https://w3battle.net', search:'', hostname:'w3battle.net', hash:'#/', protocol:'https:'},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
-    requestAnimationFrame: () => 0, matchMedia: () => ({matches: false}),
+    requestAnimationFrame: () => 0, matchMedia: () => ({matches: false, addEventListener() {}}),
     GAMES, gameFromSearch, createGameFetch, createCountryHydrator, playerLabelHtml, applyCatalogBuild, timelineDisplayCode,
     route: Object.assign(() => {}, {current:'home'}), ...extra });
 }

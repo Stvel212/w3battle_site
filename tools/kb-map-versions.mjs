@@ -181,8 +181,10 @@ export async function buildVersion(version, mapFile, races, refs) {
         if (!isNaN(b)) o.atk = `${b + d + prime * C.StrAttackBonus}-${b + d * s + prime * C.StrAttackBonus}`;
         if (m.ua1c) o.atkSpeed = m.ua1c / (1 + o.agi * C.AgiAttackSpeedBonus), o.atkBase = Math.round(m.ua1c * 100) / 100;
       }
-      // A hero keeps the key the wiki gives it; a new one takes its place in the list.
-      o.hotkey = refs.map((r) => r.all['unit:' + id]?.hotkey).find(Boolean) || hotkey || o.hotkey;
+      // A hero keeps the key the wiki gives it; a new one takes its place in the list. An id
+      // the map gave another hero (1.59b's Pandaren: HM0g was Brewer, is Hong) is a new one.
+      const same = (n) => n && (!n.name || !o.name || P(n.name).toLowerCase() === P(o.name).toLowerCase());
+      o.hotkey = refs.map((r) => r.all['unit:' + id]).filter(same).map((n) => n.hotkey).find(Boolean) || hotkey || o.hotkey;
     }
     iconOf(id, 'unit', id);
     return o;

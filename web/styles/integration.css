@@ -2071,3 +2071,11 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
 .lablegend .lb-a1, .lablegend .lb-a2, .lablegend .lb-a3 { background-color: #3b3f46; }
 .labaspb { display: inline-grid; place-items: center; min-width: 43px; height: 43px; padding: 0 4px; border-radius: 6px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 18%, #14161a); color: #fff; font-size: .7rem; font-weight: 700; text-align: center; }
 .labaspb.lb-a1, .labaspb.lb-a2, .labaspb.lb-a3 { background-image: none; }
+
+/* The aspects' tint on the Draconid's bars: a light fill instead of stripes. */
+.lb-a1 { background: rgba(150, 210, 255, .6); }
+.lb-a2 { background: rgba(0, 0, 0, .4); }
+.lb-a3 { background: rgba(170, 245, 100, .55); }
+.lablegend .lb-a1 { background-color: #6fa8d8; }
+.lablegend .lb-a2 { background-color: #1b1d21; }
+.lablegend .lb-a3 { background-color: #8fc24f; }

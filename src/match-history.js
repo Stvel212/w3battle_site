@@ -34,9 +34,17 @@ export const gameColumns = (m) => `COALESCE((SELECT g.game_name FROM bot_games g
 // Admitted custom games were declared from inside the running game: they are
 // visible at once and start at their first valid declaration, not at the
 // later replay of their staged start receipts.
+// The hosting bot (Deadnoobs) took up the 1.59b map at about 02:10 UTC on 16.11 but
+// still names it 1.59a (#2236 is the last game on 1.59a, #2239 the first on 1.59b).
+// Its own record stays as it reported it (bot-match-link compares it with the match);
+// the history shows the map that was played.
+export const botMapSwitches = [{ from: "1.59a", to: "1.59b", since: "2026-11-16T02:10:00Z" }];
+const shownBot = (field) => botMapSwitches.reduce((sql, s) =>
+  `CASE WHEN g.map_version='${s.from}' AND g.started_at>='${s.since}' THEN replace(${sql},'${s.from}','${s.to}') ELSE ${sql} END`, `g.${field}`);
+
 export const visibleMatches = `WITH history AS (
   SELECT COALESCE(m.id,g.id) AS id,g.id AS game_id,m.id AS match_id,
-    g.game_name,g.game_number,g.map_name,g.map_version,g.started_at,
+    g.game_name,g.game_number,${shownBot("map_name")} AS map_name,${shownBot("map_version")} AS map_version,g.started_at,
     'bot' AS time_source,COALESCE(m.status,'untracked') AS status,
     m.created_at,m.finalized_at,'bot' AS source,${replayUrl("g.id")} AS replay_url
   FROM bot_games g LEFT JOIN matches m ON m.id=g.ladder_match_id

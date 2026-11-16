@@ -142,3 +142,21 @@ test("the 1.59a fix5 Ranked map opens an MMR session and its bot game is listed"
   const rows = await history(e);
   assert.deepEqual([rows.length, rows[0].map_name], [1, map_name]);
 });
+
+test("the bot's 1.59a games since it took up the 1.59b map show 1.59b; its own record keeps what it reported", async (t) => {
+  const e = await environment(t);
+  const map_name = "Survival Chaos Reforged 1.59a Ranked", map_version = "1.59a";
+  const game = async (id, at) => {
+    const data = { ...registration(id), map_name, map_version, packet_version: 4 };
+    const s = { ...data, ...(await (await send(e, "/v1/ladder/sessions", data)).json()) };
+    const body = start(s, { map_name, map_version, game_id: id, started_at_ms: Date.parse(at) });
+    assert.equal((await send(e, "/v1/bot/games", body)).status, 201);
+  };
+  await game("bot-before-159b-01", "2026-11-16T01:58:59Z");
+  await game("bot-after-159b-001", "2026-11-16T02:18:48Z");
+  const rows = Object.fromEntries((await history(e)).map((r) => [r.game_id, [r.map_version, r.map_name]]));
+  assert.deepEqual(rows["bot-before-159b-01"], ["1.59a", "Survival Chaos Reforged 1.59a Ranked"]);
+  assert.deepEqual(rows["bot-after-159b-001"], ["1.59b", "Survival Chaos Reforged 1.59b Ranked"]);
+  const bot = await (await worker.fetch(request("/v1/bot/games/bot-after-159b-001"), e)).json();
+  assert.equal(bot.map_version, "1.59a");
+});

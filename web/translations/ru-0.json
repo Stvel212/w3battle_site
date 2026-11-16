@@ -141,7 +141,12 @@
     "colDate": "Дата",
     "colPlayers": "Игроки",
     "colGame": "Игра",
-    "noStatsLong": "Карта не прислала расы и бонусы для этой игры"
+    "noStatsLong": "Карта не прислала расы и бонусы для этой игры",
+    "kinds": {
+      "games": "Игры",
+      "custom": "Кастомки"
+    },
+    "customNote": "Кастомные игры Battle.net (Custom Game #N). С 16.11.2026 они не меняют рейтинг."
   },
   "status": {
     "validated": "Подтверждён",

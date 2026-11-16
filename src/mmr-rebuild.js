@@ -1,6 +1,6 @@
 import { calculateFor, modelFor } from "./mmr-model.js";
 import { ApiError } from "./http.js";
-import { settleMmr } from "./mmr.js";
+import { settleMmr, unratedCustom } from "./mmr.js";
 
 // Chronological replay of validated games from the initial rating. Each pool
 // (ladder, w3c) is replayed on its own: a player's W3Champions games never move
@@ -24,7 +24,8 @@ export function replayPools(model, games) {
 // match moved exactly its own pool's game counts.
 export async function poolStatus(db) {
   const row = await db.prepare(`SELECT
-    (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='validated' AND mmr_pool='ladder') AS ladder_matches,
+    (SELECT COUNT(*) FROM matches m WHERE m.ranked=1 AND m.status='validated' AND m.mmr_pool='ladder'
+      AND NOT ${unratedCustom("m")}) AS ladder_matches,
     (SELECT COUNT(*) FROM matches WHERE ranked=1 AND status='validated' AND mmr_pool='w3c') AS w3c_matches,
     (SELECT COUNT(*) FROM mmr_settlements s JOIN matches m ON m.id=s.match_id WHERE m.mmr_pool='ladder') AS ladder_settled,
     (SELECT COUNT(*) FROM mmr_settlements s JOIN matches m ON m.id=s.match_id WHERE m.mmr_pool='w3c') AS w3c_settled,
@@ -59,7 +60,8 @@ export async function rebuildPools(db, { now, actor, game, change = null }) {
   let target = null;
   if (change) {
     target = await db.prepare(`SELECT m.id,m.status,m.ranked,a.previous_status,
-      EXISTS(SELECT 1 FROM w3c_imports w WHERE w.match_id=m.id) AS w3c FROM matches m
+      EXISTS(SELECT 1 FROM w3c_imports w WHERE w.match_id=m.id) AS w3c,
+      ${unratedCustom("m")} AS unrated FROM matches m
       LEFT JOIN match_annulments a ON a.match_id=m.id WHERE m.id=?`).bind(change.match_id).first();
     if (!target) throw new ApiError(404, "match_not_found");
     // W3Champions games are its own record: nobody here annuls them.
@@ -68,7 +70,7 @@ export async function rebuildPools(db, { now, actor, game, change = null }) {
     if (change.action === "annul" && target.status === "void") throw new ApiError(409, "match_already_void");
     if (change.action === "restore" && target.previous_status == null) throw new ApiError(409, "match_not_annulled");
   }
-  const rated = !!target && target.ranked === 1 &&
+  const rated = !!target && target.ranked === 1 && !target.unrated &&
     (change.action === "annul" ? target.status : target.previous_status) === "validated";
   const action = change && db.prepare(`INSERT INTO match_annulment_actions(match_id,action,baseline_revision,actor_id,reason,created_at)
     VALUES(?,?,?,?,?,?)`).bind(change.match_id, change.action, head.revision, actor, change.reason ?? "", now);
@@ -82,7 +84,8 @@ export async function rebuildPools(db, { now, actor, game, change = null }) {
   const { results } = await db.prepare(`SELECT m.id,m.mmr_pool AS pool,m.finalized_at,mp.slot,mp.player_id,r.result
     FROM matches m JOIN match_players mp ON mp.match_id=m.id
     LEFT JOIN reports r ON r.match_id=m.id AND r.player_id=mp.player_id
-    WHERE m.ranked=1 AND (m.status='validated' OR m.id=?) ORDER BY m.id,mp.slot`)
+    WHERE m.ranked=1 AND (m.status='validated' OR m.id=?)
+      AND NOT ${unratedCustom("m")} ORDER BY m.id,mp.slot`)
     .bind(change?.action === "restore" ? change.match_id : "").all();
   const byId = new Map();
   for (const r of results) {

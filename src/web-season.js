@@ -3,6 +3,7 @@ import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson,
 import { rankedMapsSql } from './ranked-maps.js';
 import { visibleMatches } from './match-history.js';
 import { poolFrom } from './queries.js';
+import { unratedCustom } from './mmr.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { expectedRevision, readEventSettings, saveEventSettings } from './web-tournament-store.js';
 
@@ -29,7 +30,7 @@ async function seasonStandings(ctx) {
       AND m.map_name IN ${rankedMapsSql}
       AND julianday(COALESCE(h.started_at,m.created_at))>=julianday(?)
       AND julianday(COALESCE(h.started_at,m.created_at))<julianday(?)
-      AND m.mmr_pool=?
+      AND m.mmr_pool=? AND NOT ${unratedCustom("m")}
   ), settled AS (
     SELECT e.* FROM eligible e JOIN mmr_settlements s ON s.match_id=e.id
     WHERE s.model=(SELECT model FROM mmr_policy WHERE id=1)

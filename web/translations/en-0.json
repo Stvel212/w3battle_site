@@ -141,7 +141,12 @@
     "colDate": "Date",
     "colPlayers": "Players",
     "colGame": "Game",
-    "noStatsLong": "The map did not send races and bonuses for this game"
+    "noStatsLong": "The map did not send races and bonuses for this game",
+    "kinds": {
+      "games": "Games",
+      "custom": "Custom games"
+    },
+    "customNote": "Battle.net custom games (Custom Game #N). Since 16.11.2026 they no longer change the rating."
   },
   "status": {
     "validated": "Confirmed",

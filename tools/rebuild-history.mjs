@@ -4,6 +4,7 @@ import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { modelFor } from "../src/mmr-model.js";
 import { replayPools } from "../src/mmr-rebuild.js";
+import { unratedCustom } from "../src/mmr.js";
 
 const poolStates = (states, pool) => new Map([...states].filter(([k]) => k.startsWith(pool + ":"))
   .map(([k, v]) => [k.slice(pool.length + 1), v]));
@@ -18,7 +19,7 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel 
   if (change && (inferThreeLosses || current !== "winner-pl-v1" || model.id !== "winner-pool-v2"))
     throw new Error("invalid_model_rebuild");
   const recoveries = [], games = [], skipped = [];
-  const matches = db.prepare("SELECT * FROM matches WHERE ranked=1 ORDER BY created_at,id").all();
+  const matches = db.prepare(`SELECT * FROM matches m WHERE m.ranked=1${db.prepare("SELECT 1 FROM sqlite_master WHERE name='custom_games'").get() ? ` AND NOT ${unratedCustom("m")}` : ""} ORDER BY created_at,id`).all();
   for (const match of matches) {
     const players = db.prepare(`SELECT mp.slot,mp.player_id AS id,r.result,b.outcome
       FROM match_players mp LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id

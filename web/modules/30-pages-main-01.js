@@ -1,5 +1,5 @@
 let matchRefreshTimer=null;
-const MF = { q: "", races: [null, null, null, null], status: "", ver: "", stats: !1, sort: "new", pick: -1, view: store.get("mview") || "table", per: +(store.get("mper") || 25), page: 1, lo: null, hi: null }, FACTIONS = ["Alliance", "Horde", "Chaos", "Ancients", "Neutral"];
+const MF = { kind: "games", q: "", races: [null, null, null, null], status: "", ver: "", stats: !1, sort: "new", pick: -1, view: store.get("mview") || "table", per: +(store.get("mper") || 25), page: 1, lo: null, hi: null }, FACTIONS = ["Alliance", "Horde", "Chaos", "Ancients", "Neutral"];
 function racePickerPanel(sel, onPick) {
   return `<div class="picker panel" role="dialog" aria-label="${t("matches.pickRace")}">
     <div class="picker-h"><b>${t("matches.pickRace")}</b><button type="button" class="chipbtn" data-race="">${t("matches.anyRace")}</button></div>
@@ -12,6 +12,8 @@ pages.matches = async function() {
     <header><h1>${t("matches.title")}</h1><p>${t("matches.sub")}</p></header>
     ${snapNote()}<div id="mnote"></div>
     ${poolSwitch()}
+    <div class="poolbar"><span class="seg" id="mkind" role="tablist">${["games", "custom"].map((k) => `<button type="button" role="tab" data-k="${k}" aria-selected="${MF.kind === k}" aria-pressed="${MF.kind === k}">${t("matches.kinds." + k)}</button>`).join("")}</span></div>
+    ${MF.kind === "custom" ? `<p class="muted small">${t("matches.customNote")}</p>` : ""}
     <section class="panel mfilter">
       <div class="mf-row">
         <div class="mf-col"><span class="lbl">${t("matches.matchup")}</span><div class="slots" id="slots"></div></div>
@@ -79,7 +81,7 @@ pages.matches = async function() {
   }
   function filtered() {
     const s = MF.q.trim().toLowerCase(), ref = gameRefOf(s), want = MF.races.filter(Boolean), rows = MS.list.filter((m) => {
-      if (!inPool(m)) return !1;
+      if (MF.kind === "custom" ? m.src !== "custom" : m.src === "custom" || !inPool(m)) return !1;
       if (MF.status && m.status !== MF.status || MF.ver && m.ver !== MF.ver || MF.stats && !m.hasStats) return !1;
       if (want.length) {
         const pool = m.races.slice();
@@ -154,6 +156,8 @@ pages.matches = async function() {
     MF.per = +e.target.value, store.set("mper", MF.per), reset();
   }, $("#mview").querySelectorAll("[data-v]").forEach((b) => b.onclick = () => {
     MF.view = b.dataset.v, store.set("mview", MF.view), $("#mview").querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", x === b)), render();
+  }), $("#mkind").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => {
+    MF.kind !== b.dataset.k && (MF.kind = b.dataset.k, MF.page = 1, pages.matches());
   }), $("#mreset").onclick = () => {
     Object.assign(MF, { q: "", races: [null, null, null, null], status: "", ver: "", stats: !1, sort: "new", pick: -1, page: 1, lo: null, hi: null }), pages.matches();
   }, MS.onUpdate = () => {

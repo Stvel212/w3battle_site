@@ -1,8 +1,17 @@
 import { calculateFor, modelFor } from "./mmr-model.js";
 import { ApiError } from "./http.js";
 
+// Battle.net custom games (Custom Game #N) decided from this moment move no rating; the
+// ones before keep what they gave. One linked to a hosted bot lobby is that bot game and
+// rates. migrations/0076_unrated_custom_games.sql has the same moment for rebuilds.
+export const CUSTOM_UNRATED_SINCE = 1794852000000; // 2026-11-16T18:00:00Z
+export const unratedCustom = (m) => `EXISTS(SELECT 1 FROM custom_games c WHERE c.id=${m}.id
+  AND c.source='custom' AND c.status='admitted' AND c.decided_at>=${CUSTOM_UNRATED_SINCE}
+  AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=c.id))`;
+
 const pending = `SELECT m.id,m.mmr_pool FROM matches m
   WHERE m.ranked=1 AND m.status='validated'
+    AND NOT ${unratedCustom("m")}
     AND NOT EXISTS(SELECT 1 FROM mmr_settlements s WHERE s.match_id=m.id)
   ORDER BY m.finalized_at,m.id LIMIT 1`;
 

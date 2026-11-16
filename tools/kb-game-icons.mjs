@@ -80,7 +80,9 @@ for (const [dir, mapFile] of VERSIONS) {
   const agrees = (k, o, n) => {
     const [name, tip] = texts(k, o.mods), [nn, nt] = node(n);
     if (!name && !tip) return true;
-    return (!!name && name === nn) || (!!tip && !!nt && tip === nt);
+    // The object's own name counts too: an upgrade's tooltip is "Research Shapeshift (Lv1) [Z]".
+    const own = text(k === 'unit' || k === 'item' ? o.mods.unam : k === 'ability' ? o.mods.anam : o.mods.gnam);
+    return (!!name && name === nn) || (!!own && own === nn) || (!!tip && !!nt && tip === nt);
   };
   // The map's objects by their tooltip (its first 150 letters: copies differ in their
   // numbers), to find a renumbered object again.

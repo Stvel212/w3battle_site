@@ -23,7 +23,11 @@ const VERSIONS = [
   ['web/kb', '5473_SurvivalChaosReborn_v1.59a_fix5.w3x', 'public/assets/kb-v1/1.59'],
   ['public/assets/kb-v1/1.59', 'SurvivalChaosReborn_v1.59.w3x', 'public/assets/kb-v1/1.59'],
 ];
-const strip = (s) => plain(s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+// --only <version folder> <map file in the map dir>: that version alone (tools/kb-new-version.mjs),
+// its Special Units starting from 1.59's pack.
+const only = process.argv.indexOf('--only');
+if (only > 0) VERSIONS.splice(0, VERSIONS.length, [...process.argv.slice(only + 1, only + 3), 'public/assets/kb-v1/1.59']);
+const strip =(s) => plain(s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const one = (v) => [].concat(v ?? [])[0];
 
 for (const [dir, mapFile, from] of VERSIONS) {

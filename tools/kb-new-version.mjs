@@ -111,6 +111,22 @@ async function structureOf(dir, mapFile, prevFile) {
     }
     return best ?? found;
   };
+  // The wiki's parse can miss a Fortress upgrade (1.59a fix5: Troll's Arcanite Armor,
+  // Dwarf's Stone Craftsmanship). A missing one comes from the newest built version that
+  // has it, when the race's fortress still researches that id in this map.
+  const built = (await fs.readdir(path.join(root, 'public/assets/kb-v1'))).filter((v) => /^\d/.test(v))
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+  const ORDER = ['melee', 'armor', 'range', 'wall'];
+  const baseUpgradesOf = async (key, base, forts) => {
+    const out = Object.fromEntries(Object.entries(base).map(([k, u]) => [k, idOf(u)]));
+    const researched = new Set(forts.flatMap((id) => listOf(T.unit[id]?.mods.ures)));
+    for (const k of ORDER.filter((k) => !out[k])) for (const v of built) {
+      const id = await fs.readFile(path.join(root, 'public/assets/kb-v1', v, key + '.json'), 'utf8')
+        .then((s) => JSON.parse(s).data?.baseUpgrades?.[k]?.id, () => null);
+      if (id && T.upgrade[id] && researched.has(id)) { out[k] = id; console.log(`${key}: ${k} upgrade ${id} taken from ${v}`); break; }
+    }
+    return Object.fromEntries([...ORDER, ...Object.keys(out)].filter((k, i, a) => out[k] && a.indexOf(k) === i).map((k) => [k, out[k]]));
+  };
   const index = JSON.parse(await fs.readFile(path.join(dir, 'index.json'), 'utf8')), races = [];
   const ids = (list) => (list || []).filter(Boolean).map(idOf);
   for (const key of Object.values(index.races)) {
@@ -128,7 +144,7 @@ async function structureOf(dir, mapFile, prevFile) {
       auras: aurasOf(ids(d.auras)), towerUpgrades: ids(d.towerUpgrades), t1spell: idOf(d.t1spell), t2spell: idOf(d.t2spell),
       buildings: { fort: ids(d.buildings?.fort), tower: idOf(d.buildings?.tower), barrack: ids(d.buildings?.barrack) },
       heroes: ids(d.heroes), magic: (d.magic || []).map(idOf),
-      baseUpgrades: Object.fromEntries(Object.entries(d.baseUpgrades || {}).map(([k, u]) => [k, idOf(u)])),
+      baseUpgrades: await baseUpgradesOf(key, d.baseUpgrades || {}, ids(d.buildings?.fort)),
       units: Object.fromEntries(Object.entries(d.units || {}).map(([k, u]) => [k, idOf(u)])),
     });
   }
@@ -152,6 +168,7 @@ async function build(name, mapFile, races) {
     existsSync(path.join(root, 'tools/kb-bonus-units.mjs')) ? run('kb-bonus-units.mjs', mapDir, game, ...only)
       : console.log('\ntools/kb-bonus-units.mjs is not here: the units bonuses bring, and the bonus heroes, left out.');
     run('kb-bonus-heroes.mjs', mapDir, game, ...only);
+    if (existsSync(path.join(dir, 'draconid.json'))) run('kb-draconid-aspects.mjs', mapDir, ...only);
     run('kb-game-icons.mjs', game, mapDir, ...only);
   } else console.log(`\nNo Warcraft III at ${game} (--game <dir>): magic spells, bonus units and heroes and the game's icons left out.`);
   for (const f of (await fs.readdir(dir)).filter((f) => f.endsWith('.json') && f !== 'index.json')) {

@@ -11,6 +11,10 @@
     "venthyr/bonuses[0]": "Venthyr Statue",
     "venthyr/auras[0]": "Phantom Carriage",
     "venthyr/auras[1]": "Execution Aura",
-    "venthyr/auras[2]": "Soul Sacrifice Aura"
+    "venthyr/auras[2]": "Soul Sacrifice Aura",
+    "dwarf/baseUp[3]": "Stone Craftsmanship",
+    "troll/baseUp[1]": "Arcanite Armor",
+    "troll/baseUp[2]": "Arcanite Spears",
+    "troll/baseUp[3]": "Barricades"
   }
 }

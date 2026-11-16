@@ -1,3 +1,4 @@
+let matchRefreshTimer=null;
 const MF = { q: "", races: [null, null, null, null], status: "", ver: "", stats: !1, sort: "new", pick: -1, view: store.get("mview") || "table", per: +(store.get("mper") || 25), page: 1, lo: null, hi: null }, FACTIONS = ["Alliance", "Horde", "Chaos", "Ancients", "Neutral"];
 function racePickerPanel(sel, onPick) {
   return `<div class="picker panel" role="dialog" aria-label="${t("matches.pickRace")}">
@@ -6,9 +7,10 @@ function racePickerPanel(sel, onPick) {
   </div>`;
 }
 pages.matches = async function() {
+  clearInterval(matchRefreshTimer);
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("matches.title")}</h1><p>${t("matches.sub")}</p></header>
-    ${snapNote()}<div id="mnote"></div>
+    ${snapNote()}<div class="history-freshness"><span id="mfresh" role="status"></span><button type="button" class="chipbtn" id="mrefresh">${lang === "ru" ? "Обновить" : "Refresh"}</button></div><div id="mnote"></div>
     ${poolSwitch()}
     <section class="panel mfilter">
       <div class="mf-row">
@@ -34,9 +36,21 @@ pages.matches = async function() {
     <div class="found" id="mfound"></div>
     <div id="ml">${loadingBox()}</div><nav class="pager pages" id="mm" aria-label="${t("matches.pages")}"></nav>
   </main></div>`, $("#mq").value = MF.q, $("#ms").value = MF.status, $("#mo").value = MF.sort, $("#mst").checked = MF.stats;
+  const freshness=()=>{
+    const el=$("#mfresh"),btn=$("#mrefresh");if(!el||route.current!=="matches")return;
+    const old=MS.stale||!MS.checkedAt||Date.now()-MS.checkedAt>90000;
+    const stamp=MS.checkedAt?new Date(MS.checkedAt).toLocaleString(loc()):null;
+    el.textContent=(MS.refreshing?(lang==="ru"?"Проверяем новые игры… · ":"Checking for new games… · "):old?(lang==="ru"?"Данные могут быть устаревшими · ":"Data may be outdated · "):"")+(stamp?(lang==="ru"?"Обновлено: ":"Updated: ")+stamp:(lang==="ru"?"Нет успешного обновления":"No successful update"));
+    el.classList.toggle("stale",old);btn.disabled=MS.refreshing;
+  };
+  const update=async()=>{try{const pending=refreshMatches();freshness();await pending;}catch{}finally{if(route.current==="matches"){freshness();if(MS.list)MS.onUpdate?.();}}};
+  $("#mrefresh").onclick=update;
+  matchRefreshTimer=setInterval(()=>{if(route.current!=="matches"){clearInterval(matchRefreshTimer);return;}freshness();if(!document.hidden&&!MS.refreshing)update();},60000);
+  freshness();
   try {
     await loadMatches(), await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);
   } catch {
+    freshness();
     $("#ml").innerHTML = errorBox();
     return;
   }
@@ -116,6 +130,7 @@ pages.matches = async function() {
     }), out += `<button data-pg="${p + 1}" ${p >= n ? "disabled" : ""} aria-label="${t("ladder.next")}">›</button>`, out += `<span class="jump"><label for="mjump" class="small muted">${t("matches.goto")}</label><input id="mjump" type="number" min="1" max="${n}" inputmode="numeric"><button id="mgo">${t("matches.go")}</button></span>`, out;
   }
   function render() {
+    freshness();
     const rows = filtered(), pageRows = rows.slice((MF.page - 1) * MF.per, MF.page * MF.per);
     $("#mfound").innerHTML = `<span class="lbl">${t("matches.allGames")}</span> <b class="num">${fmtInt(MS.list.length)}</b>${rows.length !== MS.list.length ? ` · ${t("matches.found", { n: fmtInt(rows.length), m: fmtInt(MS.list.length) })}` : ""}`, $("#ml").innerHTML = rows.length ? MF.view === "table" ? archiveTable(pageRows) : `<div class="matches">${pageRows.map((m) => matchCard(m)).join("")}</div>` : `<div class="panel empty">${t("matches.none")}</div>`;
     const pg = $("#mm");

@@ -24,6 +24,7 @@ import { botContract } from "./bot-contract.js";
 import { canaryRoute } from "./canarytokens.js";
 import { createSession } from "./ladder-sessions.js";
 import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
+import { closeStaleBotGames } from "./stale-bot-games.js";
 import { importW3Champions } from "./w3champions.js";
 import { checkIntake } from "./data-health.js";
 import { sendDiscordNotifications } from "./discord-notify.js";
@@ -258,6 +259,7 @@ export default {
     await parsePendingReplays(primary(env), env);
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));
+      await closeStaleBotGames(primary(env)).catch(() => console.error("w3ladder_stale_close_failed"));
       await fillW3cCountries(primary(env));
       await fillScrebornStatistics(primary(env));
       // After the import, so a W3Champions game it just brought in counts.

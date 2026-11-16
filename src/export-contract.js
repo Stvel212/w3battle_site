@@ -35,6 +35,7 @@ export const exportContract = {
   },
   replay: "replay_url is the native .w3g a hosting bot uploaded for its lobby, or, for a w3c game, the W3Champions replay download (served by W3Champions, which may need a while after the game to produce it); otherwise null. GET /v1/bot/games/{game_id}/replay returns a bot replay's parsed summary (players, BattleTags, actions/APM, leaves, W3MMD messages; no chat text).",
   w3c_rating: "For a w3c game each player carries w3c_mmr_before and w3c_mmr_after: the MMR W3Champions itself reported for the game. They are shown beside the site's rating and never feed it; null for other sources or when W3Champions gave none.",
+  closure: "closure is set on a bot game closed as void six hours after its start without the four ballots its result needs: reason no_receipts (the map sent nothing), start_only (start receipts only) or missing_ballots (fewer than four), with detail of what had arrived (started slots, other events, ballots by slot, slots missing a ballot, departures as sender>leaver). It never carries MMR.",
   recovery: "recovery_method=three_confirmed_losses identifies an audited historical winner inferred from three confirmed losses. No fourth MMD ballot is manufactured. Missing statistics remain missing.",
   mmd: {
     format: "w3mmd",

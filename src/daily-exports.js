@@ -43,6 +43,8 @@ async function daily(db, day) {
     SELECT * FROM export_history WHERE day=? ORDER BY id
   ) SELECT h.*,
     (SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id) AS recovery_method,
+    (SELECT json_object('reason',reason,'detail',json(detail),'closed_at',closed_at)
+      FROM stale_match_closures WHERE match_id=h.match_id) AS closure_json,
     (SELECT json_group_array(json_object('sender_slot',sender_slot,'part',part,'header',header,'payload',payload,'conflicted',conflicted,'version',version))
       FROM (${timelineRows.replace('f.match_id=?', 'f.match_id=h.match_id')})) AS timeline_json,
     (SELECT json_group_array(json_object('sender_slot',sender_slot,'payload',json(payload),'received_at',received_at))
@@ -83,7 +85,9 @@ async function daily(db, day) {
     FROM selected h ORDER BY h.id`).bind(day).all();
   return { schema_version: 1, date: day, timezone: "UTC", total_matches: results.length,
     matches: results.map(({ players_json, ballots_json, receipts_json, departures_json, statistics_json, screborn_json, stand_in_source, timeline_json,
-      day: ignoredDay, ...match }) => {
+      closure_json, day: ignoredDay, ...match }) => {
+      const closure = closure_json ? JSON.parse(closure_json) : null;
+      if (closure) closure.closed_at = iso(closure.closed_at);
       const ballots = decode(ballots_json).map((b) => ({ ...b, received_at: iso(b.received_at) }));
       const receipts = decode(receipts_json).map((r) => ({ ...r, received_at: iso(r.received_at) }));
       const reports = decode(statistics_json), players = decode(players_json), statistics = withScreborn(statisticsView(reports, players), screborn_json, players, stand_in_source);
@@ -107,7 +111,7 @@ async function daily(db, day) {
       } : null;
       return { ...match, started_at: iso(match.started_at), created_at: iso(match.created_at),
         finalized_at: iso(match.finalized_at), date_source: match.started_at ? match.time_source : "registration",
-        players, statistics, timeline, survivalchaos: card,
+        players, statistics, timeline, survivalchaos: card, closure,
         drawn: receipts.some((r) => r.event === "v") || ballots.some((b) => b.void_reason === "draw"),
         mmd: { format: "w3mmd", version: 1, reports: ballots },
         receipts, departures: decode(departures_json).map((r) => ({ ...r, received_at: iso(r.received_at) })) };

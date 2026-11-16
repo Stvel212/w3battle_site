@@ -1994,3 +1994,16 @@ html.d2 .top .tools #skin button:focus-visible { outline: 2px solid var(--ember)
 @media (min-width: 1200px) {
   html.d2 .nav a:not(.nico) { padding-block: 3px; }
 }
+
+/* Side menu: the colour toggle in the lower left corner under the community links; the profile button takes the room it left. */
+@media (min-width: 1200px) {
+  html.d2 .top .wrap > #skin { order: 3; margin-top: auto; align-self: flex-start; }
+  html.d2 .top .tools > #userchip { flex: 1 1 100%; }
+}
+html.d2 .railbtn { transition: left .2s, color .15s, top .15s; }
+
+/* The toggle's pill looks the same wherever it stands (in the tools row or in the corner of the side menu). */
+html.d2 .top #skin { width: auto; height: auto; min-height: 0; padding: 0; border-radius: 999px; display: inline-flex; flex: none; grid-auto-flow: unset; }
+html.d2 .top #skin button { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; padding: 3px 10px 3px 4px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: .8rem; cursor: pointer; box-shadow: none; }
+html.d2 .top #skin .skdot { display: block; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ember); }
+html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outline-offset: 1px; }

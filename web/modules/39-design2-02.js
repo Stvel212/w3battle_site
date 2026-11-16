@@ -50,6 +50,16 @@ function d2Lang() {
   };
   document.body.append(menu);
 }
+// The colour toggle stands in the lower left corner of the side menu; in the top bar (narrow screens) it opens the tools row.
+const SKIN_WIDE = window.matchMedia("(min-width: 1200px)");
+function skinPlace(k, tools) {
+  const wrap = tools && tools.parentNode;
+  SKIN_WIDE.matches && wrap ? wrap.appendChild(k) : tools.insertBefore(k, tools.firstChild);
+}
+SKIN_WIDE.addEventListener("change", () => {
+  const k = $("#skin"), tools = document.querySelector(".top .tools");
+  k && tools && skinPlace(k, tools);
+});
 function designButtons() {
   const tools = document.querySelector(".top .tools");
   if (!tools) return;
@@ -58,8 +68,8 @@ function designButtons() {
   // One square toggle: it shows the colour in use and switches to the other one.
   D2.on ? (k || (k = document.createElement("div"), k.id = "skin", k.className = "chipbtn skinseg", k.setAttribute("role", "group"), k.onclick = (e) => {
     e.target.closest("[data-skin]") && setSkin(D2_SKINS[(D2_SKINS.indexOf(D2.skin) + 1) % D2_SKINS.length]);
-  }), tools.insertBefore(k, tools.firstChild), k.setAttribute("aria-label", t("d2.skin")), k.title = t("d2.skinHint"),
-  k.innerHTML = `<button type="button" data-skin="${D2.skin}" title="${t("d2.skins." + D2_SKINS[(D2_SKINS.indexOf(D2.skin) + 1) % D2_SKINS.length])}" aria-label="${t("d2.skin")}: ${t("d2.skins." + D2.skin)}"><i class="skdot sk-${D2.skin}" aria-hidden="true"></i><span aria-hidden="true">⇄</span></button>`) : k && k.remove();
+  }), skinPlace(k, tools), k.setAttribute("aria-label", t("d2.skin")), k.title = t("d2.skinHint"),
+  skinPlace(k, tools), k.innerHTML = `<button type="button" data-skin="${D2.skin}" title="${t("d2.skins." + D2_SKINS[(D2_SKINS.indexOf(D2.skin) + 1) % D2_SKINS.length])}" aria-label="${t("d2.skin")}: ${t("d2.skins." + D2.skin)}"><i class="skdot sk-${D2.skin}" aria-hidden="true"></i><span aria-hidden="true">⇄</span></button>`) : k && k.remove();
   let s = $("#d2search");
   D2.on ? (s || (s = document.createElement("button"), s.id = "d2search", s.type = "button", s.className = "d2search", document.querySelector(".top .wrap").insertBefore(s, $("#nav")), s.onclick = () => palette()), s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>${t("d2.search")}</span><kbd>Ctrl K</kbd>`) : s && s.remove();
 }

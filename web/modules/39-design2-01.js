@@ -49,6 +49,14 @@ function navHtml(keys) {
 }
 // On wide screens the menu rail hides behind its button and comes back by it; the
 // choice is kept for the visitor. Drawn again with the shell, in its language.
+// The collapse button stands level with the first group's title (PLAY) of the side menu.
+function railAlign() {
+  const btn = $("#railbtn"), g = document.querySelector(".top .nglabel");
+  if (!btn) return;
+  if (document.documentElement.classList.contains("railmin") || !g || !innerWidth || innerWidth < 1200) return void (btn.style.top = "");
+  const r = g.getBoundingClientRect();
+  btn.style.top = Math.round(r.top + r.height / 2 - btn.offsetHeight / 2) + "px";
+}
 function railSync() {
   let btn = $("#railbtn");
   btn || (btn = document.createElement("button"), btn.id = "railbtn", btn.className = "railbtn", btn.type = "button", document.body.append(btn), btn.onclick = () => {
@@ -57,4 +65,11 @@ function railSync() {
   const min = store.get("railmin") === "1", label = t(min ? "nav.railShow" : "nav.railHide");
   document.documentElement.classList.toggle("railmin", min), btn.setAttribute("aria-expanded", String(!min)), btn.setAttribute("aria-label", label), btn.title = label;
   btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${min ? "M4 6h16M4 12h16M4 18h16" : "M15 5l-7 7 7 7"}"/></svg>`;
+  railAlign();
+  if (!railSync.seen) {
+    railSync.seen = !0;
+    const wrap = document.querySelector(".top .wrap");
+    wrap && typeof ResizeObserver == "function" && new ResizeObserver(railAlign).observe(wrap);
+    addEventListener("resize", railAlign), document.querySelector(".top") && document.querySelector(".top").addEventListener("scroll", railAlign, { passive: !0 });
+  }
 }

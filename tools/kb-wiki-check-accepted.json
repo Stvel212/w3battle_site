@@ -15,6 +15,8 @@
     "dwarf/baseUp[3]": "Stone Craftsmanship",
     "troll/baseUp[1]": "Arcanite Armor",
     "troll/baseUp[2]": "Arcanite Spears",
-    "troll/baseUp[3]": "Barricades"
+    "troll/baseUp[3]": "Barricades",
+    "tauren/heroes[3]": "Kodo Tower",
+    "undead/heroes[3]": "The Skeleton Lord"
   }
 }

@@ -21,6 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadRefs, buildVersion, REFERENCES } from './kb-map-versions.mjs';
 import { loadMap } from './w3map.mjs';
+import { openMpq } from './mpq.mjs';
 import { buildChangelog } from './kb-changelogs.mjs';
 import { addVersions, addChangelogs } from './kb-versions-list.mjs';
 import { addBaseAttack } from './kb-hero-attack.mjs';
@@ -127,6 +128,24 @@ async function structureOf(dir, mapFile, prevFile) {
     }
     return Object.fromEntries([...ORDER, ...Object.keys(out)].filter((k, i, a) => out[k] && a.indexOf(k) === i).map((k) => [k, out[k]]));
   };
+  // The map's script lists each race's three heroes and its Special Unit after the race's
+  // name (set X[i]="Tauren"): 1.59b gave Tauren the Kodo Tower, and the wiki lost Undead's
+  // Skeleton Lord. A place the script fills from a variable keeps the wiki's hero.
+  const mpq = openMpq(mapFile), script = (mpq.get('war3map.j') ?? mpq.get('scripts' + String.fromCharCode(92) + 'war3map.j'))?.toString('latin1').split('\n') ?? [];
+  mpq.close?.();
+  const fourcc = (n) => String.fromCharCode(n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255);
+  const heroesOf = (name, wikiHeroes) => {
+    const at = script.findIndex((l) => /^set \w+\[\w+\]="(.*)"$/.exec(l.trim())?.[1] === name);
+    if (at < 0) return wikiHeroes;
+    // The name, its colour, its picker and two abilities, then the four.
+    const values = script.slice(at + 1, at + 12).map((l) => /^set \w+\[\w+\]=(\S+)$/.exec(l.trim())?.[1]).filter(Boolean);
+    const four = values.slice(4, 8).map((v) => /^\d+$/.test(v) && T.unit[fourcc(+v)] ? fourcc(+v) : null);
+    if (four.length !== 4 || four.filter(Boolean).length < 2) return wikiHeroes;
+    const out = four.map((id, i) => id ?? wikiHeroes[i]).filter(Boolean);
+    const changed = out.filter((id) => !wikiHeroes.includes(id));
+    changed.length && console.log(`${name}: heroes from the map's script ${out.join(',')} (wiki ${wikiHeroes.join(',')})`);
+    return out;
+  };
   const index = JSON.parse(await fs.readFile(path.join(dir, 'index.json'), 'utf8')), races = [];
   const ids = (list) => (list || []).filter(Boolean).map(idOf);
   for (const key of Object.values(index.races)) {
@@ -143,7 +162,7 @@ async function structureOf(dir, mapFile, prevFile) {
       id: d.id, key, name: d.name, description: d.description, bonusPicker: d.bonusPickerId, bonuses: ids(d.bonuses), bonusByItemId: byItem,
       auras: aurasOf(ids(d.auras)), towerUpgrades: ids(d.towerUpgrades), t1spell: idOf(d.t1spell), t2spell: idOf(d.t2spell),
       buildings: { fort: ids(d.buildings?.fort), tower: idOf(d.buildings?.tower), barrack: ids(d.buildings?.barrack) },
-      heroes: ids(d.heroes), magic: (d.magic || []).map(idOf),
+      heroes: heroesOf(d.name, ids(d.heroes)), magic: (d.magic || []).map(idOf),
       baseUpgrades: await baseUpgradesOf(key, d.baseUpgrades || {}, ids(d.buildings?.fort)),
       units: Object.fromEntries(Object.entries(d.units || {}).map(([k, u]) => [k, idOf(u)])),
     });

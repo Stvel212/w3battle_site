@@ -2283,3 +2283,9 @@ main.ucpage { max-width: none; }
 
 .ucfrow { grid-template-columns: minmax(120px, 1.3fr) repeat(4, minmax(70px, 1fr)) auto minmax(90px, .9fr); }
 .ucfrow label .kbsi { margin-right: 3px; }
+
+.ucfrow { grid-template-columns: minmax(150px, 1fr) repeat(4, max-content) auto minmax(90px, auto); justify-content: start; column-gap: 14px; }
+.ucfrow .uclt { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ucfrow label .kbsi { margin: 0; }
+.ucfrow input { width: 84px; }
+.ucfrow .ucfout { min-width: 90px; }

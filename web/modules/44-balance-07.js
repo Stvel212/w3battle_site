@@ -114,10 +114,10 @@ function ucForm(r, all, dr) {
   return `<div class="ucform"><div class="ucedit"><div class="ucfrows">${all.map((b, i) => {
     const n = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), d = dc[b.c], dis = d && d.keep ? " disabled" : "";
     return `<div class="ucfrow"><span class="ucfname">${b.ico(24)}<span>${esc(b.name)}</span></span>
-      <label>${t("uc.start")} <input type="number" min="0" step="5" data-st="${i}" placeholder="${n.start}" value="${d ? d.st : ""}"${d && d.keep ? " disabled" : ""}></label>
-      <label>${t("uc.step")} <input type="number" step="5" data-sp="${i}" placeholder="${n.step}" value="${d ? d.sp : ""}"${d && d.keep ? " disabled" : ""}></label>
-      ${tm.c.length ? `<label>${ucClock()}${t("uc.timeStart")} <input type="number" min="0" step="1" data-ts="${i}" placeholder="${tm.start}" value="${d && d.ts != null ? d.ts : ""}"${dis}></label>
-      <label>${ucClock()}${t("uc.timeStep")} <input type="number" step="1" data-tp="${i}" placeholder="${tm.step}" value="${d && d.tp != null ? d.tp : ""}"${dis}></label>` : `<span></span><span></span>`}
+      <label><span class="uclt">${t("uc.start")}</span> <input type="number" min="0" step="5" data-st="${i}" placeholder="${n.start}" value="${d ? d.st : ""}"${d && d.keep ? " disabled" : ""}></label>
+      <label><span class="uclt">${t("uc.step")}</span> <input type="number" step="5" data-sp="${i}" placeholder="${n.step}" value="${d ? d.sp : ""}"${d && d.keep ? " disabled" : ""}></label>
+      ${tm.c.length ? `<label><span class="uclt">${ucClock()}${t("uc.timeStart")}</span> <input type="number" min="0" step="1" data-ts="${i}" placeholder="${tm.start}" value="${d && d.ts != null ? d.ts : ""}"${dis}></label>
+      <label><span class="uclt">${ucClock()}${t("uc.timeStep")}</span> <input type="number" step="1" data-tp="${i}" placeholder="${tm.step}" value="${d && d.tp != null ? d.tp : ""}"${dis}></label>` : `<span></span><span></span>`}
       <button type="button" class="btn ghost2 sm uckeep${d && d.keep ? " on" : ""}" data-keep="${i}" aria-pressed="${d && d.keep ? "true" : "false"}">${t("uc.keep")}</button>
       <span class="ucfout small muted" data-out="${i}"></span></div>`;
   }).join("")}</div>

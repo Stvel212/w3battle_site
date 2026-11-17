@@ -2138,3 +2138,11 @@ html body .labctl input:focus, html body .labctl select:focus, html body .labmmr
 .labct-r:not(:has(em)) b { grid-column: 3 / 5; }
 .labct-r em { min-width: 2.2em; text-align: right; font: normal .85rem var(--f-data); color: var(--muted); }
 .labct-r b { margin-left: 0; text-align: right; min-width: 3.6em; }
+
+/* The bonus tooltip's win rate bar: wins of the picked games (green) and of the randomed ones (lime). */
+.labbar i.wr { display: flex; }
+.labbar i.wr u { display: block; height: 100%; text-decoration: none; }
+.labbar i.wr u.wp { background: #22c55e; }
+.labbar i.wr u.wrn { background: #a3e635; }
+.labwp { color: #22c55e; }
+.labwn { color: #a3e635; }

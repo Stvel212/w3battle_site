@@ -103,12 +103,9 @@ function labRaceBody(code, pack, R, B, A, S) {
     }, st = stats.get(x.id) || alias(), total = [...stats.values()].reduce((n, v) => n + v.picks, 0) || 1;
     const bars = (st) => `<div class="labstat"><div class="labbar" title="${esc(t("stats.col.picks"))}"><i style="width:${(st.picks / total * 100).toFixed(1)}%">${st.rnd == null ? "" : `<u style="width:${(st.rnd / (st.picks || 1) * 100).toFixed(1)}%"></u>`}</i></div>
       <p class="labbarl">${t("stats.col.picks")}: ${st.picks} / ${total} · ${fmtPct(pct(st.picks, total))}${st.rnd == null ? "" : ` · <span class="labrnd">${t("lab.rolled")}: ${st.rnd}</span> · <span class="labpk">${t("lab.chosen")}: ${st.picks - st.rnd}</span>`}</p>
-      <div class="labbar" title="${esc(t("stats.col.wr"))}"><i class="wr" style="width:${Math.min(100, st.wr).toFixed(1)}%"></i></div>
-      <p class="labbarl">${t("lab.wrAll")}: ${st.wins} / ${st.picks} · ${fmtPct(st.wr)}</p>${st.rnd == null ? "" : `
-      <div class="labbar"><i class="rnd" style="width:${pct(st.rndWins, st.rnd)}%"></i></div>
-      <p class="labbarl">${t("lab.wrRandom")}: ${st.rndWins} / ${st.rnd} · ${fmtPct(pct(st.rndWins, st.rnd))}</p>
-      <div class="labbar"><i class="pk" style="width:${pct(st.pickWins, st.pickN)}%"></i></div>
-      <p class="labbarl">${t("lab.wrPick")}: ${st.pickWins} / ${st.pickN} · ${fmtPct(pct(st.pickWins, st.pickN))}</p>`}</div>`;
+      <div class="labbar" title="${esc(t("stats.col.wr"))}"><i class="wr" style="width:${Math.min(100, st.wr).toFixed(1)}%">${st.rnd == null || !st.wins ? "" : `<u class="wp" style="width:${(st.pickWins / st.wins * 100).toFixed(1)}%"></u><u class="wrn" style="width:${(st.rndWins / st.wins * 100).toFixed(1)}%"></u>`}</i></div>
+      <p class="labbarl">${t("lab.wrAll")}: ${st.wins} / ${st.picks} · ${fmtPct(st.wr)}${st.rnd == null ? "" : ` · <span class="labwp">${t("lab.chosen")}: ${st.pickWins}</span> · <span class="labwn">${t("lab.rolled")}: ${st.rndWins}</span>`}</p>
+      </div>`;
     const badge = st ? `<span class="labwr" title="${esc(t("stats.col.wr"))}">${fmtPct(st.wr)}</span>` : "";
     // A bonus that brings a unit ("Wizard replaces Mage") shows that unit's numbers.
     const brought = (x.unit ? `<div class="labbunit"><b>${esc(kbName(x.unit))}</b>${kbHeroStats(x.unit)}${x.unit.learnt || x.unit.items ? kbHeroLists(pack, x.unit) : ""}</div>` : "") +
@@ -163,7 +160,9 @@ function labRaceBody(code, pack, R, B, A, S) {
     return score >= 0.5 ? best : /^[A-Z]/.test(x.unit.id) ? tier.length + 1 : tier.length;
   };
   const extra = (d.bonuses || []).filter((x) => x.unit && x.unit.id).map((x) => [rank(x), x]).sort((p, q) => p[0] - q[0]).map(([, x]) => {
-    const ic = pack.icons || {};
+    const ic = pack.icons || {}, bn = kbName(x).trim(), un = kbName(x.unit).trim();
+    // "Dark Troll Berserker" brings the unit "Berserker": the bonus's own name and picture, not another race's unit of that id.
+    if (un && bn.length > un.length && bn.toLowerCase().endsWith(un.toLowerCase()) && (ic[x.id] || ic[x.id + "-1"])) return { ...x.unit, id: x.id, icon: x.id, name: bn, by: x };
     return ic[x.unit.id] || ic[x.unit.id + "-1"] ? { ...x.unit, by: x } : { ...x.unit, id: x.id, icon: x.unit.id, by: x };
   });
   // A hero a bonus brings stands among the bonus units, not the race's heroes, and
@@ -223,7 +222,8 @@ function labRaceBody(code, pack, R, B, A, S) {
       [t("kb.h.auras"), (d.auras || []).map((a) => statIco(a, A))],
       // The fortress researches its magic levels from the top row, then its base upgrades.
       [t("kb.h.upgrades"), [...(d.magic || []).map((m, i) => labIco(pack, m, magicUp(m, i), LAB_ICO, LAB_KEYS[i])),
-        ...Object.values(d.baseUpgrades || {}).map((u) => labIco(pack, u, up(u)))]],
+        // An upgrade the map gives no hotkey (Troll's Arcanite Armor) keeps the cell it always had.
+        ...Object.entries(d.baseUpgrades || {}).map(([k, u]) => labIco(pack, u, up(u), LAB_ICO, u.hotkey || { melee: "A", range: "S", armor: "D", wall: "F" }[k] || u.hotkey))]],
       [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))],
       ...aspects.length ? [[t("lab.aspects"), aspects.map(aspectIco)]] : []]),
     labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [[t("bd.towers"),

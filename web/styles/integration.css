@@ -351,6 +351,11 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labbpg { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .labbpt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 6px; text-align: center; line-height: 1.2; }
 .labbpi { display: flex; gap: 2px; }
+.labbpf { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
+.labbpb { padding: 2px; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; line-height: 0; opacity: .75; }
+.labbpb:hover { opacity: 1; }
+.labbpb[aria-pressed=true] { border-color: var(--ember, #e0a040); opacity: 1; }
+.labbpf:has([aria-pressed=true]) .labbpb[aria-pressed=false] { opacity: .4; }
 .labbpt > b { font-size: 15px; }
 @font-face { font-family: "Friz Quadrata Cyrillic"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-cyrillic.ttf) format("truetype"); font-display: swap; }
 .w3txt { font-family: "PT Serif", var(--f-body), serif; }

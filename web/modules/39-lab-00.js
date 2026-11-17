@@ -484,10 +484,17 @@ async function labStats() {
     // Every pair of bonuses one player of the race chosen under "by race" took in a game, as a grid of tiles.
     function pairs() {
       const c = LAB.race, own = ms.map((m) => ({ ...m, players: m.players.filter((p) => p.race === c) }));
-      const min = LAB.pmin ?? 3, s = LAB.psort || "picks", list = bonusPairStats(own).filter((x) => x.picks >= min).sort((a, b) => s === "wr" ? b.wr - a.wr || b.picks - a.picks : s === "place" ? (a.place ?? 9) - (b.place ?? 9) : b.picks - a.picks), cap = LAB.allPairs ? 400 : 60;
-      $("#labbp").innerHTML = (c ? `<div class="labbph">${icon(c, 24)}<b>${esc(codeName(c))}</b></div>` : "") + (list.length ? `<div class="labbpg">${list.slice(0, cap).map((x) => `<div class="labbpt" title="${esc(`${codeName(x.a)} + ${codeName(x.b)} — ${x.wins} / ${x.picks}, ${x.wr.toFixed(1)}% ·${t("stats.col.place")} ${fmtNum1(x.place)}`)}">
+      // A row of the race's bonuses on top; a click keeps only the pairs with that bonus, a second click lets all back.
+      const allPairs = bonusPairStats(own), bons = [...new Set(allPairs.flatMap((x) => [x.a, x.b]))].sort((a, b) => codeName(a).localeCompare(codeName(b)));
+      bons.includes(LAB.pbonus) || (LAB.pbonus = null);
+      const fb = LAB.pbonus, row = bons.length ? `<div class="labbpf">${bons.map((b) => `<button type="button" class="labbpb" data-pb="${esc(b)}" aria-pressed="${fb === b}" title="${esc(codeName(b))}">${icon(b, 32)}</button>`).join("")}</div>` : "";
+      const min = LAB.pmin ?? 3, s = LAB.psort || "picks", list = allPairs.filter((x) => x.picks >= min && (!fb || x.a === fb || x.b === fb)).sort((a, b) => s === "wr" ? b.wr - a.wr || b.picks - a.picks : s === "place" ? (a.place ?? 9) - (b.place ?? 9) : b.picks - a.picks), cap = LAB.allPairs ? 400 : 60;
+      $("#labbp").innerHTML = (c ? `<div class="labbph">${icon(c, 24)}<b>${esc(codeName(c))}</b></div>` : "") + row + (list.length ? `<div class="labbpg">${list.slice(0, cap).map((x) => `<div class="labbpt" title="${esc(`${codeName(x.a)} + ${codeName(x.b)} — ${x.wins} / ${x.picks}, ${x.wr.toFixed(1)}% ·${t("stats.col.place")} ${fmtNum1(x.place)}`)}">
           <span class="labbpi">${icon(x.a, 36)}${icon(x.b, 36)}</span><b>${x.wr.toFixed(1)}%</b><span class="small">${x.wins} / ${x.picks}</span><span class="muted small">⌀ ${fmtNum1(x.place)}</span></div>`).join("")}</div>${list.length > cap ? `<div class="pager"><button id="labpall">${t("stats.showAll", { n: list.length })}</button></div>` : ""}` : `<div class="empty">${t("stats.noItems")}</div>`);
       $("#labpall") && ($("#labpall").onclick = () => (LAB.allPairs = !0, pairs()));
+      $("#labbp").querySelectorAll("[data-pb]").forEach((el) => el.onclick = () => {
+        LAB.pbonus = LAB.pbonus === el.dataset.pb ? null : el.dataset.pb, LAB.allPairs = !1, pairs();
+      });
     }
     $("#labpmin").onchange = (e) => {
       LAB.pmin = Math.max(1, +e.target.value || 1), pairs();

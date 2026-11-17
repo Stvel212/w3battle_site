@@ -2272,6 +2272,7 @@ main.ucpage { max-width: none; }
 .ucrace h2 .ucwhos { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 10px; }
 .ucrace .ucwho[aria-pressed=true] { border-color: var(--ember, #e0a040); color: var(--fg); }
 .ucrace .ucwhy { margin: 0 0 8px; }
+.ucrace .ucreason { margin: 0 0 12px; }
 .ucfrows { display: grid; gap: 8px; margin-bottom: 10px; }
 .ucfrow { display: grid; grid-template-columns: minmax(120px, 1.3fr) 1fr 1fr minmax(90px, .9fr); gap: 10px; align-items: center; }
 .ucfname { display: flex; align-items: center; gap: 8px; min-width: 0; }

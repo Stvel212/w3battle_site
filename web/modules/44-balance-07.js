@@ -48,9 +48,10 @@ async function ucPage() {
       const dr = UC.view[r] && props.find((d) => d.by === UC.view[r]) || null, dcodes = dr ? dr.c || {} : {};
       const rows = all.filter((b) => (!UC.where || (b.group || b.kind) === UC.where) && (!q || b.name.toLowerCase().includes(q)));
       if (!rows.length) return "";
-      const who = props.map((d) => `<button type="button" class="btn ghost2 sm ucwho" data-view="${esc(r)}" data-by="${esc(d.by)}" aria-pressed="${dr === d}" title="${esc(t("uc.showBy", { n: d.by }))}">${esc(d.by.split("#")[0])}</button>`).join("");
-      return `<section class="panel ucrace" data-r="${esc(r)}"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a>${who ? `<span class="ucwhos">${who}</span>` : ""}<span class="ucacts"><button type="button" class="btn ghost2 sm" data-edit="${esc(r)}">${t(mine ? "uc.editMine" : "uc.propose")}</button>${mine ? ` <button type="button" class="btn ghost2 sm" data-reset="${esc(r)}" title="${esc(t("uc.resetTip"))}">${t("uc.reset")}</button>` : ""}</span></h2>
-        ${dr ? `<p class="small muted ucwhy">${esc(t("uc.byLine", { n: dr.by.split("#")[0], d: fmtDate(new Date(dr.at).toISOString()) }))}${dr.why ? ` — ${esc(dr.why)}` : ""}</p>` : ""}
+      // "Original" (the current prices) always first, then a button per author.
+      const who = `<button type="button" class="btn ghost2 sm ucwho" data-view="${esc(r)}" data-by="" aria-pressed="${!dr}">${t("uc.original")}</button>` + props.map((d) => `<button type="button" class="btn ghost2 sm ucwho" data-view="${esc(r)}" data-by="${esc(d.by)}" aria-pressed="${dr === d}" title="${esc(t("uc.showBy", { n: d.by }))}">${esc(d.by.split("#")[0])}</button>`).join("");
+      return `<section class="panel ucrace" data-r="${esc(r)}"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a><span class="ucwhos">${who}</span><span class="ucacts"><button type="button" class="btn ghost2 sm" data-edit="${esc(r)}">${t(mine ? "uc.editMine" : "uc.propose")}</button>${mine ? ` <button type="button" class="btn ghost2 sm" data-reset="${esc(r)}" title="${esc(t("uc.resetTip"))}">${t("uc.reset")}</button>` : ""}</span></h2>
+        ${dr ? `<p class="small muted ucwhy">${esc(t("uc.byLine", { n: dr.by.split("#")[0], d: fmtDate(new Date(dr.at).toISOString()) }))}</p>${dr.why ? `<p class="blreason ucreason"><span class="blcmph"><b>${t("bal.reason")}</b> <span class="blhint">${loc().startsWith("ru") ? "(комментарий, дополнительная информация)" : "(comment, additional info)"}</span></span>${esc(dr.why)}</p>` : ""}` : ""}
         ${UC.open === r ? ucForm(r, all, mine) : ""}<div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${t("uc.start")}</th><th class="num">${t("uc.step")}</th><th class="num">${t("uc.total")}</th><th class="num">${t("uc.time")}</th></tr></thead><tbody>
         ${rows.map((b) => {
           const s0 = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, d = dcodes[b.c];
@@ -66,7 +67,7 @@ async function ucPage() {
   };
   const wire = () => {
     box.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => (UC.open = UC.open === b.dataset.edit ? "" : b.dataset.edit, draw()));
-    box.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => (UC.view[b.dataset.view] = UC.view[b.dataset.view] === b.dataset.by ? "" : b.dataset.by, draw()));
+    box.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => (UC.view[b.dataset.view] = b.dataset.by, draw()));
     box.querySelectorAll("[data-reset]").forEach((b) => b.onclick = () => send(b.dataset.reset, null, b));
     const f = $(".ucform");
     if (!f) return;

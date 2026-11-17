@@ -1549,6 +1549,7 @@
     "resetTip": "Delete my proposal for this race",
     "local": "Seen by every balance helper",
     "editMine": "Edit mine",
+    "original": "Original",
     "showBy": "Show the prices {n} proposed",
     "byLine": "Proposal by {n}, {d}",
     "keep": "Keep unchanged",

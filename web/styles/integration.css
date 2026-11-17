@@ -2186,13 +2186,14 @@ html body .lab .labh, html body .lab .labsub h4, html body .lab .labtitle { font
 html body .nglabel { font-family: "Friz Quadrata Cyrillic", "Friz Quadrata", "Palatino Linotype", Georgia, serif; }
 
 /* The supplied image has 162px letterboxing above its 2172x400 banner. */
+.home-tournament-promo { width: 100%; min-width: 0; margin: 14px 0 22px; }
 .home-tournament-banner {
   position: relative;
   display: block;
   width: 100%;
   min-width: 0;
   aspect-ratio: 2172 / 400;
-  margin: 14px 0 22px;
+  margin: 0;
   overflow: hidden;
   border-radius: 10px;
   background: #071727;
@@ -2207,6 +2208,29 @@ html body .nglabel { font-family: "Friz Quadrata Cyrillic", "Friz Quadrata", "Pa
   height: auto;
   max-width: none;
 }
+.home-tournament-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.home-tournament-join {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 46px;
+  padding: 11px 24px;
+  border: 1px solid #ffd47c;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #ffe29b, #eeb63d);
+  color: #241700;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.3;
+  text-decoration: none;
+  box-shadow: 0 3px 14px #ecac2526;
+}
+.home-tournament-join:visited { color: #241700; }
+.home-tournament-join:hover { color: #241700; background: #ffe29b; text-decoration: none; }
+.home-tournament-join:focus-visible { outline: 3px solid #fff0b8; outline-offset: 3px; }
 @media (max-width: 600px) {
-  .home-tournament-banner { margin: 12px 0 18px; border-radius: 6px; }
+  .home-tournament-promo { margin: 12px 0 18px; }
+  .home-tournament-banner { border-radius: 6px; }
+  .home-tournament-join { width: 100%; }
 }

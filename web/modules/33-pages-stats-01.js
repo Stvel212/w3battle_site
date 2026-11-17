@@ -80,7 +80,22 @@ pages.stats = async function() {
           <div><b>${fmtPct(wrOf(rer))}</b><span>${t("stats.rerollYes", { n: rer.length })}</span></div><div><b>${fmtPct(wrOf(nor))}</b><span>${t("stats.rerollNo", { n: nor.length })}</span></div></div>
           <div class="sec-h" style="margin-top:22px"><h2 class="h3">${t("stats.status")}</h2></div><div class="panel pad chips">${stc.map(([s, n]) => `<span>${statusPill(s)} <span class="num">${n}</span></span>`).join("")}</div></section>
       </div>
+      <section><div class="sec-h"><h2>${t("stats.pairs")}</h2><span class="muted small">${t("stats.pairsHint")}</span>
+        <label class="small muted">${t("stats.minPicks")} <select id="pmin">${[1, 2, 3, 5, 10, 20].map((n) => `<option${SF.pmin === n ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+        <div class="panel tablewrap" id="bp"></div></section>
     </div>`;
+    function pairs() {
+      const list = bonusPairStats(ms).filter((x) => x.picks >= SF.pmin).sort((a, b) => SF.psort === "wr" ? b.ci[0] - a.ci[0] || b.picks - a.picks : SF.psort === "place" ? (a.place ?? 9) - (b.place ?? 9) : b.picks - a.picks), th = (k, label) => `<th class="n"><button class="sortb" data-psort="${k}" aria-pressed="${SF.psort === k}">${label}${SF.psort === k ? " ↓" : ""}</button></th>`, one = (c) => `<span class="who">${icon(c, 24)}<b>${esc(codeName(c))}</b></span>`;
+      $("#bp").innerHTML = list.length ? `<table><thead><tr><th>${t("stats.pairCol")}</th>${th("picks", t("stats.col.picks"))}${th("wr", t("stats.col.wr"))}${th("place", t("stats.col.place"))}</tr></thead><tbody>
+        ${list.slice(0, SF.allPairs ? 400 : 25).map((x) => `<tr><td>${one(x.a)} + ${one(x.b)}</td>
+          <td class="n">${x.picks}</td><td class="n">${wrCell(x.wr, x.ci, x.picks)}</td><td class="n">${fmtNum1(x.place)}</td></tr>`).join("")}</tbody></table>${list.length > 25 && !SF.allPairs ? `<div class="pager"><button id="pall">${t("stats.showAll", { n: list.length })}</button></div>` : ""}` : `<div class="empty">${t("stats.noItems")}</div>`;
+      const pa = $("#pall");
+      pa && (pa.onclick = () => {
+        SF.allPairs = !0, pairs();
+      }), $("#bp").querySelectorAll("[data-psort]").forEach((b) => b.onclick = () => {
+        SF.psort = b.dataset.psort, pairs();
+      });
+    }
     function races() {
       const rows = Object.entries(R).sort((a, b) => {
         const A = a[1], B = b[1];
@@ -126,7 +141,9 @@ pages.stats = async function() {
       SF.items = b.dataset.i, $("#itabs").querySelectorAll("[data-i]").forEach((x) => x.setAttribute("aria-pressed", x === b)), items();
     }), $("#imin").onchange = (e) => {
       SF.min = +e.target.value, items();
-    }, races(), matrix(), items();
+    }, $("#pmin").onchange = (e) => {
+      SF.pmin = +e.target.value, pairs();
+    }, races(), matrix(), items(), pairs();
   }
   controls(), body();
 };

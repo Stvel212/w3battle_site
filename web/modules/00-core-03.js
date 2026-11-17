@@ -7,6 +7,11 @@ function codeName(c) {
 }
 function icon(c, size = 32, title) {
   const e = G.codes[c], cls = size === 32 ? "" : ` s${size}`, tt = esc(title || codeName(c));
+  if (e && e.x) {
+    // An icon taken from a knowledge base sprite: [version, race file, left, top, sprite width, sprite height], cells of 64px.
+    const [ver, file, left, top, sw, sh] = e.x, k = size / 64;
+    return `<span class="ic${cls}" role="img" aria-label="${tt}" title="${tt}" style="background-image:url(/assets/kb-v1/${ver}/img/${file}.webp);background-size:${sw * k}px ${sh * k}px;background-position:-${left * k}px -${top * k}px"></span>`;
+  }
   if (!e || e.i == null) return `<span class="ic blank${cls}" title="${tt}" role="img" aria-label="${tt}">${esc(initials(codeName(c)))}</span>`;
   const col = e.i % G.cols, row = Math.floor(e.i / G.cols);
   return `<span class="ic${cls}" role="img" aria-label="${tt}" title="${tt}" style="background-size:${G.cols * size}px auto;background-position:-${col * size}px -${row * size}px"></span>`;

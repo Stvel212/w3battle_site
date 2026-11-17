@@ -350,7 +350,7 @@
     "noItems": "No data for this filter.",
     "showAll": "Show all ({n})",
     "pairs": "Bonus Pairs",
-    "pairsHint": "Win rate of players who took both bonuses in one game",
+    "pairsHint": "Race chosen under \"Data by race\": win rate, wins / matches and average place (⌀) with both bonuses",
     "pairCol": "Pair",
     "act": {
       "title": "Activity",

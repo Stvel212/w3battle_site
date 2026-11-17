@@ -480,15 +480,16 @@ async function labStats() {
       <section class="labcard"><div class="labhead labhead3"><p class="muted small labhint">${t("stats.pairsHint")}</p><h2 class="labh">${t("stats.pairs")}</h2>
         <div class="labhr"><div class="labctl"><label>${t("lab.min")} <input id="labpmin" type="number" min="1" max="999" value="${LAB.pmin ?? 3}"></label>
           <label>${t("lab.sort")} <select id="labpsort">${[["picks", t("stats.col.picks")], ["wr", t("stats.col.wr")], ["place", t("stats.col.place")]].map(([k, l]) => `<option value="${k}"${(LAB.psort || "picks") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div></div></div>
-        <div class="kbscroll" id="labbp"></div></section>`;
-    // Every pair of bonuses one player took in a game, with the win rate and average place.
+        <div id="labbp"></div></section>`;
+    // Every pair of bonuses one player of the race chosen under "by race" took in a game, as a grid of tiles.
     function pairs() {
-      const min = LAB.pmin ?? 3, s = LAB.psort || "picks", list = bonusPairStats(ms).filter((x) => x.picks >= min).sort((a, b) => s === "wr" ? b.ci[0] - a.ci[0] || b.picks - a.picks : s === "place" ? (a.place ?? 9) - (b.place ?? 9) : b.picks - a.picks), one = (c) => `<span class="who">${icon(c, 32)}<b>${esc(codeName(c))}</b></span>`;
-      $("#labbp").innerHTML = list.length ? `<table class="kbtbl labtbl"><thead><tr><th>${t("stats.pairCol")}</th><th class="n">${t("stats.col.picks")}</th><th class="n">${t("stats.col.wr")}</th><th class="n">${t("stats.col.place")}</th></tr></thead><tbody>
-        ${list.slice(0, LAB.allPairs ? 400 : 25).map((x) => `<tr><td>${one(x.a)} + ${one(x.b)}</td><td class="n">${x.picks}</td><td class="n">${wrCell(x.wr, x.ci, x.picks)}</td><td class="n">${fmtNum1(x.place)}</td></tr>`).join("")}</tbody></table>${list.length > 25 && !LAB.allPairs ? `<div class="pager"><button id="labpall">${t("stats.showAll", { n: list.length })}</button></div>` : ""}` : `<div class="empty">${t("stats.noItems")}</div>`;
+      const c = LAB.race, own = ms.map((m) => ({ ...m, players: m.players.filter((p) => p.race === c) }));
+      const min = LAB.pmin ?? 3, s = LAB.psort || "picks", list = bonusPairStats(own).filter((x) => x.picks >= min).sort((a, b) => s === "wr" ? b.wr - a.wr || b.picks - a.picks : s === "place" ? (a.place ?? 9) - (b.place ?? 9) : b.picks - a.picks), cap = LAB.allPairs ? 400 : 60;
+      $("#labbp").innerHTML = (c ? `<div class="labbph">${icon(c, 24)}<b>${esc(codeName(c))}</b></div>` : "") + (list.length ? `<div class="labbpg">${list.slice(0, cap).map((x) => `<div class="labbpt" title="${esc(`${codeName(x.a)} + ${codeName(x.b)} — ${x.wins} / ${x.picks}, ${x.wr.toFixed(1)}% ·${t("stats.col.place")} ${fmtNum1(x.place)}`)}">
+          <span class="labbpi">${icon(x.a, 36)}${icon(x.b, 36)}</span><b>${x.wr.toFixed(1)}%</b><span class="small">${x.wins} / ${x.picks}</span><span class="muted small">⌀ ${fmtNum1(x.place)}</span></div>`).join("")}</div>${list.length > cap ? `<div class="pager"><button id="labpall">${t("stats.showAll", { n: list.length })}</button></div>` : ""}` : `<div class="empty">${t("stats.noItems")}</div>`);
       $("#labpall") && ($("#labpall").onclick = () => (LAB.allPairs = !0, pairs()));
     }
-    pairs(), $("#labpmin").onchange = (e) => {
+    $("#labpmin").onchange = (e) => {
       LAB.pmin = Math.max(1, +e.target.value || 1), pairs();
     }, $("#labpsort").onchange = (e) => {
       LAB.psort = e.target.value, pairs();
@@ -562,7 +563,7 @@ async function labStats() {
     }
     function race() {
       const c = LAB.race && R[LAB.race] ? LAB.race : Object.entries(R).sort((a, b) => b[1].picks - a[1].picks)[0][0], r = R[c];
-      LAB.race = c, $("#labsb").querySelectorAll("[data-race]").forEach((a) => labCode(a.dataset.race) === c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+      LAB.race = c, LAB.allPairs = !1, pairs(), $("#labsb").querySelectorAll("[data-race]").forEach((a) => labCode(a.dataset.race) === c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
       const mine = ms.filter((m) => m.players.some((p) => p.race === c)), own = mine.map((m) => ({ ...m, players: m.players.filter((p) => p.race === c) }));
       const ownP = own.flatMap((m) => m.players), aura = itemStats(own, "aura").sort((a, b) => b.picks - a.picks), ult = itemStats(own, "ult").sort((a, b) => b.picks - a.picks);
       const item = (x) => ({ title: `${codeName(x.c)} — ${x.picks} ${t("races.picks")}, ${fmtPct(x.wr)}`, icon: icon(x.c, 43), pick: pct(x.picks, r.picks || 1), wr: x.wr, places: [0, 0, 0, 0] });

@@ -229,6 +229,47 @@
 .mgbox .sec-h {
   margin-bottom: 12px;
 }
+.mgbox .mgsub {
+  font-size: 1rem;
+  margin: 18px 0 8px;
+}
+.mgmodels {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mgmodel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.mgmodel.on {
+  border-color: var(--ember);
+  background: var(--ember-soft);
+}
+.mgmodel p {
+  margin: 4px 0 0;
+}
+.mgmodel .mgnow {
+  margin-left: 8px;
+  font-size: 0.78rem;
+  color: var(--ember);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mgmodel .btn {
+  flex: none;
+}
+#mgpools .mgpools-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .mgteam,
 .mgfeed,
 .mgposts,

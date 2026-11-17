@@ -5,6 +5,8 @@ const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" 
 
 const pooledRules = `<p>Players start at 1,500 MMR. Three validated games establish a rank. All three losing players lose the same number of points, regardless of finishing order. The winner receives their combined loss. Equal exact MMR shares the same rank.</p>
   <p>The stake compares the winner’s MMR with the four-player lobby average, frozen before the game. At equal MMR: +24 for the winner, −8 for each other player. An underdog win transfers more points; a favourite win transfers fewer. Transfers are rounded once to 0.001 MMR before being shared.</p>`;
+const pairRules = `<p>Players start at 1,500 MMR. Three validated games establish a rank. Only the winner gains points; each of the three other players pays the winner a stake of their own, regardless of finishing order. Equal exact MMR shares the same rank.</p>
+  <p>A stake compares that player’s MMR with the winner’s, frozen before the game: 8 points at equal MMR, more for losing to a lower-rated winner, less for losing to a higher-rated one. A win over three equal players is +24; a favourite’s win over weaker players gives fewer points. During a player’s first 10 rated games their own change counts three times, and twice during games 11–20, so new players reach their level sooner.</p>`;
 const legacyRules = `<p>Players start at 1,000 MMR. Three validated games establish a rank. Only the winner gains points; the three other players lose points regardless of finishing order. Equal exact MMR shares the same rank.</p>`;
 
 export const page = modelId => `<!doctype html>
@@ -76,7 +78,7 @@ export const page = modelId => `<!doctype html>
 <dialog id="profile" class="ice-dialog" aria-labelledby="profile-title"></dialog>
 <dialog id="rules" class="ice-dialog" aria-labelledby="rules-title">
   <div class="dialog-heading"><h2 id="rules-title">Ladder rules</h2><button class="close-dialog" type="button" aria-label="Close rules">×</button></div>
-  ${modelId === "winner-pool-v2" ? pooledRules : legacyRules}
+  ${modelId === "winner-pool-v2" ? pooledRules : modelId === "winner-pair-v3" ? pairRules : legacyRules}
   <p>A ranked match needs four player reports that agree on one winner. Audited historical recoveries from three confirmed losses are marked in match history. Remakes, draws and unverified results do not change MMR. Departure losses remain in the Win/Loss record.</p>
   <p>Region is the player’s last known Battle.net region, as reported by the bot. It is not their geographical location. Regional filters keep the global rank.</p>
   <p>Flags show an estimated connection country when DNS provides enough information, or else the country W3Champions shows for the player. Either may be inaccurate or unavailable. Only the country, source and observation time are retained; player IP addresses and DNS client subnets are not stored.</p>

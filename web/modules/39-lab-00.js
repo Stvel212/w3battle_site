@@ -476,7 +476,23 @@ async function labStats() {
       <section class="labcard"><div class="labhead labhead3"><h2 class="labh">${t("lab.byRace")}</h2>
         <div class="labhr"><div class="labctl"><label>${t("lab.ref")} <input id="labbref" type="number" min="0" max="100" value="${LAB.ref}"></label>
           <label>${t("lab.sort")} <select id="labbsort">${["pick", "wra", "wrp", "wrr", "p1", "p2", "p3", "p4"].map((k) => `<option value="${k}"${LAB.bsort === k ? " selected" : ""}>${/^p\d$/.test(k) ? t("lab.place", { n: k[1] }) : t("lab.b." + k)}</option>`).join("")}</select></label></div>${labToggle("labrm", LAB.rmode)}</div></div>
-        ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>`;
+        ${labStrip(LAB.race, "#").replace(/href="#([^"]*)"/g, 'href="#" data-race="$1"')}<div id="labrd"></div></section>
+      <section class="labcard"><div class="labhead labhead3"><p class="muted small labhint">${t("stats.pairsHint")}</p><h2 class="labh">${t("stats.pairs")}</h2>
+        <div class="labhr"><div class="labctl"><label>${t("lab.min")} <input id="labpmin" type="number" min="1" max="999" value="${LAB.pmin ?? 3}"></label>
+          <label>${t("lab.sort")} <select id="labpsort">${[["picks", t("stats.col.picks")], ["wr", t("stats.col.wr")], ["place", t("stats.col.place")]].map(([k, l]) => `<option value="${k}"${(LAB.psort || "picks") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div></div></div>
+        <div class="kbscroll" id="labbp"></div></section>`;
+    // Every pair of bonuses one player took in a game, with the win rate and average place.
+    function pairs() {
+      const min = LAB.pmin ?? 3, s = LAB.psort || "picks", list = bonusPairStats(ms).filter((x) => x.picks >= min).sort((a, b) => s === "wr" ? b.ci[0] - a.ci[0] || b.picks - a.picks : s === "place" ? (a.place ?? 9) - (b.place ?? 9) : b.picks - a.picks), one = (c) => `<span class="who">${icon(c, 32)}<b>${esc(codeName(c))}</b></span>`;
+      $("#labbp").innerHTML = list.length ? `<table class="kbtbl labtbl"><thead><tr><th>${t("stats.pairCol")}</th><th class="n">${t("stats.col.picks")}</th><th class="n">${t("stats.col.wr")}</th><th class="n">${t("stats.col.place")}</th></tr></thead><tbody>
+        ${list.slice(0, LAB.allPairs ? 400 : 25).map((x) => `<tr><td>${one(x.a)} + ${one(x.b)}</td><td class="n">${x.picks}</td><td class="n">${wrCell(x.wr, x.ci, x.picks)}</td><td class="n">${fmtNum1(x.place)}</td></tr>`).join("")}</tbody></table>${list.length > 25 && !LAB.allPairs ? `<div class="pager"><button id="labpall">${t("stats.showAll", { n: list.length })}</button></div>` : ""}` : `<div class="empty">${t("stats.noItems")}</div>`;
+      $("#labpall") && ($("#labpall").onclick = () => (LAB.allPairs = !0, pairs()));
+    }
+    pairs(), $("#labpmin").onchange = (e) => {
+      LAB.pmin = Math.max(1, +e.target.value || 1), pairs();
+    }, $("#labpsort").onchange = (e) => {
+      LAB.psort = e.target.value, pairs();
+    };
     function races() {
       const list = Object.entries(R).filter(([, r]) => r.picks >= LAB.min).map(([c, r]) => ({ c, r, title: `${codeName(c)} — ${r.picks} ${t("races.picks")}, ${fmtPct(r.wr)}`, icon: `<a href="/lab/race/${labSlug(c)}">${icon(c, 43)}</a>`, pick: pct(r.picks, games), wr: r.wr, places: r.places, asp: labAspectShares(ms, c) }));
       // Place 1-4: the share of the race's games finished in that place.

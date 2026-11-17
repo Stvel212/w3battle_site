@@ -2146,3 +2146,10 @@ html body .labctl input:focus, html body .labctl select:focus, html body .labmmr
 .labbar i.wr u.wrn { background: #a3e635; }
 .labwp { color: #22c55e; }
 .labwn { color: #a3e635; }
+
+/* Balance card: the patch field small in the header; the post's time beside the nick; nick and icon 20% smaller. */
+.blcard .blhead .blpatchtop { width: 7.5em; min-height: 0; height: 26px; padding: 0 8px; font-size: .78rem; }
+.blcard .blauthor { font-size: 18px; gap: 12px; flex-wrap: wrap; }
+.blcard .blauthor .blauthn .blri { width: 19px; height: 19px; }
+.blcard .blauthor .blauthn .blvn { font-size: 18px; line-height: 19px; }
+.blcard .blauthor .blmeta { font-size: .8rem; }

@@ -1,4 +1,4 @@
-const SF = { period: "all", ver: "", items: "bonus", min: 2, sort: "picks", isort: "picks", allItems: !1, mmin: "", mmax: "" };
+const SF = { period: "all", ver: "", items: "bonus", min: 2, sort: "picks", isort: "picks", allItems: !1, pmin: 3, psort: "picks", allPairs: !1, mmin: "", mmax: "" };
 // A game within the lobby MMR range of the statistics ("" for open); with a bound set,
 // a game without a lobby MMR is left out.
 function inMmrRange(v, lo, hi) {

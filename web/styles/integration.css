@@ -347,7 +347,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labswitchw:has(.labsw[aria-checked=false]) .labswl[data-m=metrics], .labswitchw:has(.labsw[aria-checked=true]) .labswl[data-m=places] { color: var(--fg); font-weight: 700; }
 .labstrip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 8px; scrollbar-width: thin; }
 @font-face { font-family: "Friz Quadrata"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-bold.otf) format("opentype"); font-weight: 400 700; font-display: swap; }
-@font-face { font-family: "Friz Quadrata Cyrillic"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-cyrillic.ttf) format("truetype"); font-display: swap; }
+@font-face { font-family: "Friz Quadrata Cyrillic"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-ctt.ttf) format("truetype"); font-display: swap; }
 .w3txt { font-family: "PT Serif", var(--f-body), serif; }
 .ic.s28 { width: 28px; height: 28px; border-radius: 4px; }
 .ic.s50 { width: 50px; height: 50px; }
@@ -2181,9 +2181,9 @@ html body .labctl input:focus, html body .labctl select:focus, html body .labmmr
 .blcard .blauthor .blmeta { position: static; top: auto; align-self: baseline; display: inline-block; line-height: normal; }
 .blcard .blauthor .blmeta .blgtag { display: inline; line-height: inherit; }
 /* The statistics' gold headings in Friz Quadrata. */
-html body .lab .labh, html body .lab .labsub h4, html body .lab .labtitle { font-family: "Friz Quadrata", "Friz Quadrata Cyrillic", "Palatino Linotype", Georgia, serif; }
+html body .lab .labh, html body .lab .labsub h4, html body .lab .labtitle { font-family: "Friz Quadrata Cyrillic", "Friz Quadrata", "Palatino Linotype", Georgia, serif; }
 /* The side menu's gold group headings in Friz Quadrata too. */
-html body .nglabel { font-family: "Friz Quadrata", "Friz Quadrata Cyrillic", "Palatino Linotype", Georgia, serif; }
+html body .nglabel { font-family: "Friz Quadrata Cyrillic", "Friz Quadrata", "Palatino Linotype", Georgia, serif; }
 
 /* The supplied image has 162px letterboxing above its 2172x400 banner. */
 .home-tournament-banner {

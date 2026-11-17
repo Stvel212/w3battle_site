@@ -56,8 +56,10 @@ async function ucPage() {
         ${rows.map((b) => {
           const s0 = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, d = dcodes[b.c];
           const s = d ? { ...s0, start: d.st, step: d.sp, total: ucLevels(d.st, d.sp, s0.c.length).reduce((a, v) => a + v, 0) } : s0;
-          const cmp = (a, o, x = "") => d && a !== o ? ` class="num${x} ${a > o ? "lpeup" : "lpedn"}"` : ` class="num${x}"`, tms = d && tm.c.length ? { start: d.ts, step: d.tp } : tm;
-          return `<tr data-k="${esc(r + ":" + b.c)}"><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
+          // A proposal shown: the values it changes in green, the upgrades it leaves as they are greyed out.
+          const cmp = (a, o, x = "") => d && a !== o ? ` class="num${x} ucchg"` : ` class="num${x}"`, tms = d && tm.c.length ? { start: d.ts, step: d.tp } : tm;
+          const same = dr && (!d || s.start === s0.start && s.step === s0.step && tms.start === tm.start && tms.step === tm.step);
+          return `<tr data-k="${esc(r + ":" + b.c)}"${same ? ' class="ucsame"' : ""}><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
             <td class="num">${s.c.length}</td><td${cmp(s.start, s0.start)}>${ucCoin()}<b>${fmtInt(s.start)}</b></td><td${cmp(s.step, s0.step)}>${ucCoin()}+${fmtInt(s.step)}</td><td${cmp(s.total, s0.total)}>${ucCoin()}${fmtInt(s.total)}</td>
             <td${cmp(tms.start, tm.start, " muted small")}>${tm.c.length ? `${ucClock()}${tms.start}${tms.step ? ` +${tms.step}` : ""} ${t("uc.sec")}` : "—"}</td></tr>`;
         }).join("")}</tbody></table></div></section>`;

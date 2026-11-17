@@ -22,7 +22,7 @@ async function adData(box) {
     const top = Math.max(...days.map((x) => x.sum));
     return `<div class="hlchart"><div class="hlbars" role="img" aria-label="${esc(t("adm.hl.hourly"))}">${days.map((x) =>
       `<span class="hlday" style="flex:${x.bars.length}" data-sum="${x.sum}" data-day="${esc(dayF.format(new Date(x.at)))}">${x.bars.join("")}</span>`).join("")}</div>
-      <div class="hlaxis muted small">${days.map((x) => `<span style="flex:${x.bars.length}"${x.sum === top && top ? ' class="top"' : ""}>${x.bars.length >= 8 ? `${esc(dayF.format(new Date(x.at)))} · <b>${fmtInt(x.sum)}</b>` : ""}</span>`).join("")}</div>
+      <div class="hlaxis muted small">${days.map((x) => `<span style="flex:${x.bars.length}"${x.sum === top && top ? ' class="hlmax"' : ""}>${x.bars.length >= 8 ? `${esc(dayF.format(new Date(x.at)))} · <b>${fmtInt(x.sum)}</b>` : ""}</span>`).join("")}</div>
       <div class="hltip" hidden></div></div>`;
   };
   const hover = (e) => {

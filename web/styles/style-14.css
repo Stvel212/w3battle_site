@@ -154,7 +154,7 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .hlbars i.z{background:var(--line);opacity:.6}
 .hlaxis{display:flex;margin-top:4px}
 .hlaxis span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
-.hlaxis span.top b{color:var(--ember)}
+.hlaxis span.hlmax b{color:var(--ember)}
 .hltip{position:absolute;bottom:100%;z-index:5;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:12px;line-height:1.45;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .mgstat.bad{border-color:var(--bad)}
 .hlwarn{color:var(--bad)}

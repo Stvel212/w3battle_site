@@ -6,12 +6,35 @@ const AD_SRC = { bot: "Bot", w3c: "W3Champions", custom: "Custom" };
 async function adData(box) {
   const d = await AAPI("health"), H = 3600000, srcs = Object.keys(d.sources).sort((a, b) => (d.sources[b].week || 0) - (d.sources[a].week || 0));
   const ago = (ms) => ms ? `${fdate(ms)} · ${t("adm.hl.ago", { h: Math.max(0, Math.floor((d.now - ms) / H)) })}` : "—";
+  // The bars grouped by day (Moscow time, as the site's dates): each day under its bars
+  // with its total, and on hover the hour and the day it is in.
+  const tz = { timeZone: "Europe/Moscow" }, dayF = new Intl.DateTimeFormat(loc(), { ...tz, weekday: "short", day: "numeric", month: "short" }),
+    hourF = new Intl.DateTimeFormat(loc(), { ...tz, hour: "2-digit", minute: "2-digit" }), dayOf = (ms) => Math.floor((ms + 3 * H) / (24 * H));
   const bars = (s) => {
-    const max = Math.max(1, ...s.hourly);
-    return `<div class="hlbars" role="img" aria-label="${esc(t("adm.hl.hourly"))}">${s.hourly.map((n, i) => {
-      const at = d.start + i * H;
-      return `<i style="height:${n ? Math.max(8, Math.round(n / max * 100)) : 2}%"${n ? "" : ' class="z"'} title="${esc(fdateFull(at))}: ${n}"></i>`;
-    }).join("")}</div><div class="hlaxis muted small"><span>${fdate(d.start)}</span><span>${t("adm.hl.now")}</span></div>`;
+    const max = Math.max(1, ...s.hourly), days = [];
+    s.hourly.forEach((n, i) => {
+      const at = d.start + i * H, k = dayOf(at), last = days[days.length - 1];
+      if (!last || last.k !== k) days.push({ k, at, sum: 0, bars: [] });
+      const day = days[days.length - 1];
+      day.sum += n;
+      day.bars.push(`<i style="height:${n ? Math.max(8, Math.round(n / max * 100)) : 2}%"${n ? "" : ' class="z"'} data-at="${at}" data-n="${n}"></i>`);
+    });
+    const top = Math.max(...days.map((x) => x.sum));
+    return `<div class="hlchart"><div class="hlbars" role="img" aria-label="${esc(t("adm.hl.hourly"))}">${days.map((x) =>
+      `<span class="hlday" style="flex:${x.bars.length}" data-sum="${x.sum}" data-day="${esc(dayF.format(new Date(x.at)))}">${x.bars.join("")}</span>`).join("")}</div>
+      <div class="hlaxis muted small">${days.map((x) => `<span style="flex:${x.bars.length}"${x.sum === top && top ? ' class="top"' : ""}>${x.bars.length >= 8 ? `${esc(dayF.format(new Date(x.at)))} · <b>${fmtInt(x.sum)}</b>` : ""}</span>`).join("")}</div>
+      <div class="hltip" hidden></div></div>`;
+  };
+  const hover = (e) => {
+    const bar = e.target.closest(".hlbars i"), chart = e.target.closest(".hlchart");
+    if (!chart) return;
+    const tip = chart.querySelector(".hltip");
+    if (!bar) { tip.hidden = !0; return; }
+    const at = +bar.dataset.at, day = bar.parentNode;
+    tip.innerHTML = `<b>${esc(day.dataset.day)}, ${hourF.format(new Date(at))}–${hourF.format(new Date(at + H))}</b><br>${t("adm.hl.tipHour", { n: fmtInt(+bar.dataset.n) })}<br>${t("adm.hl.tipDay", { n: fmtInt(+day.dataset.sum) })}`;
+    tip.hidden = !1;
+    const r = chart.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    tip.style.left = Math.min(Math.max(0, b.left - r.left + b.width / 2 - tip.offsetWidth / 2), r.width - tip.offsetWidth) + "px";
   };
   box.innerHTML = `<div class="mgstats">${srcs.map((k) => {
     const s = d.sources[k];
@@ -29,6 +52,8 @@ async function adData(box) {
     <section class="panel mgbox"><h2>${t("adm.hl.notify")}</h2>${d.notify && d.notify.error ? `<p class="hlwarn">${t("adm.hl.notifyErr", { at: fdateFull(d.notify.at) })}</p><pre class="small">${esc(d.notify.error)}</pre>` : d.notify && d.notify.running ? `<p class="hlwarn">${t("adm.hl.notifyRunning", { at: fdateFull(d.notify.at) })}</p>` : d.notify ? `<p>${t("adm.hl.notifyRun", { at: fdateFull(d.notify.at), on: d.notify.on, news: d.notify.news, sent: d.notify.sent })}</p>
       ${(d.notify.failed || []).length ? `<ul class="hlppl">${d.notify.failed.map((f) => `<li>${adWho(f.bt)}<span class="hlwarn small">${esc(f.why)}</span></li>`).join("")}</ul><p class="muted small">${t("adm.hl.notifyWhy")}</p>` : ""}`
       : `<p class="muted">${t("adm.hl.notifyNone")}</p>`}</section>`;
+  box.onmouseover = hover;
+  box.onmouseleave = () => box.querySelectorAll(".hltip").forEach((x) => (x.hidden = !0));
   adDms($("#hldm"), d.alerts);
 }
 // The people who get the warnings in Discord direct messages: the admins add and remove them

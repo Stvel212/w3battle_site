@@ -453,6 +453,8 @@
       "notifyWhy": "dm_channel 403 or dm_send 403: Discord refused, most often the person does not take direct messages from the server's members, or shares no server with the bot.",
       "ago": "{h} h ago",
       "hourly": "Games an hour, the last 7 days",
+      "tipHour": "Games this hour: {n}",
+      "tipDay": "Games this day: {n}",
       "now": "now",
       "day": "24 h",
       "week": "{n} in 7 days",

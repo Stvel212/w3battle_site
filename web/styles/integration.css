@@ -2173,3 +2173,10 @@ html body .labctl input:focus, html body .labctl select:focus, html body .labmmr
 
 /* The post's date sits level with the nick's letters. */
 .blcard .blauthor .blmeta { position: relative; top: -3px; }
+
+/* The date and group share the nick's text baseline (the icon stays centred on the nick). */
+.blcard .blauthor { align-items: baseline; }
+.blcard .blauthor .blauthn { align-items: center; }
+.blcard .blauthor .blauthn .blvn { align-self: baseline; }
+.blcard .blauthor .blmeta { position: static; top: auto; align-self: baseline; display: inline-block; line-height: normal; }
+.blcard .blauthor .blmeta .blgtag { display: inline; line-height: inherit; }

@@ -109,10 +109,15 @@ export async function buildVersion(version, mapFile, races, refs) {
   const missing = new Set(), index = {};
   // One field: from the map where it sets every source field; otherwise the
   // default the wiki shows for the same object, when the map did not change it.
-  const field = (kind, id, f, lvl = 0) => {
+  const allRefs = refs, field = (kind, id, f, lvl = 0) => {
     const [src, get] = FIELDS[kind][f], t = T[kind][id]?.mods ?? {};
     const compute = (m) => { try { return get(m, lvl); } catch { return undefined; } };
     if (src.every((s) => s in t)) return compute(t);
+    // A build renumbers generated objects: a reference's object under this id counts only
+    // when it is the same object (the same name), or a field comes from another unit.
+    const NAME = { unit: 'unam', item: 'unam', ability: 'atp1', upgrade: 'gtp1' }[kind];
+    const own = T[kind][id], nameOf = (o) => { const v = o?.mods?.[NAME]; return P(Array.isArray(v) ? v[0] : v); };
+    const refs = allRefs.filter((r) => { const o = r.map[kind][id]; return !o || !own || !nameOf(own) || !nameOf(o) || nameOf(o) === nameOf(own); });
     for (const r of refs) {
       const n = r.nodes[kind + ':' + id], o = r.map[kind][id];
       if (n && f in n && o && o.base === (T[kind][id]?.base ?? null) && src.every((s) => same(t[s], o.mods[s]))) return n[f];

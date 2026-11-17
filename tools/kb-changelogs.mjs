@@ -113,10 +113,13 @@ export async function buildChangelog(from, to, edge = WIKI.has(from) || WIKI.has
   };
   const lists = (a = [], b = [], pa, pb) => {
     // An object listed twice (one upgrade in two slots) pairs with its second listing.
+    // Pairs by name first: a build renumbers generated ids, so one id can hold another
+    // object in the next version, and pairing by it shows the icons as swapped.
     const out = [], used = new Set();
     const gone = [];
     a.forEach((o) => {
-      const j = b.findIndex((x, k) => x.id === o.id && !used.has(k));
+      let j = b.findIndex((x, k) => P(x.name) === P(o.name) && !used.has(k));
+      if (j < 0) j = b.findIndex((x, k) => x.id === o.id && !used.has(k) && !a.some((y) => P(y.name) === P(x.name)));
       if (j >= 0) { used.add(j); const ch = change(o, b[j], pa, pb); ch && out.push(ch); } else gone.push(o);
     });
     // Left over: the same name under a new id first, then what replaced what in order.

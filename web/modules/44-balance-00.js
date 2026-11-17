@@ -44,8 +44,8 @@ const blItem = (pack, kind) => (x) => ({ kind, raw: x, c: x.id, name: kbName(x),
 const blUnique = (list) => list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
 // The fourth hero, trained in the barracks, is the race's Super Unit: still a hero to the
 // server, shown in a group of its own (group).
-async function blItems(race) {
-  const pack = await kbRace(race), d = pack.data, item = (kind) => blItem(pack, kind);
+async function blItems(race, ver = "") {
+  const pack = await kbRace(race, ver), d = pack.data, item = (kind) => blItem(pack, kind);
   // The buildings that research an upgrade (the ones listing it), by their names without the level.
   const hosts = new Map(), walk = (v) => {
     if (Array.isArray(v)) return v.forEach(walk);
@@ -54,7 +54,7 @@ async function blItems(race) {
     else Object.values(v).forEach(walk);
   };
   walk(d.buildings);
-  const bld = (x) => [...(hosts.get(x.id) || [])].join(", ");
+  const bld = (x) => [...(hosts.get(x.id) || [])][0] || "";
   return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map((x) => ({ ...item("upgrade")(x), bld: bld(x) })),
     // The main building's upgrades (melee, armor, range): upgrades to the server too, in a group of their own.
     ...Object.values(d.baseUpgrades || {}).filter((x) => x && x.id).map((x) => ({ ...item("upgrade")(x), group: "main", bld: bld(x) })),

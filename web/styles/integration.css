@@ -2263,3 +2263,5 @@ main.ucpage { max-width: none; }
 
 .ucname > span { display: flex; flex-direction: column; line-height: 1.2; }
 .ucname .ucbld { color: var(--muted, #8b93a0); font-size: 11px; }
+
+.ucname, .ucname:hover, .ucname span { text-decoration: none; }

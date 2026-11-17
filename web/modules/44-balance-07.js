@@ -9,8 +9,9 @@ const ucSteps = (x) => {
   return { c, start: c[0] || 0, step: c.length > 1 ? c[1] - c[0] : 0, total: c.reduce((s, v) => s + v, 0) };
 };
 const ucLevels = (start, step, n) => Array.from({ length: n }, (_, i) => start + step * i);
-const UC_COIN = `<svg class="ucico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg>`,
-  UC_CLOCK = `<svg class="ucico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`;
+// The coin as the Races tab's tooltips draw it.
+const ucCoin = () => kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"'),
+  ucClock = () => kbStatIcon("time", t("kb.s.researchTime")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
 const ucLine =(c) => t("bal.cost") + ": " + c.join(" / ");
 async function ucPage() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage ucpage"><div id="ucbox">${loadingBox()}</div></main></div>`;
@@ -20,7 +21,9 @@ async function ucPage() {
   const races = labRaceCodes();
   let packs, list;
   try {
-    [packs, list] = await Promise.all([Promise.all(races.map((r) => blItems(r).then((items) => [r, items.filter((b) => b.kind === "upgrade" && Array.isArray(b.raw.cost) && b.raw.cost.some((v) => v))]))),
+    // The newest data version: the base pack lacks some upgrades (the Dwarf's and Troll's building armor).
+    const vers = await kbFetch("versions"), ver = vers.history.includes(vers.latest) ? vers.latest : "";
+    [packs, list] = await Promise.all([Promise.all(races.map((r) => blItems(r, ver).then((items) => [r, items.filter((b) => b.kind === "upgrade" && Array.isArray(b.raw.cost) && b.raw.cost.some((v) => v))]))),
       BLAPI("list?state=all").then((d) => d.proposals)]);
   } catch (e) {
     return here() && (box.innerHTML = e.status === 403 ? `<div class="panel empty">${t("bal.noAccess")}</div>` : errorBox());
@@ -39,7 +42,7 @@ async function ucPage() {
       const rows = items.filter((b) => (!UC.where || (b.group || b.kind) === UC.where) && (!q || b.name.toLowerCase().includes(q)))
         .sort((a, b) => (a.group === "main" ? 0 : 1) - (b.group === "main" ? 0 : 1));
       if (!rows.length) return "";
-      return `<section class="panel ucrace"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a></h2><div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${UC_COIN}${t("uc.start")}</th><th class="num">${UC_COIN}${t("uc.step")}</th><th class="num">${UC_COIN}${t("uc.total")}</th><th class="num">${UC_CLOCK}${t("uc.time")}</th><th></th></tr></thead><tbody>
+      return `<section class="panel ucrace"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a></h2><div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${ucCoin()}${t("uc.start")}</th><th class="num">${ucCoin()}${t("uc.step")}</th><th class="num">${ucCoin()}${t("uc.total")}</th><th class="num">${ucClock()}${t("uc.time")}</th><th></th></tr></thead><tbody>
         ${rows.map((b) => {
           const s = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, key = r + ":" + b.c;
           return `<tr data-k="${esc(key)}"><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>

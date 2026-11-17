@@ -40,6 +40,9 @@ export async function settleMmr(db) {
     const historical = results.every(p => p.snapshot_games === null);
     if (!historical && results.some(p => p.snapshot_games === null))
       throw new Error("partial_mmr_snapshot");
+    // Placement counts the games settled so far, as a replay does: lobbies
+    // imported together are all frozen before the first of them settles.
+    for (const p of results) p.games = p.revision;
     const updates = calculateFor(model.id,results,results.findIndex(p => p.outcome === "WIN"));
     // Compare revisions inside the insert, not in a JS read/write gap. Concurrent
     // requests, duplicate DNS receipts and overlapping player rosters cannot

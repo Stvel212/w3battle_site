@@ -301,6 +301,8 @@ export function reportingContract(modelId) {
     required_reports: 4,
     ranking: model.id === "winner-pool-v2"
       ? "winner-only pooled MMR, descending; three identical losses fund the winner; equal exact MMR shares a rank"
+      : model.id === "winner-pair-v3"
+      ? "winner-only pairwise MMR, descending; each losing player pays the winner a stake by their two ratings; a player's first 20 games count more for their own rating; equal exact MMR shares a rank"
       : "winner-only Plackett-Luce MMR, descending; equal exact MMR shares a rank",
     minimum_games: model.provisional_games,
     mmr: model,

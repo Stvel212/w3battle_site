@@ -12,7 +12,7 @@ export async function adminRoute(ctx) {
   const path = ctx.url.pathname;
   if (!['/admin/streamer', '/admin/me', '/admin/overview', '/admin/staff', '/admin/users', '/admin/mutes',
     '/admin/chat', '/admin/log', '/admin/role', '/admin/mute', '/admin/chat/clear',
-    '/admin/sections', '/admin/posts', '/admin/mmr-pools', '/admin/mmr-pools/rebuild',
+    '/admin/sections', '/admin/posts', '/admin/mmr-pools', '/admin/mmr-pools/rebuild', '/admin/mmr-pools/model',
     '/admin/annulments', '/admin/health', '/admin/alerts', '/admin/alerts/test', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
   ctx.game = gameFrom(ctx.url, { global: true });
   if (ctx.request.method !== 'GET') assertMutation(ctx.request);
@@ -73,6 +73,17 @@ export async function adminRoute(ctx) {
     requirePosting(ctx);
     if ((await readJson(ctx.request))?.confirm !== true) throw new ApiError(400, 'confirm_required');
     return json({ ok: true, ...(await rebuildPools(ctx.db, { now: ctx.now, actor: ctx.user.id, game: ctx.game })) });
+  }
+  // Makes another rating model the active one and replays every validated
+  // match under it, in one step: both change or neither does.
+  if (path === '/admin/mmr-pools/model') {
+    requireStaff(ctx, 'admin');
+    requirePosting(ctx);
+    const body = await readJson(ctx.request);
+    if (body?.confirm !== true) throw new ApiError(400, 'confirm_required');
+    if (typeof body.model !== 'string') throw new ApiError(400, 'invalid_mmr_model');
+    return json({ ok: true, ...(await rebuildPools(ctx.db, { now: ctx.now, actor: ctx.user.id, game: ctx.game,
+      model: body.model })) });
   }
   // Annuls a game (its results leave the records, both ratings are replayed
   // without it) or restores an annulled one.

@@ -268,6 +268,7 @@
       "season_prizes": "changed season prizes",
       "streamers": "Streamers",
       "mmr_rebuild": "Recounted MMR",
+      "mmr_model": "switched the rating formula",
       "match_annul": "annulled game",
       "match_restore": "restored game",
       "ranked_maps": "changed the ranked maps",
@@ -329,6 +330,9 @@
       "bad_origin": "Request rejected. Reload the page.",
       "other": "Something went wrong. Try again.",
       "rebuild_stale": "A game finished during the recount. Nothing changed — press again.",
+      "mmr_model_active": "This formula is already active.",
+      "invalid_mmr_model": "Unknown rating formula.",
+      "rebuild_plan_too_large": "There are too many games to recount in one step. Nothing changed.",
       "invalid_validated_match": "A validated match lacks four results: the recount stopped and nothing changed.",
       "mmr_catching_up": "The server is still settling recent games. Try again in a minute.",
       "match_already_annulled": "This game is already annulled.",
@@ -383,7 +387,28 @@
       "yes": "Yes, recount",
       "no": "Cancel",
       "running": "Recounting…",
-      "done": "Done: {n} matches recounted"
+      "done": "Done: {n} matches recounted",
+      "mtitle": "Rating formula",
+      "mactive": "active",
+      "mswitch": "Switch",
+      "mhint": "Switching replays the whole history of both ratings under the chosen formula at once. Switch back the same way: the ratings become what they would have been under it.",
+      "msure": "Switch the formula to “{name}” and recount the MMR of every player?",
+      "myes": "Yes, switch",
+      "mdone": "Done: formula “{name}”, {n} matches recounted",
+      "m": {
+        "v1": {
+          "name": "Legacy (Plackett–Luce)",
+          "hint": "The first formula, starting at 1,000. It cannot be chosen again."
+        },
+        "v2": {
+          "name": "Common stake",
+          "hint": "All three losing players lose the same. The stake depends on the winner's rating against the lobby average."
+        },
+        "v3": {
+          "name": "Pair stakes and placement",
+          "hint": "Each losing player pays the winner by their two ratings: losing to a weaker player costs more, a win over weaker players gives less. A player's first 10 games move their rating three times as fast, games 11–20 twice."
+        }
+      }
     },
     "annul": {
       "title": "Annulled games",

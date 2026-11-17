@@ -1,4 +1,4 @@
-import { calculateFor, modelFor } from "./mmr-model.js";
+import { calculateFor, modelFor, selectable } from "./mmr-model.js";
 import { ApiError } from "./http.js";
 import { settleMmr, unratedCustom } from "./mmr.js";
 
@@ -32,8 +32,9 @@ export async function poolStatus(db) {
     (SELECT COALESCE(SUM(mmr_games),0) FROM players) AS ladder_games,
     (SELECT COALESCE(SUM(w3c_mmr_games),0) FROM players) AS w3c_games,
     (SELECT COUNT(*) FROM players WHERE mmr_games>=3) AS ladder_ranked,
-    (SELECT COUNT(*) FROM players WHERE w3c_mmr_games>=3) AS w3c_ranked`).first();
-  return { ...row, separated: row.ladder_games === 4 * row.ladder_settled && row.w3c_games === 4 * row.w3c_settled };
+    (SELECT COUNT(*) FROM players WHERE w3c_mmr_games>=3) AS w3c_ranked,
+    (SELECT model FROM mmr_policy WHERE id=1) AS model`).first();
+  return { ...row, models: selectable, separated: row.ladder_games === 4 * row.ladder_settled && row.w3c_games === 4 * row.w3c_settled };
 }
 
 const sqlTime = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
@@ -51,12 +52,23 @@ const ANNUL_ERRORS = { stale_match_annulment: [409, "rebuild_stale"], stale_rank
 // batch first annuls or restores that game, and the plan replays the history
 // without it (or with it again). The action row carries the baseline, so the
 // game and every rating change together or not at all.
-export async function rebuildPools(db, { now, actor, game, change = null }) {
+//
+// With `model` (one of the selectable models) the same batch first makes it
+// the active one, and the plan replays the whole history under it. A plan that
+// turns stale takes the switch back with it.
+export async function rebuildPools(db, { now, actor, game, change = null, model: wanted = null }) {
+  if (wanted !== null && !selectable.includes(wanted)) throw new ApiError(400, "invalid_mmr_model");
   await settleMmr(db);
   const head = await db.prepare(`SELECT (SELECT model FROM mmr_policy WHERE id=1) AS model,
     (SELECT revision FROM export_revision WHERE id=1) AS revision,
     (SELECT COUNT(*) FROM mmr_settlements) AS settled`).first();
-  const model = modelFor(head.model);
+  if (wanted === head.model) throw new ApiError(409, "mmr_model_active");
+  const model = modelFor(wanted ?? head.model);
+  // Only from the model the plan was made for. Any other switch meanwhile came
+  // with its own replay, which moved the revision: the rebuild trigger then
+  // refuses this plan and the batch, this update included, is rolled back.
+  const adopt = wanted && db.prepare("UPDATE mmr_policy SET model=?,initial=? WHERE id=1 AND model=?")
+    .bind(model.id, model.initial, head.model);
   let target = null;
   if (change) {
     target = await db.prepare(`SELECT m.id,m.status,m.ranked,a.previous_status,
@@ -75,7 +87,8 @@ export async function rebuildPools(db, { now, actor, game, change = null }) {
   const action = change && db.prepare(`INSERT INTO match_annulment_actions(match_id,action,baseline_revision,actor_id,reason,created_at)
     VALUES(?,?,?,?,?,?)`).bind(change.match_id, change.action, head.revision, actor, change.reason ?? "", now);
   const audit = (details) => db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) VALUES(?,?,?,?,?,?)`)
-    .bind(actor, game, change ? "match." + change.action : "mmr.rebuild", change?.match_id ?? "", details, now);
+    .bind(actor, game, change ? "match." + change.action : wanted ? "mmr.model" : "mmr.rebuild",
+      change?.match_id ?? (wanted ? model.id : ""), details, now);
   if (change && !rated) {
     // An unrated game moves no rating: only the game and the records change.
     await run(db, [action, audit(change.reason ?? "")]);
@@ -110,7 +123,8 @@ export async function rebuildPools(db, { now, actor, game, change = null }) {
   const id = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   // D1 caps one statement at 100 KB: the plan is staged in inert chunks and
   // joined by the final guarded insert, exactly like the command-line tool.
-  const statements = [...(action ? [action] : []), db.prepare("DELETE FROM ranking_rebuild_chunks WHERE id=?").bind(id)];
+  const statements = [...(adopt ? [adopt] : []), ...(action ? [action] : []),
+    db.prepare("DELETE FROM ranking_rebuild_chunks WHERE id=?").bind(id)];
   for (let offset = 0; offset < payload.length; offset += 10_000)
     statements.push(db.prepare("INSERT INTO ranking_rebuild_chunks(id,ordinal,payload) VALUES(?,?,?)")
       .bind(id, offset / 10_000, payload.slice(offset, offset + 10_000)));
@@ -122,9 +136,10 @@ export async function rebuildPools(db, { now, actor, game, change = null }) {
       FROM (SELECT payload FROM ranking_rebuild_chunks WHERE id=? ORDER BY ordinal)
       WHERE true ON CONFLICT(id) DO NOTHING`).bind(...(action ? [id, id] : [id, head.revision, id])),
     db.prepare("DELETE FROM ranking_rebuild_chunks WHERE id=?").bind(id),
-    audit(change ? change.reason ?? "" : `${games.length} matches, ${games.filter(g => g.pool === "w3c").length} W3Champions`));
+    audit(change ? change.reason ?? "" : `${wanted ? head.model + " -> " + model.id + ", " : ""}${games.length} matches, ${games.filter(g => g.pool === "w3c").length} W3Champions`));
   await run(db, statements);
   return { id, ...(change ? { match_id: change.match_id, action: change.action, rated: true } : {}),
+    ...(wanted ? { previous_model: head.model } : {}),
     matches: games.length, w3c_matches: games.filter(g => g.pool === "w3c").length, ...(await poolStatus(db)) };
 }
 

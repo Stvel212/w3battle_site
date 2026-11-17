@@ -51,10 +51,10 @@ async function ucPage() {
         ${rows.map((b) => {
           const s0 = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, d = dcodes[b.c];
           const s = d ? { ...s0, start: d.st, step: d.sp, total: ucLevels(d.st, d.sp, s0.c.length).reduce((a, v) => a + v, 0) } : s0;
-          const cmp = (a, o) => d && a !== o ? ` class="num ${a > o ? "lpeup" : "lpedn"}"` : ' class="num"';
+          const cmp = (a, o, x = "") => d && a !== o ? ` class="num${x} ${a > o ? "lpeup" : "lpedn"}"` : ` class="num${x}"`, tms = d && tm.c.length ? { start: d.ts, step: d.tp } : tm;
           return `<tr data-k="${esc(r + ":" + b.c)}"><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
             <td class="num">${s.c.length}</td><td${cmp(s.start, s0.start)}>${ucCoin()}<b>${fmtInt(s.start)}</b></td><td${cmp(s.step, s0.step)}>${ucCoin()}+${fmtInt(s.step)}</td><td${cmp(s.total, s0.total)}>${ucCoin()}${fmtInt(s.total)}</td>
-            <td class="num muted small">${tm.c.length ? `${ucClock()}${tm.start}${tm.step ? ` +${tm.step}` : ""} ${t("uc.sec")}` : "—"}</td></tr>`;
+            <td${cmp(tms.start, tm.start, " muted small")}>${tm.c.length ? `${ucClock()}${tms.start}${tms.step ? ` +${tms.step}` : ""} ${t("uc.sec")}` : "—"}</td></tr>`;
         }).join("")}</tbody></table></div></section>`;
     }).join("");
     $("#ucout").innerHTML = html || `<div class="panel empty">${t("uc.none")}</div>`;
@@ -70,8 +70,11 @@ async function ucPage() {
     const calc = () => {
       let ok = !0, bad = !1, any = !1;
       all.forEach((b, i) => {
-        const st = val(f.querySelector(`[data-st="${i}"]`)), sp = val(f.querySelector(`[data-sp="${i}"]`)), n = ucSteps(b.raw), out = f.querySelector(`[data-out="${i}"]`);
-        if (st == null || sp == null || isNaN(st) || isNaN(sp)) { ok = !1; out.textContent = ""; return; }
+        const n = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), hasT = tm.c.length > 0, out = f.querySelector(`[data-out="${i}"]`), kept = f.querySelector(`[data-keep="${i}"]`).classList.contains("on"), st = kept ? n.start : val(f.querySelector(`[data-st="${i}"]`)), sp = kept ? n.step : val(f.querySelector(`[data-sp="${i}"]`));
+        const ts = !hasT ? 0 : kept ? tm.start : val(f.querySelector(`[data-ts="${i}"]`)), tp = !hasT ? 0 : kept ? tm.step : val(f.querySelector(`[data-tp="${i}"]`));
+        if ([st, sp, ts, tp].some((v) => v == null || isNaN(v))) { ok = !1; out.textContent = ""; return; }
+        const tc = hasT ? ucLevels(ts, tp, tm.c.length) : [];
+        tc.some((v) => v < 0) && (bad = !0), tc.some((v, k) => v !== tm.c[k]) && (any = !0);
         const c = ucLevels(st, sp, n.c.length), tot = c.reduce((a, v) => a + v, 0);
         c.some((v) => v < 0) && (bad = !0), c.some((v, k) => v !== n.c[k]) && (any = !0);
         out.innerHTML = `${fmtInt(tot)} <span class="${tot > n.total ? "lpeup" : tot < n.total ? "lpedn" : "muted"}">(${tot > n.total ? "+" : tot < n.total ? "−" : "±"}${fmtInt(Math.abs(tot - n.total))})</span>`;
@@ -80,12 +83,21 @@ async function ucPage() {
       f.querySelector(".mgerr").textContent = ok && bad ? t("uc.negative") : ok ? "" : t("uc.fillAll");
       return { ok, bad, any };
     };
-    f.querySelectorAll("input").forEach((i) => i.oninput = calc), calc();
+    f.querySelectorAll("input").forEach((i) => i.oninput = calc);
+    // "Keep as is": the upgrade keeps its price, its two fields are locked; pressed again, they open.
+    f.querySelectorAll("[data-keep]").forEach((k) => k.onclick = () => {
+      const on = !k.classList.contains("on"), i = k.dataset.keep, n = ucSteps(all[i].raw);
+      k.classList.toggle("on", on), k.setAttribute("aria-pressed", on ? "true" : "false");
+      const tm = ucSteps({ cost: all[i].raw.timers || [] });
+      [["st", n.start], ["sp", n.step], ["ts", tm.start], ["tp", tm.step]].forEach(([w, v]) => { const inp = f.querySelector(`[data-${w}="${i}"]`); inp && (inp.disabled = on, on && (inp.value = v)); });
+      calc();
+    });
+    calc();
     save.onclick = () => {
       const { ok, bad, any } = calc();
       if (!ok || bad) return;
       const c = {};
-      all.forEach((b, i) => c[b.c] = { st: Math.max(0, val(f.querySelector(`[data-st="${i}"]`))), sp: val(f.querySelector(`[data-sp="${i}"]`)) });
+      all.forEach((b, i) => { const ts = f.querySelector(`[data-ts="${i}"]`), tp = f.querySelector(`[data-tp="${i}"]`); c[b.c] = { st: Math.max(0, val(f.querySelector(`[data-st="${i}"]`))), sp: val(f.querySelector(`[data-sp="${i}"]`)), ...(ts ? { ts: Math.max(0, val(ts)), tp: val(tp) } : {}), ...(f.querySelector(`[data-keep="${i}"]`).classList.contains("on") ? { keep: 1 } : {}) }; });
       // Only kept here, in this browser: not sent, not shown on the Balance tab.
       ucSaveDraft(r, any ? { c, why: f.querySelector("#ucwhy").value.trim() } : null);
       UC.open = "", draw();
@@ -100,10 +112,13 @@ async function ucPage() {
 function ucForm(r, all, dr) {
   const dc = dr ? dr.c || {} : {};
   return `<div class="ucform"><div class="ucedit"><div class="ucfrows">${all.map((b, i) => {
-    const n = ucSteps(b.raw), d = dc[b.c];
+    const n = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), d = dc[b.c], dis = d && d.keep ? " disabled" : "";
     return `<div class="ucfrow"><span class="ucfname">${b.ico(24)}<span>${esc(b.name)}</span></span>
-      <label>${t("uc.start")} <input type="number" min="0" step="5" data-st="${i}" placeholder="${n.start}" value="${d ? d.st : ""}"></label>
-      <label>${t("uc.step")} <input type="number" step="5" data-sp="${i}" placeholder="${n.step}" value="${d ? d.sp : ""}"></label>
+      <label>${t("uc.start")} <input type="number" min="0" step="5" data-st="${i}" placeholder="${n.start}" value="${d ? d.st : ""}"${d && d.keep ? " disabled" : ""}></label>
+      <label>${t("uc.step")} <input type="number" step="5" data-sp="${i}" placeholder="${n.step}" value="${d ? d.sp : ""}"${d && d.keep ? " disabled" : ""}></label>
+      ${tm.c.length ? `<label>${ucClock()}${t("uc.timeStart")} <input type="number" min="0" step="1" data-ts="${i}" placeholder="${tm.start}" value="${d && d.ts != null ? d.ts : ""}"${dis}></label>
+      <label>${ucClock()}${t("uc.timeStep")} <input type="number" step="1" data-tp="${i}" placeholder="${tm.step}" value="${d && d.tp != null ? d.tp : ""}"${dis}></label>` : `<span></span><span></span>`}
+      <button type="button" class="btn ghost2 sm uckeep${d && d.keep ? " on" : ""}" data-keep="${i}" aria-pressed="${d && d.keep ? "true" : "false"}">${t("uc.keep")}</button>
       <span class="ucfout small muted" data-out="${i}"></span></div>`;
   }).join("")}</div>
     <label class="ucwhy"><span class="blcmph">${t("bal.reason")}</span><textarea id="ucwhy" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}">${esc(dr ? dr.why || "" : "")}</textarea></label>

@@ -2170,3 +2170,6 @@ html body .labctl input:focus, html body .labctl select:focus, html body .labmmr
 .bledit .bledrow .bldays { display: flex; align-items: flex-end; gap: 10px; margin: 0; }
 .bledit .bledrow .bldays input[type=number] { width: 4.5em; }
 .bledit .bledrow > label { flex: 0 1 180px; margin: 0; }
+
+/* The post's date sits level with the nick's letters. */
+.blcard .blauthor .blmeta { position: relative; top: -3px; }

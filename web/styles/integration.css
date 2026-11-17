@@ -2271,8 +2271,9 @@ main.ucpage { max-width: none; }
 .ucrace h2 .ucacts { margin-left: auto; display: inline-flex; gap: 6px; }
 .ucrace h2 .ucwhos { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 10px; }
 .ucrace .ucwho[aria-pressed=true] { border-color: var(--ember, #e0a040); color: var(--fg); }
-.ucrace .ucwhy { margin: 0 0 8px; }
-.ucrace .ucreason { margin: 0 0 12px; }
+.ucrace .ucnote { margin-top: 12px; }
+.ucrace .ucby { margin: 0 0 8px; }
+.ucrace .ucreason { margin: 0; }
 .ucrace td.ucchg, .ucrace td.ucchg b { color: #4ade80; }
 .ucrace td.ucchg { background: rgba(74, 222, 128, .1); }
 .ucrace tr.ucsame { opacity: .4; filter: grayscale(1); }

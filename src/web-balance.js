@@ -458,6 +458,54 @@ async function changeHelper(ctx, body) {
   return { ok: true, battletag: target.bt, role };
 }
 
+// Upgrade price proposals (/prices): every helper's, newest first, with the author.
+async function priceDrafts(ctx) {
+  const { results } = await ctx.db.prepare(`SELECT d.race,d.data,d.reason,d.updated_at,d.user_id,u.battletag FROM web_upgrade_price_drafts d
+    JOIN web_users u ON u.id=d.user_id WHERE d.game_id=? ORDER BY d.updated_at DESC`).bind(ctx.game).all();
+  return { drafts: results.map((r) => {
+    let data = {};
+    try { data = JSON.parse(r.data) || {}; } catch {}
+    return { race: r.race, c: data, why: r.reason, at: r.updated_at, by: r.battletag, mine: r.user_id === ctx.user.id };
+  }) };
+}
+
+// A price for one upgrade: whole numbers in a sane range.
+function cleanPrice(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApiError(400, 'bad_text');
+  const out = {}, num = (v, lo) => {
+    if (!Number.isInteger(v) || v < lo || v > 1000000) throw new ApiError(400, 'bad_text');
+    return v;
+  };
+  out.st = num(value.st, 0), out.sp = num(value.sp, -1000000);
+  if (value.ts != null || value.tp != null) out.ts = num(value.ts, 0), out.tp = num(value.tp, -1000000);
+  if (value.keep) out.keep = 1;
+  return out;
+}
+
+// The author saves their proposal for a race (all its upgrades), or removes it with no prices.
+async function savePriceDraft(ctx, body) {
+  requirePosting(ctx);
+  const race = cleanCode(body.race);
+  await rateLimit(ctx, 'balance-prices', 30);
+  const g = guard(ctx);
+  if (body.c == null) {
+    await ctx.db.batch([ctx.db.prepare(`DELETE FROM web_upgrade_price_drafts WHERE game_id=? AND race=? AND user_id=? AND ${g.sql}`)
+      .bind(ctx.game, race, ctx.user.id, ...g.values)]);
+    return { ok: true };
+  }
+  if (typeof body.c !== 'object' || Array.isArray(body.c)) throw new ApiError(400, 'bad_text');
+  const entries = Object.entries(body.c);
+  if (!entries.length || entries.length > 60) throw new ApiError(400, 'bad_text');
+  const data = Object.fromEntries(entries.map(([code, v]) => [cleanCode(code), cleanPrice(v)]));
+  const reason = cleanText(body.why, 5000, 'bad_text', 0);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_upgrade_price_drafts(game_id,user_id,race,data,reason,updated_at)
+    SELECT ?,?,?,?,?,? WHERE ${g.sql}
+    ON CONFLICT(game_id,race,user_id) DO UPDATE SET data=excluded.data,reason=excluded.reason,updated_at=excluded.updated_at RETURNING race`)
+    .bind(ctx.game, ctx.user.id, race, JSON.stringify(data), reason, ctx.now, ...g.values)]);
+  if (!result.results.length) throw new ApiError(403, 'forbidden');
+  return { ok: true };
+}
+
 export async function balanceRoute(context) {
   const path = context.url.pathname;
   if (!path.startsWith('/balancevotes/')) return null;
@@ -469,6 +517,7 @@ export async function balanceRoute(context) {
     if (name === 'get') return json({ proposal: await one(ctx, integer(Number(ctx.url.searchParams.get('id')), 1, Number.MAX_SAFE_INTEGER)), access });
     if (name === 'helpers') return json(await helpers(ctx));
     if (name === 'comments') return json(await comments(ctx));
+    if (name === 'prices') return json(await priceDrafts(ctx));
     if (name === 'trello') {
       requireAccess(ctx, 'developer');
       return json(await trelloStatus(ctx));
@@ -494,6 +543,7 @@ export async function balanceRoute(context) {
   if (name === 'wip') return json(await markWip(ctx, body));
   if (name === 'delete') return json(await remove(ctx, body));
   if (name === 'helper') return json(await changeHelper(ctx, body));
+  if (name === 'price') return json(await savePriceDraft(ctx, body));
   // The developer connects the balance section to a Trello board, or syncs its cards again.
   if (name === 'trello' || name === 'trello-sync') {
     requireAccess(ctx, 'developer');

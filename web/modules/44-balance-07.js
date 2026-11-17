@@ -3,10 +3,10 @@
 // markup each level adds (all of them rise evenly), the levels and what all of them cost, and
 // the open proposals on each. A helper sets a new start and markup, sees the levels it gives,
 // and keeps it as a draft in this browser. A draft covers a whole race card: every upgrade of the race gets a price.
-const UC = { race: "", where: "", q: "", open: "" };
-// The prices set on this page are drafts that stay in this browser: nothing is sent, and the Balance tab never sees them.
-const ucDrafts = () => { try { return JSON.parse(store.get("ucdrafts") || "{}") || {}; } catch { return {}; } };
-const ucSaveDraft = (key, d) => { const all = ucDrafts(); d ? all[key] = d : delete all[key]; store.set("ucdrafts", JSON.stringify(all)); };
+const UC = { race: "", where: "", q: "", open: "", view: {}, drafts: [] };
+// The prices set on this page are proposals kept on the server, one per helper and race: every helper sees all of them,
+// and a button with the author's name beside the race shows that proposal in place of the current prices.
+const ucLoad = async () => (UC.drafts = (await BLAPI("prices")).drafts || []);
 const ucSteps =(x) => {
   const c = (x.cost || []).filter((v) => v != null);
   return { c, start: c[0] || 0, step: c.length > 1 ? c[1] - c[0] : 0, total: c.reduce((s, v) => s + v, 0) };
@@ -27,7 +27,7 @@ async function ucPage() {
     // The newest data version: the base pack lacks some upgrades (the Dwarf's and Troll's building armor).
     const vers = await kbFetch("versions"), ver = vers.history.includes(vers.latest) ? vers.latest : "";
     [packs, list] = await Promise.all([Promise.all(races.map((r) => blItems(r, ver).then((items) => [r, items.filter((b) => b.kind === "upgrade" && Array.isArray(b.raw.cost) && b.raw.cost.some((v) => v))]))),
-      BLAPI("list?state=all").then((d) => d.proposals)]);
+      BLAPI("list?state=all").then((d) => d.proposals), ucLoad()]);
   } catch (e) {
     return here() && (box.innerHTML = e.status === 403 ? `<div class="panel empty">${t("bal.noAccess")}</div>` : errorBox());
   }
@@ -43,11 +43,15 @@ async function ucPage() {
   const draw = () => {
     const q = UC.q.trim().toLowerCase();
     const html = packs.filter(([r]) => !UC.race || r === UC.race).map(([r, items]) => {
-      const all = rowsOf(r, items), dr = ucDrafts()[r], dcodes = dr ? dr.c || {} : {};
+      const all = rowsOf(r, items), props = UC.drafts.filter((d) => d.race === r), mine = props.find((d) => d.mine);
+      // The proposal shown in the table: the one whose author's button is pressed, otherwise the current prices.
+      const dr = UC.view[r] && props.find((d) => d.by === UC.view[r]) || null, dcodes = dr ? dr.c || {} : {};
       const rows = all.filter((b) => (!UC.where || (b.group || b.kind) === UC.where) && (!q || b.name.toLowerCase().includes(q)));
       if (!rows.length) return "";
-      return `<section class="panel ucrace" data-r="${esc(r)}"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a><span class="ucacts"><button type="button" class="btn ghost2 sm" data-edit="${esc(r)}">${t("uc.propose")}</button>${dr ? ` <button type="button" class="btn ghost2 sm" data-reset="${esc(r)}" title="${esc(t("uc.resetTip"))}">${t("uc.reset")}</button>` : ""}</span></h2>
-        ${UC.open === r ? ucForm(r, all, dr) : ""}<div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${t("uc.start")}</th><th class="num">${t("uc.step")}</th><th class="num">${t("uc.total")}</th><th class="num">${t("uc.time")}</th></tr></thead><tbody>
+      const who = props.map((d) => `<button type="button" class="btn ghost2 sm ucwho" data-view="${esc(r)}" data-by="${esc(d.by)}" aria-pressed="${dr === d}" title="${esc(t("uc.showBy", { n: d.by }))}">${esc(d.by.split("#")[0])}</button>`).join("");
+      return `<section class="panel ucrace" data-r="${esc(r)}"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a>${who ? `<span class="ucwhos">${who}</span>` : ""}<span class="ucacts"><button type="button" class="btn ghost2 sm" data-edit="${esc(r)}">${t(mine ? "uc.editMine" : "uc.propose")}</button>${mine ? ` <button type="button" class="btn ghost2 sm" data-reset="${esc(r)}" title="${esc(t("uc.resetTip"))}">${t("uc.reset")}</button>` : ""}</span></h2>
+        ${dr ? `<p class="small muted ucwhy">${esc(t("uc.byLine", { n: dr.by.split("#")[0], d: fmtDate(new Date(dr.at).toISOString()) }))}${dr.why ? ` — ${esc(dr.why)}` : ""}</p>` : ""}
+        ${UC.open === r ? ucForm(r, all, mine) : ""}<div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${t("uc.start")}</th><th class="num">${t("uc.step")}</th><th class="num">${t("uc.total")}</th><th class="num">${t("uc.time")}</th></tr></thead><tbody>
         ${rows.map((b) => {
           const s0 = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, d = dcodes[b.c];
           const s = d ? { ...s0, start: d.st, step: d.sp, total: ucLevels(d.st, d.sp, s0.c.length).reduce((a, v) => a + v, 0) } : s0;
@@ -62,7 +66,8 @@ async function ucPage() {
   };
   const wire = () => {
     box.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => (UC.open = UC.open === b.dataset.edit ? "" : b.dataset.edit, draw()));
-    box.querySelectorAll("[data-reset]").forEach((b) => b.onclick = () => (ucSaveDraft(b.dataset.reset, null), draw()));
+    box.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => (UC.view[b.dataset.view] = UC.view[b.dataset.view] === b.dataset.by ? "" : b.dataset.by, draw()));
+    box.querySelectorAll("[data-reset]").forEach((b) => b.onclick = () => send(b.dataset.reset, null, b));
     const f = $(".ucform");
     if (!f) return;
     const r = UC.open, all = rowsOf(r, packs.find(([x]) => x === r)[1]), save = f.querySelector("#ucsend"), val = (i) => i.value.trim() === "" ? null : Math.round(+i.value);
@@ -98,17 +103,31 @@ async function ucPage() {
       if (!ok || bad) return;
       const c = {};
       all.forEach((b, i) => { const ts = f.querySelector(`[data-ts="${i}"]`), tp = f.querySelector(`[data-tp="${i}"]`); c[b.c] = { st: Math.max(0, val(f.querySelector(`[data-st="${i}"]`))), sp: val(f.querySelector(`[data-sp="${i}"]`)), ...(ts ? { ts: Math.max(0, val(ts)), tp: val(tp) } : {}), ...(f.querySelector(`[data-keep="${i}"]`).classList.contains("on") ? { keep: 1 } : {}) }; });
-      // Only kept here, in this browser: not sent, not shown on the Balance tab.
-      ucSaveDraft(r, any ? { c, why: f.querySelector("#ucwhy").value.trim() } : null);
-      UC.open = "", draw();
+      // Sent to the server: every helper sees it; prices equal to the current ones remove the proposal.
+      send(r, any ? c : null, save, f.querySelector("#ucwhy").value.trim());
     };
+  };
+  // Saves (or, with no prices, removes) the signed-in helper's proposal for a race, then reloads everyone's.
+  const send = async (r, c, btn, why = "") => {
+    btn && (btn.disabled = !0);
+    try {
+      await BLAPI("price", { race: r, c, why });
+      await ucLoad();
+      if (!here()) return;
+      const mine = UC.drafts.find((d) => d.race === r && d.mine);
+      UC.open = "", UC.view[r] = mine ? mine.by : "", draw();
+    } catch (e) {
+      btn && (btn.disabled = !1);
+      const er = $(".ucform .mgerr");
+      er ? er.textContent = t("bal.err." + (e.message || "other")) : adminToast(t("bal.err.other"));
+    }
   };
   $("#ucrace").onchange = (e) => (UC.race = e.target.value, draw());
   $("#ucwhere").onchange = (e) => (UC.where = e.target.value, draw());
   $("#ucq").oninput = (e) => (UC.q = e.target.value, draw(), $("#ucq").focus());
   draw();
 }
-// The form of a race card: a start price and a markup for every upgrade of the race.
+// The form of a race card: a start price and a markup for every upgrade of the race, filled from the helper's own proposal.
 function ucForm(r, all, dr) {
   const dc = dr ? dr.c || {} : {};
   return `<div class="ucform"><div class="ucedit"><div class="ucfrows">${all.map((b, i) => {

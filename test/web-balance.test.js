@@ -376,3 +376,22 @@ test('a comment answers another comment or a vote with a reason in the same disc
   assert.equal((await post(env, 'alice', 'comment', { id: p.id, text: 'x', replyTo: 'v:alice#1234' })).status, 404);
   for (const bad of ['x:1', 'n:abc', 7]) assert.equal((await post(env, 'alice', 'comment', { id: p.id, text: 'x', replyTo: bad })).status, 400, String(bad));
 });
+
+test('upgrade price proposals: one per helper and race, seen by every helper', async t => {
+  const env = await fixture(t);
+  for (const name of ['alice', 'bob']) await grant(env, 'admin', name + '#1234', 'helper');
+  const prices = async user => (await (await call(env, '/balancevotes/prices', { user })).json()).drafts;
+  const c = { R000: { st: 100, sp: 50 }, R001: { st: 80, sp: 20, ts: 30, tp: 5, keep: 1 } };
+  assert.equal((await post(env, 'moderator', 'price', { race: 'A196', c })).status, 403, 'not a helper');
+  assert.equal((await post(env, 'alice', 'price', { race: 'A196', c, why: 'Cheaper start.' })).status, 200);
+  assert.equal((await post(env, 'alice', 'price', { race: 'A196', c: { R000: { st: 120, sp: 50 } } })).status, 200, 'saved again: replaced');
+  assert.equal((await post(env, 'bob', 'price', { race: 'A196', c })).status, 200);
+  for (const bad of [{ race: 'x', c }, { race: 'A196', c: {} }, { race: 'A196', c: { R000: { st: -1, sp: 0 } } }, { race: 'A196', c: { R000: { st: 1.5, sp: 0 } } }])
+    assert.equal((await post(env, 'bob', 'price', bad)).status, 400, JSON.stringify(bad));
+  const seen = await prices('bob');
+  assert.deepEqual(seen.map(d => [d.by, d.race, d.mine]).sort(), [['alice#1234', 'A196', false], ['bob#1234', 'A196', true]]);
+  assert.deepEqual(seen.find(d => d.by === 'alice#1234').c, { R000: { st: 120, sp: 50 } });
+  assert.deepEqual(seen.find(d => d.by === 'bob#1234').c.R001, { st: 80, sp: 20, ts: 30, tp: 5, keep: 1 });
+  assert.equal((await post(env, 'alice', 'price', { race: 'A196', c: null })).status, 200, 'the author removes their own');
+  assert.deepEqual((await prices('alice')).map(d => d.by), ['bob#1234']);
+});

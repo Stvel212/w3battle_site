@@ -232,8 +232,9 @@ async function blPage(scopeSlug, itemCode) {
     const ed = card.querySelector(".bledit");
     // Edit opens the text fields (while allowed) and the group of the proposal; nothing of it shows before.
     const gset = card.querySelector(".blgrpset"), eb = card.querySelector("[data-edit]");
-    eb && (eb.onclick = () => (ed && (ed.hidden = !ed.hidden), gset && (gset.hidden = !gset.hidden)));
-    ed && (ed.querySelector("[data-edit-cancel]").onclick = () => (ed.hidden = !0, gset && (gset.hidden = !0)),
+    const editing = (on) => (ed && (ed.hidden = !on), gset && (gset.hidden = !on), card.classList.toggle("editing", on));
+    eb && (eb.onclick = () => editing(!!ed && ed.hidden));
+    ed && (ed.querySelector("[data-edit-cancel]").onclick = () => editing(!1),
       ed.querySelector("[data-edit-save]").onclick = () => {
         const v = (f) => { const el = ed.querySelector(`[data-f="${f}"]`); return el.classList.contains("blcardbox") ? blCardText(el.querySelector(".blprev")) : el.value.trim(); };
         v("text") ? act("edit", { before: v("before"), text: v("text"), reason: v("reason"), mode: v("mode"), ...(ed.querySelector("[data-unl]").checked ? { unlimited: true } : { days: +ed.querySelector("[data-days]").value || 7 }), ...(gset ? { group: blGroupValue(gset) } : {}) }) : err.textContent = t("bal.err.bad_text");

@@ -2153,3 +2153,20 @@ html body .labctl input:focus, html body .labctl select:focus, html body .labmmr
 .blcard .blauthor .blauthn .blri { width: 19px; height: 19px; }
 .blcard .blauthor .blauthn .blvn { font-size: 18px; line-height: 19px; }
 .blcard .blauthor .blmeta { font-size: .8rem; }
+
+/* Group tag and dates centred on the nick's line. */
+.blcard .blauthor { align-items: center; }
+.blcard .blauthor .blmeta { display: inline-flex; align-items: center; gap: 4px; line-height: 1; margin: 0; padding: 0; align-self: center; }
+.blcard .blauthor .blmeta .blgtag { display: inline-flex; align-items: center; line-height: 1; margin: 0; }
+
+/* Editing replaces the card's text in its place instead of opening a second copy below. */
+.blcard.editing > .blshow, .blcard.editing > .blreason { display: none; }
+
+/* Group, days of voting and category on one line. */
+.bledit .bledrow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.bledit .bledrow .blgrpset { display: flex; flex-direction: row; align-items: flex-end; flex-wrap: wrap; gap: 3px 6px; margin: 0; flex: 1 1 260px; }
+.bledit .bledrow .blgrpset .blcmph { flex: 0 0 100%; }
+.bledit .bledrow .blgrpset select, .bledit .bledrow .blgrpset input { min-width: 0; flex: 1; }
+.bledit .bledrow .bldays { display: flex; align-items: flex-end; gap: 10px; margin: 0; }
+.bledit .bledrow .bldays input[type=number] { width: 4.5em; }
+.bledit .bledrow > label { flex: 0 1 180px; margin: 0; }

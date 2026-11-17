@@ -1654,27 +1654,24 @@ Type: Early Push / Revenge on Friend`,i:852},nfod:{k:"unit",n:"Purple Makura",i:
 Strong Vs Buildings
 Weak Vs Spellcaster`,i:854},nfrl:{k:"unit",n:"Brawler",d:`Melee Unit
 Strong Vs Ranged Unit
-Weak Vs Spellcaster`,i:855},nft1:{k:"bonus",n:"Earth Elemental",d:`Rock replaces Sparky
-
+Weak Vs Spellcaster`,i:855},nft1:{k:"bonus",n:"The Rock God",d:`E.T.C. replaces Spike
 Special Unit (Melee)
 Gets special items at Lv4/8/14/20
 Role: Pusher
-
 Can learn:
-Earth Shield (Self Spell)
-10-16 bonus armor
-(15 second cooldown)
-
-Craggy Skin (Passive Skill)
-40-70 dmg to melee attacker
-
-Pulverize (Passive Skill)
-15-27% for 140-260 area damage
-
-Great Impale (Damage Spell)
-250-400 damage, 3-9s stun
+Groul (Damage Spell)
+250-400 damage, 14-26% slow in 300-600 AoE
 (45 second cooldown)
-
+Guitar Solo (Self Spell)
+heals 200 + 4-7% of max HP
+(25 second cooldown)
+Guitar Smash (Damage Spell)
+400-800 damage, 1.5s stun
+(affects Heroes and Special units only)
+(30-12 second cooldown)
+Stage Dive (Damage Spell)
+250-400 damage in 400 AoE and refresh all abilities
+(60 second cooldown)
 Type: Late Game Push`,i:188},nftb:{k:"unit",n:"Veteran Headhunter",d:`Ranged Unit
 Strong Vs Spellcaster
 Weak Vs Melee Unit`,i:856},nftr:{k:"unit",n:"Sapper",d:`Ranged Unit

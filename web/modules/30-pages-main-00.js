@@ -81,11 +81,14 @@ pages.home = async function(poolOnly = false) {
   }
 };
 // Site leagues use current pool MMR; these are not official W3Champions leagues.
+// The edges follow where the ratings actually are (18 November 2026, 599 ladder
+// players between 1288 and 1877): under the first edges nobody was below 1200
+// or at 1900 and above, so three of the eight leagues stood empty.
 const MMR_LEAGUES = [
-  ["bronze", "Bronze", -Infinity, 1200], ["silver", "Silver", 1200, 1500],
+  ["bronze", "Bronze", -Infinity, 1400], ["silver", "Silver", 1400, 1500],
   ["gold", "Gold", 1500, 1600], ["platinum", "Platinum", 1600, 1700],
-  ["diamond", "Diamond", 1700, 1800], ["adept", "Adept", 1800, 1900],
-  ["master", "Master", 1900, 1950], ["grandmaster", "Grand Master", 1950, Infinity]
+  ["diamond", "Diamond", 1700, 1750], ["adept", "Adept", 1750, 1800],
+  ["master", "Master", 1800, 1850], ["grandmaster", "Grand Master", 1850, Infinity]
 ];
 function mmrLeague(p) {
   if (!p || p.prov || !Number.isFinite(p.mmr)) return "unranked";
@@ -93,7 +96,7 @@ function mmrLeague(p) {
 }
 function leagueSelect(id, value = "") {
   const ru = loc().startsWith("ru");
-  const options = [["", ru ? "Все лиги" : "All leagues"], ...MMR_LEAGUES.map((l) => [l[0], l[1] + " · " + (l[2] === -Infinity ? "<1200" : l[3] === Infinity ? l[2] + "+" : l[2] + "–" + (l[3] - 1))]), ["unranked", ru ? "Без лиги" : "Unranked"]];
+  const options = [["", ru ? "Все лиги" : "All leagues"], ...MMR_LEAGUES.map((l) => [l[0], l[1] + " · " + (l[2] === -Infinity ? "<" + l[3] : l[3] === Infinity ? l[2] + "+" : l[2] + "–" + (l[3] - 1))]), ["unranked", ru ? "Без лиги" : "Unranked"]];
   return '<label for="' + id + '">' + (ru ? "Лига по MMR" : "MMR league") + '</label><select id="' + id + '">' + options.map(([key, label]) => '<option value="' + key + '"' + (key === value ? ' selected' : '') + '>' + esc(label) + '</option>').join("") + '</select>';
 }
 // Where each emblem sits in the sprite (1536x1024), by league: left, top, right, bottom of its art. The wings of some reach

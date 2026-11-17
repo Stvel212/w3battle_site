@@ -9,7 +9,9 @@ const ucSteps = (x) => {
   return { c, start: c[0] || 0, step: c.length > 1 ? c[1] - c[0] : 0, total: c.reduce((s, v) => s + v, 0) };
 };
 const ucLevels = (start, step, n) => Array.from({ length: n }, (_, i) => start + step * i);
-const ucLine = (c) => t("bal.cost") + ": " + c.join(" / ");
+const UC_COIN = `<svg class="ucico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg>`,
+  UC_CLOCK = `<svg class="ucico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`;
+const ucLine =(c) => t("bal.cost") + ": " + c.join(" / ");
 async function ucPage() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage ucpage"><div id="ucbox">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "prices" && curPath() === at, box = $("#ucbox");
@@ -37,13 +39,13 @@ async function ucPage() {
       const rows = items.filter((b) => (!UC.where || (b.group || b.kind) === UC.where) && (!q || b.name.toLowerCase().includes(q)))
         .sort((a, b) => (a.group === "main" ? 0 : 1) - (b.group === "main" ? 0 : 1));
       if (!rows.length) return "";
-      return `<section class="panel ucrace"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a></h2><div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th>${t("uc.where")}</th><th class="num">${t("uc.levels")}</th><th class="num">${t("uc.start")}</th><th class="num">${t("uc.step")}</th><th class="num">${t("uc.total")}</th><th class="num">${t("uc.time")}</th><th></th></tr></thead><tbody>
+      return `<section class="panel ucrace"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a></h2><div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${UC_COIN}${t("uc.start")}</th><th class="num">${UC_COIN}${t("uc.step")}</th><th class="num">${UC_COIN}${t("uc.total")}</th><th class="num">${UC_CLOCK}${t("uc.time")}</th><th></th></tr></thead><tbody>
         ${rows.map((b) => {
           const s = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, key = r + ":" + b.c;
-          return `<tr data-k="${esc(key)}"><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
-            <td class="muted small">${t("uc.w." + (b.group || b.kind))}</td><td class="num">${s.c.length}</td><td class="num"><b>${fmtInt(s.start)}</b></td><td class="num">+${fmtInt(s.step)}</td><td class="num">${fmtInt(s.total)}</td>
+          return `<tr data-k="${esc(key)}"><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
+            <td class="num">${s.c.length}</td><td class="num"><b>${fmtInt(s.start)}</b></td><td class="num">+${fmtInt(s.step)}</td><td class="num">${fmtInt(s.total)}</td>
             <td class="num muted small">${tm.c.length ? `${tm.start}${tm.step ? ` +${tm.step}` : ""} ${t("uc.sec")}` : "—"}</td><td><button type="button" class="btn ghost2 sm" data-edit="${esc(key)}">${t("uc.propose")}</button></td></tr>
-            ${UC.open === key ? `<tr class="ucform"><td colspan="8">${ucForm(b, s)}</td></tr>` : ""}`;
+            ${UC.open === key ? `<tr class="ucform"><td colspan="7">${ucForm(b, s)}</td></tr>` : ""}`;
         }).join("")}</tbody></table></div></section>`;
     }).join("");
     $("#ucout").innerHTML = html || `<div class="panel empty">${t("uc.none")}</div>`;

@@ -46,9 +46,18 @@ const blUnique = (list) => list.map((b) => (!b.slug || list.filter((o) => o.slug
 // server, shown in a group of its own (group).
 async function blItems(race) {
   const pack = await kbRace(race), d = pack.data, item = (kind) => blItem(pack, kind);
-  return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map(item("upgrade")),
+  // The buildings that research an upgrade (the ones listing it), by their names without the level.
+  const hosts = new Map(), walk = (v) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== "object") return;
+    if (Array.isArray(v.upgrades) && v.name) v.upgrades.forEach((u) => { const s = hosts.get(u) || hosts.set(u, new Set()).get(u); s.add(kbName(v).replace(/\s*\(.*?\)\s*$/, "")); });
+    else Object.values(v).forEach(walk);
+  };
+  walk(d.buildings);
+  const bld = (x) => [...(hosts.get(x.id) || [])].join(", ");
+  return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map((x) => ({ ...item("upgrade")(x), bld: bld(x) })),
     // The main building's upgrades (melee, armor, range): upgrades to the server too, in a group of their own.
-    ...Object.values(d.baseUpgrades || {}).filter((x) => x && x.id).map((x) => ({ ...item("upgrade")(x), group: "main" })),
+    ...Object.values(d.baseUpgrades || {}).filter((x) => x && x.id).map((x) => ({ ...item("upgrade")(x), group: "main", bld: bld(x) })),
     ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
 }
 // The units and heroes of a race a reworked or new bonus can replace.

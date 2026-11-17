@@ -2184,3 +2184,29 @@ html body .labctl input:focus, html body .labctl select:focus, html body .labmmr
 html body .lab .labh, html body .lab .labsub h4, html body .lab .labtitle { font-family: "Friz Quadrata", "Friz Quadrata Cyrillic", "Palatino Linotype", Georgia, serif; }
 /* The side menu's gold group headings in Friz Quadrata too. */
 html body .nglabel { font-family: "Friz Quadrata", "Friz Quadrata Cyrillic", "Palatino Linotype", Georgia, serif; }
+
+/* The supplied image has 162px letterboxing above its 2172x400 banner. */
+.home-tournament-banner {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 2172 / 400;
+  margin: 14px 0 22px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #071727;
+  box-shadow: 0 8px 24px #0003;
+}
+.home-tournament-banner-art {
+  position: absolute;
+  display: block;
+  top: -40.5%;
+  left: 0;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+@media (max-width: 600px) {
+  .home-tournament-banner { margin: 12px 0 18px; border-radius: 6px; }
+}

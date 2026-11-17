@@ -2265,3 +2265,13 @@ main.ucpage { max-width: none; }
 .ucname .ucbld { color: var(--muted, #8b93a0); font-size: 11px; }
 
 .ucname, .ucname:hover, .ucname span { text-decoration: none; }
+
+.ucrace h2 { padding: 14px 16px 4px; margin: 0; }
+
+.ucrace h2 .ucacts { margin-left: auto; display: inline-flex; gap: 6px; }
+.ucfrows { display: grid; gap: 8px; margin-bottom: 10px; }
+.ucfrow { display: grid; grid-template-columns: minmax(120px, 1.3fr) 1fr 1fr minmax(90px, .9fr); gap: 10px; align-items: center; }
+.ucfname { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ucfrow label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted, #8b93a0); }
+.ucfrow input { width: 100%; }
+.ucrace .ucform { padding: 4px 16px 12px; }

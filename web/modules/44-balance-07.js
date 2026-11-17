@@ -2,9 +2,12 @@
 // building upgrades (melee, armor, range) and tower upgrades with their starting price and the
 // markup each level adds (all of them rise evenly), the levels and what all of them cost, and
 // the open proposals on each. A helper sets a new start and markup, sees the levels it gives,
-// and proposes it: an ordinary rebalance proposal on that upgrade, its price line changed.
+// and keeps it as a draft in this browser. A draft covers a whole race card: every upgrade of the race gets a price.
 const UC = { race: "", where: "", q: "", open: "" };
-const ucSteps = (x) => {
+// The prices set on this page are drafts that stay in this browser: nothing is sent, and the Balance tab never sees them.
+const ucDrafts = () => { try { return JSON.parse(store.get("ucdrafts") || "{}") || {}; } catch { return {}; } };
+const ucSaveDraft = (key, d) => { const all = ucDrafts(); d ? all[key] = d : delete all[key]; store.set("ucdrafts", JSON.stringify(all)); };
+const ucSteps =(x) => {
   const c = (x.cost || []).filter((v) => v != null);
   return { c, start: c[0] || 0, step: c.length > 1 ? c[1] - c[0] : 0, total: c.reduce((s, v) => s + v, 0) };
 };
@@ -36,19 +39,22 @@ async function ucPage() {
       <select id="ucwhere" aria-label="${esc(t("uc.where"))}">${["", "main", "upgrade"].map((w) => `<option value="${w}"${w === UC.where ? " selected" : ""}>${t("uc.w." + (w || "all"))}</option>`).join("")}</select>
       <input type="search" id="ucq" placeholder="${esc(t("kd.search"))}" value="${esc(UC.q)}"></div>
     <div id="ucout"></div>`;
+  const rowsOf = (r, items) => items.filter((b) => b.kind === "upgrade").slice().sort((a, b) => (a.group === "main" ? 0 : 1) - (b.group === "main" ? 0 : 1));
   const draw = () => {
     const q = UC.q.trim().toLowerCase();
     const html = packs.filter(([r]) => !UC.race || r === UC.race).map(([r, items]) => {
-      const rows = items.filter((b) => (!UC.where || (b.group || b.kind) === UC.where) && (!q || b.name.toLowerCase().includes(q)))
-        .sort((a, b) => (a.group === "main" ? 0 : 1) - (b.group === "main" ? 0 : 1));
+      const all = rowsOf(r, items), dr = ucDrafts()[r], dcodes = dr ? dr.c || {} : {};
+      const rows = all.filter((b) => (!UC.where || (b.group || b.kind) === UC.where) && (!q || b.name.toLowerCase().includes(q)));
       if (!rows.length) return "";
-      return `<section class="panel ucrace"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a></h2><div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${ucCoin()}${t("uc.start")}</th><th class="num">${ucCoin()}${t("uc.step")}</th><th class="num">${ucCoin()}${t("uc.total")}</th><th class="num">${ucClock()}${t("uc.time")}</th><th></th></tr></thead><tbody>
+      return `<section class="panel ucrace" data-r="${esc(r)}"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a><span class="ucacts"><button type="button" class="btn ghost2 sm" data-edit="${esc(r)}">${t("uc.propose")}</button>${dr ? ` <button type="button" class="btn ghost2 sm" data-reset="${esc(r)}" title="${esc(t("uc.resetTip"))}">${t("uc.reset")}</button>` : ""}</span></h2>
+        ${UC.open === r ? ucForm(r, all, dr) : ""}<div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${t("uc.start")}</th><th class="num">${t("uc.step")}</th><th class="num">${t("uc.total")}</th><th class="num">${t("uc.time")}</th></tr></thead><tbody>
         ${rows.map((b) => {
-          const s = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, key = r + ":" + b.c;
-          return `<tr data-k="${esc(key)}"><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
-            <td class="num">${s.c.length}</td><td class="num"><b>${fmtInt(s.start)}</b></td><td class="num">+${fmtInt(s.step)}</td><td class="num">${fmtInt(s.total)}</td>
-            <td class="num muted small">${tm.c.length ? `${tm.start}${tm.step ? ` +${tm.step}` : ""} ${t("uc.sec")}` : "—"}</td><td><button type="button" class="btn ghost2 sm" data-edit="${esc(key)}">${t("uc.propose")}</button></td></tr>
-            ${UC.open === key ? `<tr class="ucform"><td colspan="7">${ucForm(b, s)}</td></tr>` : ""}`;
+          const s0 = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, d = dcodes[b.c];
+          const s = d ? { ...s0, start: d.st, step: d.sp, total: ucLevels(d.st, d.sp, s0.c.length).reduce((a, v) => a + v, 0) } : s0;
+          const cmp = (a, o) => d && a !== o ? ` class="num ${a > o ? "lpeup" : "lpedn"}"` : ' class="num"';
+          return `<tr data-k="${esc(r + ":" + b.c)}"><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
+            <td class="num">${s.c.length}</td><td${cmp(s.start, s0.start)}>${ucCoin()}<b>${fmtInt(s.start)}</b></td><td${cmp(s.step, s0.step)}>${ucCoin()}+${fmtInt(s.step)}</td><td${cmp(s.total, s0.total)}>${ucCoin()}${fmtInt(s.total)}</td>
+            <td class="num muted small">${tm.c.length ? `${ucClock()}${tm.start}${tm.step ? ` +${tm.step}` : ""} ${t("uc.sec")}` : "—"}</td></tr>`;
         }).join("")}</tbody></table></div></section>`;
     }).join("");
     $("#ucout").innerHTML = html || `<div class="panel empty">${t("uc.none")}</div>`;
@@ -56,28 +62,33 @@ async function ucPage() {
   };
   const wire = () => {
     box.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => (UC.open = UC.open === b.dataset.edit ? "" : b.dataset.edit, draw()));
+    box.querySelectorAll("[data-reset]").forEach((b) => b.onclick = () => (ucSaveDraft(b.dataset.reset, null), draw()));
     const f = $(".ucform");
     if (!f) return;
-    const [r, code] = UC.open.split(":"), item = packs.find(([x]) => x === r)[1].find((b) => b.c === code), s = ucSteps(item.raw);
+    const r = UC.open, all = rowsOf(r, packs.find(([x]) => x === r)[1]), save = f.querySelector("#ucsend"), val = (i) => i.value.trim() === "" ? null : Math.round(+i.value);
+    // A draft is fillable only for the whole race: the button works once every upgrade has a start and a markup.
     const calc = () => {
-      const st = Math.max(0, Math.round(+f.querySelector("#ucst").value || 0)), sp = Math.round(+f.querySelector("#ucsp").value || 0), c = ucLevels(st, sp, s.c.length), tot = c.reduce((a, v) => a + v, 0), d = tot - s.total;
-      f.querySelector("#ucprev").innerHTML = `${c.map((v, i) => `<span class="${v > s.c[i] ? "lpeup" : v < s.c[i] ? "lpedn" : ""}">${fmtInt(v)}</span>`).join(" → ")}
-        <span class="muted"> · ${t("uc.total")}: <b>${fmtInt(tot)}</b> (${d > 0 ? "+" : d < 0 ? "−" : "±"}${fmtInt(Math.abs(d))})</span>`;
-      return { c, same: c.every((v, i) => v === s.c[i]), bad: c.some((v) => v < 0) };
+      let ok = !0, bad = !1, any = !1;
+      all.forEach((b, i) => {
+        const st = val(f.querySelector(`[data-st="${i}"]`)), sp = val(f.querySelector(`[data-sp="${i}"]`)), n = ucSteps(b.raw), out = f.querySelector(`[data-out="${i}"]`);
+        if (st == null || sp == null || isNaN(st) || isNaN(sp)) { ok = !1; out.textContent = ""; return; }
+        const c = ucLevels(st, sp, n.c.length), tot = c.reduce((a, v) => a + v, 0);
+        c.some((v) => v < 0) && (bad = !0), c.some((v, k) => v !== n.c[k]) && (any = !0);
+        out.innerHTML = `${fmtInt(tot)} <span class="${tot > n.total ? "lpeup" : tot < n.total ? "lpedn" : "muted"}">(${tot > n.total ? "+" : tot < n.total ? "−" : "±"}${fmtInt(Math.abs(tot - n.total))})</span>`;
+      });
+      save.disabled = !ok;
+      f.querySelector(".mgerr").textContent = ok && bad ? t("uc.negative") : ok ? "" : t("uc.fillAll");
+      return { ok, bad, any };
     };
     f.querySelectorAll("input").forEach((i) => i.oninput = calc), calc();
-    f.querySelector("#ucsend").onclick = async (e) => {
-      const { c, same, bad } = calc(), err = f.querySelector(".mgerr");
-      if (same) return err.textContent = t("uc.same");
-      if (bad) return err.textContent = t("uc.negative");
-      const before = item.now, text = before.split("\n").map((l) => l === ucLine(s.c) ? ucLine(c) : l).join("\n");
-      e.target.disabled = !0;
-      try {
-        await BLAPI("propose", { kind: "upgrade", race: r, code: item.c, mode: "rebalance", before, text: text === before ? before + "\n" + ucLine(c) : text, reason: f.querySelector("#ucwhy").value.trim(), group: "" });
-        list = (await BLAPI("list?state=all")).proposals, UC.open = "", draw(), adminToast(t("uc.sent"));
-      } catch (x) {
-        e.target.disabled = !1, err.textContent = BLERR(x.message);
-      }
+    save.onclick = () => {
+      const { ok, bad, any } = calc();
+      if (!ok || bad) return;
+      const c = {};
+      all.forEach((b, i) => c[b.c] = { st: Math.max(0, val(f.querySelector(`[data-st="${i}"]`))), sp: val(f.querySelector(`[data-sp="${i}"]`)) });
+      // Only kept here, in this browser: not sent, not shown on the Balance tab.
+      ucSaveDraft(r, any ? { c, why: f.querySelector("#ucwhy").value.trim() } : null);
+      UC.open = "", draw();
     };
   };
   $("#ucrace").onchange = (e) => (UC.race = e.target.value, draw());
@@ -85,11 +96,17 @@ async function ucPage() {
   $("#ucq").oninput = (e) => (UC.q = e.target.value, draw(), $("#ucq").focus());
   draw();
 }
-function ucForm(b, s) {
-  return `<div class="ucedit"><label>${t("uc.start")} <input type="number" id="ucst" min="0" step="5" value="${s.start}"></label>
-    <label>${t("uc.step")} <input type="number" id="ucsp" step="5" value="${s.step}"></label>
-    <p class="small ucprev"><span class="muted">${t("uc.now")}: ${s.c.map(fmtInt).join(" → ")}</span><br><span id="ucprev"></span></p>
-    <label class="ucwhy"><span class="blcmph">${t("bal.reason")}</span><textarea id="ucwhy" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
-    <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert"></span><button type="button" class="btn primary" id="ucsend">${t("bal.propose")}</button></div></div>`;
+// The form of a race card: a start price and a markup for every upgrade of the race.
+function ucForm(r, all, dr) {
+  const dc = dr ? dr.c || {} : {};
+  return `<div class="ucform"><div class="ucedit"><div class="ucfrows">${all.map((b, i) => {
+    const n = ucSteps(b.raw), d = dc[b.c];
+    return `<div class="ucfrow"><span class="ucfname">${b.ico(24)}<span>${esc(b.name)}</span></span>
+      <label>${t("uc.start")} <input type="number" min="0" step="5" data-st="${i}" placeholder="${n.start}" value="${d ? d.st : ""}"></label>
+      <label>${t("uc.step")} <input type="number" step="5" data-sp="${i}" placeholder="${n.step}" value="${d ? d.sp : ""}"></label>
+      <span class="ucfout small muted" data-out="${i}"></span></div>`;
+  }).join("")}</div>
+    <label class="ucwhy"><span class="blcmph">${t("bal.reason")}</span><textarea id="ucwhy" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}">${esc(dr ? dr.why || "" : "")}</textarea></label>
+    <div class="blformb"><span class="muted small">${t("uc.local")}</span><span class="mgerr" role="alert"></span><button type="button" class="btn primary" id="ucsend">${t("uc.save")}</button></div></div></div>`;
 }
 pages.prices = () => ucPage();

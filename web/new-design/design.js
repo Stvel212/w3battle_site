@@ -95,7 +95,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
     const link=nav.querySelector(`a[data-k="${key}"]`);if(link)compact.append(link);
     if(key==='home'){
      const shop=document.createElement('span');shop.className='preview-shop-item';shop.setAttribute('aria-disabled','true');
-     shop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.5 12h11l2-8H6M9 20h.01M17 20h.01"/></svg><span data-preview-shop-name>Магазин</span><small data-preview-shop-note>Скоро открытие</small>';
+     shop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.5 12h11l2-8H6M9 20h.01M17 20h.01"/></svg><span data-preview-shop-name>Магазин</span>';
      compact.append(shop);
     }
    });
@@ -205,8 +205,8 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   set(document.querySelector('.preview-menu-button span'),copy.menu);
   set(document.querySelector('.preview-account span'),document.getElementById('userchip')?.hidden?copy.signIn:copy.account);
   set(document.querySelector('.preview-language small'),copy.language);
-  const shopCopy=({ru:['Магазин','Скоро открытие'],en:['Shop','Coming soon'],uk:['Магазин','Незабаром'],de:['Shop','Demnächst'],fr:['Boutique','Bientôt'],pl:['Sklep','Wkrótce'],pt:['Loja','Em breve'],sr:['Продавница','Ускоро'],ko:['상점','곧 오픈'],zh:['商店','即将开放']})[locale]||['Shop','Coming soon'];
-  set(document.querySelector('[data-preview-shop-name]'),shopCopy[0]);set(document.querySelector('[data-preview-shop-note]'),shopCopy[1]);
+  const shopCopy=({ru:'Магазин',en:'Shop',uk:'Магазин',de:'Shop',fr:'Boutique',pl:'Sklep',pt:'Loja',sr:'Продавница',ko:'상점',zh:'商店'})[locale]||'Shop';
+  set(document.querySelector('[data-preview-shop-name]'),shopCopy);
   firstText(document.querySelector('.preview-note'),copy.previewNote);
   document.querySelectorAll('[data-preview-desc]').forEach(el=>set(el,desc[el.dataset.previewDesc]));
   document.querySelectorAll('[data-preview-group]').forEach(el=>set(el,groups[el.dataset.previewGroup]));

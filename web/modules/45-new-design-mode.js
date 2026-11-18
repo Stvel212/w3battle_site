@@ -7,6 +7,16 @@
  document.documentElement.classList.toggle('new-design',window.W3_NEW_DESIGN);
  function decorate(){
   const label=(labels[document.documentElement.lang]||labels.en)[window.W3_NEW_DESIGN?1:0];
+  const corner=window.W3_NEW_DESIGN&&matchMedia('(min-width:761px)').matches&&document.querySelector('.preview-topbar-actions');
+  if(corner){
+   let button=document.querySelector('[data-design-switch]');
+   if(!button){button=document.createElement('button');button.type='button';button.dataset.designSwitch='';button.className='design-switch';}
+   if(button.parentElement!==corner)corner.prepend(button);
+   document.querySelectorAll('[data-design-switch]').forEach(other=>{if(other!==button)other.remove();});
+   if(button.textContent!==label)button.textContent=label;
+   button.title=label;button.setAttribute('aria-pressed','true');
+   return;
+  }
   document.querySelectorAll('[data-game-activity]').forEach(activity=>{
    if(activity.parentElement.closest('.preview-all-menu'))return;
    let button=activity.nextElementSibling;

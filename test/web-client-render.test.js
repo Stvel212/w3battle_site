@@ -141,6 +141,26 @@ test('account section links preserve the game and open the requested tab in eith
  }
 });
 
+test('profile tab parameters are scoped to profiles even on reload or same-page navigation',async()=>{
+ let target;
+ const c=await client({location:{origin:'https://w3battle.net',pathname:'/',search:'?game=survival-chaos&tab=info',hash:''},history:{pushState:(_s,_t,url)=>target=url},Event:class{}});
+ c.run('window.dispatchEvent=()=>{}');
+ for(const path of ['/','/?tab=info','/members?tab=friends','/tree?tab=settings']){c.get('nav')(path);assert.equal(target,path.split('?')[0]+'?game=survival-chaos');}
+ const clean=c.get('cleanProfileTab');
+ assert.equal(clean(new URL('https://w3battle.net/?tab=info&game=survival-chaos#chat')).href,'https://w3battle.net/?game=survival-chaos#chat');
+ assert.equal(clean(new URL('https://w3battle.net/me?tab=friends')).search,'?tab=friends');
+ assert.equal(clean(new URL('https://w3battle.net/player/One%23123?tab=wall')).search,'?tab=wall');
+ assert.equal(clean(new URL('https://w3battle.net/me?tab=unknown')).search,'');
+});
+
+test('a late profile response cannot replace the homepage or restore a profile tab',async()=>{
+ const c=await client({location:{origin:'https://w3battle.net',pathname:'/player/One%23123',search:''}});
+ c.run('route.generation=1;let finishPlayer;loadPlayer=()=>new Promise(resolve=>{finishPlayer=resolve});loadMatches=async()=>[];loadLadder=async()=>[]');
+ const pending=c.get('pages.player')('One#123');
+ c.run('route.generation=2;location.pathname="/";app.innerHTML="Homepage";finishPlayer(null)');
+ await pending;assert.equal(c.context.document.querySelector('#app').innerHTML,'Homepage');
+});
+
 test('new tier colors are vivid while saved colors and classic appearance stay unchanged',async()=>{
  const c=await client();
  c.run('window.W3_NEW_DESIGN=true');

@@ -10,7 +10,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
  const primary=['home','ladder','matches','lab','labstats','tiers','changelog'];
  const menuIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h16"/></svg>';
  const accountIcon=PREVIEW_SOLID_ICONS.account;
- const descriptions={home:'Новости и жизнь проекта',ladder:'Игроки и сезонный рейтинг',tournaments:'Соревнования и регистрация',matches:'Результаты прошедших игр',map:'Всё о Survival Chaos',guide:'Правила и первые шаги',lab:'Юниты, бонусы и способности',misc:'Ауры и другие механики',changelog:'Что нового в обновлениях',labstats:'Победы, расы и матчи',tiers:'Оценки от сообщества',builds:'Тактики и сборки игроков',admin:'Управление сообществом',mapadmin:'Редактирование обновлений',balance:'Предложения по балансу',devboard:'Задачи разработчиков',datadiff:'Изменения между версиями',gametime:'Длительность матчей',prices:'Стоимость улучшений'};
+ const descriptions={members:'Зарегистрированные участники',tree:'Игрушки и пожелания',home:'Новости и жизнь проекта',ladder:'Игроки и сезонный рейтинг',tournaments:'Соревнования и регистрация',matches:'Результаты прошедших игр',map:'Всё о Survival Chaos',guide:'Правила и первые шаги',lab:'Юниты, бонусы и способности',misc:'Ауры и другие механики',changelog:'Что нового в обновлениях',labstats:'Победы, расы и матчи',tiers:'Оценки от сообщества',builds:'Тактики и сборки игроков',admin:'Управление сообществом',mapadmin:'Редактирование обновлений',balance:'Предложения по балансу',devboard:'Задачи разработчиков',datadiff:'Изменения между версиями',gametime:'Длительность матчей',prices:'Стоимость улучшений'};
  const socialDescriptions={Patreon:'Поддержать разработку',Boosty:'Поддержать проект',PayPal:'Разовый вклад'};
  let busy=false,dialog,menuButton;
  function hoverPanel(trigger,panel,position=()=>{}){
@@ -208,7 +208,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   const shopCopy=({ru:'Магазин',en:'Shop',uk:'Магазин',de:'Shop',fr:'Boutique',pl:'Sklep',pt:'Loja',sr:'Продавница',ko:'상점',zh:'商店'})[locale]||'Shop';
   set(document.querySelector('[data-preview-shop-name]'),shopCopy);
   firstText(document.querySelector('.preview-note'),copy.previewNote);
-  document.querySelectorAll('[data-preview-desc]').forEach(el=>set(el,desc[el.dataset.previewDesc]));
+  document.querySelectorAll('[data-preview-desc]').forEach(el=>set(el,el.dataset.previewDesc==='members'?(window.W3CommunityNav?.[locale]||window.W3CommunityNav?.en)?.[1]:el.dataset.previewDesc==='tree'?(window.W3CommunityNav?.[locale]||window.W3CommunityNav?.en)?.[3]:desc[el.dataset.previewDesc]));
   document.querySelectorAll('[data-preview-group]').forEach(el=>set(el,groups[el.dataset.previewGroup]));
   document.querySelectorAll('#nav a[data-k],.preview-all-sections a[data-k]').forEach(a=>{firstText(a.querySelector('span'),names[a.dataset.k]);const hint=a.querySelector('[data-preview-desc]');if(hint)a.title=(names[a.dataset.k]||a.querySelector('span')?.textContent)+' — '+hint.textContent;});
   const discord=document.querySelector('.preview-top-discord');if(discord){discord.title=copy.discord;discord.setAttribute('aria-label',copy.discord);}

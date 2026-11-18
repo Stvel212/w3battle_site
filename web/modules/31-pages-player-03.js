@@ -14,6 +14,8 @@ function histTable(list, tag) {
   }).join("")}</tbody></table></div>`;
 }
 pages.player = async function(tag) {
+  const generation=route.generation,profilePath=location.pathname;
+  const active=()=>generation===route.generation&&profilePath===location.pathname;
   app.innerHTML = `<div class="wrap"><main class="page">${loadingBox()}</main></div>`;
   let p, ms;
   try {
@@ -21,12 +23,15 @@ pages.player = async function(tag) {
     // W3Champions games show their lobby MMR from the W3Champions table.
     ms.some((m) => matchPool(m) === "w3c" && m.players.some((x) => sameTag(x.tag, tag))) && await loadLadderPool("w3c").catch(() => null);
   } catch {
+    if(!active())return;
     app.innerHTML = `<div class="wrap"><main class="page">${errorBox()}</main></div>`;
     return;
   }
+  if(!active())return;
   const all = playerAgg(tag, ms);
   let socialMember=false;
   if(!p&&!all.mine.length)try{const response=await fetch('/profile-social/summary?tag='+encodeURIComponent(tag));socialMember=response.ok&&(await response.json()).registered;}catch{}
+  if(!active())return;
   if (!p && !all.mine.length && !socialMember && !(AUTH.user && sameTag(AUTH.user.battletag,tag))) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
     return;
@@ -42,6 +47,7 @@ pages.player = async function(tag) {
   const statRow = (ic, label, val, id) => `<div class="srow"><span class="si" aria-hidden="true">${ic}</span><span>${label}</span><b class="num"${id ? ` id="${id}"` : ""}>${val}</b></div>`;
   // The page shows one record at a time, W3Battle's or W3Champions', as chosen in the header.
   function draw() {
+  if(!active())return;
   // The record with games is shown; with games on both, the one with more, and the header offers the other.
   const games1 = (k) => all.mine.filter((m) => matchPool(m) === k).length, nB = games1("ladder"), nC = games1("w3c"), none = !nB && !nC, both = nB > 0 && nC > 0;
   const pool = !nC ? "ladder" : !nB ? "w3c" : PF.ratingPool || (nC > nB ? "w3c" : "ladder"), isW3 = pool === "w3c", rec = isW3 ? w3 : p, platform = isW3 ? "W3Champions" : "W3Battle";

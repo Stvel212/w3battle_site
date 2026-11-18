@@ -11,6 +11,35 @@ async function call(env,path,user,body,extra={}){
 const service=(overrides={})=>({id:crypto.randomUUID(),title:'VIP',category:'Privileges',description:'A community service',features:['First benefit','Second benefit'],icon:'crown',color:'gold',days:30,published:true,sort_order:0,revision:0,...overrides});
 const grant=s=>({id:crypto.randomUUID(),service_id:s.id,battletag:'alice#1234',days:30,note:'Internal staff note'});
 
+test('store images require admin uploads, stay private in drafts and survive in grant snapshots',async t=>{
+ const env=await fixture(t),objects=new Map();
+ env.REPLAYS={put:async(k,v)=>objects.set(k,v),get:async k=>objects.has(k)?{body:objects.get(k)}:null,delete:async k=>objects.delete(k)};
+ const bytes=new Uint8Array(24);bytes.set(new TextEncoder().encode('RIFF'));new DataView(bytes.buffer).setUint32(4,16,true);bytes.set(new TextEncoder().encode('WEBPVP8 '),8);
+ async function upload(user,data=bytes,origin='https://w3battle.net'){
+  const base=webRequest('/admin/store/image',{user,method:'POST',originHeader:origin});
+  const req=new Request(base,{body:data,headers:{...Object.fromEntries(base.headers),'Content-Type':'image/webp'}});
+  try{return await webRoute(req,env,env.DB,new URL(req.url));}catch(e){if(e instanceof ApiError)return Response.json({error:e.message},{status:e.status});throw e;}
+ }
+ assert.equal((await upload('alice')).status,403);assert.equal((await upload()).status,401);
+ assert.equal((await upload('admin',bytes,'https://evil.example')).status,403);
+ assert.equal((await upload('admin',new Uint8Array(2097153))).status,413);
+ assert.equal((await upload('admin',new TextEncoder().encode('<svg onload="alert(1)"/>'))).status,400);
+ const uploaded=await upload('admin');assert.equal(uploaded.status,200);const {id}=await uploaded.json();
+ const s=service({image_id:id,published:false});await call(env,'/admin/store/save','admin',s);
+ assert.equal((await call(env,'/store/image?id='+id)).status,404);
+ assert.equal((await call(env,'/store/image?id='+id,'admin')).headers.get('Content-Type'),'image/webp');
+ assert.equal((await call(env,'/admin/store/save','admin',service({image_id:crypto.randomUUID()}))).status,400);
+ await call(env,'/admin/store/save','admin',{...s,revision:1,published:true});
+ assert.equal((await call(env,'/store/image?id='+id)).status,200);
+ assert.equal((await(await call(env,'/store/catalog')).json()).items[0].image_id,id);
+ await call(env,'/admin/store/grant','admin',grant(s));
+ await call(env,'/admin/store/save','admin',{...s,image_id:'',revision:2});
+ assert.equal((await call(env,'/store/image?id='+id)).status,404);
+ assert.equal((await call(env,'/store/image?id='+id,'bob')).status,404);
+ const mine=await(await call(env,'/store/mine','alice')).json();assert.equal(mine.items[0].image_id,id);
+ assert.equal((await call(env,'/store/image?id='+id,'alice')).status,200);
+});
+
 test('store publishes only visible services, validates input and protects concurrent edits',async t=>{
  const env=await fixture(t),s=service({published:false});
  assert.equal((await call(env,'/admin/store/save','admin',s)).status,200);

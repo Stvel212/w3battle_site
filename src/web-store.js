@@ -1,3 +1,4 @@
+import {storeImage} from './web-store-images.js';
 import {ApiError,json,readJson,requireUser,requireStaff,requirePosting,assertMutation,textField,integer,rateLimit} from './web-common.js';
 import {refreshIdentity} from './web-auth-identity.js';
 
@@ -25,7 +26,7 @@ async function catalog(ctx,admin){
   const where=`${admin?'1':'published=1'} AND (title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\') AND (?='' OR category=?)`;
   const args=[searchPattern(q),searchPattern(q),category,category];
   const [items,total,categories]=await Promise.all([
-    db.prepare(`SELECT id,title,category,description,features,icon,color,days,published,sort_order,revision FROM web_store_services WHERE ${where} ORDER BY sort_order,title COLLATE NOCASE,id LIMIT ? OFFSET ?`).bind(...args,size,(page-1)*size).all(),
+    db.prepare(`SELECT image_id,id,title,category,description,features,icon,color,days,published,sort_order,revision FROM web_store_services WHERE ${where} ORDER BY sort_order,title COLLATE NOCASE,id LIMIT ? OFFSET ?`).bind(...args,size,(page-1)*size).all(),
     db.prepare(`SELECT count(*) AS total FROM web_store_services WHERE ${where}`).bind(...args).first(),
     db.prepare(`SELECT category,count(*) AS total FROM web_store_services WHERE ${admin?'1':'published=1'} GROUP BY category ORDER BY category COLLATE NOCASE`).all()
   ]);
@@ -47,14 +48,15 @@ async function grants(ctx,admin){
 }
 export async function storeRoute(ctx){
   const {request,url,db}=ctx,path=url.pathname;
-  if(!['/store/catalog','/store/item','/store/mine','/admin/store/catalog','/admin/store/save','/admin/store/grants','/admin/store/grant','/admin/store/revoke'].includes(path))return null;
+  if(!['/store/image','/admin/store/image','/store/catalog','/store/item','/store/mine','/admin/store/catalog','/admin/store/save','/admin/store/grants','/admin/store/grant','/admin/store/revoke'].includes(path))return null;
   const admin=path.startsWith('/admin/');
   if(admin){await refreshIdentity(ctx);requireStaff(ctx,'admin');}
+  if(path==='/store/image'||path==='/admin/store/image')return storeImage(ctx,identifier);
   if(request.method==='GET'){
     if(path.endsWith('/catalog'))return catalog(ctx,admin);
     if(path==='/store/mine'||path==='/admin/store/grants')return grants(ctx,admin);
     if(path==='/store/item'){
-      const row=await db.prepare('SELECT id,title,category,description,features,icon,color,days,published FROM web_store_services WHERE id=? AND published=1').bind(identifier(url.searchParams.get('id'))).first();
+      const row=await db.prepare('SELECT image_id,id,title,category,description,features,icon,color,days,published FROM web_store_services WHERE id=? AND published=1').bind(identifier(url.searchParams.get('id'))).first();
       if(!row)throw new ApiError(404,'service_not_found');return json(view(row));
     }
     throw new ApiError(405,'method_not_allowed');
@@ -71,12 +73,14 @@ export async function storeRoute(ctx){
     const icon=option(body.icon,['crown','palette','shield','gift','star']),color=option(body.color,['gold','green','blue','purple','red']);
     const days=integer(body.days,0,3650,'invalid_duration'),sort=integer(body.sort_order,0,9999),revision=integer(body.revision,0,1000000);
     if(typeof body.published!=='boolean')throw new ApiError(400,'invalid_published');
-    const values=[title,category,description,features,icon,color,days,Number(body.published),sort];
+    const imageId=body.image_id?identifier(body.image_id):'';
+    if(imageId&&!await db.prepare('SELECT 1 FROM web_store_images WHERE id=?').bind(imageId).first())throw new ApiError(400,'invalid_store_image');
+    const values=[imageId,title,category,description,features,icon,color,days,Number(body.published),sort];
     if(revision===0){
-      await write(ctx,db.prepare(`INSERT INTO web_store_services(id,title,category,description,features,icon,color,days,published,sort_order,created_by,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id,...values,ctx.user.id,ctx.now,ctx.now),'store.create',id,title);
+      await write(ctx,db.prepare(`INSERT INTO web_store_services(id,image_id,title,category,description,features,icon,color,days,published,sort_order,created_by,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id,...values,ctx.user.id,ctx.now,ctx.now),'store.create',id,title);
     }else{
-      await write(ctx,db.prepare(`UPDATE web_store_services SET title=?,category=?,description=?,features=?,icon=?,color=?,days=?,published=?,sort_order=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?`).bind(...values,ctx.now,id,revision),'store.edit',id,title);
+      await write(ctx,db.prepare(`UPDATE web_store_services SET image_id=?,title=?,category=?,description=?,features=?,icon=?,color=?,days=?,published=?,sort_order=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?`).bind(...values,ctx.now,id,revision),'store.edit',id,title);
     }
     return json({ok:true,id,revision:revision+1});
   }
@@ -92,8 +96,8 @@ export async function storeRoute(ctx){
     const service=await db.prepare('SELECT title FROM web_store_services WHERE id=? AND published=1').bind(serviceId).first();
     if(!service)throw new ApiError(404,'service_not_found');
     const expires=days?ctx.now+days*86400000:null;
-    await write(ctx,db.prepare(`INSERT INTO web_store_grants(id,service_id,user_id,title,category,description,features,icon,color,days,granted_by,granted_at,expires_at,note)
-      SELECT ?,s.id,?,s.title,s.category,s.description,s.features,s.icon,s.color,?,?,?,?,? FROM web_store_services s
+    await write(ctx,db.prepare(`INSERT INTO web_store_grants(id,service_id,user_id,image_id,title,category,description,features,icon,color,days,granted_by,granted_at,expires_at,note)
+      SELECT ?,s.id,?,s.image_id,s.title,s.category,s.description,s.features,s.icon,s.color,?,?,?,?,? FROM web_store_services s
       WHERE s.id=? AND s.published=1 AND NOT EXISTS (SELECT 1 FROM web_store_grants g WHERE g.service_id=s.id AND g.user_id=? AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at>?))`)
       .bind(id,target.id,days,ctx.user.id,ctx.now,expires,note,serviceId,target.id,ctx.now),'store.grant',target.battletag,service.title+' · '+(days?days+' days':'permanent'));
     return json({ok:true,id});

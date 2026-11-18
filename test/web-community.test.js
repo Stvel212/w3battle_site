@@ -41,6 +41,18 @@ test('tree supports all six decorations, blank wishes, durable positions and saf
  assert.equal((await call(env,'tree','bob',{...toy,x:57,y:70})).status,200);
  const guest=await(await call(env,'tree')).json();assert.equal(guest.ornaments.find(x=>x.tag==='bob#1234').x,57);
 });
+test('Pikachu ornaments persist and can be replaced without losing their position',async t=>{
+  const env=await fixture(t);
+  assert.equal((await call(env,'tree','alice',{shape:'pikachu',color:'gold',wish:'Пика!',x:50,y:60})).status,200);
+  const mine=await(await call(env,'tree','alice')).json();
+  assert.equal(mine.mine.shape,'pikachu');assert.equal(mine.mine.wish,'Пика!');
+  const guest=await(await call(env,'tree')).json();
+  assert.equal(guest.items[0].shape,'pikachu');assert.equal(guest.ornaments[0].shape,'pikachu');
+  assert.equal((await call(env,'tree','alice',{shape:'star',color:'blue',wish:''})).status,200);
+  const replaced=await(await call(env,'tree','alice')).json();
+  assert.equal(replaced.total,1);assert.equal(replaced.mine.shape,'star');assert.equal(replaced.mine.x,50);assert.equal(replaced.mine.y,60);
+});
+
 test('numbered member pages prioritize every privileged role and filter before pagination',async t=>{
   const env=await fixture(t);
   env.db.prepare("UPDATE web_users SET balance_role='developer' WHERE id='104'").run();

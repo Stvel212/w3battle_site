@@ -18,6 +18,18 @@ test('server calculates gifts, shares record and recent games, keeps personal be
  const duplicate=await call(env,'finish','alice',{id:first.id,moves:a.moves},now+360030);assert.equal(duplicate.status,200);assert.equal((await duplicate.json()).recent.length,2);
  assert.equal((await call(env,'finish','bob',{id:first.id,moves:a.moves},now+360040)).status,404);
 });
+test('recent games roll over at five while older records remain available',async t=>{
+ const env=await fixture(t),add=env.db.prepare("INSERT INTO web_winter_drop_runs(id,game_id,user_id,version,seed,started_at,expires_at,finished_at,caught) VALUES(?,'survival-chaos','104',1,1,0,99999,?,?)");
+ for(let i=0;i<6;i++)add.run('recent-'+i,1000+i,i===0?150:i);
+ const before=await(await call(env,'stats','alice')).json();
+ assert.deepEqual(before.recent.map(r=>r.id),['recent-5','recent-4','recent-3','recent-2','recent-1']);
+ add.run('recent-6',1006,6);
+ const after=await(await call(env,'stats','alice')).json();
+ assert.deepEqual(after.recent.map(r=>r.id),['recent-6','recent-5','recent-4','recent-3','recent-2']);
+ assert.equal(after.record.caught,150);assert.equal(after.personal.caught,150);
+ assert.equal(env.db.prepare('SELECT count(*) AS n FROM web_winter_drop_runs').get().n,7);
+});
+
 test('rejects malformed, accelerated, incomplete, expired and changed replay submissions',async t=>{
  const env=await fixture(t),now=Date.now(),run=await(await call(env,'start','alice',{},now)).json(),r=replay(run.seed);
  for(const moves of [[],[null],[-1],[961],[1.5],Array(DROP_MAX_FRAMES+1).fill(0)])assert.equal((await call(env,'finish','alice',{id:run.id,moves},now+180000)).status,400);

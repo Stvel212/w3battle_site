@@ -42,6 +42,8 @@ html.d2 .tree-page .tree-stage{padding:20px 18px 14px;background:radial-gradient
 html.d2 .tree-page .tree-scene{max-width:500px;width:100%;margin:0 auto;aspect-ratio:4/5;cursor:pointer;outline-offset:-3px}
 .tree-stage{cursor:default}.tree-scene,.tree-ornaments{cursor:pointer}.tree-scene>.community-tree-art,.tree-toy svg{pointer-events:none}
 .tree-star{filter:drop-shadow(0 0 7px #ffe09299)}
+.tree-page svg.tree-pikachu,.tree-page .tree-toy svg.tree-pikachu{overflow:visible;filter:drop-shadow(0 0 2px #ffe678) drop-shadow(0 0 5px currentColor)}
+.tree-shape-picker [data-shape=pikachu]{grid-column:2}
 html.d2 .tree-page .tree-toy,.tree-ghost{position:absolute;width:5.8%;height:auto;aspect-ratio:32/34;min-width:19px;min-height:20px;padding:0;border:0;background:transparent;transform:translate(-50%,-45%);transform-origin:50% 5%;color:inherit;text-shadow:none;cursor:pointer;animation:community-toy-sway 4s ease-in-out infinite;animation-delay:var(--sway-delay,0s)}
 .tree-toy svg,.tree-ghost svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px #0009);transition:transform .15s ease}.tree-toy.is-mine svg{filter:drop-shadow(0 0 4px #fff9) drop-shadow(0 0 7px #ffd66d66)}
 html.d2 .tree-page .tree-toy:hover,html.d2 .tree-page .tree-toy:focus-visible{scale:1;z-index:3}.tree-toy:hover svg,.tree-toy:focus-visible svg{transform:scale(1.4)}.tree-ghost{pointer-events:none;z-index:4;opacity:.7;outline:2px dashed #e7e8f4;border-radius:50%;outline-offset:3px;animation:none}

@@ -56,7 +56,7 @@ pages.members=function(){
 };
 
 const TREE_COLORS={red:'#ff415f',gold:'#ffd057',blue:'#38adf3',green:'#27cc83',purple:'#a96aff',silver:'#e0e4ee',pink:'#f86cb5'};
-const TREE_SHAPES={ball:'Шар',star:'Звезда',bell:'Колокольчик',icicle:'Сосулька',candy:'Леденец',gift:'Подарок'};
+const TREE_SHAPES={ball:'Шар',star:'Звезда',bell:'Колокольчик',icicle:'Сосулька',candy:'Леденец',gift:'Подарок',pikachu:'Пикачу'};
 function treeToy(shape,color){
   const c=TREE_COLORS[color]||TREE_COLORS.gold;
   const paths={
@@ -66,10 +66,11 @@ function treeToy(shape,color){
     icicle:'<path d="M13 1h6v5h-6z" fill="#c9a34d"/><path d="m10 6 12 0-3 8 2 6-5 12-5-12 2-6z" fill="currentColor"/><path d="m13 7 3 21V7" fill="#fff" opacity=".25"/>',
     candy:'<path d="M10 29V11a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="m7 21 6 4m-6-12 6 4m0-12 5 3m1 3 5 2" stroke="#fff" stroke-width="3"/>',
     gift:'<rect x="5" y="12" width="22" height="18" rx="2" fill="currentColor"/><rect x="3" y="9" width="26" height="6" rx="2" fill="currentColor"/><path d="M14 9h4v21h-4z" fill="#ffe49b"/><path d="M16 9C2 9 8-2 16 8c8-10 14 1 0 1" fill="none" stroke="#ffe49b" stroke-width="3"/>',
+    pikachu:'<g stroke="#9d6419" stroke-width=".7" stroke-linejoin="round"><path d="m23 21 5-7 4 4-5 4 2 4-7 3-2-3 5-3z" fill="#ffda43"/><path d="M9 13 4 2q-1-2 2-1l8 10M18 11l6-10q2-2 2 1l-2 13" fill="#ffda43"/><path d="m4 2 2 5 3-2-3-4M24 1l-3 5 4 2 1-6" fill="#29252c" stroke="none"/><ellipse cx="16" cy="24" rx="8" ry="8" fill="#f8cb32"/><path d="M9 28q-5 3-2 4h6m6 0h6q2-1-3-4" fill="#ffda43"/><path d="M7 17q-1-7 8-8t10 8q2 7-9 8T7 17" fill="#ffdf4f"/><path d="m10 24 2 3m8-3-1 3" fill="none" stroke-linecap="round"/></g><ellipse cx="11.5" cy="16" rx="1.5" ry="2" fill="#28232b"/><ellipse cx="20.5" cy="16" rx="1.5" ry="2" fill="#28232b"/><circle cx="11" cy="15.4" r=".6" fill="#fff"/><circle cx="20" cy="15.4" r=".6" fill="#fff"/><ellipse cx="8.5" cy="20" rx="2.3" ry="1.9" fill="#ee5261"/><ellipse cx="23.5" cy="20" rx="2.3" ry="1.9" fill="#ee5261"/><path d="m15 18 1 .8 1-.8m-4 2q1.5 2 3 .4 1.5 1.6 3-.4" fill="none" stroke="#704120" stroke-width=".7" stroke-linecap="round"/><path d="M14 2q2-2 4 0" fill="none" stroke="#e6b94d" stroke-width="1.2"/>',
     heart:'<path d="M16 29C-7 14 6-4 16 8 26-4 39 14 16 29" fill="currentColor"/>',
     diamond:'<path d="m16 2 13 14-13 15L3 16z" fill="currentColor"/><path d="m16 2 0 29L3 16z" fill="#fff" opacity=".2"/>'
   };
-  return `<svg viewBox="0 0 32 34" aria-hidden="true" style="color:${c}">${paths[shape]||paths.ball}</svg>`;
+  return `<svg viewBox="0 0 32 34" aria-hidden="true" class="${shape==='pikachu'?'tree-pikachu':''}" style="color:${c}">${paths[shape]||paths.ball}</svg>`;
 }
 function communityTreeArt(){
   // Keep the 400 × 500 coordinate system: saved ornaments stay on their branches.
@@ -170,7 +171,7 @@ pages.tree=async function(){
     if(!data.open){editor.innerHTML=`<h2>${text('Ёлка украшена!','Our tree is decorated!')}</h2><p>${text('Наведи на игрушку, чтобы прочитать пожелание. Новая ёлка откроется 1 ноября.','Hover over an ornament to read a wish. The next tree opens on November 1.')}</p>`;scene.removeAttribute('role');scene.removeAttribute('tabindex');return;}
     if(!AUTH.user){editor.innerHTML=`<h2>${text('Ваша игрушка','Your ornament')}</h2><p>${text('Войди через Battle.net, чтобы украсить общую ёлку и оставить пожелание.','Sign in with Battle.net to decorate our tree and leave a wish.')}</p><a class="btn tree-join" href="${esc(loginUrl())}">${text('Войти и украсить','Sign in to decorate')}</a>`;return;}
     shape=data.mine?.shape||'ball';color=data.mine?.color||'red';
-    const labels=text('Красный|Золотой|Голубой|Зелёный|Фиолетовый|Серебряный|Розовый','Red|Gold|Blue|Green|Purple|Silver|Pink').split('|'),shapes=text('Шар|Звезда|Колокольчик|Сосулька|Леденец|Подарок','Bauble|Star|Bell|Icicle|Candy cane|Gift').split('|');
+    const labels=text('Красный|Золотой|Голубой|Зелёный|Фиолетовый|Серебряный|Розовый','Red|Gold|Blue|Green|Purple|Silver|Pink').split('|'),shapes=text('Шар|Звезда|Колокольчик|Сосулька|Леденец|Подарок|Пикачу','Bauble|Star|Bell|Icicle|Candy cane|Gift|Pikachu').split('|');
     editor.innerHTML=`<h2>${text('Ваша игрушка','Your ornament')}</h2><form><fieldset><legend>${text('Что повесить','Choose a decoration')}</legend><div class="tree-shape-picker">${Object.keys(TREE_SHAPES).map((k,i)=>`<button type="button" data-shape="${k}" aria-pressed="${k===shape}">${treeToy(k,color)}<span>${shapes[i]}</span></button>`).join('')}</div></fieldset><fieldset><legend>${text('Цвет','Color')}</legend><div class="tree-color-picker">${Object.entries(TREE_COLORS).map(([k,v],i)=>`<button type="button" data-color="${k}" style="--toy:${v}" aria-label="${labels[i]}" title="${labels[i]}" aria-pressed="${k===color}"></button>`).join('')}</div></fieldset><label class="tree-wish-label" for="tree-wish">${text('Пожелание','Wish')}<small data-wish-count>0 / 60</small></label><input id="tree-wish" type="text" maxlength="60" autocomplete="off" value="${esc((data.mine?.wish||'').slice(0,60))}" placeholder="${text('Например: всем побед в новом году!','May the new year bring you victories!')}"><p class="tree-step"></p><button type="submit" class="btn tree-join" disabled>${data.mine?text('Перевесить игрушку','Move ornament'):text('Повесить игрушку','Hang ornament')}</button>${data.mine?`<button type="button" class="tree-remove-own">${text('Снять мою игрушку','Remove my ornament')}</button>`:''}<p role="status" class="tree-form-status"></p></form>`;
     const wish=editor.querySelector('input');const counter=()=>{editor.querySelector('[data-wish-count]').textContent=wish.value.length+' / 60';};counter();wish.oninput=()=>{dirty=true;counter();};
     editor.querySelectorAll('[data-shape],[data-color]').forEach(b=>b.onclick=()=>{if(b.dataset.shape)shape=b.dataset.shape;else color=b.dataset.color;dirty=true;preview();});

@@ -8,7 +8,7 @@ async function stats(ctx){
  const [best,mine,recent]=await Promise.all([
   ctx.db.prepare(select+' ORDER BY r.caught DESC,r.finished_at,r.id LIMIT 1').bind(ctx.game).first(),
   ctx.db.prepare(select+' AND r.user_id=? ORDER BY r.caught DESC,r.finished_at,r.id LIMIT 1').bind(ctx.game,ctx.user.id).first(),
-  ctx.db.prepare(select+' ORDER BY r.finished_at DESC,r.id DESC LIMIT 8').bind(ctx.game).all()
+  ctx.db.prepare(select+' ORDER BY r.finished_at DESC,r.id DESC LIMIT 5').bind(ctx.game).all()
  ]);
  return json({user:{bt:ctx.user.bt},record:view(best),personal:view(mine),recent:recent.results.map(view)});
 }

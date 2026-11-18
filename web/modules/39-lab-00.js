@@ -128,7 +128,9 @@ pages.lab = async function(kind, code) {
   };
   let ms = [];
   try {
-    ms = (await loadMatches(!0)).filter((m) => m.hasStats);
+    // Combined: the site's games (W3Battle and W3Champions) and the W3Champions archive of older versions.
+    const [own, arch] = await Promise.all([loadMatches(!0), labArchive().catch(() => [])]);
+    ms = own.concat(arch).filter((m) => m.hasStats);
   } catch {
   }
   let pack;

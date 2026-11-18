@@ -39,7 +39,8 @@ html.d2 .tree-page .tree-layout{grid-template-columns:minmax(0,1fr) 340px;gap:22
 html.d2 .tree-page .tree-stage{padding:20px 18px 14px;background:radial-gradient(ellipse at 48% 55%,#ffde9d14,transparent 50%),radial-gradient(ellipse at 85% 8%,#53628628,transparent 25%),linear-gradient(170deg,#070b19,#111a34);border:1px solid #2b3144;isolation:isolate}
 .tree-stage::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 20%,#fff9,transparent),radial-gradient(1px 1px at 29% 8%,#fff9,transparent),radial-gradient(1.5px 1.5px at 64% 17%,#fff9,transparent),radial-gradient(1px 1px at 78% 36%,#fff9,transparent),radial-gradient(1px 1px at 91% 65%,#fff9,transparent),radial-gradient(1px 1px at 5% 52%,#fff9,transparent)}
 .tree-moon{position:absolute;right:9%;top:5%;width:56px;height:56px;border-radius:50%;background:#e4dfbc;box-shadow:0 0 36px 10px #e4dfbc22;z-index:-1}
-html.d2 .tree-page .tree-scene{max-width:500px;width:100%;margin:0 auto;aspect-ratio:4/5;cursor:crosshair;outline-offset:-3px}
+html.d2 .tree-page .tree-scene{max-width:500px;width:100%;margin:0 auto;aspect-ratio:4/5;cursor:pointer;outline-offset:-3px}
+.tree-stage{cursor:default}.tree-scene,.tree-ornaments{cursor:pointer}.tree-scene>.community-tree-art,.tree-toy svg{pointer-events:none}
 .tree-star{filter:drop-shadow(0 0 7px #ffe09299)}
 html.d2 .tree-page .tree-toy,.tree-ghost{position:absolute;width:5.8%;height:auto;aspect-ratio:32/34;min-width:19px;min-height:20px;padding:0;border:0;background:transparent;transform:translate(-50%,-45%);transform-origin:50% 5%;color:inherit;text-shadow:none;cursor:pointer;animation:community-toy-sway 4s ease-in-out infinite;animation-delay:var(--sway-delay,0s)}
 .tree-toy svg,.tree-ghost svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px #0009);transition:transform .15s ease}.tree-toy.is-mine svg{filter:drop-shadow(0 0 4px #fff9) drop-shadow(0 0 7px #ffd66d66)}

@@ -52,6 +52,9 @@ test('numbered member pages prioritize every privileged role and filter before p
   assert.equal((await(await call(env,'members?page=1&role=owner')).json()).items[0].tag,'owner#1234');
   assert.equal((await(await call(env,'members?page=1&role=staff&q=alice')).json()).total,1);
   assert.equal((await call(env,'members?page=0')).status,400);assert.equal((await call(env,'members?role=invalid')).status,400);
+  env.db.prepare("UPDATE web_users SET lobby_admin=1 WHERE id IN ('m1','m2','m3','m4','m5','m6','m7')").run();
+  const expanded=await(await call(env,'members?page=1')).json();assert.equal(expanded.items.length,16);assert.equal(expanded.items.filter(x=>x.badge!=='member').length,13);
+  const following=await(await call(env,'members?page=2')).json();assert.equal(new Set([...expanded.items,...following.items].map(x=>x.tag)).size,30);
 });
 test('tree saves one ornament per authenticated account and preserves edits across sessions',async t=>{
   const env=await fixture(t);

@@ -20,12 +20,17 @@ export async function communityRoute(ctx) {
     const role=url.searchParams.get('role')||'all';
     if(!['all','staff','owner','admin','moderator','member'].includes(role))throw new ApiError(400,'invalid_role');
     const page=url.searchParams.has('page')?integer(Number(url.searchParams.get('page')),1,100000,'invalid_page'):null;
-    const size=page?12:30,owners=ownerIds(ctx.env);
+    let size=page?12:30;
+    const owners=ownerIds(ctx.env);
     const ownerSql=owners.length?`u.id IN (${owners.map(()=>'?').join(',')})`:'0';
     const privileged=`(${ownerSql}) OR u.role IN ('admin','moderator') OR u.balance_role IN ('developer','helper') OR u.lobby_admin=1`;
     const filter=role==='all'?'1':role==='staff'?privileged:role==='member'?`NOT (coalesce((${privileged}),0))`:role==='owner'?ownerSql:`NOT (${ownerSql}) AND coalesce(u.role,'member')=?`;
     const filterArgs=role==='all'?[]:['owner','staff','member'].includes(role)?owners:[...owners,role];
     const order=page?`CASE WHEN ${ownerSql} THEN 6 WHEN u.role='admin' THEN 5 WHEN u.role='moderator' THEN 4 WHEN u.balance_role='developer' THEN 3 WHEN u.lobby_admin=1 THEN 2 WHEN u.balance_role='helper' THEN 1 ELSE 0 END DESC,`:'';
+    if(page){
+      const staff=await db.prepare(`SELECT count(*) AS total FROM web_users u WHERE u.battletag LIKE ? ESCAPE '\\' AND (${filter}) AND (${privileged})`).bind(pattern,...filterArgs,...owners).first();
+      size=Math.max(12,Math.ceil(staff.total/4)*4);
+    }
     const [list,count]=await Promise.all([
       rows(`SELECT u.battletag AS tag,u.role,u.id,u.balance_role,u.lobby_admin,u.created_at AS joined,
         f.accepted,f.sender_id FROM web_users u LEFT JOIN web_profile_friends f

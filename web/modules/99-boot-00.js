@@ -4,7 +4,7 @@ function userAvatar(uc, tag) {
   let h = 0;
   for (const ch of String(tag)) h = (h * 31 + ch.charCodeAt(0)) % 360;
   const own = USER_AVA.get(tag);
-  const html = (src) => src ? `<span class="uava"><img src="${esc(src)}" alt=""></span>` : `<span class="uava ini" style="--h:${h}">${esc(initials(String(tag).split("#")[0]))}</span>`;
+  const html = (src) => src || window.W3_NEW_DESIGN ? `<span class="uava"><img src="${esc(src || '/assets/chaos/w3-avatar-v1.svg')}" alt=""></span>` : `<span class="uava ini" style="--h:${h}">${esc(initials(String(tag).split("#")[0]))}</span>`;
   if (own !== undefined) return html(own);
   USER_AVA.set(tag, null);
   fetch("/account-profile?tag=" + encodeURIComponent(tag)).then((r) => r.ok ? r.json() : {}).then((d) => {

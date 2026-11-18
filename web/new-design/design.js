@@ -234,7 +234,20 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});setInterval(render,60000);render();
 })();
 
-// Reversible home-page experiment; original app nodes retain their handlers/data.
+// Mobile standings keep the original table data, links and translated headings.
+(() => {
+ function labelStandings(){
+  document.querySelectorAll('#lt table.lt, #lseason table.stable').forEach(table=>{
+   const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+   table.querySelectorAll('tbody tr[data-go]').forEach(row=>[...row.cells].forEach((cell,i)=>{
+    if(cell.dataset.label!==labels[i])cell.dataset.label=labels[i]||'';
+   }));
+  });
+ }
+ new MutationObserver(labelStandings).observe(document.getElementById('app'),{childList:true,subtree:true});labelStandings();
+})();
+
+// Home layout; original app nodes retain their handlers/data.
 (() => {
  const enabled=true;
  function arrange(){
@@ -243,7 +256,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   if(!enabled||!hero||hero.dataset.homePreview)return;
   hero.dataset.homePreview='true';
   const intro=hero.querySelector('.d2intro'),facts=hero.querySelector('.facts');
-  intro.style.setProperty('--home-art',getComputedStyle(hero,'::before').backgroundImage);
+  const character=document.createElement('img');character.className='newyear-hero-character';character.src='/assets/chaos/newyear-archer-v1.png';character.alt='';character.width=1376;character.height=1152;character.decoding='async';intro.append(character);
   if(facts)intro.after(facts);
   const eyebrow=document.createElement('div');eyebrow.className='preview-home-eyebrow';eyebrow.textContent='WARCRAFT III · SURVIVAL CHAOS';intro.prepend(eyebrow);
   const streams=hero.querySelector('.d2streams');

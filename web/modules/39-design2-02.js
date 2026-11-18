@@ -36,8 +36,13 @@ function d2Lang() {
   menu.addEventListener('beforetoggle',event=>{
     if(event.newState !== 'open')return;
     const rect = button.getBoundingClientRect();
-    menu.style.right = Math.max(4,innerWidth-rect.right)+'px';
-    menu.style.top = Math.min(rect.bottom+4,innerHeight/2)+'px';
+    const width=Math.min(124,innerWidth-24),height=Math.min(languageOptions.length*36+10,innerHeight-24);
+    const inRail=!!button.closest('.preview-rail-footer');
+    const left=inRail?button.closest('.preview-rail-footer').getBoundingClientRect().right+10:rect.right-width;
+    const top=inRail?rect.top+rect.height/2-height/2:(rect.bottom+height+12<=innerHeight?rect.bottom+6:rect.top-height-6);
+    menu.style.width=width+'px';menu.style.right='auto';menu.style.bottom='auto';
+    menu.style.left=Math.max(12,Math.min(left,innerWidth-width-12))+'px';
+    menu.style.top=Math.max(12,Math.min(top,innerHeight-height-12))+'px';
     for(const choice of menu.children)choice.setAttribute('aria-pressed',String(choice.dataset.locale===lang));
   });
   menu.onclick = event=>{

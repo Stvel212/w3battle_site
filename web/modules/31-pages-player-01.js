@@ -1,4 +1,5 @@
 function avatar(tag, raceList) {
+  if(window.W3_NEW_DESIGN)return '<div class="ava custom-avatar"><img class="custom-profile-photo" src="/assets/chaos/w3-avatar-v1.svg" alt="W3Battle"></div>';
   const top = raceList && raceList[0];
   if (top) return `<div class="ava">${icon(top.c, 96, codeName(top.c))}</div>`;
   let h = 0;

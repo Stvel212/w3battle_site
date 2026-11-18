@@ -371,8 +371,9 @@ html.new-design[data-page=matches] .hgrid.hrow { gap:12px; }
 html.new-design[data-page=matches] .hgrid .hp { border:1px solid var(--line); border-radius:calc(var(--preview-radius) * .65); background:color-mix(in srgb,var(--preview-bg) 55%,transparent); padding:12px; }
 html.new-design[data-page=matches] .hgrid .hp.won { border-color:#b5934855; background:linear-gradient(135deg,#d0a4430c,transparent); }
 html.new-design[data-page=matches] .hline { margin-bottom:10px; min-width:0; font-size:12px; }
-html.new-design[data-page=matches] .hl.big { gap:4px; }
-html.new-design[data-page=matches] .hl.big .ic { width:30px; height:30px; }
+/* Sprite offsets are calculated for the native s60/s48 sizes: never resize only the box. */
+html.new-design[data-page=matches] .hl.big { gap:7px; align-items:center; }
+html.new-design[data-page=matches] .hl.big .hic { flex:none; }
 html.new-design[data-page=matches] .lotext,html.new-design[data-page=matches] .nostat { font:11px/1.6 system-ui,sans-serif; margin-top:8px; }
 html.new-design[data-page=matches] .matches { gap:16px; }
 html.new-design[data-page=ladder] .lhead { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; margin-bottom:24px; }
@@ -411,6 +412,9 @@ html.new-design[data-page=ladder] .sbtn { border-radius:var(--preview-radius); b
  html.new-design[data-page=matches] .hgrid.hrow { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); }
  html.new-design[data-page=matches] .mf-row:nth-child(3) { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+@media(min-width:761px) and (max-width:1500px) {
+ html.new-design[data-page=matches] .hgrid.hrow { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 @media(max-width:760px) {
  html.new-design:is([data-page=matches],[data-page=ladder]) #app > .wrap { padding-inline:14px; }
  html.new-design:is([data-page=matches],[data-page=ladder]) .page { padding-block:24px; }
@@ -426,7 +430,6 @@ html.new-design[data-page=ladder] .sbtn { border-radius:var(--preview-radius); b
  html.new-design[data-page=matches] .hmrp { margin:0; }
  html.new-design[data-page=matches] .hgrid.hrow { grid-template-columns:minmax(0,1fr); gap:8px; }
  html.new-design[data-page=matches] .hgrid .hp { padding:10px; }
- html.new-design[data-page=matches] .hl.big .ic { width:34px; height:34px; }
  html.new-design[data-page=ladder] .scols { grid-template-columns:minmax(0,1fr); }
  html.new-design[data-page=ladder] .scol .shead { padding:18px; }
  html.new-design[data-page=ladder] .shead .prize { flex-direction:column; align-items:flex-start; padding:9px; }

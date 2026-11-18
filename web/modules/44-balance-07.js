@@ -11,7 +11,10 @@ const ucSteps =(x) => {
   const c = (x.cost || []).filter((v) => v != null);
   return { c, start: c[0] || 0, step: c.length > 1 ? c[1] - c[0] : 0, total: c.reduce((s, v) => s + v, 0) };
 };
-const ucLevels = (start, step, n) => Array.from({ length: n }, (_, i) => start + step * i);
+const UC_TOWER_LEVELS = 4;
+// Seconds as minutes and seconds (14:30).
+const ucTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const ucLevels =(start, step, n) => Array.from({ length: n }, (_, i) => start + step * i);
 // The coin as the Races tab's tooltips draw it.
 const ucCoin = () => kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"'),
   ucClock = () => kbStatIcon("time", t("kb.s.researchTime")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
@@ -33,6 +36,8 @@ async function ucPage() {
   }
   if (!here()) return;
   packs.forEach(([, items]) => items.forEach((b) => BLICO.set(b.c, b)));
+  // A tower upgrade has 4 levels: the map data lists a 5th price and time only for its description.
+  packs.forEach((pk) => pk[1] = pk[1].map((b) => b.group === "main" ? b : { ...b, raw: { ...b.raw, cost: b.raw.cost.slice(0, UC_TOWER_LEVELS), ...(Array.isArray(b.raw.timers) ? { timers: b.raw.timers.slice(0, UC_TOWER_LEVELS) } : {}) } }));
   const openOf = (r, b) => list.filter((p) => p.open && !p.done && p.kind === "upgrade" && p.race === r && p.code === b.c);
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div><h1>${t("uc.title")}</h1><p>${t("uc.sub")}</p></div></header>
     <div class="tfilter kdbar"><select id="ucrace" aria-label="${esc(t("bd.race"))}"><option value="">${t("uc.allRaces")}</option>${races.map((c) => `<option value="${c}"${c === UC.race ? " selected" : ""}>${esc(codeName(c))}</option>`).join("")}</select>
@@ -48,19 +53,26 @@ async function ucPage() {
       const dr = UC.view[r] && props.find((d) => d.by === UC.view[r]) || null, dcodes = dr ? dr.c || {} : {};
       const rows = all.filter((b) => (!UC.where || (b.group || b.kind) === UC.where) && (!q || b.name.toLowerCase().includes(q)));
       if (!rows.length) return "";
+      // The gold for every level of every upgrade of the race, as shown (the proposal's, or the current), and the change a proposal makes.
+      const gold = (b, d) => d ? ucLevels(d.st, d.sp, ucSteps(b.raw).c.length).reduce((a, v) => a + v, 0) : ucSteps(b.raw).total;
+      const sum0 = all.reduce((a, b) => a + gold(b), 0), sum = all.reduce((a, b) => a + gold(b, dcodes[b.c]), 0);
+      const sumHtml = `<span class="ucsum" title="${esc(t("uc.raceTotal"))}">${ucCoin()}${fmtInt(sum)}${sum !== sum0 ? ` <span class="${sum > sum0 ? "lpeup" : "lpedn"}">(${sum > sum0 ? "+" : "−"}${fmtInt(Math.abs(sum - sum0))})</span>` : ""}</span>`;
       // "Original" (the current prices) always first, then a button per author.
       const who = `<button type="button" class="btn ghost2 sm ucwho" data-view="${esc(r)}" data-by="" aria-pressed="${!dr}">${t("uc.original")}</button>` + props.map((d) => `<button type="button" class="btn ghost2 sm ucwho" data-view="${esc(r)}" data-by="${esc(d.by)}" aria-pressed="${dr === d}" title="${esc(t("uc.showBy", { n: d.by }))}">${esc(d.by.split("#")[0])}</button>`).join("");
-      return `<section class="panel ucrace" data-r="${esc(r)}"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a><span class="ucwhos">${who}</span><span class="ucacts"><button type="button" class="btn ghost2 sm" data-edit="${esc(r)}">${t(mine ? "uc.editMine" : "uc.propose")}</button>${mine ? ` <button type="button" class="btn ghost2 sm" data-reset="${esc(r)}" title="${esc(t("uc.resetTip"))}">${t("uc.reset")}</button>` : ""}</span></h2>
-        ${UC.open === r ? ucForm(r, all, mine) : ""}<div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${t("uc.start")}</th><th class="num">${t("uc.step")}</th><th class="num">${t("uc.total")}</th><th class="num">${t("uc.time")}</th></tr></thead><tbody>
+      return `<section class="panel ucrace" data-r="${esc(r)}"><h2>${icon(r, 32)} <a href="/balance/${raceSlug(r)}">${esc(codeName(r))}</a>${sumHtml}<span class="ucwhos">${who}</span><span class="ucacts"><button type="button" class="btn ghost2 sm" data-edit="${esc(r)}">${t(mine ? "uc.editMine" : "uc.propose")}</button>${mine ? ` <button type="button" class="btn ghost2 sm" data-reset="${esc(r)}" title="${esc(t("uc.resetTip"))}">${t("uc.reset")}</button>` : ""}</span></h2>
+        ${UC.open === r ? ucForm(r, all, mine) : ""}<div class="uctable"><table class="mgt"><thead><tr><th>${t("uc.up")}</th><th class="num">${t("uc.levels")}</th><th class="num">${t("uc.start")}</th><th class="num">${t("uc.step")}</th><th class="num">${t("uc.total")}</th><th class="num">${t("uc.time")}</th><th class="num">${t("uc.timeTotal")}</th></tr></thead><tbody>
         ${rows.map((b) => {
           const s0 = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), open = openOf(r, b).length, d = dcodes[b.c];
           const s = d ? { ...s0, start: d.st, step: d.sp, total: ucLevels(d.st, d.sp, s0.c.length).reduce((a, v) => a + v, 0) } : s0;
           // A proposal shown: the values it changes in green, the upgrades it leaves as they are greyed out.
           const cmp = (a, o, x = "") => d && a !== o ? ` class="num${x} ucchg"` : ` class="num${x}"`, tms = d && tm.c.length ? { start: d.ts, step: d.tp } : tm;
-          const same = dr && (!d || s.start === s0.start && s.step === s0.step && tms.start === tm.start && tms.step === tm.step);
+          // Every level's research time added up, as shown.
+          const ttot = d && tm.c.length ? ucLevels(tms.start, tms.step, tm.c.length).reduce((a, v) => a + v, 0) : tm.total;
+          const same = dr &&(!d || s.start === s0.start && s.step === s0.step && tms.start === tm.start && tms.step === tm.step);
           return `<tr data-k="${esc(r + ":" + b.c)}"${same ? ' class="ucsame"' : ""}><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
             <td class="num">${s.c.length}</td><td${cmp(s.start, s0.start)}>${ucCoin()}<b>${fmtInt(s.start)}</b></td><td${cmp(s.step, s0.step)}>${ucCoin()}+${fmtInt(s.step)}</td><td${cmp(s.total, s0.total)}>${ucCoin()}${fmtInt(s.total)}</td>
-            <td${cmp(tms.start, tm.start, " muted small")}>${tm.c.length ? `${ucClock()}${tms.start}${tms.step ? ` +${tms.step}` : ""} ${t("uc.sec")}` : "—"}</td></tr>`;
+            <td${cmp(tms.start, tm.start, " muted small")}>${tm.c.length ? `${ucClock()}${tms.start}${tms.step ? ` +${tms.step}` : ""} ${t("uc.sec")}` : "—"}</td>
+            <td${cmp(ttot, tm.total, " muted small")}>${tm.c.length ? `${ucClock()}${ucTime(ttot)}` : "—"}</td></tr>`;
         }).join("")}</tbody></table></div>${dr ? `<div class="ucnote"><p class="small muted ucby">${esc(t("uc.byLine", { n: dr.by.split("#")[0], d: fmtDate(new Date(dr.at).toISOString()) }))}</p>${dr.why ? `<p class="blreason ucreason"><span class="blcmph"><b>${t("bal.reason")}</b> <span class="blhint">${loc().startsWith("ru") ? "(комментарий, дополнительная информация)" : "(comment, additional info)"}</span></span>${esc(dr.why)}</p>` : ""}</div>` : ""}</section>`;
     }).join("");
     $("#ucout").innerHTML = html || `<div class="panel empty">${t("uc.none")}</div>`;

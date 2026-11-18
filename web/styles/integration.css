@@ -2272,6 +2272,8 @@ main.ucpage { max-width: none; }
 .ucrace h2 .ucwhos { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 10px; }
 .ucrace .ucwho[aria-pressed=true] { border-color: var(--ember, #e0a040); color: var(--fg); }
 .ucrace .ucnote { margin-top: 12px; }
+.ucrace h2 .ucsum { margin-left: 12px; font-size: 1rem; font-weight: 700; white-space: nowrap; }
+.ucrace h2 .ucsum span { font-size: .85em; }
 .ucrace .ucby { margin: 0 0 8px; }
 .ucrace .ucreason { margin: 0; }
 .ucrace td.ucchg, .ucrace td.ucchg b { color: #4ade80; }

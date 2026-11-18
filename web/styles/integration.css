@@ -2334,6 +2334,11 @@ main.ucpage { max-width: none; }
 .community-profile .profile-editor summary{display:none}
 .community-profile .profile-editor form{max-width:650px}
 .community-profile .profile-editor-actions{display:flex;gap:10px}
+.profile-photo-picker{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:8px;border:1px solid var(--border,#71604677);border-radius:12px}
+.profile-photo-picker .profile-photo-button{flex-shrink:0;padding:9px 12px;font-size:inherit}
+.profile-photo-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-editor .profile-photo-picker input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0!important;opacity:0;cursor:pointer!important}
+.profile-photo-picker:focus-within{outline:2px solid var(--accent,#b9905e);outline-offset:3px}
 .community-profile .pdiscord{margin:20px 0}
 .community-profile #plogout{width:auto}
 html:not(.new-design) .dota-profile .pident{align-items:flex-start}

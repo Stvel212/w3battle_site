@@ -2625,7 +2625,9 @@
     "Remove attachment",
     "Tournament November #1",
     "Size",
-    "Some match data could not be refreshed. Showing available records."
+    "Some match data could not be refreshed. Showing available records.",
+    "Choose file",
+    "No file selected"
   ],
   "locales": {
     "en": [
@@ -5254,7 +5256,9 @@
       "Remove attachment",
       "Tournament November #1",
       "Size",
-      "Some match data could not be refreshed. Showing available records."
+      "Some match data could not be refreshed. Showing available records.",
+      "Choose file",
+      "No file selected"
     ],
     "de": [
       "Zuhause",
@@ -7882,7 +7886,9 @@
       "Anhang entfernen",
       "Turnier November Nr. 1",
       "Größe",
-      "Einige Spieldaten konnten nicht aktualisiert werden. Verfügbare Datensätze anzeigen."
+      "Einige Spieldaten konnten nicht aktualisiert werden. Verfügbare Datensätze anzeigen.",
+      "Datei auswählen",
+      "Keine Datei ausgewählt"
     ],
     "fr": [
       "Accueil",
@@ -10510,7 +10516,9 @@
       "Supprimer la pièce jointe",
       "Tournoi novembre #1",
       "Taille",
-      "Certaines données de correspondance n'ont pas pu être actualisées. Affichage des enregistrements disponibles."
+      "Certaines données de correspondance n'ont pas pu être actualisées. Affichage des enregistrements disponibles.",
+      "Choisir un fichier",
+      "Aucun fichier sélectionné"
     ],
     "pl": [
       "Dom",
@@ -13138,7 +13146,9 @@
       "Usuń załącznik",
       "Turniej nr 1 listopada",
       "Rozmiar",
-      "Nie udało się odświeżyć niektórych danych meczów. Wyświetlanie dostępnych rekordów."
+      "Nie udało się odświeżyć niektórych danych meczów. Wyświetlanie dostępnych rekordów.",
+      "Wybierz plik",
+      "Nie wybrano pliku"
     ],
     "uk": [
       "Додому",
@@ -15766,7 +15776,9 @@
       "Видаліть вкладення",
       "Турнір листопад №1",
       "Розмір",
-      "Деякі дані збігу не вдалося оновити. Показ доступних записів."
+      "Деякі дані збігу не вдалося оновити. Показ доступних записів.",
+      "Вибрати файл",
+      "Файл не вибрано"
     ],
     "pt-BR": [
       "Página inicial",
@@ -18394,7 +18406,9 @@
       "Remover anexo",
       "Torneio Novembro #1",
       "Tamanho",
-      "Não foi possível atualizar alguns dados de correspondência. Mostrando registros disponíveis."
+      "Não foi possível atualizar alguns dados de correspondência. Mostrando registros disponíveis.",
+      "Escolher arquivo",
+      "Nenhum arquivo selecionado"
     ],
     "sr": [
       "Хоме",
@@ -21022,7 +21036,9 @@
       "Уклоните прилог",
       "Турнир Новембар #1",
       "Величина",
-      "Неки подаци о мечу нису могли да се освеже. Приказ доступних записа."
+      "Неки подаци о мечу нису могли да се освеже. Приказ доступних записа.",
+      "Изабери датотеку",
+      "Ниједна датотека није изабрана"
     ],
     "ko": [
       "홈",
@@ -23650,7 +23666,9 @@
       "첨부파일 삭제",
       "토너먼트 11월 #1",
       "크기",
-      "일부 경기 데이터를 새로고침할 수 없습니다. 사용 가능한 레코드를 표시합니다."
+      "일부 경기 데이터를 새로고침할 수 없습니다. 사용 가능한 레코드를 표시합니다.",
+      "파일 선택",
+      "선택된 파일 없음"
     ],
     "zh": [
       "首页",
@@ -26278,7 +26296,9 @@
       "删除附件",
       "十一月锦标赛 #1",
       "尺寸",
-      "部分比赛数据无法刷新。显示可用记录。"
+      "部分比赛数据无法刷新。显示可用记录。",
+      "选择文件",
+      "未选择文件"
     ]
   }
 }

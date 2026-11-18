@@ -1,5 +1,5 @@
 pages.guide = async function() {
-  const ids = ["about", "start", "modes", "gold", "cmd", "rating", "credits"], names = lang === "ru" ? ["Об игре", "Как начать", "Режимы", "Золото и здания", "Команды", "Рейтинг", "Авторы"] : ["About", "Getting started", "Modes", "Gold and buildings", "Commands", "Rating", "Credits"];
+  const ids = ["about", "start", "modes", "gold", "cmd", "rating", "credits"], names = [['Об игре','About'],['Как начать','Getting started'],['Режимы','Modes'],['Золото и здания','Gold and buildings'],['Команды','Commands'],['Рейтинг','Rating'],['Авторы','Credits']].map(pair=>uiText(...pair));
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("guide.title")}</h1><p>${t("guide.sub")}</p></header>
     <div class="guide"><nav aria-label="${t("guide.title")}">${ids.map((id, i) => `<a href="#g-${id}" data-jump="g-${id}">${names[i]}</a>`).join("")}</nav>

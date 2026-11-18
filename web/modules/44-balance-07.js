@@ -73,7 +73,7 @@ async function ucPage() {
             <td class="num">${s.c.length}</td><td${cmp(s.start, s0.start)}>${ucCoin()}<b>${fmtInt(s.start)}</b></td><td${cmp(s.step, s0.step)}>${ucCoin()}+${fmtInt(s.step)}</td><td${cmp(s.total, s0.total)}>${ucCoin()}${fmtInt(s.total)}</td>
             <td${cmp(tms.start, tm.start, " muted small")}>${tm.c.length ? `${ucClock()}${tms.start}${tms.step ? ` +${tms.step}` : ""} ${t("uc.sec")}` : "—"}</td>
             <td${cmp(ttot, tm.total, " muted small")}>${tm.c.length ? `${ucClock()}${ucTime(ttot)}` : "—"}</td></tr>`;
-        }).join("")}</tbody></table></div>${dr ? `<div class="ucnote"><p class="small muted ucby">${esc(t("uc.byLine", { n: dr.by.split("#")[0], d: fmtDate(new Date(dr.at).toISOString()) }))}</p>${dr.why ? `<p class="blreason ucreason"><span class="blcmph"><b>${t("bal.reason")}</b> <span class="blhint">${loc().startsWith("ru") ? "(комментарий, дополнительная информация)" : "(comment, additional info)"}</span></span>${esc(dr.why)}</p>` : ""}</div>` : ""}</section>`;
+        }).join("")}</tbody></table></div>${dr ? `<div class="ucnote"><p class="small muted ucby">${esc(t("uc.byLine", { n: dr.by.split("#")[0], d: fmtDate(new Date(dr.at).toISOString()) }))}</p>${dr.why ? `<p class="blreason ucreason"><span class="blcmph"><b>${t("bal.reason")}</b> <span class="blhint">${uiText("(комментарий, дополнительная информация)","(comment, additional info)")}</span></span>${esc(dr.why)}</p>` : ""}</div>` : ""}</section>`;
     }).join("");
     $("#ucout").innerHTML = html || `<div class="panel empty">${t("uc.none")}</div>`;
     wire();

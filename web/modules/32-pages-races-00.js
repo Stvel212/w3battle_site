@@ -18,8 +18,8 @@ pages.races = async function(sec) {
       const list = Object.entries(G.races).filter(([, r]) => r.f === f);
       return `<section style="margin-top:18px"><div class="sec-h"><h2>${t("factions." + f)}</h2></div><div class="races">${list.map(([c, r]) => {
         const s = R && R[c];
-        return `<a class="panel race" href="${href("race", c)}">${icon(c, 56)}<div><h3>${esc(lang === "ru" ? r.ru : r.en)}</h3>
-          <div class="sub"><span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span>${lang === "ru" ? ` · ${esc(r.en)}` : ""}</div>
+        return `<a class="panel race" href="${href("race", c)}">${icon(c, 56)}<div><h3>${esc(uiText(r.ru,r.en))}</h3>
+          <div class="sub"><span class="diff d-${esc(r.diff)}">${esc(uiText(G.diff_ru[r.diff]||r.diff,r.diff))}</span>${lang === "ru" ? ` · ${esc(r.en)}` : ""}</div>
           <div class="stat muted">${s ? `<span>${s.picks} ${t("races.picks")}</span><span>${s.picks ? fmtPct(s.wr) + " " + t("races.wr") : ""}</span>` : "&nbsp;"}</div></div></a>`;
       }).join("")}</div></section>`;
     }).join("");
@@ -42,12 +42,12 @@ pages.races = async function(sec) {
   const secs = ["Units", "Buildings", "Upgrades", "Magic"].filter((k) => r.sec[k] && r.sec[k].length);
   app.innerHTML = `<div class="wrap"><main class="page">
     <a href="/races" class="back">${t("races.back")}</a>
-    <header class="racehead">${icon(code, 64)}<div><h1>${esc(lang === "ru" ? r.ru : r.en)}</h1>
-      <div class="muted">${esc(t("factions." + r.f))} · ${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(lang === "ru" && G.diff_ru[r.diff] || r.diff)}</span>
+    <header class="racehead">${icon(code, 64)}<div><h1>${esc(uiText(r.ru,r.en))}</h1>
+      <div class="muted">${esc(t("factions." + r.f))} · ${t("races.diff")}: <span class="diff d-${esc(r.diff)}">${esc(uiText(G.diff_ru[r.diff]||r.diff,r.diff))}</span>
       ${r.by ? " · " + esc(t("races.by", { a: r.by })) : ""}${r.rw ? ", " + esc(t("races.rw", { a: r.rw })) : ""}</div></div></header>
     <div class="panel kv" id="rk">${["picks", "wr", "place", "alive"].map((k) => `<div><b>—</b><span>${t("races.k." + k)}</span></div>`).join("")}</div>
-    ${tabs}${tab === "overview" ? `<div class="panel"><p class="trait">${esc(r.tr[lang] ?? r.tr.en)}</p>
-      <div class="cols">${secs.map((k) => `<section><h3>${esc((lang === "ru" ? { Units: "Юниты", Buildings: "Здания", Upgrades: "Улучшения", Magic: "Магия" } : { Units: "Units", Buildings: "Buildings", Upgrades: "Upgrades", Magic: "Magic" })[k])}</h3>
+    ${tabs}${tab === "overview" ? `<div class="panel"><p class="trait">${esc(uiText(r.tr.ru,r.tr.en))}</p>
+      <div class="cols">${secs.map((k) => `<section><h3>${esc(uiText({Units:'Юниты',Buildings:'Здания',Upgrades:'Улучшения',Magic:'Магия'}[k],k))}</h3>
         <ul>${r.sec[k].map((l) => `<li>${esc(raceLine(l))}</li>`).join("")}</ul></section>`).join("")}</div>
     </div>` : ""}
     ${tab === "stats" ? `<div class="grid2" id="rpop">${loadingBox()}</div>

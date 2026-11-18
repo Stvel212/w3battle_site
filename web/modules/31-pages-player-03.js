@@ -55,7 +55,7 @@ pages.player = async function(tag) {
   const games = a.rows.filter(({ p }) => ["WIN", "LOSS"].includes(p.result)).slice(0, 10), wins = games.filter(({ p }) => p.result === "WIN").length;
   const recent = `<div class="psec"><span class="lbl">${t("player.form")}</span>${games.length
     ? formStrip(games.reverse()) + `<span class="formbar"><i style="width:${pct(wins, games.length)}%"></i></span>`
-    : `<small class="muted">${lang === "ru" ? "Нет завершённых игр" : "No completed games"}</small>`}</div>`;
+    : `<small class="muted">${uiText("Нет завершённых игр","No completed games")}</small>`}</div>`;
   const [kw, kl, kwr, kg] = rec ? [rec.wins, rec.losses, fmtPct(rec.wr), rec.games] : isW3 ? ["—", "—", "—", "—"]
     : [cnt("WIN"), cnt("LOSS"), a.form.length ? fmtPct(pct(cnt("WIN"), a.rows.filter((x) => x.p.result).length)) : "—", a.mine.length];
   const nw = Number(kw) || 0, nl = Number(kl) || 0, tabKey = ["history", "stats", "rivals"].includes(PF.tab) ? PF.tab : "history";
@@ -65,10 +65,10 @@ pages.player = async function(tag) {
   const kv = (k, v) => `<div class="srow"><span>${k}</span><b>${v}</b></div>`;
   const more = `<div class="pmore">${kv(t("player.first"), first ? fmtDate(new Date(first).toISOString()) : "—")}${kv(t("player.last"), last ? fmtDate(new Date(last).toISOString()) : "—")}${kv(t("player.timePlayed"), played ? (played / 36e5).toFixed(1).replace(".", lang === "ru" ? "," : ".") + " " + t("player.hours") : "—")}${kv(t("player.avgGame"), durs.length ? fmtDur(durs.reduce((x, y) => x + y, 0) / durs.length) : "—")}${kv(t("player.avgAlive"), a.avgAlive ? fmtDur(a.avgAlive) : "—")}${kv(t("player.avgPlace"), fmtNum1(a.avgPlace))}${kv(t("player.favUlt"), ult ? `<span class="who">${icon(ult[0], 24)}${esc(codeName(ult[0]))}</span>` : "—")}</div>`;
   app.innerHTML = `<div class="wrap"><main class="page">
-    ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${lang === "ru" ? "ЛИЧНЫЙ КАБИНЕТ" : "MY ACCOUNT"}</span><h1>${lang === "ru" ? "Мой профиль" : "My profile"}</h1><p>${lang === "ru" ? "Ваша история матчей, статистика и прогресс на арене." : "Your matches, statistics and arena progress."}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
+    ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${uiText("ЛИЧНЫЙ КАБИНЕТ","MY ACCOUNT")}</span><h1>${uiText("Мой профиль","My profile")}</h1><p>${uiText("Ваша история матчей, статистика и прогресс на арене.","Your matches, statistics and arena progress.")}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
     <div class="profile" data-league="${mmrLeague(rec) !== "unranked" ? mmrLeague(rec) : "unranked"}">
       <aside class="panel pside">
-        <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag, !0)} ${profileOwners.has(realTag.toLowerCase()) ? `<span class="profile-owner-label"><span aria-hidden="true">♛</span> ${lang === "ru" ? "Владелец" : "Owner"}</span>` : ""} </h1></div></div>
+        <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag, !0)} ${profileOwners.has(realTag.toLowerCase()) ? `<span class="profile-owner-label"><span aria-hidden="true">♛</span> ${uiText("Владелец","Owner")}</span>` : ""} </h1></div></div>
         <div class="pident">${avatar(realTag, a.raceList)}<div class="prate"><div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div>${profileEmblem(rec)}</div></div>
         <section class="profile-rating-switch">
         <div class="pstat">
@@ -76,13 +76,13 @@ pages.player = async function(tag) {
           <div class="pst-bar" role="img" aria-label="${kw} / ${kl}"><i class="w" style="width:${nw + nl ? pct(nw, nw + nl) : 0}%"></i><i class="l" style="width:${nw + nl ? pct(nl, nw + nl) : 0}%"></i></div>
           <div class="pst-wl"><span class="w">▲ <b class="num">${kw}</b> ${t("ladder.wins")}</span><span class="l"><b class="num">${kl}</b> ${t("ladder.losses")} ▼</span></div>
         </div>${more}${rec && rec.prov ? `<span class="pill wait">${t("ladder.prov")}</span>` : ""}
-        ${isW3 && !rec ? `<small class="muted">${lang === "ru" ? "Нет рейтинговых данных W3Champions" : "No W3Champions rating data"}</small>` : ""}</section>
+        ${isW3 && !rec ? `<small class="muted">${uiText("Нет рейтинговых данных W3Champions","No W3Champions rating data")}</small>` : ""}</section>
         ${REG_OK ? `<div class="regline ${isReg(realTag) ? "yes" : "no"}">${isReg(realTag) ? `${VB_OK}<span><b>${t("reg.yes")}</b>${regSince(realTag) ? `<small>${t("reg.since", { d: regSince(realTag) })}</small>` : ""}</span>` : `${VB_NO}<span><b>${t("reg.noShort")}</b><small>${t("reg.no")}</small></span>`}</div>` : ""}
         ${isMe ? discordBox() : ""}
         ${isMe ? `<button class="btn ghost2 wide" id="plogout" type="button">${t("cab.logout")}</button>` : ""}
       </aside>
       <section class="pmain">
-        ${none ? `<div class="panel empty">${lang === "ru" ? "Нет игр" : "No games"}</div>` : `${profileCareerShowcase(a, pool, both)}
+        ${none ? `<div class="panel empty">${uiText("Нет игр","No games")}</div>` : `${profileCareerShowcase(a, pool, both)}
         ${isMe && p && !isW3 ? progressBlock(p, LB || [], a) : ""}
         <div class="ptabs" role="tablist">${["history", "stats", "rivals"].map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${t("player.tabs." + k)}</button>`).join("")}</div>
         <div id="ptab"></div>`}

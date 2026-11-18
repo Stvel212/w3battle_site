@@ -61,7 +61,7 @@ async function mpLoad(force) {
   return (!MP.data || force) && (MP.data = await MPAPI("changelogs")), MP.data;
 }
 const mpSecLabel = (k, l) => ((I18N[l] || I18N.en).mp || I18N.en.mp).sec[k];
-const mpDay = (ms) => new Date(ms).toLocaleDateString(lang === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const mpDay = (ms) => new Date(ms).toLocaleDateString(loc(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const mpSlug = (v) => encodeURIComponent(v.replace(/ /g, "_"));
 const mpFind = (list, slug) => list.find((c) => c.version.replace(/ /g, "_").toLowerCase() === String(slug || "").replace(/ /g, "_").toLowerCase());
 

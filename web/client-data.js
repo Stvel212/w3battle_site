@@ -44,4 +44,12 @@ import guideRu from './games/survival-chaos/guide-ru.html';
 window.GUIDE = { en: guideEn, ru: guideRu };
 
 import navigation from './translations/navigation.json';
-for (const [locale, nav] of Object.entries(navigation)) window.I18N[locale] = {...window.I18N.en, nav: {...window.I18N.en.nav, ...nav}};
+import interfaceTranslations from './translations/interface.json';
+import {createLocalizer} from './localization.js';
+const localizer = createLocalizer(interfaceTranslations);
+window.UI_TEXT = localizer.text;
+for (const [locale, nav] of Object.entries(navigation)) {
+  const dictionary = localizer.dictionary(locale, window.I18N.en);
+  window.I18N[locale] = {...dictionary, nav: {...dictionary.nav, ...nav}};
+  window.GUIDE[locale] = localizer.guide(locale, guideEn);
+}

@@ -1,10 +1,10 @@
 function tlLikes(list) {
   const ru = lang === 'ru';
   const button = me()
-    ? '<button type="button" data-vote title="'+(ru?'Один голос на все тир-листы':'One vote across all tier lists')+'" aria-pressed="'+Boolean(list.liked)+'" aria-label="'+(ru?'Нравится':'Like')+'">♥ '+list.likes+'</button>'
-    : '<a href="/auth/login?return='+encodeURIComponent(curPath())+'">♡ '+list.likes+' · '+(ru?'Войти':'Sign in')+'</a>';
+    ? '<button type="button" data-vote title="'+(uiText("Один голос на все тир-листы","One vote across all tier lists"))+'" aria-pressed="'+Boolean(list.liked)+'" aria-label="'+(uiText("Нравится","Like"))+'">♥ '+list.likes+'</button>'
+    : '<a href="/auth/login?return='+encodeURIComponent(curPath())+'">♡ '+list.likes+' · '+(uiText("Войти","Sign in"))+'</a>';
   return '<div class="tl-likes" data-tier-id="'+list.id+'">'+button+
-    '<button type="button" data-voters aria-expanded="false">'+(ru?'Кто лайкнул':'Liked by')+'</button><div data-names hidden></div></div>';
+    '<button type="button" data-voters aria-expanded="false">'+(uiText("Кто лайкнул","Liked by"))+'</button><div data-names hidden></div></div>';
 }
 
 let tlVotePending=false;
@@ -50,7 +50,7 @@ document.addEventListener('click',async event=>{
       action.setAttribute('aria-expanded','false');
     }else{
       const {players}=await TLAPI('likers?id='+id);
-      names.innerHTML=players.length?players.map(tlWho).join(' · '):(lang==='ru'?'Пока никто не лайкнул':'No likes yet');
+      names.innerHTML=players.length?players.map(tlWho).join(' · '):(uiText("Пока никто не лайкнул","No likes yet"));
       names.hidden=false;
       action.setAttribute('aria-expanded','true');
     }

@@ -86,7 +86,7 @@ function dvForm(c, patch) {
     <div class="dvrow"><label><span class="blcmph">${t("dev.patch")}</span><input class="bdsn dvpin" name="patch" maxlength="40" list="dvpatches" placeholder="${esc(patch || "1.60")}" value="${esc(c.patch)}"></label>
       <label><span class="blcmph">${t("dev.section")}</span><select class="bdsn" name="section">${DV_SECTIONS.map((k) => `<option value="${k}"${c.section === k ? " selected" : ""}>${t("dev.sec." + k)}</option>`).join("")}</select></label></div>
     <div class="dvrow dvrace"${c.section === "races" ? "" : " hidden"}><label><span class="blcmph">${t("dev.race")}</span><select class="bdsn" name="race"><option value="">—</option>${races.map((r) => `<option value="${r}"${c.race === r ? " selected" : ""}>${esc(dvRaceName(r))}</option>`).join("")}${c.race && !races.includes(c.race) ? `<option selected>${esc(c.race)}</option>` : ""}</select></label>
-      <label><span class="blcmph">${t("dev.sub")}</span><input class="bdsn" name="sub" maxlength="60" list="dvsubs" placeholder="Balance Changes" value="${esc(c.sub)}"></label></div>
+      <label><span class="blcmph">${t("dev.sub")}</span><input class="bdsn" name="sub" maxlength="60" list="dvsubs" placeholder="${esc(uiText("Изменения баланса","Balance Changes"))}" value="${esc(c.sub)}"></label></div>
     <div class="blformb"><span class="mgerr" role="alert"></span><button type="button" class="btn ghost2" data-cancel>${t("bal.cancel")}</button><button type="submit" class="btn primary">${t("bal.save")}</button></div></form>`;
 }
 async function dvBoard() {

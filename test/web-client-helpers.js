@@ -4,9 +4,13 @@ import { GAMES, gameFromSearch, createGameFetch } from '../web/game-context.js';
 import { createCountryHydrator, playerLabelHtml } from '../web/player-countries.js';
 import { applyCatalogBuild } from '../web/catalog-build.js';
 import { timelineDisplayCode } from '../web/catalog-display.js';
+import {createLocalizer} from '../web/localization.js';
+const interfaceCatalog=JSON.parse(await fs.readFile(new URL('../web/translations/interface.json',import.meta.url)));
+const localizer=createLocalizer(interfaceCatalog);
 const moduleRoot = new URL('../web/modules/', import.meta.url);
 export async function modules(names, globals = {}) {
   const context = vm.createContext({ console, URL, URLSearchParams, Intl, ...globals });
+  if(!context.uiText)context.uiText=(russian,english)=>localizer.text(vm.runInContext('typeof lang === "string" ? lang : "en"',context),russian,english);
   for (const name of names) vm.runInContext(await fs.readFile(new URL(name, moduleRoot), 'utf8'), context, { filename: name });
   return { context, get: name => vm.runInContext(name, context), run: code => vm.runInContext(code, context) };
 }
@@ -30,6 +34,14 @@ export async function client(extra = {}) {
     fetch: async () => ({ ok: false, status: 503, json: async () => ({error:'unavailable'}) }),
     addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) };
   window.GUIDE = {en: await fs.readFile(new URL('../web/games/survival-chaos/guide-en.html', import.meta.url), 'utf8')};
+  window.UI_TEXT=localizer.text;
+  const navigation=window.I18N['navigation.json'];
+  delete window.I18N['interface.json'];delete window.I18N['navigation.json'];
+  for(const [locale,nav]of Object.entries(navigation)){
+    const dictionary=localizer.dictionary(locale,window.I18N.en);
+    window.I18N[locale]={...dictionary,nav:{...dictionary.nav,...nav}};
+    window.GUIDE[locale]=localizer.guide(locale,window.GUIDE.en);
+  }
   window.GAMEDATA.catalogBuilds = JSON.parse(await fs.readFile(new URL('../web/games/survival-chaos/catalog-builds.json', import.meta.url)));
   if (extra.fetcher) window.fetch = extra.fetcher;
   const names = (await fs.readdir(moduleRoot)).filter(n => n.endsWith('.js') && !n.startsWith('99-')).sort();

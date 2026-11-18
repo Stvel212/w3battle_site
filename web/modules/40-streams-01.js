@@ -8,5 +8,5 @@ function twParents() {
 }
 function strDur(ms) {
   const m = Math.max(1, Math.round((Date.now() - ms) / 6e4));
-  return m < 60 ? `${m} ${lang === "ru" ? "мин" : "min"}` : `${Math.floor(m / 60)} ${lang === "ru" ? "ч" : "h"} ${m % 60} ${lang === "ru" ? "мин" : "min"}`;
+  return m < 60 ? `${m} ${uiText("мин","min")}` : `${Math.floor(m / 60)} ${uiText("ч","h")} ${m % 60} ${uiText("мин","min")}`;
 }

@@ -13,6 +13,6 @@ function snapNote() {
   return "";
 }
 function loadNote() {
-  if (MS.stale) return '<p class="note">Some match data could not be refreshed. Showing available records.</p>';
+  if (MS.stale) return `<p class="note">${esc(uiText('Не удалось обновить часть истории матчей. Показаны доступные записи.','Some match data could not be refreshed. Showing available records.'))}</p>`;
   return MS.done || !MS.daysTotal ? "" : `<p class="note" id="loadnote">${t("common.loadingDays", { a: MS.daysLoaded, b: MS.daysTotal })}</p>`;
 }

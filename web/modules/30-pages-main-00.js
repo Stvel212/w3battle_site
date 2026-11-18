@@ -96,8 +96,8 @@ function mmrLeague(p) {
 }
 function leagueSelect(id, value = "") {
   const ru = loc().startsWith("ru");
-  const options = [["", ru ? "Все лиги" : "All leagues"], ...MMR_LEAGUES.map((l) => [l[0], l[1] + " · " + (l[2] === -Infinity ? "<" + l[3] : l[3] === Infinity ? l[2] + "+" : l[2] + "–" + (l[3] - 1))]), ["unranked", ru ? "Без лиги" : "Unranked"]];
-  return '<label for="' + id + '">' + (ru ? "Лига по MMR" : "MMR league") + '</label><select id="' + id + '">' + options.map(([key, label]) => '<option value="' + key + '"' + (key === value ? ' selected' : '') + '>' + esc(label) + '</option>').join("") + '</select>';
+  const options = [["", uiText("Все лиги","All leagues")], ...MMR_LEAGUES.map((l) => [l[0], l[1] + " · " + (l[2] === -Infinity ? "<" + l[3] : l[3] === Infinity ? l[2] + "+" : l[2] + "–" + (l[3] - 1))]), ["unranked", uiText("Без лиги","Unranked")]];
+  return '<label for="' + id + '">' + (uiText("Лига по MMR","MMR league")) + '</label><select id="' + id + '">' + options.map(([key, label]) => '<option value="' + key + '"' + (key === value ? ' selected' : '') + '>' + esc(label) + '</option>').join("") + '</select>';
 }
 // Where each emblem sits in the sprite (1536x1024), by league: left, top, right, bottom of its art. The wings of some reach
 // into the next cell, so every emblem is cut to its own art instead of to a grid cell.

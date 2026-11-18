@@ -1,4 +1,4 @@
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]), loc = () => lang === "ru" ? "ru-RU" : "en-GB", fmtInt = (n) => new Intl.NumberFormat(loc()).format(n), pct = (a, b) => b ? Math.round(a / b * 1e3) / 10 : 0, fmtPct = (v) => v == null || isNaN(v) ? "—" : `${String(v).replace(".", lang === "ru" ? "," : ".")}%`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]), loc = () => lang === 'en' ? 'en-GB' : lang, fmtInt = (n) => new Intl.NumberFormat(loc()).format(n), pct = (a, b) => b ? Math.round(a / b * 1e3) / 10 : 0, fmtPct = (v) => v == null || isNaN(v) ? "—" : `${String(v).replace(".", lang === "ru" ? "," : ".")}%`;
 function fmtDur(ms, approx) {
   if (ms == null || !isFinite(ms) || ms <= 0) return "—";
   const s = Math.round(ms / 1e3), m = Math.floor(s / 60), sec = s % 60;

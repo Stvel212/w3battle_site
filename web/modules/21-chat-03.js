@@ -1,5 +1,5 @@
 const CHAT_STICKERS=["PikaHappy","PikaHearts","PikaLove","PikaLaugh","PikaSurprise","PikaYeah"];
-const chatWords=(ru,en)=>lang==='ru'?ru:en;
+const chatWords=uiText;
 function socialMedia(media){
   if(media?.t==='sticker'&&(CHAT_STICKERS.includes(media.id)||media.id==='PikachuSticker'))
     return '<img class="chat-sticker" src="__SITE_ASSETS__/img/'+media.id+(media.id==='PikachuSticker'?'.png':'.gif')+'" alt="'+esc(media.id)+'">';
@@ -9,7 +9,7 @@ function socialMedia(media){
 }
 function socialControls(){
   const tools=$('#chtools');if(!tools||!me())return;
-  tools.insertAdjacentHTML('beforeend','<button type="button" data-social-stickers aria-label="Стикеры" title="Стикеры" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h7l7-7Z"/><path d="M13 20v-4a3 3 0 0 1 3-3h4M7 13c1.5 2 3.5 2 5 1"/><circle cx="8" cy="8" r=".7" fill="currentColor"/><circle cx="14" cy="8" r=".7" fill="currentColor"/></svg></button><button type="button" data-social-clear hidden>✕</button><span data-social-grid hidden></span>');
+  tools.insertAdjacentHTML('beforeend',("<button type=\"button\" data-social-stickers aria-label=\""+esc(uiText("Стикеры"))+"\" title=\""+esc(uiText("Стикеры"))+"\" aria-expanded=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 13V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h7l7-7Z\"/><path d=\"M13 20v-4a3 3 0 0 1 3-3h4M7 13c1.5 2 3.5 2 5 1\"/><circle cx=\"8\" cy=\"8\" r=\".7\" fill=\"currentColor\"/><circle cx=\"14\" cy=\"8\" r=\".7\" fill=\"currentColor\"/></svg></button><button type=\"button\" data-social-clear hidden>✕</button><span data-social-grid hidden></span>"));
   tools.querySelector('[data-social-clear]').onclick=()=>{CH.extraMedia=null;chatReadyView();};
   const grid=tools.querySelector('[data-social-grid]');
   grid.innerHTML=chatStickerChoices();
@@ -25,17 +25,17 @@ document.addEventListener('click',event=>{
 
 function chatQuote(message){
  if(!message)return '';
- const label=message.text||chatWords('Вложение','Attachment');
+ const label=message.text||chatWords(uiText("Вложение"),'Attachment');
  return '<blockquote class="chat-quote"><b>'+esc(nameOf(message.bt))+'</b><span>'+esc(label.slice(0,240))+'</span></blockquote>';
 }
 function chatReplyView(){
  const box=$('#chreply');if(!box)return;box.hidden=!CH.reply;
- box.innerHTML=CH.reply?chatQuote(CH.reply)+'<button type="button" aria-label="Cancel reply">✕</button>':'';
+ box.innerHTML=CH.reply?chatQuote(CH.reply)+("<button type=\"button\" aria-label=\""+esc(uiText("Отменить ответ","Cancel reply"))+"\">✕</button>"):'';
  if(CH.reply)box.querySelector('button').onclick=()=>{CH.reply=null;chatReplyView();};
 }
 function chatReadyView(){
  const box=$('#chready');if(!box)return;box.hidden=!CH.extraMedia;
- box.innerHTML=CH.extraMedia?(CH.extraMedia.sticker?socialMedia({t:'sticker',id:CH.extraMedia.sticker}):'<span>📎 '+esc(CH.extraName)+'</span>')+'<button type="button" aria-label="Remove attachment">✕</button>':'';
+ box.innerHTML=CH.extraMedia?(CH.extraMedia.sticker?socialMedia({t:'sticker',id:CH.extraMedia.sticker}):'<span>📎 '+esc(CH.extraName)+'</span>')+("<button type=\"button\" aria-label=\""+esc(uiText("Убрать вложение","Remove attachment"))+"\">✕</button>"):'';
  if(CH.extraMedia)box.querySelector('button').onclick=()=>{CH.extraMedia=null;chatReadyView();};
 }
 

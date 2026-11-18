@@ -30,6 +30,7 @@ function initialLanguage() {
   return 'en';
 }
 let lang = initialLanguage();
+function uiText(russian, english) { return window.UI_TEXT(lang, russian, english); }
 const L = () => window.I18N[lang];
 function t(path, vars) {
   let v = path.split(".").reduce((o, k) => o == null ? o : o[k], L());

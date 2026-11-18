@@ -1,7 +1,7 @@
 function codeName(c) {
   if (!c) return "—";
   const r = G.races[c];
-  if (r) return lang === "ru" ? r.ru : r.en;
+  if (r) return uiText(r.ru,r.en);
   const e = G.codes[c];
   return e ? e.n : c;
 }

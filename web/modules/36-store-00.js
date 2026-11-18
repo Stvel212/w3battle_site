@@ -24,7 +24,7 @@ const SHOP_COPY={
  crown:['Корона','Crown'],palette:['Палитра','Palette'],shield:['Щит','Shield'],gift:['Подарок','Gift'],star:['Звезда','Star'],
  gold:['Золотой','Gold'],green:['Зелёный','Green'],blue:['Синий','Blue'],purple:['Фиолетовый','Purple'],red:['Красный','Red']
 };
-function shopText(key){return SHOP_COPY[key]?.[lang==='ru'?0:1]||key;}
+function shopText(key){return SHOP_COPY[key]?uiText(...SHOP_COPY[key]):key;}
 for(const [locale,dictionary] of Object.entries(window.I18N)){
  const label=({ru:'Магазин',en:'Store',uk:'Магазин',de:'Shop',fr:'Boutique',pl:'Sklep','pt-BR':'Loja',sr:'Продавница',ko:'상점',zh:'商店'})[locale]||'Store';
  dictionary.nav={...dictionary.nav,store:label};dictionary.adm={...dictionary.adm,tabs:{...dictionary.adm?.tabs,store:label}};

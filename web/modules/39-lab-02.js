@@ -23,7 +23,7 @@ function labMiscBody(pack) {
   };
   const rows = ["melee", "range", "mage", "siege", "air", "catapult", "summon", "hero", "su", "tower", "fort", "barracks"].map((k) => [k, common(k)]).filter(([, v]) => v);
   const half = Math.ceil(rows.length / 2), bTable = (list) => `<div class="kbscroll"><table class="kbtbl labtbl">
-    <thead><tr><th>${loc().startsWith("ru") ? "Тип юнита" : "Unit Type"}</th><th class="n">${t("kb.s.gold")}</th></tr></thead>
+    <thead><tr><th>${uiText("Тип юнита","Unit Type")}</th><th class="n">${t("kb.s.gold")}</th></tr></thead>
     <tbody>${list.map(([k, v]) => `<tr><th>${t("kb.bounty." + k)}</th><td class="n">${v}</td></tr>`).join("")}</tbody></table></div>`;
   const bountyCard = `<section class="labcard"><h2 class="labh">${t("kb.h.bounty")}</h2><div class="labbcols">${bTable(rows.slice(0, half))}${bTable(rows.slice(half))}</div></section>`;
   const triggers = `<section class="labcard"><h2 class="labh">${t("kb.h.triggers")}</h2><div class="kbscroll"><table class="kbtbl labtbl">

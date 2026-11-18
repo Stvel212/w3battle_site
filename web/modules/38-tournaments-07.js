@@ -27,7 +27,7 @@ async function tourManage(x, box) {
       <ul class="tplist tcplist">${x.players.map((p) => `<li>${tdot(p.bt)}${tname(p.bt)}<span class="muted small">#${p.seed || "?"}</span><select data-cp="${esc(p.bt)}"></select></li>`).join("")}</ul>
       <div class="tresa"><span class="terr" id="tcrerr" role="alert"></span><button type="button" class="btn primary" id="tcmake">${t("tour.u_addRound")}</button></div>`}</section>` : ""}
     <form class="panel tbox tform" id="tform"><h3>${x ? t("tour.settings") : t("tour.newT")}</h3>
-      <label class="tf wide"><span>${t("tour.k.title")}</span><input name="title" maxlength="80" required value="${esc(v.title)}" placeholder="Tournament November #1"></label>
+      <label class="tf wide"><span>${t("tour.k.title")}</span><input name="title" maxlength="80" required value="${esc(v.title)}" placeholder="${esc(uiText("Турнир в ноябре №1","Tournament November #1"))}"></label>
       <label class="tf"><span>${t("tour.start")}</span><input name="startAt" type="datetime-local" value="${dtl(v.startAt)}"></label>
       <label class="tf"><span>${t("tour.k.days")}</span><input name="days" maxlength="24" required pattern="\\d{1,2}( ?(-|–|—|/|[Oo][Rr]|или) ?\\d{1,2})?" value="${esc(v.days || "1")}" placeholder="${esc(t("tour.k.daysPh"))}"></label>
       <label class="tf"><span>${t("tour.team.regEnd")}</span><input name="regEnd" type="datetime-local" value="${dtl(v.regEnd)}"></label>

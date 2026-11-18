@@ -1,1 +1,1 @@
-const raceLine = (line) => lang === "ru" && G.lines_ru[line] || line;
+const raceLine = (line) => uiText(G.lines_ru[line] || line,line);

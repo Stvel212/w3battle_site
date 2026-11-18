@@ -18,8 +18,8 @@ async function notifyLoad() {
 }
 function notifyText(n) {
   const who = n.by ? esc(n.by.split("#")[0]) : "";
-  if(n.kind==='profile_friend')return who+(lang==='ru'?' отправил заявку в друзья':' sent you a friend request');
-  if(n.kind==='profile_wall')return who+(lang==='ru'?' оставил запись на вашей стене':' posted on your profile wall');
+  if(n.kind==='profile_friend')return who+(uiText(" отправил заявку в друзья"," sent you a friend request"));
+  if(n.kind==='profile_wall')return who+(uiText(" оставил запись на вашей стене"," posted on your profile wall"));
   if (n.kind === "useful") return t("bell.useful", { who, b: `<b>${esc(n.build.title)}</b>` });
   const p = n.proposal, subj = `<b>${esc(blTitle(p, BLICO.get(p.code)))}</b>`;
   return n.kind === "reply" ? t("bell.reply", { who, p: subj }) : n.kind === "comment" ? t("bell.comment", { who, p: subj })

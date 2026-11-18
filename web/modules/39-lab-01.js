@@ -34,7 +34,7 @@ function clRace(p, key, r, code) {
     labPanel(t("kb.tab.bonuses"), "", [["", clList(r.bonuses).map(ico)]]),
     labPanel(t("lab.barracks"), "", [[t("kb.h.units"), clList(r.units).map((c) => clIco(p, c, unitKeys[c.role]))], [t("kb.h.heroes"), clList(r.heroes).map(ico)]])
   ].join("");
-  return `<section class="clrace" id="cl-${esc(key)}"><h2 class="labcard clhead">${code ? icon(code, 40) : ""}<span>${esc(r.name || key)}</span></h2>
+  return `<section class="clrace" id="cl-${esc(key)}"><h2 class="labcard clhead">${code ? icon(code, 40) : ""}<span>${esc(code ? codeName(code) : r.name || key)}</span></h2>
     ${desc ? `<div class="labcard">${desc}</div>` : ""}<div class="labpanels clpanels">${panels}</div></section>`;
 }
 async function labChangelog(name) {
@@ -67,7 +67,7 @@ async function labChangelog(name) {
   LAB.tips = [];
   const races = Object.entries(d.changes || {}).filter(([, r]) => Object.keys(r).some((k) => k !== "name"));
   const ult = clList(d.ultimates && d.ultimates.pickers);
-  $("#clnav").innerHTML = races.map(([k, r]) => `<a href="#cl-${esc(k)}">${codeOf[k] ? icon(codeOf[k], 24) : ""}${esc(r.name || k)}</a>`).join("") + (ult.length ? `<a href="#cl-ultimates">${t("lab.cl.ult")}</a>` : "");
+  $("#clnav").innerHTML = races.map(([k, r]) => `<a href="#cl-${esc(k)}">${codeOf[k] ? icon(codeOf[k], 24) : ""}${esc(codeOf[k] ? codeName(codeOf[k]) : r.name || k)}</a>`).join("") + (ult.length ? `<a href="#cl-ultimates">${t("lab.cl.ult")}</a>` : "");
   $("#clbody").innerHTML = races.map(([k, r]) => clRace(p, k, r, codeOf[k])).join("") +
     (ult.length ? `<section class="clrace" id="cl-ultimates"><h2 class="labcard clhead"><span>${t("lab.cl.ult")}</span></h2><div class="labpanels clpanels">${labPanel(t("lab.cl.ult"), "", [["", ult.map((c) => clIco(p, c))]])}</div></section>` : "") ||
     `<div class="panel empty">${t("lab.cl.none")}</div>`;

@@ -1550,6 +1550,8 @@
     "local": "Seen by every balance helper",
     "editMine": "Edit mine",
     "original": "Original",
+    "raceTotal": "Gold for every level of every upgrade of the race",
+    "timeTotal": "All research time",
     "showBy": "Show the prices {n} proposed",
     "byLine": "Proposal by {n}, {d}",
     "keep": "Keep unchanged",

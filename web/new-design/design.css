@@ -823,7 +823,11 @@ html.d2 .drop-sidebar h3 { margin:0 0 16px; font:750 11px/1.4 system-ui,sans-ser
 html.d2 .drop-personal h3 { margin:0; }
 .drop-personal b { grid-column:2; grid-row:1 / span 2; font:800 28px/1 'IBM Plex Sans Condensed',system-ui,sans-serif; color:#f2f3f8; }
 .drop-personal span { color:var(--drop-accent); font:700 12px system-ui,sans-serif; }
-.drop-history li > div { display:grid; gap:4px; min-width:0; }
+.drop-history li > div { display:grid; flex:1; gap:4px; min-width:0; }
+.drop-history li > b { flex-shrink:0; }
+.drop-history li .drop-avatar { display:block; flex:0 0 40px; width:40px; height:40px; border-radius:50%; overflow:hidden; background:var(--surface-2,#24242c); box-shadow:0 0 0 1px var(--line,#ffffff18); }
+.drop-history .drop-avatar img { display:block; width:100%; height:100%; object-fit:cover; }
+.drop-history .drop-avatar:focus-visible { outline:2px solid var(--preview-accent); outline-offset:3px; }
 .drop-history li a { color:#f4f4f7; font:700 12px/1.4 system-ui,sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .drop-history ol { max-height:none; overflow:visible; }
 .drop-network { color:#f6bb7c; font:12px/1.5 system-ui,sans-serif; }

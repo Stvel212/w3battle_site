@@ -12,7 +12,7 @@ let languageChange = Promise.resolve();
 function langSet(code) {
   if(!window.I18N[code])return languageChange;
   languageChange=languageChange.catch(()=>{}).then(async()=>{
-    if(code===lang)return;
+    if(code===lang){store.set('lang',code);return;}
     const path=location.pathname,scroll={x:scrollX,y:scrollY},height=app.style.minHeight;
     const drafts=Array.from(app.querySelectorAll('input,textarea,select')).filter(el=>el.id||el.name).map(el=>({id:el.id,name:el.name,form:Array.from(app.querySelectorAll('form')).indexOf(el.form),value:el.value,checked:el.checked,files:el.type==='file'?el.files:null}));
     route.captureLanguageState?.();

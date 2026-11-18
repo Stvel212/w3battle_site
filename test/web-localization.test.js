@@ -26,6 +26,9 @@ test('profile and store copy resolves in the selected language, including Russia
   assert.equal(localizer.text('de','Друзья','Friends'),'Freunde');
   assert.equal(localizer.text('fr','Друзья','Friends'),'Amis');
   assert.equal(localizer.text('en','Не показывать флаг'),'Hide country flag');
+  assert.equal(localizer.text('de','Магазин','Store'),'Shop');
+  assert.equal(localizer.text('de','Расы','Races'),'Völker');
+  assert.equal(localizer.text('de','Гости профиля','Profile visitors'),'Profilbesucher');
   for (const locale of ['de','fr','pl','uk','pt-BR','sr','ko','zh']) {
     assert.notEqual(localizer.text(locale,'Мои услуги','My services'),'My services',locale);
     assert.notEqual(localizer.text(locale,'Расскажите о себе'),'Расскажите о себе',locale);

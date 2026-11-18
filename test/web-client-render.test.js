@@ -39,6 +39,19 @@ test('unconfigured prizes have no fictional fallback', async () => {
   assert.doesNotMatch(c.get('prizeBody')(1,2026,4),/3000|N prize|500/);
 });
 
+test('season leader cards use qualified standings and configured rewards only', async () => {
+  const c=await client(), render=c.get('seasonLeaderCards');
+  const players=Array.from({length:4},(_,i)=>({tag:i===0?'First<&"#123':'Player'+i+'#123',rank:i+1,pts:1800-i*25,games:10,wins:7}));
+  const html=render({q:players,lpOf:()=>undefined},2026,4);
+  assert.equal((html.match(/class="season-leader p/g)||[]).length,3);
+  assert.match(html,/First&lt;&amp;&quot;#123/);
+  assert.match(html,/>1800<\/b>/);
+  assert.doesNotMatch(html,/Player3|season-leader-reward/);
+  assert.doesNotMatch(render({q:[],lpOf:()=>undefined},2026,4),/class="season-leader p/);
+  c.run('SPZ.data={"2026-Q4":[{text:"Winner trophy",skin:"",note:""}]}');
+  assert.match(render({q:players,lpOf:()=>undefined},2026,4),/Winner trophy/);
+});
+
 test('explicit empty and note-only seasonal prizes override defaults until reset', async () => {
   const c=await client();
   c.run('SPZ.data={default:[{text:"Default trophy"}],"2026-Q4":[{text:"",skin:"",note:"No cash prize"}]}');

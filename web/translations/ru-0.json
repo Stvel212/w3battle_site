@@ -601,7 +601,7 @@
     "place": "{n} место",
     "pts": "Очки",
     "counting": "Считаем сезон: {a} из {b} матчей…",
-    "rule": "Season points start at {s}. At least {n} games are required. Seasons follow UTC quarters. Standings are calculated by the server.",
+    "rule": "Стартовые очки сезона — {s}. Для участия нужно сыграть минимум {n} игры. Сезоны соответствуют кварталам по UTC. Рейтинг рассчитывается на сервере.",
     "futureNote": "Сезон начнётся {d}.",
     "noGames": "В этом сезоне ещё нет подтверждённых игр.",
     "needMore": "ещё {n} игр до зачёта",

@@ -270,7 +270,7 @@ html.d2.red.preview-home .sec-h { box-shadow:none; border-bottom:0; }
 html.d2.preview-home .hero.d2hero { background:transparent; border:0; }
 html.d2.preview-home .hero.d2hero::before,html.d2.preview-home .hero.d2hero::after { display:none; }
 html.d2.preview-home .d2hero > .wrap { display:grid; grid-template-columns:minmax(0,1fr); min-height:0; gap:22px; padding:28px 32px 0; max-width:1560px; }
-html.d2.preview-home .d2hero .d2intro { position:relative; isolation:isolate; overflow:hidden; align-items:flex-start; justify-content:center; text-align:left; padding:40px 42px; min-height:370px; border:1px solid var(--line); border-radius:24px; background:linear-gradient(90deg,#0d111deb 0%,#101219bd 35%,#10121940 65%,#10121990),var(--home-art) left 28%/155% auto no-repeat,#101219; }
+html.d2.preview-home .d2hero .d2intro { position:relative; isolation:isolate; overflow:hidden; align-items:flex-start; justify-content:center; text-align:left; padding:40px 42px; min-height:370px; border:1px solid var(--line); border-radius:24px; background:linear-gradient(90deg,#0d111df5 0%,#101219df 35%,#1012199c 65%,#101219c9),var(--home-art) left 28%/155% auto no-repeat,#101219; }
 html.d2.preview-home .d2intro > :not(.newyear-hero-character) { position:relative; z-index:1; max-width:54%; }
 html.d2.preview-home .d2intro::after { content:''; position:absolute; z-index:-1; right:0; bottom:0; width:46%; height:100%; pointer-events:none; background:radial-gradient(ellipse at 50% 58%,color-mix(in srgb,var(--preview-accent) 22%,transparent),transparent 68%); }
 html.d2.preview-home .d2intro > .newyear-hero-character { position:absolute; z-index:0; right:0; bottom:0; display:block; width:46%; height:100%; object-fit:contain; object-position:center bottom; pointer-events:none; filter:drop-shadow(0 0 5px color-mix(in srgb,var(--preview-accent) 55%,transparent)) drop-shadow(0 0 20px color-mix(in srgb,var(--preview-accent) 28%,transparent)); }
@@ -451,6 +451,110 @@ html.new-design[data-page=ladder] .sbtn { border-radius:var(--preview-radius); b
  html.new-design[data-page=ladder] .lhead .league-rewards[open] .league-rewards-grid { grid-template-columns:repeat(4,minmax(0,1fr))!important; padding:0 10px 10px!important; gap:6px!important; }
  html.new-design[data-page=ladder] .league-rewards-grid article { padding:8px 3px!important; }
  html.new-design[data-page=ladder] .league-rewards-grid article strong { font-size:10px!important; }
+}
+
+html.new-design[data-page=ladder] .scols:has([data-pool-col][hidden]) { display:block; }
+html.new-design[data-page=ladder] [data-pool-col][hidden] { display:none!important; }
+html.new-design[data-page=ladder] #sbody:empty { display:none; }
+.season-platforms { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+.season-platforms button { padding:11px 20px; border:1px solid var(--line); border-radius:var(--preview-radius); background:var(--preview-card); color:#a5a9ba; font:750 13px/1.4 system-ui,sans-serif; cursor:pointer; }
+.season-platforms button[aria-pressed=true] { color:#fff; border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 14%,var(--preview-card)); }
+.season-leaders { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.season-leader { --podium-color:#c79a65; display:flex; flex-direction:column; gap:12px; min-width:0; padding:20px; border:1px solid color-mix(in srgb,var(--podium-color) 40%,var(--line)); border-radius:var(--preview-radius); background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--podium-color) 13%,transparent),transparent 70%),var(--preview-bg); color:#eff0f6; text-decoration:none; }
+.season-leader.p1 { --podium-color:#f1c45c; }
+.season-leader.p2 { --podium-color:#bbc9dc; }
+.season-leader:hover { border-color:var(--podium-color); text-decoration:none; }
+.season-leader-place { display:flex; align-items:center; gap:10px; color:var(--podium-color); font:750 11px/1.4 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.06em; }
+.season-leader-name { display:flex; align-items:center; gap:10px; min-width:0; }
+.season-leader-name > b { min-width:0; overflow-wrap:anywhere; font:750 16px/1.4 system-ui,sans-serif; }
+.season-leader-score { display:flex; align-items:baseline; gap:8px; }
+.season-leader-score b { color:var(--podium-color); font:800 35px/1 'IBM Plex Sans Condensed',system-ui,sans-serif; }
+.season-leader-score > span,.season-leader-stats { color:#9da3b8; font:11px/1.6 system-ui,sans-serif; }
+.season-leader-reward { display:flex; flex-wrap:wrap; gap:7px; padding-top:12px; border-top:1px solid var(--line); font-size:12px; }
+@media(max-width:760px) {
+ .season-leaders { grid-template-columns:minmax(0,1fr); gap:10px; }
+ .season-leader { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; padding:16px; }
+ .season-leader-place { grid-column:1; }
+ .season-leader-name { grid-column:1; }
+ .season-leader-score { grid-column:2; grid-row:1/span 2; align-self:center; flex-direction:column; gap:4px; }
+ .season-leader-stats,.season-leader-reward { grid-column:1/-1; }
+}
+
+/* Race knowledge base and statistics. Sprite and artwork dimensions stay native. */
+html.new-design .lab:is(.lab-races,.labstats) { --lab-gold:var(--preview-accent); --lab-panel:var(--preview-card); font-family:system-ui,sans-serif; }
+html.new-design .lab:is(.lab-races,.labstats) > .wrap { padding-inline:32px; max-width:1680px; }
+html.new-design .lab:is(.lab-races,.labstats) .page { padding-block:28px 48px; gap:22px; }
+html.new-design .lab:is(.lab-races,.labstats) .labcard { border:1px solid var(--line); border-radius:var(--preview-radius); background:var(--preview-card); box-shadow:none; margin-bottom:18px; }
+html.new-design .lab:is(.lab-races,.labstats) .labh { color:#f2f2f7; font:750 18px/1.3 'IBM Plex Sans Condensed',system-ui,sans-serif; text-align:left; letter-spacing:.02em; }
+html.new-design .lab:is(.lab-races,.labstats) :is(select,input[type=number]) { min-height:34px; height:auto; border:1px solid var(--line); border-radius:calc(var(--preview-radius) * .65); background:var(--preview-bg); color:#e5e7ee; padding:7px 9px; font:12px/1.4 system-ui,sans-serif; }
+html.new-design .lab:is(.lab-races,.labstats) :is(a,button,input,select):focus-visible { outline:2px solid var(--preview-accent); outline-offset:3px; }
+html.new-design .lab:is(.lab-races,.labstats) .labstrip { padding:5px 4px 10px; gap:8px; scrollbar-color:var(--preview-accent) transparent; }
+html.new-design .lab:is(.lab-races,.labstats) .labstrip a { opacity:1; border-radius:6px; }
+html.new-design .lab:is(.lab-races,.labstats) .labstrip a[aria-current] { outline-color:var(--preview-accent); box-shadow:0 0 16px color-mix(in srgb,var(--preview-accent) 25%,transparent); }
+html.new-design .lab-races .labrow { flex-wrap:wrap; align-items:center; padding:14px; border:1px solid var(--line); border-radius:var(--preview-radius); background:var(--preview-card); }
+html.new-design .lab-races .labrow .labstrip { flex:1 1 100%; flex-wrap:wrap; margin:0; }
+html.new-design .lab-races .labver { display:flex; align-items:center; gap:10px; margin:0 0 0 auto; color:#969bad; font:600 12px/1.5 system-ui,sans-serif; }
+html.new-design .lab-races .labgrid { gap:20px; }
+html.new-design .lab-races .labpanels { gap:16px; }
+html.new-design .lab-races .labpanels .labcard { margin:0; border-top:2px solid color-mix(in srgb,var(--preview-accent) 60%,var(--line)); }
+html.new-design .lab-races .labpanels .labh { display:flex; align-items:center; gap:9px; padding-block:3px 10px; margin-bottom:10px; border-bottom:1px solid var(--line); font-size:16px; }
+html.new-design .lab-races .labhico { position:static; transform:none; flex:none; }
+html.new-design .lab-races .labrace { border-top:2px solid var(--preview-accent); }
+html.new-design .lab-races .labrname h1 { font:800 26px/1.2 'IBM Plex Sans Condensed',system-ui,sans-serif; color:#f4f4f8; }
+html.new-design .lab-races .labtrait { padding:12px; border-left:2px solid var(--preview-accent); border-radius:0 10px 10px 0; background:color-mix(in srgb,var(--preview-accent) 7%,transparent); color:#b7bbca; font:13px/1.7 system-ui,sans-serif; }
+html.new-design .lab-races .labmore { border:1px solid var(--line); border-radius:calc(var(--preview-radius) * .6); font:650 11px/1.5 system-ui,sans-serif; }
+html.new-design .lab-races .labkv { padding-top:14px; border-top:1px solid var(--line); }
+html.new-design .lab-races .labkv b { color:#f3f4fa; font:750 21px/1.3 'IBM Plex Sans Condensed',system-ui,sans-serif; }
+html.new-design .lab-races .lablbl { margin-top:12px; padding-top:10px; color:#9399ae; font:650 10px/1.4 system-ui,sans-serif; letter-spacing:.06em; }
+html.new-design .labstats .labcard { padding:20px; }
+html.new-design .labstats .labtop { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:20px 28px; }
+html.new-design .labstats .labtitle { position:static; transform:none; height:auto; white-space:normal; grid-column:1; grid-row:1; align-self:center; margin:0; font:800 32px/1.1 'IBM Plex Sans Condensed',system-ui,sans-serif; display:flex; gap:14px; justify-content:flex-start; }
+html.new-design .labstats .labtitle::before { content:''; width:6px; height:28px; flex:none; background:var(--preview-accent); transform:skew(-18deg); box-shadow:6px 0 color-mix(in srgb,var(--preview-accent) 25%,transparent); }
+html.new-design .labstats .labtop #labf { grid-column:2; grid-row:1; justify-content:flex-end; gap:10px; margin:0; }
+html.new-design .labstats .labtop #labkpi { grid-column:1/-1; grid-row:2; }
+html.new-design .labstats .labtop #labpc { grid-column:1; grid-row:3/span 2; margin:0; padding:14px; background:var(--preview-bg); border:1px solid var(--line); border-radius:var(--preview-radius); }
+html.new-design .labstats .labtop .labmmh { grid-column:2; grid-row:3; min-height:0; justify-content:flex-start; margin:0; font-size:14px; }
+html.new-design .labstats .labtop #labmmr { grid-column:2; grid-row:4; }
+html.new-design .labstats .labtop .labkv.wide { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:0; }
+html.new-design .labstats .labkv.wide > div { text-align:left; padding:14px; border:1px solid var(--line); border-radius:calc(var(--preview-radius) * .7); background:var(--preview-bg); min-width:0; }
+html.new-design .labstats .labkv.wide b { color:#f2f3f8; font:750 20px/1.3 'IBM Plex Sans Condensed',system-ui,sans-serif; overflow-wrap:anywhere; }
+html.new-design .labstats .labkv.wide span { display:block; margin-top:6px; font:11px/1.5 system-ui,sans-serif; color:#959aaf; }
+html.new-design .labstats #labsrc { flex-wrap:wrap; gap:5px; }
+html.new-design .labstats #labsrc button { padding:8px 12px; border-radius:calc(var(--preview-radius) * .65); min-height:34px; font:650 11px/1.4 system-ui,sans-serif; }
+html.new-design .labstats #labsrc button[aria-pressed=true] { background:color-mix(in srgb,var(--preview-accent) 13%,var(--preview-card)); border-color:var(--preview-accent); color:#fff; }
+html.new-design .labstats .labhead3 { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 20px; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+html.new-design .labstats .labhead3 .labh { order:-1; flex:1 1 220px; }
+html.new-design .labstats .labhint { flex:1 1 260px; margin:0; text-align:left; font:11px/1.6 system-ui,sans-serif; }
+html.new-design .labstats .labhr { flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+html.new-design .labstats .labctl { gap:10px 16px; justify-content:flex-start; align-items:center; margin:0; font:11px/1.6 system-ui,sans-serif; }
+html.new-design .labstats .labctl label { display:inline-flex; flex-wrap:wrap; align-items:center; gap:7px; }
+html.new-design .labstats .labctl input { width:60px; }
+html.new-design .labstats .labswitchw { padding:6px 10px; border:1px solid var(--line); border-radius:var(--preview-radius); background:var(--preview-bg); }
+html.new-design .labstats .labswl { font:600 11px/1.4 system-ui,sans-serif; }
+html.new-design .labstats .lablegend { gap:8px 14px; padding:12px 0; font:12px/1.5 system-ui,sans-serif; }
+html.new-design .labstats .labsub { border:1px solid var(--line); border-radius:var(--preview-radius); background:var(--preview-bg); }
+html.new-design .labstats .labsub h4 { font:700 16px/1.4 'IBM Plex Sans Condensed',system-ui,sans-serif; color:#e6e8f0; }
+html.new-design .labstats .labbpt { border-radius:calc(var(--preview-radius) * .6); background:var(--preview-bg); }
+@media(max-width:1100px) {
+ html.new-design .labstats .labtop { grid-template-columns:minmax(0,1fr); gap:16px; }
+ html.new-design .labstats .labtop .labtitle { order:0; }
+ html.new-design .labstats .labtop #labf { order:1; justify-content:flex-start; }
+ html.new-design .labstats .labtop #labkpi { order:2; }
+ html.new-design .labstats .labtop #labpc { order:3; }
+ html.new-design .labstats .labtop .labmmh { order:4; }
+ html.new-design .labstats .labtop #labmmr { order:5; }
+}
+@media(max-width:760px) {
+ html.new-design .lab:is(.lab-races,.labstats) > .wrap { padding-inline:14px; }
+ html.new-design .lab:is(.lab-races,.labstats) .page { padding-top:20px; gap:16px; }
+ html.new-design .lab-races .labrow { padding:10px; }
+ html.new-design .lab-races .labpanels { justify-content:center; }
+ html.new-design .labstats .labcard { padding:14px; }
+ html.new-design .labstats .labtop .labkv.wide { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ html.new-design .labstats .labkv.wide > div:last-child { grid-column:1/-1; }
+ html.new-design .labstats .labkv.wide > div { padding:12px; }
+ html.new-design .labstats .labhr { align-items:flex-start; }
+ html.new-design .labstats .labctl select { max-width:100%; }
 }
 
 /* Winter Drop — self-contained canvas mini-game. */

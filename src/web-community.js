@@ -1,9 +1,9 @@
 import {ApiError,json,readJson,requirePosting,requireStaff,assertMutation,rateLimit,textField,integer} from './web-common.js';
-import {webIdentity} from './web-auth-identity.js';
+import {webIdentity,ownerIds} from './web-auth-identity.js';
 
 export function treeSeason(now) {
   const date=new Date(now+3*3600000);
-  const year=date.getUTCFullYear()-(date.getUTCMonth()===0?1:0);
+  const year=date.getUTCFullYear()-(date.getUTCMonth()<10?1:0);
   const closes=Date.UTC(year+1,0,1)-3*3600000;
   return {year,closes,open:now<closes};
 }
@@ -17,29 +17,39 @@ export async function communityRoute(ctx) {
     const q=textField(url.searchParams.get('q')||'',80,'invalid_search',0);
     const after=textField(url.searchParams.get('after')||'',80,'invalid_cursor',0);
     const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
+    const role=url.searchParams.get('role')||'all';
+    if(!['all','staff','owner','admin','moderator','member'].includes(role))throw new ApiError(400,'invalid_role');
+    const page=url.searchParams.has('page')?integer(Number(url.searchParams.get('page')),1,100000,'invalid_page'):null;
+    const size=page?12:30,owners=ownerIds(ctx.env);
+    const ownerSql=owners.length?`u.id IN (${owners.map(()=>'?').join(',')})`:'0';
+    const privileged=`(${ownerSql}) OR u.role IN ('admin','moderator') OR u.balance_role IN ('developer','helper') OR u.lobby_admin=1`;
+    const filter=role==='all'?'1':role==='staff'?privileged:role==='member'?`NOT (coalesce((${privileged}),0))`:role==='owner'?ownerSql:`NOT (${ownerSql}) AND coalesce(u.role,'member')=?`;
+    const filterArgs=role==='all'?[]:['owner','staff','member'].includes(role)?owners:[...owners,role];
+    const order=page?`CASE WHEN ${ownerSql} THEN 6 WHEN u.role='admin' THEN 5 WHEN u.role='moderator' THEN 4 WHEN u.balance_role='developer' THEN 3 WHEN u.lobby_admin=1 THEN 2 WHEN u.balance_role='helper' THEN 1 ELSE 0 END DESC,`:'';
     const [list,count]=await Promise.all([
-      rows(`SELECT u.battletag AS tag,u.role,u.id,u.created_at AS joined,
+      rows(`SELECT u.battletag AS tag,u.role,u.id,u.balance_role,u.lobby_admin,u.created_at AS joined,
         f.accepted,f.sender_id FROM web_users u LEFT JOIN web_profile_friends f
         ON f.low_id=min(u.id,?) AND f.high_id=max(u.id,?)
-        WHERE u.battletag LIKE ? ESCAPE '\\' AND u.battletag>? COLLATE NOCASE
-        ORDER BY u.battletag COLLATE NOCASE LIMIT 31`,user?.id||'',user?.id||'',pattern,after),
-      db.prepare("SELECT count(*) AS total FROM web_users WHERE battletag LIKE ? ESCAPE '\\'").bind(pattern).first()
+        WHERE u.battletag LIKE ? ESCAPE '\\' AND (${filter}) AND u.battletag>? COLLATE NOCASE
+        ORDER BY ${order} u.battletag COLLATE NOCASE LIMIT ? OFFSET ?`,user?.id||'',user?.id||'',pattern,...filterArgs,page?'':after,...(page?owners:[]),size+1,page?(page-1)*size:0),
+      db.prepare(`SELECT count(*) AS total FROM web_users u WHERE u.battletag LIKE ? ESCAPE '\\' AND (${filter})`).bind(pattern,...filterArgs).first()
     ]);
-    return json({total:count.total,items:list.slice(0,30).map(u=>({tag:u.tag,joined:u.joined,
+    return json({total:count.total,...(page?{page,pages:Math.max(1,Math.ceil(count.total/size))}:{}),items:list.slice(0,size).map(u=>({tag:u.tag,joined:u.joined,
       role:webIdentity({id:u.id,battletag:u.tag,role:u.role},ctx.env).role,
+      ...(page?{badge:webIdentity(u,ctx.env).role||(u.balance_role==='developer'?'developer':u.lobby_admin?'lobby':u.balance_role||'member')}:{}),
       relation:u.id===user?.id?'self':u.accepted===1?'friends':u.sender_id?(u.sender_id===user?.id?'outgoing':'incoming'):'none'})),
-      next:list.length>30?list[29].tag:null});
+      next:list.length>size?list[size-1].tag:null});
   }
   if(action!=='tree'&&action!=='tree-delete')throw new ApiError(404,'not_found');
   const season=treeSeason(now);
   if(action==='tree'&&request.method==='GET') {
     const before=url.searchParams.has('before')?integer(Number(url.searchParams.get('before')),1,Number.MAX_SAFE_INTEGER):Number.MAX_SAFE_INTEGER;
-    const fields='t.id,t.shape,t.color,t.wish,t.created_at AS at,u.battletag AS tag';
+    const fields='t.id,coalesce(t.ornament_type,t.shape) AS shape,coalesce(t.ornament_color,t.color) AS color,t.pos_x AS x,t.pos_y AS y,coalesce(t.ornament_wish,t.wish) AS wish,t.created_at AS at,u.battletag AS tag';
     const [count,items,ornaments,mine]=await Promise.all([
       db.prepare('SELECT count(*) AS total FROM web_tree_ornaments WHERE season=?').bind(season.year).first(),
       rows(`SELECT ${fields} FROM web_tree_ornaments t JOIN web_users u ON u.id=t.user_id WHERE t.season=? AND t.id<? ORDER BY t.id DESC LIMIT 31`,season.year,before),
-      rows(`SELECT ${fields} FROM web_tree_ornaments t JOIN web_users u ON u.id=t.user_id WHERE t.season=? ORDER BY t.id DESC LIMIT 120`,season.year),
-      user?db.prepare('SELECT id,shape,color,wish FROM web_tree_ornaments WHERE season=? AND user_id=?').bind(season.year,user.id).first():null
+      rows(`SELECT ${fields} FROM web_tree_ornaments t JOIN web_users u ON u.id=t.user_id WHERE t.season=? ORDER BY t.id DESC`,season.year),
+      user?db.prepare('SELECT id,coalesce(ornament_type,shape) AS shape,coalesce(ornament_color,color) AS color,pos_x AS x,pos_y AS y,coalesce(ornament_wish,wish) AS wish FROM web_tree_ornaments WHERE season=? AND user_id=?').bind(season.year,user.id).first():null
     ]);
     return json({...season,total:count.total,items:items.slice(0,30),next:items.length>30?items[29].id:null,ornaments,mine});
   }
@@ -55,10 +65,12 @@ export async function communityRoute(ctx) {
     return json({ok:true});
   }
   if(!season.open)throw new ApiError(409,'tree_closed');
-  const wish=textField(body.wish,240);
-  if(!['ball','star','heart','diamond'].includes(body.shape)||!['red','gold','blue','green','purple','pink'].includes(body.color))throw new ApiError(400,'invalid_ornament');
+  const wish=textField(body.wish??'',60,'invalid_text',0);
+  if(!['ball','star','heart','diamond','bell','icicle','candy','gift'].includes(body.shape)||!['red','gold','blue','green','purple','pink','silver'].includes(body.color))throw new ApiError(400,'invalid_ornament');
+  const placed=body.x!==undefined||body.y!==undefined;
+  if(placed&&(!Number.isFinite(body.x)||!Number.isFinite(body.y)||body.y<20||body.y>86||Math.abs(body.x-50)>(body.y-12)*.46))throw new ApiError(400,'invalid_position');
   await rateLimit(ctx,'tree-save',6);
-  await db.batch([db.prepare(`INSERT INTO web_tree_ornaments(season,user_id,shape,color,wish,created_at) VALUES(?,?,?,?,?,?)
-    ON CONFLICT(season,user_id) DO UPDATE SET shape=excluded.shape,color=excluded.color,wish=excluded.wish`).bind(season.year,user.id,body.shape,body.color,wish,now)]);
+  await db.batch([db.prepare(`INSERT INTO web_tree_ornaments(season,user_id,shape,color,wish,created_at,ornament_type,ornament_color,pos_x,pos_y,ornament_wish) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(season,user_id) DO UPDATE SET shape=excluded.shape,color=excluded.color,wish=excluded.wish,ornament_type=excluded.ornament_type,ornament_color=excluded.ornament_color,pos_x=coalesce(excluded.pos_x,web_tree_ornaments.pos_x),pos_y=coalesce(excluded.pos_y,web_tree_ornaments.pos_y),ornament_wish=excluded.ornament_wish`).bind(season.year,user.id,['ball','star','heart','diamond'].includes(body.shape)?body.shape:'ball',body.color==='silver'?'gold':body.color,wish||' ',now,body.shape,body.color,placed?body.x:null,placed?body.y:null,wish)]);
   return json({ok:true});
 }

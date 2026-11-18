@@ -7,41 +7,81 @@ async function communityApi(path,body) {
   if(!res.ok)throw Error(res.status===401?communityText('Войдите в аккаунт.','Please sign in.'):res.status===429?communityText('Слишком часто. Попробуйте через минуту.','Too many requests. Try again in a minute.'):res.status===409?communityText('Украшение ёлки уже завершено.','Tree decorating has ended.'):res.status===403?communityText('Действие недоступно для этого аккаунта.','This action is unavailable for this account.'):communityText('Не удалось загрузить или сохранить данные. Попробуйте ещё раз.','Could not load or save data. Please try again.'));
   return res.json();
 }
-let memberDirectoryQuery='';
+let memberDirectoryQuery='',memberDirectoryRole='all',memberDirectoryPage=1;
 pages.members=function(){
-  app.innerHTML=`<div class="wrap"><main class="page community-page"><header><span class="eyebrow">W3Battle · ${communityText('Сообщество','Community')}</span><h1>${t('nav.members')}</h1><p class="muted">${communityText('Зарегистрированные участники сайта. Откройте профиль, познакомьтесь и добавьте друзей.','Registered site members. Explore profiles, meet players and add friends.')}</p></header><form class="members-search"><label for="member-query">${communityText('Никнейм или BattleTag','Nickname or BattleTag')}</label><div><input id="member-query" type="search" maxlength="80" autocomplete="off" placeholder="BattleTag"><button class="btn primary" type="submit">${communityText('Найти','Search')}</button></div></form><p data-member-count class="muted" role="status"></p><div class="members-grid"></div><button type="button" class="btn members-more" hidden>${communityText('Показать ещё','Show more')}</button></main></div>`;
-  const root=app.querySelector('.community-page'),grid=root.querySelector('.members-grid'),more=root.querySelector('.members-more'),count=root.querySelector('[data-member-count]');
-  let next=null,query=memberDirectoryQuery,generation=0;
-  root.querySelector('input').value=query;
-  const actionText=r=>({self:communityText('Мой профиль','My profile'),friends:communityText('В друзьях','Friends'),outgoing:communityText('Заявка отправлена','Request sent'),incoming:communityText('Принять заявку','Accept request'),none:communityText('Добавить в друзья','Add friend')})[r];
-  async function load(append=false){
-    const ticket=++generation;more.disabled=true;count.textContent=communityText('Загрузка…','Loading…');
-    if(!append)grid.innerHTML=loadingBox();
+  const svg=path=>`<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+  const person=svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 6 0 0 1 16 0v3z"/>');
+  const friends=svg('<circle cx="9" cy="7" r="3"/><path d="M2 20v-3a7 6 0 0 1 14 0v3zM19 9v8M15 13h8"/>');
+  const magnify=svg('<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>');
+  const roles={all:communityText('Все','Everyone'),staff:communityText('Команда сайта','Site team'),owner:communityText('Владельцы','Owners'),admin:communityText('Администраторы','Administrators'),moderator:communityText('Модераторы','Moderators'),member:communityText('Пользователи','Members')};
+  const badgeText=b=>['owner','admin','moderator'].includes(b)?roleName(b):({developer:communityText('Разработчик','Developer'),helper:communityText('Команда баланса','Balance team'),lobby:communityText('Администратор лобби','Lobby administrator'),member:communityText('Пользователь','Member')})[b];
+  app.innerHTML=`<div class="wrap"><main class="page community-page members-page"><header class="members-toolbar"><h1><span class="members-heading-icon">${friends}</span>${communityText('Пользователи','Members')}</h1><form class="members-search"><div class="members-search-field"><input id="member-query" type="search" maxlength="80" autocomplete="off" aria-label="${communityText('Никнейм или BattleTag','Nickname or BattleTag')}" placeholder="${communityText('Введите никнейм пользователя','Enter a member’s nickname')}"><button type="submit" aria-label="${communityText('Найти','Search')}">${magnify}</button></div><select aria-label="${communityText('Фильтр пользователей','Filter members')}">${Object.entries(roles).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></form></header><p data-member-count class="muted" role="status"></p><div class="members-grid"></div><nav class="members-pagination" aria-label="${communityText('Страницы пользователей','Member pages')}"></nav><button type="button" class="btn members-retry" hidden>${communityText('Повторить','Retry')}</button></main></div>`;
+  const root=app.querySelector('.members-page'),grid=root.querySelector('.members-grid'),pagination=root.querySelector('.members-pagination'),retry=root.querySelector('.members-retry'),count=root.querySelector('[data-member-count]'),input=root.querySelector('input'),filter=root.querySelector('select');
+  let query=memberDirectoryQuery,role=memberDirectoryRole,page=memberDirectoryPage,generation=0,debounce;
+  input.value=query;filter.value=role;
+  const actionText=r=>({self:communityText('Мой профиль','My profile'),friends:communityText('В друзьях','Friends'),outgoing:communityText('Заявка отправлена','Request sent'),incoming:communityText('Принять заявку','Accept request'),none:communityText('В друзья','Add friend')})[r];
+  function pager(pages){
+    pagination.innerHTML='';if(pages<=1)return;
+    const values=[1,...Array.from({length:5},(_,i)=>page+i-2).filter(n=>n>1&&n<pages),pages];
+    const button=(n,text,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.setAttribute('aria-label',communityText('Страница ','Page ')+n);if(n===page)b.setAttribute('aria-current','page');b.onclick=()=>{page=memberDirectoryPage=n;load(true);};pagination.append(b);};
+    button(page-1,'‹',page===1);let previous=0;
+    for(const n of [...new Set(values)]){if(previous&&n>previous+1){const ellipsis=document.createElement('span');ellipsis.textContent='…';pagination.append(ellipsis);}button(n,String(n));previous=n;}
+    button(page+1,'›',page===pages);
+  }
+  async function load(scroll=false){
+    const ticket=++generation;retry.hidden=true;count.textContent=communityText('Загрузка…','Loading…');grid.setAttribute('aria-busy','true');pagination.querySelectorAll('button').forEach(b=>b.disabled=true);
     try{
-      const data=await communityApi('/community/members?q='+encodeURIComponent(query)+(append&&next?'&after='+encodeURIComponent(next):''));
+      const data=await communityApi('/community/members?q='+encodeURIComponent(query)+'&role='+role+'&page='+page);
       if(!root.isConnected||ticket!==generation)return;
-      if(!append)grid.innerHTML='';
+      if(page>data.pages){page=memberDirectoryPage=data.pages;return load(scroll);}
+      grid.innerHTML='';
       for(const member of data.items){
-        const card=document.createElement('article');card.className='member-card';
+        const card=document.createElement('article');card.className='member-card';card.dataset.badge=member.badge;
         const profile=href('player',member.tag),enabled=AUTH.user&&['none','incoming'].includes(member.relation);
-        card.innerHTML=`<a class="member-identity" href="${profile}"><img class="member-avatar" src="/assets/chaos/w3-avatar-v1.svg" alt="" width="56" height="56"><span><b>${playerLabel(member.tag)}</b><small>${esc(member.tag)}</small></span></a><span class="member-role">${esc(member.role?roleName(member.role):communityText('Участник','Member'))}</span><div class="member-actions"><a class="btn ghost2" href="${profile}">${communityText('Профиль','Profile')}</a>${AUTH.user?`<button type="button" class="btn ghost2" data-friend ${enabled?'':'disabled'}>${actionText(member.relation)}</button>`:`<a class="btn ghost2" href="${esc(loginUrl())}">${communityText('Войти и добавить','Sign in to add')}</a>`}</div><small class="member-status" role="status"></small>`;
+        card.innerHTML=`<a class="member-identity" href="${profile}" title="${esc(member.tag)}"><img class="member-avatar" src="/assets/chaos/w3-avatar-v1.svg" alt="" width="68" height="68"><span><b>${playerLabel(member.tag)}</b><small class="member-role">${esc(badgeText(member.badge))}</small></span></a><div class="member-actions"><a class="btn ghost2" href="${profile}">${person}<span>${communityText('Профиль','Profile')}</span></a>${AUTH.user?`<button type="button" class="btn ghost2" data-friend ${enabled?'':'disabled'}>${friends}<span>${actionText(member.relation)}</span></button>`:`<a class="btn ghost2" href="${esc(loginUrl())}">${friends}<span>${communityText('В друзья','Add friend')}</span></a>`}</div><small class="member-status" role="status"></small>`;
         grid.append(card);
         fetch('/account-profile?tag='+encodeURIComponent(member.tag)).then(r=>r.ok?r.json():null).then(p=>{if(card.isConnected&&p?.avatar&&safeWebUrl(p.avatar))card.querySelector('img').src=p.avatar;}).catch(()=>{});
         const button=card.querySelector('[data-friend]');
-        if(enabled)button.onclick=async()=>{button.disabled=true;const status=card.querySelector('.member-status');status.textContent='';try{await communityApi('/profile-social/friend?tag='+encodeURIComponent(member.tag),{action:member.relation==='incoming'?'accept':'request'});member.relation=member.relation==='incoming'?'friends':'outgoing';button.textContent=actionText(member.relation);}catch(e){status.textContent=e.message;button.disabled=false;}};
+        if(enabled)button.onclick=async()=>{button.disabled=true;const status=card.querySelector('.member-status');status.textContent='';try{await communityApi('/profile-social/friend?tag='+encodeURIComponent(member.tag),{action:member.relation==='incoming'?'accept':'request'});member.relation=member.relation==='incoming'?'friends':'outgoing';button.querySelector('span').textContent=actionText(member.relation);}catch(e){status.textContent=e.message;button.disabled=false;}};
       }
-      if(!data.items.length&&!append)grid.innerHTML=`<p class="account-empty">${communityText('Никого не найдено. Попробуйте другой никнейм.','No members found. Try another nickname.')}</p>`;
-      next=data.next;more.hidden=!next;count.textContent=communityText('Найдено участников: ','Members found: ')+fmtInt(data.total);
-    }catch(e){if(root.isConnected&&ticket===generation){count.textContent=e.message;if(!append)grid.innerHTML='';more.hidden=false;more.textContent=communityText('Повторить','Retry');}}
-    finally{if(ticket===generation)more.disabled=false;}
+      if(!data.items.length)grid.innerHTML=`<p class="account-empty">${communityText('Никого не найдено. Попробуйте другой никнейм.','No members found. Try another nickname.')}</p>`;
+      pager(data.pages);count.textContent=communityText('Всего участников: ','Total members: ')+fmtInt(data.total);if(scroll)root.scrollIntoView({block:'start',behavior:'instant'});
+    }catch(e){if(root.isConnected&&ticket===generation){count.textContent=e.message;retry.hidden=false;}}
+    finally{if(ticket===generation)grid.setAttribute('aria-busy','false');}
   }
-  root.querySelector('form').onsubmit=e=>{e.preventDefault();query=memberDirectoryQuery=root.querySelector('input').value.trim();next=null;more.textContent=communityText('Показать ещё','Show more');load();};
-  more.onclick=()=>load(!!next);return load();
+  function search(){clearTimeout(debounce);query=memberDirectoryQuery=input.value.trim();role=memberDirectoryRole=filter.value;page=memberDirectoryPage=1;load();}
+  root.querySelector('form').onsubmit=e=>{e.preventDefault();search();};filter.onchange=search;
+  input.oninput=()=>{clearTimeout(debounce);generation++;debounce=setTimeout(()=>{if(root.isConnected)search();},300);};
+  retry.onclick=()=>load();return load();
 };
 
-const TREE_COLORS={red:'#ff526d',gold:'#ffd36b',blue:'#54c9ff',green:'#48e4a1',purple:'#bd8aff',pink:'#ff8bd8'};
-const TREE_SHAPES={ball:'●',star:'★',heart:'♥',diamond:'◆'};
-function communityTreeArt(){return `<svg class="community-tree-art" viewBox="0 0 400 500" aria-hidden="true"><ellipse cx="200" cy="468" rx="178" ry="23" fill="#b8dfec" opacity=".12"/><path d="M182 410h36v55h-36z" fill="#815235"/><path d="m200 72 87 134h-40l86 119h-53l94 123H26l94-123H67l86-119h-40z" fill="#12583f"/><path d="m200 72 0 366H43l96-123H87l87-119h-40z" fill="#21885a"/><path d="m200 72 57 109h-29l54 99h-38l61 116H200z" fill="#42b77d" opacity=".25"/><path d="m200 21 9 22 24 2-18 16 5 24-20-13-21 13 6-24-19-16 25-2z" fill="#ffdc73"/><g fill="none" stroke="#ffe1a1" stroke-width="3" opacity=".65"><path d="M146 178q56 35 110 0M104 281q98 50 192 0M60 395q138 60 280 0"/></g></svg>`;}
+const TREE_COLORS={red:'#ff415f',gold:'#ffd057',blue:'#38adf3',green:'#27cc83',purple:'#a96aff',silver:'#e0e4ee',pink:'#f86cb5'};
+const TREE_SHAPES={ball:'Шар',star:'Звезда',bell:'Колокольчик',icicle:'Сосулька',candy:'Леденец',gift:'Подарок'};
+function treeToy(shape,color){
+  const c=TREE_COLORS[color]||TREE_COLORS.gold;
+  const paths={
+    ball:'<path d="M13 2h6v7h-6z" fill="#c99d4c"/><circle cx="16" cy="19" r="11" fill="currentColor"/><path d="M7 23q9 10 18-2" fill="none" stroke="#000" opacity=".12" stroke-width="4"/><ellipse cx="12" cy="14" rx="3" ry="4" fill="#fff" opacity=".55" transform="rotate(35 12 14)"/>',
+    star:'<path d="m16 2 4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z" fill="currentColor"/><path d="m16 6 2 7" stroke="#fff" opacity=".6" stroke-width="2"/>',
+    bell:'<circle cx="16" cy="28" r="3" fill="#e0b758"/><path d="M13 3h6v5h-6z" fill="#d4a94f"/><path d="M5 25c5-5 2-10 5-15 3-6 9-6 12 0 3 5 0 10 5 15z" fill="currentColor"/><path d="M12 11q-3 5-2 9" fill="none" stroke="#fff" opacity=".55" stroke-width="2"/>',
+    icicle:'<path d="M13 1h6v5h-6z" fill="#c9a34d"/><path d="m10 6 12 0-3 8 2 6-5 12-5-12 2-6z" fill="currentColor"/><path d="m13 7 3 21V7" fill="#fff" opacity=".25"/>',
+    candy:'<path d="M10 29V11a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="m7 21 6 4m-6-12 6 4m0-12 5 3m1 3 5 2" stroke="#fff" stroke-width="3"/>',
+    gift:'<rect x="5" y="12" width="22" height="18" rx="2" fill="currentColor"/><rect x="3" y="9" width="26" height="6" rx="2" fill="currentColor"/><path d="M14 9h4v21h-4z" fill="#ffe49b"/><path d="M16 9C2 9 8-2 16 8c8-10 14 1 0 1" fill="none" stroke="#ffe49b" stroke-width="3"/>',
+    heart:'<path d="M16 29C-7 14 6-4 16 8 26-4 39 14 16 29" fill="currentColor"/>',
+    diamond:'<path d="m16 2 13 14-13 15L3 16z" fill="currentColor"/><path d="m16 2 0 29L3 16z" fill="#fff" opacity=".2"/>'
+  };
+  return `<svg viewBox="0 0 32 34" aria-hidden="true" style="color:${c}">${paths[shape]||paths.ball}</svg>`;
+}
+function communityTreeArt(){
+  let branches='',lights='',needles='';
+  for(let i=4;i>=0;i--){const top=74+i*49,bottom=187+i*61,w=48+i*30;
+    branches+=`<path d="M200 ${top} Q${200-w*.35} ${top+45} ${200-w} ${bottom-8}q${w*.2} 14 ${w*.38} 3q${w*.2} 16 ${w*.36} 3q${w*.2} 15 ${w*.26} 3q${w*.2} 12 ${w*.28}-3q${w*.22} 12 ${w*.35}-3q${w*.2} 10 ${w*.37}-3Q${200+w*.4} ${top+43} 200 ${top}z" fill="${['#218a56','#208352','#1c7b4d','#176e45','#13603e'][i]}"/><path d="M200 ${top}Q${200+w*.4} ${top+43} ${200+w} ${bottom-8}q-${w*.2} 10-${w*.37} 3q-${w*.15} 15-${w*.35} 3L200 ${top}z" fill="#08442f" opacity=".45"/><path d="M${200-w} ${bottom-8}q${w*.2} 14 ${w*.38} 3m${w*.36} 3q${w*.2} 15 ${w*.26} 3m${w*.28}-3q${w*.22} 12 ${w*.35}-3" fill="none" stroke="#c9ebdf" stroke-width="2"/>`;
+    const gy=bottom-31;
+    branches+=`<path d="M${200-w*.7} ${gy-9}Q200 ${gy+32} ${200+w*.7} ${gy-9}" fill="none" stroke="#d9be59" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/><path d="M${200-w*.84} ${gy+8}Q200 ${gy+49} ${200+w*.84} ${gy+8}" fill="none" stroke="#244c36" stroke-width="3"/>`;
+    for(let j=0;j<7;j++){const x=200-w*.78+j*w*1.56/6,y=gy+9+18*(1-Math.pow((j-3)/3,2));lights+=`<ellipse cx="${x}" cy="${y+3}" rx="3.4" ry="5" fill="${['#5dc9e5','#edc45c','#f6737a','#78da90'][(i+j)%4]}" opacity=".9"/>`;}
+    for(let j=0;j<12;j++){const y=top+35+(j*13)%58,x=200+(j%2?1:-1)*(.2+(j%4)*.16)*(y-top)/(bottom-top)*w;needles+=`<path d="m${x} ${y} 6 7m-9-1 5 5" stroke="${j%2?'#064830':'#62c08b'}" opacity=".28" stroke-width="2" stroke-linecap="round"/>`;}
+  }
+  return `<svg class="community-tree-art" viewBox="0 0 400 500" aria-hidden="true"><ellipse cx="200" cy="470" rx="187" ry="23" fill="#c9d4e4"/><path d="M17 471Q200 440 383 471" fill="none" stroke="#eef4ff" stroke-width="3"/><rect x="185" y="407" width="31" height="61" rx="5" fill="#79502e"/>${branches}${needles}${lights}<path class="tree-star" d="m200 22 10 23 25 2-19 17 6 25-22-14-22 14 6-25-19-17 25-2z" fill="#ffda62" stroke="#d69e24" stroke-width="2"/><path d="m200 32 5 12" stroke="#fff6d5" stroke-width="3" stroke-linecap="round"/><g><rect x="111" y="442" width="47" height="36" rx="3" fill="#e83857"/><rect x="108" y="439" width="53" height="9" rx="3" fill="#ff566b"/><path d="M130 439h7v39h-7z" fill="#ffd46d"/><rect x="234" y="449" width="36" height="29" rx="2" fill="#328fe0"/><path d="M247 449h6v29h-6z" fill="#e5f1ff"/><rect x="268" y="459" width="35" height="20" rx="3" fill="#9351e0"/><path d="M281 459h5v20h-5z" fill="#f5d95d"/></g></svg>`;
+}
 function communityTreeBanner(){
   if(!window.W3_NEW_DESIGN)return '';
   return `<section class="community-tree-banner" aria-label="${t('nav.tree')}"><div class="tree-banner-art">${communityTreeArt()}</div><div class="tree-banner-copy"><span class="tree-kicker">${communityText('ВМЕСТЕ · УКРАШАЕМ ДО 31 ДЕКАБРЯ','TOGETHER · DECORATE UNTIL DECEMBER 31')}</span><h2>${communityText('ОБЩАЯ ЁЛКА W3BATTLE','W3BATTLE COMMUNITY TREE')}</h2><p>${communityText('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет вместе со всеми участниками.','Hang your ornament and leave a wish. Our tree lights up with the community on New Year’s Eve.')}</p><div class="tree-banner-meta" data-tree-meta aria-live="polite">${communityText('Загрузка ёлки…','Loading tree…')}</div></div><a class="btn tree-join" href="/tree">${communityText('Украсить ёлку','Decorate the tree')} <span aria-hidden="true">→</span></a></section>`;
@@ -53,37 +93,71 @@ async function communityTreeBannerLoad(){
   catch{if(box.isConnected)box.textContent=communityText('Счётчик временно недоступен','Count temporarily unavailable');}
 }
 pages.tree=async function(){
-  app.innerHTML=`<div class="wrap"><main class="page community-page tree-page"><header><span class="eyebrow">W3Battle · ${communityText('Встречаем Новый год вместе','Celebrate together')}</span><h1>${communityText('Общая новогодняя ёлка','Community Christmas tree')}</h1><p class="muted">${communityText('Одна игрушка от каждого участника. Выбери украшение и оставь пожелание сообществу.','One ornament from each member. Pick a decoration and leave a wish for the community.')}</p></header><div class="tree-layout"><section class="tree-stage"><div class="tree-stage-top"><span data-tree-total>…</span><span data-tree-year></span></div><div class="tree-scene">${communityTreeArt()}<div class="tree-ornaments"></div></div><div class="tree-selection" aria-live="polite">${communityText('Нажми на игрушку, чтобы прочитать пожелание','Select an ornament to read its wish')}</div></section><aside class="tree-editor panel pad"></aside></div><section class="tree-wishes"><div class="sec-h"><h2>${communityText('Пожелания участников','Community wishes')}</h2></div><div class="tree-wish-list"></div><button class="btn" type="button" data-tree-more hidden>${communityText('Показать ещё','Show more')}</button></section><p role="status" data-tree-status></p></main></div>`;
-  const root=app.querySelector('.tree-page'),editor=root.querySelector('.tree-editor'),status=root.querySelector('[data-tree-status]'),list=root.querySelector('.tree-wish-list'),more=root.querySelector('[data-tree-more]');
-  let data,next=null;
-  const date=at=>new Date(at).toLocaleDateString(lang,{day:'numeric',month:'long'});
-  function select(item){root.querySelector('.tree-selection').innerHTML=`<a href="${href('player',item.tag)}"><b>${esc(item.tag)}</b></a><p>${esc(item.wish)}</p>`;}
-  function wishes(items,append){
-    if(!append)list.innerHTML='';
-    for(const item of items){const card=document.createElement('article');card.className='tree-wish';card.innerHTML=`<span class="wish-ornament" style="--toy:${TREE_COLORS[item.color]}">${TREE_SHAPES[item.shape]}</span><div><a href="${href('player',item.tag)}">${playerLabel(item.tag)}</a><small>${date(item.at)}</small><p>${esc(item.wish)}</p></div>${AUTH.user&&(sameTag(item.tag,AUTH.user.battletag)||isStaff())?`<button type="button" class="tree-delete" aria-label="${communityText('Удалить игрушку','Remove ornament')}">×</button>`:''}`;list.append(card);const del=card.querySelector('button');if(del)del.onclick=async()=>{if(!confirm(communityText('Удалить игрушку и пожелание?','Remove this ornament and wish?')))return;del.disabled=true;try{await communityApi('/community/tree-delete',{id:item.id});await load();}catch(e){status.textContent=e.message;del.disabled=false;}};}
-    if(!list.children.length)list.innerHTML=`<p class="account-empty">${communityText('Пока здесь тихо. Повесь первую игрушку!','It’s quiet here. Hang the first ornament!')}</p>`;
+  const text=communityText;
+  app.innerHTML=`<div class="wrap"><main class="page community-page tree-page"><header class="tree-page-header"><div><span class="eyebrow">${text('Украшаем до 31 декабря','Decorate until December 31')}</span><h1>${text('Общая ёлка W3Battle','W3Battle community tree')}</h1><p>${text('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет со всем сообществом.','Hang an ornament and leave a wish. Our tree lights up with the whole community on New Year’s Eve.')}</p></div><div class="tree-header-stats"><div><b data-tree-total>…</b><small>${text('игрушек','ornaments')}</small></div><div><b data-tree-days>…</b><small data-tree-deadline>${text('дней — украшаем','days to decorate')}</small></div></div></header><div class="tree-layout"><section class="tree-stage"><span class="tree-moon" aria-hidden="true"></span><div class="tree-scene" tabindex="0" role="group" aria-label="${text('Выберите место для игрушки. Стрелки — перемещение, Enter — выбор.','Choose an ornament position. Arrow keys to move, Enter to select.')}">${communityTreeArt()}<div class="tree-ornaments"></div><div class="tree-ghost" hidden aria-hidden="true"></div></div><div class="tree-tooltip" hidden></div><p class="tree-stage-hint">${text('Нажмите на ветку, чтобы выбрать место','Select a branch to place your ornament')}</p></section><aside class="tree-side"><section class="tree-editor panel pad"></section><section class="tree-recent panel pad"><h2>${text('Последние украсили','Recently decorated')}</h2><div class="tree-recent-list"></div></section></aside></div><p role="status" data-tree-status></p></main></div>`;
+  const root=app.querySelector('.tree-page'),editor=root.querySelector('.tree-editor'),status=root.querySelector('[data-tree-status]'),scene=root.querySelector('.tree-scene'),stage=root.querySelector('.tree-stage'),ghost=root.querySelector('.tree-ghost'),tip=root.querySelector('.tree-tooltip'),recent=root.querySelector('.tree-recent-list');
+  let data,shape='ball',color='red',position=null,dirty=false,busy=false,tipTimer,selectedId=null,loadGeneration=0;
+  const noWish=()=>text('Без пожелания','No wish');
+  const inside=(x,y)=>y>=20&&y<=86&&Math.abs(x-50)<=(y-12)*.46;
+  const hasPosition=()=>!!position&&inside(position.x,position.y);
+  function preview(){
+    ghost.hidden=!hasPosition();ghost.innerHTML=treeToy(shape,color);
+    if(position){ghost.style.left=position.x+'%';ghost.style.top=position.y+'%';}
+    editor.querySelectorAll('[data-shape]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.shape===shape);b.querySelector('svg').outerHTML=treeToy(b.dataset.shape,color);});
+    editor.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.color===color));
+    const save=editor.querySelector('[type=submit]');if(save)save.disabled=busy||!hasPosition();
+    const step=editor.querySelector('.tree-step');if(step)step.textContent=hasPosition()?text('② Место выбрано — можно повесить игрушку','② Position selected — ready to hang'):text('① Нажмите на ёлку, чтобы выбрать место','① Select a place on the tree');
+  }
+  function choose(x,y){
+    tip.hidden=true;
+    if(!data?.open||busy)return;
+    if(!AUTH.user){status.textContent=text('Войдите, чтобы повесить игрушку.','Sign in to hang an ornament.');editor.scrollIntoView({block:'nearest'});return;}
+    if(!inside(x,y)){status.textContent=text('Выберите место ближе к веткам ёлки.','Choose a place closer to the branches.');return;}
+    position={x:+x.toFixed(2),y:+y.toFixed(2)};dirty=true;status.textContent='';preview();
+  }
+  scene.onclick=e=>{if(e.target.closest('.tree-toy'))return;const r=scene.getBoundingClientRect();choose((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100);};
+  scene.onkeydown=e=>{if(e.target!==scene)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key)){e.preventDefault();const p=position||{x:50,y:55};choose(p.x+(e.key==='ArrowRight'?2:e.key==='ArrowLeft'?-2:0),p.y+(e.key==='ArrowDown'?2:e.key==='ArrowUp'?-2:0));}};
+  async function remove(id){
+    if(busy||!confirm(text('Снять игрушку с ёлки?','Remove this ornament?')))return;
+    busy=true;loadGeneration++;preview();try{await communityApi('/community/tree-delete',{id});dirty=false;position=null;await load(false);status.textContent=text('Игрушка снята.','Ornament removed.');}catch(e){status.textContent=e.message;}finally{busy=false;preview();}
+  }
+  function showTip(item,toy){
+    clearTimeout(tipTimer);selectedId=item.id;
+    const canDelete=AUTH.user&&(sameTag(item.tag,AUTH.user.battletag)||isStaff());
+    tip.innerHTML=`<a href="${href('player',item.tag)}"><b>${esc(item.tag.split('#')[0])}</b></a><p>${item.wish?'«'+esc(item.wish)+'»':noWish()}</p>${canDelete?`<button type="button">${text('Снять','Remove')}</button>`:''}`;tip.hidden=false;
+    const r=toy.getBoundingClientRect(),s=stage.getBoundingClientRect(),half=Math.min(120,s.width/2-15);tip.style.left=Math.max(half+10,Math.min(s.width-half-10,r.left+r.width/2-s.left))+'px';tip.style.top=Math.max(tip.offsetHeight+12,r.top-s.top-8)+'px';
+    if(canDelete)tip.querySelector('button').onclick=()=>remove(item.id);
+  }
+  tip.onpointerenter=()=>clearTimeout(tipTimer);tip.onpointerleave=()=>{tip.hidden=true;};
+  root.addEventListener('click',e=>{if(!e.target.closest('.tree-toy,.tree-tooltip,.tree-recent-item'))tip.hidden=true;});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true;});
+  function renderTree(){
+    const toys=root.querySelector('.tree-ornaments');toys.innerHTML='';tip.hidden=true;
+    data.ornaments.forEach(item=>{const y=Number.isFinite(item.y)?item.y:27+Math.sqrt(((item.id*7919)%1000)/1000)*57,x=Number.isFinite(item.x)?item.x:50+(((item.id*.61803398875)%1)-.5)*(y-12)*.8;
+      const toy=document.createElement('button');toy.type='button';toy.className='tree-toy'+(item.id===data.mine?.id?' is-mine':'');toy.dataset.toyId=item.id;toy.style.cssText=`left:${x}%;top:${y}%;--sway-delay:-${item.id%7}s`;toy.innerHTML=treeToy(item.shape,item.color);toy.setAttribute('aria-label',item.tag+': '+(item.wish||noWish()));toy.onclick=e=>{e.stopPropagation();showTip(item,toy);};toy.onpointerenter=()=>showTip(item,toy);toy.onfocus=()=>showTip(item,toy);toy.onpointerleave=()=>{tipTimer=setTimeout(()=>{if(!tip.matches(':hover'))tip.hidden=true;},150);};toys.append(toy);
+    });
+    recent.innerHTML=data.items.slice(0,8).map(item=>`<button type="button" class="tree-recent-item" data-recent="${item.id}"><i>${treeToy(item.shape,item.color)}</i><span><b>${esc(item.tag.split('#')[0])}</b><small>${esc(item.wish||noWish())}</small></span></button>`).join('')||`<p class="muted">${text('Пока никого — будьте первым!','No ornaments yet — be the first!')}</p>`;
+    recent.querySelectorAll('button').forEach(b=>b.onclick=()=>{const toy=toys.querySelector(`[data-toy-id="${b.dataset.recent}"]`);if(toy){toy.scrollIntoView({block:'center',behavior:reducedMotion()?'instant':'smooth'});toy.focus({preventScroll:true});}});
+    root.querySelector('[data-tree-total]').textContent=fmtInt(data.total);root.querySelector('[data-tree-days]').textContent=data.open?Math.max(0,Math.ceil((data.closes-Date.now())/86400000)):'🎉';
+    root.querySelector('[data-tree-deadline]').textContent=data.open?text('дней — украшаем','days to decorate'):text('С Новым годом!','Happy New Year!');stage.classList.toggle('tree-lit',!data.open);
   }
   function form(){
-    if(!data.open){editor.innerHTML=`<h2>${communityText('С Новым годом!','Happy New Year!')}</h2><p>${communityText('Ёлка засияла! Украшения и пожелания этого года остаются здесь на память.','Our tree is shining! This year’s ornaments and wishes stay here as a keepsake.')}</p>`;return;}
-    if(!AUTH.user){editor.innerHTML=`<h2>${communityText('Твоя игрушка','Your ornament')}</h2><p>${communityText('Войди через Battle.net, чтобы украсить общую ёлку и подписать пожелание своим никнеймом.','Sign in with Battle.net to decorate our tree and leave a wish under your name.')}</p><a class="btn primary" href="${esc(loginUrl())}">${communityText('Войти и украсить','Sign in to decorate')}</a>`;return;}
-    let color=data.mine?.color||'gold',shape=data.mine?.shape||'ball';
-    const colors=communityText('Красный|Золотой|Голубой|Зелёный|Фиолетовый|Розовый','Red|Gold|Blue|Green|Purple|Pink').split('|');
-    const shapes=communityText('Шар|Звезда|Сердце|Кристалл','Bauble|Star|Heart|Crystal').split('|');
-    editor.innerHTML=`<h2>${communityText('Твоя игрушка','Your ornament')}</h2><form><fieldset><legend>${communityText('Форма','Shape')}</legend><div class="tree-options">${Object.entries(TREE_SHAPES).map(([k,v],i)=>`<button type="button" data-shape="${k}" aria-label="${shapes[i]}" aria-pressed="${k===shape}">${v}</button>`).join('')}</div></fieldset><fieldset><legend>${communityText('Цвет','Color')}</legend><div class="tree-options">${Object.entries(TREE_COLORS).map(([k,v],i)=>`<button type="button" data-color="${k}" style="--toy:${v}" aria-label="${colors[i]}" aria-pressed="${k===color}"><i></i></button>`).join('')}</div></fieldset><label for="tree-wish">${communityText('Пожелание сообществу','Your wish to the community')}</label><textarea id="tree-wish" required maxlength="240" rows="4" placeholder="${communityText('Пусть в новом году…','May the new year…')}">${esc(data.mine?.wish||'')}</textarea><small class="muted">${communityText('До 240 символов. Свою игрушку можно изменить до Нового года (МСК).','Up to 240 characters. You can edit your ornament until New Year (Moscow time).')}</small><button type="submit" class="btn tree-join">${data.mine?communityText('Сохранить изменения','Save changes'):communityText('Повесить игрушку','Hang ornament')}</button><p role="status" class="tree-form-status"></p></form>`;
-    editor.querySelectorAll('[data-shape],[data-color]').forEach(button=>button.onclick=()=>{if(button.dataset.shape)shape=button.dataset.shape;else color=button.dataset.color;editor.querySelectorAll('[data-shape]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shape===shape));editor.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.color===color));});
-    editor.querySelector('form').onsubmit=async e=>{e.preventDefault();const button=editor.querySelector('[type=submit]'),message=editor.querySelector('.tree-form-status');button.disabled=true;message.textContent=communityText('Сохраняем…','Saving…');try{await communityApi('/community/tree',{shape,color,wish:editor.querySelector('textarea').value});await load();status.textContent=communityText('Твоя игрушка на общей ёлке!','Your ornament is on the community tree!');}catch(err){message.textContent=err.message;button.disabled=false;}};
+    if(!data.open){editor.innerHTML=`<h2>${text('Ёлка украшена!','Our tree is decorated!')}</h2><p>${text('Наведи на игрушку, чтобы прочитать пожелание. Новая ёлка откроется 1 ноября.','Hover over an ornament to read a wish. The next tree opens on November 1.')}</p>`;scene.removeAttribute('role');scene.removeAttribute('tabindex');return;}
+    if(!AUTH.user){editor.innerHTML=`<h2>${text('Ваша игрушка','Your ornament')}</h2><p>${text('Войди через Battle.net, чтобы украсить общую ёлку и оставить пожелание.','Sign in with Battle.net to decorate our tree and leave a wish.')}</p><a class="btn tree-join" href="${esc(loginUrl())}">${text('Войти и украсить','Sign in to decorate')}</a>`;return;}
+    shape=data.mine?.shape||'ball';color=data.mine?.color||'red';
+    const labels=text('Красный|Золотой|Голубой|Зелёный|Фиолетовый|Серебряный|Розовый','Red|Gold|Blue|Green|Purple|Silver|Pink').split('|'),shapes=text('Шар|Звезда|Колокольчик|Сосулька|Леденец|Подарок','Bauble|Star|Bell|Icicle|Candy cane|Gift').split('|');
+    editor.innerHTML=`<h2>${text('Ваша игрушка','Your ornament')}</h2><form><fieldset><legend>${text('Что повесить','Choose a decoration')}</legend><div class="tree-shape-picker">${Object.keys(TREE_SHAPES).map((k,i)=>`<button type="button" data-shape="${k}" aria-pressed="${k===shape}">${treeToy(k,color)}<span>${shapes[i]}</span></button>`).join('')}</div></fieldset><fieldset><legend>${text('Цвет','Color')}</legend><div class="tree-color-picker">${Object.entries(TREE_COLORS).map(([k,v],i)=>`<button type="button" data-color="${k}" style="--toy:${v}" aria-label="${labels[i]}" title="${labels[i]}" aria-pressed="${k===color}"></button>`).join('')}</div></fieldset><label class="tree-wish-label" for="tree-wish">${text('Пожелание','Wish')}<small data-wish-count>0 / 60</small></label><input id="tree-wish" type="text" maxlength="60" autocomplete="off" value="${esc((data.mine?.wish||'').slice(0,60))}" placeholder="${text('Например: всем побед в новом году!','May the new year bring you victories!')}"><p class="tree-step"></p><button type="submit" class="btn tree-join" disabled>${data.mine?text('Перевесить игрушку','Move ornament'):text('Повесить игрушку','Hang ornament')}</button>${data.mine?`<button type="button" class="tree-remove-own">${text('Снять мою игрушку','Remove my ornament')}</button>`:''}<p role="status" class="tree-form-status"></p></form>`;
+    const wish=editor.querySelector('input');const counter=()=>{editor.querySelector('[data-wish-count]').textContent=wish.value.length+' / 60';};counter();wish.oninput=()=>{dirty=true;counter();};
+    editor.querySelectorAll('[data-shape],[data-color]').forEach(b=>b.onclick=()=>{if(b.dataset.shape)shape=b.dataset.shape;else color=b.dataset.color;dirty=true;preview();});
+    editor.querySelector('.tree-remove-own')?.addEventListener('click',()=>remove(data.mine.id));
+    editor.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy||!hasPosition())return;busy=true;loadGeneration++;preview();const message=editor.querySelector('.tree-form-status');message.textContent=text('Сохраняем…','Saving…');try{await communityApi('/community/tree',{shape,color,wish:wish.value,...position});dirty=false;position=null;await load(false);status.textContent=text('Игрушка на общей ёлке! Её можно перевесить в любой момент.','Your ornament is on the tree! You can move it whenever you like.');}catch(err){message.textContent=err.message;}finally{busy=false;preview();}};
+    preview();
   }
-  async function load(append=false){
-    more.disabled=true;
-    try{const result=await communityApi('/community/tree'+(append&&next?'?before='+next:''));if(!root.isConnected)return;data=result;next=data.next;more.hidden=!next;
-      if(!append){root.querySelector('[data-tree-total]').textContent=fmtInt(data.total)+' '+communityText('игрушек','ornaments');root.querySelector('[data-tree-year]').textContent=data.year+' → '+(data.year+1);root.querySelector('.tree-stage').classList.toggle('tree-lit',!data.open);
-        const toys=root.querySelector('.tree-ornaments');toys.innerHTML='';
-        data.ornaments.forEach((item,i)=>{const y=25+Math.sqrt((i+.5)/Math.max(data.ornaments.length,1))*60,x=50+(((i*.61803398875)%1)-.5)*(y-8)*.95;const toy=document.createElement('button');toy.type='button';toy.className='tree-toy';toy.style.cssText=`left:${x}%;top:${y}%;--toy:${TREE_COLORS[item.color]}`;toy.textContent=TREE_SHAPES[item.shape];toy.setAttribute('aria-label',item.tag+': '+item.wish);toy.title=item.tag;toy.onclick=()=>select(item);toys.append(toy);});
-        form();root.querySelector('.tree-selection').textContent=data.ornaments.length?communityText('Нажми на игрушку, чтобы прочитать пожелание','Select an ornament to read its wish'):communityText('Твоя игрушка может стать первой','Your ornament can be the first');
-      }
-      wishes(data.items,append);more.textContent=communityText('Показать ещё','Show more');
-    }catch(e){if(root.isConnected){status.textContent=e.message;more.hidden=false;more.textContent=communityText('Повторить','Retry');}}
-    finally{more.disabled=false;}
+  async function load(preserve=false){
+    const ticket=++loadGeneration;
+    try{const result=await communityApi('/community/tree');if(!root.isConnected||ticket!==loadGeneration)return;data=result;renderTree();if(!preserve||!dirty)form();if(!data.open){position=null;preview();}}
+    catch(e){if(root.isConnected&&!preserve){status.textContent=e.message;editor.innerHTML=`<button class="btn" type="button" data-tree-retry>${text('Повторить','Retry')}</button>`;editor.querySelector('button').onclick=()=>load();}}
   }
-  more.onclick=()=>load(!!next);await load();
+  await load();
+  const poll=setInterval(()=>{if(!root.isConnected){clearInterval(poll);return;}if(!document.hidden&&!busy)load(true);},30000);
 };

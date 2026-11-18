@@ -904,3 +904,9 @@ html.d2.new-design .community-page .members-search input{border:1px solid var(--
 html.d2.new-design .community-page .tree-editor{box-shadow:none!important;border:1px solid var(--line)!important}
 html.d2.new-design .community-page .tree-editor form{gap:14px}
 html.d2.new-design .community-tree-banner .tree-join{border-radius:16px!important;min-height:52px;font:800 14px/1.3 system-ui,sans-serif!important}
+html.d2.new-design :is(.members-page,.tree-page){display:block}
+html.d2.new-design .members-page .members-toolbar h1{font:800 clamp(24px,2.3vw,36px)/1.1 'IBM Plex Sans Condensed',system-ui,sans-serif!important}
+html.d2.new-design .members-page .member-actions .btn{border-radius:999px!important}
+html.d2.new-design .tree-page .tree-editor .tree-join{border-radius:999px!important}
+html.d2.new-design .members-page .member-identity b,html.d2.new-design .tree-recent-item b{color:#39e0df}
+html.d2.new-design[data-design-theme=light] .members-page .member-identity b,html.d2.new-design[data-design-theme=light] .tree-recent-item b{color:#087b83}

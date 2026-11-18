@@ -28,6 +28,31 @@ test('directory exposes viewer friendship status without leaking account identif
   assert.equal(guest.items.find(x=>x.tag==='owner#1234').role,'owner');
 });
 const toy={shape:'star',color:'gold',wish:'Счастья в новом году!'};
+test('tree supports all six decorations, blank wishes, durable positions and safe placement bounds',async t=>{
+ const env=await fixture(t);
+ for(const shape of ['ball','star','bell','icicle','candy','gift']){
+  assert.equal((await call(env,'tree','alice',{shape,color:'silver',wish:'',x:50,y:55})).status,200);
+  const saved=await(await call(env,'tree','alice')).json();assert.equal(saved.total,1);assert.equal(saved.mine.shape,shape);assert.equal(saved.mine.color,'silver');assert.equal(saved.mine.wish,'');assert.equal(saved.mine.x,50);assert.equal(saved.mine.y,55);
+ }
+ for(const position of [{x:0,y:20},{x:50,y:99},{x:50},{x:null,y:55},{x:'50',y:55}])assert.equal((await call(env,'tree','bob',{...toy,...position})).status,400);
+ assert.equal((await call(env,'tree','bob',{...toy,x:57,y:70})).status,200);
+ const guest=await(await call(env,'tree')).json();assert.equal(guest.ornaments.find(x=>x.tag==='bob#1234').x,57);
+});
+test('numbered member pages prioritize every privileged role and filter before pagination',async t=>{
+  const env=await fixture(t);
+  env.db.prepare("UPDATE web_users SET balance_role='developer' WHERE id='104'").run();
+  env.db.prepare("UPDATE web_users SET lobby_admin=1 WHERE id='105'").run();
+  for(let i=0;i<25;i++)env.db.prepare('INSERT INTO web_users(id,battletag,created_at,seen_at,balance_role) VALUES(?,?,0,0,?)').run('m'+i,'AAA'+i+'#123',i===0?'helper':null);
+  const first=await(await call(env,'members?page=1')).json();
+  assert.equal(first.pages,3);assert.equal(first.items.length,12);
+  assert.deepEqual(first.items.slice(0,6).map(x=>x.badge),['owner','admin','moderator','developer','lobby','helper']);
+  const second=await(await call(env,'members?page=2')).json();assert.equal(new Set([...first.items,...second.items].map(x=>x.tag)).size,24);
+  const team=await(await call(env,'members?page=1&role=staff')).json();assert.equal(team.total,6);
+  const members=await(await call(env,'members?page=1&role=member')).json();assert.equal(members.total,24);assert.ok(members.items.every(x=>x.badge==='member'));
+  assert.equal((await(await call(env,'members?page=1&role=owner')).json()).items[0].tag,'owner#1234');
+  assert.equal((await(await call(env,'members?page=1&role=staff&q=alice')).json()).total,1);
+  assert.equal((await call(env,'members?page=0')).status,400);assert.equal((await call(env,'members?role=invalid')).status,400);
+});
 test('tree saves one ornament per authenticated account and preserves edits across sessions',async t=>{
   const env=await fixture(t);
   assert.equal((await call(env,'tree',undefined,toy)).status,401);
@@ -43,7 +68,7 @@ test('tree saves one ornament per authenticated account and preserves edits acro
 });
 test('tree validates payloads, respects muted accounts, and closes on Moscow New Year',async t=>{
   const env=await fixture(t);
-  for(const bad of [{...toy,wish:''},{...toy,wish:'x'.repeat(241)},{...toy,color:'url(x)'},{...toy,shape:'<img>'}])assert.equal((await call(env,'tree','alice',bad)).status,400);
+  for(const bad of [{...toy,wish:'x'.repeat(61)},{...toy,color:'url(x)'},{...toy,shape:'<img>'}])assert.equal((await call(env,'tree','alice',bad)).status,400);
   env.db.prepare("UPDATE web_users SET mute_until=? WHERE id='104'").run(Date.now()+60000);assert.equal((await call(env,'tree','alice',toy)).status,403);
   const closes=Date.parse('2026-12-31T21:00:00Z');assert.deepEqual(treeSeason(closes-1),{year:2026,closes,open:true});assert.equal(treeSeason(closes).open,false);assert.equal(treeSeason(Date.parse('2027-01-10')).year,2026);
   const request=webRequest('/community/tree',{user:'bob',method:'POST',body:toy});
@@ -54,5 +79,5 @@ test('tree wishes paginate without duplicates and do not expose session or moder
   for(let i=0;i<33;i++){env.db.prepare('INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES(?,?,0,0)').run('u'+i,'User'+i+'#123');env.db.prepare('INSERT INTO web_tree_ornaments(season,user_id,shape,color,wish,created_at) VALUES(?,?,?,?,?,?)').run(year,'u'+i,'ball','red','Wish '+i,i);}
   const first=await(await call(env,'tree')).json(),last=await(await call(env,'tree?before='+first.next)).json();
   assert.equal(first.total,33);assert.equal(first.items.length,30);assert.equal(last.items.length,3);assert.equal(last.next,null);assert.equal(new Set([...first.items,...last.items].map(x=>x.id)).size,33);
-  assert.deepEqual(Object.keys(first.items[0]).sort(),['at','color','id','shape','tag','wish']);
+  assert.deepEqual(Object.keys(first.items[0]).sort(),['at','color','id','shape','tag','wish','x','y']);
 });

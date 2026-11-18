@@ -270,9 +270,10 @@ html.d2.red.preview-home .sec-h { box-shadow:none; border-bottom:0; }
 html.d2.preview-home .hero.d2hero { background:transparent; border:0; }
 html.d2.preview-home .hero.d2hero::before,html.d2.preview-home .hero.d2hero::after { display:none; }
 html.d2.preview-home .d2hero > .wrap { display:grid; grid-template-columns:minmax(0,1fr); min-height:0; gap:22px; padding:28px 32px 0; max-width:1560px; }
-html.d2.preview-home .d2hero .d2intro { position:relative; isolation:isolate; overflow:hidden; align-items:flex-start; justify-content:center; text-align:left; padding:40px 42px; min-height:370px; border:1px solid var(--line); border-radius:24px; background:radial-gradient(ellipse at 85% 65%,color-mix(in srgb,var(--preview-accent) 10%,transparent),transparent 52%),var(--preview-card); }
+html.d2.preview-home .d2hero .d2intro { position:relative; isolation:isolate; overflow:hidden; align-items:flex-start; justify-content:center; text-align:left; padding:40px 42px; min-height:370px; border:1px solid var(--line); border-radius:24px; background:linear-gradient(100deg,#101219 25%,#101219b8 60%,#10121980),var(--home-art) left center/220% auto no-repeat,#101219; }
 html.d2.preview-home .d2intro > :not(.newyear-hero-character) { position:relative; z-index:1; max-width:54%; }
-html.d2.preview-home .d2intro > .newyear-hero-character { position:absolute; z-index:0; right:0; bottom:0; display:block; width:46%; height:100%; object-fit:contain; object-position:center bottom; pointer-events:none; filter:drop-shadow(0 12px 18px #0005); }
+html.d2.preview-home .d2intro::after { content:''; position:absolute; z-index:-1; right:0; bottom:0; width:46%; height:100%; pointer-events:none; background:radial-gradient(ellipse at 50% 58%,color-mix(in srgb,var(--preview-accent) 22%,transparent),transparent 68%); }
+html.d2.preview-home .d2intro > .newyear-hero-character { position:absolute; z-index:0; right:0; bottom:0; display:block; width:46%; height:100%; object-fit:contain; object-position:center bottom; pointer-events:none; filter:drop-shadow(0 0 5px color-mix(in srgb,var(--preview-accent) 55%,transparent)) drop-shadow(0 0 20px color-mix(in srgb,var(--preview-accent) 28%,transparent)); }
 .preview-home-eyebrow { color:var(--preview-accent); font:750 11px/1.4 system-ui,sans-serif; letter-spacing:.2em; margin-bottom:16px; }
 html.d2.preview-home .d2hero .d2intro > .d2brand { margin:0; text-align:left; }
 html.d2.preview-home .d2hero h1.d2title { font:850 clamp(32px,3.7vw,56px)/1.02 'IBM Plex Sans Condensed',system-ui,sans-serif; letter-spacing:-.025em; color:#f5f5f8; text-shadow:none; margin:0; }
@@ -313,10 +314,11 @@ html.d2.preview-home .d2chat .chatbox { min-height:350px; border-radius:18px; }
 @media(max-width:1000px) { html.d2.preview-home #h-streams .strlist { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:760px) {
  html.d2.preview-home .d2hero > .wrap { padding:16px 14px 0; gap:16px; }
- html.d2.preview-home .d2hero .d2intro { padding:24px 24px 0; min-height:0; border-radius:18px; }
+ html.d2.preview-home .d2hero .d2intro { padding:24px 24px 0; min-height:0; border-radius:18px; background-size:auto,auto 100%; }
  html.d2.preview-home .d2intro > :not(.newyear-hero-character) { max-width:100%; }
  html.d2.preview-home .d2hero .d2intro > p.lead { max-width:100%; }
  html.d2.preview-home .d2intro > .newyear-hero-character { position:relative; align-self:center; width:calc(100% + 48px); max-width:none; height:270px; margin-top:16px; flex:none; }
+ html.d2.preview-home .d2intro::after { width:100%; height:290px; }
  html.d2.preview-home .d2hero h1.d2title { font-size:36px; }
  html.d2.preview-home .d2hero .facts { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
  html.d2.preview-home .d2hero .facts > div { padding:16px; }

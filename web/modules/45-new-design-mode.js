@@ -1,6 +1,6 @@
 // Classic remains the default. The opt-in is independent of its skin and rail settings.
 (() => {
- const key='w3battle:design',labels={ru:['Новый дизайн','Вернуться на старый дизайн'],en:['New design','Back to classic design'],uk:['Новий дизайн','Повернутися до старого дизайну'],de:['Neues Design','Zurück zum alten Design'],fr:['Nouveau design','Revenir à l’ancien design'],pl:['Nowy wygląd','Wróć do starego wyglądu'],'pt-BR':['Novo visual','Voltar ao visual antigo'],sr:['Нови дизајн','Врати се на стари дизајн'],ko:['새 디자인','이전 디자인으로 돌아가기'],zh:['新版设计','返回旧版设计']};
+ const key='w3battle:design',labels={ru:['Новый дизайн','Старый дизайн'],en:['New design','Back to classic design'],uk:['Новий дизайн','Повернутися до старого дизайну'],de:['Neues Design','Zurück zum alten Design'],fr:['Nouveau design','Revenir à l’ancien design'],pl:['Nowy wygląd','Wróć do starego wyglądu'],'pt-BR':['Novo visual','Voltar ao visual antigo'],sr:['Нови дизајн','Врати се на стари дизајн'],ko:['새 디자인','이전 디자인으로 돌아가기'],zh:['新版设计','返回旧版设计']};
  let selected='classic';try{selected=localStorage.getItem(key)==='new'?'new':'classic';}catch{}
  window.W3_NEW_DESIGN=selected==='new';
  if(typeof MutationObserver==='undefined')return;

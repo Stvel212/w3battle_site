@@ -72,7 +72,7 @@ test('profile mutations reject anonymous, cross origin and muted posts; missing 
  assert.equal((await(await call(env,'summary',undefined,undefined,'owner#1234')).json()).role,'owner');
 });
 
-test('activity combines the latest public chat and forum posts without exposing deleted or private messages',async t=>{
+test('activity shows only public chat without forum posts, deleted or private messages',async t=>{
  const env=await fixture(t);
  const section=env.db.prepare("SELECT id FROM web_forum_sections WHERE game_id='survival-chaos' LIMIT 1").get().id;
  const topic=env.db.prepare("INSERT INTO web_forum_topics(game_id,section_id,user_id,title,search_title,created_at,creation_key) VALUES('survival-chaos',?,'105','Topic','topic',1,'activity-topic') RETURNING id").get(section).id;
@@ -86,8 +86,8 @@ test('activity combines the latest public chat and forum posts without exposing 
  env.db.prepare("INSERT INTO web_private_messages(sender,recipient,text,created_at) VALUES('105','104','Private message',3000)").run();
  const response=await call(env,'activity');assert.equal(response.status,200);
  const {items}=await response.json();assert.equal(items.length,20);
- assert.equal(items[0].kind,'chat');assert.equal(items[0].sticker,'PikaHappy');assert.equal(items[1].kind,'forum');
+ assert.ok(items.every(x=>x.kind==='chat'));assert.equal(items[0].sticker,'PikaHappy');
  assert.ok(items.every((x,i)=>!i||items[i-1].at>=x.at));
- assert.doesNotMatch(JSON.stringify(items),/Deleted|Another author|Other room|Private message|Hidden quote/);
- assert.equal(items[19].text,'Chat 6');
+ assert.doesNotMatch(JSON.stringify(items),/Forum post|Deleted|Another author|Other room|Private message|Hidden quote/);
+ assert.equal(items[19].text,'Chat 5');
 });

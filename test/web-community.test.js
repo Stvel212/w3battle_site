@@ -26,6 +26,9 @@ test('directory exposes viewer friendship status without leaking account identif
   assert.equal(mine.items.find(x=>x.tag==='alice#1234').relation,'self');assert.equal(mine.items.find(x=>x.tag==='bob#1234').relation,'incoming');
   const guest=await(await call(env,'members')).json();assert.ok(guest.items.every(x=>x.relation==='none'));
   assert.equal(guest.items.find(x=>x.tag==='owner#1234').role,'owner');
+  env.WEB_ADDITIONAL_OWNER_BNET_IDS='102';
+  const owners=await(await call(env,'members?page=1&role=owner')).json();
+  assert.equal(owners.total,2);assert.ok(owners.items.every(x=>x.role==='owner'&&x.badge==='owner'));
 });
 const toy={shape:'star',color:'gold',wish:'Счастья в новом году!'};
 test('tree supports all six decorations, blank wishes, durable positions and safe placement bounds',async t=>{

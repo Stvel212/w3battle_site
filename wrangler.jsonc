@@ -7,6 +7,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
+    // Deadnoobs: verified Battle.net account ID; existing secret-managed owners remain.
+    "WEB_ADDITIONAL_OWNER_BNET_IDS": "1189548182",
     "BNET_REDIRECT_URI": "https://w3battle.net/auth/callback",
     // /health asks a public resolver about this zone (src/receiver-probe.js).
     "RECEIVER_ZONE": "results.w3battle.net",

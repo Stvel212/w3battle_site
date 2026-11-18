@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { digest } from '../src/http.js';
 import { authRoute, getWebUser, safeReturnPath } from '../src/web-auth.js';
+import { isOwner } from '../src/web-forum-store.js';
 import { environment } from './helpers.js';
 import { begin, call, finish, fixture, origin, provider, sessionCookie, sessionToken, webRequest } from './web-auth-helpers.js';
 
@@ -245,6 +246,20 @@ test('expired, malformed, duplicate, forged and HTTP session cookies do not auth
   assert.equal((await call(env, 'http://w3battle.net/auth/me', { user: 'owner' })).status, 401);
   env.db.prepare('UPDATE web_sessions SET expires_at=?').run(Date.now() - 1);
   assert.equal((await call(env, '/auth/me', { user: 'owner' })).status, 401);
+});
+
+test('additional verified owners keep existing owners, survive renames and cannot be demoted', async t => {
+  const env=await fixture(t);
+  env.WEB_ADDITIONAL_OWNER_BNET_IDS='102,102,admin#1234,0104';
+  for(const user of ['owner','admin'])assert.equal((await(await call(env,'/auth/me',{user})).json()).role,'owner');
+  assert.equal((await(await call(env,'/auth/me',{user:'alice'})).json()).role,null);
+  assert.equal(isOwner(env,'102'),true);assert.equal(isOwner(env,'101'),true);assert.equal(isOwner(env,'104'),false);
+  const denied=await call(env,'/admin/role',{user:'owner',method:'POST',body:{battletag:'admin#1234',role:null}});
+  assert.equal(denied.status,403);
+  env.db.prepare("UPDATE web_users SET battletag='Renamed#1234' WHERE id='102'").run();
+  assert.equal((await(await call(env,'/auth/me',{user:'admin'})).json()).role,'owner');
+  env.WEB_ADDITIONAL_OWNER_BNET_IDS='';
+  assert.equal((await(await call(env,'/auth/me',{user:'admin'})).json()).role,'admin');
 });
 
 test('logout requires same-origin POST, revokes only its session and cancels outstanding login', async t => {

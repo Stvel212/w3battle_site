@@ -6,7 +6,7 @@ export const roleRank = role => ranks.get(role) || 0;
 export const authorityRank = role => role === 'admin' ? ranks.get('owner') : roleRank(role);
 
 export function ownerIds(env) {
-  return [...new Set(String(env.WEB_OWNER_BNET_IDS || '').split(/[\s,;]+/)
+  return [...new Set([env.WEB_OWNER_BNET_IDS, env.WEB_ADDITIONAL_OWNER_BNET_IDS].filter(Boolean).join(',').split(/[\s,;]+/)
     .filter(id => /^[1-9]\d{0,19}$/.test(id)))];
 }
 

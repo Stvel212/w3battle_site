@@ -72,15 +72,40 @@ function treeToy(shape,color){
   return `<svg viewBox="0 0 32 34" aria-hidden="true" style="color:${c}">${paths[shape]||paths.ball}</svg>`;
 }
 function communityTreeArt(){
-  let branches='',lights='',needles='';
-  for(let i=4;i>=0;i--){const top=74+i*49,bottom=187+i*61,w=48+i*30;
-    branches+=`<path d="M200 ${top} Q${200-w*.35} ${top+45} ${200-w} ${bottom-8}q${w*.2} 14 ${w*.38} 3q${w*.2} 16 ${w*.36} 3q${w*.2} 15 ${w*.26} 3q${w*.2} 12 ${w*.28}-3q${w*.22} 12 ${w*.35}-3q${w*.2} 10 ${w*.37}-3Q${200+w*.4} ${top+43} 200 ${top}z" fill="${['#218a56','#208352','#1c7b4d','#176e45','#13603e'][i]}"/><path d="M200 ${top}Q${200+w*.4} ${top+43} ${200+w} ${bottom-8}q-${w*.2} 10-${w*.37} 3q-${w*.15} 15-${w*.35} 3L200 ${top}z" fill="#08442f" opacity=".45"/><path d="M${200-w} ${bottom-8}q${w*.2} 14 ${w*.38} 3m${w*.36} 3q${w*.2} 15 ${w*.26} 3m${w*.28}-3q${w*.22} 12 ${w*.35}-3" fill="none" stroke="#c9ebdf" stroke-width="2"/>`;
+  // Keep the 400 × 500 coordinate system: saved ornaments stay on their branches.
+  const id='community-fir-'+(communityTreeArt.serial=(communityTreeArt.serial||0)+1),n=v=>Number(v.toFixed(1));
+  let branches='',lights='';
+  for(let i=4;i>=0;i--){
+    const top=74+i*49,bottom=187+i*61,w=48+i*30;
+    let edge=`M${200-w} ${bottom-8}`,snow='';
+    for(let j=0;j<8;j++){
+      const x=200-w+j*w/4,dx=w/4,y=bottom-8+Math.sin(j*Math.PI/7)*5;
+      edge+=`Q${n(x+dx*.44)} ${n(y+12)} ${n(x+dx)} ${n(y+(j===7?-5:-2))}`;
+      if(j%3!==1)snow+=`M${n(x+1)} ${n(y+1)}q${n(dx*.47)} 8 ${n(dx*.9)} 0`;
+    }
+    const outline=`M200 ${top}Q${200-w*.24} ${top+30} ${200-w*.46} ${top+59}l${n(-w*.1)} 3 3 7Q${n(200-w*.75)} ${bottom-23} ${200-w} ${bottom-8}${edge.slice(edge.indexOf('Q'))}Q${200+w*.7} ${bottom-24} ${200+w*.44} ${top+57}Q${200+w*.2} ${top+25} 200 ${top}Z`;
+    branches+=`<path d="${outline}" transform="translate(0 4)" fill="#031e18" opacity=".7"/><path d="${outline}" fill="url(#${id}-fir)"/><path d="M200 ${top+10}Q${200+w*.4} ${top+67} ${200+w} ${bottom-8}Q${200+w*.45} ${bottom+6} 200 ${bottom-2}Z" fill="#072f25" opacity=".25"/>`;
+    let bright='',dark='';
+    // Short paired needles follow drooping branchlets instead of flat hatch marks.
+    for(let j=0;j<30;j++){
+      const depth=.27+(j%6)*.105,y=top+(bottom-top)*depth,side=j%2?1:-1;
+      const x=200+side*w*depth*(.12+((j*7)%11)*.058),len=8+(j%4)*2;
+      for(let k=0;k<4;k++){
+        const bx=x+side*k*2,by=y+k*2.8;
+        const segment=`M${n(bx)} ${n(by)}l${n(side*(len-k))} ${n(2+k*.3)}M${n(bx)} ${n(by)}l${n(-side*3)} 6`;
+        if(j%3)bright+=segment;else dark+=segment;
+      }
+    }
+    branches+=`<defs><clipPath id="${id}-tier-${i}"><path d="${outline}"/></clipPath></defs><g clip-path="url(#${id}-tier-${i})"><path d="${dark}" fill="none" stroke="#063e2c" stroke-width="1.6" opacity=".65" stroke-linecap="round"/><path d="${bright}" fill="none" stroke="#69bb85" stroke-width="1" opacity=".3" stroke-linecap="round"/></g><path d="${snow}" fill="none" stroke="#e0f4ea" stroke-width="2" stroke-linecap="round" opacity=".85"/>`;
     const gy=bottom-31;
-    branches+=`<path d="M${200-w*.7} ${gy-9}Q200 ${gy+32} ${200+w*.7} ${gy-9}" fill="none" stroke="#d9be59" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/><path d="M${200-w*.84} ${gy+8}Q200 ${gy+49} ${200+w*.84} ${gy+8}" fill="none" stroke="#244c36" stroke-width="3"/>`;
-    for(let j=0;j<7;j++){const x=200-w*.78+j*w*1.56/6,y=gy+9+18*(1-Math.pow((j-3)/3,2));lights+=`<ellipse cx="${x}" cy="${y+3}" rx="3.4" ry="5" fill="${['#5dc9e5','#edc45c','#f6737a','#78da90'][(i+j)%4]}" opacity=".9"/>`;}
-    for(let j=0;j<12;j++){const y=top+35+(j*13)%58,x=200+(j%2?1:-1)*(.2+(j%4)*.16)*(y-top)/(bottom-top)*w;needles+=`<path d="m${x} ${y} 6 7m-9-1 5 5" stroke="${j%2?'#064830':'#62c08b'}" opacity=".28" stroke-width="2" stroke-linecap="round"/>`;}
+    branches+=`<path d="M${n(200-w*.7)} ${gy-9}Q200 ${gy+32} ${n(200+w*.7)} ${gy-9}" fill="none" stroke="#efd477" stroke-width="2.2" stroke-dasharray=".5 5.5" stroke-linecap="round"/><path d="M${n(200-w*.84)} ${gy+8}Q200 ${gy+49} ${n(200+w*.84)} ${gy+8}" fill="none" stroke="#113c2c" stroke-width="1.8"/>`;
+    for(let j=0;j<9;j++){
+      const x=n(200-w*.78+j*w*1.56/8),y=n(gy+9+18*(1-Math.pow((j-4)/4,2))),color=['#6ed5f2','#ffdc75','#f97183','#75e5a4'][(i+j)%4];
+      lights+=`<g><circle cx="${x}" cy="${y+3}" r="7" fill="${color}" opacity=".13"/><path d="M${x} ${y-3}v3" stroke="#b7a767" stroke-width="2"/><ellipse cx="${x}" cy="${y+3}" rx="3.3" ry="4.5" fill="${color}"/><ellipse cx="${n(x-.9)}" cy="${n(y+1.8)}" rx="1" ry="1.8" fill="#fff" opacity=".65"/></g>`;
+    }
   }
-  return `<svg class="community-tree-art" viewBox="0 0 400 500" aria-hidden="true"><ellipse cx="200" cy="470" rx="187" ry="23" fill="#c9d4e4"/><path d="M17 471Q200 440 383 471" fill="none" stroke="#eef4ff" stroke-width="3"/><rect x="185" y="407" width="31" height="61" rx="5" fill="#79502e"/>${branches}${needles}${lights}<path class="tree-star" d="m200 22 10 23 25 2-19 17 6 25-22-14-22 14 6-25-19-17 25-2z" fill="#ffda62" stroke="#d69e24" stroke-width="2"/><path d="m200 32 5 12" stroke="#fff6d5" stroke-width="3" stroke-linecap="round"/><g><rect x="111" y="442" width="47" height="36" rx="3" fill="#e83857"/><rect x="108" y="439" width="53" height="9" rx="3" fill="#ff566b"/><path d="M130 439h7v39h-7z" fill="#ffd46d"/><rect x="234" y="449" width="36" height="29" rx="2" fill="#328fe0"/><path d="M247 449h6v29h-6z" fill="#e5f1ff"/><rect x="268" y="459" width="35" height="20" rx="3" fill="#9351e0"/><path d="M281 459h5v20h-5z" fill="#f5d95d"/></g></svg>`;
+  const gift=(x,y,w,h,color)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${color}"/><path d="M${x+w*.65} ${y}h${w*.35}v${h}h-${w*.35}z" fill="#101326" opacity=".18"/><rect x="${x-2}" y="${y-3}" width="${w+4}" height="7" rx="2" fill="${color}"/><path d="M${x+w*.45} ${y-3}h6v${h+3}h-6z" fill="#ffe49b"/><path d="M${x+w*.5} ${y-3}c-18-15-18 4 0 0c18-15 18 4 0 0" fill="none" stroke="#ffe49b" stroke-width="2.5"/></g>`;
+  return `<svg class="community-tree-art" viewBox="0 0 400 500" aria-hidden="true"><defs><linearGradient id="${id}-fir" x1="0" y1="0" x2="1" y2=".65"><stop stop-color="#287c54"/><stop offset=".36" stop-color="#278859"/><stop offset=".7" stop-color="#146443"/><stop offset="1" stop-color="#093f2e"/></linearGradient><linearGradient id="${id}-trunk"><stop stop-color="#42291b"/><stop offset=".45" stop-color="#976637"/><stop offset="1" stop-color="#42291b"/></linearGradient><linearGradient id="${id}-snow" x2="0" y2="1"><stop stop-color="#eff6ff"/><stop offset="1" stop-color="#a6b7cf"/></linearGradient><linearGradient id="${id}-star" x2=".7" y2="1"><stop stop-color="#fff2a5"/><stop offset=".55" stop-color="#ffda62"/><stop offset="1" stop-color="#efa82c"/></linearGradient></defs><path d="M13 474Q78 445 161 455Q272 435 387 474v10H13Z" fill="url(#${id}-snow)"/><path d="M15 474Q176 447 385 474" fill="none" stroke="#f4f8ff" stroke-width="3"/><ellipse cx="200" cy="466" rx="83" ry="10" fill="#566c8d" opacity=".2"/><rect x="185" y="407" width="31" height="61" rx="5" fill="url(#${id}-trunk)"/>${branches}${lights}<path class="tree-star" d="m200 22 10 23 25 2-19 17 6 25-22-14-22 14 6-25-19-17 25-2z" fill="url(#${id}-star)" stroke="#d69e24" stroke-width="2"/><path d="m200 32 5 12" stroke="#fff9df" stroke-width="3" stroke-linecap="round"/>${gift(111,442,47,36,'#ed3a57')}${gift(159,461,26,18,'#2ebd84')}${gift(234,449,36,29,'#3699ee')}${gift(272,459,38,20,'#9852ea')}</svg>`;
 }
 function communityTreeBanner(){
   if(!window.W3_NEW_DESIGN)return '';

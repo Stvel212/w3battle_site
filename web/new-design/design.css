@@ -910,3 +910,12 @@ html.d2.new-design .members-page .member-actions .btn{border-radius:999px!import
 html.d2.new-design .tree-page .tree-editor .tree-join{border-radius:999px!important}
 html.d2.new-design .members-page .member-identity b,html.d2.new-design .tree-recent-item b{color:#39e0df}
 html.d2.new-design[data-design-theme=light] .members-page .member-identity b,html.d2.new-design[data-design-theme=light] .tree-recent-item b{color:#087b83}
+/* The night scene spans the available page width, with the editor alongside it. */
+html.d2.new-design[data-page=tree] #app > .wrap{width:100%;max-width:none;box-sizing:border-box;padding-inline:28px}
+html.d2.new-design .tree-page .tree-layout{grid-template-columns:minmax(0,1fr) clamp(320px,24%,400px);gap:24px}
+html.d2.new-design .tree-page .tree-stage{min-width:0;min-height:680px;box-sizing:border-box;display:grid;grid-template-rows:1fr auto;padding:14px 24px 18px;border-radius:26px;background:radial-gradient(ellipse at 50% 56%,#c5b58c1b,transparent 43%),radial-gradient(ellipse at 87% 8%,#8391b91f,transparent 24%),linear-gradient(165deg,#060a18,#111a34)}
+html.d2.new-design .tree-page .tree-scene{align-self:center;max-width:500px;filter:none}
+html.d2.new-design .tree-page .tree-scene>.community-tree-art{filter:drop-shadow(0 8px 9px #0003)}
+html.d2.new-design .tree-page .tree-moon{width:66px;height:66px;right:9%;top:5%;background:radial-gradient(circle at 35% 30%,#eee9cf,#c4c0a4);box-shadow:0 0 42px 14px #e4dfbc13}
+@media(min-width:761px) and (max-width:1100px){html.d2.new-design .tree-page .tree-layout{grid-template-columns:minmax(0,1fr) 300px;gap:18px}html.d2.new-design .tree-page .tree-stage{min-height:560px;padding-inline:12px}}
+@media(max-width:760px){html.d2.new-design[data-page=tree] #app>.wrap{padding-inline:14px}html.d2.new-design .tree-page .tree-layout{grid-template-columns:minmax(0,1fr);gap:18px}html.d2.new-design .tree-page .tree-stage{min-height:0;padding:12px 10px 16px;border-radius:22px}html.d2.new-design .tree-page .tree-scene{max-width:420px}html.d2.new-design .tree-page .tree-moon{width:36px;height:36px;right:8%}}

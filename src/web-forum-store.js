@@ -1,10 +1,10 @@
 import { ApiError, gameFrom, requirePosting } from './web-common.js';
+import { ownerIds } from './web-auth-identity.js';
 
 export const EDIT_MINUTES = 1440;
 export const EDIT_MS = EDIT_MINUTES * 60000;
 export const isStaff = user => ['moderator', 'admin', 'owner'].includes(user?.role);
-export const isOwner = (env, id) => String(env.WEB_OWNER_BNET_IDS || '')
-  .split(/[\s,;]+/).filter(value => /^[1-9]\d{0,19}$/.test(value)).includes(String(id));
+export const isOwner = (env, id) => ownerIds(env).includes(String(id));
 export const userRole = (env, user) => isOwner(env, user.id) ? 'owner'
   : ['moderator', 'admin'].includes(user.role) ? user.role : null;
 

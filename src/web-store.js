@@ -1,3 +1,4 @@
+import {localizedStore,storeLanguage,validateTranslations,translateStore} from './web-store-translations.js';
 import {storeImage} from './web-store-images.js';
 import {ApiError,json,readJson,requireUser,requireStaff,requirePosting,assertMutation,textField,integer,rateLimit} from './web-common.js';
 import {refreshIdentity} from './web-auth-identity.js';
@@ -7,7 +8,7 @@ const identifier=value=>{
   return value.toLowerCase();
 };
 const option=(value,allowed)=>{if(!allowed.includes(value))throw new ApiError(400,'invalid_option');return value;};
-const view=row=>({...row,features:JSON.parse(row.features),published:row.published===undefined?undefined:!!row.published});
+const view=(row,locale,admin=false)=>localizedStore(row,locale,admin);
 const state=(row,now)=>row.revoked_at!==null?'revoked':row.expires_at!==null&&row.expires_at<=now?'expired':'active';
 const pageOf=url=>integer(Number(url.searchParams.get('page')||1),1,100000,'invalid_page');
 const searchPattern=q=>'%'+q.replace(/[\\%_]/g,'\\$&')+'%';
@@ -21,16 +22,17 @@ async function write(ctx,statement,action,target,details){
   return result.results?.[0];
 }
 async function catalog(ctx,admin){
-  const {url,db}=ctx,page=pageOf(url),size=24;
+  const {url,db}=ctx,page=pageOf(url),size=24,locale=storeLanguage(url.searchParams.get('lang')||'ru');
+  const translationPath='$.'+JSON.stringify(locale);
   const q=textField(url.searchParams.get('q')||'',80,'invalid_search',0),category=textField(url.searchParams.get('category')||'',40,'invalid_category',0);
-  const where=`${admin?'1':'published=1'} AND (title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\') AND (?='' OR category=?)`;
-  const args=[searchPattern(q),searchPattern(q),category,category];
+  const where=`${admin?'1':'published=1'} AND (title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR json_extract(translations,?) LIKE ? ESCAPE '\\') AND (?='' OR category=?)`;
+  const args=[searchPattern(q),searchPattern(q),translationPath,searchPattern(q),category,category];
   const [items,total,categories]=await Promise.all([
-    db.prepare(`SELECT image_id,id,title,category,description,features,icon,color,days,published,sort_order,revision FROM web_store_services WHERE ${where} ORDER BY sort_order,title COLLATE NOCASE,id LIMIT ? OFFSET ?`).bind(...args,size,(page-1)*size).all(),
+    db.prepare(`SELECT source_lang,translations,image_id,id,title,category,description,features,icon,color,days,published,sort_order,revision FROM web_store_services WHERE ${where} ORDER BY sort_order,title COLLATE NOCASE,id LIMIT ? OFFSET ?`).bind(...args,size,(page-1)*size).all(),
     db.prepare(`SELECT count(*) AS total FROM web_store_services WHERE ${where}`).bind(...args).first(),
-    db.prepare(`SELECT category,count(*) AS total FROM web_store_services WHERE ${admin?'1':'published=1'} GROUP BY category ORDER BY category COLLATE NOCASE`).all()
+    db.prepare(`SELECT category,COALESCE(NULLIF(MAX(json_extract(translations,?)),''),category) AS label,count(*) AS total FROM web_store_services WHERE ${admin?'1':'published=1'} GROUP BY category ORDER BY category COLLATE NOCASE`).bind(translationPath+'.category').all()
   ]);
-  return json({items:items.results.map(view),total:total.total,categories:categories.results,page,pages:Math.max(1,Math.ceil(total.total/size))});
+  return json({items:items.results.map(row=>view(row,locale,admin)),total:total.total,categories:categories.results.map(row=>row.label===row.category?{category:row.category,total:row.total}:row),page,pages:Math.max(1,Math.ceil(total.total/size))});
 }
 async function grants(ctx,admin){
   requireUser(ctx);
@@ -43,7 +45,7 @@ async function grants(ctx,admin){
   ]);
   return json({items:items.results.map(row=>{
     const {user_id,granted_by,revoked_by,note,revoke_reason,...publicRow}=row;
-    return {...view(publicRow),status:state(row,ctx.now),...(admin?{note,revoke_reason}:{})};
+    return {...view(publicRow,storeLanguage(ctx.url.searchParams.get('lang')||'ru'),admin),status:state(row,ctx.now),...(admin?{note,revoke_reason}:{})};
   }),total:total.total,page,pages:Math.max(1,Math.ceil(total.total/size)),now:ctx.now});
 }
 export async function storeRoute(ctx){
@@ -56,14 +58,14 @@ export async function storeRoute(ctx){
     if(path.endsWith('/catalog'))return catalog(ctx,admin);
     if(path==='/store/mine'||path==='/admin/store/grants')return grants(ctx,admin);
     if(path==='/store/item'){
-      const row=await db.prepare('SELECT image_id,id,title,category,description,features,icon,color,days,published FROM web_store_services WHERE id=? AND published=1').bind(identifier(url.searchParams.get('id'))).first();
-      if(!row)throw new ApiError(404,'service_not_found');return json(view(row));
+      const row=await db.prepare('SELECT source_lang,translations,image_id,id,title,category,description,features,icon,color,days,published FROM web_store_services WHERE id=? AND published=1').bind(identifier(url.searchParams.get('id'))).first();
+      if(!row)throw new ApiError(404,'service_not_found');return json(view(row,storeLanguage(url.searchParams.get('lang')||'ru')));
     }
     throw new ApiError(405,'method_not_allowed');
   }
   assertMutation(request);requireStaff(ctx,'admin');requirePosting(ctx);
   await rateLimit(ctx,'store-write',60);
-  const body=await readJson(request);
+  const body=await readJson(request,262144);
   if(!body||typeof body!=='object'||Array.isArray(body))throw new ApiError(400,'invalid_body');
   const id=identifier(body.id);
   if(path==='/admin/store/save'){
@@ -75,12 +77,18 @@ export async function storeRoute(ctx){
     if(typeof body.published!=='boolean')throw new ApiError(400,'invalid_published');
     const imageId=body.image_id?identifier(body.image_id):'';
     if(imageId&&!await db.prepare('SELECT 1 FROM web_store_images WHERE id=?').bind(imageId).first())throw new ApiError(400,'invalid_store_image');
-    const values=[imageId,title,category,description,features,icon,color,days,Number(body.published),sort];
+    const sourceLang=storeLanguage(body.source_lang||'ru');
+    if(body.auto_translate!==undefined&&typeof body.auto_translate!=='boolean')throw new ApiError(400,'invalid_store_translations');
+    const previous=revision?await db.prepare('SELECT * FROM web_store_services WHERE id=?').bind(id).first():null;
+    if(revision&&previous?.revision!==revision)throw new ApiError(409,'store_conflict');
+    let translations=validateTranslations(body.translations||{});
+    if(body.auto_translate){await rateLimit(ctx,'store-translate',10);translations=await translateStore(ctx.env,db,{source_lang:sourceLang,title,category,description,features:JSON.parse(features)},previous,translations);}
+    const values=[sourceLang,JSON.stringify(translations),imageId,title,category,description,features,icon,color,days,Number(body.published),sort];
     if(revision===0){
-      await write(ctx,db.prepare(`INSERT INTO web_store_services(id,image_id,title,category,description,features,icon,color,days,published,sort_order,created_by,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id,...values,ctx.user.id,ctx.now,ctx.now),'store.create',id,title);
+      await write(ctx,db.prepare(`INSERT INTO web_store_services(id,source_lang,translations,image_id,title,category,description,features,icon,color,days,published,sort_order,created_by,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id,...values,ctx.user.id,ctx.now,ctx.now),'store.create',id,title);
     }else{
-      await write(ctx,db.prepare(`UPDATE web_store_services SET image_id=?,title=?,category=?,description=?,features=?,icon=?,color=?,days=?,published=?,sort_order=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?`).bind(...values,ctx.now,id,revision),'store.edit',id,title);
+      await write(ctx,db.prepare(`UPDATE web_store_services SET source_lang=?,translations=?,image_id=?,title=?,category=?,description=?,features=?,icon=?,color=?,days=?,published=?,sort_order=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?`).bind(...values,ctx.now,id,revision),'store.edit',id,title);
     }
     return json({ok:true,id,revision:revision+1});
   }
@@ -96,8 +104,8 @@ export async function storeRoute(ctx){
     const service=await db.prepare('SELECT title FROM web_store_services WHERE id=? AND published=1').bind(serviceId).first();
     if(!service)throw new ApiError(404,'service_not_found');
     const expires=days?ctx.now+days*86400000:null;
-    await write(ctx,db.prepare(`INSERT INTO web_store_grants(id,service_id,user_id,image_id,title,category,description,features,icon,color,days,granted_by,granted_at,expires_at,note)
-      SELECT ?,s.id,?,s.image_id,s.title,s.category,s.description,s.features,s.icon,s.color,?,?,?,?,? FROM web_store_services s
+    await write(ctx,db.prepare(`INSERT INTO web_store_grants(id,service_id,user_id,source_lang,translations,image_id,title,category,description,features,icon,color,days,granted_by,granted_at,expires_at,note)
+      SELECT ?,s.id,?,s.source_lang,s.translations,s.image_id,s.title,s.category,s.description,s.features,s.icon,s.color,?,?,?,?,? FROM web_store_services s
       WHERE s.id=? AND s.published=1 AND NOT EXISTS (SELECT 1 FROM web_store_grants g WHERE g.service_id=s.id AND g.user_id=? AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at>?))`)
       .bind(id,target.id,days,ctx.user.id,ctx.now,expires,note,serviceId,target.id,ctx.now),'store.grant',target.battletag,service.title+' · '+(days?days+' days':'permanent'));
     return json({ok:true,id});

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {fixture,webRequest} from './web-auth-helpers.js';
 import {webRoute} from '../src/web-router.js';
 import {ApiError} from '../src/http.js';
+import {backfillStoreTranslations} from '../src/web-store-translations.js';
 
 async function call(env,path,user,body,extra={}){
  const req=webRequest(path,{user,...(body===undefined?{}:{method:'POST',body}),...extra});
@@ -10,6 +11,45 @@ async function call(env,path,user,body,extra={}){
 }
 const service=(overrides={})=>({id:crypto.randomUUID(),title:'VIP',category:'Privileges',description:'A community service',features:['First benefit','Second benefit'],icon:'crown',color:'gold',days:30,published:true,sort_order:0,revision:0,...overrides});
 const grant=s=>({id:crypto.randomUUID(),service_id:s.id,battletag:'alice#1234',days:30,note:'Internal staff note'});
+
+test('automatic translations are cached, searched and switched across catalog, detail and personal inventory',async t=>{
+ const env=await fixture(t),calls=[];env.AI={run:async(model,input)=>{calls.push(input);assert.equal(model,'@cf/meta/m2m100-1.2b');return {translated_text:input.target_lang+':'+input.text};}};
+ const s=service({title:'Тест',category:'Скины',description:'Тест',features:['Тест'],source_lang:'ru',auto_translate:true});
+ assert.equal((await call(env,'/admin/store/save','admin',s)).status,200);
+ assert.equal(calls.length,18,'two unique phrases across nine targets');
+ let english=await(await call(env,'/store/catalog?lang=en&q=en%3A')).json();
+ assert.equal(english.total,1);assert.equal(english.items[0].title,'en:Тест');assert.deepEqual(english.items[0].features,['en:Тест']);
+ assert.equal(english.categories[0].label,'en:Скины');assert.equal(english.categories[0].category,'Скины');
+ assert.equal('translations' in english.items[0],false);
+ assert.equal((await(await call(env,'/store/item?id='+s.id+'&lang=ko')).json()).description,'ko:Тест');
+ assert.equal((await(await call(env,'/store/catalog?lang=ru')).json()).items[0].title,'Тест');
+ const admin=(await(await call(env,'/admin/store/catalog?lang=en','admin')).json()).items[0];
+ assert.equal(admin.title,'Тест');assert.equal(Object.keys(admin.translations).length,9);
+ assert.equal((await call(env,'/admin/store/save','admin',{...s,revision:1,translations:admin.translations})).status,200);assert.equal(calls.length,18);
+ const edited=structuredClone(admin.translations);edited.en.title='Approved translation';
+ assert.equal((await call(env,'/admin/store/save','admin',{...s,revision:2,translations:edited})).status,200);assert.equal(calls.length,18);
+ await call(env,'/admin/store/grant','admin',grant(s));
+ assert.equal((await(await call(env,'/store/mine?lang=en','alice')).json()).items[0].title,'Approved translation');
+ assert.equal((await call(env,'/admin/store/save','admin',{...s,title:'Новый',revision:3,translations:edited})).status,200);
+ assert.equal((await(await call(env,'/store/catalog?lang=en')).json()).items[0].title,'en:Новый');
+ assert.equal((await(await call(env,'/store/mine?lang=en','alice')).json()).items[0].title,'Approved translation','existing grants keep their original description');
+ assert.equal((await call(env,'/store/catalog?lang=bad')).status,400);
+ assert.equal((await call(env,'/admin/store/save','admin',service({source_lang:'bad'}))).status,400);
+ assert.equal((await call(env,'/admin/store/save','admin',service({translations:{en:{title:'x'.repeat(241)}}}))).status,400);
+});
+
+test('translation outage keeps the saved service unchanged and existing services can be backfilled',async t=>{
+ const env=await fixture(t),s=service();await call(env,'/admin/store/save','admin',s);await call(env,'/admin/store/grant','admin',grant(s));
+ assert.equal((await call(env,'/admin/store/save','admin',{...s,revision:1,title:'Unsaved',auto_translate:true})).status,503);
+ assert.equal(env.db.prepare('SELECT title FROM web_store_services WHERE id=?').get(s.id).title,s.title);
+ env.AI={run:async()=>{throw Error('Provider unavailable');}};
+ assert.equal((await call(env,'/admin/store/save','admin',{...s,revision:1,auto_translate:true})).status,503);
+ env.AI={run:async(model,{text,target_lang})=>({translated_text:target_lang+':'+text})};
+ await backfillStoreTranslations(env.DB,env);
+ assert.equal((await(await call(env,'/store/item?id='+s.id+'&lang=fr')).json()).title,'fr:VIP');
+ assert.equal((await(await call(env,'/store/mine?lang=fr','alice')).json()).items[0].title,'fr:VIP');
+ assert.equal(env.db.prepare('SELECT revision FROM web_store_services WHERE id=?').get(s.id).revision,2);
+});
 
 test('store images require admin uploads, stay private in drafts and survive in grant snapshots',async t=>{
  const env=await fixture(t),objects=new Map();

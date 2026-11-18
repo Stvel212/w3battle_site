@@ -1,3 +1,4 @@
+import {backfillStoreTranslations} from './web-store-translations.js';
 import {
   ApiError,
   VERSION,
@@ -254,7 +255,8 @@ export default {
   },
   // Decides due custom games at T0 + 60 s even when no request arrives, and
   // retries the bot lobby links a failure left out.
-  async scheduled(controller, env) {
+  async scheduled(controller, env, ctx) {
+    if(env.AI&&ctx)ctx.waitUntil(backfillStoreTranslations(primary(env),env).catch(()=>console.error("store_translation_job_failed")));
     // The bell's news to those who want it in Discord, every five minutes; first, so a step
     // after it that fails does not hold it back.
     new Date(controller.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0

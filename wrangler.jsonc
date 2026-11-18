@@ -15,6 +15,7 @@
     // Mirrors outside Cloudflare that the worker answers as themselves (src/mirror.js).
     "MIRROR_HOSTS": "ru.w3battle.net"
   },
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

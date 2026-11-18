@@ -1,3 +1,4 @@
+let shopLanguageState=null;
 pages.store=async function(id){
  const staff=(ROLE_RANK[AUTH.user?.role]||0)>=2;
  app.innerHTML=`<div class="wrap"><main class="page shop-page shop-ui community-page"><header class="shop-hero"><div><span class="eyebrow">W3BATTLE · SURVIVAL CHAOS</span><h1>${shopText('title')}</h1><p>${shopText('subtitle')}</p><div class="shop-actions"><a class="btn primary" href="/me?tab=services">${shopIcon('gift')}${shopText('mine')}</a>${staff?`<a class="btn" href="/admin/store">${shopText('manage')} →</a>`:''}</div></div><div class="shop-hero-art" aria-hidden="true">${shopIcon('crown')}<span>W3</span></div></header><div data-store-content>${loadingBox()}</div></main></div>`;
@@ -11,15 +12,15 @@ pages.store=async function(id){
   }catch(e){if(root.isConnected)root.innerHTML=`<a class="back" href="/store">← ${shopText('back')}</a><div class="shop-empty" role="alert">${esc(e.message)}</div>`;}return;
  }
  root.innerHTML=`<div class="shop-layout"><aside class="shop-categories"><h2>${shopText('categories')}</h2><nav data-shop-categories></nav></aside><section><form class="shop-search"><label class="sr-only" for="shop-search">${shopText('search')}</label><input type="search" id="shop-search" name="q" placeholder="${shopText('search')}" maxlength="80"><button class="btn" type="submit">${shopText('search')}</button></form><div data-shop-results></div></section></div>`;
- let query='',category='',page=1,generation=0;
+ let {query='',category='',page=1}=shopLanguageState||{};shopLanguageState=null;let generation=0;root.querySelector('input[name=q]').value=query;
  const results=root.querySelector('[data-shop-results]'),categories=root.querySelector('[data-shop-categories]');
  async function load(){const token=++generation;results.innerHTML=loadingBox();
   try{const data=await shopAPI('/store/catalog?'+new URLSearchParams({q:query,category,page}));if(!root.isConnected||token!==generation)return;
-   categories.innerHTML=`<button class="${!category?'selected':''}" data-category="">${shopText('all')}<span>${data.categories.reduce((n,c)=>n+c.total,0)}</span></button>`+data.categories.map(c=>`<button class="${category===c.category?'selected':''}" data-category="${esc(c.category)}">${esc(c.category)}<span>${c.total}</span></button>`).join('');
+   categories.innerHTML=`<button class="${!category?'selected':''}" data-category="">${shopText('all')}<span>${data.categories.reduce((n,c)=>n+c.total,0)}</span></button>`+data.categories.map(c=>`<button class="${category===c.category?'selected':''}" data-category="${esc(c.category)}">${esc(c.label||c.category)}<span>${c.total}</span></button>`).join('');
    results.innerHTML=`<div class="shop-section-head"><h2>${shopText('catalog')}</h2><span class="muted">${fmtInt(data.total)}</span></div><div class="shop-grid">${data.items.map(i=>shopCard(i)).join('')}</div>${!data.items.length?`<div class="shop-empty">${shopIcon('gift')}<h3>${shopText(query||category?'noResults':'empty')}</h3><p>${shopText('emptyHint')}</p>${staff?`<a class="btn" href="/admin/store">${shopText('create')}</a>`:''}</div>`:''}${shopPager(data)}`;
   }catch(e){if(root.isConnected&&token===generation){results.innerHTML=`<div class="shop-empty" role="alert">${esc(e.message)}<button class="btn" data-retry>${shopText('retry')}</button></div>`;}}
  }
  root.querySelector('form').onsubmit=e=>{e.preventDefault();query=e.target.elements.q.value.trim();page=1;load();};
  root.onclick=e=>{const c=e.target.closest('[data-category]'),p=e.target.closest('[data-shop-page]');if(c){category=c.dataset.category;page=1;load();}if(p){page=Number(p.dataset.shopPage);load();}if(e.target.closest('[data-retry]'))load();};
- route.captureLanguageState=()=>{};await load();
+ route.captureLanguageState=()=>{shopLanguageState={query,category,page};};await load();
 };

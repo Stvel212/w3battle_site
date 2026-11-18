@@ -23,6 +23,7 @@ function shell() {
   const m = me();
   $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "map", "lab", "labstats", "tiers", "builds", "balance", "discord"]), designButtons();
   mobileNavSync();
+  gameActivitySync();
   const lb = $("#login"), uc = $("#userchip");
   if (lb) {
     const show = !AUTH.user && (AUTH.available || !1);

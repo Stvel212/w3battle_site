@@ -1,0 +1,19 @@
+.game-activity {
+  display: grid;
+  grid-template-columns: 8px auto;
+  justify-content: center;
+  align-content: center;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 8px 10px;
+  color: var(--fg);
+  font-family: var(--f-body);
+  text-align: center;
+}
+.game-activity i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.game-activity.is-current i { background: #32d695; box-shadow: 0 0 8px #32d69530; }
+.game-activity b { font-size: 18px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.game-activity small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; line-height: 1.25; }
+html.d2 .nsocial .game-activity { flex: 0 0 100%; }
+.mobile-menu-group .game-activity { margin-top: 8px; }

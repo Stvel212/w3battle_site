@@ -14,6 +14,7 @@ import {
   submitReport,
 } from "./reporting.js";
 import { leaderboard, profile, profiles, recentMatches, summary } from "./queries.js";
+import { gameActivity } from "./game-activity.js";
 import { client } from "./site-client.js";
 import { webPage } from "./web-page.js";
 import { webRoute } from "./web-router.js";
@@ -83,6 +84,9 @@ export async function handle(request, env, ctx) {
   if (replay) return replay;
   const community = await webRoute(request, env, db, url);
   if (community) return community;
+  // A frequently refreshed read-only snapshot does not need to settle ratings.
+  if (url.pathname === "/v1/activity" && ["GET", "HEAD"].includes(request.method))
+    return json(await gameActivity(db), 200, { "Cache-Control": "public, max-age=15" });
   if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/exports/")) {
     await settleCustomGames(db);
     await settleMmr(db);
@@ -224,6 +228,7 @@ export async function handle(request, env, ctx) {
         "/v1/profiles",
         "/v1/matches",
         "/v1/summary",
+        "/v1/activity",
         "/v1/reporting",
         "/v1/bot",
         "/exports/daily/",

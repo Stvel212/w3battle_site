@@ -21,7 +21,7 @@ function mobileNavigationHtml() {
   const groups = NAV_GROUPS.filter(([, keys]) => keys.some(navShown)).map(([group, keys]) => `<section class="mobile-menu-group"><h3>${t("d2.ng." + group)}</h3><div class="mobile-menu-grid">${keys.filter(navShown).map(key => {
     const external = !!SUPPORT_LINKS[key] || key === "discord", name = SUPPORT_LINKS[key]?.[0] || t("nav." + key);
     return `<a class="mobile-menu-tile${key === "discord" ? " mobile-discord" : ""}" href="${esc(navHref(key))}"${external ? ' target="_blank" rel="noopener"' : ` data-mobile-route="${key}"`}>${mobileIcon(key)}<span>${esc(name)}${NAV_BETA.includes(key) ? `<small>${t("common.beta")}</small>` : ""}</span></a>`;
-  }).join("")}</div></section>`).join("");
+  }).join("")}</div>${group === "community" ? gameActivityHtml() : ""}</section>`).join("");
   return `<div id="mobile-menu" class="mobile-menu" hidden>
     <div class="mobile-menu-shade" data-mobile-close></div>
     <section class="mobile-menu-panel" tabindex="-1">

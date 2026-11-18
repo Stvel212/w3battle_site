@@ -30,6 +30,19 @@ test('directory exposes viewer friendship status without leaking account identif
   const owners=await(await call(env,'members?page=1&role=owner')).json();
   assert.equal(owners.total,2);assert.ok(owners.items.every(x=>x.role==='owner'&&x.badge==='owner'));
 });
+test('Stvel precedes Deadnoobs among owners without changing roles or promoting a namesake',async t=>{
+  const env=await fixture(t);
+  env.WEB_ADDITIONAL_OWNER_BNET_IDS='102';
+  env.db.prepare('UPDATE web_users SET battletag=? WHERE id=?').run('Stvel#2381','101');
+  env.db.prepare('UPDATE web_users SET battletag=? WHERE id=?').run('Deadnoobs#21401','102');
+  env.db.prepare('UPDATE web_users SET battletag=? WHERE id=?').run('Stvel#9999','104');
+  for(const query of ['members?page=1','members?page=1&role=owner','members?page=1&role=staff']){
+    const data=await(await call(env,query)).json();
+    assert.deepEqual(data.items.slice(0,2).map(x=>[x.tag,x.role]),[['Stvel#2381','owner'],['Deadnoobs#21401','owner']]);
+  }
+  const ordinary=await(await call(env,'members?page=1&role=member&q=Stvel')).json();
+  assert.equal(ordinary.items[0].tag,'Stvel#9999');assert.equal(ordinary.items[0].role,null);
+});
 const toy={shape:'star',color:'gold',wish:'Счастья в новом году!'};
 test('tree supports all six decorations, blank wishes, durable positions and safe placement bounds',async t=>{
  const env=await fixture(t);

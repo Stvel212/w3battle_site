@@ -26,7 +26,7 @@ export async function communityRoute(ctx) {
     const privileged=`(${ownerSql}) OR u.role IN ('admin','moderator') OR u.balance_role IN ('developer','helper') OR u.lobby_admin=1`;
     const filter=role==='all'?'1':role==='staff'?privileged:role==='member'?`NOT (coalesce((${privileged}),0))`:role==='owner'?ownerSql:`NOT (${ownerSql}) AND coalesce(u.role,'member')=?`;
     const filterArgs=role==='all'?[]:['owner','staff','member'].includes(role)?owners:[...owners,role];
-    const order=page?`CASE WHEN ${ownerSql} THEN 6 WHEN u.role='admin' THEN 5 WHEN u.role='moderator' THEN 4 WHEN u.balance_role='developer' THEN 3 WHEN u.lobby_admin=1 THEN 2 WHEN u.balance_role='helper' THEN 1 ELSE 0 END DESC,`:'';
+    const order=page?`CASE WHEN ${ownerSql} THEN 6 WHEN u.role='admin' THEN 5 WHEN u.role='moderator' THEN 4 WHEN u.balance_role='developer' THEN 3 WHEN u.lobby_admin=1 THEN 2 WHEN u.balance_role='helper' THEN 1 ELSE 0 END DESC, CASE WHEN u.battletag='Stvel#2381' COLLATE NOCASE THEN 0 ELSE 1 END,`:'';
     if(page){
       const staff=await db.prepare(`SELECT count(*) AS total FROM web_users u WHERE u.battletag LIKE ? ESCAPE '\\' AND (${filter}) AND (${privileged})`).bind(pattern,...filterArgs,...owners).first();
       size=Math.max(12,Math.ceil(staff.total/4)*4);

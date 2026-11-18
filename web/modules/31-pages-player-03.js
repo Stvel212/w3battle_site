@@ -37,7 +37,7 @@ pages.player = async function(tag) {
     return;
   }
 // These public profile labels are cosmetic; authorization uses Battle.net IDs on the server.
-  const profileOwners = new Set(["tigercubtw#2620", "deadnoobs#21401"]);
+  const profileOwners = new Set(["tigercubtw#2620", "deadnoobs#21401", "stvel#2381"]);
   const realTag = p ? p.tag : (all.realTag || tag);
   p && !p.region && all.rows.length && (p.region = all.rows[0].p.region);
   const isMe = me() && sameTag(me(), realTag);

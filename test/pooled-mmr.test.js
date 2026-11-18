@@ -185,7 +185,7 @@ test("API contract and health advertise the active policy while the shell loads 
     assert.ok(contract.policy.ranking.includes(initial === 1000 ? "Plackett-Luce" : "pooled"));
     assert.match(html, /id="app"/);
     assert.doesNotMatch(html, /1,000 MMR|1,500 MMR/);
-    assert.equal(response.headers.get("Cache-Control"), "no-cache");
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
     if (initial === 1000) e.db.exec(plan(e).sql);
   }
 });

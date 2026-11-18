@@ -37,7 +37,7 @@ test('website shell is served from assets without requiring a database', async (
   const env={ASSETS:{fetch:async req=>{seen.push(new URL(req.url).pathname); return new Response('<main id="app"></main>');}}};
   const page=await webPage(request('/'),env);
   assert.equal(page.status,200); assert.match(await page.text(),/id="app"/);
-  assert.equal(page.headers.get('Cache-Control'),'no-cache');
+  assert.equal(page.headers.get('Cache-Control'),'private, no-store');
   assert.match(page.headers.get('Content-Security-Policy'),/script-src 'self';/);
   assert.doesNotMatch(page.headers.get('Content-Security-Policy'),/unsafe-eval/);
   assert.deepEqual(seen,['/index.html']);

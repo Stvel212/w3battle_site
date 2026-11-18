@@ -1,7 +1,9 @@
-// Classic remains the default. The opt-in is independent of its skin and rail settings.
+// Account defaults are supplied before first paint; explicit choices are scoped to that account.
 (() => {
  const key='w3battle:design',labels={ru:['Новый дизайн','Старый дизайн'],en:['New design','Back to classic design'],uk:['Новий дизайн','Повернутися до старого дизайну'],de:['Neues Design','Zurück zum alten Design'],fr:['Nouveau design','Revenir à l’ancien design'],pl:['Nowy wygląd','Wróć do starego wyglądu'],'pt-BR':['Novo visual','Voltar ao visual antigo'],sr:['Нови дизајн','Врати се на стари дизајн'],ko:['새 디자인','이전 디자인으로 돌아가기'],zh:['新版设计','返回旧版设计']};
- let selected='classic';try{selected=localStorage.getItem(key)==='new'?'new':'classic';}catch{}
+ const preferenceKey=window.__w3DesignSelection?.key||'w3battle:design:v2:'+(document.documentElement.dataset.designScope||'guest');
+ let selected=window.__w3DesignSelection?.selected||(document.documentElement.dataset.designDefault==='classic'?'classic':'new');
+ try{const saved=localStorage.getItem(preferenceKey);if(saved==='new'||saved==='classic')selected=saved;}catch{}
  window.W3_NEW_DESIGN=selected==='new';
  if(typeof MutationObserver==='undefined')return;
  document.documentElement.classList.toggle('new-design',window.W3_NEW_DESIGN);
@@ -33,7 +35,7 @@
  }
  document.addEventListener('click',e=>{
   if(!e.target.closest('[data-design-switch]'))return;
-  try{localStorage.setItem(key,window.W3_NEW_DESIGN?'classic':'new');}catch{return;}
+  try{localStorage.setItem(preferenceKey,window.W3_NEW_DESIGN?'classic':'new');}catch{return;}
   location.reload();
  });
  const observer=new MutationObserver(decorate);observer.observe(document.body,{childList:true,subtree:true});
@@ -51,5 +53,5 @@
    css.addEventListener('load',()=>start(true),{once:true});css.addEventListener('error',()=>start(false),{once:true});document.head.append(css);
   }
  }
- window.addEventListener('storage',e=>{if(e.key===key)location.reload();});
+ window.addEventListener('storage',e=>{if(e.key===preferenceKey)location.reload();});
 })();

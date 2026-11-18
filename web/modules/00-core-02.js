@@ -32,7 +32,12 @@ function isPagePath(path) {
 function nav(target, replace) {
   const path = String(target || "/").replace(/^#\/?/, "/");
   if (!isPagePath(path)) return void location.assign(path);
-  const url = path.replace(/[?#].*$/, "") + location.search;
+  let search=location.search;
+  if(window.W3_NEW_DESIGN){
+    const requested=new URL(path,location.origin).searchParams.get('pool');
+    if(['ladder','w3c'].includes(requested)){const params=new URLSearchParams(search);params.set('pool',requested);search='?'+params;}
+  }
+  const url = path.replace(/[?#].*$/, "") + search;
   (url !== location.pathname + location.search || replace) && history[replace ? "replaceState" : "pushState"](null, "", url);
   window.dispatchEvent(new Event("w3l:route"));
 }

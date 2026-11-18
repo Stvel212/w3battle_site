@@ -22,8 +22,24 @@ function poolSwitch() {
 function setPool(p) {
   if (!POOLS.includes(p) || p === POOL.cur) return;
   POOL.cur = p, store.set("pool", p);
+  updatePoolQuery(p);
   if(route.current === "home"){pages.home(true);return;}
   route({preserveScroll:true});
+}
+function updatePoolQuery(pool) {
+  if(!window.W3_NEW_DESIGN||!POOLS.includes(pool))return;
+  const params=new URLSearchParams(location.search);
+  if(!params.has('pool'))return;
+  params.set('pool',pool);
+  history.replaceState(history.state,'',location.pathname+'?'+params+location.hash);
+}
+function navigationPool(page) {
+  if(!window.W3_NEW_DESIGN||!['ladder','matches'].includes(page))return;
+  const pool=new URLSearchParams(location.search).get('pool');
+  if(!POOLS.includes(pool))return;
+  POOL.cur=pool;store.set('pool',pool);
+  if(page==='ladder')SV.pool=pool;
+  if(page==='matches'){MF.kind='games';MF.page=1;}
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-pool]");

@@ -13,6 +13,26 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
  const descriptions={home:'Новости и жизнь проекта',ladder:'Игроки и сезонный рейтинг',tournaments:'Соревнования и регистрация',matches:'Результаты прошедших игр',map:'Всё о Survival Chaos',guide:'Правила и первые шаги',lab:'Юниты, бонусы и способности',misc:'Ауры и другие механики',changelog:'Что нового в обновлениях',labstats:'Победы, расы и матчи',tiers:'Оценки от сообщества',builds:'Тактики и сборки игроков',admin:'Управление сообществом',mapadmin:'Редактирование обновлений',balance:'Предложения по балансу',devboard:'Задачи разработчиков',datadiff:'Изменения между версиями',gametime:'Длительность матчей',prices:'Стоимость улучшений'};
  const socialDescriptions={Patreon:'Поддержать разработку',Boosty:'Поддержать проект',PayPal:'Разовый вклад'};
  let busy=false,dialog,menuButton;
+ function hoverPanel(trigger,panel,position=()=>{}){
+  const hover=matchMedia('(hover:hover) and (pointer:fine)');let opening,closing;
+  const open=()=>{clearTimeout(closing);clearTimeout(opening);if(hover.matches)opening=setTimeout(()=>{if(!trigger.isConnected)return;position();if(!panel.matches(':popover-open'))panel.showPopover();},120);};
+  const leave=()=>{clearTimeout(opening);clearTimeout(closing);closing=setTimeout(()=>{if(!panel.matches(':hover')&&!trigger.matches(':hover')&&!panel.contains(document.activeElement)&&panel.matches(':popover-open'))panel.hidePopover();},240);};
+  trigger.addEventListener('mouseenter',open);trigger.addEventListener('mouseleave',leave);
+  panel.addEventListener('mouseenter',()=>clearTimeout(closing));panel.addEventListener('mouseleave',leave);
+  panel.addEventListener('beforetoggle',e=>trigger.setAttribute('aria-expanded',String(e.newState==='open')));
+  window.addEventListener('w3l:route',()=>{clearTimeout(opening);clearTimeout(closing);if(panel.matches(':popover-open'))panel.hidePopover();});
+ }
+ function platformMenu(link,key){
+  document.getElementById('preview-platform-'+key)?.remove();
+  const panel=document.createElement('div');panel.id='preview-platform-'+key;panel.className='preview-platform-menu';panel.popover='auto';
+  panel.innerHTML=`<a href="/${key}?pool=w3c">W3Champions</a><a href="/${key}?pool=ladder">W3Battle</a>`;
+  document.body.append(panel);link.setAttribute('aria-controls',panel.id);link.setAttribute('aria-expanded','false');
+  const position=()=>{const r=link.getBoundingClientRect();panel.style.left=(r.right+8)+'px';panel.style.top=Math.max(8,Math.min(r.top,innerHeight-112))+'px';};
+  hoverPanel(link,panel,position);
+  panel.addEventListener('click',e=>{if(e.target.closest('a'))panel.hidePopover();});
+  link.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();position();if(!panel.matches(':popover-open'))panel.showPopover();panel.querySelector('a').focus();}});
+  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){panel.hidePopover();link.focus();}});
+ }
  function closeMenu(){if(dialog?.matches(':popover-open'))dialog.hidePopover();}
  function markMenu(){
   if(!dialog)return;
@@ -29,6 +49,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   dialog=document.createElement('div');dialog.id='preview-all-menu';dialog.className='preview-all-menu';dialog.popover='auto';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-label','Все разделы сайта');
   dialog.innerHTML='<nav class="preview-all-sections" aria-label="Все разделы сайта"></nav><a class="preview-menu-promo" href="/tournament/5"><span class="preview-promo-date">29 НОЯБРЯ · 2026</span><div><span class="preview-promo-tag">ТУРНИР СООБЩЕСТВА</span><strong>SURVIVAL<br>CHAOS</strong><p>Призовой фонд<br><b>30 000 ₽</b></p><span class="preview-promo-action">Участвовать <b>→</b></span></div></a>';
   document.body.append(dialog);
+  hoverPanel(menuButton,dialog);
   menuButton.setAttribute('popovertarget',dialog.id);
   dialog.addEventListener('beforetoggle',e=>{const open=e.newState==='open';if(open)markMenu();menuButton.setAttribute('aria-expanded',String(open));menuButton.innerHTML=(open?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>':menuIcon)+'<span>Меню</span>';});
   dialog.addEventListener('click',e=>{if(e.target.closest('a[href]'))closeMenu();});
@@ -70,8 +91,15 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
    });
    all.style.setProperty('--section-count',all.children.length);
    const compact=document.createElement('div');compact.className='ngroup preview-primary-links';
-   primary.forEach(key=>{const link=nav.querySelector(`a[data-k="${key}"]`);if(link)compact.append(link);});
-   nav.replaceChildren(compact);markMenu();
+   primary.forEach(key=>{
+    const link=nav.querySelector(`a[data-k="${key}"]`);if(link)compact.append(link);
+    if(key==='home'){
+     const shop=document.createElement('span');shop.className='preview-shop-item';shop.setAttribute('aria-disabled','true');
+     shop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.5 12h11l2-8H6M9 20h.01M17 20h.01"/></svg><span data-preview-shop-name>Магазин</span><small data-preview-shop-note>Скоро открытие</small>';
+     compact.append(shop);
+    }
+   });
+   nav.replaceChildren(compact);['ladder','matches'].forEach(key=>{const link=compact.querySelector(`a[data-k="${key}"]`);if(link)platformMenu(link,key);});markMenu();
   }
   const tools=document.querySelector('.top .tools'),actions=bar.querySelector('.preview-topbar-actions');if(tools&&tools.parentElement!==actions)actions.prepend(tools);
   const skin=document.getElementById('skin');if(skin&&tools&&skin.parentElement!==tools)tools.prepend(skin);
@@ -86,31 +114,40 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
  const presets={arena:{name:'Арена',accent:'#ff2d46',tone:48,depth:35,cards:46},neon:{name:'Неон',accent:'#a855f7',tone:40,depth:28,cards:43},gold:{name:'Золото',accent:'#f5bc24',tone:85,depth:30,cards:42},ice:{name:'Лёд',accent:'#36bdeb',tone:12,depth:40,cards:50},toxic:{name:'Токсик',accent:'#87cf0d',tone:40,depth:25,cards:40},blood:{name:'Кровь',accent:'#ec3038',tone:95,depth:26,cards:40}};
  const accents=['#ff2d46','#ff742b','#f5bc24','#87cf0d','#2bd18d','#1bb9ad','#36bdeb','#3b82f6','#7161ed','#a855f7','#ed49a1','#e6e7eb'];
  const accentNames=['Красный','Оранжевый','Золотой','Лайм','Зелёный','Бирюзовый','Голубой','Синий','Индиго','Фиолетовый','Розовый','Светлый'];
- const defaults={preset:'arena',...presets.arena,radius:'round',brightness:100,noSnow:true,noGarland:true,lessMotion:matchMedia('(prefers-reduced-motion: reduce)').matches};
+ const defaults={preset:'arena',...presets.arena,theme:'dark',radius:'round',brightness:100,noSnow:true,noGarland:true,lessMotion:matchMedia('(prefers-reduced-motion: reduce)').matches};
  function validate(raw={}){const value={...defaults};if(presets[raw.preset])value.preset=raw.preset;if(accents.includes(raw.accent))value.accent=raw.accent;if(['sharp','soft','round'].includes(raw.radius))value.radius=raw.radius;for(const k of ['tone','depth','cards','brightness'])if(Number.isFinite(raw[k]))value[k]=Math.max(k==='brightness'?65:0,Math.min(k==='brightness'?125:100,raw[k]));for(const k of ['noSnow','noGarland','lessMotion'])if(typeof raw[k]==='boolean')value[k]=raw[k];return value;}
- let state={...defaults};try{state=validate(JSON.parse(localStorage.getItem(key)||localStorage.getItem('w3battle:palette-preview:v1')||'{}'));}catch{}
+ const validateTheme=raw=>({...validate(raw),theme:raw?.theme==='light'?'light':'dark'});
+ let state={...defaults};try{state=validateTheme(JSON.parse(localStorage.getItem(key)||localStorage.getItem('w3battle:palette-preview:v1')||'{}'));}catch{}
  const paletteIcon=PREVIEW_SOLID_ICONS.palette;
  const panel=document.createElement('div');panel.id='preview-palette';panel.popover='auto';panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','palette-title');
  const slider=(field,label,min=0,max=100)=>`<label class="palette-slider"><span>${label}</span><input type="range" min="${min}" max="${max}" data-palette="${field}" aria-label="${label}"></label>`;
  panel.innerHTML=`<header><h2 id="palette-title">${paletteIcon}Палитра W3Battle</h2><button type="button" class="palette-close" aria-label="Закрыть палитру" popovertarget="preview-palette" popovertargetaction="hide">×</button></header><div class="palette-columns"><section><h3>Стиль</h3><div class="palette-presets">${Object.entries(presets).map(([id,p])=>`<button type="button" data-preset="${id}" style="--swatch:${p.accent}"><i><b></b><em></em></i><span>${p.name}</span></button>`).join('')}</div><h3>Углы</h3><div class="palette-radii">${[['sharp','Острые'],['soft','Мягкие'],['round','Круглые']].map(([id,label])=>`<button type="button" data-radius="${id}">${label}</button>`).join('')}</div><h3>Эффекты</h3><div class="palette-effects">${[['noSnow','Без снега'],['noGarland','Без гирлянды'],['lessMotion','Меньше анимаций']].map(([id,label])=>`<label><input type="checkbox" data-palette="${id}"><span>${label}</span></label>`).join('')}</div></section><section><h3>Фон</h3>${slider('depth','Глубина')}${slider('tone','Тон')}${slider('cards','Карточки')}<h3>Акцент</h3><div class="palette-accents">${accents.map((color,i)=>`<button type="button" data-accent="${color}" style="--swatch:${color}" aria-label="${accentNames[i]}" title="${accentNames[i]}"></button>`).join('')}</div>${slider('brightness','Яркость',65,125)}</section></div><footer><span>Настройки сохраняются в этом браузере</span><button type="button" data-palette-reset>Сбросить</button></footer>`;
  document.body.append(panel);
+ const theme=document.createElement('div');theme.className='palette-design';theme.innerHTML='<h3 data-design-heading>Дизайн</h3><div class="palette-radii"><button type="button" data-theme="dark">Тёмный</button><button type="button" data-theme="light">Светлый</button></div>';
+ panel.querySelector('.palette-columns > section:last-child').append(theme);
  const snow=document.createElement('div');snow.className='preview-snow';snow.setAttribute('aria-hidden','true');snow.innerHTML=Array.from({length:22},(_,i)=>`<i style="--x:${(i*37)%100}%;--delay:-${i*1.7}s;--duration:${12+i%6*3}s;--size:${2+i%3}px"></i>`).join('');document.body.append(snow);
  const garland=document.createElement('div');garland.className='preview-garland';garland.setAttribute('aria-hidden','true');garland.innerHTML=Array.from({length:28},(_,i)=>`<i style="--bulb:${accents[i%8]};--bulb-delay:${i%4*.5}s"></i>`).join('');document.body.append(garland);
  function mix(a,b,p){const x=a.match(/\w\w/g).map(v=>parseInt(v,16)),y=b.match(/\w\w/g).map(v=>parseInt(v,16));return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*p).toString(16).padStart(2,'0')).join('');}
  function apply(save=false){
-  const tone=mix('101c2d','301911',state.tone/100),bg=mix('07080c',tone,state.depth/100),surface=mix(bg,'444451',.13+state.cards/230),accent=state.brightness<=100?mix('000000',state.accent.slice(1),state.brightness/100):mix(state.accent.slice(1),'ffffff',(state.brightness-100)/80);
+  const light=state.theme==='light',tone=light?mix('e9f0fa','f7eee7',state.tone/100):mix('101c2d','301911',state.tone/100),bg=light?mix('ffffff',tone.slice(1),.4+state.depth/170):mix('07080c',tone,state.depth/100),surface=light?mix('ffffff',bg.slice(1),state.cards/450):mix(bg,'444451',.13+state.cards/230);
+  let accent=state.brightness<=100?mix('000000',state.accent.slice(1),state.brightness/100):mix(state.accent.slice(1),'ffffff',(state.brightness-100)/80);
+  const luminance=color=>color.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+  if(light)for(let i=0;i<20&&(luminance(bg)+.05)/(luminance(accent)+.05)<4.5;i++)accent=mix(accent.slice(1),'000000',.08);
   const radius={sharp:'2px',soft:'9px',round:'18px'}[state.radius];
-  const vars={'--preview-accent':accent,'--preview-bg':bg,'--preview-card':surface,'--preview-radius':radius,'--bg':bg,'--rail':bg,'--surface':surface,'--surface-2':mix(surface.slice(1),'ffffff',.04),'--line':mix(surface.slice(1),'ffffff',.13),'--ember':accent,'--ember-soft':accent+'1f','--r':radius};
+  const vars={'--preview-accent':accent,'--preview-bg':bg,'--preview-card':surface,'--preview-radius':radius,'--bg':bg,'--rail':bg,'--surface':surface,'--surface-2':mix(surface.slice(1),light?'26344b':'ffffff',.04),'--line':mix(surface.slice(1),light?'26344b':'ffffff',light?.19:.13),'--ember':accent,'--ember-soft':accent+'1f','--r':radius};
+  root.dataset.designTheme=state.theme;
   Object.entries(vars).forEach(([k,v])=>root.style.setProperty(k,v,'important'));
   root.classList.add('preview-palette-active');root.classList.toggle('preview-reduce-motion',state.lessMotion);snow.hidden=state.noSnow;garland.hidden=state.noGarland;
   panel.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===state.preset)));
   panel.querySelectorAll('[data-accent]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.accent===state.accent)));
   panel.querySelectorAll('[data-radius]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.radius===state.radius)));
+  panel.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===state.theme)));
   panel.querySelectorAll('[data-palette]').forEach(el=>{if(el.type==='checkbox')el.checked=state[el.dataset.palette];else el.value=state[el.dataset.palette];});
   if(save)try{localStorage.setItem(key,JSON.stringify(state));}catch{}
  }
  panel.addEventListener('click',e=>{const preset=e.target.closest('[data-preset]'),accent=e.target.closest('[data-accent]'),radius=e.target.closest('[data-radius]');if(preset)state={...state,...presets[preset.dataset.preset],preset:preset.dataset.preset,brightness:100};else if(accent)state.accent=accent.dataset.accent;else if(radius)state.radius=radius.dataset.radius;else if(e.target.closest('[data-palette-reset]'))state={...defaults};else return;apply(true);});
  panel.addEventListener('input',e=>{const field=e.target.dataset.palette;if(!field)return;state[field]=e.target.type==='checkbox'?e.target.checked:Number(e.target.value);apply(true);});
+ panel.addEventListener('click',e=>{const button=e.target.closest('button[data-theme]');if(button){state.theme=button.dataset.theme;apply(true);}});
  function button(){if(document.getElementById('preview-palette-button'))return;const tools=document.querySelector('.top .tools');if(!tools)return;const b=document.createElement('button');b.type='button';b.id='preview-palette-button';b.className='preview-palette-button';b.title='Палитра и стиль';b.setAttribute('aria-label','Палитра и стиль');b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded','false');b.setAttribute('popovertarget',panel.id);b.innerHTML=paletteIcon;tools.prepend(b);}
  panel.addEventListener('beforetoggle',e=>{document.getElementById('preview-palette-button')?.setAttribute('aria-expanded',String(e.newState==='open'));});
  new MutationObserver(button).observe(document.querySelector('.top'),{childList:true,subtree:true});button();apply();
@@ -168,6 +205,8 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   set(document.querySelector('.preview-menu-button span'),copy.menu);
   set(document.querySelector('.preview-account span'),document.getElementById('userchip')?.hidden?copy.signIn:copy.account);
   set(document.querySelector('.preview-language small'),copy.language);
+  const shopCopy=({ru:['Магазин','Скоро открытие'],en:['Shop','Coming soon'],uk:['Магазин','Незабаром'],de:['Shop','Demnächst'],fr:['Boutique','Bientôt'],pl:['Sklep','Wkrótce'],pt:['Loja','Em breve'],sr:['Продавница','Ускоро'],ko:['상점','곧 오픈'],zh:['商店','即将开放']})[locale]||['Shop','Coming soon'];
+  set(document.querySelector('[data-preview-shop-name]'),shopCopy[0]);set(document.querySelector('[data-preview-shop-note]'),shopCopy[1]);
   firstText(document.querySelector('.preview-note'),copy.previewNote);
   document.querySelectorAll('[data-preview-desc]').forEach(el=>set(el,desc[el.dataset.previewDesc]));
   document.querySelectorAll('[data-preview-group]').forEach(el=>set(el,groups[el.dataset.previewGroup]));
@@ -180,7 +219,9 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   document.querySelector('#preview-all-menu')?.setAttribute('aria-label',copy.allSections);
   const panel=document.getElementById('preview-palette');
   firstText(panel?.querySelector('h2'),copy.paletteTitle);
-  panel?.querySelectorAll('h3').forEach((el,i)=>set(el,copy[['style','corners','effects','background','accent'][i]]));
+  panel?.querySelectorAll('h3:not([data-design-heading])').forEach((el,i)=>set(el,copy[['style','corners','effects','background','accent'][i]]));
+  const themeCopy=({ru:['Дизайн','Тёмный','Светлый'],en:['Design','Dark','Light'],uk:['Дизайн','Темний','Світлий'],de:['Design','Dunkel','Hell'],fr:['Design','Sombre','Clair'],pl:['Wygląd','Ciemny','Jasny'],pt:['Design','Escuro','Claro'],sr:['Дизајн','Тамни','Светли'],ko:['디자인','다크','라이트'],zh:['外观','深色','浅色']})[locale]||['Design','Dark','Light'];
+  set(panel?.querySelector('[data-design-heading]'),themeCopy[0]);set(panel?.querySelector('[data-theme=dark]'),themeCopy[1]);set(panel?.querySelector('[data-theme=light]'),themeCopy[2]);
   panel?.querySelectorAll('[data-preset]').forEach(el=>set(el.querySelector('span'),copy[el.dataset.preset]));
   panel?.querySelectorAll('[data-radius]').forEach(el=>set(el,copy[el.dataset.radius]));
   panel?.querySelectorAll('[data-palette]').forEach(el=>{const label=copy[el.dataset.palette];set(el.parentElement.querySelector('span'),label);el.setAttribute('aria-label',label);});

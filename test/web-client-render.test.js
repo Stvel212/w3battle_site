@@ -52,6 +52,26 @@ test('season leader cards use qualified standings and configured rewards only', 
   assert.match(render({q:players,lpOf:()=>undefined},2026,4),/Winner trophy/);
 });
 
+test('navigation pool selection applies only valid sources in the new design', async () => {
+  const location={origin:'https://w3battle.net',pathname:'/ladder',search:'?game=survival-chaos&pool=w3c',hash:''};
+  const c=await client({location});
+  c.run('window.W3_NEW_DESIGN=true');
+  c.get('navigationPool')('ladder');
+  assert.equal(c.get('POOL.cur'),'w3c');assert.equal(c.get('SV.pool'),'w3c');
+  location.search='?pool=ladder';c.run('MF.kind="custom";MF.page=3');c.get('navigationPool')('matches');
+  assert.equal(c.get('POOL.cur'),'ladder');assert.equal(c.get('MF.kind'),'games');assert.equal(c.get('MF.page'),1);
+  location.search='?pool=invalid';c.get('navigationPool')('ladder');assert.equal(c.get('POOL.cur'),'ladder');
+  location.search='?pool=w3c';c.run('window.W3_NEW_DESIGN=false');c.get('navigationPool')('matches');assert.equal(c.get('POOL.cur'),'ladder');
+});
+
+test('platform links preserve the game query and navigate with the requested pool', async () => {
+  let target;
+  const c=await client({location:{origin:'https://w3battle.net',pathname:'/',search:'?game=survival-chaos',hash:''},history:{pushState:(_s,_t,url)=>target=url},Event:class {}});
+  c.run('window.W3_NEW_DESIGN=true;window.dispatchEvent=()=>{}');
+  c.get('nav')('/matches?pool=w3c');
+  assert.equal(target,'/matches?game=survival-chaos&pool=w3c');
+});
+
 test('explicit empty and note-only seasonal prizes override defaults until reset', async () => {
   const c=await client();
   c.run('SPZ.data={default:[{text:"Default trophy"}],"2026-Q4":[{text:"",skin:"",note:"No cash prize"}]}');

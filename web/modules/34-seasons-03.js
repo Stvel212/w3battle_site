@@ -20,6 +20,7 @@ async function seasonView(box) {
   const newDesign=!!window.W3_NEW_DESIGN, selectedPool=SV.pool||'ladder';
   const bindPools=()=>box.querySelectorAll('[data-season-pool]').forEach(button=>button.onclick=()=>{
     SV.pool=button.dataset.seasonPool;
+    updatePoolQuery(SV.pool);
     box.querySelectorAll('[data-season-pool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.seasonPool===SV.pool)));
     box.querySelectorAll('[data-pool-col]').forEach(col=>col.hidden=col.dataset.poolCol!==SV.pool);
   });

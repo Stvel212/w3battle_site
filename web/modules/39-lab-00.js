@@ -143,7 +143,7 @@ pages.lab = async function(kind, code) {
   if (!here()) return;
   // Only the games of the chosen map version count.
   const mv = String(ver || vers.current || pack.version || "").replace(/^v/i, "");
-  const byVer = mv ? ms.filter((m) => String(m.ver || "").replace(/^v/i, "") === mv) : ms;
+  const byVer = mv ? ms.filter((m) => verKey(m.ver) === verKey(mv)) : ms;
   // The latest data version may not match any recorded game's name: then all the games count.
   ms = byVer.length || ver ? byVer : ms;
   const own = ms.map((m) => ({ ...m, players: m.players.filter((p) => p.race === code) }));

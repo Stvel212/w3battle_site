@@ -13,6 +13,9 @@ test('production build uses original content-addressed artwork and external scri
   assert.match(html,/\/assets\/site-v1\/style-[a-f0-9]{16}\.css/);
   assert.doesNotMatch(html,/\son[a-z]+\s*=/i);
   assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/i);
+  const fonts=html.match(/<link[^>]*id="web-fonts"[^>]*>/)?.[0];
+  assert.ok(fonts);
+  assert.match(fonts,/media="print"/);
   assert.doesNotMatch(html,/#\/shop|data-k="shop"/);
   const js=await fs.readFile(new URL('public/assets/site-v1/'+build.jsFile,root));
   const hash=createHash('sha256').update(js).digest('hex').slice(0,16);

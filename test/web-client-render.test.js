@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { client, modules } from './web-client-helpers.js';
 
+test('external fonts stay non-blocking when pending or unavailable and apply after loading', async () => {
+  let loaded;
+  const link={media:'print',sheet:null,addEventListener:(event,callback)=>{if(event==='load')loaded=callback;}};
+  await modules(['00-font-loading.js'],{document:{querySelector:()=>link}});
+  assert.equal(link.media,'print');
+  loaded();assert.equal(link.media,'all');
+  const cached={media:'print',sheet:{}};
+  await modules(['00-font-loading.js'],{document:{querySelector:()=>cached}});
+  assert.equal(cached.media,'all');
+  await modules(['00-font-loading.js'],{document:{querySelector:()=>null}});
+});
+
 test('original player templates carry explicit escaped player labels in every surface', async () => {
   const c=await client(), tag='Known<&"#123', p={tag,cc:'FR',rank:1,mmr:1500,wins:1,losses:0,wr:100,games:1,slot:0,place:1,bonus:[]};
   const m={id:'m',num:1,start:'2026-10-01T00:00:00Z',status:'validated',winner:0,players:[p]};

@@ -13,6 +13,17 @@ async function list(ctx) {
   const user = requireUser(ctx);
   const seen = (await ctx.db.prepare('SELECT notify_seen_at FROM web_users WHERE id=?').bind(user.id).first())?.notify_seen_at ?? 0;
   const items = await notifyItems({ db: ctx.db, now: ctx.now, game: ctx.game }, user, seen, ctx.now - NOTIFY_DAYS * 86400000);
+  if(ctx.url.searchParams.get('profiles')==='1'){
+    const since=ctx.now-NOTIFY_DAYS*86400000;
+    const requests=(await ctx.db.prepare(`SELECT u.battletag AS who,f.created_at AS at FROM web_profile_friends f JOIN web_users u ON u.id=f.sender_id
+      WHERE (f.low_id=? OR f.high_id=?) AND f.sender_id<>? AND f.accepted=0 AND f.created_at>? ORDER BY f.created_at DESC LIMIT ?`)
+      .bind(user.id,user.id,user.id,since,NOTIFY_LIMIT).all()).results;
+    const wall=(await ctx.db.prepare(`SELECT u.battletag AS who,w.created_at AS at FROM web_profile_wall w JOIN web_users u ON u.id=w.author_id
+      WHERE w.owner_id=? AND w.author_id<>? AND w.deleted_at IS NULL AND w.created_at>? ORDER BY w.created_at DESC LIMIT ?`)
+      .bind(user.id,user.id,since,NOTIFY_LIMIT).all()).results;
+    items.push(...requests.map(r=>({kind:'profile_friend',at:r.at,by:r.who,profileTab:'friends',new:r.at>seen})),...wall.map(r=>({kind:'profile_wall',at:r.at,by:r.who,profileTab:'wall',new:r.at>seen})));
+    items.sort((a,b)=>b.at-a.at);items.splice(NOTIFY_LIMIT);
+  }
   return { items, unseen: items.filter(i => i.new).length, seen };
 }
 

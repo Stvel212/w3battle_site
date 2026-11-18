@@ -25,7 +25,9 @@ pages.player = async function(tag) {
     return;
   }
   const all = playerAgg(tag, ms);
-  if (!p && !all.mine.length && !(AUTH.user && sameTag(AUTH.user.battletag,tag))) {
+  let socialMember=false;
+  if(window.W3_NEW_DESIGN&&!p&&!all.mine.length)try{const response=await fetch('/profile-social/summary?tag='+encodeURIComponent(tag));socialMember=response.ok&&(await response.json()).registered;}catch{}
+  if (!p && !all.mine.length && !socialMember && !(AUTH.user && sameTag(AUTH.user.battletag,tag))) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
     return;
   }
@@ -34,7 +36,7 @@ pages.player = async function(tag) {
   const realTag = p ? p.tag : (all.realTag || tag);
   p && !p.region && all.rows.length && (p.region = all.rows[0].p.region);
   const isMe = me() && sameTag(me(), realTag);
-  PF.tag !== realTag && (PF.tag = realTag, PF.page = 1, PF.q = "", PF.tab = "history", PF.ratingPool = void 0);
+  PF.tag !== realTag && (PF.tag = realTag, PF.page = 1, PF.q = "", PF.tab = "history", PF.accountTab=void 0, PF.ratingPool = void 0);
   // The W3Champions rating is a separate record: its own block, never mixed into the main one.
   const w3 = p && p.w3c;
   const statRow = (ic, label, val, id) => `<div class="srow"><span class="si" aria-hidden="true">${ic}</span><span>${label}</span><b class="num"${id ? ` id="${id}"` : ""}>${val}</b></div>`;
@@ -149,7 +151,8 @@ pages.player = async function(tag) {
   app.querySelectorAll("[data-profile-pool]").forEach((b) => b.onclick = () => {
     b.dataset.profilePool !== pool && (PF.ratingPool = b.dataset.profilePool, PF.page = 1, draw());
   });
-  none || mountFavoriteRotation();
+  if(!none&&!window.W3_NEW_DESIGN)mountFavoriteRotation();
+  if(window.W3_NEW_DESIGN)mountNewProfile({tag:realTag,isMe:!!isMe,rec,games:kg,winRate:kwr,platform,pool});
   mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);

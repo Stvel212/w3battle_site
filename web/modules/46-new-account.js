@@ -31,7 +31,7 @@
  }
  menu.addEventListener('beforetoggle',e=>{button?.setAttribute('aria-expanded',String(e.newState==='open'));if(e.newState!=='open')return;const r=button.getBoundingClientRect(),width=Math.min(400,innerWidth-24),top=Math.max(12,Math.min(r.bottom+8,innerHeight-132));menu.style.top=top+'px';menu.style.right=Math.max(12,Math.min(innerWidth-r.right,innerWidth-width-12))+'px';menu.style.maxHeight=innerHeight-top-12+'px';});
  profile.addEventListener('click',close);
- edit.addEventListener('click',()=>{close();nav('/me');const open=()=>{const details=document.querySelector('.profile-editor');if(!details)return false;details.open=true;details.scrollIntoView({block:'center',behavior:'smooth'});return true;};if(open())return;const wait=new MutationObserver(()=>{if(open())wait.disconnect();});wait.observe(document.getElementById('app'),{childList:true,subtree:true});setTimeout(()=>wait.disconnect(),10000);});
+ edit.addEventListener('click',()=>{close();nav('/me');const open=()=>{const details=document.querySelector('.profile-editor');if(!details)return false;document.querySelector('.account-profile')?.dispatchEvent(new Event('account:settings'));details.open=true;details.scrollIntoView({block:'center',behavior:'smooth'});return true;};if(open())return;const wait=new MutationObserver(()=>{if(open())wait.disconnect();});wait.observe(document.getElementById('app'),{childList:true,subtree:true});setTimeout(()=>wait.disconnect(),10000);});
  signOut.addEventListener('click',()=>{close();logout();});
  notifications.addEventListener('click',()=>{close();document.getElementById('bellbtn')?.click();});
  appearance.addEventListener('click',()=>{close();document.getElementById('preview-palette')?.showPopover();});

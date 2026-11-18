@@ -112,17 +112,41 @@ function communityTreeBanner(){
   if(!window.W3_NEW_DESIGN)return '';
   return `<section class="community-tree-banner" aria-label="${t('nav.tree')}"><div class="tree-banner-art">${communityTreeArt()}</div><div class="tree-banner-copy"><span class="tree-kicker">${communityText('ВМЕСТЕ · УКРАШАЕМ ДО 31 ДЕКАБРЯ','TOGETHER · DECORATE UNTIL DECEMBER 31')}</span><h2>${communityText('ОБЩАЯ ЁЛКА W3BATTLE','W3BATTLE COMMUNITY TREE')}</h2><p>${communityText('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет вместе со всеми участниками.','Hang your ornament and leave a wish. Our tree lights up with the community on New Year’s Eve.')}</p><div class="tree-banner-meta" data-tree-meta aria-live="polite">${communityText('Загрузка ёлки…','Loading tree…')}</div></div><a class="btn tree-join" href="/tree">${communityText('Украсить ёлку','Decorate the tree')} <span aria-hidden="true">→</span></a></section>`;
 }
+function communityLiveRefresh(root,refresh){
+  let timer=null,running=false,stopped=false,delay=3000;
+  const events=new AbortController();
+  const stop=()=>{stopped=true;clearTimeout(timer);events.abort();observer.disconnect();};
+  const observer=new MutationObserver(()=>{if(!root.isConnected)stop();});
+  observer.observe(app,{childList:true});
+  async function tick(){
+    clearTimeout(timer);
+    if(stopped||!root.isConnected){stop();return;}
+    if(document.hidden||running)return;
+    running=true;
+    try{delay=await refresh()===false?Math.min(delay*2,30000):3000;}
+    catch{delay=Math.min(delay*2,30000);}
+    finally{running=false;if(!stopped&&root.isConnected&&!document.hidden)timer=setTimeout(tick,delay);}
+  }
+  document.addEventListener('visibilitychange',tick,{signal:events.signal});
+  window.addEventListener('focus',tick,{signal:events.signal});
+  window.addEventListener('online',tick,{signal:events.signal});
+  timer=setTimeout(tick,delay);return stop;
+}
 async function communityTreeBannerLoad(){
   if(!window.W3_NEW_DESIGN)return;
   const box=app.querySelector('[data-tree-meta]');if(!box)return;
-  try{const d=await communityApi('/community/tree');if(!box.isConnected)return;box.innerHTML=`<span><b>${fmtInt(d.total)}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span>${d.items.length?`<span>${communityText('Недавно: ','Recent: ')}${d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', ')}</span>`:''}`;if(!d.open){const banner=box.closest('.community-tree-banner');banner.querySelector('.tree-kicker').textContent=communityText('НОВОГОДНЯЯ ЁЛКА · ','NEW YEAR TREE · ')+d.year;banner.querySelector('.tree-join').textContent=communityText('Посмотреть ёлку →','View the tree →');}}
-  catch{if(box.isConnected)box.textContent=communityText('Счётчик временно недоступен','Count temporarily unavailable');}
+  box.stopTreeRefresh?.();let loaded=false;
+  async function update(){
+    try{const d=await communityApi('/community/tree');if(!box.isConnected)return;const html=`<span><b>${fmtInt(d.total)}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span>${d.items.length?`<span>${communityText('Недавно: ','Recent: ')}${d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', ')}</span>`:''}`;if(box.innerHTML!==html)box.innerHTML=html;loaded=true;if(!d.open){const banner=box.closest('.community-tree-banner');banner.querySelector('.tree-kicker').textContent=communityText('НОВОГОДНЯЯ ЁЛКА · ','NEW YEAR TREE · ')+d.year;banner.querySelector('.tree-join').textContent=communityText('Посмотреть ёлку →','View the tree →');}return true;}
+    catch{if(box.isConnected&&!loaded)box.textContent=communityText('Счётчик временно недоступен','Count temporarily unavailable');return false;}
+  }
+  await update();if(box.isConnected)box.stopTreeRefresh=communityLiveRefresh(box,update);
 }
 pages.tree=async function(){
   const text=communityText;
   app.innerHTML=`<div class="wrap"><main class="page community-page tree-page"><header class="tree-page-header"><div><span class="eyebrow">${text('Украшаем до 31 декабря','Decorate until December 31')}</span><h1>${text('Общая ёлка W3Battle','W3Battle community tree')}</h1><p>${text('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет со всем сообществом.','Hang an ornament and leave a wish. Our tree lights up with the whole community on New Year’s Eve.')}</p></div><div class="tree-header-stats"><div><b data-tree-total>…</b><small>${text('игрушек','ornaments')}</small></div><div><b data-tree-days>…</b><small data-tree-deadline>${text('дней — украшаем','days to decorate')}</small></div></div></header><div class="tree-layout"><section class="tree-stage"><span class="tree-moon" aria-hidden="true"></span><div class="tree-scene" tabindex="0" role="group" aria-label="${text('Выберите место для игрушки. Стрелки — перемещение, Enter — выбор.','Choose an ornament position. Arrow keys to move, Enter to select.')}">${communityTreeArt()}<div class="tree-ornaments"></div><div class="tree-ghost" hidden aria-hidden="true"></div></div><div class="tree-tooltip" hidden></div><p class="tree-stage-hint">${text('Нажмите на ветку, чтобы выбрать место','Select a branch to place your ornament')}</p></section><aside class="tree-side"><section class="tree-editor panel pad"></section><section class="tree-recent panel pad"><h2>${text('Последние украсили','Recently decorated')}</h2><div class="tree-recent-list"></div></section></aside></div><p role="status" data-tree-status></p></main></div>`;
   const root=app.querySelector('.tree-page'),editor=root.querySelector('.tree-editor'),status=root.querySelector('[data-tree-status]'),scene=root.querySelector('.tree-scene'),stage=root.querySelector('.tree-stage'),ghost=root.querySelector('.tree-ghost'),tip=root.querySelector('.tree-tooltip'),recent=root.querySelector('.tree-recent-list');
-  let data,shape='ball',color='red',position=null,dirty=false,busy=false,tipTimer,selectedId=null,loadGeneration=0;
+  let data,shape='ball',color='red',position=null,dirty=false,busy=false,tipTimer,selectedId=null,loadGeneration=0,treeState='',formState='';
   const noWish=()=>text('Без пожелания','No wish');
   const inside=(x,y)=>y>=20&&y<=86&&Math.abs(x-50)<=(y-12)*.46;
   const hasPosition=()=>!!position&&inside(position.x,position.y);
@@ -158,10 +182,12 @@ pages.tree=async function(){
   root.addEventListener('click',e=>{if(!e.target.closest('.tree-toy,.tree-tooltip,.tree-recent-item'))tip.hidden=true;});
   root.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true;});
   function renderTree(){
-    const toys=root.querySelector('.tree-ornaments');toys.innerHTML='';tip.hidden=true;
+    const toys=root.querySelector('.tree-ornaments'),existing=new Map([...toys.children].map(toy=>[Number(toy.dataset.toyId),toy])),tipOpen=!tip.hidden;
     data.ornaments.forEach(item=>{const y=Number.isFinite(item.y)?item.y:27+Math.sqrt(((item.id*7919)%1000)/1000)*57,x=Number.isFinite(item.x)?item.x:50+(((item.id*.61803398875)%1)-.5)*(y-12)*.8;
-      const toy=document.createElement('button');toy.type='button';toy.className='tree-toy'+(item.id===data.mine?.id?' is-mine':'');toy.dataset.toyId=item.id;toy.style.cssText=`left:${x}%;top:${y}%;--sway-delay:-${item.id%7}s`;toy.innerHTML=treeToy(item.shape,item.color);toy.setAttribute('aria-label',item.tag+': '+(item.wish||noWish()));toy.onclick=e=>{e.stopPropagation();showTip(item,toy);};toy.onpointerenter=()=>showTip(item,toy);toy.onfocus=()=>showTip(item,toy);toy.onpointerleave=()=>{tipTimer=setTimeout(()=>{if(!tip.matches(':hover'))tip.hidden=true;},150);};toys.append(toy);
+      const toy=existing.get(item.id)||document.createElement('button');existing.delete(item.id);toy.type='button';toy.className='tree-toy'+(item.id===data.mine?.id?' is-mine':'');toy.dataset.toyId=item.id;const style=`left:${x}%;top:${y}%;--sway-delay:-${item.id%7}s`;if(toy.getAttribute('style')!==style)toy.setAttribute('style',style);const art=treeToy(item.shape,item.color);if(toy.innerHTML!==art)toy.innerHTML=art;toy.setAttribute('aria-label',item.tag+': '+(item.wish||noWish()));toy.onclick=e=>{e.stopPropagation();showTip(item,toy);};toy.onpointerenter=()=>showTip(item,toy);toy.onfocus=()=>showTip(item,toy);toy.onpointerleave=()=>{tipTimer=setTimeout(()=>{if(!tip.matches(':hover'))tip.hidden=true;},150);};if(!toy.isConnected)toys.append(toy);
     });
+    existing.forEach(toy=>toy.remove());
+    if(tipOpen){const item=data.ornaments.find(item=>item.id===selectedId),toy=item&&toys.querySelector(`[data-toy-id="${item.id}"]`);if(toy)showTip(item,toy);else tip.hidden=true;}
     recent.innerHTML=data.items.slice(0,8).map(item=>`<button type="button" class="tree-recent-item" data-recent="${item.id}"><i>${treeToy(item.shape,item.color)}</i><span><b>${esc(item.tag.split('#')[0])}</b><small>${esc(item.wish||noWish())}</small></span></button>`).join('')||`<p class="muted">${text('Пока никого — будьте первым!','No ornaments yet — be the first!')}</p>`;
     recent.querySelectorAll('button').forEach(b=>b.onclick=()=>{const toy=toys.querySelector(`[data-toy-id="${b.dataset.recent}"]`);if(toy){toy.scrollIntoView({block:'center',behavior:reducedMotion()?'instant':'smooth'});toy.focus({preventScroll:true});}});
     root.querySelector('[data-tree-total]').textContent=fmtInt(data.total);root.querySelector('[data-tree-days]').textContent=data.open?Math.max(0,Math.ceil((data.closes-Date.now())/86400000)):'🎉';
@@ -181,9 +207,9 @@ pages.tree=async function(){
   }
   async function load(preserve=false){
     const ticket=++loadGeneration;
-    try{const result=await communityApi('/community/tree');if(!root.isConnected||ticket!==loadGeneration)return;data=result;renderTree();if(!preserve||!dirty)form();if(!data.open){position=null;preview();}}
-    catch(e){if(root.isConnected&&!preserve){status.textContent=e.message;editor.innerHTML=`<button class="btn" type="button" data-tree-retry>${text('Повторить','Retry')}</button>`;editor.querySelector('button').onclick=()=>load();}}
+    try{const result=await communityApi('/community/tree');if(!root.isConnected||ticket!==loadGeneration)return;data=result;const nextTree=JSON.stringify([data.year,data.open,data.total,data.ornaments,data.items,data.mine?.id]),nextForm=JSON.stringify([data.year,data.open,data.mine,AUTH.user?.battletag]);if(treeState!==nextTree){treeState=nextTree;renderTree();}if(!preserve||(!dirty&&formState!==nextForm)){formState=nextForm;form();}if(!data.open){position=null;preview();}return true;}
+    catch(e){if(root.isConnected&&ticket===loadGeneration&&!preserve){status.textContent=e.message;editor.innerHTML=`<button class="btn" type="button" data-tree-retry>${text('Повторить','Retry')}</button>`;editor.querySelector('button').onclick=()=>load();}return false;}
   }
   await load();
-  const poll=setInterval(()=>{if(!root.isConnected){clearInterval(poll);return;}if(!document.hidden&&!busy)load(true);},30000);
+  if(root.isConnected)communityLiveRefresh(root,()=>busy?true:load(true));
 };

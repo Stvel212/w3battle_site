@@ -66,16 +66,17 @@ async function tlEditor(id, presetKind, presetVer) {
     return;
   }
   const vers = await tlVersions();
-  const ED = { id, kind: TL_KINDS.includes(presetKind) ? presetKind : "race", race: labRaceCodes()[0], ver: vers.includes(presetVer) ? presetVer : vers[0] || "", title: "", note: "", notes: {}, rows: tlDefaultRows(), sel: null, gear: null, drag: null, cat: null, extra: [], part: null };
+  const draft=TL.languageDraft?.path===at?TL.languageDraft:null;delete TL.languageDraft;
+  const ED = draft?.state || { id, kind: TL_KINDS.includes(presetKind) ? presetKind : "race", race: labRaceCodes()[0], ver: vers.includes(presetVer) ? presetVer : vers[0] || "", title: "", note: "", notes: {}, rows: tlDefaultRows(), sel: null, gear: null, drag: null, cat: null, extra: [], part: null };
   // A new races list opens the existing one; a new list of another kind starts at the
   // first race the player has no list of yet.
-  if (!id) {
+  if (!id && !draft) {
     const own = await tlOwnAll(ED.kind, ED.ver).catch(() => []);
     if (ED.kind === "race" && own[0]) return void tlOpenOwn(own[0]);
     const codes = ED.kind === "race" ? [] : await tlRaceCodes(ED.ver);
     ED.race = codes.find((c) => !own.some((l) => l.race === c)) || codes[0] || ED.race;
   }
-  if (id) {
+  if (id && !draft) {
     let l;
     try {
       l = tlNorm((await TLAPI("get?id=" + id)).list);
@@ -132,7 +133,7 @@ async function tlEditor(id, presetKind, presetVer) {
   const gearIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg>';
   const gear = (r, i) => `<div class="tlgear">
       <label class="tf"><span>${t("tl.rowName")}</span><input data-gname="${i}" maxlength="32" value="${esc(r.name)}"></label>
-      <div class="tf"><span>${t("tl.rowColor")}</span><span class="tlsw">${TL_COLORS.map((c) => `<button type="button" data-gcolor="${c}" style="background:${c}" aria-pressed="${c === r.color}" aria-label="${c}"></button>`).join("")}</span></div>
+      <div class="tf"><span>${t("tl.rowColor")}</span><span class="tlsw">${TL_COLORS.map((c) => `<button type="button" data-gcolor="${c}" style="${tlColorStyle(c)}" aria-pressed="${c === r.color}" aria-label="${c}"></button>`).join("")}</span></div>
       <div class="tlgbtn">${ED.rows.length < 10 ? `<button type="button" class="btn ghost2 small" data-gadd="0">${t("tl.addAbove")}</button><button type="button" class="btn ghost2 small" data-gadd="1">${t("tl.addBelow")}</button>` : ""}
         <button type="button" class="btn ghost2 small" data-gclear>${t("tl.clearRow")}</button>
         ${ED.rows.length > 1 ? `<button type="button" class="btn ghost2 small tldel" data-gdel>${t("tl.delRow")}</button>` : ""}
@@ -157,7 +158,7 @@ async function tlEditor(id, presetKind, presetVer) {
     if (!x) return void (bar.innerHTML = "");
     const row = where(ED.sel);
     bar.innerHTML = `<span class="tlbar-i">${x.ico(TL_MINI)}<b>${esc(tlTitle(x))}</b></span>
-      <span class="tlbar-to">${ED.rows.map((r, i) => `<button type="button" data-to="${i}" style="background:${r.color}" aria-pressed="${row === i}">${esc(r.name)}</button>`).join("")}<button type="button" class="tlbar-pool" data-to="pool" aria-pressed="${row < 0}">${t("tl.unrank")}</button></span>
+      <span class="tlbar-to">${ED.rows.map((r, i) => `<button type="button" data-to="${i}" style="${tlColorStyle(r.color)}" aria-pressed="${row === i}">${esc(r.name)}</button>`).join("")}<button type="button" class="tlbar-pool" data-to="pool" aria-pressed="${row < 0}">${t("tl.unrank")}</button></span>
       ${row < 0 ? "" : `<button type="button" class="chipbtn" data-shift="-1" aria-label="${esc(t("tl.left"))}">‹</button><button type="button" class="chipbtn" data-shift="1" aria-label="${esc(t("tl.right"))}">›</button>`}
       ${row < 0 ? "" : `<input class="tlbar-note" id="tlbnote" maxlength="300" placeholder="${esc(t("tl.itemNotePh"))}" aria-label="${esc(t("tl.itemNote"))}" value="${esc(ED.notes[ED.sel] || "")}">`}
       ${ED.sel.includes("+") ? `<button type="button" class="chipbtn tldel" data-uncombo>${t("tl.delCombo")}</button>` : ""}
@@ -264,7 +265,8 @@ async function tlEditor(id, presetKind, presetVer) {
   // A saved list keeps its kind and version: another kind or version opens that list,
   // or starts it, so the player's other lists are never overwritten.
   const state = () => JSON.stringify([$("#tltitle").value.trim() || ED.title, ED.rows, ED.note.trim(), ED.notes]);
-  const saved = base ? "" : state(), dirty = () => state() !== saved;
+  const saved = draft ? draft.saved : base ? "" : state(), dirty = () => state() !== saved;
+  route.captureLanguageState=()=>{ED.title=$('#tltitle').value;TL.languageDraft={path:at,state:ED,saved};};
   $("#tlnote").oninput = (e) => ED.note = e.target.value;
   const subject = async (kind, race, ver) => {
     if (kind === ED.kind && race === ED.race && ver === ED.ver) return;

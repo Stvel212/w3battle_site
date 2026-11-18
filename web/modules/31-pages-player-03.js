@@ -26,7 +26,7 @@ pages.player = async function(tag) {
   }
   const all = playerAgg(tag, ms);
   let socialMember=false;
-  if(window.W3_NEW_DESIGN&&!p&&!all.mine.length)try{const response=await fetch('/profile-social/summary?tag='+encodeURIComponent(tag));socialMember=response.ok&&(await response.json()).registered;}catch{}
+  if(!p&&!all.mine.length)try{const response=await fetch('/profile-social/summary?tag='+encodeURIComponent(tag));socialMember=response.ok&&(await response.json()).registered;}catch{}
   if (!p && !all.mine.length && !socialMember && !(AUTH.user && sameTag(AUTH.user.battletag,tag))) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
     return;
@@ -151,12 +151,12 @@ pages.player = async function(tag) {
   app.querySelectorAll("[data-profile-pool]").forEach((b) => b.onclick = () => {
     b.dataset.profilePool !== pool && (PF.ratingPool = b.dataset.profilePool, PF.page = 1, draw());
   });
-  if(!none&&!window.W3_NEW_DESIGN)mountFavoriteRotation();
-  if(window.W3_NEW_DESIGN)mountNewProfile({tag:realTag,isMe:!!isMe,rec,games:kg,winRate:kwr,platform,pool});
-  mountAccountProfile(realTag, !!isMe);
+  mountNewProfile({tag:realTag,isMe:!!isMe,rec,games:kg,winRate:kwr,platform,pool});
+  const editorReady=mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);
   isMe && discordWire();
+  return editorReady;
   }
-  draw();
+  return draw();
 };

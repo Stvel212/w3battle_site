@@ -8,11 +8,47 @@ function languageLabel([,code,flag]) {
   return '<img width="18" height="18" alt="" src="/assets/flags-v1/'+flag+'.svg"> '+code;
 }
 // EN and RU as a two-flag toggle; the button beside it opens the other languages.
+let languageChange = Promise.resolve();
 function langSet(code) {
-  lang = code;
-  store.set('lang',lang);
-  shell();
-  route();
+  if(!window.I18N[code])return languageChange;
+  languageChange=languageChange.catch(()=>{}).then(async()=>{
+    if(code===lang)return;
+    const path=location.pathname,scroll={x:scrollX,y:scrollY},height=app.style.minHeight;
+    const drafts=Array.from(app.querySelectorAll('input,textarea,select')).filter(el=>el.id||el.name).map(el=>({id:el.id,name:el.name,form:Array.from(app.querySelectorAll('form')).indexOf(el.form),value:el.value,checked:el.checked,files:el.type==='file'?el.files:null}));
+    route.captureLanguageState?.();
+    app.style.minHeight=app.offsetHeight+'px';
+    const game=app.querySelector('#newyear-drop'),holder=game?document.createElement('div'):null;
+    const update=async()=>{
+      if(holder){holder.hidden=true;document.body.append(holder);holder.append(game);}
+      lang=code;store.set('lang',lang);shell();
+      await route({preserveScroll:true});
+      if(game&&location.pathname===path){const home=app.querySelector('.d2home');if(home){let chat=home.querySelector('.d2chat');while(chat&&chat.parentElement!==home)chat=chat.parentElement;home.insertBefore(game,chat||null);}}
+      if(location.pathname===path){
+        for(const d of drafts){
+          const el=d.id?document.getElementById(d.id):Array.from(app.querySelectorAll('form'))[d.form]?.elements.namedItem(d.name);
+          if(!el||!app.contains(el)||el.type==='hidden')continue;
+          if(el.type==='file'){if(d.files?.length){el.files=d.files;el.dispatchEvent(new Event('change',{bubbles:true}));}continue;}
+          el.value=d.value;if(typeof d.checked==='boolean')el.checked=d.checked;
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        window.scrollTo({left:scroll.x,top:scroll.y,behavior:'instant'});
+      }
+    };
+    document.documentElement.classList.add('language-updating');
+    try{
+      if(document.startViewTransition){
+        const transition=document.startViewTransition(update);
+        transition.ready.catch(()=>{});
+        await transition.updateCallbackDone;
+        await transition.finished.catch(()=>{});
+      }else await update();
+    }finally{
+      holder?.remove();
+      app.style.minHeight=height;
+      document.documentElement.classList.remove('language-updating');
+    }
+  });
+  return languageChange;
 }
 function d2Lang() {
   const button = $('#lang');

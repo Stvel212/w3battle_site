@@ -33,6 +33,10 @@ function nav(target, replace) {
   const path = String(target || "/").replace(/^#\/?/, "/");
   if (!isPagePath(path)) return void location.assign(path);
   let search=location.search;
+  const destination=new URL(path,location.origin),tab=destination.searchParams.get('tab'),params=new URLSearchParams(search);
+  if(['info','games','awards','friends','wall','activity','visits','settings'].includes(tab))params.set('tab',tab);
+  else if(destination.pathname!==location.pathname)params.delete('tab');
+  search=params.size?'?'+params:'';
   if(window.W3_NEW_DESIGN){
     const requested=new URL(path,location.origin).searchParams.get('pool');
     if(['ladder','w3c'].includes(requested)){const params=new URLSearchParams(search);params.set('pool',requested);search='?'+params;}

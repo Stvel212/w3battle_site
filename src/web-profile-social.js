@@ -46,8 +46,12 @@ export async function profileSocialRoute(ctx){
   return json({items:await rows(`SELECT u.battletag AS tag,v.seen_at AS at FROM web_profile_visits v JOIN web_users u ON u.id=v.visitor_id
    WHERE v.owner_id=? AND v.seen_at>? ORDER BY v.seen_at DESC LIMIT 50`,owner.id,now-86400000)});
  }
- if(!writing&&action==='activity')return json({items:await rows(`SELECT p.id,p.topic_id AS topic,p.text,p.created_at AS at,t.title FROM web_forum_posts p
-  JOIN web_forum_topics t ON t.id=p.topic_id WHERE p.user_id=? AND p.game_id=? ORDER BY p.created_at DESC LIMIT 20`,owner.id,ctx.game)});
+ if(!writing&&action==='activity'){
+  const forum=await rows(`SELECT p.id,p.topic_id AS topic,p.text,p.created_at AS at,t.title FROM web_forum_posts p
+   JOIN web_forum_topics t ON t.id=p.topic_id WHERE p.user_id=? AND p.game_id=? ORDER BY p.created_at DESC,p.id DESC LIMIT 20`,owner.id,ctx.game);
+  const chat=await rows(`SELECT id,text,created_at AS at,media FROM web_chat WHERE user_id=? AND game_id=? AND deleted_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 20`,owner.id,ctx.game);
+  return json({items:[...forum.map(x=>({...x,kind:'forum'})),...chat.map(({media,...x})=>{let sticker=null;try{const m=JSON.parse(media);if(m?.t==='sticker')sticker=m.id;}catch{}return {...x,kind:'chat',sticker};})].sort((a,b)=>b.at-a.at||b.id-a.id).slice(0,20)});
+ }
  if(!writing)throw new ApiError(404,'not_found');
  if(action==='visit'){
   if(!mine){await rateLimit(ctx,'profile-visit',60);await run(`INSERT INTO web_profile_visits(owner_id,visitor_id,seen_at) VALUES(?,?,?)

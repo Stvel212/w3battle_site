@@ -4,6 +4,16 @@
 // /tiers, /tiers/by/<tag>, /tiers/<id>, /tiers/<id>/edit, /tiers/new, /tiers/avg.
 const TL = { kind: "", ver: "" }, TL_ICO = 50, TL_MINI = 24, TL_KINDS = ["race", "bonus", "combo", "tower"];
 const TL_COLORS = ["#ff7f7f", "#ffbf7f", "#ffdf7f", "#ffff7f", "#bfff7f", "#7fff7f", "#7fffff", "#7fbfff", "#7f7fff", "#ff7fff", "#bf7fbf", "#cfcfcf"];
+// Display-only palette: preserve saved author colors and the classic presentation.
+const TL_VIVID = ['#ff4269','#ff8a3d','#ffc93d','#c8e63c','#6fdb4b','#24d6a0','#27d5df','#4cafff','#9274ff','#ed66d5','#c778c9','#bac8d9'];
+function tlColorStyle(value){
+ const safe=/^#[0-9a-f]{6}$/i.test(value)?value:'#cfcfcf',i=TL_COLORS.indexOf(safe.toLowerCase());
+ const color=window.W3_NEW_DESIGN&&i>=0?TL_VIVID[i]:safe;
+ if(!window.W3_NEW_DESIGN)return `background:${color}`;
+ const rgb=color.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+ return `background:${color};--tier-color:${color};color:${luminance>.179?'#10131b':'#ffffff'}`;
+}
 const tlDefaultRows = () => ["S+", "S", "A", "B", "C", "D"].map((name, i) => ({ name, color: TL_COLORS[i], items: [] }));
 const tlSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h5v5H3zM10 6.5h11M3 10h5v5H3zM10 12.5h8M3 16h5v5H3zM10 18.5h5"/></svg>';
 const TLERR = (e) => t("tl.err." + e) !== "tl.err." + e ? t("tl.err." + e) : t("tl.err.other");
@@ -77,7 +87,7 @@ const tlKindName = (k) => t({ race: "tl.races", bonus: "tl.bonuses", combo: "tl.
 const tlSubject = (l) => (l.kind === "race" || !l.race ? tlKindName(l.kind) : `${tlKindName(l.kind)} · ${esc(codeName(l.race))}`) + (l.version ? ` · <span class="tlver">${esc(l.version)}</span>` : "");
 const tlSubjectIco = (l) => l.kind === "race" ? "" : tlRaces(l).slice(0, 8).filter((r) => G.races[r]).map((r) => icon(r, TL_MINI)).join("");
 // A label's text stays dark: every row color is light.
-const tlLabel = (r) => `<div class="tllabel" style="background:${/^#[0-9a-f]{6}$/.test(r.color) ? r.color : "#cfcfcf"}"><span>${esc(r.name)}</span></div>`;
+const tlLabel = (r) => `<div class="tllabel" style="${tlColorStyle(r.color)}"><span>${esc(r.name)}</span></div>`;
 // An item's picture; in a list of several races a small race icon marks its corner.
 const tlPic = (x, size, badge) => badge && x.race && G.races[x.race] ? `<span class="tlpic">${x.ico(size)}<span class="tlrb">${icon(x.race, 20)}</span></span>` : x.ico(size);
 const tlTitle = (x) => x.race && G.races[x.race] ? `${x.name} (${codeName(x.race)})` : x.name;

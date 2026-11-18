@@ -119,3 +119,22 @@ test('unsafe streamer and replay URL schemes cannot become active links',async()
   for(const url of ['javascript:alert(1)','data:text/html,test','vbscript:foo']) assert.equal(c.get('safeWebUrl')(url),'');
   assert.equal(c.get('safeWebUrl')('https://example.com/avatar.png'),'https://example.com/avatar.png');
 });
+
+test('account section links preserve the game and open the requested tab in either design',async()=>{
+ for(const modern of [false,true]){
+  let target;
+  const c=await client({location:{origin:'https://w3battle.net',pathname:'/',search:'?game=survival-chaos',hash:''},history:{pushState:(_s,_t,url)=>target=url},Event:class{}});
+  c.run('window.W3_NEW_DESIGN='+modern+';window.dispatchEvent=()=>{}');
+  for(const tab of ['friends','wall','settings']){c.get('nav')('/me?tab='+tab);assert.equal(target,'/me?game=survival-chaos&tab='+tab);}
+ }
+});
+
+test('new tier colors are vivid while saved colors and classic appearance stay unchanged',async()=>{
+ const c=await client();
+ c.run('window.W3_NEW_DESIGN=true');
+ assert.match(c.get('tlLabel')({name:'S+',color:'#ff7f7f'}),/--tier-color:#ff4269/);
+ assert.match(c.get('tlLabel')({name:'Custom',color:'#000000'}),/color:#ffffff/);
+ assert.doesNotMatch(c.get('tlLabel')({name:'<img>',color:'red;position:fixed'}),/position:fixed|<img>/);
+ c.run('window.W3_NEW_DESIGN=false');
+ assert.match(c.get('tlLabel')({name:'S+',color:'#ff7f7f'}),/background:#ff7f7f/);
+});

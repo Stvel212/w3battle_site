@@ -7,7 +7,7 @@ async function notifyLoad() {
   if (NT.busy || !AUTH.user) return;
   NT.busy = !0, NT.err = !1;
   try {
-    const r = await fetch("/notify/list"+(window.W3_NEW_DESIGN?'?profiles=1':''), { headers: { Accept: "application/json" }, cache: "no-store" });
+    const r = await fetch("/notify/list?profiles=1", { headers: { Accept: "application/json" }, cache: "no-store" });
     if (!r.ok) throw new Error();
     NT.d = await r.json(), NT.err = !1, notifyPaint();
   } catch {

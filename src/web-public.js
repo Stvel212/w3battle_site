@@ -6,7 +6,7 @@ export async function publicWebRoute(request, env, db, url) {
   if (!['GET', 'HEAD'].includes(request.method)) throw new ApiError(405, 'method_not_allowed');
   gameFrom(url);
   if (url.pathname === '/community/config') return json({
-    games: WEB_GAMES, shop: false,
+    games: WEB_GAMES, shop: true,
     authentication: Boolean(env.BNET_CLIENT_ID && env.BNET_CLIENT_SECRET && env.BNET_REDIRECT_URI),
   });
   // No replay storage is configured. Never advertise invented download URLs.

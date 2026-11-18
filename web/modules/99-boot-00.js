@@ -21,7 +21,7 @@ function shell() {
   railSync();
   gameSelector();
   const m = me();
-  $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "map", "lab", "labstats", "tiers", "builds", "balance", "members", "tree", "discord"]), designButtons();
+  $("#nav").innerHTML = navHtml(["home", "store", "ladder", "matches", "tournaments", "map", "lab", "labstats", "tiers", "builds", "balance", "members", "tree", "discord"]), designButtons();
   mobileNavSync();
   gameActivitySync();
   const lb = $("#login"), uc = $("#userchip");
@@ -56,10 +56,10 @@ function route(options = {}) {
     } catch {
       return s;
     }
-  }), p = { "": "home", members: "members", tree: "tree", ladder: "ladder", matches: "matches", match: "match", player: "player", races: "races", race: "race", stats: "stats", guide: "guide", me: "me", forum: "forum", admin: "admin", tournaments: "tournaments", tournament: "tournament", lab: "lab", tiers: "tiers", builds: "builds", balance: "balance", map: "map", prices: "prices" }[name] || "home";
+  }), p = { "": "home", store: "store", members: "members", tree: "tree", ladder: "ladder", matches: "matches", match: "match", player: "player", races: "races", race: "race", stats: "stats", guide: "guide", me: "me", forum: "forum", admin: "admin", tournaments: "tournaments", tournament: "tournament", lab: "lab", tiers: "tiers", builds: "builds", balance: "balance", map: "map", prices: "prices" }[name] || "home";
   navigationPool(p);
   route.current = p, MS.onUpdate = null, markNav();document.documentElement.setAttribute('data-page',p);if(!options.preserveScroll&&app.animate&&!reducedMotion())app.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});
-  const titles = { members: t("nav.members"), tree: t("nav.tree"), ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: rest[0] === "stats" ? t("nav.labstats") : t("nav.lab"), tiers: t("nav.tiers"), builds: t("nav.builds"), balance: t("nav.balance"), map: t("nav.map"), prices: t("nav.prices") };
+  const titles = { store: t("nav.store"), members: t("nav.members"), tree: t("nav.tree"), ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: rest[0] === "stats" ? t("nav.labstats") : t("nav.lab"), tiers: t("nav.tiers"), builds: t("nav.builds"), balance: t("nav.balance"), map: t("nav.map"), prices: t("nav.prices") };
   document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`, (!options.preserveScroll && window.scrollTo(0, 0));
   return Promise.resolve(pages[p](...rest)).catch(() => {
     if (route.current === p) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';

@@ -7,10 +7,10 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
  document.documentElement.classList.add('rail-preview');
  document.documentElement.classList.remove('railmin');
  const logo='<svg class="preview-monogram" viewBox="0 0 48 52" aria-label="W3Battle"><defs><linearGradient id="preview-brand" x2="1" y2="1"><stop stop-color="#ff5271"/><stop offset="1" stop-color="#c31943"/></linearGradient></defs><path d="M24 1 46 8v19c0 11-14 20-22 24C16 47 2 38 2 27V8z" fill="url(#preview-brand)"/><path d="M24 5 42 11v16c0 9-11 17-18 21C17 44 6 36 6 27V11z" fill="none" stroke="#ff9cad" stroke-opacity=".45"/><text x="24" y="32" fill="white" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" font-weight="900" letter-spacing="-2">W3</text></svg>';
- const primary=['home','ladder','matches','lab','labstats','tiers','changelog'];
+ const primary=['home','store','ladder','matches','lab','labstats','tiers','changelog'];
  const menuIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h16"/></svg>';
  const accountIcon=PREVIEW_SOLID_ICONS.account;
- const descriptions={members:'Зарегистрированные участники',tree:'Игрушки и пожелания',home:'Новости и жизнь проекта',ladder:'Игроки и сезонный рейтинг',tournaments:'Соревнования и регистрация',matches:'Результаты прошедших игр',map:'Всё о Survival Chaos',guide:'Правила и первые шаги',lab:'Юниты, бонусы и способности',misc:'Ауры и другие механики',changelog:'Что нового в обновлениях',labstats:'Победы, расы и матчи',tiers:'Оценки от сообщества',builds:'Тактики и сборки игроков',admin:'Управление сообществом',mapadmin:'Редактирование обновлений',balance:'Предложения по балансу',devboard:'Задачи разработчиков',datadiff:'Изменения между версиями',gametime:'Длительность матчей',prices:'Стоимость улучшений'};
+ const descriptions={store:'Услуги и привилегии',members:'Зарегистрированные участники',tree:'Игрушки и пожелания',home:'Новости и жизнь проекта',ladder:'Игроки и сезонный рейтинг',tournaments:'Соревнования и регистрация',matches:'Результаты прошедших игр',map:'Всё о Survival Chaos',guide:'Правила и первые шаги',lab:'Юниты, бонусы и способности',misc:'Ауры и другие механики',changelog:'Что нового в обновлениях',labstats:'Победы, расы и матчи',tiers:'Оценки от сообщества',builds:'Тактики и сборки игроков',admin:'Управление сообществом',mapadmin:'Редактирование обновлений',balance:'Предложения по балансу',devboard:'Задачи разработчиков',datadiff:'Изменения между версиями',gametime:'Длительность матчей',prices:'Стоимость улучшений'};
  const socialDescriptions={Patreon:'Поддержать разработку',Boosty:'Поддержать проект',PayPal:'Разовый вклад'};
  let busy=false,dialog,menuButton;
  function hoverPanel(trigger,panel,position=()=>{}){
@@ -72,7 +72,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   const count=nav.querySelector('[data-game-activity]');
   if(count){footer.querySelector('[data-game-activity]')?.remove();language.after(count);}
   if(!nav.querySelector('.preview-primary-links')){
-   nav.querySelectorAll('a[data-k]').forEach(a=>{const html=PREVIEW_SOLID_ICONS[a.dataset.k]||PREVIEW_SOLID_ICONS.admin;const template=document.createElement('template');template.innerHTML=html;a.querySelector('svg')?.replaceWith(template.content.firstChild);});
+   nav.querySelectorAll('a[data-k]').forEach(a=>{const html=PREVIEW_SOLID_ICONS[a.dataset.k]||(a.dataset.k==='store'?a.querySelector('svg')?.outerHTML:PREVIEW_SOLID_ICONS.admin);const template=document.createElement('template');template.innerHTML=html;a.querySelector('svg')?.replaceWith(template.content.firstChild);});
    const all=dialog.querySelector('.preview-all-sections');all.replaceChildren();
    nav.querySelectorAll('.ngroup').forEach((group,index)=>{
     const section=document.createElement('section'),heading=document.createElement('h3'),grid=document.createElement('div');
@@ -93,11 +93,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
    const compact=document.createElement('div');compact.className='ngroup preview-primary-links';
    primary.forEach(key=>{
     const link=nav.querySelector(`a[data-k="${key}"]`);if(link)compact.append(link);
-    if(key==='home'){
-     const shop=document.createElement('span');shop.className='preview-shop-item';shop.setAttribute('aria-disabled','true');
-     shop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.5 12h11l2-8H6M9 20h.01M17 20h.01"/></svg><span data-preview-shop-name>Магазин</span>';
-     compact.append(shop);
-    }
+
    });
    nav.replaceChildren(compact);['ladder','matches'].forEach(key=>{const link=compact.querySelector(`a[data-k="${key}"]`);if(link)platformMenu(link,key);});markMenu();
   }
@@ -207,6 +203,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   set(document.querySelector('.preview-language small'),copy.language);
   const shopCopy=({ru:'Магазин',en:'Shop',uk:'Магазин',de:'Shop',fr:'Boutique',pl:'Sklep',pt:'Loja',sr:'Продавница',ko:'상점',zh:'商店'})[locale]||'Shop';
   set(document.querySelector('[data-preview-shop-name]'),shopCopy);
+  desc.store=({ru:'Услуги и привилегии',en:'Services and privileges',uk:'Послуги та привілеї',de:'Dienste und Vorteile',fr:'Services et privilèges',pl:'Usługi i przywileje','pt-BR':'Serviços e privilégios',sr:'Услуге и привилегије',ko:'서비스와 혜택',zh:'服务与特权'})[locale]||'Services and privileges';
   firstText(document.querySelector('.preview-note'),copy.previewNote);
   document.querySelectorAll('[data-preview-desc]').forEach(el=>set(el,el.dataset.previewDesc==='members'?(window.W3CommunityNav?.[locale]||window.W3CommunityNav?.en)?.[1]:el.dataset.previewDesc==='tree'?(window.W3CommunityNav?.[locale]||window.W3CommunityNav?.en)?.[3]:desc[el.dataset.previewDesc]));
   document.querySelectorAll('[data-preview-group]').forEach(el=>set(el,groups[el.dataset.previewGroup]));

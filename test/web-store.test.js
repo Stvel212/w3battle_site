@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture,webRequest} from './web-auth-helpers.js';
+import {webRoute} from '../src/web-router.js';
+import {ApiError} from '../src/http.js';
+
+async function call(env,path,user,body,extra={}){
+ const req=webRequest(path,{user,...(body===undefined?{}:{method:'POST',body}),...extra});
+ try{return await webRoute(req,env,env.DB,new URL(req.url));}catch(e){if(e instanceof ApiError)return Response.json({error:e.message},{status:e.status});throw e;}
+}
+const service=(overrides={})=>({id:crypto.randomUUID(),title:'VIP',category:'Privileges',description:'A community service',features:['First benefit','Second benefit'],icon:'crown',color:'gold',days:30,published:true,sort_order:0,revision:0,...overrides});
+const grant=s=>({id:crypto.randomUUID(),service_id:s.id,battletag:'alice#1234',days:30,note:'Internal staff note'});
+
+test('store publishes only visible services, validates input and protects concurrent edits',async t=>{
+ const env=await fixture(t),s=service({published:false});
+ assert.equal((await call(env,'/admin/store/save','admin',s)).status,200);
+ assert.equal((await(await call(env,'/store/catalog')).json()).total,0);
+ assert.equal((await call(env,'/store/item?id='+s.id)).status,404);
+ assert.equal((await(await call(env,'/admin/store/catalog','owner')).json()).total,1);
+ const published={...s,revision:1,published:true};
+ assert.equal((await call(env,'/admin/store/save','admin',published)).status,200);
+ assert.equal((await call(env,'/admin/store/save','admin',published)).status,409);
+ const catalog=await(await call(env,'/store/catalog')).json();assert.equal(catalog.total,1);assert.equal(catalog.items[0].published,true);
+ assert.equal((await(await call(env,'/store/catalog?q=%25')).json()).total,0);
+ assert.equal((await(await call(env,'/store/catalog?category=Other')).json()).total,0);
+ assert.equal(env.db.prepare("SELECT count(*) n FROM web_audit WHERE action LIKE 'store.%'").get().n,2);
+ for(const change of [{days:-1},{days:3651},{published:'true'},{icon:'<svg>'},{color:'url(x)'},{features:['x'.repeat(161)]},{features:Array(13).fill('a')},{title:' '},{sort_order:0.5}])
+  assert.equal((await call(env,'/admin/store/save','admin',service(change))).status,400,JSON.stringify(change));
+ assert.equal((await call(env,'/admin/store/save','admin',null)).status,400);
+});
+
+test('only current admins and owners can manage services or grants and all writes require same origin',async t=>{
+ const env=await fixture(t),s=service();
+ for(const user of [undefined,'alice','moderator']){
+  assert.equal((await call(env,'/admin/store/catalog',user)).status,user?403:401);
+  assert.equal((await call(env,'/admin/store/save',user,s)).status,user?403:401);
+  assert.equal((await call(env,'/admin/store/grants',user)).status,user?403:401);
+  assert.equal((await call(env,'/admin/store/grant',user,grant(s))).status,user?403:401);
+  assert.equal((await call(env,'/admin/store/revoke',user,{id:crypto.randomUUID(),reason:'test'})).status,user?403:401);
+ }
+ assert.equal((await call(env,'/admin/store/save','owner',s,{originHeader:'https://evil.example'})).status,403);
+ assert.equal((await call(env,'/store/catalog','alice',s)).status,403);
+ env.db.prepare("UPDATE web_users SET role=NULL WHERE id='102'").run();
+ assert.equal((await call(env,'/admin/store/save','admin',s)).status,403);
+});
+
+test('grant is idempotent, snapshots service details, prevents duplicate active grants and keeps inventories private',async t=>{
+ const env=await fixture(t),s=service(),g=grant(s);
+ await call(env,'/admin/store/save','admin',s);
+ assert.equal((await call(env,'/admin/store/grant','admin',g)).status,200);
+ assert.equal((await(await call(env,'/admin/store/grant','admin',g)).json()).replayed,true);
+ assert.equal((await call(env,'/admin/store/grant','admin',grant(s))).status,409);
+ assert.equal((await call(env,'/admin/store/grant','admin',{...g,days:0})).status,409);
+ assert.equal((await call(env,'/admin/store/grant','admin',{...grant(s),battletag:'absent#1234'})).status,404);
+ await call(env,'/admin/store/save','admin',{...s,title:'Changed',revision:1,published:false});
+ const inventory=await(await call(env,'/store/mine?tag=bob%231234','alice')).json();
+ assert.equal(inventory.total,1);assert.equal(inventory.items[0].title,'VIP');assert.equal(inventory.items[0].status,'active');
+ assert.ok(inventory.items[0].expires_at>inventory.now);assert.deepEqual(inventory.items[0].features,s.features);
+ assert.equal('note' in inventory.items[0],false);assert.equal('user_id' in inventory.items[0],false);assert.equal('granted_by' in inventory.items[0],false);
+ assert.equal((await(await call(env,'/store/mine?tag=alice%231234','bob')).json()).total,0);
+ assert.equal((await call(env,'/store/mine')).status,401);
+ assert.equal((await(await call(env,'/admin/store/grants?q=alice','owner')).json()).items[0].note,g.note);
+ assert.equal(env.db.prepare("SELECT count(*) n FROM web_audit WHERE action='store.grant'").get().n,1);
+ assert.equal((await call(env,'/admin/store/grant','admin',{...grant(s),battletag:'bob#1234'})).status,404);
+});
+
+test('permanent services, revocation and expiry preserve history and allow a subsequent grant',async t=>{
+ const env=await fixture(t),s=service(),g={...grant(s),days:0};await call(env,'/admin/store/save','admin',s);
+ await call(env,'/admin/store/grant','owner',g);
+ let mine=await(await call(env,'/store/mine','alice')).json();assert.equal(mine.items[0].expires_at,null);
+ assert.equal((await call(env,'/admin/store/revoke','owner',{id:g.id,reason:''})).status,400);
+ assert.equal((await call(env,'/admin/store/revoke','owner',{id:g.id,reason:'Finished'})).status,200);
+ assert.equal((await call(env,'/admin/store/revoke','owner',{id:g.id,reason:'Again'})).status,409);
+ assert.equal((await(await call(env,'/store/mine','alice')).json()).items[0].status,'revoked');
+ const next=grant(s);assert.equal((await call(env,'/admin/store/grant','admin',next)).status,200);
+ env.db.prepare('UPDATE web_store_grants SET expires_at=1 WHERE id=?').run(next.id);
+ assert.equal((await(await call(env,'/store/mine','alice')).json()).items.find(i=>i.id===next.id).status,'expired');
+ assert.equal((await call(env,'/admin/store/grant','admin',grant(s))).status,200);
+ assert.equal((await(await call(env,'/store/mine','alice')).json()).total,3);
+ assert.equal(env.db.prepare("SELECT count(*) n FROM web_audit WHERE action='store.revoke'").get().n,1);
+});
+
+test('catalog pagination is deterministic and hidden records never enter public categories',async t=>{
+ const env=await fixture(t);
+ for(let i=0;i<26;i++)assert.equal((await call(env,'/admin/store/save','admin',service({title:'Service '+String(i).padStart(2,'0'),published:i!==25,category:i===25?'Hidden':'Public'}))).status,200);
+ const first=await(await call(env,'/store/catalog')).json(),second=await(await call(env,'/store/catalog?page=2')).json();
+ assert.equal(first.items.length,24);assert.equal(second.items.length,1);assert.equal(first.pages,2);
+ assert.equal(new Set([...first.items,...second.items].map(i=>i.id)).size,25);
+ assert.deepEqual(first.categories,[{category:'Public',total:25}]);
+ assert.equal((await call(env,'/store/catalog?page=0')).status,400);
+});

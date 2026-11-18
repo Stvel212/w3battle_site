@@ -20,14 +20,14 @@ test('country lookup returns only stored observations for bounded exact identiti
   await assert.rejects(call(e,'/community/players?tag=Alpha%231234','POST'),{status:405});
 });
 
-test('configuration advertises only real supported games and no shop or secret', async t => {
+test('configuration advertises supported games and the catalog without secrets', async t => {
   const e = await environment(t);
   e.BNET_CLIENT_ID='private-id'; e.BNET_CLIENT_SECRET='private-secret';
   e.BNET_REDIRECT_URI='https://w3battle.net/auth/callback';
   const text = await (await call(e,'/community/config')).text();
   assert.doesNotMatch(text,/private-/);
   const value=JSON.parse(text);
-  assert.equal(value.shop,false); assert.equal(value.authentication,true);
+  assert.equal(value.shop,true); assert.equal(value.authentication,true);
   assert.equal(value.games.length,1); assert.equal(value.games[0].id,'survival-chaos');
   assert.deepEqual(await (await call(e,'/replays/')).json(),[]);
 });

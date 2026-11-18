@@ -22,6 +22,7 @@ function shell() {
   gameSelector();
   const m = me();
   $("#nav").innerHTML = navHtml(["home", "ladder", "matches", "tournaments", "map", "lab", "labstats", "tiers", "builds", "balance", "discord"]), designButtons();
+  mobileNavSync();
   const lb = $("#login"), uc = $("#userchip");
   if (lb) {
     const show = !AUTH.user && (AUTH.available || !1);
@@ -39,8 +40,10 @@ function markNav() {
   ab && (route.current === "admin" ? ab.setAttribute("aria-current", "page") : ab.removeAttribute("aria-current")), document.querySelectorAll("#nav a").forEach((a) => {
     a.dataset.k === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
+  mobileNavMark(navKey);
 }
 function route(options = {}) {
+  mobileMenuClose(false);
   const h = location.pathname.replace(/^\/+/, "");
   const [name, ...rest] = h.split("/").map((s) => {
     try {

@@ -39,11 +39,13 @@ const NAV_BETA = ["builds"];
 // Staff: the admin panel for every staff role, the map changelog's tools for admins.
 const NAV_ADMIN = ["races", "stats", "mapadmin"], navShown = (k) => k === "balance" ? !!(AUTH.user && AUTH.user.balance) : k === "devboard" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "datadiff" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "gametime" || k === "prices" ? !!(AUTH.user && AUTH.user.balance) : k === "admin" ? isStaff()
   : !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
+const NAV_PATHS = { home: "", labstats: "lab/stats", artifacts: "lab/artifacts", ultimates: "lab/ultimates", misc: "lab/misc", changelog: "lab/changelog/", mapadmin: "admin/map", devboard: "balance/board", datadiff: "balance/diff", gametime: "balance/time" };
+function navHref(k) { return SUPPORT_LINKS[k]?.[1] || (k === "discord" ? DISCORD_URL : "/" + (NAV_PATHS[k] ?? k)); }
 function navHtml(keys) {
   keys = keys.filter(navShown);
   // The community links are icons only, in one row.
   const out = (k, url, name) => `<a href="${url}" class="ndiscord nico" target="_blank" rel="noopener" aria-label="${esc(name)}" title="${esc(name)}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true" class="brand-${k}">${NAV_ICO[k]}</svg>` : `<span>${esc(name)}</span>`}</a>`;
-  const a = (k) => SUPPORT_LINKS[k] ? out(k, SUPPORT_LINKS[k][1], SUPPORT_LINKS[k][0]) : k === "discord" ? out(k, DISCORD_URL, t("nav.discord")) : `<a href="/${{ home: "", labstats: "lab/stats", artifacts: "lab/artifacts", ultimates: "lab/ultimates", misc: "lab/misc", changelog: "lab/changelog/", mapadmin: "admin/map", devboard: "balance/board", datadiff: "balance/diff", gametime: "balance/time" }[k] ?? k}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span>${NAV_BETA.includes(k) ? `<b class="nbeta">${t("common.beta")}</b>` : ""}</a>`;
+  const a = (k) => SUPPORT_LINKS[k] ? out(k, SUPPORT_LINKS[k][1], SUPPORT_LINKS[k][0]) : k === "discord" ? out(k, DISCORD_URL, t("nav.discord")) : `<a href="${navHref(k)}" data-k="${k}">${D2.on ? `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICO[k] || ""}</svg>` : ""}<span>${t("nav." + k)}</span>${NAV_BETA.includes(k) ? `<b class="nbeta">${t("common.beta")}</b>` : ""}</a>`;
   // A group with nothing to show this visitor (Staff for players) is left out.
   return D2.on ? NAV_GROUPS.filter(([, ks]) => ks.some(navShown)).map(([g, ks]) => `<div class="ngroup${g === "community" ? " nsocial" : ""}"><span class="nglabel">${t("d2.ng." + g)}</span>${ks.filter(navShown).map(a).join("")}</div>`).join("") : keys.map(a).join("");
 }

@@ -122,6 +122,9 @@
     "startedAt": "запущен {d}",
     "organizer": "Организатор",
     "gameSettings": "Game Settings",
+    "settingsImage": "Картинка Game Settings",
+    "settingsImageHint": "JPG, PNG или WebP. Без неё показывается стандартная картинка.",
+    "settingsImageReset": "Стандартная картинка",
     "prizeFund": "Призовой фонд",
     "gm": { "ladder": "Ladder", "tournament": "Tournament", "allrandom": "All Random", "allpick": "All Pick", "threeracespick": "Three Races Pick" },
     "noPrizes": "Призы не указаны.",
@@ -193,6 +196,8 @@
     "err": {
       "not_signed_in": "Войдите через Battle.net.",
       "forbidden": "Это может только команда сайта.",
+      "bad_image": "Выберите картинку JPG, PNG или WebP до 8 МБ.",
+      "image_too_large": "Картинка слишком большая даже после сжатия, выберите поменьше.",
       "closed": "Регистрация закрыта.",
       "full": "Все места заняты.",
       "muted": "У вас мут — запись недоступна.",

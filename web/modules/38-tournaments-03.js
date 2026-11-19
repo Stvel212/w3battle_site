@@ -83,7 +83,7 @@ function tourInfo(x, box) {
     </div></div>`;
   x.mode === "team" && (hero = hero.replace('<section class="panel tnow">', '<section class="panel tnow tteamhero"><div class="tteamslot" id="tteamslot"></div>'));
   box.innerHTML = `<div class="tinfo">${tleft}<div class="tright"><div class="thero2">${hero}<aside class="tside" id="tside">
-    <section class="panel tbox tsettings"><h3>${t("tour.gameSettings")}</h3><img src="__SITE_ASSETS__/img/tournament_settings.png" alt="${esc(t("tour.gameSettings"))}" loading="lazy"></section>
+    <section class="panel tbox tsettings"><h3>${t("tour.gameSettings")}</h3><img src="${tourSettingsSrc(x.settingsImage)}" alt="${esc(t("tour.gameSettings"))}" loading="lazy"></section>
     </aside></div>
     <div id="tteamfull"></div>
     ${x.desc ? `<section class="panel tbox"><h3>${t("tour.about")}</h3><div class="post-body">${bb(x.desc)}</div></section>` : ""}
@@ -100,4 +100,20 @@ function tourInfo(x, box) {
   j && (j.onclick = () => act("register"));
   const l = box.querySelector("[data-leave]");
   l && (l.onclick = () => act("unregister"));
+}
+// The Game Settings picture of a tournament: its own upload, or the standard one.
+const tourSettingsSrc = (id) => id ? "/tournaments/image?id=" + encodeURIComponent(id) : "__SITE_ASSETS__/img/tournament_settings.png";
+// A chosen picture as WebP up to 1600 px on its longer side and 2 MB, as the site stores it.
+async function tourSettingsWebp(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) throw new Error("bad_image");
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error("bad_image"); }), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(bmp.width * k)), cv.height = Math.max(1, Math.round(bmp.height * k));
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height), bmp.close();
+  for (const q of [0.9, 0.8, 0.65]) {
+    const blob = await new Promise((ok) => cv.toBlob(ok, "image/webp", q));
+    if (!blob || blob.type !== "image/webp") throw new Error("bad_image");
+    if (blob.size <= 2097152) return blob;
+  }
+  throw new Error("image_too_large");
 }

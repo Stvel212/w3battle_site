@@ -122,6 +122,9 @@
     "startedAt": "started {d}",
     "organizer": "Organizer",
     "gameSettings": "Game Settings",
+    "settingsImage": "Game Settings picture",
+    "settingsImageHint": "JPG, PNG or WebP. Without one, the standard picture is shown.",
+    "settingsImageReset": "Standard picture",
     "prizeFund": "Prize fund",
     "gm": { "ladder": "Ladder", "tournament": "Tournament", "allrandom": "All Random", "allpick": "All Pick", "threeracespick": "Three Races Pick" },
     "noPrizes": "No prizes listed.",
@@ -193,6 +196,8 @@
     "err": {
       "not_signed_in": "Sign in with Battle.net.",
       "forbidden": "Only the site team can do this.",
+      "bad_image": "Choose a JPG, PNG or WebP picture up to 8 MB.",
+      "image_too_large": "The picture is too large even after compression; choose a smaller one.",
       "closed": "Registration is closed.",
       "full": "All slots are taken.",
       "muted": "You are muted and cannot join.",

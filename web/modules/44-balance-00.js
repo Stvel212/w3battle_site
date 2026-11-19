@@ -72,7 +72,9 @@ async function blVerBox(box, redraw) {
   });
 }
 async function blItems(race, ver = "") {
-  const pack = await kbRace(race, ver || await blLatest()), d = pack.data, item = (kind) => blItem(pack, kind);
+  const useVer = ver || await blLatest(), pack = await kbRace(race, useVer), d = pack.data, item = (kind) => blItem(pack, kind);
+  // A newer map version may not list the abilities inside the bonus buildings: they come from the base pack then.
+  const basePack = useVer ? await kbRace(race, "").catch(() => null) : null;
   // The buildings that research an upgrade (the ones listing it), by their names without the level.
   const hosts = new Map(), walk = (v) => {
     if (Array.isArray(v)) return v.forEach(walk);
@@ -92,9 +94,11 @@ async function blItems(race, ver = "") {
     ...(d.auras || []).filter((x) => x && x.id).map((x) => ({ ...item("skill")(x), group: "aura" })),
     // The abilities inside a bonus building (Glory for Anime): fortress skills to the server too, in a group of their own, named after the bonus.
     ...(d.bonuses || []).filter((b) => b.id !== "nef0").flatMap((b) => {
+      const own = (b.spells || []).length ? { pk: pack, sp: b.spells } : { pk: basePack, sp: basePack && ((basePack.data.bonuses || []).find((y) => y.id === b.id) || {}).spells };
+      if (!own.pk || !(own.sp || []).length) return [];
       const plain = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), seen = new Set([plain(b.description)]);
-      return (b.spells || []).filter((s) => s && s.id && s.name && !seen.has(plain(s.description)) && seen.add(plain(s.description)))
-        .map((s) => { const it = item("skill")(s), nm = kbName(b).replace(/\s*\[.*$/, "") + ": " + it.name.replace(/\s*\[[^\]]*\]\s*$/, ""); return { ...it, name: nm, slug: blSlug(nm), group: "bspell" }; });
+      return own.sp.filter((s) => s && s.id && s.name && !seen.has(plain(s.description)) && seen.add(plain(s.description)))
+        .map((s) => { const it = blItem(own.pk, "skill")(s), nm = kbName(b).replace(/\s*\[.*$/, "") + ": " + it.name.replace(/\s*\[[^\]]*\]\s*$/, ""); return { ...it, name: nm, slug: blSlug(nm), group: "bspell" }; });
     })]);
 }
 // The units and heroes of a race a reworked or new bonus can replace.

@@ -1109,8 +1109,10 @@
       "bad_patch": "Patch: up to 24 characters."
     },
     "mainUps": "Main building upgrades",
+    "magicUps": "Magic research",
     "proposeFor": {
       "main": "Propose a change to the main building upgrade {name}",
+      "magic": "Propose a change to the magic research {name}",
       "race": "Propose a change to {name}",
       "bonus": "Propose a change to the bonus {name}",
       "upgrade": "Propose a change to the tower upgrade {name}",
@@ -1123,6 +1125,7 @@
     "kind": {
       "race": "race",
       "main": "main building upgrade",
+      "magic": "magic research",
       "bonus": "bonus",
       "upgrade": "tower upgrade",
       "hero": "hero",
@@ -1539,6 +1542,7 @@
     "w": {
       "all": "Main building and towers",
       "main": "Main building",
+      "magic": "Magic",
       "upgrade": "Tower"
     },
     "up": "Upgrade",

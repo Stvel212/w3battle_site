@@ -44,6 +44,11 @@ const blItem = (pack, kind) => (x) => ({ kind, raw: x, c: x.id, name: kbName(x),
 const blUnique = (list) => list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
 // The fourth hero, trained in the barracks, is the race's Super Unit: still a hero to the
 // server, shown in a group of its own (group).
+const blMagic = (list) => [...new Set((list || []).filter((x) => x && x.id).map((x) => x.id))].map((id) => {
+  const lv = list.filter((x) => x.id === id), price = (k) => lv.length > 1 ? lv.map((x) => Array.isArray(x[k]) ? x[k][0] : x[k]) : lv[0][k];
+  return { ...lv[0], name: String(lv[0].name || "").replace(/\s*\((?:<[^>]*>)*\s*Lv\.?\s*\d+\s*(?:<[^>]*>)*\)/i, ""),
+    description: lv.map((x) => `<b>${w3Plain(x.name)}</b><br>${x.description || ""}`).join("<br><br>"), cost: price("cost"), timers: price("timers") };
+});
 async function blItems(race, ver = "") {
   const pack = await kbRace(race, ver), d = pack.data, item = (kind) => blItem(pack, kind);
   // The buildings that research an upgrade (the ones listing it), by their names without the level.
@@ -58,6 +63,8 @@ async function blItems(race, ver = "") {
   return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map((x) => ({ ...item("upgrade")(x), bld: bld(x) })),
     // The main building's upgrades (melee, armor, range): upgrades to the server too, in a group of their own.
     ...Object.values(d.baseUpgrades || {}).filter((x) => x && x.id).map((x) => ({ ...item("upgrade")(x), group: "main", bld: bld(x) })),
+    // The magic research (the casters' spells): the map lists each level apart, one research of them all here.
+    ...blMagic(d.magic).map((x) => ({ ...item("upgrade")(x), group: "magic", bld: bld(x) })),
     ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
 }
 // The units and heroes of a race a reworked or new bonus can replace.

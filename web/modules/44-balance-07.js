@@ -12,6 +12,8 @@ const ucSteps =(x) => {
   return { c, start: c[0] || 0, step: c.length > 1 ? c[1] - c[0] : 0, total: c.reduce((s, v) => s + v, 0) };
 };
 const UC_TOWER_LEVELS = 4;
+// Rows of a race: the main building first, then the magic research, then the towers.
+const UC_ORDER = (b) => ({ main: 0, magic: 1 })[b.group] ?? 2;
 // Seconds as minutes and seconds (14:30).
 const ucTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const ucLevels =(start, step, n) => Array.from({ length: n }, (_, i) => start + step * i);
@@ -37,14 +39,14 @@ async function ucPage() {
   if (!here()) return;
   packs.forEach(([, items]) => items.forEach((b) => BLICO.set(b.c, b)));
   // A tower upgrade has 4 levels: the map data lists a 5th price and time only for its description.
-  packs.forEach((pk) => pk[1] = pk[1].map((b) => b.group === "main" ? b : { ...b, raw: { ...b.raw, cost: b.raw.cost.slice(0, UC_TOWER_LEVELS), ...(Array.isArray(b.raw.timers) ? { timers: b.raw.timers.slice(0, UC_TOWER_LEVELS) } : {}) } }));
+  packs.forEach((pk) => pk[1] = pk[1].map((b) => b.group === "main" || b.group === "magic" ? b : { ...b, raw: { ...b.raw, cost: b.raw.cost.slice(0, UC_TOWER_LEVELS), ...(Array.isArray(b.raw.timers) ? { timers: b.raw.timers.slice(0, UC_TOWER_LEVELS) } : {}) } }));
   const openOf = (r, b) => list.filter((p) => p.open && !p.done && p.kind === "upgrade" && p.race === r && p.code === b.c);
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div><h1>${t("uc.title")}</h1><p>${t("uc.sub")}</p></div></header>
     <div class="tfilter kdbar"><select id="ucrace" aria-label="${esc(t("bd.race"))}"><option value="">${t("uc.allRaces")}</option>${races.map((c) => `<option value="${c}"${c === UC.race ? " selected" : ""}>${esc(codeName(c))}</option>`).join("")}</select>
-      <select id="ucwhere" aria-label="${esc(t("uc.where"))}">${["", "main", "upgrade"].map((w) => `<option value="${w}"${w === UC.where ? " selected" : ""}>${t("uc.w." + (w || "all"))}</option>`).join("")}</select>
+      <select id="ucwhere" aria-label="${esc(t("uc.where"))}">${["", "main", "upgrade", "magic"].map((w) => `<option value="${w}"${w === UC.where ? " selected" : ""}>${t("uc.w." + (w || "all"))}</option>`).join("")}</select>
       <input type="search" id="ucq" placeholder="${esc(t("kd.search"))}" value="${esc(UC.q)}"></div>
     <div id="ucout"></div>`;
-  const rowsOf = (r, items) => items.filter((b) => b.kind === "upgrade").slice().sort((a, b) => (a.group === "main" ? 0 : 1) - (b.group === "main" ? 0 : 1));
+  const rowsOf = (r, items) => items.filter((b) => b.kind === "upgrade").slice().sort((a, b) => UC_ORDER(a) - UC_ORDER(b));
   const draw = () => {
     const q = UC.q.trim().toLowerCase();
     const html = packs.filter(([r]) => !UC.race || r === UC.race).map(([r, items]) => {

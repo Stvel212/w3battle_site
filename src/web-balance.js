@@ -2,6 +2,7 @@ import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting,
 import { balanceAccess, ownerIds, refreshIdentity, webIdentity } from './web-auth-identity.js';
 import { moderatedWrite } from './web-admin-mutations.js';
 import { syncProposal, trelloConnect, trelloStatus, trelloSyncAll } from './web-trello.js';
+import { balanceVersion, setBalanceVersion } from './web-balance-version.js';
 
 // Balance proposals, for helpers only: a helper proposes a change to a race, one of
 // its bonuses, tower upgrades, heroes or fortress skills, or a shrine or ultimate, as
@@ -518,6 +519,7 @@ export async function balanceRoute(context) {
     if (name === 'helpers') return json(await helpers(ctx));
     if (name === 'comments') return json(await comments(ctx));
     if (name === 'prices') return json(await priceDrafts(ctx));
+    if (name === 'version') return json(await balanceVersion(ctx));
     if (name === 'trello') {
       requireAccess(ctx, 'developer');
       return json(await trelloStatus(ctx));
@@ -544,6 +546,7 @@ export async function balanceRoute(context) {
   if (name === 'delete') return json(await remove(ctx, body));
   if (name === 'helper') return json(await changeHelper(ctx, body));
   if (name === 'price') return json(await savePriceDraft(ctx, body));
+  if (name === 'version') return json(await setBalanceVersion(ctx, body));
   // The developer connects the balance section to a Trello board, or syncs its cards again.
   if (name === 'trello' || name === 'trello-sync') {
     requireAccess(ctx, 'developer');

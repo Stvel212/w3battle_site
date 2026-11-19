@@ -29,8 +29,8 @@ async function ucPage() {
   const races = labRaceCodes();
   let packs, list;
   try {
-    // The newest data version: the base pack lacks some upgrades (the Dwarf's and Troll's building armor).
-    const vers = await kbFetch("versions"), ver = vers.history.includes(vers.latest) ? vers.latest : "";
+    // The map version Balance shows (blLatest: the one the owner set, otherwise the newest).
+    const ver = await blLatest();
     [packs, list] = await Promise.all([Promise.all(races.map((r) => blItems(r, ver).then((items) => [r, items.filter((b) => b.kind === "upgrade" && Array.isArray(b.raw.cost) && b.raw.cost.some((v) => v))]))),
       BLAPI("list?state=all").then((d) => d.proposals), ucLoad()]);
   } catch (e) {

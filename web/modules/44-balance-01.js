@@ -110,7 +110,7 @@ async function blPage(scopeSlug, itemCode) {
         <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>${foot}</div>`
     : `<div class="blform${mode === "concept" ? " blconcept" : ""}">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "", mode === "concept")}</div></div>${mode === "concept" ? `<div class="blwhyside"><div id="blbprev"></div>${foot.replace(/<label class="blreasonf">.*?<\/label>/s, "")}</div>` : foot}</div>`;
-  box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
+  box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p><p class="blver muted small" id="blver"></p></div>
       <div class="tlacts">${dev ? `<a class="btn primary" href="/balance/board">${t("dev.btn")}</a>` : ""}<a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a><a class="btn ghost2" href="/balance/time">${t("nav.gametime")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}${dev ? `<button type="button" class="btn ghost2" id="bltrb">${t("bal.trello.btn")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div><div id="bltrello" hidden></div>
 
@@ -277,6 +277,7 @@ async function blPage(scopeSlug, itemCode) {
     const del = card.querySelector("[data-del]");
     del && (del.onclick = () => confirm(t("bal.delConfirm")) && act("delete", {}));
   });
+  blVerBox($("#blver"), () => blPage(scopeSlug, itemCode));
   $("#blhelp") && ($("#blhelp").onclick = () => blHelpers($("#blhelpers")));
   $("#bltrb") && ($("#bltrb").onclick = () => blTrello($("#bltrello"), reload));
   // A link to one proposal (#p123, as Trello's cards give): its tab, then the card.

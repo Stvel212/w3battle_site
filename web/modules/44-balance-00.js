@@ -49,8 +49,28 @@ const blMagic = (list) => [...new Set((list || []).filter((x) => x && x.id).map(
   return { ...lv[0], name: String(lv[0].name || "").replace(/\s*\((?:<[^>]*>)*\s*Lv\.?\s*\d+\s*(?:<[^>]*>)*\)/i, ""),
     description: lv.map((x) => `<b>${w3Plain(x.name)}</b><br>${x.description || ""}`).join("<br><br>"), cost: price("cost"), timers: price("timers") };
 });
-// Proposals are about the game as it is now: the newest map version's data, not the base pack (1.59).
-const blLatest = () => blLatest.p ||= kbFetch("versions").then((v) => v.history.includes(v.latest) ? v.latest : "").catch(() => "");
+// The map version Balance shows the races of: the one the site owner set (/balancevotes/version),
+// otherwise the newest; "" is the base pack.
+const blVerOk = (vers, v) => v === "" || vers.history.includes(v);
+const blLatest = () => blLatest.p ||= Promise.all([kbFetch("versions"), BLAPI("version").catch(() => ({ version: null }))])
+  .then(([vers, s]) => s.version != null && blVerOk(vers, s.version) ? s.version : vers.history.includes(vers.latest) ? vers.latest : "").catch(() => "");
+// The version line under the Balance title; the owner picks the version there.
+async function blVerBox(box, redraw) {
+  if (!box) return;
+  const [vers, ver] = await Promise.all([kbFetch("versions"), blLatest()]).catch(() => [null, ""]);
+  if (!vers) return;
+  const label = (v) => v || vers.current, owner = AUTH.user && AUTH.user.role === "owner";
+  box.innerHTML = `${t("bal.version")}: ${owner ? `<select id="blversel" aria-label="${esc(t("bal.version"))}">${["", ...vers.history].map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>${esc(label(v))}</option>`).join("")}</select> <span class="blvermsg"></span>` : `<b>${esc(label(ver))}</b>`}`;
+  const sel = box.querySelector("#blversel");
+  sel && (sel.onchange = async () => {
+    try {
+      await BLAPI("version", { version: sel.value });
+      blLatest.p = null, redraw && redraw();
+    } catch (er) {
+      box.querySelector(".blvermsg").textContent = t("bal.versionErr");
+    }
+  });
+}
 async function blItems(race, ver = "") {
   const pack = await kbRace(race, ver || await blLatest()), d = pack.data, item = (kind) => blItem(pack, kind);
   // The buildings that research an upgrade (the ones listing it), by their names without the level.

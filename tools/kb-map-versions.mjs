@@ -38,9 +38,10 @@ const P = (s) => plain(String(s ?? '').replace(/<[^>]+>/g, '')).replace(/\s+/g, 
 const list = (s) => typeof s === 'string' && s ? s.split(',').map((x) => x.trim()).filter(Boolean) : [];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const KIND = { unit: 'unit', hero: 'unit', bonus: 'unit', spell: 'ability', aura: 'ability', upgrade: 'upgrade' };
-// A research's time per level the map leaves at the game's own (no gtim): the stock value of its
-// base upgrade, as the map's object export shows it (ObserverUpgradeData.wurst in the map repo).
-const STOCK_GTIM = { Rune: 15, Redc: 10, Rnsw: 15, Rowt: 10 };
+// A research's time per level the map leaves at the game's own (no gtim): the stock value of its base
+// upgrade in the balance set custom games use (_balance/custom_v1: bal_upgradedata.slk, in the map
+// repo's tools/slkpack/base/objects), not the classic table.
+const STOCK_GTIM = { Rune: 15, Redc: 15, Rnsw: 15, Rowt: 15, Rhpt: 15, Rowd: 15, Ruba: 15 };
 const ART = { unit:(m) => m.uico, ability: (m, i) => [].concat(m.aart ?? [])[0], upgrade: (m, i) => Array.isArray(m.gar1) ? m.gar1[i] ?? m.gar1[0] : m.gar1 };
 
 // Is a wiki node the map's object? Its name or tooltip text agrees.

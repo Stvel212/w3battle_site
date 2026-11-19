@@ -34,7 +34,6 @@ async function tourManage(x, box) {
       <p class="tcdl wide" id="tprev"></p>
       <fieldset class="tfmt wide"${locked || x && x.players.length ? " disabled" : ""}><legend>${t("tour.team.mode")}</legend>${["standard", "team"].map((m) => `<label class="tfo"><input type="radio" name="mode" value="${m}"${(v.mode || "standard") === m ? " checked" : ""}><b>${t("tour.team.mode_" + m)}</b></label>`).join("")}</fieldset>
       <fieldset class="tfmt wide" data-for="se de custom swiss groups"${locked ? " disabled" : ""}><legend>${t("tour.k.format")}</legend>${["se", "de", "custom", "swiss", "groups"].map((f) => `<label class="tfo"><input type="radio" name="format" value="${f}"${(v.format || "se") === f ? " checked" : ""}><b>${t("tour.fmt." + f)}</b><span class="small muted">${t("tour.fmtDesc." + f)}</span></label>`).join("")}</fieldset>
-      <label class="tf" data-for="team"><span>${t("tour.team.rounds")}</span><input name="teamRounds" type="number" min="1" max="20" step="1" value="${v.teamRounds || 3}" ${locked ? "disabled" : ""}></label>
       <label class="tf" data-for="team"><span>${t("tour.team.games")}</span><input name="teamGames" type="number" min="1" max="3" step="1" value="${v.teamGames || 3}" ${locked ? "disabled" : ""}></label>
       <label class="tf" data-for="team"><span>${t("tour.team.count")}</span><input name="teamCount" type="number" min="2" max="16" step="1" value="${v.teamCount || 4}" ${locked ? "disabled" : ""}></label>
       <label class="tf" data-for="se de custom swiss groups"><span>${t("tour.k.size")}</span><input name="size" type="number" min="2" max="128" step="1" value="${v.size || 16}" ${locked ? "disabled" : ""}></label>
@@ -99,7 +98,7 @@ async function tourManage(x, box) {
       advance: +val("advance"),
       mode: (f.querySelector("[name=mode]:checked") || {}).value || "standard",
       teamCount: +val("teamCount") || 4,
-      teamRounds: +val("teamRounds") || 3,
+      teamRounds: 1,
       teamGames: +val("teamGames") || 3,
       regEnd: mskFromLocal(val("regEnd")),
       format: (f.querySelector("[name=format]:checked") || {}).value || "se",

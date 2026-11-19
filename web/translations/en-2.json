@@ -230,7 +230,7 @@
       "bad_text": "The message is empty or too long.",
       "bad_team_count": "There must be 2 to 16 teams.",
       "no_schedule": "Create the tournament grid on the Bracket tab first.",
-      "bad_schedule": "The grid does not fit: a match has at most 4 different teams, and every team must play the set number of matches in a tour.",
+      "bad_schedule": "The grid does not fit: a match has at most 4 different teams, a team cannot be in a match twice or play more matches than the limit.",
       "rep_limit": "This player is already set for another match: a player plays one game only.",
       "reps_missing": "Name the representatives of the teams in all matches first.",
       "bad_tours": "1 to 20 tours; 1 to 3 matches per team (a team has 3 players, each plays one match).",
@@ -323,9 +323,10 @@
       "resign": "Resign as captain",
       "noCaptainYet": "Some teams have no captain: an admin has to choose one on the Manage tab.",
       "rounds": "Number of tours",
-      "games": "Matches per team (total, up to 3)",
+      "games": "Match limit per team (up to 3)",
       "gridTitle": "Tournament grid",
-      "gridInfo": "Tours: {r}, matches per team: {g} (per tour: {q}). A match has one representative of 2–{k} teams.",
+      "gridInfo": "A team plays at most {g} matches. A match has 4 slots: one representative of each of 2–{k} teams.",
+      "usage": "A team plays at most {n} matches:",
       "gridRandom": "Random grid",
       "gridManual": "Arrange by hand",
       "gridClear": "Clear the grid",
@@ -1122,7 +1123,9 @@
       "skill": "Propose a change to the fortress skill {name}",
       "shrine": "Propose a change to the shrine {name}",
       "ultimate": "Propose a change to the ultimate {name}",
-      "super": "Propose a change to the Super Unit {name}"
+      "super": "Propose a change to the Super Unit {name}",
+      "aura": "Propose a change to the castle aura {name}",
+      "bspell": "Propose a change to the bonus building ability {name}"
     },
     "kind": {
       "race": "race",
@@ -1135,7 +1138,9 @@
       "shrine": "shrine",
       "ultimate": "ultimate",
       "super": "Super Unit",
-      "superH": "Super Unit"
+      "superH": "Super Unit",
+      "aura": "castle aura",
+      "bspell": "bonus building ability"
     },
     "before": "Now",
     "after": "Proposed",
@@ -1148,6 +1153,8 @@
     "similar": "{who} has not signed in, but the site has an account with the same number. Is it this player? Click to give access:",
     "inviteAnyway": "No, wait for {who} to sign in",
     "skills": "Fortress skills",
+    "auras": "Castle auras",
+    "bspells": "Bonus building abilities",
     "shared": {
       "shrine": "Shrines",
       "ultimate": "Ultimates"

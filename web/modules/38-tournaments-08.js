@@ -180,11 +180,11 @@ function tourTeamPretty(x) {
     return `<div class="tgg-t${win ? " win" : place ? " p" + place : ""}${T.myTeam === idx ? " me" : ""}"><i class="tpp">${win ? tourIco("trophy") : place || "·"}</i><div class="tpw"><b>${esc(T.teams[idx].name)}</b><span>${rep ? tdot(rep) + playerLabel(rep) : `<em>${t("tour.team.noRep")}</em>`}</span></div>${m.done && place ? `<span class="tgg-pts">+${pts[place - 1] ?? 0}</span>` : ""}</div>`;
   };
   return `<div class="tpbar"><span class="track big"><i style="width:${Math.round(done / all.length * 100)}%"></i></span><span class="muted small">${t("tour.team.gamesPlayed", { a: done, b: all.length })}</span></div>
-    <div class="tgg" style="--tgg-n:${all.length}">${all.map(({ m, tour }, gi) => `<section class="tgg-c${m.done ? " done" : ""}"><header><b>${t("tour.team.gameCol", { n: gi + 1 })}</b><span>${t("tour.team.tourN", { n: tour })}${m.game ? " · " + tgame(m.game) : ""}</span></header>${m.teams.map((idx, j) => cell(m, idx, j)).join("")}<footer>${m.done ? t("tour.team.finished") : t("tour.pending")}</footer></section>`).join("")}</div>`;
+    <div class="tgg" style="--tgg-n:${all.length}">${all.map(({ m, tour }, gi) => `<section class="tgg-c${m.done ? " done" : ""}"><header><b>${t("tour.team.gameCol", { n: gi + 1 })}</b><span>${T.sched.length > 1 ? t("tour.team.tourN", { n: tour }) + (m.game ? " · " : "") : ""}${m.game ? tgame(m.game) : ""}</span></header>${m.teams.map((idx, j) => cell(m, idx, j)).join("")}<footer>${m.done ? t("tour.team.finished") : t("tour.pending")}</footer></section>`).join("")}</div>`;
 }
 const tourTeamFrozen = (x) => x.team.teams.length === x.team.count && x.team.teams.every((tm) => tm.members.length === 3);
 function tourTeamBracket(x, box) {
-  const T = x.team, manage = !!(x.me && x.me.canManage), myCap = T.capIdx, pre = x.status === "registration" || x.status === "upcoming", frozen = tourTeamFrozen(x), k = Math.min(4, T.count);
+  const T = x.team, manage = !!(x.me && x.me.canManage), myCap = T.capIdx, pre = x.status === "registration" || x.status === "upcoming", frozen = tourTeamFrozen(x);
   // Everyone sees the finished look; the technical one (selectors, tools) is the Edit mode of the organizer, admin and captains.
   const allowed = manage || myCap >= 0, edit = allowed && TBV.edit === x.id;
   const bar = allowed ? `<div class="tbbar"><span class="muted small">${edit ? t("tour.team.editOn") : t("tour.team.editOff")}</span><button type="button" class="btn ${edit ? "primary" : "ghost2"} sm" data-tbedit>${edit ? t("tour.team.editDone") : t("tour.team.edit")}</button></div>` : "";
@@ -193,15 +193,16 @@ function tourTeamBracket(x, box) {
     b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourTeamBracket(x, box)));
   };
   if (!edit) return box.innerHTML = bar + tourTeamPretty(x), void bindBar();
-  const quota = Array.from({ length: T.teamRounds }, (_, r) => Math.floor(T.teamGames / T.teamRounds) + (r < T.teamGames % T.teamRounds ? 1 : 0)).filter((n) => n > 0);
+  // One list of matches of four slots each; the number of matches a team plays is only a limit.
+  const quota = [T.teamGames], k = 4;
   const tools = manage && (pre || x.status === "running") ? `<section class="panel tbox tbtools"><h3>${t("tour.team.gridTitle")}</h3>
-      <p class="muted small">${t("tour.team.gridInfo", { r: T.teamRounds, g: T.teamGames, q: quota.join(" / "), k })}</p>
+      <p class="muted small">${t("tour.team.gridInfo", { g: T.teamGames, k })}</p>
       ${frozen ? `<div class="tresa"><span class="terr" id="tgerr" role="alert"></span>${pre ? `<button type="button" class="btn primary" data-sched="random">${t("tour.team.gridRandom")}</button>` : ""}<button type="button" class="btn ghost2" data-sched="manual">${t("tour.team.gridManual")}</button>${T.sched.length && pre ? `<button type="button" class="btn ghost2 danger" data-sched="clear">${t("tour.team.gridClear")}</button>` : ""}</div><div id="tgman"></div>` : `<p class="muted">${t("tour.team.gridFrozen")}</p>`}</section>` : "";
   // A player who already plays a match is not offered for another one.
   const busy = new Set(T.sched.flatMap((r) => r.matches.flatMap((m) => m.reps.filter(Boolean).map(tlc))));
   const canRep = (idx) => (manage || myCap === idx) && x.status !== "finished";
   const gno = new Map(T.sched.flatMap((r) => r.matches).map((m, i) => [m.id, i + 1]));
-  const rounds = T.sched.map((r) => `<section class="tcol"><h3>${t("tour.team.tourN", { n: r.n })}</h3>
+  const rounds = T.sched.map((r) => `<section class="tcol">${T.sched.length > 1 ? `<h3>${t("tour.team.tourN", { n: r.n })}</h3>` : ""}
     ${r.matches.map((m) => `<article class="tlob${m.done ? " done" : ""}" data-mt="${m.id}"><header><b>${t("tour.team.gameCol", { n: gno.get(m.id) })}</b>${tgame(m.game)}${m.done ? '<span class="tok">✓</span>' : `<span class="muted small">${t("tour.pending")}</span>`}</header>
       <ol>${m.teams.map((idx, j) => { const tm = T.teams[idx], rep = m.reps[j], place = rep && m.places ? m.places[rep] : null;
         return `<li>${place ? `<i class="tplc p${place}">${place}</i>` : '<i class="tplc">·</i>'}<b>${esc(tm.name)}</b> ${!m.done && canRep(idx) ? `<select data-rep="${m.id}" data-team="${idx}"><option value="">—</option>${tm.members.filter((b) => tlc(rep) === tlc(b) || !busy.has(tlc(b))).map((b) => `<option value="${esc(b)}"${tlc(rep) === tlc(b) ? " selected" : ""}>${esc(tdName(b))}</option>`).join("")}</select>` : rep ? `<span>${tdot(rep)}${tname(rep)}</span>` : `<span class="muted small">${t("tour.team.noRep")}</span>`}</li>`; }).join("")}</ol>
@@ -221,27 +222,29 @@ function tourTeamBracket(x, box) {
   box.querySelectorAll("[data-res]").forEach((b) => b.onclick = () => tourTeamResult(x, +b.dataset.res, b.closest(".tlob")));
   box.querySelectorAll("[data-sched]").forEach((b) => b.onclick = () => b.dataset.sched === "manual" ? tourTeamManual(x, quota, k, $("#tgman")) : send("action", { action: "schedule", mode: b.dataset.sched }, $("#tgerr")));
 }
-// The organizer's own grid: for each tour the teams of every match.
+// The organizer's own grid: a list of matches, four slots each, a team in a slot. A team plays up to the limit of matches.
 function tourTeamManual(x, quota, k, host) {
-  const T = x.team, rows = quota.map((q, r) => (T.sched[r] ? T.sched[r].matches.map((m) => m.teams.slice()) : Array.from({ length: Math.max(1, Math.ceil(T.count * q / k)) }, () => [])));
+  const T = x.team, limit = quota[0], rows = T.sched.length ? T.sched.flatMap((r) => r.matches.map((m) => m.teams.slice())) : Array.from({ length: Math.max(1, Math.ceil(T.count * limit / k)) }, () => []);
   const draw = () => {
-    host.innerHTML = rows.map((round, r) => `<div class="tgm"><h4>${t("tour.team.tourN", { n: r + 1 })} <span class="muted small">${t("tour.team.perTeam", { q: quota[r] })}</span></h4>${round.map((m, i) => `<div class="mgrow">${Array.from({ length: k }, (_, j) => `<select data-r="${r}" data-m="${i}" data-j="${j}"><option value="">—</option>${T.teams.map((tm, idx) => `<option value="${idx}"${m[j] === idx ? " selected" : ""}>${esc(tm.name)}</option>`).join("")}</select>`).join("")}</div>`).join("")}<button type="button" class="linkbtn" data-addrow="${r}">+ ${t("tour.team.addMatch")}</button></div>`).join("") + `<div class="tresa"><span class="terr" id="tgmerr" role="alert"></span><button type="button" class="btn primary" data-savegrid>${t("tour.team.saveGrid")}</button></div>`;
+    const used = T.teams.map((_, idx) => rows.reduce((a, m) => a + (m.includes(idx) ? 1 : 0), 0));
+    host.innerHTML = `<div class="tgm">${rows.map((m, i) => `<h4>${t("tour.team.tourN", { n: i + 1 })}</h4><div class="mgrow">${Array.from({ length: k }, (_, j) => `<select data-m="${i}" data-j="${j}"><option value="">—</option>${T.teams.map((tm, idx) => `<option value="${idx}"${m[j] === idx ? " selected" : ""}>${esc(tm.name)}</option>`).join("")}</select>`).join("")}</div>`).join("")}<button type="button" class="linkbtn" data-addrow>+ ${t("tour.team.addMatch")}</button>
+      <p class="muted small">${t("tour.team.usage", { n: limit })} ${T.teams.map((tm, idx) => `<span class="${used[idx] > limit ? "lpedn" : ""}">${esc(tm.name)} ${used[idx]}/${limit}</span>`).join(" · ")}</p></div>
+      <div class="tresa"><span class="terr" id="tgmerr" role="alert"></span><button type="button" class="btn primary" data-savegrid>${t("tour.team.saveGrid")}</button></div>`;
     host.querySelectorAll("select").forEach((s) => s.onchange = () => {
-      const row = rows[+s.dataset.r][+s.dataset.m];
-      row[+s.dataset.j] = s.value === "" ? undefined : +s.value;
+      rows[+s.dataset.m][+s.dataset.j] = s.value === "" ? undefined : +s.value;
+      draw();
     });
-    host.querySelectorAll("[data-addrow]").forEach((b) => b.onclick = () => (rows[+b.dataset.addrow].push([]), draw()));
+    host.querySelector("[data-addrow]").onclick = () => (rows.push([]), draw());
     host.querySelector("[data-savegrid]").onclick = async () => {
       try {
-        await TAPI("action", { id: x.id, action: "schedule", mode: "manual", rounds: rows.map((round) => round.map((m) => m.filter((v) => v !== undefined && v !== null)).filter((m) => m.length)) }), tgo(x.id, "bracket");
+        await TAPI("action", { id: x.id, action: "schedule", mode: "manual", rounds: [rows.map((m) => m.filter((v) => v !== undefined && v !== null)).filter((m) => m.length)] }), tgo(x.id, "bracket");
       } catch (e) {
         $("#tgmerr").textContent = TERR(e);
       }
     };
   };
   draw();
-}
-// The result of a match: the places of the representatives and the played game.
+}// The result of a match: the places of the representatives and the played game.
 function tourTeamResult(x, id, card) {
   const T = x.team, m = T.sched.flatMap((r) => r.matches).find((z) => z.id === id);
   if (!m || card.querySelector(".tresf")) return;

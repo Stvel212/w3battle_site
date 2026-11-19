@@ -47,14 +47,13 @@ export function setTeams(t, raw) {
 export { resetDraft };
 
 // --- The matches ---------------------------------------------------------------------------------
-// No knockout: a plain schedule. The organizer sets the number of tours and of matches each team plays; a match has
-// one representative of 2 to 4 different teams, a player represents his team in a limited number of matches.
+// No knockout: a plain list of matches. A match has one representative of 2 to 4 different teams (four slots); the
+// number of matches a team may play is only a limit. A player represents his team in a limited number of matches.
 export const matchSize = t => Math.min(4, (t.teams || []).length || teamCount(t));
 // A player of a team plays one match only: a team has three players, so it plays at most three matches.
 export const repLimit = () => 1;
-// The matches a team plays in each tour: the total is spread over the tours.
-// With more tours than matches the surplus tours stay empty and are not made.
-export const quotas = t => Array.from({ length: t.teamRounds || 1 }, (_, r) => Math.floor((t.teamGames || 1) / (t.teamRounds || 1)) + (r < (t.teamGames || 1) % (t.teamRounds || 1) ? 1 : 0)).filter(n => n > 0);
+// The limit of matches a team plays: one list of matches, no tours (the list holds one entry, kept as an array for the draw).
+export const quotas = t => [Math.max(1, t.teamGames || 1)];
 export const schedMatches = t => (t.sched || []).flatMap(r => r.matches);
 
 function shuffle(list) {
@@ -115,9 +114,10 @@ export function makeSchedule(t, mode, rounds) {
   if (!teamsFull(t)) throw new ApiError(400, 'no_teams');
   const n = t.teams.length, k = matchSize(t), q = quotas(t);
   let plan;
-  if (mode === 'random') plan = randomPlan(n, q, k);
+  // The draw is made as the old tours (each team once per pass, as many passes as the limit) and then listed as one set of matches.
+  if (mode === 'random') plan = [randomPlan(n, Array(q[0]).fill(1), k).flat()];
   else if (mode === 'manual') {
-    if (!Array.isArray(rounds) || rounds.length !== q.length) throw new ApiError(400, 'bad_schedule');
+    if (!Array.isArray(rounds) || rounds.length !== 1) throw new ApiError(400, 'bad_schedule');
     plan = rounds.map((round, r) => {
       if (!Array.isArray(round) || round.length > 64) throw new ApiError(400, 'bad_schedule');
       const matches = round.filter(m => Array.isArray(m) && m.length).map(m => m.map(x => {
@@ -129,7 +129,8 @@ export function makeSchedule(t, mode, rounds) {
         if (m.length > k || new Set(m).size !== m.length) throw new ApiError(400, 'bad_schedule');
         m.forEach(x => seen[x]++);
       }
-      if (seen.some(count => count !== q[r])) throw new ApiError(400, 'bad_schedule');
+      // A team may play up to its limit of matches, not necessarily all of them.
+      if (!matches.length || seen.some(count => count > q[r])) throw new ApiError(400, 'bad_schedule');
       return matches;
     });
   } else throw new ApiError(400, 'bad_schedule');

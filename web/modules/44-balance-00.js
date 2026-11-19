@@ -87,7 +87,15 @@ async function blItems(race, ver = "") {
     ...Object.values(d.baseUpgrades || {}).filter((x) => x && x.id).map((x) => ({ ...item("upgrade")(x), group: "main", bld: bld(x) })),
     // The magic research (the casters' spells): the map lists each level apart, one research of them all here.
     ...blMagic(d.magic).map((x) => ({ ...item("upgrade")(x), group: "magic", bld: bld(x) })),
-    ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
+    ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill")),
+    // The castle auras: fortress skills to the server (kind skill), a group of their own on the page.
+    ...(d.auras || []).filter((x) => x && x.id).map((x) => ({ ...item("skill")(x), group: "aura" })),
+    // The abilities inside a bonus building (Glory for Anime): fortress skills to the server too, in a group of their own, named after the bonus.
+    ...(d.bonuses || []).filter((b) => b.id !== "nef0").flatMap((b) => {
+      const plain = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), seen = new Set([plain(b.description)]);
+      return (b.spells || []).filter((s) => s && s.id && s.name && !seen.has(plain(s.description)) && seen.add(plain(s.description)))
+        .map((s) => { const it = item("skill")(s), nm = kbName(b).replace(/\s*\[.*$/, "") + ": " + it.name.replace(/\s*\[[^\]]*\]\s*$/, ""); return { ...it, name: nm, slug: blSlug(nm), group: "bspell" }; });
+    })]);
 }
 // The units and heroes of a race a reworked or new bonus can replace.
 async function blRaceInfo(race) {

@@ -84,24 +84,25 @@ test('team tournament: a captain resigns, the team is dissolved and the admin na
 
 test('team tournament: the grid of tours, representatives and the team table', () => {
   const { t, bt, user } = room(6);
-  Object.assign(t, { teamRounds: 2, teamGames: 3 });
+  Object.assign(t, { teamGames: 3 });
   assert.throws(() => makeSchedule(t, 'random'), /no_teams/);
   setTeams(t, [0, 1, 2, 3, 4, 5].map(i => ({ captain: bt(i), members: [bt(i), bt(10 + i), bt(20 + i)] })));
-  assert.deepEqual(quotas(t), [2, 1]);
-  // Random: every team plays its number of matches in each tour, no team twice in a match, at most 4 teams.
+  assert.deepEqual(quotas(t), [3]);
+  // Random: one list of matches, every team plays its limit, no team twice in a match, at most 4 teams.
   for (let n = 0; n < 20; n++) {
     makeSchedule(t, 'random');
-    assert.equal(t.sched.length, 2);
+    assert.equal(t.sched.length, 1);
     t.sched.forEach((round, r) => {
       const seen = new Array(6).fill(0);
       for (const m of round.matches) { assert.ok(m.teams.length <= 4 && new Set(m.teams).size === m.teams.length); m.teams.forEach(x => seen[x]++); }
       assert.ok(seen.every(c => c === quotas(t)[r]));
     });
   }
-  // Manual: the exact counts are required.
+  // Manual: one list; no team twice in a match, none above the limit.
   assert.throws(() => makeSchedule(t, 'manual', [[[0, 1, 2, 3]], [[0, 1]]]), /bad_schedule/);
-  assert.throws(() => makeSchedule(t, 'manual', [[[0, 0, 2, 3], [1, 4, 5]], [[0, 1, 2, 3], [4, 5]]]), /bad_schedule/);
-  makeSchedule(t, 'manual', [[[0, 1, 2], [3, 4, 5], [0, 3], [1, 4], [2, 5]], [[0, 1, 2, 3], [4, 5]]]);
+  assert.throws(() => makeSchedule(t, 'manual', [[[0, 0, 2, 3], [1, 4, 5]]]), /bad_schedule/);
+  assert.throws(() => makeSchedule(t, 'manual', [[[0, 1], [0, 2], [0, 3], [0, 4]]]), /bad_schedule/);
+  makeSchedule(t, 'manual', [[[0, 1, 2], [3, 4, 5], [0, 3], [1, 4], [2, 5], [0, 1, 2, 3], [4, 5]]]);
   const ms = schedMatches(t);
   assert.equal(ms.length, 7);
   // Representatives: a player of the team plays one match only.
@@ -128,11 +129,11 @@ test('team tournament: the grid of tours, representatives and the team table', (
   setWinner(t, m2.id, null);
   assert.equal(isDone(m2), false);
   const full = tournamentFull({ ...t, id: 1, revision: 1, status: 'running' }, user(0));
-  assert.equal(full.team.capIdx, 0); assert.equal(full.team.sched.length, 2); assert.equal(full.progress.total, 7); assert.equal(full.progress.done, 1);
+  assert.equal(full.team.capIdx, 0); assert.equal(full.team.sched.length, 1); assert.equal(full.progress.total, 7); assert.equal(full.progress.done, 1);
   assert.equal(tournamentBrief({ ...t, id: 1, revision: 1 }).teamCount, 6);
-  // More tours than matches per team is allowed: the surplus tours are not made.
-  const many = tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 5, teamGames: 2 });
-  assert.deepEqual(quotas(many), [1, 1]);
+  // The limit of matches per team is one number.
+  const many = tournamentFields({ title: 'Team cup', mode: 'team', teamGames: 2 });
+  assert.deepEqual(quotas(many), [2]);
   assert.throws(() => tournamentFields({ title: 'Team cup', mode: 'team', teamRounds: 2, teamGames: 4 }), /integer|bad_tours/);
 });
 test('the organizer of a tournament gets the manage tab, others do not', () => {
@@ -188,12 +189,12 @@ test('single elimination: a game with a marked winner sends only the winner to r
 
 test('team tournament: the random draw of 8 teams in 3 tours meets every pair of teams, as the organizers sheet', () => {
   const { t, bt } = room(8);
-  Object.assign(t, { teamRounds: 3, teamGames: 3 });
+  Object.assign(t, { teamGames: 3 });
   setTeams(t, [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ captain: bt(i), members: [bt(i), bt(10 + i), bt(20 + i)] })));
   for (let n = 0; n < 10; n++) {
     makeSchedule(t, 'random');
     const plan = t.sched.map(r => r.matches.map(m => m.teams));
-    assert.deepEqual(plan.map(r => r.map(m => m.length)), [[4, 4], [4, 4], [4, 4]]);
+    assert.deepEqual(plan.map(r => r.map(m => m.length)), [[4, 4, 4, 4, 4, 4]]);
     assert.equal(pairsMet(plan), 28);
   }
 });

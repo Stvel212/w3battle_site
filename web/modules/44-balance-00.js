@@ -49,8 +49,10 @@ const blMagic = (list) => [...new Set((list || []).filter((x) => x && x.id).map(
   return { ...lv[0], name: String(lv[0].name || "").replace(/\s*\((?:<[^>]*>)*\s*Lv\.?\s*\d+\s*(?:<[^>]*>)*\)/i, ""),
     description: lv.map((x) => `<b>${w3Plain(x.name)}</b><br>${x.description || ""}`).join("<br><br>"), cost: price("cost"), timers: price("timers") };
 });
+// Proposals are about the game as it is now: the newest map version's data, not the base pack (1.59).
+const blLatest = () => blLatest.p ||= kbFetch("versions").then((v) => v.history.includes(v.latest) ? v.latest : "").catch(() => "");
 async function blItems(race, ver = "") {
-  const pack = await kbRace(race, ver), d = pack.data, item = (kind) => blItem(pack, kind);
+  const pack = await kbRace(race, ver || await blLatest()), d = pack.data, item = (kind) => blItem(pack, kind);
   // The buildings that research an upgrade (the ones listing it), by their names without the level.
   const hosts = new Map(), walk = (v) => {
     if (Array.isArray(v)) return v.forEach(walk);
@@ -69,7 +71,7 @@ async function blItems(race, ver = "") {
 }
 // The units and heroes of a race a reworked or new bonus can replace.
 async function blRaceInfo(race) {
-  const d = (await kbRace(race)).data, units = d.units || {};
+  const d = (await kbRace(race, await blLatest())).data, units = d.units || {};
   return { units: ["melee", "range", "mage", "siege", "air", "catapult"].filter((k) => units[k]).map((k) => ({ k, name: kbName(units[k]) })), heroes: (d.heroes || []).map(kbName) };
 }
 // What every race shares, by its address: /balance/shrines, /balance/ultimates.

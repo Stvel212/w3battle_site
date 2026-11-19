@@ -38,7 +38,10 @@ const P = (s) => plain(String(s ?? '').replace(/<[^>]+>/g, '')).replace(/\s+/g, 
 const list = (s) => typeof s === 'string' && s ? s.split(',').map((x) => x.trim()).filter(Boolean) : [];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const KIND = { unit: 'unit', hero: 'unit', bonus: 'unit', spell: 'ability', aura: 'ability', upgrade: 'upgrade' };
-const ART = { unit: (m) => m.uico, ability: (m, i) => [].concat(m.aart ?? [])[0], upgrade: (m, i) => Array.isArray(m.gar1) ? m.gar1[i] ?? m.gar1[0] : m.gar1 };
+// A research's time per level the map leaves at the game's own (no gtim): the stock value of its
+// base upgrade, as the map's object export shows it (ObserverUpgradeData.wurst in the map repo).
+const STOCK_GTIM = { Rune: 15, Redc: 10, Rnsw: 15, Rowt: 10 };
+const ART = { unit:(m) => m.uico, ability: (m, i) => [].concat(m.aart ?? [])[0], upgrade: (m, i) => Array.isArray(m.gar1) ? m.gar1[i] ?? m.gar1[0] : m.gar1 };
 
 // Is a wiki node the map's object? Its name or tooltip text agrees.
 function identical(kind, o, n) {
@@ -211,7 +214,7 @@ export async function buildVersion(version, mapFile, races, refs) {
     o.name = leveled ? fmt([].concat(m.gtp1 ?? [])[lvl]) || field('upgrade', id, 'name', lvl) : P(gnam) || P(field('upgrade', id, 'name') ?? id);
     if (leveled) {
       o.cost = [m.gglb + (m.gglm ?? 0) * lvl].filter((v) => !isNaN(v));
-      o.timers = [m.gtib + (m.gtim ?? 0) * lvl].filter((v) => !isNaN(v));
+      o.timers = [m.gtib + (m.gtim ?? STOCK_GTIM[T.upgrade[id]?.base || id] ?? 0) * lvl].filter((v) => !isNaN(v));
       if (!o.cost.length) delete o.cost; if (!o.timers.length) delete o.timers;
     } else if (m.glvl > 1) o.iconsCount = m.glvl;
     o.spells = [];

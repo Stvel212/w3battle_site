@@ -2872,10 +2872,11 @@ html.d2 .tours .tlog li{padding:14px 0}
 html.d2 .d2intro{--home-art:url('/assets/chaos/chaos-keyart.png')}
 html.d2:not(.new-design) .hero.d2hero{background:linear-gradient(90deg,#0d111df5 0%,#101219df 35%,#1012199c 65%,#101219c9),url('/assets/chaos/chaos-keyart.png') center/cover no-repeat,#101219}
 html.d2:not(.new-design) .hero.d2hero::before,html.d2:not(.new-design) .hero.d2hero::after{display:none}
-html.d2:not(.new-design) .d2hero .d2intro{position:relative;isolation:isolate;padding-top:20px;min-width:0}
-html.d2:not(.new-design) .d2intro>.newyear-hero-character{display:block;position:relative;order:-1;flex:none;width:100%;max-width:540px;height:330px;object-fit:contain;object-position:center bottom;pointer-events:none;opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--preview-accent) 55%,transparent)) drop-shadow(0 0 20px color-mix(in srgb,var(--preview-accent) 28%,transparent))}
-html.d2:not(.new-design) .d2hero .d2intro>.d2brand{margin-top:20px}
+html.d2:not(.new-design) .d2hero .d2intro{position:relative;isolation:isolate;padding-top:clamp(280px,26vw,420px);min-width:0;overflow:hidden}
+html.d2:not(.new-design) .d2intro>.newyear-hero-character{display:block;position:absolute;z-index:0;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:900px;height:auto;pointer-events:none;opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--preview-accent) 55%,transparent)) drop-shadow(0 0 20px color-mix(in srgb,var(--preview-accent) 28%,transparent));mask-image:linear-gradient(to bottom,#000 52%,#000b 70%,transparent 99%)}
+html.d2:not(.new-design) .d2intro>:not(.newyear-hero-character){position:relative;z-index:1}
+html.d2:not(.new-design) .d2hero .d2intro>.d2brand{margin-top:0;text-shadow:0 3px 18px #080b12,0 1px 4px #080b12}
 html.d2:not(.new-design) .d2hero .d2intro>p.lead{color:#c5cad5}
 html.d2:not(.new-design) .d2hero h1.d2title{font-size:clamp(32px,4vw,64px);color:#f5f5f8}
 html.d2:not(.new-design) .d2title :is(.d2t1,.d2t2){white-space:normal}
-@media(max-width:700px){html.d2:not(.new-design) .d2intro>.newyear-hero-character{height:260px}html.d2:not(.new-design) .d2hero .wrap{min-height:0}}
+@media(max-width:700px){html.d2:not(.new-design) .d2hero .d2intro{padding-top:clamp(170px,52vw,300px)}html.d2:not(.new-design) .d2hero .wrap{min-height:0}}

@@ -11,6 +11,7 @@ function d2ModernHomeShell() {
           <p class="lead">${t("d2.heroLead")}</p>
           <div class="cta"><a class="btn primary" href="/guide">${t("nav.guide")}</a><a class="btn ghost" href="/ladder">${t("nav.ladder")}</a><a class="btn ghost" href="/lab/stats">${t("nav.labstats")}</a></div>
           <div class="facts" id="facts"><div><b>—</b><span>${t("hero.f.patch")}</span></div><div><b>—</b><span>${t("hero.f.players")}</span></div><div><b>—</b><span>${t("hero.f.patchGames")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div></div>
+          <img class="newyear-hero-character" src="/assets/chaos/newyear-archer-v1.png" alt="" width="1376" height="1152" decoding="async">
         </div>
         ${communityTreeBanner()}
         <section class="d2streams"><div class="sec-h"><h2>${t("str.title")}</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">${t("str.all")}</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>

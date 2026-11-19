@@ -296,8 +296,6 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   if(!enabled||!hero||hero.dataset.homePreview)return;
   hero.dataset.homePreview='true';
   const intro=hero.querySelector('.d2intro'),facts=hero.querySelector('.facts');
-  intro.style.setProperty('--home-art','url(/assets/chaos/chaos-keyart.png)');
-  const character=document.createElement('img');character.className='newyear-hero-character';character.src='/assets/chaos/newyear-archer-v1.png';character.alt='';character.width=1376;character.height=1152;character.decoding='async';intro.append(character);
   if(facts)intro.after(facts);
   const eyebrow=document.createElement('div');eyebrow.className='preview-home-eyebrow';eyebrow.textContent='WARCRAFT III · SURVIVAL CHAOS';intro.prepend(eyebrow);
   const streams=hero.querySelector('.d2streams');

@@ -5,7 +5,7 @@ function labRaceBody(code, pack, R, B, A, S) {
   // A tower upgrade has four levels: the fifth the map lists is a technical one, shown disabled in the game and never bought.
   const towerCap = (u) => ({ ...u, cost: (u.cost || []).slice(0, 4), timers: (u.timers || []).slice(0, 4) });
   const sum = (list) => list.reduce((a, v) => a + (+v || 0), 0), coin = kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
-  const total = (label, n) => n ? `<p class="labtotal muted small">${label}: ${coin} <b>${fmtInt(n)}</b></p>` : "";
+  const total = (label, n) => n ? `<span class="labtotal" title="${esc(label)}">${coin}<b>${fmtInt(n)}</b></span>` : "";
   const fortTotal = sum((d.magic || []).flatMap((m) => m.cost || [])) + sum(Object.values(d.baseUpgrades || {}).flatMap((u) => (u && u.cost) || [])),
     towerTotal = sum((d.towerUpgrades || []).flatMap((u) => (u.cost || []).slice(0, 3)));
   const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx, true);

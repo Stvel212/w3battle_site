@@ -2735,5 +2735,6 @@ html.d2.new-design .tours .tlog li{padding:14px 0}
 /* The separate landscape and character belong to the new design. */
 html.d2.new-design .d2intro{--home-art:url('/assets/chaos/chaos-keyart.png')}
 
-.labtotal { margin: 2px 0 8px; text-align: center; }
+.labcard:has(> .labtotal) { position: relative; }
+.labtotal { position: absolute; top: 14px; right: 16px; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
 .labtotal b { color: #e8b923; }

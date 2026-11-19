@@ -4,12 +4,11 @@
 // /tiers, /tiers/by/<tag>, /tiers/<id>, /tiers/<id>/edit, /tiers/new, /tiers/avg.
 const TL = { kind: "", ver: "" }, TL_ICO = 50, TL_MINI = 24, TL_KINDS = ["race", "bonus", "combo", "tower"];
 const TL_COLORS = ["#ff7f7f", "#ffbf7f", "#ffdf7f", "#ffff7f", "#bfff7f", "#7fff7f", "#7fffff", "#7fbfff", "#7f7fff", "#ff7fff", "#bf7fbf", "#cfcfcf"];
-// Display-only palette: preserve saved author colors and the classic presentation.
+// Display-only palette: preserve saved author colors in both site layouts.
 const TL_VIVID = ['#ff4269','#ff8a3d','#ffc93d','#c8e63c','#6fdb4b','#24d6a0','#27d5df','#4cafff','#9274ff','#ed66d5','#c778c9','#bac8d9'];
 function tlColorStyle(value){
  const safe=/^#[0-9a-f]{6}$/i.test(value)?value:'#cfcfcf',i=TL_COLORS.indexOf(safe.toLowerCase());
- const color=window.W3_NEW_DESIGN&&i>=0?TL_VIVID[i]:safe;
- if(!window.W3_NEW_DESIGN)return `background:${color}`;
+ const color=i>=0?TL_VIVID[i]:safe;
  const rgb=color.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
  const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
  return `background:${color};--tier-color:${color};color:${luminance>.179?'#10131b':'#ffffff'}`;

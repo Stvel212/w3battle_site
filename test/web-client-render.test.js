@@ -161,12 +161,15 @@ test('a late profile response cannot replace the homepage or restore a profile t
  await pending;assert.equal(c.context.document.querySelector('#app').innerHTML,'Homepage');
 });
 
-test('new tier colors are vivid while saved colors and classic appearance stay unchanged',async()=>{
+test('both designs use vivid tier colors while saved custom colors stay unchanged',async()=>{
  const c=await client();
  c.run('window.W3_NEW_DESIGN=true');
  assert.match(c.get('tlLabel')({name:'S+',color:'#ff7f7f'}),/--tier-color:#ff4269/);
  assert.match(c.get('tlLabel')({name:'Custom',color:'#000000'}),/color:#ffffff/);
  assert.doesNotMatch(c.get('tlLabel')({name:'<img>',color:'red;position:fixed'}),/position:fixed|<img>/);
  c.run('window.W3_NEW_DESIGN=false');
- assert.match(c.get('tlLabel')({name:'S+',color:'#ff7f7f'}),/background:#ff7f7f/);
+ assert.match(c.get('tlLabel')({name:'S+',color:'#ff7f7f'}),/--tier-color:#ff4269/);
+ const custom={name:'Custom',color:'#123456'};
+ assert.match(c.get('tlLabel')(custom),/--tier-color:#123456/);
+ assert.equal(custom.color,'#123456');
 });

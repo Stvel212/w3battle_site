@@ -287,19 +287,6 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});setInterval(render,60000);render();
 })();
 
-// Mobile standings keep the original table data, links and translated headings.
-(() => {
- function labelStandings(){
-  document.querySelectorAll('#lt table.lt, #lseason table.stable').forEach(table=>{
-   const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
-   table.querySelectorAll('tbody tr[data-go]').forEach(row=>[...row.cells].forEach((cell,i)=>{
-    if(cell.dataset.label!==labels[i])cell.dataset.label=labels[i]||'';
-   }));
-  });
- }
- new MutationObserver(labelStandings).observe(document.getElementById('app'),{childList:true,subtree:true});labelStandings();
-})();
-
 // Home layout; original app nodes retain their handlers/data.
 (() => {
  const enabled=true;

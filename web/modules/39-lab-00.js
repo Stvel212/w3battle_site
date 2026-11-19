@@ -128,7 +128,9 @@ pages.lab = async function(kind, code) {
   };
   let ms = [];
   try {
-    ms = (await loadMatches(!0)).filter((m) => m.hasStats);
+    // Combined: the site's games (W3Battle and W3Champions) and the W3Champions archive of older versions.
+    const [own, arch] = await Promise.all([loadMatches(!0), labArchive().catch(() => [])]);
+    ms = own.concat(arch).filter((m) => m.hasStats);
   } catch {
   }
   let pack;
@@ -141,7 +143,7 @@ pages.lab = async function(kind, code) {
   if (!here()) return;
   // Only the games of the chosen map version count.
   const mv = String(ver || vers.current || pack.version || "").replace(/^v/i, "");
-  const byVer = mv ? ms.filter((m) => String(m.ver || "").replace(/^v/i, "") === mv) : ms;
+  const byVer = mv ? ms.filter((m) => verKey(m.ver) === verKey(mv)) : ms;
   // The latest data version may not match any recorded game's name: then all the games count.
   ms = byVer.length || ver ? byVer : ms;
   const own = ms.map((m) => ({ ...m, players: m.players.filter((p) => p.race === code) }));

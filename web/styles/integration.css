@@ -2499,7 +2499,7 @@ html.d2[data-page=match] .mtable th { background:var(--preview-bg); color:var(--
 html.d2[data-page=match] .mtable td { padding:16px; border-color:var(--line); }
 html.d2[data-page=match] .page .btn { border-radius:12px; }
 @media(max-width:760px){html.d2[data-page=match] .page .kv{padding:16px}html.d2[data-page=match] .mtable tr{padding:14px}html.d2[data-page=match] .mtable td{padding:8px 0}}
-html:not(.new-design) #app {
+html:not(.new-design):not(.preview-palette-active) #app {
  --preview-accent:var(--ember,#ff315b); --preview-bg:#101116;
  --preview-card:#202126; --preview-ink:#f4f4f7; --preview-muted:#a0a1ad;
  --preview-radius:18px;

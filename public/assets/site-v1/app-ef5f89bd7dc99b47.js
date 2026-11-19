@@ -10116,14 +10116,14 @@ Cannon Barrage will be replaced by King Golem
 Base Defence Aura`,i:61},A1DY:{k:"aura",n:"Mining Aura",d:`Gives all organic units 1 random Gem on spawn.
 Now units can have up to 6 Gems.
 
-Unique Aura`,i:62},A1EA:{k:"aura",n:"Corruption Aura",d:`-6 unit armor
-(does not affect Special unit)
+Unique Aura`,i:62},A1EA:{k:"aura",n:"Execution Aura",d:`Venthyr Warrior, Slaver, Soul Master and Blood Knight have a 5% chance on each attack to instantly kill the target.
+(does not affect Heroes and Ancients)
 (3500 range)
 
-Lane Push Aura`,i:11},A1EC:{k:"aura",n:"Inspiration Aura",d:`+40% extra dmg for Heroes
+Lane Push Aura`,i:11,x:["1.59b","venthyr",66,0,856,592]},A1EC:{k:"aura",n:"Soul Sacrifice Aura",d:`Every dying Blood Knight, Slaver and Soul Master explodes and deals 80 damage in 250 AoE.
 (1500 range)
 
-Base Defence Aura`,i:63},A211:{k:"aura",n:"Fierce Sea Aura",d:`+2 HP/s unit regeneration, -15% dmg reduction
+Base Defence Aura`,i:63,x:["1.59b","venthyr",132,0,856,592]},A211:{k:"aura",n:"Fierce Sea Aura",d:`+2 HP/s unit regeneration, -15% dmg reduction
 x2 income from neutral buildings
 (doesn't affect Shrines)
 (doesn't affect enemy Special unit)

@@ -403,15 +403,17 @@
   },
   "A1EA": {
     "k": "aura",
-    "n": "Corruption Aura",
-    "d": "-6 unit armor\n(does not affect Special unit)\n(3500 range)\n\nLane Push Aura",
-    "i": 11
+    "n": "Execution Aura",
+    "d": "Venthyr Warrior, Slaver, Soul Master and Blood Knight have a 5% chance on each attack to instantly kill the target.\n(does not affect Heroes and Ancients)\n(3500 range)\n\nLane Push Aura",
+    "i": 11,
+    "x": ["1.59b", "venthyr", 66, 0, 856, 592]
   },
   "A1EC": {
     "k": "aura",
-    "n": "Inspiration Aura",
-    "d": "+40% extra dmg for Heroes\n(1500 range)\n\nBase Defence Aura",
-    "i": 63
+    "n": "Soul Sacrifice Aura",
+    "d": "Every dying Blood Knight, Slaver and Soul Master explodes and deals 80 damage in 250 AoE.\n(1500 range)\n\nBase Defence Aura",
+    "i": 63,
+    "x": ["1.59b", "venthyr", 132, 0, 856, 592]
   },
   "A211": {
     "k": "aura",

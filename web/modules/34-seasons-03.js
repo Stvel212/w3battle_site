@@ -1,4 +1,6 @@
 const SV = { y: null, q: null };
+// The places of a season table shown at first: all of them (two columns of hundreds of rows) froze the Ladder page.
+const SEASON_SHOWN = 50;
 function seasonLeaderCards(c, y, q) {
   if (!c.q.length) return `<div class="muted small">${t("season.unqualified", {n:SEASON.MIN_GAMES})}</div>`;
   return c.q.slice(0,3).map(p=>{
@@ -40,9 +42,9 @@ async function seasonView(box) {
     <div id="sbody">${state === "future" ? `<div class="panel empty">${t("season.futureNote", { d: dfmt(from) })}</div>` : ""}</div>
     ${newDesign?`<div class="season-platforms" role="group" aria-label="${esc(t('ladder.title'))}">${['ladder','w3c'].map(p=>`<button type="button" data-season-pool="${p}" aria-pressed="${selectedPool===p}">${poolName(p)}</button>`).join('')}</div>`:''}
     <div class="scols">${PL.map((p) => `<div class="scol" data-pool-col="${p}"${newDesign&&p!==selectedPool?' hidden':''}>${shead(p)}<div class="sbody-${p}">${state === "future" ? "" : loadingBox()}</div></div>`).join("")}</div>`, box.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => {
-    SV.q = +b.dataset.q, SV.allNq = !1, seasonView(box);
+    SV.q = +b.dataset.q, SV.allNq = SV.allQ = !1, seasonView(box);
   }), box.querySelectorAll("[data-y]").forEach((b) => b.onclick = () => {
-    SV.y += +b.dataset.y, seasonView(box);
+    SV.y += +b.dataset.y, SV.allQ = !1, seasonView(box);
   }), bindPools(), clearInterval(SV.timer), state === "live" && (SV.timer = setInterval(() => {
     const els = document.querySelectorAll(".scd");
     if (!els.length || route.current !== "ladder") return clearInterval(SV.timer);
@@ -74,7 +76,7 @@ async function seasonView(box) {
     if (!c.q0.length && !c.nq0.length) return `<div class="panel empty">${t("season.noGames")}</div>`;
     const podium = !newDesign && state === "past" && c.q.length ? `<div class="podium">${[2, 1, 3].map((n) => c.q[n - 1] ? `<a class="pod p${n}" href="${href("player", c.q[n - 1].tag)}"><span class="medal m${n}">${n}</span><b>${playerLabel(c.q[n - 1].tag)}</b><span class="num">${Math.round(c.q[n - 1].pts)}</span><span class="small muted">${esc(prize(n))}</span></a>` : "").join("")}</div>` : "";
     return `${podium}<div class="panel tablewrap"><table class="stable"><thead><tr><th>#</th><th>${t("ladder.player")}</th><th class="hide-sm">${t("ladder.fav")}</th><th class="n">${t("season.pts")}</th><th class="n" title="${esc(t("season.gainHint", { s: c.start }))}">${t("season.gain")}</th><th class="n hide-sm">${t("ladder.games")}</th><th class="n">${t("ladder.wl")}</th><th class="n">${t("ladder.wr")}</th></tr></thead>
-    <tbody>${!c.q.length && !c.nq.length ? `<tr><td colspan="8" class="empty">${t("ladder.none")}</td></tr>` : ""}${c.q.map(row(c)).join("")}${c.nq.length ? `<tr class="sep-row"><td colspan="8">${t("season.unqualified", { n: SEASON.MIN_GAMES })} · ${c.nq.length}</td></tr>` + c.nq.slice(0, SV.allNq ? c.nq.length : 15).map(row(c)).join("") : ""}</tbody></table>
+    <tbody>${!c.q.length && !c.nq.length ? `<tr><td colspan="8" class="empty">${t("ladder.none")}</td></tr>` : ""}${(SV.allQ ? c.q : c.q.filter((p, i) => i < SEASON_SHOWN || me() && sameTag(me(), p.tag))).map(row(c)).join("")}${c.q.length > SEASON_SHOWN && !SV.allQ ? `<tr class="sep-row"><td colspan="8"><button type="button" class="chipbtn sqa">${t("stats.showAll", { n: c.q.length })}</button></td></tr>` : ""}${c.nq.length ? `<tr class="sep-row"><td colspan="8">${t("season.unqualified", { n: SEASON.MIN_GAMES })} · ${c.nq.length}</td></tr>` + c.nq.slice(0, SV.allNq ? c.nq.length : 15).map(row(c)).join("") : ""}</tbody></table>
     ${c.nq.length > 15 && !SV.allNq ? `<div class="pager"><button class="snq">${t("stats.showAll", { n: c.nq.length })}</button></div>` : ""}</div>
     <p class="muted small">${t("season.based", { n: c.res.matches })}</p>`;
   };
@@ -84,5 +86,8 @@ async function seasonView(box) {
   });
   box.querySelectorAll(".snq").forEach((b) => b.onclick = () => {
     SV.allNq = !0, seasonView(box);
+  });
+  box.querySelectorAll(".sqa").forEach((b) => b.onclick = () => {
+    SV.allQ = !0, seasonView(box);
   });
 }

@@ -2873,7 +2873,7 @@ html.d2 .d2intro{--home-art:url('/assets/chaos/chaos-keyart.png')}
 html.d2:not(.new-design) .hero.d2hero{background:linear-gradient(90deg,#0d111df5 0%,#101219df 35%,#1012199c 65%,#101219c9),url('/assets/chaos/chaos-keyart.png') center/cover no-repeat,#101219}
 html.d2:not(.new-design) .hero.d2hero::before,html.d2:not(.new-design) .hero.d2hero::after{display:none}
 html.d2:not(.new-design) .d2hero .d2intro{position:relative;isolation:isolate;padding-top:clamp(280px,26vw,420px);min-width:0;overflow:hidden}
-html.d2:not(.new-design) .d2intro>.newyear-hero-character{display:block;position:absolute;z-index:0;top:20px;left:50%;transform:translateX(-50%);width:88%;max-width:792px;height:auto;pointer-events:none;opacity:1;filter:brightness(.82) drop-shadow(0 0 5px color-mix(in srgb,var(--preview-accent) 55%,transparent)) drop-shadow(0 0 20px color-mix(in srgb,var(--preview-accent) 28%,transparent));mask-image:linear-gradient(to bottom,#000 52%,#000b 70%,transparent 99%)}
+html.d2:not(.new-design) .d2intro>.newyear-hero-character{display:block;position:absolute;z-index:0;top:28px;left:50%;transform:translateX(-50%);width:82%;max-width:738px;height:auto;pointer-events:none;opacity:1;filter:brightness(.72) drop-shadow(0 0 5px color-mix(in srgb,var(--preview-accent) 55%,transparent)) drop-shadow(0 0 20px color-mix(in srgb,var(--preview-accent) 28%,transparent));mask-image:linear-gradient(to bottom,#000 52%,#000b 70%,transparent 99%)}
 html.d2:not(.new-design) .d2intro>:not(.newyear-hero-character){position:relative;z-index:1}
 html.d2:not(.new-design) .d2hero .d2intro>.d2brand{margin-top:0;text-shadow:0 3px 18px #080b12,0 1px 4px #080b12}
 html.d2:not(.new-design) .d2hero .d2intro>p.lead{color:#c5cad5}

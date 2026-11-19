@@ -115,3 +115,21 @@ test('offline refresh retains last successful timestamp and flags stale data unt
  await c.get('refreshMatches')();assert.equal(c.get('MS.checkedAt'),stamp);assert.equal(c.get('MS.stale'),true);assert.equal(c.get('MS.list').length,1);
  offline=false;await c.get('loadMatches')(true);assert.equal(c.get('MS.stale'),false);
 });
+test('a refresh normalizes only the days that changed; with none changed the list and the page stay as they were',async()=>{
+ const cache=new Map();let version=1,normalized=0,updates=0;
+ const c=await modules(['10-data-03.js'],{normFull:x=>(normalized++,{...x}),idb:{get:async k=>cache.get(k),set:async(k,v)=>cache.set(k,v)},getJSON:async(url,options)=>{
+  if(url.endsWith('index.json'))return response({revision:version,days:[{date:'2026-11-15',url:'/old'},...(version===2?[{date:'2026-11-16',url:'/new'}]:[])]});
+  if(url==='/old'&&options.headers['If-None-Match'])return {status:304,headers:new Headers(),json:()=>{throw Error('unchanged body downloaded');}};
+  return {status:200,headers:new Headers({ETag:url+'-tag'}),json:async()=>({matches:[row(url,url==='/old'?1:2)]})};
+ }});
+ await c.get('loadMatches')(true);assert.equal(normalized,1);
+ c.run('MS.onUpdate=()=>__updated()');c.context.__updated=()=>updates++;
+ const before=c.get('MS.list');
+ await c.get('refreshMatches')();
+ assert.equal(normalized,1,'an unchanged day is not normalized again');
+ assert.equal(c.get('MS.list'),before,'the same list');assert.equal(updates,0,'the page is not drawn again');
+ assert.equal(c.get('MS.done'),true);assert.equal(c.get('MS.refreshing'),false);
+ version=2;await c.get('refreshMatches')();
+ assert.equal(normalized,2,'only the new day');assert.equal(updates,1);
+ assert.deepEqual(plain(c.get('MS.list')),[row('/new',2),row('/old',1)]);
+});

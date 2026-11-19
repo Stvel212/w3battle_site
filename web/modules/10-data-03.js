@@ -13,9 +13,22 @@ Object.defineProperty(MS, "list", {
   },
   set(v) { this.all = v; }
 });
-function setMatches(rawById, done) {
-  const list = [...rawById.values()].map(normFull).sort((a, b) => b.t - a.t);
+// The normalized games of each day, by the day's ETag: a refresh normalizes only the days that
+// changed (all the games, ~6000, took ~0.3 s on every page switch a minute after the last load).
+const DAY_NORM = new Map();
+function dayGames(date, etag, data, into) {
+  const hit = etag && DAY_NORM.get(date);
+  let list = hit && hit.etag === etag ? hit.list : null;
+  if (!list) list = data.matches.map(normFull), etag && DAY_NORM.set(date, { etag, list }), MS.changed = true;
+  list.forEach((m) => into.set(m.id, m));
+}
+function setMatches(byId, done) {
+  const list = [...byId.values()].sort((a, b) => b.t - a.t);
   MS.list = list, MS.done = done, done && MS.fullResolve(list), MS.onUpdate && MS.onUpdate();
+}
+// A refresh that found every day as it was: the list stays, the page is not drawn again.
+function keepMatches() {
+  MS.done = true, MS.fullResolve(MS.list);
 }
 function loadMatches(full) {
   if (MS.done && !MS.refreshing && (MS.stale || Date.now()-MS.checkedAt >= 60000)) MS.loading=null;
@@ -35,12 +48,15 @@ function loadMatches(full) {
     };
     (async () => {
       const raw = /* @__PURE__ */ new Map(), cachedIdx = await idb.get("idx");
-      if (cachedIdx) {
+      MS.changed = false;
+      // Games already in memory: shown as they are while the refresh checks the days.
+      if (MS.all) first();
+      else if (cachedIdx) {
         MS.checkedAt=cachedIdx.checkedAt||0;
         MS.stale=true;
         for (const d of cachedIdx.days) {
           const c = await idb.get("day:" + d.date);
-          c && c.data.matches.forEach((m) => raw.set(m.id, m));
+          c && dayGames(d.date, c.etag, c.data, raw);
         }
         raw.size && (setMatches(raw, !1), first());
       }
@@ -48,10 +64,10 @@ function loadMatches(full) {
       try {
         idx = await (await getJSON("/exports/daily/index.json", { cache: "no-cache" })).json();
       } catch (e) {
-        if (raw.size) {
+        if (raw.size || MS.all) {
           MS.stale = true;
           MS.refreshing=false;
-          setMatches(raw, true); first();
+          raw.size ? setMatches(raw, true) : keepMatches(); first();
           return;
         }
         throw e;
@@ -66,15 +82,15 @@ function loadMatches(full) {
           const d = days[i++], key = "day:" + d.date, c = await idb.get(key);
           try {
             if (c && sameRev)
-              c.data.matches.forEach((m) => fresh.set(m.id, m));
+              dayGames(d.date, c.etag, c.data, fresh);
             else {
               const r = await getJSON(d.url, { cache: "no-cache", headers: c && c.etag ? { "If-None-Match": c.etag, Accept: "application/json" } : { Accept: "application/json" } });
-              let data;
-              r.status === 304 && c ? data = c.data : (data = await r.json(), idb.set(key, { etag: r.headers.get("ETag"), data })), data.matches.forEach((m) => fresh.set(m.id, m));
+              let data, etag;
+              r.status === 304 && c ? (data = c.data, etag = c.etag) : (data = await r.json(), etag = r.headers.get("ETag"), idb.set(key, { etag, data })), dayGames(d.date, etag, data, fresh);
             }
           } catch {
             failed = true;
-            c && c.data.matches.forEach((m) => fresh.set(m.id, m));
+            c && dayGames(d.date, c.etag, c.data, fresh);
           }
           MS.daysLoaded++, !resolved && fresh.size && (setMatches(fresh, !1), first());
         }
@@ -87,7 +103,7 @@ function loadMatches(full) {
       if (failed && !fresh.size && days.length) throw new Error('match_data_unavailable');
       MS.stale = failed;
       MS.refreshing=false;
-      setMatches(fresh, true);
+      !MS.changed && MS.all && fresh.size === MS.all.length ? keepMatches() : setMatches(fresh, true);
       first();
     })().catch((e) => {
       MS.stale=true; MS.refreshing=false;

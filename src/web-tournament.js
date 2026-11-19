@@ -6,6 +6,7 @@ import { canDelete, canManage, isOrganizer, isSelected, member, participants, to
 import { tournamentMatch } from './web-tournament-match.js';
 import { setCaptain, subOf, subsOpen, swapPlayer } from './web-tournament-subs.js';
 import { refreshIdentity } from './web-auth-identity.js';
+import { tournamentImage } from './web-tournament-image.js';
 import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
 function log(t, ctx, type, text = '') {
@@ -391,7 +392,7 @@ async function initialPlayers(ctx, list, size) {
   return tags.map((bt, i) => ({ uid: users.get(bt.toLowerCase())?.id || null, bt: users.get(bt.toLowerCase())?.battletag || bt, at: ctx.now, ...(size ? { sel: i < size } : {}) }));
 }
 
-const paths = new Set(['list', 'get', 'save', 'action', 'result', 'register', 'unregister', 'team']);
+const paths = new Set(['list', 'get', 'save', 'action', 'result', 'register', 'unregister', 'team', 'image']);
 export async function tournamentRoute(context) {
   const { request, url } = context;
   if (!url.pathname.startsWith('/tournaments/')) return null;
@@ -399,6 +400,10 @@ export async function tournamentRoute(context) {
   if (!paths.has(route)) return null;
   const ctx = { ...context, game: gameFrom(url) };
   await refreshIdentity(ctx);
+  if (route === 'image') return tournamentImage(ctx, async (id) => {
+    if (canManage(ctx.user)) return;
+    if (!id || !isOrganizer(await getTournament(ctx, id), ctx.user)) throw new ApiError(403, 'forbidden');
+  });
   if (request.method === 'GET') {
     if (route === 'list') {
       const { results } = await ctx.db.prepare('SELECT id,revision,data FROM web_tournaments WHERE game_id=? ORDER BY id DESC')

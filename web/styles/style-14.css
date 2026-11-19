@@ -188,3 +188,4 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .dvownpick .btn{justify-content:flex-start;text-align:left}
 .dvownpick .btn.on{border-color:var(--ember);color:var(--ember)}
 #dvwho.on{border-color:var(--ember)}
+.tsimgf img{display:block;max-width:300px;width:100%;height:auto;margin-top:8px;border-radius:8px}

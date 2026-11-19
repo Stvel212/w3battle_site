@@ -1,6 +1,13 @@
 const lbRow = (p) => ({ rank: p.rank, tag: p.battletag, wins: p.wins, losses: p.losses, games: p.games, mmr: p.mmr,
   prov: p.provisional, cc: p.country_code, region: p.battle_net_region, wr: p.winrate });
 let LB = null, ladderAt = 0;
+// Every page of a leaderboard: the first, then all the others at once (one after another took seconds).
+async function lbPages(url) {
+  const page = async (n) => (await getJSON(`${url}&page=${n}`)).json();
+  const first = await page(1), total = Math.min(200, first.pagination ? first.pagination.total_pages || 1 : 1);
+  const rest = await Promise.all(Array.from({ length: total - 1 }, (_, i) => page(i + 2)));
+  return [first, ...rest].flatMap((j) => j.players.map(lbRow));
+}
 async function loadLadder() {
   if (LB && Date.now() - ladderAt < 60000) return LB;
   try {
@@ -8,11 +15,7 @@ async function loadLadder() {
     if (c && Date.now() - c.at < 6e4) { ladderAt = c.at; return LB = c.rows; }
   } catch {
   }
-  const all = [];
-  for (let page = 1; page <= 200; page++) {
-    const j = await (await getJSON(`/v1/leaderboard?limit=100&page=${page}`)).json();
-    if (j.players.forEach((p) => all.push(lbRow(p))), !j.pagination || page >= j.pagination.total_pages) break;
-  }
+  const all = await lbPages("/v1/leaderboard?limit=100");
   try {
     sessionStorage.setItem("lb", JSON.stringify({ at: Date.now(), rows: all }));
   } catch {

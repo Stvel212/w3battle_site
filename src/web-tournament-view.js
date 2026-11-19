@@ -1,4 +1,5 @@
 import { ApiError, integer, textField } from './web-common.js';
+import { IMAGE_ID } from './web-tournament-image.js';
 import { advanceCount, championPath, groupTables, planAll, seedOf, standings } from './web-tournament-core.js';
 import { isDone, isTeam, schedMatches, teamIndex, teamStandings, teamView } from './web-tournament-team.js';
 import { benchOf, fieldOf, subOf, subsOpen } from './web-tournament-subs.js';
@@ -76,6 +77,7 @@ export function tournamentFields(fields, old) {
     prizeFund: textField(f.prizeFund ?? '', 60, 'bad_prize_fund', 0),
     prizes: list(f.prizes ?? [], 8, 80, 'bad_prizes'),
     sponsors: list(f.sponsors ?? [], 8, 64, 'bad_sponsors').filter(Boolean),
+    settingsImage: f.settingsImage == null || f.settingsImage === '' ? '' : IMAGE_ID.test(f.settingsImage) ? f.settingsImage : (() => { throw new ApiError(400, 'bad_image'); })(),
     mode, teamCount: mode === 'team' ? integer(f.teamCount ?? 4, 2, 16, 'bad_team_count') : 0,
     teamRounds: mode === 'team' ? integer(f.teamRounds ?? 3, 1, 20, 'bad_tours') : 0,
     teamGames: mode === 'team' ? integer(f.teamGames ?? 3, 1, 3, 'bad_tours') : 0,
@@ -121,7 +123,7 @@ export function tournamentFull(t, user, countries = new Map()) {
   const st = standings(t), plan = planned(t);
   const champ = t.status === 'finished' ? st[0]?.bt || null : null;
   const country = bt => ({ country_code: countries.get(bt.toLowerCase()) || null });
-  return { ...tournamentBrief(t), bracket: t.bracket || [], desc: t.desc, rules: t.rules, prizes: t.prizes, sponsors: t.sponsors,
+  return { ...tournamentBrief(t), bracket: t.bracket || [], desc: t.desc, rules: t.rules, prizes: t.prizes, sponsors: t.sponsors, settingsImage: t.settingsImage || '',
     seeding: t.seeding, createdAt: t.createdAt, createdBy: t.createdBy, organizer: t.organizer,
     startedAt: t.startedAt || null, draw: t.draw || [],
     players: t.players.map(p => ({ bt: p.bt, at: p.at, sel: isSelected(p), seed: t.seeds.length ? seedOf(t, p.bt) : null, ...country(p.bt) })),

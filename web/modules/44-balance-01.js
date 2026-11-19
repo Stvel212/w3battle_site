@@ -1,7 +1,7 @@
 // The balance page: races and the lists every race shares (shrines, ultimates); the
 // chosen one's items, the proposal form for the chosen subject and its proposals (a
 // race shows its items' too); the developer also manages helpers here.
-const BL_GROUPS = [["bonus", "bd.bonuses"], ["upgrade", "bd.towers"], ["main", "bal.mainUps"], ["hero", "kb.h.heroes"], ["super", "bal.kind.superH"], ["skill", "bal.skills"], ["shrine", ""], ["ultimate", ""]];
+const BL_GROUPS = [["bonus", "bd.bonuses"], ["upgrade", "bd.towers"], ["main", "bal.mainUps"], ["magic", "bal.magicUps"], ["hero", "kb.h.heroes"], ["super", "bal.kind.superH"], ["skill", "bal.skills"], ["aura", "bal.auras"], ["bspell", "bal.bspells"], ["shrine", ""], ["ultimate", ""]];
 async function blPage(scopeSlug, itemCode) {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage"><div id="blbox">${loadingBox()}</div></main></div>`;
   const at = curPath(), here = () => route.current === "balance" && curPath() === at, box = $("#blbox");
@@ -96,7 +96,7 @@ async function blPage(scopeSlug, itemCode) {
   // Bonuses and fortress skills in the left column, towers, heroes and the Super Unit in the right.
   // Row one: bonuses | towers; row two: fortress skills | heroes and the Super Unit.
   const cell = (keys) => keys.map((k) => grp(BL_GROUPS.find(([g]) => g === k))).join("");
-  const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade", "main"])}</div><div class="blcol blhs">${cell(["skill", "shrine", "ultimate", "super"])}</div><div class="blcol">${cell(["hero"])}</div>`;
+  const cats = `<div class="blcol">${cell(["bonus"])}</div><div class="blcol">${cell(["upgrade", "main", "magic"])}</div><div class="blcol blhs">${cell(["skill", "aura", "bspell", "shrine", "ultimate", "super"])}</div><div class="blcol">${cell(["hero"])}</div>`;
   const head = `<h3 class="bdpalg">${t(mode === "concept" ? "bal.conceptFor" : item ? "bal.proposeFor." + (item.group || item.kind) : "bal.proposeFor.race", { name: item && mode !== "concept" ? item.name : race ? codeName(race) : "" })}</h3>`;
   const foot = `<label class="blgroupf"><span class="blcmph">${t("bal.group")}</span><span id="blgroup">${blGroupField(me(), "")}</span></label><label class="blreasonf"><span class="blcmph">${t("bal.reason")}</span><textarea id="blreason" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}"></textarea></label>
     <div class="blformb"><span class="muted small">${t("bal.week")}</span><span class="mgerr" role="alert" id="blerr"></span><button type="button" class="btn primary" id="blsend">${t("bal.propose")}</button></div>`;
@@ -110,7 +110,7 @@ async function blPage(scopeSlug, itemCode) {
         <label class="blafter"><span class="blcmph">${t("bal.after")}</span><textarea id="bltext" class="bdsn" rows="5" placeholder="${esc(t("bal.textPh"))}"></textarea></label></div>${foot}</div>`
     : `<div class="blform${mode === "concept" ? " blconcept" : ""}">${head}<div class="blcmp blcmpf${mode === "concept" || !item ? " blsolo" : ""}">${mode === "rework" && item ? `<div class="blbefore"><span class="blcmph">${t("bal.before")}</span>${now}</div><span class="blarrow" aria-hidden="true">→</span>` : ""}
         <div class="blafter"><span class="blcmph">${t("bal.after")}</span>${blBuilder(info, mode === "rework" && item ? item.name : "", mode === "concept")}</div></div>${mode === "concept" ? `<div class="blwhyside"><div id="blbprev"></div>${foot.replace(/<label class="blreasonf">.*?<\/label>/s, "")}</div>` : foot}</div>`;
-  box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p></div>
+  box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("bal.title")}</h1><p>${t("bal.sub")}</p><p class="blver muted small" id="blver"></p></div>
       <div class="tlacts">${dev ? `<a class="btn primary" href="/balance/board">${t("dev.btn")}</a>` : ""}<a class="btn ghost2" href="/balance/comments">${t("bal.comments")}</a><a class="btn ghost2" href="/balance/time">${t("nav.gametime")}</a>${dev ? `<a class="btn ghost2" href="/tiers/avg">${t("bal.tierAvg")}</a>` : ""}${dev ? `<button type="button" class="btn ghost2" id="blhelp">${t("bal.helpers")}</button>` : ""}${dev ? `<button type="button" class="btn ghost2" id="bltrb">${t("bal.trello.btn")}</button>` : ""}</div></header>
     <div id="blhelpers" hidden></div><div id="bltrello" hidden></div>
 
@@ -277,6 +277,7 @@ async function blPage(scopeSlug, itemCode) {
     const del = card.querySelector("[data-del]");
     del && (del.onclick = () => confirm(t("bal.delConfirm")) && act("delete", {}));
   });
+  blVerBox($("#blver"), () => blPage(scopeSlug, itemCode));
   $("#blhelp") && ($("#blhelp").onclick = () => blHelpers($("#blhelpers")));
   $("#bltrb") && ($("#bltrb").onclick = () => blTrello($("#bltrello"), reload));
   // A link to one proposal (#p123, as Trello's cards give): its tab, then the card.

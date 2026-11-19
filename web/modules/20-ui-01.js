@@ -1,13 +1,26 @@
 // W3Champions games show only W3Champions' own MMR, never the site's.
 const isW3c = (m) => m.src === "w3c";
 const mmrSlot = (m, p) => isW3c(m) ? deltaBadge(p.w3c) : m.status === "validated" ? `<span class="dm-slot" data-s="${p.slot}"></span>` : "";
+// A rating's rows by BattleTag (lower case), built once per loaded list: the match history asks
+// it for every player of every game, and a search through the list each time froze the page.
+const LB_INDEX = new WeakMap();
+function lbByTag(lb) {
+  let c = LB_INDEX.get(lb);
+  if (!c || c.n !== lb.length) {
+    c = { n: lb.length, ix: new Map() };
+    for (const x of lb) { const k = String(x.tag || "").toLowerCase(); c.ix.has(k) || c.ix.set(k, x); }
+    LB_INDEX.set(lb, c);
+  }
+  return c.ix;
+}
 function lobbyMmr(m) {
   if (m.players.length !== 4) return null;
   const lb = isW3c(m) ? null : poolLb(m);
   if (!lb && !isW3c(m)) return null;
+  const ix = lb && lbByTag(lb);
   const v = m.players.map((p) => {
     if (isW3c(m)) return p.w3c ? p.w3c[0] : null;
-    const r = lb.find((x) => sameTag(x.tag, p.tag));
+    const r = ix.get(String(p.tag || "").toLowerCase());
     return r ? r.mmr : null;
   });
   return v.every(Number.isFinite) ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;

@@ -7,11 +7,7 @@ const matchPool = (m) => m && m.src === "w3c" ? "w3c" : "ladder", inPool = (m) =
 async function loadLadderPool(pool = POOL.cur) {
   if (pool !== "w3c") return loadLadder();
   if (POOL.lb.w3c && Date.now() - POOL.at.w3c < 60000) return POOL.lb.w3c;
-  const all = [];
-  for (let page = 1; page <= 200; page++) {
-    const j = await (await getJSON(`/v1/leaderboard?pool=w3c&limit=100&page=${page}`)).json();
-    if (j.players.forEach((p) => all.push(lbRow(p))), !j.pagination || page >= j.pagination.total_pages) break;
-  }
+  const all = await lbPages("/v1/leaderboard?pool=w3c&limit=100");
   return POOL.at.w3c = Date.now(), POOL.lb.w3c = all;
 }
 const poolLb = (m) => matchPool(m) === "w3c" ? POOL.lb.w3c || null : LB;

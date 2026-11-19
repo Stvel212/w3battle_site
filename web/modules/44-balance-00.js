@@ -44,8 +44,37 @@ const blItem = (pack, kind) => (x) => ({ kind, raw: x, c: x.id, name: kbName(x),
 const blUnique = (list) => list.map((b) => (!b.slug || list.filter((o) => o.slug === b.slug).length > 1) ? { ...b, slug: b.c } : b);
 // The fourth hero, trained in the barracks, is the race's Super Unit: still a hero to the
 // server, shown in a group of its own (group).
+const blMagic = (list) => [...new Set((list || []).filter((x) => x && x.id).map((x) => x.id))].map((id) => {
+  const lv = list.filter((x) => x.id === id), price = (k) => lv.length > 1 ? lv.map((x) => Array.isArray(x[k]) ? x[k][0] : x[k]) : lv[0][k];
+  return { ...lv[0], name: String(lv[0].name || "").replace(/\s*\((?:<[^>]*>)*\s*Lv\.?\s*\d+\s*(?:<[^>]*>)*\)/i, ""),
+    description: lv.map((x) => `<b>${w3Plain(x.name)}</b><br>${x.description || ""}`).join("<br><br>"), cost: price("cost"), timers: price("timers") };
+});
+// The map version Balance shows the races of: the one the site owner set (/balancevotes/version),
+// otherwise the newest; "" is the base pack.
+const blVerOk = (vers, v) => v === "" || vers.history.includes(v);
+const blLatest = () => blLatest.p ||= Promise.all([kbFetch("versions"), BLAPI("version").catch(() => ({ version: null }))])
+  .then(([vers, s]) => s.version != null && blVerOk(vers, s.version) ? s.version : vers.history.includes(vers.latest) ? vers.latest : "").catch(() => "");
+// The version line under the Balance title; the owner picks the version there.
+async function blVerBox(box, redraw) {
+  if (!box) return;
+  const [vers, ver] = await Promise.all([kbFetch("versions"), blLatest()]).catch(() => [null, ""]);
+  if (!vers) return;
+  const label = (v) => v || vers.current, owner = AUTH.user && AUTH.user.role === "owner";
+  box.innerHTML = `${t("bal.version")}: ${owner ? `<select id="blversel" aria-label="${esc(t("bal.version"))}">${["", ...vers.history].map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>${esc(label(v))}</option>`).join("")}</select> <span class="blvermsg"></span>` : `<b>${esc(label(ver))}</b>`}`;
+  const sel = box.querySelector("#blversel");
+  sel && (sel.onchange = async () => {
+    try {
+      await BLAPI("version", { version: sel.value });
+      blLatest.p = null, redraw && redraw();
+    } catch (er) {
+      box.querySelector(".blvermsg").textContent = t("bal.versionErr");
+    }
+  });
+}
 async function blItems(race, ver = "") {
-  const pack = await kbRace(race, ver), d = pack.data, item = (kind) => blItem(pack, kind);
+  const useVer = ver || await blLatest(), pack = await kbRace(race, useVer), d = pack.data, item = (kind) => blItem(pack, kind);
+  // A newer map version may not list the abilities inside the bonus buildings: they come from the base pack then.
+  const basePack = useVer ? await kbRace(race, "").catch(() => null) : null;
   // The buildings that research an upgrade (the ones listing it), by their names without the level.
   const hosts = new Map(), walk = (v) => {
     if (Array.isArray(v)) return v.forEach(walk);
@@ -58,11 +87,23 @@ async function blItems(race, ver = "") {
   return blUnique([...(d.bonuses || []).map(item("bonus")), ...(d.towerUpgrades || []).map((x) => ({ ...item("upgrade")(x), bld: bld(x) })),
     // The main building's upgrades (melee, armor, range): upgrades to the server too, in a group of their own.
     ...Object.values(d.baseUpgrades || {}).filter((x) => x && x.id).map((x) => ({ ...item("upgrade")(x), group: "main", bld: bld(x) })),
-    ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill"))]);
+    // The magic research (the casters' spells): the map lists each level apart, one research of them all here.
+    ...blMagic(d.magic).map((x) => ({ ...item("upgrade")(x), group: "magic", bld: bld(x) })),
+    ...(d.heroes || []).map((x, i) => ({ ...item("hero")(x), ...(i === 3 ? { group: "super" } : {}) })), ...[d.t1spell, d.t2spell].filter((x) => x && x.id).map(item("skill")),
+    // The castle auras: fortress skills to the server (kind skill), a group of their own on the page.
+    ...(d.auras || []).filter((x) => x && x.id).map((x) => ({ ...item("skill")(x), group: "aura" })),
+    // The abilities inside a bonus building (Glory for Anime): fortress skills to the server too, in a group of their own, named after the bonus.
+    ...(d.bonuses || []).filter((b) => b.id !== "nef0").flatMap((b) => {
+      const own = (b.spells || []).length ? { pk: pack, sp: b.spells } : { pk: basePack, sp: basePack && ((basePack.data.bonuses || []).find((y) => y.id === b.id) || {}).spells };
+      if (!own.pk || !(own.sp || []).length) return [];
+      const plain = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), seen = new Set([plain(b.description)]);
+      return own.sp.filter((s) => s && s.id && s.name && !seen.has(plain(s.description)) && seen.add(plain(s.description)))
+        .map((s) => { const it = blItem(own.pk, "skill")(s), nm = kbName(b).replace(/\s*\[.*$/, "") + ": " + it.name.replace(/\s*\[[^\]]*\]\s*$/, ""); return { ...it, name: nm, slug: blSlug(nm), group: "bspell" }; });
+    })]);
 }
 // The units and heroes of a race a reworked or new bonus can replace.
 async function blRaceInfo(race) {
-  const d = (await kbRace(race)).data, units = d.units || {};
+  const d = (await kbRace(race, await blLatest())).data, units = d.units || {};
   return { units: ["melee", "range", "mage", "siege", "air", "catapult"].filter((k) => units[k]).map((k) => ({ k, name: kbName(units[k]) })), heroes: (d.heroes || []).map(kbName) };
 }
 // What every race shares, by its address: /balance/shrines, /balance/ultimates.

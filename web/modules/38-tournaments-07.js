@@ -10,7 +10,7 @@ async function tourManage(x, box) {
     if (!ms) return "";
     return mskLocal(ms);
   }, st = x ? x.status : null, btn = (a, label, cls = "ghost2") => `<button type="button" class="btn ${cls} sm" data-ta="${a}">${label}</button>`;
-  const chosen = [], spons = (v.sponsors || []).slice();
+  const chosen = [], spons = (v.sponsors || []).slice(), simg = { id: v.settingsImage || "", blob: null };
   box.innerHTML = `${x ? `<section class="panel tbox tctl"><h3>${t("tour.state")}: ${tstatus(st)}</h3><div class="tctlb">
       ${st === "upcoming" || st === "cancelled" ? btn("open", t("tour.a.open")) : ""}${st === "registration" ? btn("close", t("tour.a.close")) : ""}
       ${st === "upcoming" || st === "registration" ? btn("start", t("tour.a.start", { n: x.players.length }), "primary") : ""}
@@ -34,7 +34,6 @@ async function tourManage(x, box) {
       <p class="tcdl wide" id="tprev"></p>
       <fieldset class="tfmt wide"${locked || x && x.players.length ? " disabled" : ""}><legend>${t("tour.team.mode")}</legend>${["standard", "team"].map((m) => `<label class="tfo"><input type="radio" name="mode" value="${m}"${(v.mode || "standard") === m ? " checked" : ""}><b>${t("tour.team.mode_" + m)}</b></label>`).join("")}</fieldset>
       <fieldset class="tfmt wide" data-for="se de custom swiss groups"${locked ? " disabled" : ""}><legend>${t("tour.k.format")}</legend>${["se", "de", "custom", "swiss", "groups"].map((f) => `<label class="tfo"><input type="radio" name="format" value="${f}"${(v.format || "se") === f ? " checked" : ""}><b>${t("tour.fmt." + f)}</b><span class="small muted">${t("tour.fmtDesc." + f)}</span></label>`).join("")}</fieldset>
-      <label class="tf" data-for="team"><span>${t("tour.team.rounds")}</span><input name="teamRounds" type="number" min="1" max="20" step="1" value="${v.teamRounds || 3}" ${locked ? "disabled" : ""}></label>
       <label class="tf" data-for="team"><span>${t("tour.team.games")}</span><input name="teamGames" type="number" min="1" max="3" step="1" value="${v.teamGames || 3}" ${locked ? "disabled" : ""}></label>
       <label class="tf" data-for="team"><span>${t("tour.team.count")}</span><input name="teamCount" type="number" min="2" max="16" step="1" value="${v.teamCount || 4}" ${locked ? "disabled" : ""}></label>
       <label class="tf" data-for="se de custom swiss groups"><span>${t("tour.k.size")}</span><input name="size" type="number" min="2" max="128" step="1" value="${v.size || 16}" ${locked ? "disabled" : ""}></label>
@@ -55,6 +54,7 @@ async function tourManage(x, box) {
       <label class="tf"><span>${t("tour.prizeFund")}</span><input name="prizeFund" maxlength="60" value="${esc(v.prizeFund || "")}" placeholder="5000 ₽"></label>
       ${[1, 2, 3, 4].map((p) => `<label class="tf"><span>${t("tour.prizeN", { n: p })}</span><input name="prize${p}" maxlength="80" value="${esc((v.prizes || [])[p - 1] || "")}"></label>`).join("")}
       <div class="tf wide"><span>${t("tour.sponsors")}</span><div id="tspick"></div><div class="tchips" id="tschips"></div></div>
+      <div class="tf wide tsimgf"><span>${t("tour.settingsImage")}</span><div class="mgrow"><input type="file" id="tsimg" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn ghost2 sm" id="tsimgx">${t("tour.settingsImageReset")}</button></div><small class="muted">${t("tour.settingsImageHint")}</small><img id="tsimgp" alt="${esc(t("tour.gameSettings"))}" src="${tourSettingsSrc(v.settingsImage)}"></div>
       <label class="tf wide"><span>${t("tour.about")}</span><textarea name="desc" rows="3" maxlength="3000">${esc(v.desc || "")}</textarea></label>
       <label class="tf wide"><span>${t("tour.rules")}</span><textarea name="rules" rows="3" maxlength="3000">${esc(v.rules || "")}</textarea></label>
       ${locked ? `<p class="muted small wide">${t("tour.lockedNote")}</p>` : ""}
@@ -98,7 +98,7 @@ async function tourManage(x, box) {
       advance: +val("advance"),
       mode: (f.querySelector("[name=mode]:checked") || {}).value || "standard",
       teamCount: +val("teamCount") || 4,
-      teamRounds: +val("teamRounds") || 3,
+      teamRounds: 1,
       teamGames: +val("teamGames") || 3,
       regEnd: mskFromLocal(val("regEnd")),
       format: (f.querySelector("[name=format]:checked") || {}).value || "se",
@@ -115,6 +115,7 @@ async function tourManage(x, box) {
       prizeFund: val("prizeFund"),
       prizes: [1, 2, 3, 4].map((p) => val("prize" + p)),
       sponsors: spons.slice(),
+      settingsImage: simg.id,
       desc: val("desc"),
       rules: val("rules")
     };
@@ -138,6 +139,11 @@ async function tourManage(x, box) {
       return;
     }
     try {
+      if (simg.blob) {
+        const up = await fetch("/tournaments/image" + (x ? "?tournament=" + x.id : ""), { method: "POST", headers: { "Content-Type": "image/webp", Accept: "application/json" }, body: simg.blob }), j = await up.json().catch(() => ({}));
+        if (!up.ok) throw new Error(j.error || "bad_image");
+        simg.id = fields.settingsImage = j.id, simg.blob = null;
+      }
       const r = await TAPI("save", Object.assign({ fields }, x ? { id: x.id } : {}));
       adminToast(t("tour.saved")), go(r.id);
     } catch (er) {
@@ -212,7 +218,19 @@ async function tourManage(x, box) {
     h.innerHTML = spons.map((s) => `<span class="tchip">${esc(String(s).split("#")[0])}<button type="button" class="linkbtn" data-rms="${esc(s)}" aria-label="${esc(t("adm.remove"))}">✕</button></span>`).join("");
     h.querySelectorAll("[data-rms]").forEach((b) => b.onclick = () => (spons.splice(spons.indexOf(b.dataset.rms), 1), drawSp()));
   };
-  tourPicker($("#tspick"), { taken: () => spons, onPick: (bt) => (spons.length < 8 && !spons.some((s) => s.toLowerCase() === bt.toLowerCase()) && spons.push(bt), drawSp()) }), drawSp();
+  // The Game Settings picture: a chosen file shrunk to WebP here and uploaded on saving.
+  const sp = $("#tsimgp"), sf = $("#tsimg"), serr = fm.querySelector(".terr");
+  sf.onchange = async () => {
+    const file = sf.files[0];
+    if (!file) return;
+    try {
+      simg.blob = await tourSettingsWebp(file), sp.src = URL.createObjectURL(simg.blob), serr.textContent = "";
+    } catch (er) {
+      simg.blob = null, sf.value = "", serr.textContent = TERR(er);
+    }
+  };
+  $("#tsimgx").onclick = () => (simg.id = "", simg.blob = null, sf.value = "", sp.src = tourSettingsSrc(""));
+  tourPicker($("#tspick"),{ taken: () => spons, onPick: (bt) => (spons.length < 8 && !spons.some((s) => s.toLowerCase() === bt.toLowerCase()) && spons.push(bt), drawSp()) }), drawSp();
   const cb = $("#tcustom");
   if (cb && $("#tclobs")) {
     const sel = () => [...cb.querySelectorAll("[data-cp]")], lobs = () => Math.max(1, Math.min(64, +$("#tclobs").value || 1));

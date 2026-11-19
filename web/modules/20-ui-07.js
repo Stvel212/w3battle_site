@@ -14,7 +14,9 @@ function bindVerify(root, rerender) {
   });
 }
 function loginUrl() {
-  return "/auth/login?return=" + encodeURIComponent(location.pathname + "?game=" + activeGame);
+  const url=cleanPageUrl(new URL(location.pathname + location.search,location.origin));
+  if(activeGame!==gameFromSearch(''))url.searchParams.set('game',activeGame);
+  return "/auth/login?return=" + encodeURIComponent(url.pathname + url.search);
 }
 function bnetButton(big) {
   return AUTH.available ? `<a class="btn bnet${big ? " big" : ""}" href="${loginUrl()}">${t("cab.bnet")}</a>` : "";

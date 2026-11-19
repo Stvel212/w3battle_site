@@ -22,6 +22,6 @@ function gameSelector() {
   select.onchange = () => {
     const url = new URL(location.href);
     url.searchParams.set('game', select.value);
-    location.assign(url.href);
+    location.assign(cleanPageUrl(url).href);
   };
 }

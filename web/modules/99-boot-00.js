@@ -46,7 +46,7 @@ function markNav() {
 }
 function route(options = {}) {
   route.generation=(route.generation||0)+1;
-  const cleanUrl=cleanProfileTab(new URL(location.href));
+  const cleanUrl=cleanPageUrl(new URL(location.href));
   if(cleanUrl.search!==location.search)history.replaceState(history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
   route.captureLanguageState=null;
   mobileMenuClose(false);

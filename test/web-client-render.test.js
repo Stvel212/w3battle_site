@@ -76,12 +76,12 @@ test('navigation pool selection applies only valid sources in the new design', a
   location.search='?pool=w3c';c.run('window.W3_NEW_DESIGN=false');c.get('navigationPool')('matches');assert.equal(c.get('POOL.cur'),'ladder');
 });
 
-test('platform links preserve the game query and navigate with the requested pool', async () => {
+test('platform links omit the default game and navigate with the requested pool', async () => {
   let target;
   const c=await client({location:{origin:'https://w3battle.net',pathname:'/',search:'?game=survival-chaos',hash:''},history:{pushState:(_s,_t,url)=>target=url},Event:class {}});
   c.run('window.W3_NEW_DESIGN=true;window.dispatchEvent=()=>{}');
   c.get('nav')('/matches?pool=w3c');
-  assert.equal(target,'/matches?game=survival-chaos&pool=w3c');
+  assert.equal(target,'/matches?pool=w3c');
 });
 
 test('explicit empty and note-only seasonal prizes override defaults until reset', async () => {
@@ -137,7 +137,7 @@ test('account section links preserve the game and open the requested tab in eith
   let target;
   const c=await client({location:{origin:'https://w3battle.net',pathname:'/',search:'?game=survival-chaos',hash:''},history:{pushState:(_s,_t,url)=>target=url},Event:class{}});
   c.run('window.W3_NEW_DESIGN='+modern+';window.dispatchEvent=()=>{}');
-  for(const tab of ['friends','wall','settings']){c.get('nav')('/me?tab='+tab);assert.equal(target,'/me?game=survival-chaos&tab='+tab);}
+  for(const tab of ['friends','wall','settings']){c.get('nav')('/me?tab='+tab);assert.equal(target,'/me?tab='+tab);}
  }
 });
 
@@ -145,12 +145,25 @@ test('profile tab parameters are scoped to profiles even on reload or same-page 
  let target;
  const c=await client({location:{origin:'https://w3battle.net',pathname:'/',search:'?game=survival-chaos&tab=info',hash:''},history:{pushState:(_s,_t,url)=>target=url},Event:class{}});
  c.run('window.dispatchEvent=()=>{}');
- for(const path of ['/','/?tab=info','/members?tab=friends','/tree?tab=settings']){c.get('nav')(path);assert.equal(target,path.split('?')[0]+'?game=survival-chaos');}
+ for(const path of ['/','/?tab=info','/members?tab=friends','/tree?tab=settings']){c.get('nav')(path);assert.equal(target,path.split('?')[0]);}
  const clean=c.get('cleanProfileTab');
  assert.equal(clean(new URL('https://w3battle.net/?tab=info&game=survival-chaos#chat')).href,'https://w3battle.net/?game=survival-chaos#chat');
  assert.equal(clean(new URL('https://w3battle.net/me?tab=friends')).search,'?tab=friends');
  assert.equal(clean(new URL('https://w3battle.net/player/One%23123?tab=wall')).search,'?tab=wall');
  assert.equal(clean(new URL('https://w3battle.net/me?tab=unknown')).search,'');
+});
+
+test('page URLs and sign-in returns omit only the default game, retaining meaningful parameters',async()=>{
+ const location={origin:'https://w3battle.net',pathname:'/',search:'?game=survival-chaos&tab=info',hash:''};
+ const c=await client({location});
+ const clean=c.get('cleanPageUrl');
+ assert.equal(clean(new URL('https://w3battle.net/?game=survival-chaos&tab=info#chat')).href,'https://w3battle.net/#chat');
+ assert.equal(clean(new URL('https://w3battle.net/me?game=survival-chaos&tab=friends')).search,'?tab=friends');
+ assert.equal(clean(new URL('https://w3battle.net/matches?game=survival-chaos&pool=w3c')).search,'?pool=w3c');
+ assert.equal(clean(new URL('https://w3battle.net/?game=another-game')).search,'?game=another-game');
+ assert.equal(c.get('loginUrl')(),'/auth/login?return=%2F');
+ location.pathname='/me';location.search='?game=survival-chaos&tab=settings';
+ assert.equal(c.get('loginUrl')(),'/auth/login?return=%2Fme%3Ftab%3Dsettings');
 });
 
 test('a late profile response cannot replace the homepage or restore a profile tab',async()=>{

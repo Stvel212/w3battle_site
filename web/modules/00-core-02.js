@@ -29,6 +29,11 @@ function cleanProfileTab(url) {
   if(!isProfilePath(url.pathname)||!['info','games','awards','friends','wall','activity','visits','services','settings'].includes(url.searchParams.get('tab')))url.searchParams.delete('tab');
   return url;
 }
+function cleanPageUrl(url) {
+  cleanProfileTab(url);
+  if(url.searchParams.get('game')===gameFromSearch(''))url.searchParams.delete('game');
+  return url;
+}
 function isPagePath(path) {
   if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return !1;
   const root = path.slice(1).split(/[/?#]/)[0];
@@ -47,7 +52,8 @@ function nav(target, replace) {
     const requested=new URL(path,location.origin).searchParams.get('pool');
     if(['ladder','w3c'].includes(requested)){const params=new URLSearchParams(search);params.set('pool',requested);search='?'+params;}
   }
-  const url = path.replace(/[?#].*$/, "") + search;
+  const clean=cleanPageUrl(new URL(path.replace(/[?#].*$/, "") + search,location.origin));
+  const url = clean.pathname + clean.search;
   (url !== location.pathname + location.search || replace) && history[replace ? "replaceState" : "pushState"](null, "", url);
   window.dispatchEvent(new Event("w3l:route"));
 }

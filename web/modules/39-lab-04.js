@@ -2,6 +2,12 @@
 function labRaceBody(code, pack, R, B, A, S) {
   const d = pack.data, b = d.buildings || {}, idx = kbUpgradeIndex(d), r = G.races[code], s = R && R[code];
   LAB.tips = [];
+  // A tower upgrade has four levels: the fifth the map lists is a technical one, shown disabled in the game and never bought.
+  const towerCap = (u) => ({ ...u, cost: (u.cost || []).slice(0, 4), timers: (u.timers || []).slice(0, 4) });
+  const sum = (list) => list.reduce((a, v) => a + (+v || 0), 0), coin = kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
+  const total = (label, n) => n ? `<p class="labtotal muted small">${label}: ${coin} <b>${fmtInt(n)}</b></p>` : "";
+  const fortTotal = sum((d.magic || []).flatMap((m) => m.cost || [])) + sum(Object.values(d.baseUpgrades || {}).flatMap((u) => (u && u.cost) || [])),
+    towerTotal = sum((d.towerUpgrades || []).flatMap((u) => (u.cost || []).slice(0, 3)));
   const card = (o) => kbCard(pack, o), up = (u) => kbUpgrade(pack, u), unit = (u) => kbUnitCard(pack, u, idx, true);
   // A magic level shows the spells it and the levels before it give, open.
   const magicUp = (m, i) => {
@@ -141,12 +147,12 @@ function labRaceBody(code, pack, R, B, A, S) {
         // An upgrade the map gives no hotkey (Troll's Arcanite Armor) keeps the cell it always had.
         ...Object.entries(d.baseUpgrades || {}).map(([k, u]) => labIco(pack, u, up(u), LAB_ICO, u.hotkey || { melee: "A", range: "S", armor: "D", wall: "F" }[k] || u.hotkey))]],
       [t("kb.h.skills"), [d.t1spell, d.t2spell, d.ultiData].filter((x) => x && x.id).map((x) => labIco(pack, x, labTipSkill(pack, x)))],
-      ...aspects.length ? [[t("lab.aspects"), aspects.map(aspectIco)]] : []]),
+      ...aspects.length ? [[t("lab.aspects"), aspects.map(aspectIco)]] : []], total(t("lab.totalFort"), fortTotal)),
     labPanel(t("kb.tab.towers"), b.tower && labIco(pack, b.tower, unit(b.tower), LAB_HEAD), [[t("bd.towers"),
       // The tower's passive (when it has one) takes the first cell, the Anti-Hero Sentry is always the second.
       [...((b.tower && b.tower.skills) || []).filter((x) => !/^Anti-Hero Sentry/i.test(kbName(x))).map((x, i) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, x.hotkey || ["Q", "E", "R"][i])),
         ...((b.tower && b.tower.skills) || []).filter((x) => /^Anti-Hero Sentry/i.test(kbName(x))).map((x) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, "W")),
-        ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(u)))], ["Q", "W"]]]),
+        ...(d.towerUpgrades || []).map((u) => labIco(pack, u, up(towerCap(u))))], ["Q", "W"]]], total(t("lab.totalTower"), towerTotal)),
     labPanel(t("kb.tab.bonuses"), "", [[t("lab.curBonuses"), (d.bonuses || []).map(bonusIco)]]),
     labPanel(t("lab.barracks"), barrack && labIco(pack, barrack, unit(barrack), LAB_HEAD), [
       [t("kb.h.units"), [...barrackSkills.map((x) => labIco(pack, x, labTipSkill(pack, x), LAB_ICO, /^Anti-Hero Sentry/i.test(kbName(x)) ? "W" : x.hotkey)),

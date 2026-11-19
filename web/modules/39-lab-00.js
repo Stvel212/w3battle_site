@@ -78,10 +78,10 @@ function labCells(items, reserved = []) {
 const labTipSkill = (pack, s) => `<ul class="kbskills">${kbSkill(pack, s)}</ul>`;
 // A panel: its building's icon by the title, then labelled groups of command card
 // icons ([label, items, reserved cells]).
-function labPanel(title, head, groups) {
+function labPanel(title, head, groups, total = "") {
   const body = groups.filter(([, items]) => items.length).map(([label, items, reserved]) =>
     `${label ? `<div class="lablbl">${label}</div>` : ""}<div class="labicons labcmd">${labCells(items, reserved)}</div>`).join("");
-  return body ? `<section class="labcard"><h2 class="labh">${head ? `<span class="labhico">${head}</span>` : ""}${title}</h2>${body}</section>` : "";
+  return body ? `<section class="labcard"><h2 class="labh">${head ? `<span class="labhico">${head}</span>` : ""}${title}</h2>${total}${body}</section>` : "";
 }
 // Draconid's aspects (map 1.59b cards on): picks, wins, and random (rnd) against chosen,
 // keyed by the aspect's id in the race data, which lists them in the map's order.

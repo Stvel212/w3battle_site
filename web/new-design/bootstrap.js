@@ -2,7 +2,7 @@
 (() => {
  const root=document.documentElement;
  const key='w3battle:design:v2:'+(root.dataset.designScope||'guest');
- let selected=root.dataset.designDefault==='classic'?'classic':'new';
+ let selected=root.dataset.designDefault==='new'?'new':'classic';
  try{const saved=localStorage.getItem(key);if(saved==='new'||saved==='classic')selected=saved;}catch{}
  window.__w3DesignSelection={key,selected};
  if(selected!=='new')return;

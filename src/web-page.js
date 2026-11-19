@@ -1,8 +1,6 @@
 import { security, digest } from './http.js';
 import { getWebUser } from './web-auth.js';
 
-const classicAccounts = new Set(['balkron#21136', 'crow#2208']);
-
 const csp = [
   "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com", "img-src 'self' https://static-cdn.jtvnw.net https://i.giphy.com https://cdn.discordapp.com data: blob:",
@@ -22,7 +20,7 @@ export async function webPage(request, env) {
       user = await getWebUser(request, env, db);
     } catch { /* The public page must remain available during an authentication outage. */ }
   }
-  const design = classicAccounts.has(String(user?.battletag || '').toLowerCase()) ? 'classic' : 'new';
+  const design = 'classic';
   const scope = user ? (await digest(String(user.id))).slice(0, 24) : 'guest';
   const headers = new Headers(asset.headers);
   for (const [name, value] of Object.entries(security)) headers.set(name, value);

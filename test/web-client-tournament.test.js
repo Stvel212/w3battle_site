@@ -14,7 +14,7 @@ test('tournament form predicts the persisted bracket for uneven lobbies and all 
   }
 });
 
-test('a team tournament shows GAME 1 … GAME N with the teams of each game, places and points where known', async () => {
+test('a team tournament shows GAME 1 … GAME N with the teams of each game and places where known, without points', async () => {
   const c = await client();
   const names = ['MoonShine', 'MoonWalkerXP', 'tatoeba', 'snupi', 'TheKindMan', 'Agenie', 'opaca', 'kolman74'];
   const tours = [[[0, 1, 2, 3], [4, 5, 6, 7]], [[0, 1, 4, 5], [2, 3, 6, 7]], [[0, 2, 5, 7], [1, 3, 4, 6]]];
@@ -31,8 +31,6 @@ test('a team tournament shows GAME 1 … GAME N with the teams of each game, pla
     assert.match(col, new RegExp(`GAME ${i + 1}<`));
     assert.deepEqual([...col.matchAll(/class="tpw"><b>([^<]+)<\/b>/g)].map(m => m[1]), tours.flat()[i].map(x => names[x]));
   });
-  assert.deepEqual([...cols[0].matchAll(/tgg-pts">\+(\d)/g)].map(m => +m[1]), [2, 3, 0, 1]);
-  assert.deepEqual([...cols[1].matchAll(/tgg-pts">\+(\d)/g)].map(m => +m[1]), [0, 0, 3, 0]);
-  assert.doesNotMatch(cols[2], /tgg-pts/);
+  assert.doesNotMatch(html, /tgg-pts/);
   assert.match(html, /2 \/ 6 games played/);
 });

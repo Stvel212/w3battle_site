@@ -122,7 +122,7 @@ function tourTeam(x, box) {
   sec.innerHTML = `<h3>${t("tour.team.teams")} · ${T.count}</h3>
     ${room ? '<div class="tdraft" id="tdraft"></div>' : ""}
     ${T.teams.length ? `<p class="muted small">${t("tour.team.rule")}</p>${room ? "" : `${tteamEditBar(x)}<div class="tteamgrid">${cards}</div>`}` : `<p class="muted">${t("tour.team.noTeams")}</p>`}
-    ${played ? `<h3>${t("tour.team.standings")}</h3><div class="tablewrap"><table class="mgt"><thead><tr><th>#</th><th>${t("tour.team.team")}</th><th class="n">${t("tour.pts")}</th><th class="n">${t("tour.firstsShort")}</th></tr></thead><tbody>${T.standings.map((r) => `<tr class="${x.status === "finished" && r.place === 1 ? "pz1" : ""}"><td>${r.place}</td><td>${esc(r.name)}</td><td class="n"><b>${r.points}</b></td><td class="n">${r.firsts}/${r.played}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${played ? `<h3>${t("tour.team.standings")}</h3><div class="tablewrap"><table class="mgt"><thead><tr><th>#</th><th>${t("tour.team.team")}</th><th class="n">${t("tour.firstsShort")}</th></tr></thead><tbody>${T.standings.map((r) => `<tr class="${x.status === "finished" && r.place === 1 ? "pz1" : ""}"><td>${r.place}</td><td>${esc(r.name)}</td><td class="n"><b>${r.firsts}</b>/${r.played}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <p class="terr" role="alert"></p>`;
   host.appendChild(sec);
   room || tteamBind(x, sec);
@@ -177,7 +177,7 @@ function tourTeamPretty(x) {
   const all = T.sched.flatMap((r) => r.matches.map((m) => ({ m, tour: r.n }))), done = all.filter((g) => g.m.done).length, pts = x.points || [];
   const cell = (m, idx, j) => {
     const rep = m.reps[j], place = m.places && rep ? m.places[rep] : m.places ? 0 : m.winner === idx ? 1 : m.winner != null ? pts.length : 0, win = m.winner === idx;
-    return `<div class="tgg-t${win ? " win" : place ? " p" + place : ""}${T.myTeam === idx ? " me" : ""}"><i class="tpp">${win ? tourIco("trophy") : place || "·"}</i><div class="tpw"><b>${esc(T.teams[idx].name)}</b><span>${rep ? tdot(rep) + playerLabel(rep) : `<em>${t("tour.team.noRep")}</em>`}</span></div>${m.done && place ? `<span class="tgg-pts">+${pts[place - 1] ?? 0}</span>` : ""}</div>`;
+    return `<div class="tgg-t${win ? " win" : place ? " p" + place : ""}${T.myTeam === idx ? " me" : ""}"><i class="tpp">${win ? tourIco("trophy") : place || "·"}</i><div class="tpw"><b>${esc(T.teams[idx].name)}</b><span>${rep ? tdot(rep) + playerLabel(rep) : `<em>${t("tour.team.noRep")}</em>`}</span></div></div>`;
   };
   return `<div class="tpbar"><span class="track big"><i style="width:${Math.round(done / all.length * 100)}%"></i></span><span class="muted small">${t("tour.team.gamesPlayed", { a: done, b: all.length })}</span></div>
     <div class="tgg" style="--tgg-n:${all.length}">${all.map(({ m, tour }, gi) => `<section class="tgg-c${m.done ? " done" : ""}"><header><b>${t("tour.team.gameCol", { n: gi + 1 })}</b><span>${T.sched.length > 1 ? t("tour.team.tourN", { n: tour }) + (m.game ? " · " : "") : ""}${m.game ? tgame(m.game) : ""}</span></header>${m.teams.map((idx, j) => cell(m, idx, j)).join("")}<footer>${m.done ? t("tour.team.finished") : t("tour.pending")}</footer></section>`).join("")}</div>`;

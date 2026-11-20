@@ -175,7 +175,8 @@ export function teamStandings(t) {
       if (place === 1) rows[idx].firsts++;
     }
   }
-  rows.sort((a, b) => b.points - a.points || b.firsts - a.firsts || a.idx - b.idx);
+  // No points are shown: the teams stand by their wins (places only break a tie).
+  rows.sort((a, b) => b.firsts - a.firsts || b.points - a.points || a.idx - b.idx);
   return rows.map((row, i) => ({ ...row, place: i + 1 }));
 }
 

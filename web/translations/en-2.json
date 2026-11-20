@@ -1059,6 +1059,7 @@
       "smart": "The smartest helper (most likes)",
       "genius": "The most misunderstood genius (most dislikes)",
       "air": "The biggest Romand1 (most comments)",
+      "ignored": "The most ignored (fewest likes and comments per proposal)",
       "none": "No one yet."
     },
     "status": "Status",

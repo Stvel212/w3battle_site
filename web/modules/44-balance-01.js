@@ -42,10 +42,14 @@ async function blPage(scopeSlug, itemCode) {
   // Helpers' stats: the top three of the likes and dislikes their proposals got, and of the comments they wrote.
   const statsHtml = () => {
     const tot = new Map(), bump = (by, k, n) => { if (!by || !n) return; const r = tot.get(by) || tot.set(by, { by, like: 0, dis: 0, com: 0 }).get(by); r[k] += n; };
-    list.forEach((p) => { bump(p.by, "like", p.votes.for); bump(p.by, "dis", p.votes.against); p.notes.forEach((n) => bump(n.by, "com", 1)); p.ballots.forEach((b) => b.comment && bump(b.by, "com", 1)); });
-    const cats = [["like", "🧠", "bal.stat.smart"], ["dis", "🤷", "bal.stat.genius"], ["com", "💨", "bal.stat.air"]], medal = ["🥇", "🥈", "🥉"];
-    return `<div class="blstats">${cats.map(([k, ico, tl]) => { const top = [...tot.values()].filter((r) => r[k] > 0).sort((a, b) => b[k] - a[k] || a.by.localeCompare(b.by)).slice(0, 3);
-      return `<section class="panel blstat"><h3>${ico} ${t(tl)}</h3>${top.length ? `<ol>${top.map((r, i) => `<li><span class="blmedal">${medal[i]}</span><a class="blvn" href="${href("player", r.by)}">${esc(r.by.split("#")[0])}</a><b>${r[k]}</b></li>`).join("")}</ol>` : `<p class="muted">${t("bal.stat.none")}</p>`}</section>`; }).join("")}</div>`;
+    list.forEach((p) => { bump(p.by, "like", p.votes.for); bump(p.by, "dis", p.votes.against); p.notes.forEach((n) => bump(n.by, "com", 1)); p.ballots.forEach((b) => b.comment && bump(b.by, "com", 1));
+      // The ignored: the likes and comments a proposal got, on average, per proposal of its author.
+      const r = tot.get(p.by) || tot.set(p.by, { by: p.by, like: 0, dis: 0, com: 0 }).get(p.by);
+      r.n = (r.n || 0) + 1, r.got = (r.got || 0) + p.votes.for + p.notes.length + p.ballots.filter((b) => b.comment).length; });
+    tot.forEach((r) => r.avg = r.n ? r.got / r.n : null);
+    const cats = [["like", "🧠", "bal.stat.smart"], ["dis", "🤷", "bal.stat.genius"], ["com", "💨", "bal.stat.air"], ["avg", "👻", "bal.stat.ignored"]], medal = ["🥇", "🥈", "🥉"];
+    return `<div class="blstats">${cats.map(([k, ico, tl]) => { const top = [...tot.values()].filter((r) => k === "avg" ? r.avg !== null : r[k] > 0).sort((a, b) => (k === "avg" ? a.avg - b.avg : b[k] - a[k]) || a.by.localeCompare(b.by)).slice(0, 3);
+      return `<section class="panel blstat"><h3>${ico} ${t(tl)}</h3>${top.length ? `<ol>${top.map((r, i) => `<li><span class="blmedal">${medal[i]}</span><a class="blvn" href="${href("player", r.by)}">${esc(r.by.split("#")[0])}</a><b>${k === "avg" ? (Math.round(r.avg * 10) / 10) : r[k]}</b></li>`).join("")}</ol>` : `<p class="muted">${t("bal.stat.none")}</p>`}</section>`; }).join("")}</div>`;
   };
   const groupsHtml = () => {
     if (!BL.grp) return groupList.length ? `<div class="blgrid">${groupList.map((g, i) => `<button type="button" class="panel blgtile" data-gi="${i}"><span class="blgh"><b>${esc(g.name)}</b><span class="muted small">${esc(g.by.split("#")[0])} · ${g.items.length}</span></span><span class="blchips">${g.items.map((p) => `<span class="blchip">${blIcon(p, itemOf(p), 32)}<span>${esc(blTitle(p, itemOf(p)))}</span></span>`).join("")}</span></button>`).join("")}</div>` : `<div class="panel empty">${t("bal.groupsNone")}</div>`;

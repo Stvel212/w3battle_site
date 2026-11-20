@@ -58,7 +58,9 @@ pages.player = async function(tag) {
     : `<small class="muted">${uiText("Нет завершённых игр","No completed games")}</small>`}</div>`;
   const [kw, kl, kwr, kg] = rec ? [rec.wins, rec.losses, fmtPct(rec.wr), rec.games] : isW3 ? ["—", "—", "—", "—"]
     : [cnt("WIN"), cnt("LOSS"), a.form.length ? fmtPct(pct(cnt("WIN"), a.rows.filter((x) => x.p.result).length)) : "—", a.mine.length];
-  const nw = Number(kw) || 0, nl = Number(kl) || 0, tabKey = ["history", "stats", "rivals"].includes(PF.tab) ? PF.tab : "history";
+  const profileTabs=["history","stats","rivals",...(!window.W3_NEW_DESIGN?["friends"]:[])];
+  if(!window.W3_NEW_DESIGN&&new URLSearchParams(location.search).get('tab')==='friends')PF.tab='friends';
+  const nw = Number(kw) || 0, nl = Number(kl) || 0, tabKey = profileTabs.includes(PF.tab) ? PF.tab : "history";
   PF.tab = tabKey;
   // What the "More info" tab held, as a short list under the record.
   const times = a.mine.map((m) => m.t).filter(Boolean), first = times.length ? Math.min(...times) : null, last = times.length ? Math.max(...times) : null, played = a.rows.reduce((s, x) => s + (x.p.alive || x.m.dur || 0), 0), ult = counter(a.placed.map((x) => x.p.ult)).slice(0, 1)[0], durs = a.mine.map((m) => m.dur).filter((v) => v > 0);
@@ -83,9 +85,8 @@ pages.player = async function(tag) {
       </aside>
       <section class="pmain">
         ${none ? `<div class="panel empty">${uiText("Нет игр","No games")}</div>` : `${profileCareerShowcase(a, pool, both)}
-        ${isMe && p && !isW3 ? progressBlock(p, LB || [], a) : ""}
-        <div class="ptabs" role="tablist">${["history", "stats", "rivals"].map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${t("player.tabs." + k)}</button>`).join("")}</div>
-        <div id="ptab"></div>`}
+        ${isMe && p && !isW3 ? progressBlock(p, LB || [], a) : ""}`}
+        ${!none||!window.W3_NEW_DESIGN?`<div class="ptabs" role="tablist">${profileTabs.map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${k==='friends'?uiText('Друзья','Friends'):t("player.tabs." + k)}</button>`).join("")}</div><div id="ptab"></div>`:''}
       </section>
     </div>
   </main></div>`;
@@ -150,10 +151,14 @@ pages.player = async function(tag) {
     // The fifteen most frequent opponents, in three columns of five.
     $("#ptab").innerHTML = `<div class="panel tablewrap rcols">${[0, 5, 10].map((i) => a.rivals.slice(i, i + 5)).filter((c) => c.length).map((c) => rivalTable(c)).join("")}</div><p class="muted small">${t("player.scoreHint")}</p>`;
   }
-  const tabs = { history: historyTab, stats: statsTab, rivals: rivalsTab };
+  const tabs = { history: historyTab, stats: statsTab, rivals: rivalsTab, friends:()=>{
+    const target=$("#ptab");target.innerHTML='<section class="panel classic-profile-friends"></section>';
+    renderClassicProfileFriends(target.firstElementChild,realTag);
+  } };
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {
+    if(!window.W3_NEW_DESIGN){const url=new URL(location.href);if(b.dataset.tab==='friends')url.searchParams.set('tab','friends');else url.searchParams.delete('tab');history.replaceState(history.state,'',url);}
     PF.tab = b.dataset.tab, app.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)), tabs[PF.tab]();
-  }), none || tabs[PF.tab]();
+  }), (!none||!window.W3_NEW_DESIGN)&&tabs[PF.tab]();
   app.querySelectorAll("[data-profile-pool]").forEach((b) => b.onclick = () => {
     b.dataset.profilePool !== pool && (PF.ratingPool = b.dataset.profilePool, PF.page = 1, draw());
   });

@@ -1189,9 +1189,26 @@ html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1100px) { .d2chatrow { grid-template-columns: minmax(0, 1fr); } }
 
 /* Player opponents: three columns of five */
-.rcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; align-content: start; }
-.rcols table { width: 100%; }
+.rcols { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); gap: 18px; align-content: start; }
+.rcols table { width: 100%; min-width:0; table-layout:fixed; }
+.rcols th.n { width:4.5rem; white-space:normal; }
+.rcols td.n { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.rcols td.n>span { display:inline-block; white-space:nowrap; }
+.rcols .who { min-width:0; flex-wrap:wrap; gap:4px 8px; }
+.rcols .who>b { min-width:0; max-width:100%; }
+.rcols .who .tag { white-space:nowrap; }
 @media (max-width: 900px) { .rcols { grid-template-columns: minmax(0, 1fr); } }
+.classic-profile-friends{padding:20px;min-width:0}
+.classic-profile-friends form{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.classic-profile-friends label{display:grid;gap:6px;flex:1;min-width:160px}
+.classic-profile-friends input{width:100%;min-width:0;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);color:var(--fg)}
+.classic-profile-friends h3{margin:20px 0 12px}
+.classic-profile-friends ul{list-style:none;padding:0;margin:0}
+.classic-profile-friends li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.classic-profile-friends li>a{min-width:0;max-width:100%;color:var(--fg)}
+.classic-profile-friends li small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.classic-friend-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.classic-friend-status:empty{display:none}
 /* Player stats: headings like Best Races and Recent Games */
 .pstats4 .sec-h h2 { font: 700 1.2rem/1.2 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; text-transform: uppercase; letter-spacing: .06em; color: #cdb98f; text-shadow: none; }
 .d2logo { font-size: clamp(6rem, 12.75vw, 12rem); }

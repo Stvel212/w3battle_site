@@ -4,7 +4,8 @@ import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
 import { standIn, withScreborn } from "./screborn.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
-import { keepDay, keptDay, olderDay, refreshKeptDay } from "./export-store.js";
+import { keepDay, keepSiteDay, keptDay, keptSiteDay, olderDay, refreshKeptDay } from "./export-store.js";
+import { siteView } from "./export-site-view.js";
 
 const history = `${visibleMatches}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
@@ -124,11 +125,11 @@ async function daily(db, day) {
 // one database read, and a write is never served stale. A change no trigger counts
 // (an admin's ranked map list) shows within cacheSeconds.
 const cacheSeconds = 600;
-async function cached(db, url, read) {
+async function cached(db, url, read, view = "") {
   const edge = globalThis.caches?.default;
   if (!edge) return read();
   const { revision } = await db.prepare("SELECT revision FROM export_revision WHERE id=1").first();
-  const key = new Request(`https://w3battle.net${url.pathname}?revision=${revision}`);
+  const key = new Request(`https://w3battle.net${url.pathname}?revision=${revision}${view && "&view=" + view}`);
   const hit = await edge.match(key);
   if (hit) return hit.text();
   const body = await read();
@@ -146,6 +147,8 @@ export const refreshExports = (db, bucket) => refreshKeptDay(db, bucket,
 // bucket as the refresh last left it, with no database read; a request that names a revision
 // (?revision=, any value) is answered at the current revision as before, which the site does for
 // moderators and admins, who correct old games, and its answer becomes the kept document at once.
+// ?view=site asks for the site's view of the day (src/export-site-view.js), made from the document
+// and kept like it: at the edge by revision for the two newest days, in the bucket for the older.
 // settle brings ratings up to date before a read of the database; a kept document needs neither.
 export async function exportRoute(request, db, url, settle = async () => {}, bucket) {
   if (!url.pathname.startsWith("/exports/daily")) return null;
@@ -170,17 +173,23 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
       const day = /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
       if (!day) throw new ApiError(404, "not_found");
       if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
+      const view = url.searchParams.get("view");
+      if (view !== null && view !== "site") throw new ApiError(400, "invalid_export_view");
+      // The whole document at the current revision.
       const current = async () => {
         await settle();
         return cached(db, url, async () => JSON.stringify(await daily(db, day)));
       };
-      const kept = bucket && olderDay(day) && !url.searchParams.has("revision") && await keptDay(bucket, day);
+      const stored = bucket && olderDay(day);
+      const kept = stored && !url.searchParams.has("revision") && await (view ? keptSiteDay(bucket, day, siteView) : keptDay(bucket, day));
       if (kept) ({ body, etag } = kept);
-      else if (bucket && olderDay(day)) {
-        const revision = await revisionNow(db);
-        await keepDay(bucket, day, body = await current(), revision);
+      else if (stored) {
+        const revision = await revisionNow(db), document = await current(), of = await keepDay(bucket, day, document, revision);
+        if (!view) body = document, etag = of;
+        else if (of) ({ body, etag } = await keepSiteDay(bucket, day, siteView(document), of));
+        else body = siteView(document);
       }
-      else body = await current();
+      else body = view ? await cached(db, url, async () => siteView(await current()), view) : await current();
     }
     etag ||= '"' + await digest(body) + '"';
     headers.ETag = etag;

@@ -55,7 +55,7 @@ test('full readers share a run and wait for every day before newest-first orderi
       if (url.endsWith('index.json')) return response({ revision: 'one', days: [
         { date: '2026-10-01', url: '/old' }, { date: '2026-10-02', url: '/new' },
       ] });
-      return response(await (url === '/old' ? oldDay.promise : newDay.promise));
+      return response(await (url.startsWith('/old') ? oldDay.promise : newDay.promise));
     },
   });
   const load = c.get('loadMatches');
@@ -97,8 +97,8 @@ test('refresh revalidates cached days, downloads new days and preserves filters-
  const c=await modules(['10-data-03.js'],{normFull:x=>x,idb:{get:async k=>cache.get(k),set:async(k,v)=>cache.set(k,v)},getJSON:async(url,options)=>{
   calls.push([url,options]);
   if(url.endsWith('index.json'))return response({revision:version,days:[{date:'2026-11-15',url:'/old'},...(version===2?[{date:'2026-11-16',url:'/new'}]:[])]});
-  if(url==='/old'&&version===2){assert.equal(options.headers['If-None-Match'],'old-tag');return {status:304,headers:new Headers(),json:()=>{throw Error('unchanged body downloaded');}};}
-  return {status:200,headers:new Headers({ETag:'old-tag'}),json:async()=>({matches:[row(url,url==='/old'?1:2)]})};
+  if(url.startsWith('/old')&&version===2){assert.equal(options.headers['If-None-Match'],'old-tag');return {status:304,headers:new Headers(),json:()=>{throw Error('unchanged body downloaded');}};}
+  return {status:200,headers:new Headers({ETag:'old-tag'}),json:async()=>({matches:[row(url.split('?')[0],url.startsWith('/old')?1:2)]})};
  }});
  await c.get('loadMatches')(true);const stamp=c.get('MS.checkedAt');assert.ok(stamp>0);
  await c.get('loadMatches')(true);assert.equal(calls.length,2,'fresh memory snapshot avoids requests');
@@ -119,8 +119,8 @@ test('a refresh normalizes only the days that changed; with none changed the lis
  const cache=new Map();let version=1,normalized=0,updates=0;
  const c=await modules(['10-data-03.js'],{normFull:x=>(normalized++,{...x}),idb:{get:async k=>cache.get(k),set:async(k,v)=>cache.set(k,v)},getJSON:async(url,options)=>{
   if(url.endsWith('index.json'))return response({revision:version,days:[{date:'2026-11-15',url:'/old'},...(version===2?[{date:'2026-11-16',url:'/new'}]:[])]});
-  if(url==='/old'&&options.headers['If-None-Match'])return {status:304,headers:new Headers(),json:()=>{throw Error('unchanged body downloaded');}};
-  return {status:200,headers:new Headers({ETag:url+'-tag'}),json:async()=>({matches:[row(url,url==='/old'?1:2)]})};
+  if(url.startsWith('/old')&&options.headers['If-None-Match'])return {status:304,headers:new Headers(),json:()=>{throw Error('unchanged body downloaded');}};
+  return {status:200,headers:new Headers({ETag:url.split('?')[0]+'-tag'}),json:async()=>({matches:[row(url.split('?')[0],url.startsWith('/old')?1:2)]})};
  }});
  await c.get('loadMatches')(true);assert.equal(normalized,1);
  c.run('MS.onUpdate=()=>__updated()');c.context.__updated=()=>updates++;

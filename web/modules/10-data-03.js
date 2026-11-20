@@ -22,6 +22,21 @@ function dayGames(date, etag, data, into) {
   if (!list) list = data.matches.map(normFull), etag && DAY_NORM.set(date, { etag, list }), MS.changed = true;
   list.forEach((m) => into.set(m.id, m));
 }
+// The games of a day already normalized, as they are, without reading the stored day again.
+const dayKept = (hit, into) => hit.list.forEach((m) => into.set(m.id, m));
+// A day's games change while it is one of the two newest days. When the revision moves, those are
+// asked for again at once; an older day is asked for again when the index counts another number of
+// games in it, and otherwise from time to time, the rarer the older it is: asking for every day on
+// every change cost the server about a second a day, for every visitor. Moderators and admins
+// correct old games, so for them every day is asked for again on every change, as before.
+const DAY_RECENT = 2, DAY_RECHECK = 15 * 60000, DAY_RECHECK_MAX = 6 * 3600000;
+const strictDays = () => typeof isStaff === "function" && isStaff();
+function dayDue(position, meta, entry, revision, now) {
+  if (!meta) return true;
+  if (meta.rev === revision) return false;
+  if (position < DAY_RECENT || meta.matches !== entry.matches || strictDays()) return true;
+  return !(now - meta.at < Math.min(position * DAY_RECHECK, DAY_RECHECK_MAX));
+}
 function setMatches(byId, done) {
   const list = [...byId.values()].sort((a, b) => b.t - a.t);
   MS.list = list, MS.done = done, done && MS.fullResolve(list), MS.onUpdate && MS.onUpdate();
@@ -31,7 +46,7 @@ function keepMatches() {
   MS.done = true, MS.fullResolve(MS.list);
 }
 function loadMatches(full) {
-  if (MS.done && !MS.refreshing && (MS.stale || Date.now()-MS.checkedAt >= 60000)) MS.loading=null;
+  if (MS.done && !MS.refreshing && (MS.stale || Date.now()-MS.checkedAt >= 60000 || MS.deferred && strictDays())) MS.loading=null;
   if (!MS.loading) {
     MS.done = false;
     MS.refreshing=true;
@@ -75,30 +90,43 @@ function loadMatches(full) {
       const days = (idx.days || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
       MS.revision = idx.revision;
       MS.daysTotal = days.length, MS.daysLoaded = 0;
-      const sameRev = cachedIdx && cachedIdx.revision === idx.revision, fresh = /* @__PURE__ */ new Map();
-      let i = 0, failed = false;
+      // What each day was last checked against: the revision, the time and the index's count of its games.
+      // An index stored before days were checked one by one vouches for all its days at its own revision.
+      const metas = new Map(((cachedIdx && cachedIdx.days) || []).map((d) => [d.date, d.rev !== undefined ? d : { rev: cachedIdx.revision, at: cachedIdx.checkedAt }]));
+      const fresh = /* @__PURE__ */ new Map(), now = Date.now();
+      let i = 0, failed = false, deferred = false;
       async function worker() {
         for (; i < days.length; ) {
-          const d = days[i++], key = "day:" + d.date, c = await idb.get(key);
+          // The stored day is read only when its games are not in memory: reading all of them took about a second.
+          const position = i++, d = days[position], key = "day:" + d.date, hit = DAY_NORM.get(d.date), c = hit ? null : await idb.get(key);
+          const kept = () => hit ? dayKept(hit, fresh) : dayGames(d.date, c.etag, c.data, fresh);
+          let meta = metas.get(d.date);
           try {
-            if (c && sameRev)
-              dayGames(d.date, c.etag, c.data, fresh);
+            if ((hit || c) && !dayDue(position, meta, d, idx.revision, now))
+              kept(), deferred ||= meta.rev !== idx.revision;
             else {
-              const r = await getJSON(d.url, { cache: "no-cache", headers: c && c.etag ? { "If-None-Match": c.etag, Accept: "application/json" } : { Accept: "application/json" } });
-              let data, etag;
-              r.status === 304 && c ? (data = c.data, etag = c.etag) : (data = await r.json(), etag = r.headers.get("ETag"), idb.set(key, { etag, data })), dayGames(d.date, etag, data, fresh);
+              const known = hit ? hit.etag : c && c.etag;
+              const r = await getJSON(d.url, { cache: "no-cache", headers: known ? { "If-None-Match": known, Accept: "application/json" } : { Accept: "application/json" } });
+              if (r.status === 304 && (hit || c)) kept();
+              else {
+                const data = await r.json(), etag = r.headers.get("ETag");
+                idb.set(key, { etag, data }), dayGames(d.date, etag, data, fresh);
+              }
+              meta = { rev: idx.revision, at: now, matches: d.matches };
             }
           } catch {
             failed = true;
-            c && dayGames(d.date, c.etag, c.data, fresh);
+            (hit || c) && kept();
           }
+          metas.set(d.date, meta);
           MS.daysLoaded++, !resolved && fresh.size && (setMatches(fresh, !1), first());
         }
       }
       await Promise.all([worker(), worker(), worker(), worker()]);
+      MS.deferred = deferred;
       if (!failed) {
         MS.checkedAt=Date.now();
-        await idb.set('idx', { revision: idx.revision, checkedAt:MS.checkedAt, days: days.map(d => ({date: d.date})) });
+        await idb.set('idx', { revision: idx.revision, checkedAt:MS.checkedAt, days: days.map(d => ({date: d.date, ...metas.get(d.date)})) });
       }
       if (failed && !fresh.size && days.length) throw new Error('match_data_unavailable');
       MS.stale = failed;

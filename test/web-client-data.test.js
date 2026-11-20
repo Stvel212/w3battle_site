@@ -137,6 +137,59 @@ test('failed daily revalidation does not certify old days under the new revision
   assert.equal(stored.get('idx').revision,'old');
   assert.equal(c.get('MS.stale'),true);
 });
+// Four stored days checked at revision r1; the index now says r2 and counts another game in the oldest day.
+async function storedDays(globals = {}) {
+  let now = 1000000;
+  const dates = ['2026-10-05','2026-10-04','2026-10-03','2026-10-02'], asked = [], read = [];
+  const stored = new Map([['idx',{revision:'r1',checkedAt:now,days:dates.map(date=>({date,rev:'r1',at:now,matches:1}))}],
+    ...dates.map(date=>['day:'+date,{etag:'e-'+date,data:{matches:[{id:date}]}}])]);
+  const state = {revision:'r2',counts:{'2026-10-02':2}};
+  const c = await modules(['10-data-03.js'],{normFull:m=>({...m,t:1}),Date:class extends Date {static now(){return now;}},
+    idb:{get:async key=>(read.push(key),stored.get(key)),set:async(key,value)=>stored.set(key,value)},
+    getJSON:async(url,options)=>{
+      if(url.endsWith('index.json')) return {json:async()=>({revision:state.revision,days:dates.map(date=>({date,matches:state.counts[date]||1,url:'/'+date}))})};
+      asked.push(url.slice(1));
+      return options.headers['If-None-Match']==='e-'+url.slice(1) ? {status:304} : {status:200,headers:{get:()=>'e-'+url.slice(1)},json:async()=>({matches:[{id:url.slice(1)}]})};
+    },...globals});
+  return {c,stored,asked,read,dates,state,advance:ms=>{now+=ms;}};
+}
+const dayRevisions = stored => Object.fromEntries(stored.get('idx').days.map(d=>[d.date,d.rev]));
+
+test('a new revision asks again for the two newest days and a day whose game count changed', async () => {
+  const {c,stored,asked,read,advance}=await storedDays();
+  advance(60000);
+  assert.equal((await c.get('loadMatches')(true)).length,4);
+  assert.deepEqual(asked.sort(),['2026-10-02','2026-10-04','2026-10-05']);
+  // The day left alone is not vouched for at the new revision: it is asked for again in its turn.
+  assert.deepEqual(dayRevisions(stored),{'2026-10-05':'r2','2026-10-04':'r2','2026-10-03':'r1','2026-10-02':'r2'});
+  assert.equal(stored.get('idx').days[3].matches,2);
+  assert.equal(c.get('MS.deferred'),true);
+  asked.length=0; read.length=0; advance(31*60000);
+  assert.equal((await c.get('refreshMatches')()).length,4);
+  assert.deepEqual(asked,['2026-10-03']);
+  assert.equal(dayRevisions(stored)['2026-10-03'],'r2');
+  assert.equal(c.get('MS.deferred'),false);
+  assert.deepEqual(read,['idx'],'days held in memory are not read from storage again');
+});
+
+test('an unchanged revision asks for no day, and a stored index of the earlier form vouches for its days', async () => {
+  const {c,stored,asked,state}=await storedDays();
+  stored.set('idx',{revision:'r1',checkedAt:1000000,days:stored.get('idx').days.map(d=>({date:d.date}))});
+  state.revision='r1';
+  assert.equal((await c.get('loadMatches')(true)).length,4);
+  assert.deepEqual(asked,[]);
+  // The next revision finds no count stored for those days, so every one of them is asked for.
+  state.revision='r2';
+  await c.get('refreshMatches')();
+  assert.equal(asked.length,4);
+});
+
+test('moderators and admins have every day asked for again on a new revision', async () => {
+  const {c,stored,asked}=await storedDays({isStaff:()=>true});
+  await c.get('loadMatches')(true);
+  assert.equal(asked.length,4);
+  assert.ok(Object.values(dayRevisions(stored)).every(rev=>rev==='r2'));
+});
 test('unavailable uncached daily data produces an error instead of an empty history',async()=>{
   const c=await modules(['10-data-03.js'],{normFull:m=>m,idb:{get:async()=>undefined,set:async()=>{}},
     getJSON:async url=>{if(url.endsWith('index.json'))return {json:async()=>({revision:'r',days:[{date:'2026-10-01',url:'/day'}]})};throw Error('offline');}});

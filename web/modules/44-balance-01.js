@@ -31,10 +31,11 @@ async function blPage(scopeSlug, itemCode) {
   const subject = item ? { kind: item.kind, ...(race ? { race } : {}), code: item.c } : race ? { kind: "race", race, code: race } : null;
   // A proposal marked done (in the game) leaves the lists for the Done tab, where the state filter does not apply.
   const inScope = (p) => (!scope || blScopeOf(p) === scope && (!item || p.code === item.c) && (race || p.kind === shared)) && (BL.cat === "all" || BL.cat === "groups" || (p.mode || "rebalance") === BL.cat);
-  const doneList = list.filter((p) => p.done && inScope(p)).sort((a, b) => b.done.at - a.done.at);
+  const fin = (p) => !!(p.done || p.status), finAt = (p) => p.done ? p.done.at : (p.verdict && p.verdict.at) || p.at;
+  const doneList = list.filter((p) => fin(p) && inScope(p)).sort((a, b) => finAt(b) - finAt(a));
   // "Not voted": the open proposals of others this helper has no vote on yet.
-  const unvoted = (p) => p.canVote && !p.myVote, unvotedN = list.filter((p) => !p.done && inScope(p) && unvoted(p)).length;
-  const shown = list.filter((p) => !p.done && inScope(p) && (BL.state === "all" || (BL.state === "unvoted" ? unvoted(p) : (BL.state === "open") === p.open)));
+  const unvoted = (p) => p.canVote && !p.myVote, unvotedN = list.filter((p) => !fin(p) && inScope(p) && unvoted(p)).length;
+  const shown = list.filter((p) => !fin(p) && inScope(p) && (BL.state === "all" || (BL.state === "unvoted" ? unvoted(p) : (BL.state === "open") === p.open)));
   // Race Rework: the groups the authors made, as compact tiles; a group opens the author's tab with the full proposals side by side.
   const card = (p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p))), groupList = blGroupsOf(list.filter((p) => !scope || blScopeOf(p) === scope));
   if (BL.cat !== "groups") BL.grp = null;
@@ -50,7 +51,7 @@ async function blPage(scopeSlug, itemCode) {
     const rows = list.filter((p) => !scope || blScopeOf(p) === scope), S = BL.sumSort || (BL.sumSort = { k: "", d: 1 });
     const mark = { next: 0, backlog: 1, wontfix: 2 }, key = {
       name: (p) => blTitle(p, itemOf(p)).toLowerCase(), for: (p) => p.votes.for, against: (p) => p.votes.against,
-      left: (p) => p.open ? p.closes : -1, status: (p) => p.verdict ? mark[p.verdict.mark] : 3 };
+      left: (p) => p.open ? p.closes : -1, status: (p) => p.status ? 5 : p.done ? 4 : p.verdict ? (mark[p.verdict.mark] ?? 2) : 3 };
     S.k && key[S.k] && rows.sort((x, y) => { const u = key[S.k](x), v = key[S.k](y); return (u < v ? -1 : u > v ? 1 : 0) * S.d || y.at - x.at; });
     if (!rows.length) return `<div class="panel empty">${t("bal.none")}</div>`;
     // Four tables side by side (the rows are shared out in turn: first quarter, second ...); every header sorts all of them.
@@ -60,7 +61,7 @@ async function blPage(scopeSlug, itemCode) {
     const row = (p) => { const it = itemOf(p); return `<tr class="blsr ${p.open ? "" : p.result}"><td><a class="blsl" href="#p${p.id}" data-goto="${p.id}"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b></a></td>
       <td class="n blup">${p.votes.for}</td><td class="n bldn">${p.votes.against}</td>
       <td>${p.canEdit ? `<span class="blsdw"><input type="number" min="1" max="365" class="bdsn blsd" data-sd="${p.id}" value="${blDays(p)}" title="${esc(t("bal.voteDays"))}"${blUnlimited(p) ? " disabled" : ""}><label class="blunl small" title="${esc(t("bal.noLimitOpt"))}"><input type="checkbox" data-su="${p.id}"${blUnlimited(p) ? " checked" : ""}>∞</label></span>` : ""}<span class="muted small blsdl">${p.open ? blLeft(p) : t("bal.sum.ended")}</span></td>
-      <td>${dev ? `<select class="bdsn blsvs ${stc(p)}" data-vs="${p.id}" aria-label="${esc(t("bal.sum.status"))}"><option value="">${t("bal.awaiting")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>` : `<span class="blsv ${stc(p)}">${p.verdict ? t("bal.verdict." + p.verdict.mark) : t("bal.awaiting")}</span>`}</td></tr>`; };
+      <td>${p.status ? `<span class="blsv st-rejected">${t("bal.verdict." + p.status)}</span> ` : p.done ? `<span class="blsv st-next">✓ ${t("bal.done.tab")}</span> ` : ""}${dev ? `<select class="bdsn blsvs ${stc(p)}" data-vs="${p.id}" aria-label="${esc(t("bal.sum.status"))}"><option value="">${t("bal.awaiting")}</option>${BL_VERDICTS.map((v) => `<option value="${v}"${p.verdict && p.verdict.mark === v ? " selected" : ""}>${t("bal.verdict." + v)}</option>`).join("")}</select>` : `<span class="blsv ${stc(p)}">${p.verdict ? t("bal.verdict." + p.verdict.mark) : t("bal.awaiting")}</span>`}</td></tr>`; };
     const per = Math.ceil(rows.length / 4), table = (part) => part.length ? `<table class="lt blsumt">${head}<tbody>${part.map(row).join("")}</tbody></table>` : "";
     return `<div class="blsum4">${[0, 1, 2, 3].map((i) => table(rows.slice(i * per, (i + 1) * per))).join("")}</div>`;
   };
@@ -72,7 +73,7 @@ async function blPage(scopeSlug, itemCode) {
   const okText = (p) => { const c = blCardFields(p.text); return blPlain(blMk(c ? blCtorMk(c) : blSplit(p.text).mk)); };
   const okList = () => {
     const order = [...races, ...Object.values(BL_SHARED)], pos = (p) => (order.indexOf(blScopeOf(p)) + 1) || 999, by = new Map();
-    list.filter((p) => !p.done && p.verdict && p.verdict.mark === "next" && (!scope || blScopeOf(p) === scope) && (BL.cat === "all" || BL.cat === "groups" || (p.mode || "rebalance") === BL.cat))
+    list.filter((p) => !fin(p) && p.verdict && p.verdict.mark === "next" && (!scope || blScopeOf(p) === scope) && (BL.cat === "all" || BL.cat === "groups" || (p.mode || "rebalance") === BL.cat))
       .sort((x, y) => pos(x) - pos(y) || blTitle(x, itemOf(x)).localeCompare(blTitle(y, itemOf(y))))
       .forEach((p) => (by.get(blScopeOf(p)) || by.set(blScopeOf(p), []).get(blScopeOf(p))).push(p));
     return by;
@@ -170,7 +171,7 @@ async function blPage(scopeSlug, itemCode) {
     }
     b.textContent = t("bal.ok.copied"), setTimeout(() => b.textContent = t("bal.ok.copy"), 1500);
   });
-  box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.approved = !1, BL.doneView = !!(list.find((q) => q.id === +a.dataset.goto) || {}).done, BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
+  box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.approved = !1, BL.doneView = fin(list.find((q) => q.id === +a.dataset.goto) || {}), BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
   box.querySelectorAll("[data-gi]").forEach((b) => b.onclick = () => (BL.grp = groupList[+b.dataset.gi], reload()));
   box.querySelectorAll("[data-grn]").forEach((b) => b.onclick = async () => {
     const to = (prompt(t("bal.renamePrompt"), b.dataset.gname) || "").trim().replace(/\s+/g, " ");
@@ -287,7 +288,7 @@ async function blPage(scopeSlug, itemCode) {
     BL.hashed = location.hash;
     const el = document.getElementById("p" + wanted.id);
     if (el) el.scrollIntoView({ block: "center" });
-    else BL.summary = BL.approved = !1, BL.doneView = !!wanted.done, BL.cat = "all", BL.state = "all", reload().then(() => { const e = document.getElementById("p" + wanted.id); e && e.scrollIntoView({ block: "center" }); });
+    else BL.summary = BL.approved = !1, BL.doneView = fin(wanted), BL.cat = "all", BL.state = "all", reload().then(() => { const e = document.getElementById("p" + wanted.id); e && e.scrollIntoView({ block: "center" }); });
   }
 }
 // The developer's Trello board: connect it by its link, sync the cards again, or disconnect.

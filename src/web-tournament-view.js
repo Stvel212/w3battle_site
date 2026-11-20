@@ -124,7 +124,7 @@ export function tournamentBrief(t) {
   const fields = ['id', 'revision', 'title', 'status', 'size', 'startAt', 'map', 'prizeFund', 'format',
     'lobbySize', 'advance', 'points', 'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'days'];
   const mode = GAME_MODES.includes(t.gameMode) ? t.gameMode : 'tournament';
-  return { ...Object.fromEntries(fields.map(key => [key, t[key]])), gameMode: mode, mode: t.mode || 'standard', teamCount: t.teamCount || 0, teamRounds: t.teamRounds || 0, teamGames: t.teamGames || 0, regEnd: t.regEnd || null, count: t.players.length, selected: participants(t).length,
+  return { ...Object.fromEntries(fields.map(key => [key, t[key]])), gameMode: mode, mode: t.mode || 'standard', teamCount: t.teamCount || 0, teamRounds: t.teamRounds || 0, teamGames: t.teamGames || 0, regEnd: t.regEnd || null, createdAt: t.createdAt || null, count: t.players.length, selected: participants(t).length,
     winners: t.status === 'finished' && isTeam(t) ? teamWinners(t) : [],
     finishedAt: t.finishedAt || null, champion: t.status === 'finished' ? (isTeam(t) ? teamStandings(t)[0]?.name : standings(t)[0]?.bt) || null : null,
     progress: isTeam(t) ? { done: schedMatches(t).filter(isDone).length, total: schedMatches(t).length } : { done, total: Math.max(done, total) } };

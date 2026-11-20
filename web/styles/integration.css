@@ -2741,3 +2741,7 @@ html.d2.new-design .d2intro{--home-art:url('/assets/chaos/chaos-keyart.png')}
 
 .tcard .tcl { margin: 2px 0; }
 .tchamps { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+
+.tpill.ts-registration { color: #ff9f1a; }
+.tcdl-start, .tcdl-start .tico { color: #3ea2ff; }
+.tprog.tstart .track i { background: #3ea2ff; }

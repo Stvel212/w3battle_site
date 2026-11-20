@@ -4,7 +4,7 @@ import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
 import { standIn, withScreborn } from "./screborn.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
-import { shared } from "./edge-cache.js";
+import { keep, shared } from "./edge-cache.js";
 
 const history = `${visibleMatches}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
@@ -141,7 +141,8 @@ async function cached(db, url, read) {
 // only by a correction or a late import, so its document is kept for ten minutes whatever the revision,
 // and a visitor without a copy (who asks for every day at once) is served the older days with no
 // database read at all. A request that names a revision (?revision=, any value) is answered at the
-// current revision as before: the site sends it for moderators and admins, who correct old games.
+// current revision as before: the site sends it for moderators and admins, who correct old games,
+// and what they are answered replaces the kept document, so their correction shows to the others too.
 const keptSeconds = 600;
 const settledDay = (day) => day < new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
@@ -173,8 +174,10 @@ export async function exportRoute(request, db, url, settle = async () => {}) {
         await settle();
         return cached(db, url, async () => JSON.stringify(await daily(db, day)));
       };
-      body = url.searchParams.has("revision") || !settledDay(day) ? await current()
-        : await shared("/exports/daily/" + day + ".json", keptSeconds, current);
+      const name = "/exports/daily/" + day + ".json";
+      if (!settledDay(day)) body = await current();
+      else if (url.searchParams.has("revision")) await keep(name, keptSeconds, body = await current());
+      else body = await shared(name, keptSeconds, current);
     }
     const etag = '"' + await digest(body) + '"';
     headers.ETag = etag;

@@ -60,9 +60,14 @@ test("an older day's export is kept for ten minutes and read again by a request 
   const unchanged = await worker.fetch(new Request("https://w3battle.net" + path, { headers: { "If-None-Match": etag } }), e);
   assert.equal(unchanged.status, 304);
   assert.equal(statements, 0);
-  // Moderators' and admins' pages name the revision and get the day as it is now.
-  assert.deepEqual(await numbers(e, path + "?revision=7"), [1, 2]);
-  assert.deepEqual(await numbers(e, path), [1], "which does not replace the kept document");
   now += 600000;
   assert.deepEqual(await numbers(e, path), [1, 2]);
+  // Moderators' and admins' pages name the revision and get the day as it is now...
+  game(e, "2026-11-01", 3);
+  assert.deepEqual(await numbers(e, path), [1, 2]);
+  assert.deepEqual(await numbers(e, path + "?revision=7"), [1, 2, 3]);
+  // ...and their answer replaces the kept document, so the correction they made shows to everyone.
+  statements = 0;
+  assert.deepEqual(await numbers(e, path), [1, 2, 3]);
+  assert.equal(statements, 0);
 });

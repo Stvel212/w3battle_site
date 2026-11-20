@@ -5,6 +5,8 @@ import { visibleMatches } from './match-history.js';
 import { poolFrom } from './queries.js';
 import { unratedCustom } from './mmr.js';
 import { refreshIdentity } from './web-auth-identity.js';
+import { shared } from './edge-cache.js';
+import { jsonText } from './http.js';
 import { expectedRevision, readEventSettings, saveEventSettings } from './web-tournament-store.js';
 
 export const SEASON_POLICY = Object.freeze({ minGames: 3, tzOffsetHours: 0 });
@@ -21,6 +23,10 @@ async function seasonStandings(ctx) {
   // Each rating has its own season: W3Champions games never count for the ladder one.
   const pool = poolFrom(ctx.url);
   const { from, to } = seasonRange(year, quarter);
+  // The season's table is the same for every visitor and the heaviest statement of the site for its
+  // size (278,000 rows a read on the live site): the visitors of a data centre share one read a minute.
+  // The site itself keeps what it was answered for a minute, so the table is never older than two.
+  return jsonText(await shared(`/season/standings?game=${ctx.game}&year=${year}&quarter=${quarter}&pool=${pool}`, 60, async () => {
   // One SQL snapshot includes the policy, complete settlements and match counts.
   // The existing history query supplies actual start time and excludes test games.
   const row = await ctx.db.prepare(`${visibleMatches}, eligible AS (
@@ -55,9 +61,10 @@ async function seasonStandings(ctx) {
     b.pts - a.pts || b.wins - a.wins || a.tag.localeCompare(b.tag));
   let rank = 0;
   for (const p of players) p.rank = p.games >= SEASON_POLICY.minGames ? ++rank : null;
-  return json({ year, quarter, from, to, pool, game: ctx.game, matches: row.matches,
+  return JSON.stringify({ year, quarter, from, to, pool, game: ctx.game, matches: row.matches,
     pendingMatches: row.pendingMatches, computedAt: ctx.now, players,
     policy: { ...SEASON_POLICY, start: row.initial, model: row.model } });
+  }));
 }
 
 function prizePlaces(places) {

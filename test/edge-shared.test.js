@@ -96,3 +96,18 @@ test("without an edge cache every request reads the database", async (t) => {
   rated(e, "Second#2", 1700);
   assert.deepEqual(await names(), ["Second#2", "First#1"]);
 });
+
+test("the season's table is read once a minute for the visitors of a data centre", async (t) => {
+  const { read, advance } = await shared(t), path = "/season/standings?game=survival-chaos&year=2026&quarter=4";
+  const first = await read(path);
+  assert.equal(first.response.status, 200);
+  assert.ok(first.statements > 0);
+  assert.deepEqual(first.body.players, []);
+  const again = await read(path);
+  assert.equal(again.statements, 0);
+  assert.equal(again.body.computedAt, first.body.computedAt);
+  assert.ok((await read(path + "&pool=w3c")).statements > 0, "the other rating has a table of its own");
+  assert.equal((await read("/season/standings?game=survival-chaos&year=1999&quarter=4")).response.status, 400);
+  advance(60000);
+  assert.ok((await read(path)).statements > 0);
+});

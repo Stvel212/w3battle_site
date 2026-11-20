@@ -126,6 +126,8 @@ export function tournamentBrief(t) {
   const mode = GAME_MODES.includes(t.gameMode) ? t.gameMode : 'tournament';
   return { ...Object.fromEntries(fields.map(key => [key, t[key]])), gameMode: mode, mode: t.mode || 'standard', teamCount: t.teamCount || 0, teamRounds: t.teamRounds || 0, teamGames: t.teamGames || 0, regEnd: t.regEnd || null, createdAt: t.createdAt || null, count: t.players.length, selected: participants(t).length,
     winners: t.status === 'finished' && isTeam(t) ? teamWinners(t) : [],
+    // A solo tournament: the first four places for the card.
+    podium: t.status === 'finished' && !isTeam(t) ? standings(t).slice(0, 4).map(p => ({ bt: p.bt, place: p.place })) : [],
     finishedAt: t.finishedAt || null, champion: t.status === 'finished' ? (isTeam(t) ? teamStandings(t)[0]?.name : standings(t)[0]?.bt) || null : null,
     progress: isTeam(t) ? { done: schedMatches(t).filter(isDone).length, total: schedMatches(t).length } : { done, total: Math.max(done, total) } };
 }

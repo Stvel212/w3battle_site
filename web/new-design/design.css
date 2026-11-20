@@ -140,7 +140,7 @@ html.new-design #userchip { display:none!important; }
  .preview-section-link:hover,.preview-section-link[aria-current=page] { background:color-mix(in srgb,var(--section-accent) 6%,transparent); border:0; }
  .preview-section-link:hover .preview-section-icon { border-color:var(--section-accent); }
  .preview-section-link .nbeta { display:inline-block; margin-left:5px; vertical-align:middle; }
- .preview-menu-promo { position:relative; display:flex; flex-direction:column; justify-content:space-between; min-height:365px; padding:20px; overflow:hidden; border:1px solid #655136; border-radius:18px; color:white; text-decoration:none; background:linear-gradient(180deg,#12141c20 0%,#11131d66 26%,#11131deb 56%,#11131d 100%),url('/assets/banners/survival-chaos-20261129-v4.png') 50% 50%/auto 195%; }
+ .preview-menu-promo { position:relative; display:flex; flex-direction:column; justify-content:space-between; min-height:365px; padding:20px; overflow:hidden; border:1px solid #655136; border-radius:18px; color:white; text-decoration:none; background:linear-gradient(180deg,#12141c20 0%,#11131d66 26%,#11131deb 56%,#11131d 100%),url('/assets/banners/survival-chaos-20261129-v4.webp') 50% 50%/auto 195%; }
  .preview-promo-date { align-self:flex-start; padding:6px 9px; border:1px solid #ad844d5c; border-radius:6px; background:#191611c9; color:#ffcd80; font:700 10px/1.2 system-ui,sans-serif; letter-spacing:.04em; }
  .preview-promo-tag { display:inline-block; padding:5px 7px; border-radius:5px; background:#a87832; color:#fff7e9; font:800 9px/1.2 system-ui,sans-serif; letter-spacing:.05em; }
  .preview-menu-promo strong { display:block; margin-top:10px; color:white; font:800 31px/1.03 'IBM Plex Sans Condensed',system-ui,sans-serif; }

@@ -16,7 +16,7 @@ import {
   submitReport,
 } from "./reporting.js";
 import { ladderPage, ladderPlayers, ladderRequest, leaderboard, profile, profiles, recentMatches, summary } from "./queries.js";
-import { gameActivity } from "./game-activity.js";
+import { activityAnswer, refreshActivity } from "./game-activity.js";
 import { client } from "./site-client.js";
 import { webPage } from "./web-page.js";
 import { webRoute } from "./web-router.js";
@@ -98,8 +98,7 @@ export async function handle(request, env, ctx) {
   };
   // A frequently refreshed read-only snapshot does not need to settle ratings.
   if (url.pathname === "/v1/activity" && reading)
-    return jsonText(await shared("/v1/activity", 15, async () => JSON.stringify(await gameActivity(db))),
-      { "Cache-Control": "public, max-age=15" });
+    return jsonText(await activityAnswer(db, env.REPLAYS), { "Cache-Control": "public, max-age=15" });
   // The ladder is asked for page by page by every visitor: the whole ranking of a rating is read once and
   // kept for the seconds its answer was public already, and every page and region is cut from it.
   if (url.pathname === "/v1/leaderboard" && reading) {
@@ -284,6 +283,8 @@ export default {
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);
+    // The count of games in progress, so no page's request has to count.
+    await refreshActivity(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_activity_refresh_failed"));
     // One older day's export document a minute, so no visitor's request has to read it.
     await refreshExports(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_export_refresh_failed"));
     if (controller.cron === w3cImportCron) {

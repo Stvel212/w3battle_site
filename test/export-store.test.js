@@ -31,7 +31,7 @@ async function kept(t) {
     const body = response.status === 200 ? await response.json() : null;
     return { response, body, numbers: body?.matches.map((m) => m.game_number).sort(), statements: statements - before };
   };
-  return { e, read, advance: (ms) => { now += ms; }, stored: () => [...e.REPLAYS.objects.keys()].sort() };
+  return { e, read, advance: (ms) => { now += ms; }, stored: () => [...e.REPLAYS.objects.keys()].filter((key) => key.startsWith("exports/")).sort() };
 }
 // A W3Champions game of the given day, by its number.
 const game = (e, day, number) => e.db.exec(`INSERT INTO matches(id,map_version,map_name,ranked) VALUES('w${number}','1.59a','Survival Chaos Reborn',1);
@@ -197,4 +197,19 @@ test("no view is stored for a day without games, and a day that lost its games l
   e.db.exec("DELETE FROM w3c_imports WHERE match_id='w1'; DELETE FROM matches WHERE id='w1'");
   assert.equal(await refreshExports(e.DB, e.REPLAYS), "2026-11-01");
   assert.deepEqual(stored(), []);
+});
+
+test("the count of games in progress is left in the bucket by the minute's sweep and read from there", async (t) => {
+  const { e, advance } = await kept(t);
+  let statements = 0;
+  const prepare = e.DB.prepare;
+  e.DB.prepare = (sql) => { statements++; return prepare(sql); };
+  const activity = async () => { const before = statements, body = await (await worker.fetch(request("/v1/activity"), e)).json(); return { body, statements: statements - before }; };
+  assert.equal((await activity()).statements, 1, "nothing kept yet: the request counts");
+  await worker.scheduled({}, e);
+  const kept1 = await activity();
+  assert.equal(kept1.statements, 0);
+  assert.deepEqual([kept1.body.players, kept1.body.matches], [0, 0]);
+  advance(3 * 60000);
+  assert.equal((await activity()).statements, 1, "the sweep left nothing for three minutes: the request counts again");
 });

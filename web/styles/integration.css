@@ -2761,3 +2761,6 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 .blsvs.st-cancel_other, .blsvs.st-cancel_expired, .blsvs.st-cancelled, .blsvs.st-rejected { border-width: 1px; border-style: solid; }
 .blverdict.v-cancel_other, .blverdict.v-cancel_expired, .blverdict.v-cancelled, .blverdict.v-rejected { --vc: var(--bad); border-color: var(--bad); }
 .blverdict.v-cancel_other b, .blverdict.v-cancel_expired b, .blverdict.v-cancelled b, .blverdict.v-rejected b { color: var(--bad); }
+
+/* Balance: the actions stay in the head row next to the voting days */
+@media (min-width: 900px) { .blcard .blhead { flex-wrap: nowrap; } .blcard .blhead .blsubj { min-width: 0; flex: 0 1 auto; } .blcard .blhead .blacts { flex-wrap: nowrap; white-space: nowrap; flex: 0 0 auto; } }

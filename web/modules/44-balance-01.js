@@ -243,7 +243,7 @@ async function blPage(scopeSlug, itemCode) {
     unl && (unl.onchange = () => (card.querySelector("[data-days]").disabled = unl.checked));
     const gs = card.querySelector("[data-gsave]");
     gs && (gs.onclick = () => act("group", { group: blGroupValue(card.querySelector(".blgrpset") ) }));
-    card.querySelectorAll("[data-vbtn]").forEach((b) => b.onclick = () => { const q = list.find((x) => x.id === id), same = q && q.verdict && q.verdict.mark === b.dataset.vbtn; act("verdict", { verdict: same ? null : b.dataset.vbtn, note: !same && q && q.verdict ? q.verdict.note || "" : "" }); });
+    card.querySelectorAll("[data-vbtn]").forEach((b) => b.onclick = () => { const q = list.find((x) => x.id === id); act("status", { status: q && q.status === b.dataset.vbtn ? null : b.dataset.vbtn }); });
     const done = card.querySelector("[data-done]");
     // The patch field in the head: saved when it changes (Enter or leaving it); Done is marked in it.
     const pf = card.querySelector(".blpatchtop"), patchNow = () => pf ? pf.value.trim().replace(/\s+/g, " ") : "";

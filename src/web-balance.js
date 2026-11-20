@@ -13,7 +13,7 @@ import { balanceVersion, setBalanceVersion } from './web-balance-version.js';
 export const VOTING_MS = 7 * 86400000;
 // A proposal without a time limit is open for ever: it closes at the last moment a date can hold.
 export const UNLIMITED = 8640000000000000;
-export const EXT_VERDICTS = Object.freeze(['cancel_other', 'cancel_expired', 'cancelled', 'rejected']);
+export const EXT_VERDICTS = Object.freeze(['cancel_other', 'cancel_expired']);
 export const VERDICTS = Object.freeze(['wontfix', 'next', 'backlog', ...EXT_VERDICTS]);
 // A proposal is about a race or one of its items, or about an item all races share.
 const RACE_KINDS = ['race', 'bonus', 'upgrade', 'hero', 'skill'], SHARED_KINDS = ['shrine', 'ultimate'];
@@ -65,11 +65,11 @@ function view(ctx, row, ballots, notes = []) {
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
     verdict: row.verdict ? { mark: row.verdict_ext || row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
-    patch: row.done_patch || '',
+    status: row.card_status || null, patch: row.done_patch || '',
     done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at, patch: row.done_patch || '' } : null,
     trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null,
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
-    myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine,
+    myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine && !row.card_status,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
     notes: notes.map(n => ({ id: n.id, by: n.battletag, access: balanceAccess({ role: n.urole, balance_role: n.brole }), text: n.text, at: n.created_at, replyTo: n.reply_to ?? null,
       canDelete: n.user_id === ctx.user.id || access === 'developer' })) };
@@ -314,6 +314,18 @@ async function verdict(ctx, body) {
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
+// The developer sets the card's status apart from the mark: {id, status: 'cancelled' | 'rejected' | null}.
+async function cardStatus(ctx, body) {
+  requireAccess(ctx, 'developer');
+  requirePosting(ctx);
+  const st = body.status ?? null;
+  if (st !== null && !['cancelled', 'rejected'].includes(st)) throw new ApiError(400, 'bad_status');
+  const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), g = guard(ctx, 'developer');
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET card_status=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
+    .bind(st, row.id, ...g.values), st ? `balance.${st}` : 'balance.status_clear', row.battletag, `${row.id}: ${row.text.slice(0, 120)}`, { allowEmpty: true });
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
 // The developer (admins, the owner) marks a proposal done, in the game, or takes the mark back: {id, done}.
 async function markDone(ctx, body) {
   requireAccess(ctx, 'developer');
@@ -541,6 +553,7 @@ export async function balanceRoute(context) {
   if (name === 'comment') return json(await note(ctx, body));
   if (name === 'uncomment') return json(await unnote(ctx, body));
   if (name === 'verdict') return json(await verdict(ctx, body));
+  if (name === 'status') return json(await cardStatus(ctx, body));
   if (name === 'done') return json(await markDone(ctx, body));
   if (name === 'patch') return json(await setPatch(ctx, body));
   if (name === 'wip') return json(await markWip(ctx, body));

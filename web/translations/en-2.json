@@ -1053,6 +1053,8 @@
     "none": "No proposals here yet.",
     "voting": "Voting",
     "daysLeft": "{n} days left",
+    "daysShort": "{n} days",
+    "hoursShort": "{n} h",
     "hoursLeft": "{n} h left",
     "result": {
       "accepted": "Accepted by vote",

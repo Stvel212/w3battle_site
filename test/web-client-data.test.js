@@ -242,15 +242,28 @@ test('a browser whose storage keeps nothing does not download every day again on
   assert.deepEqual(asked.sort(),['2026-10-04','2026-10-05'],'and only the newest days are asked for when it moves');
 });
 
-test('moderators and admins have every day asked for again on a new revision', async () => {
-  const {c,stored,asked}=await storedDays({isStaff:()=>true});
+test("a moderator's page asks for the older days every five minutes, and for every day at once after its own correction", async () => {
+  const {c,stored,asked,state,advance}=await storedDays({isStaff:()=>true});
+  await c.get('loadMatches')(true);
+  assert.deepEqual(asked.sort(),['2026-10-02','2026-10-04','2026-10-05'],'as for any visitor: the newest two and the day whose count changed');
+  asked.length=0; advance(5*60000);
+  await c.get('refreshMatches')();
+  assert.deepEqual(asked,['2026-10-03'],'an older day waits five minutes, not half an hour');
+  // The page corrects a game: its next reading asks for every day, naming the revision.
+  c.run('MS.exact = true');
+  state.revision='r3'; asked.length=0; advance(1000);
   await c.get('loadMatches')(true);
   assert.equal(asked.length,4);
-  assert.ok(asked.every(url=>url.endsWith('?revision=r2')),'each request names the revision, so the server answers with the day as it is now');
-  assert.ok(Object.values(dayRevisions(stored)).every(rev=>rev==='r2'));
+  assert.ok(asked.every(url=>url.endsWith('?revision=r3')),'so the server answers with the days as they are now');
+  assert.ok(Object.values(dayRevisions(stored)).every(rev=>rev==='r3'));
+  assert.equal(c.get('MS.exact'),false);
+  state.revision='r4'; asked.length=0; advance(61000);
+  await c.get('refreshMatches')();
+  assert.deepEqual(asked.sort(),['2026-10-04','2026-10-05'],'and the readings after it are ordinary again');
 });
 test('a day that failed is asked for alone on the next try, the settled days are not asked for again', async () => {
-  const {c,stored,asked,state}=await storedDays({isStaff:()=>true});
+  const {c,stored,asked,state}=await storedDays();
+  c.run('MS.exact = true');
   state.broken={'2026-10-03':true};
   assert.equal((await c.get('loadMatches')(true)).length,5,'the stored copy of the failed day is still shown');
   assert.equal(asked.length,4);

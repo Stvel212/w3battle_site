@@ -16,6 +16,9 @@ async function AAPI(pathq, body) {
     throw e.status = r.status, e.data = j, e;
   }
   rememberRevision(pathq.split('?')[0], j);
+  // An admin action may have changed games of any day: the page's next reading of the history asks for
+  // every day as it is now, once (web/modules/10-data-03.js).
+  if (body) MS.exact = true;
   return j;
 }
 const AERR = (e) => {

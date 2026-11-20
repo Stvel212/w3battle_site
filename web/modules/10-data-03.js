@@ -27,20 +27,23 @@ const dayKept = (hit, into) => hit.list.forEach((m) => into.set(m.id, m));
 // A day's games change while it is one of the two newest days. When the revision moves, those are
 // asked for again at once; an older day is asked for again when the index counts another number of
 // games in it, and otherwise from time to time, the rarer the older it is: asking for every day on
-// every change cost the server about a second a day, for every visitor. Moderators and admins
-// correct old games, so for them every day is asked for again on every change, as before.
+// every change cost the server about a second a day, for every visitor. A moderator's or admin's page
+// asks for the older days every five minutes, to see what the others corrected; and right after its own
+// correction (MS.exact, set by the page that made it) it asks for every day once, naming the revision,
+// so the server answers with the days as they are now and stores them for everyone. Before, such a
+// page read every day from the database on every change for as long as it stayed open.
 // The server keeps an older day's document for ten minutes, so the document received may be behind
 // the index: the count kept is that of the games in the document, and while it differs from the
 // index's the day stays due, whatever the revision.
-const DAY_RECENT = 2, DAY_RECHECK = 15 * 60000, DAY_RECHECK_MAX = 6 * 3600000;
-const strictDays = () => typeof isStaff === "function" && isStaff();
-function dayDue(position, meta, entry, revision, now) {
+const DAY_RECENT = 2, DAY_RECHECK = 15 * 60000, DAY_RECHECK_MAX = 6 * 3600000, DAY_RECHECK_STAFF = 5 * 60000;
+const staffDays = () => typeof isStaff === "function" && isStaff();
+function dayDue(position, meta, entry, revision, now, exact) {
   if (!meta) return true;
   const counted = meta.matches !== undefined && Number.isInteger(entry.matches);
   if (counted && meta.matches !== entry.matches) return true;
   if (meta.rev === revision) return false;
-  if (position < DAY_RECENT || !counted || strictDays()) return true;
-  return !(now - meta.at < Math.min(position * DAY_RECHECK, DAY_RECHECK_MAX));
+  if (exact || position < DAY_RECENT || !counted) return true;
+  return !(now - meta.at < (staffDays() ? DAY_RECHECK_STAFF : Math.min(position * DAY_RECHECK, DAY_RECHECK_MAX)));
 }
 function setMatches(byId, done) {
   const list = [...byId.values()].sort((a, b) => b.t - a.t);
@@ -54,7 +57,7 @@ function keepMatches() {
 // back from here, with the days in memory, and does not download the whole history again on every refresh.
 let idxKept = null;
 function loadMatches(full) {
-  if (MS.done && !MS.refreshing && (MS.stale || Date.now()-MS.checkedAt >= 60000 || MS.deferred && strictDays())) MS.loading=null;
+  if (MS.done && !MS.refreshing && (MS.stale || Date.now()-MS.checkedAt >= 60000 || MS.exact)) MS.loading=null;
   if (!MS.loading) {
     MS.done = false;
     MS.refreshing=true;
@@ -101,7 +104,7 @@ function loadMatches(full) {
       // What each day was last checked against: the revision, the time and the index's count of its games.
       // An index stored before days were checked one by one vouches for all its days at its own revision.
       const metas = new Map(((cachedIdx && cachedIdx.days) || []).map((d) => [d.date, d.rev !== undefined ? d : { rev: cachedIdx.revision, at: cachedIdx.checkedAt }]));
-      const fresh = /* @__PURE__ */ new Map(), now = Date.now();
+      const fresh = /* @__PURE__ */ new Map(), now = Date.now(), exact = !!MS.exact;
       let i = 0, failed = false, deferred = false;
       async function worker() {
         for (; i < days.length; ) {
@@ -114,7 +117,7 @@ function loadMatches(full) {
           const c = hit ? null : await idb.get(key);
           const kept = () => hit ? dayKept(hit, fresh) : dayGames(d.date, c.etag, c.data, fresh);
           try {
-            if ((hit || c) && !dayDue(position, meta, d, idx.revision, now)) {
+            if ((hit || c) && !dayDue(position, meta, d, idx.revision, now, exact)) {
               kept(), deferred ||= meta.rev !== idx.revision;
               // A record made before the documents were named gets the stored day's name, or the day would be read from storage every time.
               if (meta.etag === undefined && c) meta = { ...meta, etag: c.etag };
@@ -123,7 +126,7 @@ function loadMatches(full) {
               let etag = hit ? hit.etag : c && c.etag, games = hit ? hit.list.length : c && c.data.matches.length;
               // The site's view of the day: the fields normFull reads, about a third of the whole document.
               // A request that names the revision is answered with the day as it is now, not with the kept document.
-              const r = await getJSON(d.url + "?view=site" + (strictDays() ? "&revision=" + encodeURIComponent(idx.revision) : ""), { cache: "no-cache", headers: etag ? { "If-None-Match": etag, Accept: "application/json" } : { Accept: "application/json" } });
+              const r = await getJSON(d.url + "?view=site" + (exact ? "&revision=" + encodeURIComponent(idx.revision) : ""), { cache: "no-cache", headers: etag ? { "If-None-Match": etag, Accept: "application/json" } : { Accept: "application/json" } });
               if (r.status === 304 && (hit || c)) kept();
               else {
                 const data = await r.json();
@@ -142,6 +145,8 @@ function loadMatches(full) {
       await Promise.all([worker(), worker(), worker(), worker()]);
       MS.deferred = deferred;
       if (!failed) MS.checkedAt=Date.now();
+      // The days were read as they are now: the correction that asked for it is served.
+      if (!failed && exact) MS.exact = false;
       // A day that could not be asked for keeps the record it had, so the next try asks for that day alone and
       // not for all of them again; the index's own revision moves only when every day was settled.
       idxKept = { revision: failed ? cachedIdx && cachedIdx.revision : idx.revision, checkedAt: failed ? cachedIdx && cachedIdx.checkedAt : MS.checkedAt,

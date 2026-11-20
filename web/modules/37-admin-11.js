@@ -10,7 +10,8 @@ function annulRefresh() {
     sessionStorage.removeItem("lb");
   } catch {
   }
-  MS.list = null, MS.loading = null;
+  // The next reading of the history asks for every day as it is now (web/modules/10-data-03.js).
+  MS.list = null, MS.loading = null, MS.exact = true;
 }
 async function annulAct(what, matchId, reason) {
   const r = await AAPI("matches/" + what, { match_id: matchId, reason: reason || "", confirm: !0 });

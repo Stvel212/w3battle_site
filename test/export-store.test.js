@@ -9,13 +9,14 @@ function bucket() {
   const objects = new Map();
   return { objects,
     get: async (key) => objects.has(key) ? { text: async () => objects.get(key).body, customMetadata: objects.get(key).customMetadata } : null,
+    head: async (key) => objects.has(key) ? { customMetadata: objects.get(key).customMetadata } : null,
     put: async (key, body, options = {}) => { objects.set(key, { body, customMetadata: options.customMetadata }); },
     // Two objects a page, as a listing with records may be cut short.
     list: async ({ prefix, cursor = 0 }) => {
       const all = [...objects].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => ({ key, customMetadata: value.customMetadata }));
       return { objects: all.slice(cursor, cursor + 2), truncated: cursor + 2 < all.length, cursor: cursor + 2 };
     },
-    delete: async (key) => { objects.delete(key); } };
+    delete: async (keys) => { for (const key of [keys].flat()) objects.delete(key); } };
 }
 // An environment with the bucket, a clock the test moves and a count of the statements the database runs.
 async function kept(t) {
@@ -28,7 +29,7 @@ async function kept(t) {
   const read = async (path, headers = {}) => {
     const before = statements, response = await worker.fetch(new Request("https://w3battle.net" + path, { headers }), e);
     const body = response.status === 200 ? await response.json() : null;
-    return { response, numbers: body?.matches.map((m) => m.game_number).sort(), statements: statements - before };
+    return { response, body, numbers: body?.matches.map((m) => m.game_number).sort(), statements: statements - before };
   };
   return { e, read, advance: (ms) => { now += ms; }, stored: () => [...e.REPLAYS.objects.keys()].sort() };
 }
@@ -133,4 +134,67 @@ test("the minute's sweep refreshes one older day", async (t) => {
   assert.equal(stored().length, 1);
   await worker.scheduled({}, e);
   assert.equal(stored().length, 2);
+});
+
+test("the site's view of a day carries the fields the pages read and nothing else", async (t) => {
+  const { e, read } = await kept(t);
+  game(e, "2026-11-20", 1);
+  const whole = await read(path("2026-11-20")), view = await read(path("2026-11-20") + "?view=site");
+  assert.equal(view.body.view, "site");
+  assert.equal(view.body.total_matches, 1);
+  assert.deepEqual(Object.keys(view.body.matches[0]).sort(), ["created_at", "finalized_at", "game_name", "game_number", "id", "map_version",
+    "players", "replay_url", "source", "started_at", "statistics", "status", "timeline"]);
+  for (const name of ["id", "game_number", "source", "status", "started_at", "replay_url"])
+    assert.deepEqual(view.body.matches[0][name], whole.body.matches[0][name]);
+  assert.notEqual(view.response.headers.get("ETag"), whole.response.headers.get("ETag"));
+  assert.ok(JSON.stringify(view.body).length < JSON.stringify(whole.body).length);
+  assert.equal((await read(path("2026-11-20") + "?view=card")).response.status, 400);
+  const unchanged = await read(path("2026-11-20") + "?view=site", { "If-None-Match": view.response.headers.get("ETag") });
+  assert.equal(unchanged.response.status, 304);
+});
+
+test("an older day's view is stored beside the document and made again when the document is replaced", async (t) => {
+  const { e, read, stored } = await kept(t);
+  game(e, "2026-11-01", 1);
+  const first = await read(path("2026-11-01") + "?view=site");
+  assert.deepEqual(first.numbers, [1]);
+  assert.deepEqual(stored(), ["exports/daily/2026-11-01.json", "exports/site/2026-11-01.json"]);
+  game(e, "2026-11-01", 2);
+  const again = await read(path("2026-11-01") + "?view=site");
+  assert.deepEqual(again.numbers, [1]);
+  assert.equal(again.statements, 0);
+  assert.equal(again.response.headers.get("ETag"), first.response.headers.get("ETag"));
+  // The background refresh replaces the document (its count of games changed); the view follows with no database read.
+  assert.equal(await refreshExports(e.DB, e.REPLAYS), "2026-11-01");
+  const after = await read(path("2026-11-01") + "?view=site");
+  assert.deepEqual(after.numbers, [1, 2]);
+  assert.equal(after.statements, 0);
+  // A moderator's page names the revision: the day as it is now, and both stored forms with it.
+  game(e, "2026-11-01", 3);
+  assert.deepEqual((await read(path("2026-11-01") + "?view=site&revision=9")).numbers, [1, 2, 3]);
+  assert.deepEqual((await read(path("2026-11-01") + "?view=site")).numbers, [1, 2, 3]);
+  assert.deepEqual((await read(path("2026-11-01"))).numbers, [1, 2, 3]);
+});
+
+test("the view of a day stored before views were kept is made from the stored document", async (t) => {
+  const { e, read, stored } = await kept(t);
+  game(e, "2026-11-01", 1);
+  await read(path("2026-11-01"));
+  assert.deepEqual(stored(), ["exports/daily/2026-11-01.json"]);
+  const view = await read(path("2026-11-01") + "?view=site");
+  assert.deepEqual(view.numbers, [1]);
+  assert.equal(view.statements, 0);
+  assert.equal(view.body.view, "site");
+  assert.equal(stored().length, 2);
+});
+
+test("no view is stored for a day without games, and a day that lost its games loses both stored forms", async (t) => {
+  const { e, read, stored } = await kept(t);
+  assert.deepEqual((await read(path("2026-10-05") + "?view=site")).numbers, []);
+  assert.deepEqual(stored(), []);
+  game(e, "2026-11-01", 1);
+  await read(path("2026-11-01") + "?view=site");
+  e.db.exec("DELETE FROM w3c_imports WHERE match_id='w1'; DELETE FROM matches WHERE id='w1'");
+  assert.equal(await refreshExports(e.DB, e.REPLAYS), "2026-11-01");
+  assert.deepEqual(stored(), []);
 });

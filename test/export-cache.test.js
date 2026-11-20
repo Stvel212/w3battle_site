@@ -50,3 +50,22 @@ test("without a bucket to keep them in, an older day's export follows the revisi
   game(e, "2026-11-01", 2);
   assert.deepEqual(await numbers(e, path), [1, 2]);
 });
+
+test("the site's view of a day is kept at the edge by revision, made from the one read of the day", async (t) => {
+  const store = edgeCache(t), e = await environment(t), clock = Date.now, now = clock(), day = utcDay(now);
+  Date.now = () => now;
+  t.after(() => { Date.now = clock; });
+  let dayReads = 0;
+  const prepare = e.DB.prepare;
+  e.DB.prepare = (sql) => { if (/selected AS/.test(sql)) dayReads++; return prepare(sql); };
+  game(e, day, 1);
+  const view = async () => (await worker.fetch(request(`/exports/daily/${day}.json?view=site`), e)).json();
+  assert.equal((await view()).view, "site");
+  assert.equal(store.size, 2, "the whole document and its view");
+  assert.deepEqual(await numbers(e, `/exports/daily/${day}.json`), [1]);
+  await view();
+  assert.equal(dayReads, 1);
+  game(e, day, 2);
+  assert.deepEqual((await view()).matches.map((m) => m.game_number).sort(), [1, 2]);
+  assert.equal(dayReads, 2);
+});

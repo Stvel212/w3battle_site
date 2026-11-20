@@ -121,8 +121,9 @@ function loadMatches(full) {
             }
             else {
               let etag = hit ? hit.etag : c && c.etag, games = hit ? hit.list.length : c && c.data.matches.length;
+              // The site's view of the day: the fields normFull reads, about a third of the whole document.
               // A request that names the revision is answered with the day as it is now, not with the kept document.
-              const r = await getJSON(strictDays() ? d.url + "?revision=" + encodeURIComponent(idx.revision) : d.url, { cache: "no-cache", headers: etag ? { "If-None-Match": etag, Accept: "application/json" } : { Accept: "application/json" } });
+              const r = await getJSON(d.url + "?view=site" + (strictDays() ? "&revision=" + encodeURIComponent(idx.revision) : ""), { cache: "no-cache", headers: etag ? { "If-None-Match": etag, Accept: "application/json" } : { Accept: "application/json" } });
               if (r.status === 304 && (hit || c)) kept();
               else {
                 const data = await r.json();

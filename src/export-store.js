@@ -26,14 +26,40 @@ export async function keptDay(bucket, day, now = Date.now()) {
 }
 
 // revision is the export revision read before the document was: a write between the two only
-// makes the refresh look at the day once more.
+// makes the refresh look at the day once more. Answers with the stored document's ETag, or
+// with nothing when the day was not stored.
 export async function keepDay(bucket, day, body, revision, now = Date.now()) {
   const matches = Number(/"total_matches":(\d+)/.exec(body.slice(0, 300))?.[1]);
   // A day without games is never stored: any date can be asked for.
   if (!bucket || !matches) return;
+  const etag = '"' + await digest(body) + '"';
   await bucket.put(prefix + day + ".json", body, { httpMetadata: { contentType: "application/json" },
-    customMetadata: { readAt: String(now), revision: String(revision), matches: String(matches), etag: '"' + await digest(body) + '"' } })
+    customMetadata: { readAt: String(now), revision: String(revision), matches: String(matches), etag } })
     .catch(() => console.error("w3ladder_export_keep_failed"));
+  return etag;
+}
+
+// The site's view of a kept day (src/export-site-view.js) is stored beside the document under its
+// own prefix, with the ETag of the document it was made from: when the refresh or a moderator's
+// page replaces the document, the view no longer names it and is made again from the new one, by
+// the first request that asks, still with no database read.
+const sitePrefix = "exports/site/";
+export async function keptSiteDay(bucket, day, make, now = Date.now()) {
+  if (!bucket) return null;
+  const [head, view] = await Promise.all([bucket.head(prefix + day + ".json").catch(() => null),
+    bucket.get(sitePrefix + day + ".json").catch(() => null)]);
+  const kept = head?.customMetadata;
+  if (!kept?.etag || !(now - Number(kept.readAt) < staleAfter)) return null;
+  if (view?.customMetadata?.of === kept.etag) return { body: await view.text(), etag: view.customMetadata.etag };
+  const document = await bucket.get(prefix + day + ".json").catch(() => null);
+  // The document may have been replaced between the two reads: the view is named after the one it is made from.
+  return document?.customMetadata?.etag ? keepSiteDay(bucket, day, make(await document.text()), document.customMetadata.etag) : null;
+}
+export async function keepSiteDay(bucket, day, body, of) {
+  const etag = '"' + await digest(body) + '"';
+  await bucket.put(sitePrefix + day + ".json", body, { httpMetadata: { contentType: "application/json" }, customMetadata: { of, etag } })
+    .catch(() => console.error("w3ladder_export_keep_failed"));
+  return { body, etag };
 }
 
 // What the last pass learnt, by bucket: the index of a revision and date (asked for once, not every
@@ -62,7 +88,7 @@ export async function refreshKeptDay(db, bucket, read, now = Date.now()) {
   // A copy of a day that has no games any more would be served for hours.
   const gone = [...kept.keys()].find((day) => !days.some((d) => d.date === day));
   if (gone) {
-    await bucket.delete(prefix + gone + ".json");
+    await bucket.delete([prefix + gone + ".json", sitePrefix + gone + ".json"]);
     return gone;
   }
   const behind = days.filter((d) => kept.has(d.date) && kept.get(d.date).revision !== String(revision))

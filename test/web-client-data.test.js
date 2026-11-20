@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { client, modules, plain } from './web-client-helpers.js';
+import { siteView } from '../src/export-site-view.js';
 
 test('lobby MMR requires every roster member; zero is a real rating', async () => {
   const c = await client(), lobby = {players:[0,1,2,3].map(i => ({tag:'P#'+i}))};
@@ -152,7 +153,9 @@ async function storedDays(globals = {}, tab) {
     getJSON:async(url,options)=>{
       if(url.endsWith('index.json')) return {json:async()=>({revision:state.revision,days:dates.map(date=>({date,matches:state.grown[date]?2:1,url:'/'+date}))})};
       const date=url.slice(1,11), grown=state.grown[date]&&!state.kept[date], etag=(grown?'grown-':'e-')+date;
-      asked.push(url.slice(1));
+      // Every day is asked for as the site's view; the tests name the requests without that part.
+      if(!url.includes('?view=site')) throw Error('the whole document was asked for');
+      asked.push(url.slice(1).replace('?view=site','').replace('&revision=','?revision='));
       if(state.broken?.[date]) throw Error('offline');
       return options.headers['If-None-Match']===etag ? {status:304} : {status:200,headers:{get:()=>etag},
         json:async()=>({matches:[{id:date},...(grown?[{id:'new-'+date}]:[])]})};
@@ -299,4 +302,32 @@ test('the chat list is written again only when its markup changed', async () => 
   assert.equal(el.innerHTML, 'kept as the page has it');
   assert.equal(draw(el,'<p>b</p>'), true);
   assert.equal(el.innerHTML, '<p>b</p>');
+});
+
+test("the site's view of a day gives the client the same game as the whole document", async () => {
+  const c = await client(), race = Object.keys(c.get('G').races)[0];
+  const whole = { schema_version: 1, date: '2026-11-18', timezone: 'UTC', total_matches: 2, matches: [{
+    id: 'm1', game_id: 'm1', match_id: 'm1', game_name: 'SurvChaos #7', game_number: 7, map_name: 'Survival Chaos Reborn', map_version: '1.59b',
+    started_at: '2026-11-18T03:34:32.903Z', time_source: 'bot', status: 'validated', created_at: '2026-11-18T03:34:16.000Z',
+    finalized_at: '2026-11-18T04:25:30.000Z', source: 'bot', replay_url: 'https://w3battle.net/replays/m1.w3g', recovery_method: null, date_source: 'bot',
+    players: [0, 1, 2, 3].map((slot) => ({ slot, battletag: 'P#' + slot, game_name: 'P' + slot, battle_net_region: slot ? 'eu' : null, result: slot ? 'LOSS' : 'WIN' })),
+    statistics: { status: 'reported', source: 'dns_r8', reporters: [0], winner_slot: 0, duration_ms: 2976000,
+      players: [0, 1, 2, 3].map((slot) => ({ slot, race, bonus: ['halt', 'ngwr'], aura: 'A04A', ultimate: 'A0QW', place: slot + 1,
+        time_alive_ms: 2976000 - slot * 1000, rerolls: slot, initial_race: slot ? race : null, reroll_races: slot ? [race] : [], aspect: 'x', aspect_random: !slot })) },
+    timeline: { status: 'complete', complete: true, events: [{ seq: 1, slot: 0, type: 'UNIT_BUY', id: 'hfoo', time: 12340 }, { seq: 2, slot: 1, type: 'PICK_AURA', id: 'A04A', time: 20 }] },
+    survivalchaos: { id: 'm1', players: [] }, closure: null, drawn: false, mmd: { format: 'w3mmd', version: 1, reports: [{ sender_slot: 0, outcome: 'WIN', messages: ['FlagP 0 winner'] }] },
+    receipts: [{ slot: 0, event: 's', received_at: '2026-11-18T03:35:00.000Z' }], departures: [] },
+  { id: 'w3c-1', game_id: null, match_id: 'w3c-1', game_name: 'W3Champion game #3', game_number: 3, map_name: 'Survival Chaos Reborn', map_version: '1.59b',
+    started_at: '2026-11-18T00:24:22.256Z', time_source: 'w3c', status: 'validated', created_at: '2026-11-18T01:00:32.000Z', finalized_at: '2026-11-18T01:00:32.000Z',
+    source: 'w3c', replay_url: null, recovery_method: null, date_source: 'w3c',
+    players: [0, 1, 2, 3].map((slot) => ({ slot, battletag: 'W#' + slot, game_name: 'W' + slot, battle_net_region: null, result: slot === 3 ? 'WIN' : 'LOSS', w3c_mmr_before: 1500 + slot, w3c_mmr_after: 1490 + slot })),
+    statistics: { status: 'missing' }, timeline: { status: 'missing', complete: false }, survivalchaos: null, closure: null, drawn: false,
+    mmd: { format: 'w3mmd', version: 1, reports: [] }, receipts: [], departures: [] }] };
+  const view = JSON.parse(siteView(JSON.stringify(whole)));
+  assert.equal(view.total_matches, 2);
+  assert.ok(!('mmd' in view.matches[0]) && !('receipts' in view.matches[0]) && !('survivalchaos' in view.matches[0]));
+  const normFull = c.get('normFull');
+  whole.matches.forEach((m, i) => assert.deepEqual(plain(normFull(view.matches[i])), plain(normFull(m))));
+  assert.equal(plain(normFull(view.matches[0])).tl.e.length, 2);
+  assert.deepEqual(plain(normFull(view.matches[1])).players[0].w3c, [1503, -10]);
 });

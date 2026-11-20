@@ -1081,7 +1081,7 @@
     "verdict": {
       "wontfix": "Not approved",
       "next": "Approved for the next patch",
-      "backlog": "Backlog: good idea, hard to do",
+      "backlog": "Postponed to future patches",
       "cancel_other": "Cancelled. Another proposal will be taken",
       "cancel_expired": "Cancelled. The voting time ran out",
       "cancelled": "Cancelled",
@@ -1534,7 +1534,7 @@
     "archHide": "Hide",
     "done": "Mark done",
     "undone": "Not done after all",
-    "backlog": "Backlog",
+    "backlog": "Postponed",
     "delConfirm": "Delete this card?",
     "notes": "Patch notes",
     "notesFor": "Patch notes {p}",

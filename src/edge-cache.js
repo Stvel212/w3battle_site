@@ -16,9 +16,3 @@ export async function shared(name, seconds, read) {
   await edge.put(place(name), kept(body, seconds));
   return body;
 }
-
-// Puts an answer that was read for another reason in the place of the kept one.
-export async function keep(name, seconds, body) {
-  const edge = globalThis.caches?.default;
-  if (edge) await edge.put(place(name), kept(body, seconds));
-}

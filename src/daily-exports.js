@@ -4,7 +4,7 @@ import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
 import { standIn, withScreborn } from "./screborn.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
-import { keep, shared } from "./edge-cache.js";
+import { keepDay, keptDay, olderDay, refreshKeptDay } from "./export-store.js";
 
 const history = `${visibleMatches}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
@@ -136,18 +136,18 @@ async function cached(db, url, read) {
   return body;
 }
 
-// A day's document is the heaviest read of the site: the whole day in one statement, more than a megabyte
-// of it for a busy day. Games change while their day is today or yesterday (UTC); an older day changes
-// only by a correction or a late import, so its document is kept for ten minutes whatever the revision,
-// and a visitor without a copy (who asks for every day at once) is served the older days with no
-// database read at all. A request that names a revision (?revision=, any value) is answered at the
-// current revision as before: the site sends it for moderators and admins, who correct old games,
-// and what they are answered replaces the kept document, so their correction shows to the others too.
-const keptSeconds = 600;
-const settledDay = (day) => day < new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+const revisionNow = async (db) => (await db.prepare("SELECT revision FROM export_revision WHERE id=1").first()).revision;
 
+// The background refresh of the older days' kept documents (src/export-store.js): one day a call.
+export const refreshExports = (db, bucket) => refreshKeptDay(db, bucket,
+  { index: () => index(db), day: async (day) => JSON.stringify(await daily(db, day)) });
+
+// Today's and yesterday's documents are read at the current revision. An older day's comes from the
+// bucket as the refresh last left it, with no database read; a request that names a revision
+// (?revision=, any value) is answered at the current revision as before, which the site does for
+// moderators and admins, who correct old games, and its answer becomes the kept document at once.
 // settle brings ratings up to date before a read of the database; a kept document needs neither.
-export async function exportRoute(request, db, url, settle = async () => {}) {
+export async function exportRoute(request, db, url, settle = async () => {}, bucket) {
   if (!url.pathname.startsWith("/exports/daily")) return null;
   const headers = { ...security, "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -160,7 +160,7 @@ export async function exportRoute(request, db, url, settle = async () => {}) {
   try {
     if (["limit", "after", "before", "page", "offset"].some((key) => url.searchParams.has(key)))
       throw new ApiError(400, "exports_are_not_paginated");
-    let body;
+    let body, etag;
     if (["/exports/daily", "/exports/daily/"].includes(url.pathname)) body = JSON.stringify(exportContract);
     else if (url.pathname === "/exports/daily/index.json") {
       await settle();
@@ -174,12 +174,15 @@ export async function exportRoute(request, db, url, settle = async () => {}) {
         await settle();
         return cached(db, url, async () => JSON.stringify(await daily(db, day)));
       };
-      const name = "/exports/daily/" + day + ".json";
-      if (!settledDay(day)) body = await current();
-      else if (url.searchParams.has("revision")) await keep(name, keptSeconds, body = await current());
-      else body = await shared(name, keptSeconds, current);
+      const kept = bucket && olderDay(day) && !url.searchParams.has("revision") && await keptDay(bucket, day);
+      if (kept) ({ body, etag } = kept);
+      else if (bucket && olderDay(day)) {
+        const revision = await revisionNow(db);
+        await keepDay(bucket, day, body = await current(), revision);
+      }
+      else body = await current();
     }
-    const etag = '"' + await digest(body) + '"';
+    etag ||= '"' + await digest(body) + '"';
     headers.ETag = etag;
     const validators = request.headers.get("If-None-Match")?.split(",").map((s) => s.trim().replace(/^W\//, "")) ?? [];
     if (validators.includes("*") || validators.includes(etag))

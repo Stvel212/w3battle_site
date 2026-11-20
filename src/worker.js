@@ -35,7 +35,7 @@ import { fillW3cCountries } from "./w3c-countries.js";
 import { fillScrebornStatistics } from "./screborn.js";
 import { mirrorRequest } from "./mirror.js";
 import { backupDatabase } from "./backups.js";
-import { exportRoute } from "./daily-exports.js";
+import { exportRoute, refreshExports } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
 import { shared } from "./edge-cache.js";
 import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
@@ -106,8 +106,8 @@ export async function handle(request, env, ctx) {
     await settleMmr(db);
   };
   if (url.pathname.startsWith("/v1/")) await settle();
-  // An export settles when it reads the database; a document kept at the edge does not.
-  const exported = await exportRoute(request, db, url, settle);
+  // An export settles when it reads the database; an older day's kept document does not.
+  const exported = await exportRoute(request, db, url, settle, env.REPLAYS);
   if (exported) return exported;
   const canaryResponse = await canaryRoute(request, db, url, ctx);
   if (canaryResponse) return canaryResponse;
@@ -279,6 +279,8 @@ export default {
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);
+    // One older day's export document a minute, so no visitor's request has to read it.
+    await refreshExports(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_export_refresh_failed"));
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));
       await closeStaleBotGames(primary(env)).catch(() => console.error("w3ladder_stale_close_failed"));

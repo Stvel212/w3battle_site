@@ -42,32 +42,11 @@ test("the export of today or yesterday is read once per revision and never serve
   }
 });
 
-test("an older day's export is kept for ten minutes and read again by a request that names a revision", async (t) => {
+test("without a bucket to keep them in, an older day's export follows the revision like the newest", async (t) => {
   edgeCache(t);
-  const e = await environment(t), clock = Date.now, path = "/exports/daily/2026-11-01.json";
-  let now = clock(), statements = 0;
-  Date.now = () => now;
-  t.after(() => { Date.now = clock; });
-  const prepare = e.DB.prepare;
-  e.DB.prepare = (sql) => { statements++; return prepare(sql); };
+  const e = await environment(t), path = "/exports/daily/2026-11-01.json";
   game(e, "2026-11-01", 1);
   assert.deepEqual(await numbers(e, path), [1]);
   game(e, "2026-11-01", 2);
-  statements = 0;
-  const kept = await worker.fetch(request(path), e), etag = kept.headers.get("ETag");
-  assert.deepEqual((await kept.json()).matches.map((m) => m.game_number), [1]);
-  assert.equal(statements, 0, "the kept document asks the database nothing, not even to settle ratings");
-  const unchanged = await worker.fetch(new Request("https://w3battle.net" + path, { headers: { "If-None-Match": etag } }), e);
-  assert.equal(unchanged.status, 304);
-  assert.equal(statements, 0);
-  now += 600000;
   assert.deepEqual(await numbers(e, path), [1, 2]);
-  // Moderators' and admins' pages name the revision and get the day as it is now...
-  game(e, "2026-11-01", 3);
-  assert.deepEqual(await numbers(e, path), [1, 2]);
-  assert.deepEqual(await numbers(e, path + "?revision=7"), [1, 2, 3]);
-  // ...and their answer replaces the kept document, so the correction they made shows to everyone.
-  statements = 0;
-  assert.deepEqual(await numbers(e, path), [1, 2, 3]);
-  assert.equal(statements, 0);
 });

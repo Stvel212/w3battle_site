@@ -144,17 +144,18 @@ async function storedDays(globals = {}, tab) {
   const clock = tab?.clock || {now:1000000}, now = clock.now;
   const stored = tab?.stored || new Map([['idx',{revision:'r1',checkedAt:now,days:dates.map(date=>({date,rev:'r1',at:now,matches:1,etag:'e-'+date}))}],
     ...dates.map(date=>['day:'+date,{etag:'e-'+date,data:{matches:[{id:date}]}}])]);
-  // The server: its revision, the days whose count of games differs from one, and the days that got another game.
-  const state = tab?.state || {revision:'r2',counts:{'2026-10-02':2},grown:{}};
+  // The server: its revision, the days that got another game (the index counts it at once) and the days whose
+  // document is an older one the server still keeps, without that game.
+  const state = tab?.state || {revision:'r2',grown:{'2026-10-02':true},kept:{}};
   const c = await modules(['10-data-03.js'],{normFull:m=>({...m,t:1}),Date:class extends Date {static now(){return clock.now;}},
     idb:{get:async key=>(read.push(key),stored.get(key)),set:async(key,value)=>stored.set(key,value)},
     getJSON:async(url,options)=>{
-      if(url.endsWith('index.json')) return {json:async()=>({revision:state.revision,days:dates.map(date=>({date,matches:state.counts[date]||1,url:'/'+date}))})};
-      const date=url.slice(1), etag=(state.grown[date]?'grown-':'e-')+date;
-      asked.push(date);
+      if(url.endsWith('index.json')) return {json:async()=>({revision:state.revision,days:dates.map(date=>({date,matches:state.grown[date]?2:1,url:'/'+date}))})};
+      const date=url.slice(1,11), grown=state.grown[date]&&!state.kept[date], etag=(grown?'grown-':'e-')+date;
+      asked.push(url.slice(1));
       if(state.broken?.[date]) throw Error('offline');
       return options.headers['If-None-Match']===etag ? {status:304} : {status:200,headers:{get:()=>etag},
-        json:async()=>({matches:[{id:date},...(state.grown[date]?[{id:'new'}]:[])]})};
+        json:async()=>({matches:[{id:date},...(grown?[{id:'new-'+date}]:[])]})};
     },...globals});
   return {c,stored,asked,read,dates,state,clock,advance:ms=>{clock.now+=ms;}};
 }
@@ -163,14 +164,14 @@ const dayRevisions = stored => Object.fromEntries(stored.get('idx').days.map(d=>
 test('a new revision asks again for the two newest days and a day whose game count changed', async () => {
   const {c,stored,asked,read,advance}=await storedDays();
   advance(60000);
-  assert.equal((await c.get('loadMatches')(true)).length,4);
+  assert.equal((await c.get('loadMatches')(true)).length,5);
   assert.deepEqual(asked.sort(),['2026-10-02','2026-10-04','2026-10-05']);
   // The day left alone is not vouched for at the new revision: it is asked for again in its turn.
   assert.deepEqual(dayRevisions(stored),{'2026-10-05':'r2','2026-10-04':'r2','2026-10-03':'r1','2026-10-02':'r2'});
   assert.equal(stored.get('idx').days[3].matches,2);
   assert.equal(c.get('MS.deferred'),true);
   asked.length=0; read.length=0; advance(31*60000);
-  assert.equal((await c.get('refreshMatches')()).length,4);
+  assert.equal((await c.get('refreshMatches')()).length,5);
   assert.deepEqual(asked,['2026-10-03']);
   assert.equal(dayRevisions(stored)['2026-10-03'],'r2');
   assert.equal(c.get('MS.deferred'),false);
@@ -179,16 +180,33 @@ test('a new revision asks again for the two newest days and a day whose game cou
 
 test("a day another tab stored and vouched for is taken from storage, not from this tab's memory", async () => {
   const first=await storedDays();
-  first.state.revision='r1';
+  first.state.revision='r1'; first.state.grown={};
   assert.equal((await first.c.get('loadMatches')(true)).length,4);
   // A game is added to the newest day; the other tab fetches it and records the day at the new revision.
-  first.state.revision='r2'; first.state.grown['2026-10-05']=true; first.state.counts={};
+  first.state.revision='r2'; first.state.grown['2026-10-05']=true;
   const second=await storedDays({},first);
   assert.equal((await second.c.get('loadMatches')(true)).length,5);
   first.asked.length=0; first.advance(61000);
   const list=await first.c.get('refreshMatches')();
   assert.deepEqual(first.asked,[],'the stored index vouches for every day at this revision');
-  assert.ok(list.some(m=>m.id==='new'),'the newer stored day replaces the games held in memory');
+  assert.ok(list.some(m=>m.id==='new-2026-10-05'),'the newer stored day replaces the games held in memory');
+});
+
+test('a document behind the index keeps its day due until the day arrives as the index counts it', async () => {
+  // The server keeps an older day's document for ten minutes: the index already counts the new game, the document does not have it.
+  const {c,stored,asked,state,advance}=await storedDays();
+  state.kept={'2026-10-02':true};
+  assert.equal((await c.get('loadMatches')(true)).length,4);
+  assert.equal(stored.get('idx').days[3].matches,1,'the count kept is the one of the document, not of the index');
+  asked.length=0; advance(61000);
+  await c.get('refreshMatches')();
+  assert.deepEqual(asked,['2026-10-02'],'asked for again though the revision did not move');
+  state.kept={}; asked.length=0; advance(61000);
+  assert.equal((await c.get('refreshMatches')()).length,5);
+  assert.deepEqual(asked,['2026-10-02']);
+  asked.length=0; advance(61000);
+  await c.get('refreshMatches')();
+  assert.deepEqual(asked,[]);
 });
 
 test('an unchanged revision asks for no day, and a stored index of the earlier form vouches for its days', async () => {
@@ -211,19 +229,20 @@ test('moderators and admins have every day asked for again on a new revision', a
   const {c,stored,asked}=await storedDays({isStaff:()=>true});
   await c.get('loadMatches')(true);
   assert.equal(asked.length,4);
+  assert.ok(asked.every(url=>url.endsWith('?revision=r2')),'each request names the revision, so the server answers with the day as it is now');
   assert.ok(Object.values(dayRevisions(stored)).every(rev=>rev==='r2'));
 });
 test('a day that failed is asked for alone on the next try, the settled days are not asked for again', async () => {
   const {c,stored,asked,state}=await storedDays({isStaff:()=>true});
   state.broken={'2026-10-03':true};
-  assert.equal((await c.get('loadMatches')(true)).length,4,'the stored copy of the failed day is still shown');
+  assert.equal((await c.get('loadMatches')(true)).length,5,'the stored copy of the failed day is still shown');
   assert.equal(asked.length,4);
   assert.equal(c.get('MS.stale'),true);
   assert.equal(stored.get('idx').revision,'r1','the index is not vouched for while a day is unsettled');
   assert.deepEqual(dayRevisions(stored),{'2026-10-05':'r2','2026-10-04':'r2','2026-10-03':'r1','2026-10-02':'r2'});
   state.broken={}; asked.length=0;
   await c.get('loadMatches')(true);
-  assert.deepEqual(asked,['2026-10-03']);
+  assert.deepEqual(asked,['2026-10-03?revision=r2']);
   assert.equal(stored.get('idx').revision,'r2');
   assert.equal(c.get('MS.stale'),false);
 });

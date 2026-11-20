@@ -4,6 +4,7 @@ import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
 import { standIn, withScreborn } from "./screborn.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
+import { shared } from "./edge-cache.js";
 
 const history = `${visibleMatches}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
@@ -135,7 +136,17 @@ async function cached(db, url, read) {
   return body;
 }
 
-export async function exportRoute(request, db, url) {
+// A day's document is the heaviest read of the site: the whole day in one statement, more than a megabyte
+// of it for a busy day. Games change while their day is today or yesterday (UTC); an older day changes
+// only by a correction or a late import, so its document is kept for ten minutes whatever the revision,
+// and a visitor without a copy (who asks for every day at once) is served the older days with no
+// database read at all. A request that names a revision (?revision=, any value) is answered at the
+// current revision as before: the site sends it for moderators and admins, who correct old games.
+const keptSeconds = 600;
+const settledDay = (day) => day < new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+
+// settle brings ratings up to date before a read of the database; a kept document needs neither.
+export async function exportRoute(request, db, url, settle = async () => {}) {
   if (!url.pathname.startsWith("/exports/daily")) return null;
   const headers = { ...security, "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -150,12 +161,20 @@ export async function exportRoute(request, db, url) {
       throw new ApiError(400, "exports_are_not_paginated");
     let body;
     if (["/exports/daily", "/exports/daily/"].includes(url.pathname)) body = JSON.stringify(exportContract);
-    else if (url.pathname === "/exports/daily/index.json") body = await cached(db, url, async () => JSON.stringify(await index(db)));
+    else if (url.pathname === "/exports/daily/index.json") {
+      await settle();
+      body = await cached(db, url, async () => JSON.stringify(await index(db)));
+    }
     else {
       const day = /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
       if (!day) throw new ApiError(404, "not_found");
       if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
-      body = await cached(db, url, async () => JSON.stringify(await daily(db, day)));
+      const current = async () => {
+        await settle();
+        return cached(db, url, async () => JSON.stringify(await daily(db, day)));
+      };
+      body = url.searchParams.has("revision") || !settledDay(day) ? await current()
+        : await shared("/exports/daily/" + day + ".json", keptSeconds, current);
     }
     const etag = '"' + await digest(body) + '"';
     headers.ETag = etag;

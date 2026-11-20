@@ -101,11 +101,13 @@ export async function handle(request, env, ctx) {
       return JSON.stringify(await leaderboard(db, url));
     }), { "Cache-Control": "public, max-age=15" });
   }
-  if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/exports/")) {
+  const settle = async () => {
     await settleCustomGames(db);
     await settleMmr(db);
-  }
-  const exported = await exportRoute(request, db, url);
+  };
+  if (url.pathname.startsWith("/v1/")) await settle();
+  // An export settles when it reads the database; a document kept at the edge does not.
+  const exported = await exportRoute(request, db, url, settle);
   if (exported) return exported;
   const canaryResponse = await canaryRoute(request, db, url, ctx);
   if (canaryResponse) return canaryResponse;

@@ -29,12 +29,17 @@ const dayKept = (hit, into) => hit.list.forEach((m) => into.set(m.id, m));
 // games in it, and otherwise from time to time, the rarer the older it is: asking for every day on
 // every change cost the server about a second a day, for every visitor. Moderators and admins
 // correct old games, so for them every day is asked for again on every change, as before.
+// The server keeps an older day's document for ten minutes, so the document received may be behind
+// the index: the count kept is that of the games in the document, and while it differs from the
+// index's the day stays due, whatever the revision.
 const DAY_RECENT = 2, DAY_RECHECK = 15 * 60000, DAY_RECHECK_MAX = 6 * 3600000;
 const strictDays = () => typeof isStaff === "function" && isStaff();
 function dayDue(position, meta, entry, revision, now) {
   if (!meta) return true;
+  const counted = meta.matches !== undefined && Number.isInteger(entry.matches);
+  if (counted && meta.matches !== entry.matches) return true;
   if (meta.rev === revision) return false;
-  if (position < DAY_RECENT || meta.matches !== entry.matches || strictDays()) return true;
+  if (position < DAY_RECENT || !counted || strictDays()) return true;
   return !(now - meta.at < Math.min(position * DAY_RECHECK, DAY_RECHECK_MAX));
 }
 function setMatches(byId, done) {
@@ -112,14 +117,15 @@ function loadMatches(full) {
               if (meta.etag === undefined && c) meta = { ...meta, etag: c.etag };
             }
             else {
-              let etag = hit ? hit.etag : c && c.etag;
-              const r = await getJSON(d.url, { cache: "no-cache", headers: etag ? { "If-None-Match": etag, Accept: "application/json" } : { Accept: "application/json" } });
+              let etag = hit ? hit.etag : c && c.etag, games = hit ? hit.list.length : c && c.data.matches.length;
+              // A request that names the revision is answered with the day as it is now, not with the kept document.
+              const r = await getJSON(strictDays() ? d.url + "?revision=" + encodeURIComponent(idx.revision) : d.url, { cache: "no-cache", headers: etag ? { "If-None-Match": etag, Accept: "application/json" } : { Accept: "application/json" } });
               if (r.status === 304 && (hit || c)) kept();
               else {
                 const data = await r.json();
-                etag = r.headers.get("ETag"), idb.set(key, { etag, data }), dayGames(d.date, etag, data, fresh);
+                etag = r.headers.get("ETag"), games = data.matches.length, idb.set(key, { etag, data }), dayGames(d.date, etag, data, fresh);
               }
-              meta = { rev: idx.revision, at: now, matches: d.matches, etag };
+              meta = { rev: idx.revision, at: now, matches: games, etag };
             }
           } catch {
             failed = true;

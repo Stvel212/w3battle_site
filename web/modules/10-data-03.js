@@ -98,21 +98,28 @@ function loadMatches(full) {
       async function worker() {
         for (; i < days.length; ) {
           // The stored day is read only when its games are not in memory: reading all of them took about a second.
-          const position = i++, d = days[position], key = "day:" + d.date, hit = DAY_NORM.get(d.date), c = hit ? null : await idb.get(key);
+          // Another tab may have stored a newer day and vouched for it, so the games in memory count only
+          // while they are the very document the stored index speaks of.
+          const position = i++, d = days[position], key = "day:" + d.date;
+          let meta = metas.get(d.date), hit = DAY_NORM.get(d.date);
+          if (hit && !(meta && meta.etag === hit.etag)) hit = null;
+          const c = hit ? null : await idb.get(key);
           const kept = () => hit ? dayKept(hit, fresh) : dayGames(d.date, c.etag, c.data, fresh);
-          let meta = metas.get(d.date);
           try {
-            if ((hit || c) && !dayDue(position, meta, d, idx.revision, now))
+            if ((hit || c) && !dayDue(position, meta, d, idx.revision, now)) {
               kept(), deferred ||= meta.rev !== idx.revision;
+              // A record made before the documents were named gets the stored day's name, or the day would be read from storage every time.
+              if (meta.etag === undefined && c) meta = { ...meta, etag: c.etag };
+            }
             else {
-              const known = hit ? hit.etag : c && c.etag;
-              const r = await getJSON(d.url, { cache: "no-cache", headers: known ? { "If-None-Match": known, Accept: "application/json" } : { Accept: "application/json" } });
+              let etag = hit ? hit.etag : c && c.etag;
+              const r = await getJSON(d.url, { cache: "no-cache", headers: etag ? { "If-None-Match": etag, Accept: "application/json" } : { Accept: "application/json" } });
               if (r.status === 304 && (hit || c)) kept();
               else {
-                const data = await r.json(), etag = r.headers.get("ETag");
-                idb.set(key, { etag, data }), dayGames(d.date, etag, data, fresh);
+                const data = await r.json();
+                etag = r.headers.get("ETag"), idb.set(key, { etag, data }), dayGames(d.date, etag, data, fresh);
               }
-              meta = { rev: idx.revision, at: now, matches: d.matches };
+              meta = { rev: idx.revision, at: now, matches: d.matches, etag };
             }
           } catch {
             failed = true;

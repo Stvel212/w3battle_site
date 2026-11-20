@@ -225,6 +225,20 @@ test('an unchanged revision asks for no day, and a stored index of the earlier f
   assert.equal(asked.length,4);
 });
 
+test('a browser whose storage keeps nothing does not download every day again on each refresh', async () => {
+  const {c,asked,stored,state,advance}=await storedDays();
+  stored.clear(); stored.set=()=>stored;
+  state.revision='r1'; state.grown={};
+  assert.equal((await c.get('loadMatches')(true)).length,4);
+  assert.equal(asked.length,4);
+  asked.length=0; advance(61000);
+  assert.equal((await c.get('refreshMatches')()).length,4);
+  assert.deepEqual(asked,[],'the days in memory serve while the revision stands');
+  state.revision='r2'; advance(61000);
+  await c.get('refreshMatches')();
+  assert.deepEqual(asked.sort(),['2026-10-04','2026-10-05'],'and only the newest days are asked for when it moves');
+});
+
 test('moderators and admins have every day asked for again on a new revision', async () => {
   const {c,stored,asked}=await storedDays({isStaff:()=>true});
   await c.get('loadMatches')(true);

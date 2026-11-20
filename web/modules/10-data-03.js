@@ -50,6 +50,9 @@ function setMatches(byId, done) {
 function keepMatches() {
   MS.done = true, MS.fullResolve(MS.list);
 }
+// The index as last written to storage. A browser whose storage keeps nothing (some private windows) gets it
+// back from here, with the days in memory, and does not download the whole history again on every refresh.
+let idxKept = null;
 function loadMatches(full) {
   if (MS.done && !MS.refreshing && (MS.stale || Date.now()-MS.checkedAt >= 60000 || MS.deferred && strictDays())) MS.loading=null;
   if (!MS.loading) {
@@ -67,7 +70,7 @@ function loadMatches(full) {
       !resolved && MS.list && (resolved = !0, resolveFirst(MS.list));
     };
     (async () => {
-      const raw = /* @__PURE__ */ new Map(), cachedIdx = await idb.get("idx");
+      const raw = /* @__PURE__ */ new Map(), cachedIdx = await idb.get("idx") || idxKept;
       MS.changed = false;
       // Games already in memory: shown as they are while the refresh checks the days.
       if (MS.all) first();
@@ -140,8 +143,9 @@ function loadMatches(full) {
       if (!failed) MS.checkedAt=Date.now();
       // A day that could not be asked for keeps the record it had, so the next try asks for that day alone and
       // not for all of them again; the index's own revision moves only when every day was settled.
-      await idb.set('idx', { revision: failed ? cachedIdx && cachedIdx.revision : idx.revision, checkedAt: failed ? cachedIdx && cachedIdx.checkedAt : MS.checkedAt,
-        days: days.map(d => ({ date: d.date, rev: null, ...metas.get(d.date) })) });
+      idxKept = { revision: failed ? cachedIdx && cachedIdx.revision : idx.revision, checkedAt: failed ? cachedIdx && cachedIdx.checkedAt : MS.checkedAt,
+        days: days.map(d => ({ date: d.date, rev: null, ...metas.get(d.date) })) };
+      await idb.set('idx', idxKept);
       if (failed && !fresh.size && days.length) throw new Error('match_data_unavailable');
       MS.stale = failed;
       MS.refreshing=false;

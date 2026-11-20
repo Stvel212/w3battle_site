@@ -21,9 +21,19 @@ function chatRender(scroll) {
   const list = $("#chlist");
   if (!list) return;
   const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-  list.innerHTML = CH.msgs.length ? CH.msgs.map(chatMsg).join("") : `<div class="empty">${t("chat.empty")}</div>`, (scroll || atBottom) && (list.scrollTop = list.scrollHeight), list.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => chatAdmin("/chat/delete", { id: +b.dataset.del })), list.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => chatAdmin("/chat/mute", { battletag: b.dataset.mute, minutes: 60 })), list.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
+  // The poll brings the same messages nearly every time: the list is built again only when what it shows changed.
+  if (!chatDraw(list, CH.msgs.length ? CH.msgs.map(chatMsg).join("") : `<div class="empty">${t("chat.empty")}</div>`)) { scroll && (list.scrollTop = list.scrollHeight); chatOnlineDraw(); return; }
+  (scroll || atBottom) && (list.scrollTop = list.scrollHeight), list.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => chatAdmin("/chat/delete", { id: +b.dataset.del })), list.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => chatAdmin("/chat/mute", { battletag: b.dataset.mute, minutes: 60 })), list.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
+  chatOnlineDraw();
+}
+function chatOnlineDraw() {
   const on = CH.online;
   on && ($("#chon").textContent = t("chat.online", { u: on.users.length, g: on.guests }), chatOnlineSide(on));
+}
+// Writes the markup into the element unless it is what the element already shows; true when it wrote.
+function chatDraw(el, html) {
+  if (el.chatDrawn === html) return false;
+  return el.innerHTML = html, el.chatDrawn = html, true;
 }
 function chatForm() {
   const f = $("#chform");
@@ -81,7 +91,7 @@ async function chatPoll(scroll) {
     if (r.status === 404) {
       CH.avail = !1, chatForm();
       const l = $("#chlist");
-      l && (l.innerHTML = `<div class="empty">${t("chat.noService")}</div>`);
+      l && chatDraw(l, `<div class="empty">${t("chat.noService")}</div>`);
       return;
     }
     if (!r.ok) throw new Error('chat_unavailable');

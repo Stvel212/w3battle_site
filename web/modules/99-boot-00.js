@@ -105,8 +105,9 @@ new MutationObserver(() => {
       sessionStorage.removeItem("lb");
     } catch {
     }
+    // The numbers are drawn into the page as it stands: building the page again restarted the chat and the stream's player.
     loadMatches().then(() => {
-      route.current === "home" && pages.home();
+      route.current === "home" && pages.home(true);
     }).catch(() => {
     });
   }

@@ -35,9 +35,9 @@ function chatOnlineSide(on) {
   const box = $("#chusers");
   if (!box || !on) return;
   const roles = CH.roles || {};
-  box.innerHTML = `<h3 class="chside-h">${t("chat.here")} <span class="num">${on.users.length}</span></h3>
+  if (!chatDraw(box, `<h3 class="chside-h">${t("chat.here")} <span class="num">${on.users.length}</span></h3>
     <ul class="chside-list">${on.users.map((u) => `<li><span class="dot-me on"></span><a class="chside-n${roles[u] ? " role-" + roles[u] : ""}" href="${href("player", u)}">${styledName(u)}</a>${nameTags(u)}${CH.me && CH.me.admin ? `<button type="button" class="cfx" data-fx="${esc(u)}" title="${esc(t("chat.fx.edit"))}">✨</button>` : ""}</li>`).join("")}</ul>
-    ${on.guests ? `<p class="muted small chside-g">+ ${t("chat.guests", { n: on.guests })}</p>` : ""}`;
+    ${on.guests ? `<p class="muted small chside-g">+ ${t("chat.guests", { n: on.guests })}</p>` : ""}`)) return;
   box.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
 }
 async function nameFxEditor(tag, anchor) {

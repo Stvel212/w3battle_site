@@ -167,3 +167,13 @@ test('callers asking for the ladder at once share one request for its pages', as
   await load();
   assert.equal(asked.length, 3, 'the loaded ladder is kept for a minute');
 });
+
+test('the chat list is written again only when its markup changed', async () => {
+  const c = await modules(['21-chat-00.js'], {}), draw = c.get('chatDraw'), el = {innerHTML:''};
+  assert.equal(draw(el,'<p>a</p>'), true);
+  el.innerHTML = 'kept as the page has it';
+  assert.equal(draw(el,'<p>a</p>'), false);
+  assert.equal(el.innerHTML, 'kept as the page has it');
+  assert.equal(draw(el,'<p>b</p>'), true);
+  assert.equal(el.innerHTML, '<p>b</p>');
+});

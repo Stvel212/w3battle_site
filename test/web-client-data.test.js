@@ -152,6 +152,7 @@ async function storedDays(globals = {}, tab) {
       if(url.endsWith('index.json')) return {json:async()=>({revision:state.revision,days:dates.map(date=>({date,matches:state.counts[date]||1,url:'/'+date}))})};
       const date=url.slice(1), etag=(state.grown[date]?'grown-':'e-')+date;
       asked.push(date);
+      if(state.broken?.[date]) throw Error('offline');
       return options.headers['If-None-Match']===etag ? {status:304} : {status:200,headers:{get:()=>etag},
         json:async()=>({matches:[{id:date},...(state.grown[date]?[{id:'new'}]:[])]})};
     },...globals});
@@ -211,6 +212,20 @@ test('moderators and admins have every day asked for again on a new revision', a
   await c.get('loadMatches')(true);
   assert.equal(asked.length,4);
   assert.ok(Object.values(dayRevisions(stored)).every(rev=>rev==='r2'));
+});
+test('a day that failed is asked for alone on the next try, the settled days are not asked for again', async () => {
+  const {c,stored,asked,state}=await storedDays({isStaff:()=>true});
+  state.broken={'2026-10-03':true};
+  assert.equal((await c.get('loadMatches')(true)).length,4,'the stored copy of the failed day is still shown');
+  assert.equal(asked.length,4);
+  assert.equal(c.get('MS.stale'),true);
+  assert.equal(stored.get('idx').revision,'r1','the index is not vouched for while a day is unsettled');
+  assert.deepEqual(dayRevisions(stored),{'2026-10-05':'r2','2026-10-04':'r2','2026-10-03':'r1','2026-10-02':'r2'});
+  state.broken={}; asked.length=0;
+  await c.get('loadMatches')(true);
+  assert.deepEqual(asked,['2026-10-03']);
+  assert.equal(stored.get('idx').revision,'r2');
+  assert.equal(c.get('MS.stale'),false);
 });
 test('unavailable uncached daily data produces an error instead of an empty history',async()=>{
   const c=await modules(['10-data-03.js'],{normFull:m=>m,idb:{get:async()=>undefined,set:async()=>{}},

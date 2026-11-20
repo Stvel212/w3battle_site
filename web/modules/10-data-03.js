@@ -131,10 +131,11 @@ function loadMatches(full) {
       }
       await Promise.all([worker(), worker(), worker(), worker()]);
       MS.deferred = deferred;
-      if (!failed) {
-        MS.checkedAt=Date.now();
-        await idb.set('idx', { revision: idx.revision, checkedAt:MS.checkedAt, days: days.map(d => ({date: d.date, ...metas.get(d.date)})) });
-      }
+      if (!failed) MS.checkedAt=Date.now();
+      // A day that could not be asked for keeps the record it had, so the next try asks for that day alone and
+      // not for all of them again; the index's own revision moves only when every day was settled.
+      await idb.set('idx', { revision: failed ? cachedIdx && cachedIdx.revision : idx.revision, checkedAt: failed ? cachedIdx && cachedIdx.checkedAt : MS.checkedAt,
+        days: days.map(d => ({ date: d.date, rev: null, ...metas.get(d.date) })) });
       if (failed && !fresh.size && days.length) throw new Error('match_data_unavailable');
       MS.stale = failed;
       MS.refreshing=false;

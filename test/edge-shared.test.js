@@ -36,21 +36,45 @@ test("the ladder is read from the database once in fifteen seconds, whoever asks
   const again = await read("/v1/leaderboard?limit=100&page=1");
   assert.equal(again.statements, 0, "the kept answer asks the database nothing, not even to settle ratings");
   assert.deepEqual(again.body, first.body);
-  // The same page asked for in other words is the same answer; another page or rating is not.
+  // Every page and region of the rating is cut from the one kept read; the other rating is another read.
   assert.equal((await read("/v1/leaderboard?page=1&limit=100&unknown=1")).statements, 0);
+  const second = await read("/v1/leaderboard?limit=1&page=2");
+  assert.equal(second.statements, 0);
+  assert.deepEqual(second.body.pagination, { page: 1, limit: 1, total: 1, total_pages: 1 });
+  assert.equal((await read("/v1/leaderboard?region=unknown")).statements, 0);
   assert.ok((await read("/v1/leaderboard?limit=100&page=1&pool=w3c")).statements > 0);
-  assert.ok((await read("/v1/leaderboard?limit=1&page=2")).statements > 0);
   advance(15000);
   const later = await read("/v1/leaderboard?limit=100&page=1");
   assert.ok(later.statements > 0);
   assert.deepEqual(later.body.players.map((p) => p.battletag), ["Second#2", "First#1"]);
 });
 
-test("a refused ladder request is not kept", async (t) => {
+test("a ladder request that cannot be answered is refused before any read", async (t) => {
   const { read, store } = await shared(t);
-  assert.equal((await read("/v1/leaderboard?region=moon")).response.status, 400);
-  assert.equal((await read("/v1/leaderboard?page=0")).response.status, 400);
+  for (const path of ["/v1/leaderboard?region=moon", "/v1/leaderboard?page=0", "/v1/leaderboard?pool=other"]) {
+    const refused = await read(path);
+    assert.equal(refused.response.status, 400);
+    assert.equal(refused.statements, 0);
+  }
   assert.equal(store.size, 0);
+});
+
+test("one look at the ladder, every page of it, is one read of the ranking", async (t) => {
+  const { e, read } = await shared(t);
+  for (let i = 0; i < 250; i++) rated(e, "Player" + i + "#" + (1000 + i), 1500 + i);
+  let ranking = 0;
+  const prepare = e.DB.prepare;
+  e.DB.prepare = (sql) => { if (/RANK\(\) OVER/.test(sql)) ranking++; return prepare(sql); };
+  const pages = await Promise.all([1, 2, 3].map((page) => read("/v1/leaderboard?limit=100&page=" + page)));
+  assert.deepEqual(pages.map((p) => p.body.players.length), [100, 100, 50]);
+  assert.deepEqual(pages[0].body.pagination, { page: 1, limit: 100, total: 250, total_pages: 3 });
+  assert.equal(pages[2].body.players.at(-1).rank, 250);
+  assert.equal(pages[1].body.players[0].rank, 101);
+  // The first page reads; the others, asked for at the same moment, may each read once, and from then on none does.
+  const before = ranking;
+  await Promise.all([1, 2, 3].map((page) => read("/v1/leaderboard?limit=100&page=" + page)));
+  assert.equal(ranking, before);
+  assert.ok(before <= 3);
 });
 
 test("the count of games in progress is read once in fifteen seconds", async (t) => {

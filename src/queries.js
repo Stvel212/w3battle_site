@@ -28,20 +28,29 @@ export const columns = poolColumns("ladder");
 const standingsOf = (pool) => `SELECT id,RANK() OVER(ORDER BY ${POOLS[pool].mmr} DESC) AS rank
   FROM players WHERE ${POOLS[pool].games}>=${model.provisional_games}`;
 const standings = standingsOf("ladder");
-export async function leaderboard(db, url) {
-  const requested = pageRequest(url, 100);
-  const pool = poolFrom(url), c = POOLS[pool];
-  const region = url.searchParams.get("region");
-  const filters = {
-    eu: "battle_net_region='eu'",
-    americas: "battle_net_region IN ('us','use','usw')",
-    asia: "battle_net_region='kr'",
-    cn: "battle_net_region='cn'",
-    unknown: "battle_net_region IS NULL",
-  };
-  if (region !== null && !Object.hasOwn(filters, region))
+// The ladder is asked for page by page (the site asks for every page), and each page used to rank
+// every player twice over, once to count them and once to cut the page: fourteen statements of
+// 34,000 rows each for one visitor's look at the ladder. The whole ranking is now one read, and the
+// pages and regions are cut from it here, so whoever keeps that read (the worker, for fifteen
+// seconds) answers all of them from it.
+const regions = {
+  eu: (region) => region === "eu",
+  americas: (region) => ["us", "use", "usw"].includes(region),
+  asia: (region) => region === "kr",
+  cn: (region) => region === "cn",
+  unknown: (region) => region === null,
+};
+// What a request asks of the ladder; what the ladder cannot answer is refused before any read.
+export function ladderRequest(url) {
+  const requested = pageRequest(url, 100), pool = poolFrom(url), region = url.searchParams.get("region");
+  if (region !== null && !Object.hasOwn(regions, region))
     throw new ApiError(400, "invalid_region");
-  const ranked = `WITH ranked AS (
+  return { requested, pool, region };
+}
+// Every ranked player of a rating, best first.
+export async function ladderPlayers(db, pool) {
+  const c = POOLS[pool];
+  const { results } = await db.prepare(`SELECT * FROM (
         SELECT ${poolColumns(pool)},RANK() OVER(ORDER BY ${c.mmr} DESC) AS rank,
           (SELECT gp.battle_net_region FROM bot_game_players gp
            JOIN bot_games g ON g.id=gp.game_id
@@ -49,14 +58,18 @@ export async function leaderboard(db, url) {
              AND gp.battle_net_region IS NOT NULL
            ORDER BY g.started_at DESC,g.id DESC LIMIT 1) AS battle_net_region
         FROM players WHERE ${c.games}>=${model.provisional_games}
-      )`;
-  const filter = region === null ? "" : "WHERE " + filters[region];
-  const { total } = await db.prepare(`${ranked} SELECT COUNT(*) AS total FROM ranked ${filter}`).first();
-  const pagination = pageWindow(requested, total);
-  const { results } = await db.prepare(`${ranked} SELECT * FROM ranked ${filter}
-      ORDER BY mmr_exact DESC,id LIMIT ? OFFSET ?`)
-    .bind(pagination.limit, pageOffset(pagination)).all();
-  return { pool, players: results.map((player) => ({ ...player, ...regionView(player.battle_net_region) })), pagination };
+      ) ORDER BY mmr_exact DESC,id`).all();
+  return results;
+}
+export function ladderPage(players, { requested, pool, region }) {
+  const rows = region === null ? players : players.filter((player) => regions[region](player.battle_net_region));
+  const pagination = pageWindow(requested, rows.length), offset = pageOffset(pagination);
+  return { pool, players: rows.slice(offset, offset + pagination.limit)
+    .map((player) => ({ ...player, ...regionView(player.battle_net_region) })), pagination };
+}
+export async function leaderboard(db, url) {
+  const asked = ladderRequest(url);
+  return ladderPage(await ladderPlayers(db, asked.pool), asked);
 }
 export async function profile(db, url) {
   const requested = pageRequest(url, 10);

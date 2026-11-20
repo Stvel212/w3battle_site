@@ -15,7 +15,7 @@ import {
   reportingContract,
   submitReport,
 } from "./reporting.js";
-import { leaderboard, profile, profiles, recentMatches, summary } from "./queries.js";
+import { ladderPage, ladderPlayers, ladderRequest, leaderboard, profile, profiles, recentMatches, summary } from "./queries.js";
 import { gameActivity } from "./game-activity.js";
 import { client } from "./site-client.js";
 import { webPage } from "./web-page.js";
@@ -100,13 +100,15 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/v1/activity" && reading)
     return jsonText(await shared("/v1/activity", 15, async () => JSON.stringify(await gameActivity(db))),
       { "Cache-Control": "public, max-age=15" });
-  // The ladder is asked for page by page by every visitor; the answer was public for these seconds already.
+  // The ladder is asked for page by page by every visitor: the whole ranking of a rating is read once and
+  // kept for the seconds its answer was public already, and every page and region is cut from it.
   if (url.pathname === "/v1/leaderboard" && reading) {
-    const asked = ["pool", "region", "limit", "page"].map((name) => name + "=" + encodeURIComponent(url.searchParams.get(name) ?? "")).join("&");
-    return jsonText(await shared("/v1/leaderboard?" + asked, 15, async () => {
+    const asked = ladderRequest(url);
+    const players = JSON.parse(await shared("/v1/leaderboard?pool=" + asked.pool, 15, async () => {
       await settle();
-      return JSON.stringify(await leaderboard(db, url));
-    }), { "Cache-Control": "public, max-age=15" });
+      return JSON.stringify(await ladderPlayers(db, asked.pool));
+    }));
+    return json(ladderPage(players, asked), 200, { "Cache-Control": "public, max-age=15" });
   }
   if (url.pathname.startsWith("/v1/")) await settle();
   // An export settles when it reads the database; an older day's kept document does not.

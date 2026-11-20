@@ -28,7 +28,7 @@ const T = {
   ru: { head: n => `🔔 W3Battle: новых ${n}`, reply: 'ответ вам в', comment: 'комментарий к вашему предложению', voteFor: 'голос «за» ваше предложение',
     voteAgainst: 'голос «против» вашего предложения', accepted: 'Голосование закрыто, принято:', rejected: 'Голосование закрыто, отклонено:', verdict: 'отметка вашего предложения',
     done: 'сделано в патче', useful: 'ваша сборка отмечена полезной:', more: n => `…и ещё ${n}`, off: 'Отключить можно в профиле на сайте.' } };
-const VERDICT = { en: { wontfix: "won't do", next: 'next patch', backlog: 'backlog' }, ru: { wontfix: 'не будет', next: 'в следующий патч', backlog: 'в бэклог' } };
+const VERDICT = { en: { wontfix: "won't do", next: 'next patch', backlog: 'backlog', cancel_other: 'cancelled, another proposal taken', cancel_expired: 'cancelled, voting expired', cancelled: 'cancelled', rejected: 'rejected' }, ru: { wontfix: 'не будет', next: 'в следующий патч', backlog: 'в бэклог', cancel_other: 'отменено, взято другое', cancel_expired: 'отменено, истекло голосование', cancelled: 'отменено', rejected: 'отказано' } };
 const short = (s, n = 70) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 // "bob voted for…" in English; in Russian "bob — голос «за»…", with no verb to agree with bob.
 // A proposal named as the site names it: the title its card chose ({{{"n": …}}} on its first

@@ -2755,3 +2755,9 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 .tplace { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
 .tplace i { font-style: normal; display: inline-grid; place-items: center; min-width: 16px; height: 16px; border-radius: 5px; background: rgba(255,255,255,.08); font-size: 10px; }
 .tplace .cflag { width: 14px !important; height: 10px !important; }
+
+/* Balance: the cancelled and rejected marks share the red of Not approved */
+.st-cancel_other, .st-cancel_expired, .st-cancelled, .st-rejected { color: #ff6a5a; border-color: rgba(255, 106, 90, .5); background-color: rgba(255, 106, 90, .12); }
+.blsvs.st-cancel_other, .blsvs.st-cancel_expired, .blsvs.st-cancelled, .blsvs.st-rejected { border-width: 1px; border-style: solid; }
+.blverdict.v-cancel_other, .blverdict.v-cancel_expired, .blverdict.v-cancelled, .blverdict.v-rejected { --vc: var(--bad); border-color: var(--bad); }
+.blverdict.v-cancel_other b, .blverdict.v-cancel_expired b, .blverdict.v-cancelled b, .blverdict.v-rejected b { color: var(--bad); }

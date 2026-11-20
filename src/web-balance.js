@@ -13,7 +13,8 @@ import { balanceVersion, setBalanceVersion } from './web-balance-version.js';
 export const VOTING_MS = 7 * 86400000;
 // A proposal without a time limit is open for ever: it closes at the last moment a date can hold.
 export const UNLIMITED = 8640000000000000;
-export const VERDICTS = Object.freeze(['wontfix', 'next', 'backlog']);
+export const EXT_VERDICTS = Object.freeze(['cancel_other', 'cancel_expired', 'cancelled', 'rejected']);
+export const VERDICTS = Object.freeze(['wontfix', 'next', 'backlog', ...EXT_VERDICTS]);
 // A proposal is about a race or one of its items, or about an item all races share.
 const RACE_KINDS = ['race', 'bonus', 'upgrade', 'hero', 'skill'], SHARED_KINDS = ['shrine', 'ultimate'];
 // Rebalance changes what is there, rework builds it anew, concept is something new.
@@ -63,7 +64,7 @@ function view(ctx, row, ballots, notes = []) {
   return { id: row.id, kind: row.kind, mode: row.mode, race: row.race, code: row.code, group: row.grp || '', before: row.before, text: row.text, reason: row.reason, by: row.battletag, byAccess: balanceAccess({ role: row.urole, balance_role: row.brole }),
     at: row.created_at, closes: row.closes_at, open, votes,
     result: open ? null : votes.for > votes.against ? 'accepted' : 'rejected',
-    verdict: row.verdict ? { mark: row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
+    verdict: row.verdict ? { mark: row.verdict_ext || row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
     patch: row.done_patch || '',
     done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at, patch: row.done_patch || '' } : null,
     trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null,
@@ -305,9 +306,9 @@ async function verdict(ctx, body) {
   const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), mark = body.verdict ?? null;
   if (mark !== null && !VERDICTS.includes(mark)) throw new ApiError(400, 'bad_verdict');
   const note = mark ? cleanText(body.note, 500, 'bad_note', 0) : '', patch = cleanPatch(body.patch, row.done_patch), g = guard(ctx, 'developer');
-  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET verdict=?,verdict_note=?,verdict_by=?,verdict_at=?,done_patch=?
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_balance_proposals SET verdict=?,verdict_note=?,verdict_by=?,verdict_at=?,done_patch=?,verdict_ext=?
     WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
-    .bind(mark, note, mark ? ctx.user.id : null, mark ? ctx.now : null, patch, row.id, ...g.values),
+    .bind(EXT_VERDICTS.includes(mark) ? 'wontfix' : mark, note, mark ? ctx.user.id : null, mark ? ctx.now : null, patch, EXT_VERDICTS.includes(mark) ? mark : null, row.id, ...g.values),
   mark ? `balance.${mark}` : 'balance.verdict_clear', row.battletag, `${row.id}: ${patch ? patch + ' · ' : ''}${row.text.slice(0, 120)}`);
   await syncProposal(ctx, row.id);
   return { ok: true, proposal: await one(ctx, row.id) };

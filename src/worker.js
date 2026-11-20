@@ -4,6 +4,7 @@ import {
   VERSION,
   isMatchId,
   json,
+  jsonText,
   readJson,
   security,
 } from "./http.js";
@@ -36,6 +37,7 @@ import { mirrorRequest } from "./mirror.js";
 import { backupDatabase } from "./backups.js";
 import { exportRoute } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
+import { shared } from "./edge-cache.js";
 import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
 import { receiverStatus } from "./receiver-probe.js";
 
@@ -86,8 +88,19 @@ export async function handle(request, env, ctx) {
   const community = await webRoute(request, env, db, url);
   if (community) return community;
   // A frequently refreshed read-only snapshot does not need to settle ratings.
-  if (url.pathname === "/v1/activity" && ["GET", "HEAD"].includes(request.method))
-    return json(await gameActivity(db), 200, { "Cache-Control": "public, max-age=15" });
+  const reading = ["GET", "HEAD"].includes(request.method);
+  if (url.pathname === "/v1/activity" && reading)
+    return jsonText(await shared("/v1/activity", 15, async () => JSON.stringify(await gameActivity(db))),
+      { "Cache-Control": "public, max-age=15" });
+  // The ladder is asked for page by page by every visitor; the answer was public for these seconds already.
+  if (url.pathname === "/v1/leaderboard" && reading) {
+    const asked = ["pool", "region", "limit", "page"].map((name) => name + "=" + encodeURIComponent(url.searchParams.get(name) ?? "")).join("&");
+    return jsonText(await shared("/v1/leaderboard?" + asked, 15, async () => {
+      await settleCustomGames(db);
+      await settleMmr(db);
+      return JSON.stringify(await leaderboard(db, url));
+    }), { "Cache-Control": "public, max-age=15" });
+  }
   if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/exports/")) {
     await settleCustomGames(db);
     await settleMmr(db);

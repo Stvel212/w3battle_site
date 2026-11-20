@@ -22,6 +22,11 @@ export function json(data, status = 200, headers = {}) {
     },
   });
 }
+// The same answer from text that is JSON already (one kept at the edge).
+export function jsonText(body, headers = {}) {
+  return new Response(body, { headers: { ...security, "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store", ...headers } });
+}
 export async function readJson(request, limit = 16384) {
   if (
     request.headers.get("Content-Type")?.split(";")[0].trim() !==

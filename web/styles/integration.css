@@ -2738,3 +2738,6 @@ html.d2.new-design .d2intro{--home-art:url('/assets/chaos/chaos-keyart.png')}
 .labcard:has(> .labtotal) { position: relative; }
 .labtotal { position: absolute; top: 14px; right: 16px; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
 .labtotal b { color: #e8b923; }
+
+.tcard .tcl { margin: 2px 0; }
+.tchamps { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }

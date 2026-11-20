@@ -1,7 +1,7 @@
 import { ApiError, integer, textField } from './web-common.js';
 import { IMAGE_ID } from './web-tournament-image.js';
 import { advanceCount, championPath, groupTables, planAll, seedOf, standings } from './web-tournament-core.js';
-import { isDone, isTeam, schedMatches, teamIndex, teamStandings, teamView } from './web-tournament-team.js';
+import { isDone, isTeam, schedMatches, teamIndex, teamStandings, teamView, winnerOf } from './web-tournament-team.js';
 import { benchOf, fieldOf, subOf, subsOpen } from './web-tournament-subs.js';
 
 export const canManage = user => !!user && ['moderator', 'admin', 'owner'].includes(user.role);
@@ -107,6 +107,16 @@ function planned(t) {
   }).filter(p => p && (t.status !== 'finished' || p.real));
 }
 
+// A team tournament has no single winner: the players who won their match, in the order of the matches.
+function teamWinners(t) {
+  const seen = new Set(), out = [];
+  for (const m of schedMatches(t)) {
+    const rep = isDone(m) ? m.reps[winnerOf(m)] : null;
+    if (rep && !seen.has(rep.toLowerCase())) { seen.add(rep.toLowerCase()); out.push(rep); }
+  }
+  return out;
+}
+
 export function tournamentBrief(t) {
   const plan = planned(t);
   const done = t.rounds.reduce((sum, r) => sum + r.lobbies.filter(l => l.places && !l.bye).length, 0);
@@ -115,6 +125,7 @@ export function tournamentBrief(t) {
     'lobbySize', 'advance', 'points', 'swissRounds', 'finalTop', 'groupGames', 'groupAdvance', 'days'];
   const mode = GAME_MODES.includes(t.gameMode) ? t.gameMode : 'tournament';
   return { ...Object.fromEntries(fields.map(key => [key, t[key]])), gameMode: mode, mode: t.mode || 'standard', teamCount: t.teamCount || 0, teamRounds: t.teamRounds || 0, teamGames: t.teamGames || 0, regEnd: t.regEnd || null, count: t.players.length, selected: participants(t).length,
+    winners: t.status === 'finished' && isTeam(t) ? teamWinners(t) : [],
     finishedAt: t.finishedAt || null, champion: t.status === 'finished' ? (isTeam(t) ? teamStandings(t)[0]?.name : standings(t)[0]?.bt) || null : null,
     progress: isTeam(t) ? { done: schedMatches(t).filter(isDone).length, total: schedMatches(t).length } : { done, total: Math.max(done, total) } };
 }

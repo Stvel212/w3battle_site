@@ -75,7 +75,11 @@ route.current = "home", document.addEventListener("click", (e) => {
 });
 const onRoute = () => {
   if (!(D2.on && document.startViewTransition && !reducedMotion())) return route();
-  const vt = document.startViewTransition(route);
+  // A transition keeps the old picture frozen until what its callback returns has settled. Given the page's own
+  // promise, every click stayed frozen until the page's requests had answered (two seconds on the matches page),
+  // and the loading state the page draws at once was never seen. It gets the page's first drawing only: the page
+  // shows straight away and fills in as its data arrives.
+  const vt = document.startViewTransition(() => { route(); });
   vt.ready.catch(() => {}), vt.finished.catch(() => {});
 };
 function legacyHash() {

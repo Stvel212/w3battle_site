@@ -2745,3 +2745,5 @@ html.d2.new-design .d2intro{--home-art:url('/assets/chaos/chaos-keyart.png')}
 .tpill.ts-registration { color: #ff9f1a; }
 .tcdl-start, .tcdl-start .tico { color: #3ea2ff; }
 .tprog.tstart .track i { background: #3ea2ff; }
+
+html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; background-image: none !important; }

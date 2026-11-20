@@ -286,10 +286,11 @@ async function action(ctx, t, body) {
   log(t, ctx, name, name === 'start' ? participants(t).length : '');
 }
 
-// The tournament is finished when every match is, and runs again when a finished match is reopened.
+// The tournament is finished when every match is, even if it was never started (the winners were marked in Upcoming),
+// and runs again when a finished match is reopened.
 function syncFinish(ctx, t) {
-  const all = schedMatches(t).every(isDone);
-  if (all && t.status === 'running') { t.status = 'finished'; t.finishedAt = ctx.now; log(t, ctx, 'finish', ''); }
+  const matches = schedMatches(t), all = matches.length > 0 && matches.every(isDone);
+  if (all && ['registration', 'upcoming', 'running'].includes(t.status)) { t.status = 'finished'; t.finishedAt = ctx.now; log(t, ctx, 'finish', ''); }
   else if (!all && t.status === 'finished') { t.status = 'running'; t.finishedAt = null; }
 }
 

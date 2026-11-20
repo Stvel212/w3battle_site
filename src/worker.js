@@ -57,6 +57,10 @@ export function isPageRequest(request, url) {
 }
 const primary = (env) => env.DB?.withSession ? env.DB.withSession("first-primary") : env.DB;
 
+// What the search for unrated matches last found, by database binding (src/mmr.js).
+const settledAt = new WeakMap();
+const settledFor = (binding) => settledAt.get(binding) ?? settledAt.set(binding, {}).get(binding);
+
 export async function handle(request, env, ctx) {
   const url = new URL(request.url);
   if (
@@ -87,8 +91,12 @@ export async function handle(request, env, ctx) {
   if (replay) return replay;
   const community = await webRoute(request, env, db, url);
   if (community) return community;
-  // A frequently refreshed read-only snapshot does not need to settle ratings.
   const reading = ["GET", "HEAD"].includes(request.method);
+  const settle = async () => {
+    await settleCustomGames(db);
+    await settleMmr(db, env.DB && settledFor(env.DB));
+  };
+  // A frequently refreshed read-only snapshot does not need to settle ratings.
   if (url.pathname === "/v1/activity" && reading)
     return jsonText(await shared("/v1/activity", 15, async () => JSON.stringify(await gameActivity(db))),
       { "Cache-Control": "public, max-age=15" });
@@ -96,15 +104,10 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/v1/leaderboard" && reading) {
     const asked = ["pool", "region", "limit", "page"].map((name) => name + "=" + encodeURIComponent(url.searchParams.get(name) ?? "")).join("&");
     return jsonText(await shared("/v1/leaderboard?" + asked, 15, async () => {
-      await settleCustomGames(db);
-      await settleMmr(db);
+      await settle();
       return JSON.stringify(await leaderboard(db, url));
     }), { "Cache-Control": "public, max-age=15" });
   }
-  const settle = async () => {
-    await settleCustomGames(db);
-    await settleMmr(db);
-  };
   if (url.pathname.startsWith("/v1/")) await settle();
   // An export settles when it reads the database; an older day's kept document does not.
   const exported = await exportRoute(request, db, url, settle, env.REPLAYS);

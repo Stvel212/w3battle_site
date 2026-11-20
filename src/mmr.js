@@ -17,10 +17,22 @@ const pending = `SELECT m.id,m.mmr_pool FROM matches m
 
 // The immutable validated matches are the durable queue. A failed request never
 // loses work: the next receipt/read/registration drains it, oldest first.
-export async function settleMmr(db) {
+// Looking for an unrated match walks every validated match and nearly always finds none: on
+// the live site it read 12,800 rows a call, 60,000 calls a day, more rows than any other
+// statement. A match becomes unrated by a write to the matches, a rebuild or a hosted game,
+// and each of those moves the export revision. So a caller that reads on every request passes
+// seen, a holder that lives as long as its database binding, and the search is skipped while
+// the revision stands where the last search that found nothing left it.
+export async function settleMmr(db, seen) {
+  // Read before the search: a write that lands during it only makes the next call search again.
+  const revision = seen && (await db.prepare("SELECT revision FROM export_revision WHERE id=1").first()).revision;
+  if (seen && seen.revision === revision) return;
   for (let attempt = 0; attempt < 100; attempt++) {
     const next = await db.prepare(pending).first();
-    if (!next) return;
+    if (!next) {
+      if (seen) seen.revision = revision;
+      return;
+    }
     const policy = await db.prepare("SELECT model FROM mmr_policy WHERE id=1").first();
     const model = modelFor(policy?.model);
     // A match rates in its own pool: W3Champions games never move the ladder MMR.

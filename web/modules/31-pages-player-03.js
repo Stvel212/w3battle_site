@@ -70,7 +70,7 @@ pages.player = async function(tag) {
     ${isMe ? `<header class="personal-profile-heading"><span class="eyebrow">${uiText("ЛИЧНЫЙ КАБИНЕТ","MY ACCOUNT")}</span><h1>${uiText("Мой профиль","My profile")}</h1><p>${uiText("Ваша история матчей, статистика и прогресс на арене.","Your matches, statistics and arena progress.")}</p></header>` : `<a href="/ladder" class="back">${t("player.back")}</a>`}
     <div class="profile" data-league="${mmrLeague(rec) !== "unranked" ? mmrLeague(rec) : "unranked"}">
       <aside class="panel pside">
-        <div class="pname"><div><h1>${playerLabel(realTag, p && p.cc)} ${regBadge(realTag, !0)} ${profileOwners.has(realTag.toLowerCase()) ? `<span class="profile-owner-label"><span aria-hidden="true">♛</span> ${uiText("Владелец","Owner")}</span>` : ""} </h1></div></div>
+        <div class="pname"><div><h1><span class="profile-player-identity">${playerLabel(realTag, p && p.cc)} ${regBadge(realTag, !0)}</span> ${profileOwners.has(realTag.toLowerCase()) ? `<span class="profile-owner-label"><span aria-hidden="true">♛</span> ${uiText("Владелец","Owner")}</span>` : ""} </h1></div></div>
         <div class="pident">${avatar(realTag, a.raceList)}<div class="prate"><div><small>${platform}</small><b class="num" id="pmmr">${rec ? rec.mmr : isW3 ? "—" : "…"}</b><small>MMR</small><span class="prank">${t("player.rank")} <b>${rec && rec.rank ? "#" + rec.rank : "—"}</b></span></div>${profileEmblem(rec)}</div></div>
         <section class="profile-rating-switch">
         <div class="pstat">

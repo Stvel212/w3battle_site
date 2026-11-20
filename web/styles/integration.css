@@ -2369,9 +2369,15 @@ main.ucpage { max-width: none; }
 html:not(.new-design) .dota-profile .pident{align-items:flex-start}
 html:not(.new-design) .dota-profile .prate{flex-wrap:wrap;gap:12px;align-items:center}
 html:not(.new-design) .dota-profile .prate>div:first-child{flex:1 0 65px}
-html:not(.new-design) .dota-profile .prate>.pemb{flex:0 1 92px;max-width:100%;min-width:0}
+html:not(.new-design) .dota-profile .prate>.pemb{display:grid;justify-items:center;align-items:start;flex:0 0 100%;max-width:100%;min-width:0}
 html:not(.new-design) .dota-profile .pemb-n{white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:10px;line-height:1.4;letter-spacing:.04em}
-html:not(.new-design) .dota-profile .pemb>.mmr-league-icon{max-width:100%}
+html:not(.new-design) .dota-profile .pemb>.mmr-league-icon{height:72px;width:auto!important;max-width:none;zoom:1;justify-self:center;align-self:start}
+.profile-player-identity{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+.profile-player-identity>.player-label{min-width:0}
+.profile-player-identity>.chosen-country{flex:none}
+.profile-player-identity>.chosen-country:empty{display:none}
+.profile-player-identity .player-name{white-space:nowrap}
+.dota-profile .pname,.dota-profile .pname>div{min-width:0;width:100%}
 @media(max-width:600px){.community-profile .account-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.community-profile .account-nav button{padding:9px 6px;text-align:left;font-size:12px}.community-profile .account-pane:not(.pmain){padding:16px}}
 .community-profile .account-pane .btn:not(.primary),.community-profile .account-actions .btn:not(.primary){background:transparent;border:1px solid var(--line);color:var(--fg);border-radius:6px}
 .community-profile .account-pane form label{display:grid;gap:7px}

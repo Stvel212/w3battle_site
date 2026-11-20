@@ -442,11 +442,11 @@ export async function tournamentRoute(context) {
   if (!staff && !isOrganizer(t, ctx.user)) throw new ApiError(403, 'forbidden');
   expectedRevision(body, t.revision);
   if (route === 'save') {
-    const was = [t.teamRounds, t.teamGames].join(), organizer = t.organizer;
+    const organizer = t.organizer;
     Object.assign(t, tournamentFields(body.fields, t)); log(t, ctx, 'edit');
     if (!staff) t.organizer = organizer;
-    // New numbers of tours or matches: the old grid does not fit any more.
-    if (isTeam(t) && was !== [t.teamRounds, t.teamGames].join()) t.sched = [];
+    // Saving the settings never touches the grid of a team tournament: its matches, representatives and results stay
+    // (the limit of matches per team is only checked when the grid is made or edited).
   }
   else if (route === 'action' && body.action === 'delete') {
     requireStaff(ctx, 'admin');

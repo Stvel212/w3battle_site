@@ -1054,6 +1054,7 @@
     "voting": "Voting",
     "daysLeft": "{n} days left",
     "daysShort": "{n} days",
+    "status": "Status",
     "hoursShort": "{n} h",
     "hoursLeft": "{n} h left",
     "result": {

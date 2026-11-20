@@ -1054,6 +1054,7 @@
     "voting": "Голосование",
     "daysLeft": "осталось дней: {n}",
     "daysShort": "{n} дн.",
+    "status": "Статус",
     "hoursShort": "{n} ч",
     "hoursLeft": "осталось {n} ч",
     "result": {

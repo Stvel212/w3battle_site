@@ -2764,3 +2764,12 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 
 /* Balance: the actions stay in the head row next to the voting days */
 @media (min-width: 900px) { .blcard .blhead { flex-wrap: nowrap; } .blcard .blhead .blsubj { min-width: 0; flex: 0 1 auto; } .blcard .blhead .blacts { flex-wrap: nowrap; white-space: nowrap; flex: 0 0 auto; } }
+
+/* Balance: one Status button with the Done, Cancelled, Rejected list */
+.blstatmenu { position: relative; display: inline-block; }
+.blstatmenu > summary { list-style: none; cursor: pointer; }
+.blstatmenu > summary::-webkit-details-marker { display: none; }
+.blstatmenu > summary::after { content: ' \25BE'; }
+.blstatlist { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 100%; background: var(--panel, #1b1d22); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.blstatlist .btn { text-align: left; white-space: nowrap; }
+.blcard .blstate { white-space: nowrap; }

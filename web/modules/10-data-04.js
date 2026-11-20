@@ -8,20 +8,24 @@ async function lbPages(url) {
   const rest = await Promise.all(Array.from({ length: total - 1 }, (_, i) => page(i + 2)));
   return [first, ...rest].flatMap((j) => j.players.map(lbRow));
 }
-async function loadLadder() {
-  if (LB && Date.now() - ladderAt < 60000) return LB;
+// Callers that ask while the pages are on their way share that one request: the home page
+// asked three times at once, each for every page.
+let ladderLoading = null;
+function loadLadder() {
+  if (LB && Date.now() - ladderAt < 60000) return Promise.resolve(LB);
   try {
     const c = JSON.parse(sessionStorage.getItem("lb") || "null");
-    if (c && Date.now() - c.at < 6e4) { ladderAt = c.at; return LB = c.rows; }
+    if (c && Date.now() - c.at < 6e4) { ladderAt = c.at; return Promise.resolve(LB = c.rows); }
   } catch {
   }
-  const all = await lbPages("/v1/leaderboard?limit=100");
-  try {
-    sessionStorage.setItem("lb", JSON.stringify({ at: Date.now(), rows: all }));
-  } catch {
-  }
-  ladderAt = Date.now();
-  return LB = all;
+  return ladderLoading ||= lbPages("/v1/leaderboard?limit=100").then((all) => {
+    try {
+      sessionStorage.setItem("lb", JSON.stringify({ at: Date.now(), rows: all }));
+    } catch {
+    }
+    ladderAt = Date.now();
+    return LB = all;
+  }).finally(() => { ladderLoading = null; });
 }
 async function loadPlayer(tag) {
   const fromLb = (await loadLadder().catch(() => [])).find((p) => sameTag(p.tag, tag));

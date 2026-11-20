@@ -7,8 +7,8 @@ const matchPool = (m) => m && m.src === "w3c" ? "w3c" : "ladder", inPool = (m) =
 async function loadLadderPool(pool = POOL.cur) {
   if (pool !== "w3c") return loadLadder();
   if (POOL.lb.w3c && Date.now() - POOL.at.w3c < 60000) return POOL.lb.w3c;
-  const all = await lbPages("/v1/leaderboard?pool=w3c&limit=100");
-  return POOL.at.w3c = Date.now(), POOL.lb.w3c = all;
+  return POOL.loading ||= lbPages("/v1/leaderboard?pool=w3c&limit=100").then((all) => (POOL.at.w3c = Date.now(), POOL.lb.w3c = all))
+    .finally(() => { POOL.loading = null; });
 }
 const poolLb = (m) => matchPool(m) === "w3c" ? POOL.lb.w3c || null : LB;
 function poolSwitch() {

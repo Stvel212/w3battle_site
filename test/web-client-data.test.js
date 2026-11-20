@@ -155,3 +155,15 @@ test('homepage totals and last battle wait for complete history, not the first a
   await c.get('d2HomeExtras')();
   assert.deepEqual(plain(c.context.window.matchLoadModes),[true]);
 });
+
+test('callers asking for the ladder at once share one request for its pages', async () => {
+  const asked = [];
+  const c = await modules(['10-data-04.js'], {sessionStorage:{getItem:()=>null,setItem(){}},
+    getJSON:async url=>{asked.push(url);await null;return {json:async()=>({players:[{rank:1,battletag:'P#'+url.slice(-1)}],pagination:{total_pages:3}})};}});
+  const load = c.get('loadLadder'), [a, b, d] = await Promise.all([load(), load(), load()]);
+  assert.equal(asked.length, 3, 'three pages once, not once per caller');
+  assert.equal(a.length, 3);
+  assert.ok(a === b && b === d);
+  await load();
+  assert.equal(asked.length, 3, 'the loaded ladder is kept for a minute');
+});

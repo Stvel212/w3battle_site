@@ -157,7 +157,8 @@ pages.player = async function(tag) {
   app.querySelectorAll("[data-profile-pool]").forEach((b) => b.onclick = () => {
     b.dataset.profilePool !== pool && (PF.ratingPool = b.dataset.profilePool, PF.page = 1, draw());
   });
-  mountNewProfile({tag:realTag,isMe:!!isMe,rec,games:kg,winRate:kwr,platform,pool});
+  if(window.W3_NEW_DESIGN)mountNewProfile({tag:realTag,isMe:!!isMe,rec,games:kg,winRate:kwr,platform,pool});
+  else if(!none)mountFavoriteRotation();
   const editorReady=mountAccountProfile(realTag, !!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);

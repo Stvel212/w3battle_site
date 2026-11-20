@@ -1,5 +1,6 @@
-// Both layouts share profile data and actions; the classic layout retains its player sidebar.
+// The optional design adds account sections without wrapping the classic profile.
 function mountNewProfile({tag,isMe,rec,games,winRate,platform,pool}){
+ if(!window.W3_NEW_DESIGN)return;
  const root=app.querySelector('.profile'),side=root?.querySelector('.pside'),gamePanel=root?.querySelector('.pmain');if(!side||!gamePanel)return;
  const modern=!!window.W3_NEW_DESIGN;root.classList.add(modern?'account-profile':'community-profile');
  const ru=lang==='ru',L=uiText;

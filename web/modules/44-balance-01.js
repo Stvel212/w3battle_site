@@ -39,6 +39,14 @@ async function blPage(scopeSlug, itemCode) {
   // Race Rework: the groups the authors made, as compact tiles; a group opens the author's tab with the full proposals side by side.
   const card = (p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p))), groupList = blGroupsOf(list.filter((p) => !scope || blScopeOf(p) === scope));
   if (BL.cat !== "groups") BL.grp = null;
+  // Helpers' stats: the top three of the likes and dislikes their proposals got, and of the comments they wrote.
+  const statsHtml = () => {
+    const tot = new Map(), bump = (by, k, n) => { if (!by || !n) return; const r = tot.get(by) || tot.set(by, { by, like: 0, dis: 0, com: 0 }).get(by); r[k] += n; };
+    list.forEach((p) => { bump(p.by, "like", p.votes.for); bump(p.by, "dis", p.votes.against); p.notes.forEach((n) => bump(n.by, "com", 1)); p.ballots.forEach((b) => b.comment && bump(b.by, "com", 1)); });
+    const cats = [["like", "🧠", "bal.stat.smart"], ["dis", "🤷", "bal.stat.genius"], ["com", "💨", "bal.stat.air"]], medal = ["🥇", "🥈", "🥉"];
+    return `<div class="blstats">${cats.map(([k, ico, tl]) => { const top = [...tot.values()].filter((r) => r[k] > 0).sort((a, b) => b[k] - a[k] || a.by.localeCompare(b.by)).slice(0, 3);
+      return `<section class="panel blstat"><h3>${ico} ${t(tl)}</h3>${top.length ? `<ol>${top.map((r, i) => `<li><span class="blmedal">${medal[i]}</span><a class="blvn" href="${href("player", r.by)}">${esc(r.by.split("#")[0])}</a><b>${r[k]}</b></li>`).join("")}</ol>` : `<p class="muted">${t("bal.stat.none")}</p>`}</section>`; }).join("")}</div>`;
+  };
   const groupsHtml = () => {
     if (!BL.grp) return groupList.length ? `<div class="blgrid">${groupList.map((g, i) => `<button type="button" class="panel blgtile" data-gi="${i}"><span class="blgh"><b>${esc(g.name)}</b><span class="muted small">${esc(g.by.split("#")[0])} · ${g.items.length}</span></span><span class="blchips">${g.items.map((p) => `<span class="blchip">${blIcon(p, itemOf(p), 32)}<span>${esc(blTitle(p, itemOf(p)))}</span></span>`).join("")}</span></button>`).join("")}</div>` : `<div class="panel empty">${t("bal.groupsNone")}</div>`;
     // The tab of the author opened from a group shows that group only.
@@ -121,8 +129,8 @@ async function blPage(scopeSlug, itemCode) {
       ${mode === "concept" ? form : `<div class="blsplit"><div class="blcats">${cats}${item && item.desc ? `<details class="bldesc"><summary>${t("bal.desc")}</summary><p>${fmtW3(item.desc)}</p></details>` : ""}</div><div class="blside">${form}</div></div>`}</section>`
       : ""}
     <div class="blbars"><div class="tfilter bltabs" role="tablist">${["open", "unvoted", "all", "closed"].map((s) => `<button type="button" role="tab" class="btn ${BL.state === s ? "primary" : "ghost2"}" data-st="${s}" aria-selected="${BL.state === s}"${s === "unvoted" ? ` title="${esc(t("bal.unvotedTitle"))}"` : ""}>${t("bal.state." + s)}${s === "unvoted" && unvotedN ? ` · ${unvotedN}` : ""}</button>`).join("")}</div>
-    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES, "groups"].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : m === "groups" ? "bal.raceRework" : "bal.mode." + m)}</button>`).join("")}</div><div class="tfilter bltabs blsumbar"><button type="button" class="btn ${BL.approved ? "primary" : "ghost2"}" data-okview aria-pressed="${!!BL.approved}">${t("bal.ok.btn")}</button><button type="button" class="btn ${BL.doneView ? "primary" : "ghost2"}" data-doneview aria-pressed="${!!BL.doneView}">✓ ${t("bal.done.tab")}${doneList.length ? ` · ${doneList.length}` : ""}</button><button type="button" class="btn ${BL.summary ? "primary" : "ghost2"}" data-sum aria-pressed="${!!BL.summary}">${t("bal.summary")}</button></div></div>
-    <div class="blcards${BL.summary || BL.approved ? " blsummary" : ""}">${BL.doneView ? doneList.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.done.none")}</div>` : BL.approved ? okHtml() : BL.summary ? summaryHtml() : BL.cat === "groups" ? groupsHtml() : shown.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
+    <div class="tfilter bltabs blcatabs" role="tablist" aria-label="${esc(t("bal.cat"))}">${["all", ...BL_MODES, "groups"].map((m) => `<button type="button" role="tab" class="btn ${BL.cat === m ? "primary" : "ghost2"}" data-cat="${m}" aria-selected="${BL.cat === m}">${t(m === "all" ? "bal.state.all" : m === "groups" ? "bal.raceRework" : "bal.mode." + m)}</button>`).join("")}</div><div class="tfilter bltabs blsumbar"><button type="button" class="btn ${BL.approved ? "primary" : "ghost2"}" data-okview aria-pressed="${!!BL.approved}">${t("bal.ok.btn")}</button><button type="button" class="btn ${BL.doneView ? "primary" : "ghost2"}" data-doneview aria-pressed="${!!BL.doneView}">✓ ${t("bal.done.tab")}${doneList.length ? ` · ${doneList.length}` : ""}</button><button type="button" class="btn ${BL.summary ? "primary" : "ghost2"}" data-sum aria-pressed="${!!BL.summary}">${t("bal.summary")}</button><button type="button" class="btn ${BL.stats ? "primary" : "ghost2"}" data-stats aria-pressed="${!!BL.stats}">${t("bal.stat.btn")}</button></div></div>
+    <div class="blcards${BL.summary || BL.approved || BL.stats ? " blsummary" : ""}">${BL.stats ? statsHtml() : BL.doneView ? doneList.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.done.none")}</div>` : BL.approved ? okHtml() : BL.summary ? summaryHtml() : BL.cat === "groups" ? groupsHtml() : shown.map((p) => card(p)).join("") || `<div class="panel empty">${t("bal.none")}</div>`}</div>`;
   // An address by rawcode becomes the one by names.
   const named = scope ? scopePath + (item ? "/" + item.slug : "") : base;
   curPath() !== named && history.replaceState(history.state, "", named + location.search);
@@ -158,9 +166,10 @@ async function blPage(scopeSlug, itemCode) {
     const S = BL.sumSort || (BL.sumSort = { k: "", d: 1 });
     S.k === h.dataset.sk ? (S.d = -S.d) : (S.k = h.dataset.sk, S.d = h.dataset.sk === "name" || h.dataset.sk === "status" ? 1 : -1), reload();
   });
-  box.querySelectorAll("[data-sum]").forEach((b) => b.onclick = () => (BL.summary = !BL.summary, BL.approved = BL.doneView = !1, reload()));
-  box.querySelectorAll("[data-okview]").forEach((b) => b.onclick = () => (BL.approved = !BL.approved, BL.summary = BL.doneView = !1, reload()));
-  box.querySelectorAll("[data-doneview]").forEach((b) => b.onclick = () => (BL.doneView = !BL.doneView, BL.summary = BL.approved = !1, reload()));
+  box.querySelectorAll("[data-sum]").forEach((b) => b.onclick = () => (BL.summary = !BL.summary, BL.approved = BL.doneView = BL.stats = !1, reload()));
+  box.querySelectorAll("[data-okview]").forEach((b) => b.onclick = () => (BL.approved = !BL.approved, BL.summary = BL.doneView = BL.stats = !1, reload()));
+  box.querySelectorAll("[data-doneview]").forEach((b) => b.onclick = () => (BL.doneView = !BL.doneView, BL.summary = BL.approved = BL.stats = !1, reload()));
+  box.querySelectorAll("[data-stats]").forEach((b) => b.onclick = () => (BL.stats = !BL.stats, BL.summary = BL.approved = BL.doneView = !1, reload()));
   box.querySelectorAll("[data-okcopy]").forEach((b) => b.onclick = async () => {
     const txt = okCopy();
     try {
@@ -171,7 +180,7 @@ async function blPage(scopeSlug, itemCode) {
     }
     b.textContent = t("bal.ok.copied"), setTimeout(() => b.textContent = t("bal.ok.copy"), 1500);
   });
-  box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.approved = !1, BL.doneView = fin(list.find((q) => q.id === +a.dataset.goto) || {}), BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
+  box.querySelectorAll("[data-goto]").forEach((a) => a.onclick = (e) => (e.preventDefault(), BL.summary = !1, BL.approved = !1, BL.stats = !1, BL.doneView = fin(list.find((q) => q.id === +a.dataset.goto) || {}), BL.cat = "all", BL.state = "all", reload().then(() => { const el = document.getElementById("p" + a.dataset.goto); el && el.scrollIntoView({ block: "center" }); })));
   box.querySelectorAll("[data-gi]").forEach((b) => b.onclick = () => (BL.grp = groupList[+b.dataset.gi], reload()));
   box.querySelectorAll("[data-grn]").forEach((b) => b.onclick = async () => {
     const to = (prompt(t("bal.renamePrompt"), b.dataset.gname) || "").trim().replace(/\s+/g, " ");
@@ -288,7 +297,7 @@ async function blPage(scopeSlug, itemCode) {
     BL.hashed = location.hash;
     const el = document.getElementById("p" + wanted.id);
     if (el) el.scrollIntoView({ block: "center" });
-    else BL.summary = BL.approved = !1, BL.doneView = fin(wanted), BL.cat = "all", BL.state = "all", reload().then(() => { const e = document.getElementById("p" + wanted.id); e && e.scrollIntoView({ block: "center" }); });
+    else BL.summary = BL.approved = BL.stats = !1, BL.doneView = fin(wanted), BL.cat = "all", BL.state = "all", reload().then(() => { const e = document.getElementById("p" + wanted.id); e && e.scrollIntoView({ block: "center" }); });
   }
 }
 // The developer's Trello board: connect it by its link, sync the cards again, or disconnect.

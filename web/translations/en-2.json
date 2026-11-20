@@ -1054,6 +1054,13 @@
     "voting": "Voting",
     "daysLeft": "{n} days left",
     "daysShort": "{n} days",
+    "stat": {
+      "btn": "Helpers",
+      "smart": "The smartest helper (most likes)",
+      "genius": "The most misunderstood genius (most dislikes)",
+      "air": "The biggest windbag (most comments)",
+      "none": "No one yet."
+    },
     "status": "Status",
     "hoursShort": "{n} h",
     "hoursLeft": "{n} h left",

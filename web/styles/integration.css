@@ -2798,3 +2798,11 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 .blstatlist { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 100%; background: var(--panel, #1b1d22); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
 .blstatlist .btn { text-align: left; white-space: nowrap; }
 .blcard .blstate { white-space: nowrap; }
+
+/* Balance: the helpers' stats, three podiums */
+.blstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.blstat h3 { margin: 0 0 10px; font-size: 1rem; }
+.blstat ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.blstat li { display: flex; align-items: center; gap: 10px; }
+.blstat li b { margin-left: auto; }
+.blmedal { font-size: 1.3rem; }

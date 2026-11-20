@@ -51,8 +51,14 @@ export async function refreshKeptDay(db, bucket, read, now = Date.now()) {
   if (pass?.state !== state) passes.set(bucket, pass = { state, days: (await read.index()).days.filter((d) => olderDay(d.date, now)), settled: false });
   if (pass.settled) return null;
   const days = pass.days;
-  const listed = await bucket.list({ prefix, include: ["customMetadata"] });
-  const kept = new Map(listed.objects.map((o) => [o.key.slice(prefix.length, -".json".length), o.customMetadata || {}]));
+  // A listing that carries the copies' records may come in several pages.
+  const kept = new Map();
+  for (let cursor; ;) {
+    const page = await bucket.list({ prefix, include: ["customMetadata"], cursor });
+    for (const o of page.objects) kept.set(o.key.slice(prefix.length, -".json".length), o.customMetadata || {});
+    if (!page.truncated) break;
+    cursor = page.cursor;
+  }
   // A copy of a day that has no games any more would be served for hours.
   const gone = [...kept.keys()].find((day) => !days.some((d) => d.date === day));
   if (gone) {

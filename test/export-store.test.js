@@ -10,8 +10,11 @@ function bucket() {
   return { objects,
     get: async (key) => objects.has(key) ? { text: async () => objects.get(key).body, customMetadata: objects.get(key).customMetadata } : null,
     put: async (key, body, options = {}) => { objects.set(key, { body, customMetadata: options.customMetadata }); },
-    list: async ({ prefix }) => ({ objects: [...objects].filter(([key]) => key.startsWith(prefix))
-      .map(([key, value]) => ({ key, customMetadata: value.customMetadata })) }),
+    // Two objects a page, as a listing with records may be cut short.
+    list: async ({ prefix, cursor = 0 }) => {
+      const all = [...objects].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => ({ key, customMetadata: value.customMetadata }));
+      return { objects: all.slice(cursor, cursor + 2), truncated: cursor + 2 < all.length, cursor: cursor + 2 };
+    },
     delete: async (key) => { objects.delete(key); } };
 }
 // An environment with the bucket, a clock the test moves and a count of the statements the database runs.

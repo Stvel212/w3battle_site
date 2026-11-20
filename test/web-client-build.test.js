@@ -34,6 +34,15 @@ test('production build uses original content-addressed artwork and external scri
     }
   for(const [,url] of html.matchAll(/(?:src|href)="(\/assets\/site-v1\/[^"]+)"/g))
     assert.ok((await fs.stat(new URL('public'+url,root))).isFile());
+  // The data that rarely changes is a file of its own, loaded before the code: a visitor keeps it across updates of the code.
+  assert.match(html,/\/assets\/site-v1\/data-[a-f0-9]{16}\.js" defer><\/script>\s*<script src="\/assets\/site-v1\/app-[a-f0-9]{16}\.js" defer>/);
+  const data=await fs.readFile(new URL('public/assets/site-v1/'+build.dataFile,root),'utf8');
+  assert.ok(build.dataFile.includes(createHash('sha256').update(data).digest('hex').slice(0,16)));
+  const catalogue=JSON.parse(await fs.readFile(new URL('web/translations/interface.json',root),'utf8'));
+  const phrase=catalogue.locales.de.find(text=>/^[A-Za-zÄÖÜäöüß ,.]{30,}$/.test(text));
+  assert.ok(data.includes(phrase),'the interface catalogue is in the data file');
+  assert.ok(!js.toString().includes(phrase),'and not in the code file');
+  assert.ok(js.length<data.length*0.9,'the file that changes with every update is the smaller one');
   const css=await fs.readFile(new URL('public/assets/site-v1/'+build.cssFile,root),'utf8');
   assert.match(css,/\.d2\.red/);
   assert.match(css,/@media/);

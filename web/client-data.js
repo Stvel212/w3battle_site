@@ -1,9 +1,7 @@
-import translations5 from './translations/en-2.json';
-import translations4 from './translations/en-1.json';
-import translations3 from './translations/en-0.json';
-import translations2 from './translations/ru-2.json';
-import translations1 from './translations/ru-1.json';
-import translations0 from './translations/ru-0.json';
+// The data of the site that rarely changes: the game's catalogue, the guide and the interface catalogue in
+// nine languages, about three fifths of everything the page runs. It is built into a file of its own
+// (data-<hash>.js), so a visitor who has it keeps it across the site's updates, which change the code and
+// the two hand-written dictionaries of web/client-text.js several times a day.
 import game17 from './games/survival-chaos/diff_ru-0.json';
 import game16 from './games/survival-chaos/factions_ru-0.json';
 import game15 from './games/survival-chaos/lines_ru-0.json';
@@ -35,9 +33,6 @@ window.GAMEDATA["races"] = Object.assign({}, game13, game14);
 window.GAMEDATA["lines_ru"] = Object.assign({}, game15);
 window.GAMEDATA["factions_ru"] = Object.assign({}, game16);
 window.GAMEDATA["diff_ru"] = Object.assign({}, game17);
-window.I18N = {};
-window.I18N["ru"] = Object.assign({}, translations0, translations1, translations2);
-window.I18N["en"] = Object.assign({}, translations3, translations4, translations5);
 
 import guideEn from './games/survival-chaos/guide-en.html';
 import guideRu from './games/survival-chaos/guide-ru.html';
@@ -48,8 +43,5 @@ import interfaceTranslations from './translations/interface.json';
 import {createLocalizer} from './localization.js';
 const localizer = createLocalizer(interfaceTranslations);
 window.UI_TEXT = localizer.text;
-for (const [locale, nav] of Object.entries(navigation)) {
-  const dictionary = localizer.dictionary(locale, window.I18N.en);
-  window.I18N[locale] = {...dictionary, nav: {...dictionary.nav, ...nav}};
-  window.GUIDE[locale] = localizer.guide(locale, guideEn);
-}
+// web/client-text.js, which carries the two dictionaries written by hand, makes the other languages from these.
+window.W3_INTERFACE = { localizer, navigation, guide: guideEn };

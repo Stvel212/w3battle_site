@@ -38,8 +38,7 @@ function shopModelPanel(root,item){
  const model=shopModel(item);if(!model)return;
  const art=root.querySelector('.shop-detail-art');art.classList.add('shop-model-art');
  const host=document.createElement('div');host.className='shop-model-stage';
- const credit=document.createElement('p');credit.className='shop-model-credit';credit.innerHTML=`${shopText('modelAuthor')}: <a href="${model.source}" target="_blank" rel="noopener noreferrer">${model.author} · Hive Workshop ↗</a>`;
- art.replaceChildren(host,credit);
+ art.replaceChildren(host);
  const controller=new AbortController();const abort=()=>controller.abort();window.addEventListener('w3l:route',abort,{once:true,signal:controller.signal});
  function ready(error=''){
   host.classList.remove('is-ready');

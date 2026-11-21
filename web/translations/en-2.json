@@ -1143,7 +1143,8 @@
       "ultimate": "Propose a change to the ultimate {name}",
       "super": "Propose a change to the Super Unit {name}",
       "aura": "Propose a change to the castle aura {name}",
-      "bspell": "Propose a change to the bonus building ability {name}"
+      "bspell": "Propose a change to the bonus building ability {name}",
+      "hitem": "Propose a change to the item {name} of a bonus hero"
     },
     "kind": {
       "race": "race",
@@ -1158,7 +1159,8 @@
       "super": "Super Unit",
       "superH": "Super Unit",
       "aura": "castle aura",
-      "bspell": "bonus building ability"
+      "bspell": "bonus building ability",
+      "hitem": "bonus hero item"
     },
     "before": "Now",
     "after": "Proposed",
@@ -1173,6 +1175,7 @@
     "skills": "Fortress skills",
     "auras": "Castle auras",
     "bspells": "Bonus building abilities",
+    "hitems": "Bonus hero items",
     "shared": {
       "shrine": "Shrines",
       "ultimate": "Ultimates"

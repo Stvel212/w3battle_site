@@ -99,7 +99,18 @@ async function blItems(race, ver = "") {
       const plain = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), seen = new Set([plain(b.description)]);
       return own.sp.filter((s) => s && s.id && s.name && !seen.has(plain(s.description)) && seen.add(plain(s.description)))
         .map((s) => { const it = blItem(own.pk, "skill")(s), nm = kbName(b).replace(/\s*\[.*$/, "") + ": " + it.name.replace(/\s*\[[^\]]*\]\s*$/, ""); return { ...it, name: nm, slug: blSlug(nm), group: "bspell" }; });
-    })]);
+    }),
+    // The items of the hero a bonus building replaces a hero with: fortress skills to the server too, in a group of their own, named after the hero (an item two heroes share is one).
+    ...(() => {
+      const seen = new Set();
+      return (d.bonuses || []).flatMap((b) => {
+        const un = (b.unit && (b.unit.items || []).length ? b : ((basePack && (basePack.data.bonuses || []).find((y) => y.id === b.id)) || b)).unit;
+        return ((un && un.items) || []).filter((s) => s && s.id && !seen.has(s.id) && seen.add(s.id)).map((s) => {
+          const it = blItem(pack, "skill")(s), nm = kbName(b).replace(/\s*\[.*$/, "") + ": " + it.name;
+          return { ...it, name: nm, slug: blSlug(nm), group: "hitem" };
+        });
+      });
+    })()]);
 }
 // The units and heroes of a race a reworked or new bonus can replace.
 async function blRaceInfo(race) {

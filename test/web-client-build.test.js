@@ -40,9 +40,24 @@ test('production build uses original content-addressed artwork and external scri
   assert.ok(build.dataFile.includes(createHash('sha256').update(data).digest('hex').slice(0,16)));
   const catalogue=JSON.parse(await fs.readFile(new URL('web/translations/interface.json',root),'utf8'));
   const phrase=catalogue.locales.de.find(text=>/^[A-Za-zÄÖÜäöüß ,.]{30,}$/.test(text));
-  assert.ok(data.includes(phrase),'the interface catalogue is in the data file');
-  assert.ok(!js.toString().includes(phrase),'and not in the code file');
-  assert.ok(js.length<data.length*0.9,'the file that changes with every update is the smaller one');
+  // A language's phrases are a file of its own, named in the data file and in the script of the page's head;
+  // neither the data nor the code carries them. English, the few Russian-only phrases, is in the data file.
+  assert.deepEqual(Object.keys(build.packFiles).sort(),['de','fr','ko','pl','pt-BR','sr','uk','zh']);
+  for(const [locale,file] of Object.entries(build.packFiles)) {
+    const pack=await fs.readFile(new URL('public'+file,root),'utf8');
+    assert.ok(file.includes(createHash('sha256').update(pack).digest('hex').slice(0,16)),locale);
+    assert.ok(pack.startsWith('(window.W3_PACKS=window.W3_PACKS||{})['+JSON.stringify(locale)+']=JSON.parse('),locale);
+    assert.ok(data.includes(file),locale);
+  }
+  assert.ok((await fs.readFile(new URL('public'+build.packFiles.de,root),'utf8')).includes(phrase));
+  assert.ok(!data.includes(phrase),'the other languages are not in the data file');
+  assert.ok(!js.toString().includes(phrase),'nor in the code file');
+  assert.ok(data.includes('Hide country flag'),'the English pack is');
+  assert.ok(data.length<js.length,'and the data file is the smaller one now');
+  const head=html.match(/\/assets\/site-v1\/design-mode-[a-f0-9]{16}\.js/)[0];
+  assert.ok((await fs.readFile(new URL('public'+head,root),'utf8')).includes(build.packFiles.de),'the head asks for the pack as the page starts');
+  const kept=(await fs.readdir(new URL('public/assets/site-v1/',root))).filter(name=>name.startsWith('i18n-'));
+  assert.equal(kept.length,8,'packs of earlier builds are removed');
   const css=await fs.readFile(new URL('public/assets/site-v1/'+build.cssFile,root),'utf8');
   assert.match(css,/\.d2\.red/);
   assert.match(css,/@media/);

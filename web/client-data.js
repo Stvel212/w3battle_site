@@ -1,5 +1,5 @@
-// The data of the site that rarely changes: the game's catalogue, the guide and the interface catalogue in
-// nine languages, about three fifths of everything the page runs. It is built into a file of its own
+// The data of the site that rarely changes: the game's catalogue, the guide and the English language pack
+// (the other languages are files of their own, asked for when shown). It is built into a file of its own
 // (data-<hash>.js), so a visitor who has it keeps it across the site's updates, which change the code and
 // the two hand-written dictionaries of web/client-text.js several times a day.
 import game17 from './games/survival-chaos/diff_ru-0.json';
@@ -39,9 +39,12 @@ import guideRu from './games/survival-chaos/guide-ru.html';
 window.GUIDE = { en: guideEn, ru: guideRu };
 
 import navigation from './translations/navigation.json';
-import interfaceTranslations from './translations/interface.json';
 import {createLocalizer} from './localization.js';
-const localizer = createLocalizer(interfaceTranslations);
+// The language packs (web/localization.js). The build adds the English one to this file, 2 KB, and the
+// names of the others' files (`packFiles`); each of those puts itself here when it is loaded, which may be
+// before this file runs.
+const packs = window.W3_PACKS = window.W3_PACKS || {};
+const localizer = createLocalizer(packs);
 window.UI_TEXT = localizer.text;
 // web/client-text.js, which carries the two dictionaries written by hand, makes the other languages from these.
-window.W3_INTERFACE = { localizer, navigation, guide: guideEn };
+window.W3_INTERFACE = { localizer, navigation, guide: guideEn, packs, packFiles: {} };

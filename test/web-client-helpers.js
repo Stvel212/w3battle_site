@@ -4,9 +4,10 @@ import { GAMES, gameFromSearch, createGameFetch } from '../web/game-context.js';
 import { createCountryHydrator, playerLabelHtml } from '../web/player-countries.js';
 import { applyCatalogBuild } from '../web/catalog-build.js';
 import { timelineDisplayCode } from '../web/catalog-display.js';
-import {createLocalizer} from '../web/localization.js';
+import {catalogPacks, createLanguages, createLocalizer} from '../web/localization.js';
 const interfaceCatalog=JSON.parse(await fs.readFile(new URL('../web/translations/interface.json',import.meta.url)));
-const localizer=createLocalizer(interfaceCatalog);
+export const languagePacks=catalogPacks(interfaceCatalog);
+const localizer=createLocalizer(languagePacks);
 const moduleRoot = new URL('../web/modules/', import.meta.url);
 export async function modules(names, globals = {}) {
   const context = vm.createContext({ console, URL, URLSearchParams, Intl, ...globals });
@@ -34,14 +35,15 @@ export async function client(extra = {}) {
     fetch: async () => ({ ok: false, status: 503, json: async () => ({error:'unavailable'}) }),
     addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) };
   window.GUIDE = {en: await fs.readFile(new URL('../web/games/survival-chaos/guide-en.html', import.meta.url), 'utf8')};
-  window.UI_TEXT=localizer.text;
+  // extra.languagePacks: the packs there when the page starts (all of them unless given), as in web/client-data.js
+  // and web/client-text.js.
+  const packs=extra.languagePacks??languagePacks, pageLocalizer=createLocalizer(packs);
+  window.UI_TEXT=pageLocalizer.text;
   const navigation=window.I18N['navigation.json'];
   delete window.I18N['interface.json'];delete window.I18N['navigation.json'];
-  for(const [locale,nav]of Object.entries(navigation)){
-    const dictionary=localizer.dictionary(locale,window.I18N.en);
-    window.I18N[locale]={...dictionary,nav:{...dictionary.nav,...nav}};
-    window.GUIDE[locale]=localizer.guide(locale,window.GUIDE.en);
-  }
+  window.W3_INTERFACE={localizer:pageLocalizer,navigation,guide:window.GUIDE.en,packs,packFiles:{}};
+  window.W3_INTERFACE.adopt=createLanguages({localizer:pageLocalizer,packs,navigation,english:window.I18N.en,guide:window.GUIDE.en,
+    dictionaries:window.I18N,guides:window.GUIDE}).adopt;
   window.GAMEDATA.catalogBuilds = JSON.parse(await fs.readFile(new URL('../web/games/survival-chaos/catalog-builds.json', import.meta.url)));
   if (extra.fetcher) window.fetch = extra.fetcher;
   const names = (await fs.readdir(moduleRoot)).filter(n => n.endsWith('.js') && !n.startsWith('99-')).sort();

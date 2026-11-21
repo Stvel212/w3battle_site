@@ -9,10 +9,14 @@ function languageLabel([,code,flag]) {
 }
 // EN and RU as a two-flag toggle; the button beside it opens the other languages.
 let languageChange = Promise.resolve();
-function langSet(code) {
+// `again` draws the page once more in the language it is in: its pack arrived after the page was drawn
+// (web/modules/06-language-pack.js). Nothing is saved then: the language may be the browser's, not a choice.
+function langSet(code, again) {
   if(!window.I18N[code])return languageChange;
   languageChange=languageChange.catch(()=>{}).then(async()=>{
-    if(code===lang){store.set('lang',code);return;}
+    if(code===lang&&!again){store.set('lang',code);return;}
+    // The language's phrases first; without them the change goes on in English.
+    if(!again&&typeof languagePack==='function')await languagePack(code).catch(()=>false);
     const path=location.pathname,scroll={x:scrollX,y:scrollY},height=app.style.minHeight;
     const drafts=Array.from(app.querySelectorAll('input,textarea,select')).filter(el=>el.id||el.name).map(el=>({id:el.id,name:el.name,form:Array.from(app.querySelectorAll('form')).indexOf(el.form),value:el.value,checked:el.checked,files:el.type==='file'?el.files:null}));
     route.captureLanguageState?.();
@@ -20,7 +24,7 @@ function langSet(code) {
     const game=app.querySelector('#newyear-drop'),holder=game?document.createElement('div'):null;
     const update=async()=>{
       if(holder){holder.hidden=true;document.body.append(holder);holder.append(game);}
-      lang=code;store.set('lang',lang);shell();
+      lang=code;again||store.set('lang',lang);shell();
       await route({preserveScroll:true});
       if(game&&location.pathname===path){const home=app.querySelector('.d2home');if(home){let chat=home.querySelector('.d2chat');while(chat&&chat.parentElement!==home)chat=chat.parentElement;home.insertBefore(game,chat||null);}}
       if(location.pathname===path){

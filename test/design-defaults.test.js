@@ -59,7 +59,7 @@ test('bootstrap defaults to classic and preserves explicit design choices on har
     const context = vm.createContext({window:{}, document:{documentElement:{dataset, classList:{add(...names){names.forEach(name=>classes.add(name));}}},
       createElement:()=>({addEventListener(){}}),head:{append(){}}},
       localStorage:{getItem(key){if(blocked)throw Error('blocked');return saved[key]??null;}},setTimeout(){}});
-    vm.runInContext(bootstrap, context);
+    vm.runInContext(bootstrap.replaceAll('__LANGUAGE_PACKS__','{}').replaceAll('__LANGUAGES__','["ru","en"]'), context);
     vm.runInContext(mode, context); // No MutationObserver in this harness: only initial selection runs.
     assert.equal(context.window.W3_NEW_DESIGN, classes.has('new-design'));
     return context.window.__w3DesignSelection.selected;

@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createLocalizer} from '../web/localization.js';
+import {catalogPacks, createLanguages, createLocalizer} from '../web/localization.js';
+import {client, languagePacks, plain} from './web-client-helpers.js';
 
 const catalog = JSON.parse(fs.readFileSync(new URL('../web/translations/interface.json', import.meta.url)));
-const localizer = createLocalizer(catalog);
+const packs = catalogPacks(catalog), localizer = createLocalizer(packs);
 const variables = text => [...text.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
 const markup = text => [...text.matchAll(/<\/?[a-z][^>]*>/gi)].map(match => match[0]);
 
@@ -41,4 +42,59 @@ test('localization preserves dictionary shape, unknown data, and guide links', (
   assert.equal(source.profile.friends,'Friends');
   assert.equal(localizer.text('de','UnlistedPlayer#1234'),'UnlistedPlayer#1234');
   assert.equal(localizer.guide('de','<a href="/player/Friends">Friends</a>'),'<a href="/player/Friends">Freunde</a>');
+});
+
+test('a language pack answers every phrase as the catalogue did, also after the trip through its file', () => {
+  const indexes = new Map(catalog.sources.map((text, index) => [text, index]));
+  const before = (locale, source) => { const index = indexes.get(source); return index === undefined ? source : catalog.locales[locale]?.[index] ?? source; };
+  // A pack reaches the page as JSON inside its file (tools/build-web.mjs).
+  const sent = createLocalizer(Object.fromEntries(Object.entries(packs).map(([locale, pack]) => [locale, JSON.parse(JSON.stringify(pack))])));
+  for (const locale of ['ru', ...Object.keys(catalog.locales)])
+    for (const source of [...catalog.sources, 'constructor', 'toString', '__proto__', 'hasOwnProperty', 'Not in the catalogue']) {
+      assert.equal(localizer.phrase(locale, source), before(locale, source), locale + ': ' + source);
+      assert.equal(sent.phrase(locale, source), before(locale, source), locale + ': ' + source);
+    }
+  // English differs from its source only where the source is Russian: that pack goes into the data file.
+  assert.ok(Object.keys(packs.en).length < 200);
+  assert.ok(Object.keys(packs.en).every(source => /[А-Яа-яЁё]/.test(source)));
+  assert.ok(Object.keys(packs.de).length > 2000);
+});
+
+test('a language without its pack is English until the pack is adopted, and what the code changed stays', () => {
+  const held = {}, dictionaries = {en: {nav: {home: 'Friends', store: 'Store'}, steps: ['Friends', 'Races'], n: 5}}, guides = {};
+  const languages = createLanguages({localizer: createLocalizer(held), packs: held, navigation: {de: {home: 'Start'}},
+    english: dictionaries.en, guide: '<p>Friends</p>', dictionaries, guides});
+  assert.deepEqual(dictionaries.de, {nav: {home: 'Start', store: 'Store'}, steps: ['Friends', 'Races'], n: 5});
+  assert.equal(guides.de, '<p>Friends</p>');
+  assert.equal(languages.adopt('de'), false, 'nothing to adopt yet');
+  // The page's code adds to every language as it loads, to English too.
+  dictionaries.en.nav.store = 'Shop!';
+  dictionaries.de.nav = {...dictionaries.de.nav, store: 'Laden', members: 'Spieler'};
+  dictionaries.de.steps[1] = 'Eigenes';
+  const nav = dictionaries.de.nav;
+  held.de = {Friends: 'Freunde', Races: 'Völker', Store: 'Geschäft', Start: 'Anfang'};
+  assert.equal(languages.adopt('de'), true);
+  assert.deepEqual(dictionaries.de, {nav: {home: 'Start', store: 'Laden', members: 'Spieler'}, steps: ['Freunde', 'Eigenes'], n: 5});
+  assert.ok(dictionaries.de.nav === nav, 'translated in place: what the code holds of it stays valid');
+  assert.equal(guides.de, '<p>Freunde</p>');
+  assert.equal(languages.adopt('de'), false, 'once');
+  assert.equal(languages.adopt('en'), false);
+});
+
+test('a pack that arrives after the page has loaded gives the dictionary it would have given from the start', async () => {
+  const eager = await client(), late = await client({languagePacks: {en: languagePacks.en}});
+  const face = late.context.window.W3_INTERFACE, locales = Object.keys(face.navigation);
+  assert.equal(locales.length, 8);
+  for (const locale of locales) {
+    const there = plain(eager.context.window.I18N[locale]);
+    assert.notDeepEqual(plain(late.context.window.I18N[locale]), there, locale + ' starts in English');
+    assert.equal(late.context.window.UI_TEXT(locale, 'Друзья', 'Friends'), 'Friends');
+    face.packs[locale] = JSON.parse(JSON.stringify(languagePacks[locale]));
+    assert.equal(face.adopt(locale), true);
+    assert.deepEqual(plain(late.context.window.I18N[locale]), there, locale);
+    assert.equal(late.context.window.GUIDE[locale], eager.context.window.GUIDE[locale], locale);
+    assert.notEqual(late.context.window.UI_TEXT(locale, 'Друзья', 'Friends'), 'Friends');
+  }
+  for (const locale of ['ru', 'en'])
+    assert.deepEqual(plain(late.context.window.I18N[locale]), plain(eager.context.window.I18N[locale]), locale);
 });

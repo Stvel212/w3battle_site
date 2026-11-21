@@ -2814,3 +2814,8 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 .blstat li { display: flex; align-items: center; gap: 10px; }
 .blstat li b { margin-left: auto; }
 .blmedal { font-size: 1.3rem; }
+
+/* Balance: the Postponed mark is yellow */
+.blverdict.v-backlog { --vc: #f0c040; border-color: #f0c040; }
+.blverdict.v-backlog b { color: #f0c040; }
+.blsv.v-backlog { color: #f0c040; }

@@ -20,17 +20,27 @@ function chatMsg(m) {
 // Reading or setting the scroll position right after the page was written makes the browser lay all of it
 // out on the spot, and again for the frame once the rest is written: the position is read only when it
 // decides something, and set in the frame, which lays the page out anyway.
-function chatToEnd(list) {
-  const go = () => { list.scrollTop = list.scrollHeight; };
+// A list filled for the first time goes to its end at once (`jump`), not by the smooth scroll its style asks
+// for: the browser counts that animated scroll as the visitor's own and stops looking for the page's
+// largest picture or text at its first step. The chat began it as the home page appeared, so a measured
+// load ended with the site's name in the header as the largest thing found, or, on a slow phone, where the
+// scroll began before anything was drawn, with nothing found at all (PageSpeed's NO_LCP). It also ran
+// through all sixty messages before the visitor's eyes on every opening of the page.
+function chatToEnd(list, jump) {
+  const go = () => {
+    if (jump && typeof list.scrollTo === "function") list.scrollTo({ top: list.scrollHeight, behavior: "instant" });
+    else list.scrollTop = list.scrollHeight;
+  };
   typeof requestAnimationFrame === "function" ? requestAnimationFrame(go) : go();
 }
 function chatRender(scroll) {
   const list = $("#chlist");
   if (!list) return;
-  const atBottom = !scroll && list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+  const atBottom = !scroll && list.scrollHeight - list.scrollTop - list.clientHeight < 40, jump = !list.chatFilled;
+  CH.msgs.length && (list.chatFilled = true);
   // The poll brings the same messages nearly every time: the list is built again only when what it shows changed.
-  if (!chatDraw(list, CH.msgs.length ? CH.msgs.map(chatMsg).join("") : `<div class="empty">${t("chat.empty")}</div>`)) { scroll && chatToEnd(list); chatOnlineDraw(); return; }
-  (scroll || atBottom) && chatToEnd(list), list.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => chatAdmin("/chat/delete", { id: +b.dataset.del })), list.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => chatAdmin("/chat/mute", { battletag: b.dataset.mute, minutes: 60 })), list.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
+  if (!chatDraw(list, CH.msgs.length ? CH.msgs.map(chatMsg).join("") : `<div class="empty">${t("chat.empty")}</div>`)) { scroll && chatToEnd(list, jump); chatOnlineDraw(); return; }
+  (scroll || atBottom) && chatToEnd(list, jump), list.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => chatAdmin("/chat/delete", { id: +b.dataset.del })), list.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => chatAdmin("/chat/mute", { battletag: b.dataset.mute, minutes: 60 })), list.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
   chatOnlineDraw();
 }
 function chatOnlineDraw() {

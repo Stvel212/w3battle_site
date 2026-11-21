@@ -411,6 +411,31 @@ test('favourite races are counted once for a list of games, and again for anothe
   assert.equal(c.get('FAV').get('b#2').hum.n, 1);
 });
 
+test('the chat goes to its end at once when it is first filled, and by the smooth scroll of its style after that', async () => {
+  const frames = [], list = {innerHTML:'', scrollHeight:900, scrollTop:0, clientHeight:200, jumps:[],
+    scrollTo(to) { this.jumps.push(to); this.scrollTop = to.top; }, querySelectorAll: () => []};
+  const c = await modules(['21-chat-00.js'], {requestAnimationFrame: fn => frames.push(fn),
+    $: selector => selector === '#chlist' ? list : null, t: key => key});
+  c.run('chatMsg = m => "<p>" + m.id + "</p>"; chatOnlineDraw = () => {};');
+  const frame = () => frames.splice(0).forEach(fn => fn());
+  c.run('CH.msgs = []');
+  c.get('chatRender')(true); frame();
+  assert.deepEqual(JSON.parse(JSON.stringify(list.jumps)), [{top:900, behavior:'instant'}], 'an empty list has nowhere to run');
+  list.jumps.length = 0;
+  c.run('CH.msgs = [{id:1}]');
+  c.get('chatRender')(true); frame();
+  assert.deepEqual(JSON.parse(JSON.stringify(list.jumps)), [{top:900, behavior:'instant'}], 'the first messages: at once');
+  list.jumps.length = 0; list.scrollHeight = 1000; list.scrollTop = 780;
+  c.run('CH.msgs = [{id:1},{id:2}]');
+  c.get('chatRender')(false); frame();
+  assert.deepEqual(JSON.parse(JSON.stringify(list.jumps)), [], 'a message arriving while the visitor is at the end is followed smoothly');
+  assert.equal(list.scrollTop, 1000);
+  list.scrollTop = 100; list.scrollHeight = 1100;
+  c.run('CH.msgs = [{id:1},{id:2},{id:3}]');
+  c.get('chatRender')(false); frame();
+  assert.equal(list.scrollTop, 100, 'and a visitor reading earlier messages is left there');
+});
+
 test('the chat list is written again only when its markup changed', async () => {
   const c = await modules(['21-chat-00.js'], {}), draw = c.get('chatDraw'), el = {innerHTML:''};
   assert.equal(draw(el,'<p>a</p>'), true);

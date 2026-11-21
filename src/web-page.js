@@ -1,10 +1,15 @@
 import { security, digest } from './http.js';
 import { getWebUser } from './web-auth.js';
 
+// Besides the site's own scripts, one more is let through: Cloudflare Web Analytics' (beacon.min.js), which
+// Cloudflare puts into every page it serves for this zone. Refused, it was an error in every visitor's console
+// and measured nothing; let through, it reports how pages load and shift in visitors' own browsers (Core Web
+// Vitals in the Cloudflare dashboard). It sends them to /cdn-cgi/rum of the site itself or to
+// cloudflareinsights.com.
 const csp = [
-  "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "default-src 'none'", "script-src 'self' https://static.cloudflareinsights.com", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com", "img-src 'self' https://static-cdn.jtvnw.net https://i.giphy.com https://cdn.discordapp.com data: blob:",
-  "connect-src 'self'", "frame-src https://player.twitch.tv", "base-uri 'none'",
+  "connect-src 'self' https://cloudflareinsights.com", "frame-src https://player.twitch.tv", "base-uri 'none'",
   "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'",
 ].join('; ');
 

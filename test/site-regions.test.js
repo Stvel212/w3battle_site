@@ -83,7 +83,9 @@ test("community page protects scripts and keeps the API host contract", async (t
   const policy = response.headers.get("Content-Security-Policy");
   assert.match(policy, /style-src 'self'/);
   assert.match(policy, /img-src 'self'/);
-  assert.match(policy, /script-src 'self';/);
+  // The site's own scripts and Cloudflare Web Analytics' one; nothing written into the page, nothing else.
+  assert.match(policy, /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
+  assert.match(policy, /connect-src 'self' https:\/\/cloudflareinsights\.com;/);
   assert.doesNotMatch(policy, /unsafe-eval/);
   const html = await response.text();
   assert.match(html, /\/assets\/site-v1\/app-[a-f0-9]+\.js/);

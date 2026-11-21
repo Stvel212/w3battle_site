@@ -1,3 +1,4 @@
+import {STORE_MODELS} from '../public/assets/store/models-v2.js';
 import {localizedStore,storeLanguage,validateTranslations,translateStore} from './web-store-translations.js';
 import {storeImage} from './web-store-images.js';
 import {ApiError,json,readJson,requireUser,requireStaff,requirePosting,assertMutation,textField,integer,rateLimit} from './web-common.js';
@@ -82,7 +83,7 @@ export async function storeRoute(ctx){
     const previous=revision?await db.prepare('SELECT * FROM web_store_services WHERE id=?').bind(id).first():null;
     if(revision&&previous?.revision!==revision)throw new ApiError(409,'store_conflict');
     // Preserve the model when an older admin tab saves a service; only installed models are accepted.
-    const modelKey=option(body.model_key===undefined?(previous?.model_key||''):body.model_key,['','forsaken-paladin']);
+    const modelKey=option(body.model_key===undefined?(previous?.model_key||''):body.model_key,['',...Object.keys(STORE_MODELS)]);
     let translations=validateTranslations(body.translations||{});
     if(body.auto_translate){await rateLimit(ctx,'store-translate',10);translations=await translateStore(ctx.env,db,{source_lang:sourceLang,title,category,description,features:JSON.parse(features)},previous,translations);}
     const values=[modelKey,sourceLang,JSON.stringify(translations),imageId,title,category,description,features,icon,color,days,Number(body.published),sort];

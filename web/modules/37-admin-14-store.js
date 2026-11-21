@@ -23,7 +23,7 @@ function shopEditService(item,categories,done){
   await shopAPI('/admin/store/save',{model_key:fields.model_key.value,auto_translate:true,source_lang:fields.source_lang.value,translations,image_id:imageId,id:data.id,revision:data.revision,title:fields.title.value.trim(),category:fields.category.value.trim(),description:fields.description.value.trim(),features,icon:fields.icon.value,color:fields.color.value,days:Number(fields.days.value),sort_order:Number(fields.sort_order.value),published:fields.published.checked});
   adminToast(shopText('saved'));done();
  });
- form.querySelector('.shop-image-editor').insertAdjacentHTML('afterend',`<label class="shop-form-wide">${shopText('model')}<select name="model_key"><option value="">${shopText('noModel')}</option><option value="forsaken-paladin">Forsaken Paladin · vindorei</option></select></label>`);
+ form.querySelector('.shop-image-editor').insertAdjacentHTML('afterend',`<label class="shop-form-wide">${shopText('model')}<select name="model_key"><option value="">${shopText('noModel')}</option>${Object.entries(STORE_MODELS).map(([key,m])=>`<option value="${esc(key)}">${esc(m.label)} · ${esc(m.author)}</option>`).join('')}</select></label>`);
  form.elements.model_key.value=data.model_key||'';
  form.elements.source_lang.value=data.source_lang||lang;form.elements.translation_locale.value=translationLocale;
  function captureTranslation(){const entry={};for(const field of ['title','category','description']){const value=form.elements['tr_'+field].value.trim();if(value)entry[field]=value;}const features=form.elements.tr_features.value.split('\n').map(v=>v.trim()).filter(Boolean);if(features.length)entry.features=features;translations[translationLocale]=entry;}

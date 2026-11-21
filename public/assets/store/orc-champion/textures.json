@@ -1,0 +1,22 @@
+{
+  "Textures/Black32.blp": "04d34bbda261edcf.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Main_ORM.tif": "ac68e9ebe4869e51.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Main_Diffuse.tif": "a59f9fc92c7f66bb.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Main_Normal.tif": "08ec3fb83c3df23a.webp",
+  "ReplaceableTextures/EnvironmentMap.blp": "492d79c6f13ff5f5.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Fur_Diffuse.tif": "55b49bac67cbef96.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Fur_Normal.tif": "5f3d4e3ae50444b5.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Fur_ORM.tif": "1e1feef56b67b735.webp",
+  "Textures/Orc_Corpse_Diffuse.tif": "cbe922041e35fd9e.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Armor_Diffuse.tif": "ad89f3df73114b57.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Armor_ORM.tif": "9d079aaac9f580b2.webp",
+  "Units/Orc/Grunt/Orc_Grunt_Armor_Normal.tif": "dd4373fbeb81110b.webp",
+  "Textures/Orc_Corpse_ORM.tif": "dc1e95afe256ed59.webp",
+  "Textures/Orc_Corpse_Normal.tif": "bbad68c617961cee.webp",
+  "Units/Creeps/SkeletonOrcChampion/SkeletonOrcChampion_Main_Diffuse.tif": "14d6935eea98c892.webp",
+  "Units/Creeps/SkeletonOrcChampion/SkeletonOrcChampion_Main_Normal.tif": "d190afa6de8d5723.webp",
+  "Units/Creeps/SkeletonOrcChampion/SkeletonOrcChampion_Weapon_Diffuse.tif": "72c088f700b2b658.webp",
+  "Units/Creeps/SkeletonOrcChampion/SkeletonOrcChampion_Weapon_ORM.tif": "05eb5bef3eaa70e7.webp",
+  "Units/Creeps/SkeletonOrcChampion/SkeletonOrcChampion_Main_ORM.tif": "fb51dc8c0db150f6.webp",
+  "Units/Creeps/SkeletonOrcChampion/SkeletonOrcChampion_Weapon_Normal.tif": "33f3e2e4c0d8793f.webp"
+}

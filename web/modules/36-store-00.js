@@ -32,7 +32,7 @@ for(const [locale,dictionary] of Object.entries(window.I18N)){
 }
 const SHOP_GLYPHS={crown:'<path d="m3 7 5 4 4-7 4 7 5-4-2 12H5ZM6 22h12"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h4a4 4 0 0 0 4-4c0-3-4-6-9-6Z"/><circle cx="7" cy="9" r="1"/><circle cx="11" cy="6" r="1"/><circle cx="6" cy="14" r="1"/>',shield:'<path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6ZM8 12l3 3 5-6"/>',gift:'<path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13"/><path d="M12 8S3 8 5 4c2-4 7 4 7 4Zm0 0s9 0 7-4c-2-4-7 4-7 4Z"/>',star:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>'};
 function shopIcon(key){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHOP_GLYPHS[key]||SHOP_GLYPHS.crown}</svg>`;}
-function shopModel(item){return item.model_key==='forsaken-paladin'?{key:item.model_key,poster:'/assets/store/forsaken-paladin/preview.webp',author:'vindorei',source:'https://www.hiveworkshop.com/threads/forsaken-paladin.374245/'}:null;}
+function shopModel(item){return Object.hasOwn(STORE_MODELS,item.model_key)?{...STORE_MODELS[item.model_key],key:item.model_key,poster:'/assets/store/'+item.model_key+'/preview.webp'}:null;}
 function shopMedia(item){const model=shopModel(item);return item.image_id||model?`<img class="shop-product-image" src="${item.image_id?'/store/image?id='+encodeURIComponent(item.image_id):model.poster}" alt="${esc(item.title)}" loading="lazy">`:shopIcon(item.icon);}
 function shopModelPanel(root,item){
  const model=shopModel(item);if(!model)return;
@@ -45,7 +45,7 @@ function shopModelPanel(root,item){
   host.innerHTML=`${shopMedia(item)}<button type="button" class="btn primary" data-model-start>${shopText(error?'retry':'view3d')}</button>${error?`<p role="alert">${shopText('failed3d')}</p>`:''}`;
   host.querySelector('button').onclick=async()=>{
    host.innerHTML=`<p role="status">${shopText('loading3d')}</p>`;
-   try{const {mount}=await import('/assets/store/model-viewer-v1.js');if(!host.isConnected||controller.signal.aborted)return;
+   try{const {mount}=await import('/assets/store/model-viewer-v2.js');if(!host.isConnected||controller.signal.aborted)return;
     await mount(host,model.key,{animation:shopText('animation'),rotate:shopText('rotateModel'),pause:shopText('pauseModel'),play:shopText('playModel'),reset:shopText('resetModel'),zoom:shopText('zoomModel'),animations:{'Stand 1':uiText('Ожидание','Idle'),'Stand Ready 1':uiText('Боевая стойка','Ready'),'Attack 1':uiText('Атака','Attack'),'Walk 1':uiText('Ходьба','Walk'),'Spell 1':uiText('Заклинание','Spell'),'Stand Channel 1':uiText('Поддержание заклинания','Channel'),'Death 1':uiText('Смерть','Death'),'Dissipate':uiText('Исчезновение','Dissipate')}},controller.signal);
    }catch(e){if(host.isConnected&&!controller.signal.aborted)ready(true);}
   };

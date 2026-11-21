@@ -1,0 +1,8 @@
+Fire Protector
+Author(s): vindorei
+Source: https://www.hiveworkshop.com/threads/primal-guardians-keeper-pack.373496/
+
+Warcraft III: Reforged base assets belong to Blizzard Entertainment.
+MDX geometry and animations are unchanged. DDS/BLP textures converted to WebP for browser preview.
+Catalog assignment is a proposed cosmetic replacement, not a completed map integration.
+Public download is not a commercial license; commercial use has not been cleared.

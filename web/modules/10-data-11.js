@@ -4,12 +4,14 @@
 // badges and ranks across the site.
 const POOLS = ["ladder", "w3c"], POOL = { cur: store.get("pool") === "w3c" ? "w3c" : "ladder", lb: {}, at: {} };
 const matchPool = (m) => m && m.src === "w3c" ? "w3c" : "ladder", inPool = (m) => matchPool(m) === POOL.cur;
-async function loadLadderPool(pool = POOL.cur) {
-  if (pool !== "w3c") return loadLadder();
-  if (POOL.lb.w3c && Date.now() - POOL.at.w3c < 60000) return POOL.lb.w3c;
-  return POOL.loading ||= lbPages("/v1/leaderboard?pool=w3c&limit=100").then((all) => (POOL.at.w3c = Date.now(), POOL.lb.w3c = all))
-    .finally(() => { POOL.loading = null; });
+const readPool = () => POOL.loading ||= lbPages("/v1/leaderboard?pool=w3c&limit=100").then((all) => (POOL.at.w3c = Date.now(), POOL.lb.w3c = all))
+  .finally(() => { POOL.loading = null; });
+// The copy held is given at once and a newer one read behind it (heldCopy, web/modules/10-data-04.js).
+function loadLadderPool(pool = POOL.cur, newer) {
+  return pool !== "w3c" ? loadLadder(newer) : heldCopy(POOL.lb.w3c, POOL.at.w3c, readPool, newer);
 }
+// The ladders of the page read again whatever their age, for the timer that keeps the home page current.
+const readLadders = () => Promise.all([readLadder(), POOL.cur === "w3c" ? readPool() : null]);
 const poolLb = (m) => matchPool(m) === "w3c" ? POOL.lb.w3c || null : LB;
 function poolSwitch() {
   return `<div class="poolbar"><span class="lbl" aria-hidden="true">${t("pool.label")}</span><div class="seg poolsw" role="radiogroup" aria-label="${esc(t("pool.label"))}" title="${esc(t("pool.hint"))}">${POOLS.map((p) => `<button type="button" role="radio" data-pool="${p}" aria-checked="${POOL.cur === p}" aria-pressed="${POOL.cur === p}">${t("pool." + p)}</button>`).join("")}</div></div>`;

@@ -51,11 +51,11 @@ async function d2HomeExtras(poolOnly = false) {
     ms = (await loadMatches(true)).filter(inPool), await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);
   } catch {
   }
-  route.current !== "home" || !D2.on || ((async () => {
+  route.current !== "home" || !D2.on || ((async function seasonBox() {
     const box = $("#d2season");
     if (box)
       try {
-        const cur = seasonOf(nowRef()), { to } = seasonRange(cur.y, cur.q), res = await seasonStandings(cur.y, cur.q), { q } = rankSeason(res.players);
+        const cur = seasonOf(nowRef()), { to } = seasonRange(cur.y, cur.q), res = await seasonStandings(cur.y, cur.q, POOL.cur, () => { route.current === "home" && seasonBox(); }), { q } = rankSeason(res.players);
         if (!box.isConnected) return;
         box.innerHTML = `<h2>${t("season.name", { q: seasonNo(cur.y, cur.q) })} · ${cur.y}</h2>${poolSwitch()}<p class="muted small">${countdown(to - nowRef())}</p>
         ${q.length ? `<ol class="d2top">${q.slice(0, 5).map((p) => `<li><span class="d2r r${p.rank}">${p.rank}</span><a href="${href("player", p.tag)}">${playerLabel(p.tag)}</a>${regBadge(p.tag)}<b class="num">${Math.round(p.pts)}</b></li>`).join("")}</ol>` : `<p class="muted">${t("season.noGames")}</p>`}

@@ -35,7 +35,7 @@ pages.home = async function(poolOnly = false) {
     D2.on && d2HomeExtras(true);
   }
   try {
-    const [lb, all] = await Promise.all([loadLadderPool(), loadMatches(true)]), ms = all.filter(inPool),
+    const [lb, all] = await Promise.all([loadLadderPool(POOL.cur, () => { route.current === "home" && pages.home(true); }), loadMatches(true)]), ms = all.filter(inPool),
       // Today starts at 00:00 UTC (03:00 in UTC+3) and counts both sources apart.
       dayStart = Math.floor((Date.now() + MSK_OFF) / DAY) * DAY - MSK_OFF, todays = all.filter((m) => m.t >= dayStart),
       todayW3c = todays.filter((m) => matchPool(m) === "w3c").length, todayN = `${fmtInt(todayW3c)} · ${fmtInt(todays.length - todayW3c)}`, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
@@ -130,13 +130,14 @@ pages.ladder = async function() {
     <div id="lvb"></div><div class="panel"><div class="tablewrap" id="lt">${loadingBox()}</div><div class="pager" id="lp"></div></div></div>
   </main></div>`, app.querySelectorAll("[data-lt]").forEach((b) => b.onclick = () => {
     LTAB = b.dataset.lt, app.querySelectorAll("[data-lt]").forEach((x) => x.setAttribute("aria-selected", x === b)), $("#lseason").hidden = LTAB !== "season", $("#lall").hidden = LTAB !== "all", LTAB === "season" && !$("#lseason").innerHTML && seasonView($("#lseason"));
-  }), LTAB === "season" && loadLadder().catch(() => null).then(() => {
-    loadMatches(!0).then(favRaces).catch(() => {
-    }), seasonView($("#lseason"));
-  });
+  }), LTAB === "season" && (loadMatches(!0).then(favRaces).catch(() => {
+  }), seasonView($("#lseason")));
+  // The season's view reads both ladders itself: waiting here for this one first only put the three
+  // readings in a row.
   let lb;
+  const lt = $("#lt");
   try {
-    lb = await loadLadderPool();
+    lb = await loadLadderPool(POOL.cur, (rows) => { lb = rows, route.current === "ladder" && lt.isConnected && render(); });
   } catch {
     $("#lt").innerHTML = errorBox();
     return;

@@ -1,6 +1,14 @@
-async function seasonStandings(y, q, pool = POOL.cur) {
+// The table held is given at once and a newer one read behind it (heldCopy, web/modules/10-data-04.js);
+// callers asking for one table at once share its reading.
+function seasonStandings(y, q, pool = POOL.cur, newer) {
   const key = seasonKey(y, q) + "/" + pool, cached = SS.cache.get(key);
-  if (cached && Date.now() - cached.fetchedAt < 60000) return cached;
+  return heldCopy(cached, cached ? cached.fetchedAt : 0, () => {
+    let reading = SS.reading.get(key);
+    reading || SS.reading.set(key, reading = readStandings(y, q, pool, key).finally(() => SS.reading.delete(key)));
+    return reading;
+  }, newer, (a, b) => a.matches !== b.matches || a.start !== b.start || heldDiffers(a.players, b.players));
+}
+async function readStandings(y, q, pool, key) {
   const response = await getJSON(`/season/standings?year=${y}&quarter=${q}&pool=${pool}`, { cache: 'no-store' });
   const data = await response.json();
   if (!Array.isArray(data.players)) throw new Error('invalid_season_response');

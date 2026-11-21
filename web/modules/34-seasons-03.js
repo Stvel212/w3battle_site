@@ -51,7 +51,9 @@ async function seasonView(box) {
     els.forEach((el) => el.textContent = countdown(to - nowRef()));
   }, 1e3)), state === "future") return;
   let data;
-  try { data = await Promise.all(PL.map(async (p) => { const [res, lp] = await Promise.all([seasonStandings(SV.y, SV.q, p), loadLadderPool(p)]); return { p, res, lp }; })); }
+  // Drawn from the tables held, the view is drawn again when a newer one arrives.
+  const again = () => { box.isConnected && SV.requestVersion === requestVersion && seasonView(box); };
+  try { data = await Promise.all(PL.map(async (p) => { const [res, lp] = await Promise.all([seasonStandings(SV.y, SV.q, p, again), loadLadderPool(p)]); return { p, res, lp }; })); }
   catch { if (box.isConnected && SV.requestVersion === requestVersion) box.querySelector("#sbody").innerHTML = errorBox(); return; }
   if (!box.isConnected || SV.requestVersion !== requestVersion) return;
   const sb = box.querySelector("#sbody");

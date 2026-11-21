@@ -8,24 +8,47 @@ async function lbPages(url) {
   const rest = await Promise.all(Array.from({ length: total - 1 }, (_, i) => page(i + 2)));
   return [first, ...rest].flatMap((j) => j.players.map(lbRow));
 }
+// A page opened more than a minute after a ladder was read waited for all of it to be read again before
+// it showed anything: 0.4 s on most pages and 1.1 s on the Ladder page (its ladder, then the other
+// rating's and the season's tables). A copy under ten minutes old is now given at once while a newer
+// one is read behind it; a caller whose page shows the copy itself passes `newer` and draws again when
+// that one arrives and is not the same (most are: a ladder changes with a finished game). Right after
+// the page's own correction (MS.exact) the caller waits, as before.
+const HELD_FRESH = 60000, HELD_KEPT = 10 * 60000, heldDiffers = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+function heldCopy(copy, at, read, newer, differs = heldDiffers) {
+  const age = Date.now() - at;
+  if (copy && age < HELD_FRESH) return Promise.resolve(copy);
+  const next = read();
+  if (!copy || !(age < HELD_KEPT) || typeof MS !== "undefined" && MS.exact) return next;
+  next.then((rows) => {
+    try {
+      typeof newer === "function" && differs(copy, rows) && newer(rows);
+    } catch (e) {
+      console.error(e);
+    }
+  }, () => {
+  });
+  return Promise.resolve(copy);
+}
 // Callers that ask while the pages are on their way share that one request: the home page
 // asked three times at once, each for every page.
 let ladderLoading = null;
-function loadLadder() {
-  if (LB && Date.now() - ladderAt < 60000) return Promise.resolve(LB);
+const readLadder = () => ladderLoading ||= lbPages("/v1/leaderboard?limit=100").then((all) => {
   try {
-    const c = JSON.parse(sessionStorage.getItem("lb") || "null");
-    if (c && Date.now() - c.at < 6e4) { ladderAt = c.at; return Promise.resolve(LB = c.rows); }
+    sessionStorage.setItem("lb", JSON.stringify({ at: Date.now(), rows: all }));
   } catch {
   }
-  return ladderLoading ||= lbPages("/v1/leaderboard?limit=100").then((all) => {
-    try {
-      sessionStorage.setItem("lb", JSON.stringify({ at: Date.now(), rows: all }));
-    } catch {
-    }
-    ladderAt = Date.now();
-    return LB = all;
-  }).finally(() => { ladderLoading = null; });
+  ladderAt = Date.now();
+  return LB = all;
+}).finally(() => { ladderLoading = null; });
+function loadLadder(newer) {
+  if (!LB) try {
+    // The copy of this tab from before the page was loaded again.
+    const c = JSON.parse(sessionStorage.getItem("lb") || "null");
+    c && Array.isArray(c.rows) && Date.now() - c.at < HELD_KEPT && (LB = c.rows, ladderAt = c.at);
+  } catch {
+  }
+  return heldCopy(LB, ladderAt, readLadder, newer);
 }
 async function loadPlayer(tag) {
   const fromLb = (await loadLadder().catch(() => [])).find((p) => sameTag(p.tag, tag));

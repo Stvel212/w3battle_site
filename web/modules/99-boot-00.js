@@ -104,13 +104,11 @@ new MutationObserver(() => {
 }).observe(document.body, { childList: !0, subtree: !0 }), setInterval(() => {
   if (loadReplays(), !document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
     if (MS.loading && !MS.done) return;
-    MS.loading = null, LB = null;
-    try {
-      sessionStorage.removeItem("lb");
-    } catch {
-    }
+    MS.loading = null;
+    // The ladder held stays for the visitor's next click: dropping it here made that click wait for a new
+    // one. On the home page a new one is read first, so that its numbers are drawn once.
     // The numbers are drawn into the page as it stands: building the page again restarted the chat and the stream's player.
-    loadMatches().then(() => {
+    Promise.all([loadMatches(), route.current === "home" ? readLadders().catch(() => null) : null]).then(() => {
       route.current === "home" && pages.home(true);
     }).catch(() => {
     });

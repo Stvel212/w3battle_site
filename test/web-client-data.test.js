@@ -91,7 +91,7 @@ test('season boundaries are UTC, minimum is three, and server ranks survive', as
 test('season API failure is an error, never a browser reconstruction', async () => {
   let calls=0, now=1000, available=false;
   const urls=[], POOL={cur:'ladder'};
-  const c=await modules(['34-seasons-00.js','34-seasons-00-api.js'], {
+  const c=await modules(['10-data-04.js','34-seasons-00.js','34-seasons-00-api.js'], {
     SEASON:{TZ_OFFSET_HOURS:0}, Date:class extends Date {static now(){return now;}}, POOL,
     getJSON:async(url)=>{ calls++; urls.push(url); if(!available) throw Error('offline'); return {json:async()=>({players:[{tag:'A#1',pts:1500.123}],matches:1,computedAt:42,policy:{start:1000,minGames:3,tzOffsetHours:0}})}; },
     loadMatches:()=>{throw Error('must not reconstruct');}
@@ -305,6 +305,80 @@ test('callers asking for the ladder at once share one request for its pages', as
   assert.ok(a === b && b === d);
   await load();
   assert.equal(asked.length, 3, 'the loaded ladder is kept for a minute');
+});
+
+test('a ladder held under ten minutes is given at once while a newer one is read behind it', async () => {
+  let now = 1000, reads = 0, offline = false;
+  const asked = [], MS = {exact:false};
+  const c = await modules(['10-data-04.js'], {sessionStorage:{getItem:()=>null,setItem(){}}, MS,
+    Date:class extends Date {static now(){return now;}},
+    getJSON:async url=>{asked.push(url);await null;if(offline)throw Error('offline');
+      return {json:async()=>({players:[{rank:1,battletag:'P#'+url.slice(-1),mmr:1500+reads}],pagination:{total_pages:3}})};}});
+  const load = c.get('loadLadder'), first = await load();
+  assert.equal(asked.length, 3);
+  now += 61000; reads = 1;
+  const arrived = [], given = await load(rows => arrived.push(rows));
+  assert.ok(given === first, 'the visitor is shown the copy held, without waiting');
+  assert.equal(asked.length, 4, 'and a newer one is on its way: its first page is asked for');
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(asked.length, 6);
+  assert.equal(arrived.length, 1, 'the page showing the ladder is told when it arrives');
+  assert.equal(arrived[0][0].mmr, 1501);
+  assert.ok(await load() === arrived[0]);
+  assert.equal(asked.length, 6, 'the newer copy is fresh for a minute');
+  // A reading behind the page that fails leaves the copy held, and nothing is reported as arrived.
+  now += 61000; offline = true;
+  assert.ok(await load(rows => arrived.push(rows)) === arrived[0]);
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(arrived.length, 1);
+  // Right after the page's own correction the newer ladder is waited for.
+  offline = false; reads = 2; MS.exact = true;
+  assert.equal((await load())[0].mmr, 1502);
+  MS.exact = false;
+  now += 61000;
+  await load(rows => arrived.push(rows));
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(arrived.length, 1, 'a newer ladder that says the same is not drawn again');
+  // A copy of ten minutes or more is not shown: the caller waits for the new one, as before.
+  now += 10 * 60000; reads = 3;
+  assert.equal((await load())[0].mmr, 1503);
+});
+
+test('a ladder kept by the tab from before a reload is shown only while under ten minutes old', async () => {
+  const kept = at => JSON.stringify({at, rows:[{tag:'Old#1'}]});
+  const open = async at => { const asked = [];
+    const c = await modules(['10-data-04.js'], {sessionStorage:{getItem:()=>kept(at),setItem(){}},
+      Date:class extends Date {static now(){return 20 * 60000;}},
+      getJSON:async url=>{asked.push(url);await null;return {json:async()=>({players:[{rank:1,battletag:'New#1'}],pagination:{total_pages:1}})};}});
+    return {rows:await c.get('loadLadder')(), asked}; };
+  const recent = await open(15 * 60000), old = await open(5 * 60000);
+  assert.equal(recent.rows[0].tag, 'Old#1');
+  assert.equal(recent.asked.length, 1, 'with a newer one read behind it');
+  assert.equal(old.rows[0].tag, 'New#1');
+});
+
+test("a season's table held is given at once, read once behind the page, and the view told of the newer one", async () => {
+  let now = 1000, calls = 0;
+  const c = await modules(['10-data-04.js','34-seasons-00.js','34-seasons-00-api.js'], {
+    SEASON:{TZ_OFFSET_HOURS:0}, Date:class extends Date {static now(){return now;}}, POOL:{cur:'ladder'},
+    getJSON:async()=>{ const pts = 1500 + ++calls; await null;
+      return {json:async()=>({players:[{tag:'A#1',pts}],matches:1,computedAt:42,policy:{start:1000,minGames:3,tzOffsetHours:0}})}; }});
+  const standings = c.get('seasonStandings'), [a, b] = await Promise.all([standings(2026,4), standings(2026,4)]);
+  assert.equal(calls, 1, 'two callers at once share one reading');
+  assert.ok(a === b);
+  now += 61000;
+  const arrived = [], given = await standings(2026, 4, 'ladder', table => arrived.push(table));
+  assert.equal(given.players[0].pts, 1501, 'the table held');
+  await standings(2026, 4);
+  assert.equal(calls, 2, 'one reading behind the page');
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(arrived.length, 1);
+  assert.equal(arrived[0].players[0].pts, 1502);
+  assert.equal((await standings(2026, 4)).players[0].pts, 1502);
+  now += 61000; calls--;
+  await standings(2026, 4, 'ladder', table => arrived.push(table));
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(arrived.length, 1, 'a newer table that says the same is not drawn again');
 });
 
 test('the chat list is written again only when its markup changed', async () => {

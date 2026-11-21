@@ -1175,6 +1175,16 @@ html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; 
    the middle 1200 px alone, at the same height (79 KB in place of 149; public/assets/home, cut from web/img/hero-bg.webp).
    web/index.html asks for the one or the other with the page. */
 @media (max-width: 760px) { html.d2 .hero.d2hero::before { background-image: url(/assets/home/hero-bg-phone-v1.webp); } }
+/* The top of the home page that the page itself carries (web/index.html; src/web-page.js leaves it out of every
+   other page): the title over the background, shown on a phone as soon as the styles are here, where the code
+   then draws them. Before, a phone showed an empty page until the data and the code, 430 KB, had arrived and run.
+   Not shown wider than a phone: there the header and the columns put the title elsewhere, and the page is fast.
+   The header is given the height the code makes it on a phone, so that the title does not move when it does. */
+html.d2 .hero.d2hero[data-shell] { display: none; }
+@media (max-width: 600px) {
+  html.d2:not(.new-design):not(.no-home-shell) .hero.d2hero[data-shell] { display: block; }
+  html.d2:not(.new-design):not(.no-home-shell) body:has(#app > [data-shell]) header.top { min-height: 91px; box-sizing: border-box; }
+}
 .d2brand { display: inline-block; text-align: center; }
 .d2logo { font: 700 clamp(8rem, 17vw, 16rem)/.8 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; letter-spacing: .04em; color: #efe3cf; text-shadow: 0 0 .12em rgba(255, 120, 40, .45); margin-bottom: .08em; }
 html.d2 .d2hero h1.d2title { margin-top: .25em; }
@@ -1274,6 +1284,15 @@ html.d2 .d2home > #h-me:empty, html.d2 .d2home > :empty { display: none; }
 /* Home hero: the title in the middle of the left area, Reborn centred under the two words, the text and buttons right below it, centred */
 html.d2 .d2hero .d2intro { align-items: center; text-align: center; }
 html.d2 .d2hero .d2intro > .d2brand { margin-top: auto; text-align: center; }
+/* On one column the title stays at the top while the rest of the top is being filled. The block is at least
+   770 px tall and nearly empty at first, so the title was put 85 px lower on a phone, and jumped up when the
+   streamers arrived. With everything loaded it stands where it stood: the block is taller than 770 px then. */
+@media (max-width: 1000px) {
+  html.d2 .d2hero .d2intro > .d2brand { margin-top: 0; }
+  /* Nor is the block's empty height shared between its rows: the streamers stood 73 px lower on a phone and
+     moved up when their list arrived. */
+  html.d2 .d2hero .wrap { align-content: start; }
+}
 html.d2 .d2hero .d2intro > p.lead { margin-top: 18px; max-width: 640px; }
 html.d2 .d2hero .d2intro > .cta { justify-content: center; }
 html.d2 .d2hero .d2intro > .facts { margin-top: auto; align-self: flex-start; }

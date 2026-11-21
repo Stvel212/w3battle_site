@@ -22,6 +22,8 @@
 // Restore the selected mode before the page's first paint, including a hard reload.
 (() => {
  const root=document.documentElement;
+ // An old link of the form /#/ladder is another page than the home page whose top the page carries.
+ if(typeof location!=='undefined'&&/^#\//.test(location.hash))root.classList.add('no-home-shell');
  const key='w3battle:design:v2:'+(root.dataset.designScope||'guest');
  let selected=root.dataset.designDefault==='new'?'new':'classic';
  try{const saved=localStorage.getItem(key);if(saved==='new'||saved==='classic')selected=saved;}catch{}

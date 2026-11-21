@@ -44,6 +44,13 @@ function markNav() {
   });
   mobileNavMark(navKey);
 }
+// The top of the home page that the page carried and shows (web/index.html, a phone only): the code draws the
+// same title in the same place, so the page is not faded in over it.
+function homeCarried() {
+  const carried = app.querySelector("[data-shell]");
+  return !!carried && carried.offsetParent !== null;
+}
+// `still`: the page is drawn again as it stands, without the fade of a page that is opened.
 function route(options = {}) {
   route.generation=(route.generation||0)+1;
   const cleanUrl=cleanPageUrl(new URL(location.href));
@@ -59,7 +66,7 @@ function route(options = {}) {
     }
   }), p = { "": "home", store: "store", members: "members", tree: "tree", ladder: "ladder", matches: "matches", match: "match", player: "player", races: "races", race: "race", stats: "stats", guide: "guide", me: "me", forum: "forum", admin: "admin", tournaments: "tournaments", tournament: "tournament", lab: "lab", tiers: "tiers", builds: "builds", balance: "balance", map: "map", prices: "prices" }[name] || "home";
   navigationPool(p);
-  route.current = p, MS.onUpdate = null, markNav();document.documentElement.setAttribute('data-page',p);if(!options.preserveScroll&&app.animate&&!reducedMotion())app.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});
+  route.current = p, MS.onUpdate = null, markNav();document.documentElement.setAttribute('data-page',p);if(!options.preserveScroll&&!options.still&&!homeCarried()&&app.animate&&!reducedMotion())app.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});
   const titles = { store: t("nav.store"), members: t("nav.members"), tree: t("nav.tree"), ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: rest[0] === "stats" ? t("nav.labstats") : t("nav.lab"), tiers: t("nav.tiers"), builds: t("nav.builds"), balance: t("nav.balance"), map: t("nav.map"), prices: t("nav.prices") };
   document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`, (!options.preserveScroll && window.scrollTo(0, 0));
   return Promise.resolve(pages[p](...rest)).catch(() => {
@@ -116,7 +123,7 @@ new MutationObserver(() => {
     });
   }
 }, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes(), languageHold]).then(() => {
-  shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route();
+  shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
 }), setTimeout(() => {
   loadLadder().catch(() => {
   }), loadMatches().catch(() => {

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import { fixture, webRequest } from './web-auth-helpers.js';
 import { webPage } from '../src/web-page.js';
+import { client } from './web-client-helpers.js';
 
 test('the page tells a visitor who is not signed in, and only the home page asks for its banner', async t => {
   const env = await fixture(t);
@@ -28,13 +29,42 @@ test('the page tells a visitor who is not signed in, and only the home page asks
   assert.ok(styles.match(/html\.d2 \.hero\.d2hero::before \{[^}]*\}/)[0].includes('url(' + tops[0][1] + ')'));
   assert.ok(styles.includes('@media (max-width: 760px) { html.d2 .hero.d2hero::before { background-image: url(' + tops[1][1] + '); } }'));
   await fs.access(new URL('../public' + tops[1][1], import.meta.url));
-  assert.equal(home.match(/rel="preload"/g).length, 3);
+  assert.equal(home.match(/rel="preload"/g).length, 4);
   assert.doesNotMatch(home, /href="[^"]*\/hero\.webp"/, 'not the background of the earlier home page, which is drawn nowhere');
   // The banner drawn by the page is the one asked for: a banner changed in one place only would be downloaded twice.
   const banner = await fs.readFile(new URL('../web/modules/29-home-banner.js', import.meta.url), 'utf8');
   assert.ok(banner.includes(`src="${preload[1]}" srcset="${preload[2]}" sizes="${preload[3]}"`));
   for (const file of preload[2].split(', ').map(part => part.split(' ')[0]))
     await fs.access(new URL('../public' + file, import.meta.url));
+});
+
+test('the home page carries the top that the code will draw, and no other page does', async t => {
+  const env = await fixture(t);
+  const template = await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8');
+  env.ASSETS = { fetch: async () => new Response(template) };
+  const page = async path => (await webPage(webRequest(path), env)).text();
+  const home = await page('/'), carried = home.match(/<div id="app" aria-live="polite">(.*?)<\/div>\n<footer>/s)[1];
+  assert.match(carried, /^<section class="hero d2hero" data-shell>.*<\/section>$/s);
+  assert.doesNotMatch(home, /<!--\/?home-->/, 'the marks around it are for the server');
+  for (const path of ['/ladder', '/matches', '/player/A%231', '/guide']) {
+    const other = await page(path);
+    assert.match(other, /<div id="app" aria-live="polite"><\/div>/, path);
+    assert.doesNotMatch(other, /data-shell|<!--\/?home-->|as="font"/, path);
+  }
+  // The title carried is the title drawn, in every language: the code puts the same words in the same place.
+  const c = await client();
+  const drawn = c.run('d2ModernHomeShell()').match(/<h1 class="d2title">.*?<\/h1>/s)[0];
+  assert.ok(carried.includes('<div class="wrap"><div class="d2intro"><div class="d2brand">' + drawn + '</div></div></div>'));
+  for (const [locale, dictionary] of Object.entries(c.context.window.I18N))
+    assert.equal(dictionary.d2.heroTitle, 'Survival Chaos Reborn', locale);
+  // Shown on a phone only, never in the other design or for an old /#/ link, with the header as tall as the code
+  // makes it; and the title's font is asked for with the page there.
+  const styles = await fs.readFile(new URL('../web/styles/integration.css', import.meta.url), 'utf8');
+  assert.ok(styles.includes('html.d2 .hero.d2hero[data-shell] { display: none; }'));
+  assert.match(styles, /@media \(max-width: 600px\) \{\s*html\.d2:not\(\.new-design\):not\(\.no-home-shell\) \.hero\.d2hero\[data-shell\] \{ display: block; \}/);
+  assert.match(home, /<link rel="preload" as="font" type="font\/otf" data-home-only href="[^"]+friz-quadrata-bold\.otf" media="\(max-width: 600px\)" crossorigin>/);
+  const head = await fs.readFile(new URL('../web/new-design/bootstrap.js', import.meta.url), 'utf8');
+  assert.ok(head.includes("root.classList.add('no-home-shell')"));
 });
 
 test('initial page defaults every visitor to classic design and isolates account preferences', async t => {

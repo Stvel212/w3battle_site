@@ -28,7 +28,7 @@ async function catalog(ctx,admin){
   const where=`${admin?'1':'published=1'} AND (title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR json_extract(translations,?) LIKE ? ESCAPE '\\') AND (?='' OR category=?)`;
   const args=[searchPattern(q),searchPattern(q),translationPath,searchPattern(q),category,category];
   const [items,total,categories]=await Promise.all([
-    db.prepare(`SELECT source_lang,translations,image_id,id,title,category,description,features,icon,color,days,published,sort_order,revision FROM web_store_services WHERE ${where} ORDER BY sort_order,title COLLATE NOCASE,id LIMIT ? OFFSET ?`).bind(...args,size,(page-1)*size).all(),
+    db.prepare(`SELECT model_key,source_lang,translations,image_id,id,title,category,description,features,icon,color,days,published,sort_order,revision FROM web_store_services WHERE ${where} ORDER BY sort_order,title COLLATE NOCASE,id LIMIT ? OFFSET ?`).bind(...args,size,(page-1)*size).all(),
     db.prepare(`SELECT count(*) AS total FROM web_store_services WHERE ${where}`).bind(...args).first(),
     db.prepare(`SELECT category,COALESCE(NULLIF(MAX(json_extract(translations,?)),''),category) AS label,count(*) AS total FROM web_store_services WHERE ${admin?'1':'published=1'} GROUP BY category ORDER BY category COLLATE NOCASE`).bind(translationPath+'.category').all()
   ]);
@@ -58,7 +58,7 @@ export async function storeRoute(ctx){
     if(path.endsWith('/catalog'))return catalog(ctx,admin);
     if(path==='/store/mine'||path==='/admin/store/grants')return grants(ctx,admin);
     if(path==='/store/item'){
-      const row=await db.prepare('SELECT source_lang,translations,image_id,id,title,category,description,features,icon,color,days,published FROM web_store_services WHERE id=? AND published=1').bind(identifier(url.searchParams.get('id'))).first();
+      const row=await db.prepare('SELECT model_key,source_lang,translations,image_id,id,title,category,description,features,icon,color,days,published FROM web_store_services WHERE id=? AND published=1').bind(identifier(url.searchParams.get('id'))).first();
       if(!row)throw new ApiError(404,'service_not_found');return json(view(row,storeLanguage(url.searchParams.get('lang')||'ru')));
     }
     throw new ApiError(405,'method_not_allowed');
@@ -81,14 +81,16 @@ export async function storeRoute(ctx){
     if(body.auto_translate!==undefined&&typeof body.auto_translate!=='boolean')throw new ApiError(400,'invalid_store_translations');
     const previous=revision?await db.prepare('SELECT * FROM web_store_services WHERE id=?').bind(id).first():null;
     if(revision&&previous?.revision!==revision)throw new ApiError(409,'store_conflict');
+    // Preserve the model when an older admin tab saves a service; only installed models are accepted.
+    const modelKey=option(body.model_key===undefined?(previous?.model_key||''):body.model_key,['','forsaken-paladin']);
     let translations=validateTranslations(body.translations||{});
     if(body.auto_translate){await rateLimit(ctx,'store-translate',10);translations=await translateStore(ctx.env,db,{source_lang:sourceLang,title,category,description,features:JSON.parse(features)},previous,translations);}
-    const values=[sourceLang,JSON.stringify(translations),imageId,title,category,description,features,icon,color,days,Number(body.published),sort];
+    const values=[modelKey,sourceLang,JSON.stringify(translations),imageId,title,category,description,features,icon,color,days,Number(body.published),sort];
     if(revision===0){
-      await write(ctx,db.prepare(`INSERT INTO web_store_services(id,source_lang,translations,image_id,title,category,description,features,icon,color,days,published,sort_order,created_by,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id,...values,ctx.user.id,ctx.now,ctx.now),'store.create',id,title);
+      await write(ctx,db.prepare(`INSERT INTO web_store_services(id,model_key,source_lang,translations,image_id,title,category,description,features,icon,color,days,published,sort_order,created_by,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(id,...values,ctx.user.id,ctx.now,ctx.now),'store.create',id,title);
     }else{
-      await write(ctx,db.prepare(`UPDATE web_store_services SET source_lang=?,translations=?,image_id=?,title=?,category=?,description=?,features=?,icon=?,color=?,days=?,published=?,sort_order=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?`).bind(...values,ctx.now,id,revision),'store.edit',id,title);
+      await write(ctx,db.prepare(`UPDATE web_store_services SET model_key=?,source_lang=?,translations=?,image_id=?,title=?,category=?,description=?,features=?,icon=?,color=?,days=?,published=?,sort_order=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?`).bind(...values,ctx.now,id,revision),'store.edit',id,title);
     }
     return json({ok:true,id,revision:revision+1});
   }
@@ -104,8 +106,8 @@ export async function storeRoute(ctx){
     const service=await db.prepare('SELECT title FROM web_store_services WHERE id=? AND published=1').bind(serviceId).first();
     if(!service)throw new ApiError(404,'service_not_found');
     const expires=days?ctx.now+days*86400000:null;
-    await write(ctx,db.prepare(`INSERT INTO web_store_grants(id,service_id,user_id,source_lang,translations,image_id,title,category,description,features,icon,color,days,granted_by,granted_at,expires_at,note)
-      SELECT ?,s.id,?,s.source_lang,s.translations,s.image_id,s.title,s.category,s.description,s.features,s.icon,s.color,?,?,?,?,? FROM web_store_services s
+    await write(ctx,db.prepare(`INSERT INTO web_store_grants(id,service_id,user_id,model_key,source_lang,translations,image_id,title,category,description,features,icon,color,days,granted_by,granted_at,expires_at,note)
+      SELECT ?,s.id,?,s.model_key,s.source_lang,s.translations,s.image_id,s.title,s.category,s.description,s.features,s.icon,s.color,?,?,?,?,? FROM web_store_services s
       WHERE s.id=? AND s.published=1 AND NOT EXISTS (SELECT 1 FROM web_store_grants g WHERE g.service_id=s.id AND g.user_id=? AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at>?))`)
       .bind(id,target.id,days,ctx.user.id,ctx.now,expires,note,serviceId,target.id,ctx.now),'store.grant',target.battletag,service.title+' · '+(days?days+' days':'permanent'));
     return json({ok:true,id});

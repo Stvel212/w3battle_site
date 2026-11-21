@@ -1,0 +1,9 @@
+Forsaken Paladin (main model, not portrait)
+Author: vindorei
+Source: https://www.hiveworkshop.com/threads/forsaken-paladin.374245/
+Resource: 167139, published September 2026
+
+Original model and custom textures by vindorei; Warcraft III game textures by Blizzard Entertainment.
+Web preview textures are converted to WebP at a maximum of 1024 pixels.
+The original MDX animation and geometry are unchanged.
+The source download's readme requests credit to the author.

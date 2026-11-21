@@ -1,0 +1,16 @@
+.shop-model-art{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.shop-model-stage{width:100%;min-width:0;min-height:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;background:radial-gradient(ellipse at 50% 65%,#513c653b,transparent 65%)}
+.shop-model-stage>.shop-product-image{width:100%;height:320px;object-fit:contain}
+.shop-model-stage.is-ready{padding:0;gap:0}
+.shop-model-viewport{width:100%;height:430px;background:radial-gradient(ellipse at 50% 88%,#0005,transparent 45%)}
+.shop-model-viewport canvas{display:block;width:100%;height:100%;cursor:grab!important;touch-action:pan-y;outline-offset:-4px}
+.shop-model-viewport canvas:active{cursor:grabbing!important}
+.shop-model-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:center;width:100%;padding:12px;background:var(--shop-bg);border-top:1px solid var(--line);color:var(--shop-ink)}
+.shop-model-controls label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;min-width:0}
+.shop-model-controls select,.shop-model-controls button{border:1px solid var(--line);border-radius:10px;min-height:38px;padding:7px 11px;color:var(--shop-ink);background:var(--shop-card);font:inherit;cursor:pointer}
+.shop-model-controls select{max-width:190px}.shop-model-controls input{width:110px;accent-color:var(--shop-tone)}
+.shop-model-hint{padding:9px 12px;text-align:center;color:var(--shop-muted);font-size:12px}
+.shop-model-credit{margin:0;padding:12px 16px;text-align:center;font-size:12px;color:var(--shop-muted);border-top:1px solid var(--line);width:100%}
+.shop-model-credit a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.shop-model-stage [role=alert]{font-size:13px;text-align:center;color:var(--shop-ink)}
+@media(max-width:600px){.shop-model-stage{min-height:340px}.shop-model-viewport{height:340px}.shop-model-stage>.shop-product-image{height:260px}.shop-model-controls{gap:8px}.shop-model-controls select{max-width:150px}}

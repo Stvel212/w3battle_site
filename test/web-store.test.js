@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {fixture,webRequest} from './web-auth-helpers.js';
 import {webRoute} from '../src/web-router.js';
 import {ApiError} from '../src/http.js';
@@ -11,6 +12,37 @@ async function call(env,path,user,body,extra={}){
 }
 const service=(overrides={})=>({id:crypto.randomUUID(),title:'VIP',category:'Privileges',description:'A community service',features:['First benefit','Second benefit'],icon:'crown',color:'gold',days:30,published:true,sort_order:0,revision:0,...overrides});
 const grant=s=>({id:crypto.randomUUID(),service_id:s.id,battletag:'alice#1234',days:30,note:'Internal staff note'});
+
+test('model migration seeds one editable multilingual service for the existing owner',async t=>{
+ const env=await fixture(t);
+ env.db.prepare("UPDATE web_users SET battletag='Deadnoobs#21401' WHERE battletag='alice#1234'").run();
+ const migration=readFileSync(new URL('../migrations/0089_store_models.sql',import.meta.url),'utf8');
+ const seed=migration.slice(migration.indexOf('INSERT INTO web_store_services'));
+ env.db.exec(seed);env.db.exec(seed);
+ const item=env.db.prepare("SELECT * FROM web_store_services WHERE model_key='forsaken-paladin'").get();
+ assert.ok(item);assert.equal(item.published,1);assert.equal(item.days,0);
+ assert.equal(env.db.prepare('SELECT count(*) AS n FROM web_store_services').get().n,1);
+ for(const locale of ['en','de','fr','uk','pl','pt-BR','sr','ko','zh']){
+  const response=await(await call(env,'/store/item?id='+item.id+'&lang='+locale)).json();
+  assert.equal(response.title,'Forsaken Paladin');assert.notEqual(response.category,item.category);
+  assert.equal(response.features.length,3);assert.equal(response.model_key,'forsaken-paladin');
+ }
+});
+
+test('installed 3D models are validated, editable and preserved in grants and older admin saves',async t=>{
+ const env=await fixture(t),s=service({model_key:'forsaken-paladin'});
+ assert.equal((await call(env,'/admin/store/save','alice',s)).status,403);
+ assert.equal((await call(env,'/admin/store/save','admin',{...s,model_key:'https://evil.test/model.js'})).status,400);
+ assert.equal((await call(env,'/admin/store/save','admin',s)).status,200);
+ assert.equal((await(await call(env,'/store/item?id='+s.id)).json()).model_key,s.model_key);
+ assert.equal((await(await call(env,'/store/catalog')).json()).items[0].model_key,s.model_key);
+ const oldTab={...s,revision:1};delete oldTab.model_key;
+ assert.equal((await call(env,'/admin/store/save','admin',oldTab)).status,200);
+ assert.equal((await call(env,'/admin/store/grant','admin',grant(s))).status,200);
+ assert.equal((await call(env,'/admin/store/save','admin',{...s,revision:2,model_key:''})).status,200);
+ assert.equal((await(await call(env,'/store/mine','alice')).json()).items[0].model_key,'forsaken-paladin');
+ assert.equal((await(await call(env,'/store/item?id='+s.id)).json()).model_key,'');
+});
 
 test('automatic translations are cached, searched and switched across catalog, detail and personal inventory',async t=>{
  const env=await fixture(t),calls=[];env.AI={run:async(model,input)=>{calls.push(input);assert.equal(model,'@cf/meta/m2m100-1.2b');return {translated_text:input.target_lang+':'+input.text};}};

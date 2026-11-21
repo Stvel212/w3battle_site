@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {timelineDisplayCode} from '../web/catalog-display.js';
-import {applyCatalogBuild} from '../web/catalog-build.js';
+import {applyCatalogBuild, selectCatalogBuild} from '../web/catalog-build.js';
 
 const base = new URL('../web/games/survival-chaos/', import.meta.url);
 const read = name => JSON.parse(fs.readFileSync(new URL(name, base), 'utf8'));
@@ -105,4 +105,48 @@ test('timeline race changes are applied in order, including records without a fi
   const events=[first,before,repick,after];
   assert.equal(timelineDisplayCode(before,[],races,codes,events),races.A198.barrack2);
   assert.equal(timelineDisplayCode(after,[],races,codes,events),races.A193.barrack2);
+});
+
+test("a game's build is chosen as by listing every row's entries, which the page did for every bonus of every game", () => {
+  // The rule as it was written before the bonus codes of a row were found once (web/catalog-build.js).
+  const roles = {UP_FORT2:'castle2',UP_FORT3:'castle3',UP_BARRACK2:'barrack2',UP_BARRACK3:'barrack3',UP_BARRACK4:'barrack4'};
+  const listed = (match, all) => {
+    const events = match.tl?.e || [];
+    const candidates = all.filter(build => {
+      const races = Object.fromEntries(match.players.map(p => [p.slot, p.initRace || p.race]));
+      for (const [slot, type, raw] of events) {
+        if (type === 'INITIAL_RACE' || type === 'REPICK_RACE') races[slot] = raw;
+        const row = build.races[races[slot]];
+        if (!row) continue;
+        if (roles[type] && row[roles[type]] !== raw) return false;
+        if (type === 'PICK_BONUS' && !Object.entries(row).some(([role, code]) => role.startsWith('bonus[') && code === raw)) return false;
+      }
+      for (const player of match.players) {
+        const row = build.races[player.race];
+        if (row && player.bonus.some(raw => !Object.entries(row).some(([role, code]) => role.startsWith('bonus[') && code === raw))) return false;
+      }
+      return true;
+    });
+    if (candidates.length === 1) return candidates[0];
+    return candidates.find(b => b.map.endsWith(`_${match.ver}.w3x`)) || candidates.at(-1) || all.at(-1);
+  };
+  const fixtures = JSON.parse(fs.readFileSync(new URL('./fixtures/catalog-build-matches.json', import.meta.url), 'utf8'));
+  const games = fixtures.map(fixture => fixture.match);
+  // Every bonus of every race of every build, alone and beside one that no build has; and codes that are not
+  // bonuses of the row: a building of it, a name every object has, nothing.
+  for (const build of builds) for (const [race, row] of Object.entries(build.races)) {
+    const bonuses = Object.entries(row).filter(([role]) => role.startsWith('bonus[')).map(([, code]) => code);
+    for (const bonus of [...bonuses.map(code => [code]), bonuses, [bonuses[0], 'zzzz'], [row.castle2], ['constructor'], ['toString'], [undefined], []])
+      for (const ver of ['1.59', '1.59a', 'unknown'])
+        games.push({ver, players:[{slot:0, race, bonus}, {slot:1, race:'none', bonus:['zzzz']}],
+          tl:{e:[[0,'PICK_BONUS',bonus[0]], [0,'UP_FORT2',row.castle2], [1,'REPICK_RACE',race], [1,'PICK_BONUS',bonuses.at(-1)]]}});
+  }
+  assert.ok(games.length > 1000);
+  const chosen = new Set();
+  for (const game of games) {
+    const build = selectCatalogBuild(game, builds);
+    assert.equal(build, listed(game, builds), JSON.stringify(game).slice(0, 200));
+    chosen.add(build.id);
+  }
+  assert.deepEqual([...chosen].sort(), builds.map(build => build.id).sort(), 'the games tried choose every build');
 });

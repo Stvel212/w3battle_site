@@ -397,6 +397,20 @@ test('a visitor the page says is not signed in is not asked about again', async 
   assert.equal(member.user.battletag, 'A#1');
 });
 
+test('favourite races are counted once for a list of games, and again for another list', async () => {
+  const c = await modules(['20-ui-11.js'], {});
+  const game = (tag, race, place) => ({hasStats:true, players:[{tag, race, place}]});
+  const games = [game('A#1','hum',1), game('A#1','hum',2), game('a#1','orc',1), {hasStats:false, players:[{tag:'A#1', race:'elf', place:1}]}];
+  c.get('favRaces')(games);
+  const counted = c.get('FAV');
+  assert.deepEqual(JSON.parse(JSON.stringify(counted.get('a#1'))), {hum:{n:2,w:1}, orc:{n:1,w:1}});
+  c.get('favRaces')(games);
+  assert.ok(c.get('FAV') === counted, 'the same list is not counted again');
+  c.get('favRaces')([...games, game('B#2','hum',1)]);
+  assert.ok(c.get('FAV') !== counted, 'another list is');
+  assert.equal(c.get('FAV').get('b#2').hum.n, 1);
+});
+
 test('the chat list is written again only when its markup changed', async () => {
   const c = await modules(['21-chat-00.js'], {}), draw = c.get('chatDraw'), el = {innerHTML:''};
   assert.equal(draw(el,'<p>a</p>'), true);

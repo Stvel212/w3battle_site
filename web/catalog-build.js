@@ -1,5 +1,20 @@
 const roles = {UP_FORT2:'castle2',UP_FORT3:'castle3',UP_BARRACK2:'barrack2',UP_BARRACK3:'barrack3',UP_BARRACK4:'barrack4'};
 
+// The codes a race's row lists as bonuses, found once a row. They were looked for by listing all of the row's
+// 47 entries again for every bonus of every player of every game, against every build: 0.4 s of a first
+// visit's 6,000 games, the largest single piece of work the page did then. A row is the catalogue's own
+// object and is never changed.
+const bonusCodes = new WeakMap();
+function isBonus(row, code) {
+  let codes = bonusCodes.get(row);
+  if (!codes) {
+    codes = new Set();
+    for (const role of Object.keys(row)) if (role.startsWith('bonus[')) codes.add(row[role]);
+    bonusCodes.set(row, codes);
+  }
+  return codes.has(code);
+}
+
 export function selectCatalogBuild(match, builds) {
   const latest=builds.at(-1);
   const events=match.tl?.e || [];
@@ -11,11 +26,11 @@ export function selectCatalogBuild(match, builds) {
       const row=build.races[races[slot]];
       if(!row) continue;
       if(roles[type] && row[roles[type]]!==raw) return false;
-      if(type==='PICK_BONUS' && !Object.entries(row).some(([role,code])=>role.startsWith('bonus[') && code===raw)) return false;
+      if(type==='PICK_BONUS' && !isBonus(row,raw)) return false;
     }
     for(const player of match.players){
       const row=build.races[player.race];
-      if(row && player.bonus.some(raw=>!Object.entries(row).some(([role,code])=>role.startsWith('bonus[') && code===raw))) return false;
+      if(row && player.bonus.some(raw=>!isBonus(row,raw))) return false;
     }
     return true;
   });

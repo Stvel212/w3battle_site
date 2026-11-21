@@ -1,6 +1,10 @@
-let FAV = null;
+// The races each player picks most, counted over all the games given. Counted once for a list: the home page
+// asked twice at once and every page asks again, for the list the history keeps until a game changes
+// (web/modules/10-data-03.js makes a new list then).
+let FAV = null, FAV_OF = null;
 function favRaces(ms) {
-  FAV = /* @__PURE__ */ new Map(), ms.forEach((m) => {
+  if (FAV && ms === FAV_OF) return;
+  FAV_OF = ms, FAV = /* @__PURE__ */ new Map(), ms.forEach((m) => {
     m.hasStats && m.players.forEach((p) => {
       if (!p.race) return;
       const k = p.tag.toLowerCase(), r = FAV.get(k) || {}, x = r[p.race] || (r[p.race] = { n: 0, w: 0 });

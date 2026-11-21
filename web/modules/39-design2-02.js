@@ -72,9 +72,12 @@ function d2Lang() {
   menu.popover = 'auto';
   menu.setAttribute('role','dialog');
   menu.setAttribute('aria-label','🌐');
-  menu.innerHTML = languageOptions.map(option => '<button type="button" data-locale="'+option[0]+'" title="'+option[3]+'" aria-label="'+option[3]+'">'+languageLabel(option)+'</button>').join('');
   menu.addEventListener('beforetoggle',event=>{
     if(event.newState !== 'open')return;
+    // The list is written when it is first opened, and its flags are asked for then: written with the page,
+    // it had every page ask for all ten flags at its start, the Serbian one alone 54 KB (its file draws the
+    // whole coat of arms).
+    menu.firstChild || (menu.innerHTML = languageOptions.map(option => '<button type="button" data-locale="'+option[0]+'" title="'+option[3]+'" aria-label="'+option[3]+'">'+languageLabel(option)+'</button>').join(''));
     const rect = button.getBoundingClientRect();
     const width=Math.min(124,innerWidth-24),height=Math.min(languageOptions.length*36+10,innerHeight-24);
     const inRail=!!button.closest('.preview-rail-footer');

@@ -2088,13 +2088,17 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
   html.d2 .top .tools > #userchip { flex: 1 1 0; min-width: 0; }
 }
 
-/* Side menu top row: the collapse button beside the language selector, both a little smaller and away from the logo. */
+/* Side menu top row: the collapse button beside the language selector, both a little smaller and away from the logo.
+   The language button is its flag alone here, 24 px square, and the collapse button stands clear of it on its
+   right: with its arrow the language button reached 26 px under the collapse button, which took the clicks
+   meant for the arrow and folded the menu away. */
 @media (min-width: 1200px) {
-  html.d2 .railbtn { top: 22px; left: calc(var(--rail-w) - 42px); width: 24px; height: 24px; border-radius: 6px; }
+  html.d2 .railbtn { top: 22px; left: calc(var(--rail-w) - 32px); width: 24px; height: 24px; border-radius: 6px; }
   html.d2 .railbtn svg { width: 15px; height: 15px; }
   html.d2.railmin .railbtn { left: 12px; top: 12px; width: 30px; height: 30px; }
   html.d2.railmin .railbtn svg { width: 18px; height: 18px; }
-  html.d2 .brandrow #lang { margin-right: 32px; padding: 2px 8px 2px 3px; gap: 4px; font-size: .75rem; min-height: 24px; }
+  html.d2 .brandrow #lang { margin-right: 27px; padding: 3px; gap: 0; justify-content: center; min-width: 24px; min-height: 24px; font-size: .75rem; }
+  html.d2 .brandrow #lang > span { display: none; }
   html.d2 .brandrow #lang img { width: 16px; height: 16px; }
   html.d2 .brandrow .brand { margin-right: 8px; }
 }

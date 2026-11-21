@@ -34,7 +34,8 @@ function d2FitChat() {
 }
 let d2FitWired = !1;
 async function d2HomeExtras(poolOnly = false) {
-  d2FitChat(), requestAnimationFrame(d2FitChat);
+  // Measured in the frame: measuring at once laid the page just written out on the spot.
+  requestAnimationFrame(d2FitChat);
   if (!d2FitWired) {
     d2FitWired = !0, typeof addEventListener === "function" && addEventListener("resize", d2FitChat);
     typeof ResizeObserver === "function" && new ResizeObserver(d2FitChat).observe(document.body);

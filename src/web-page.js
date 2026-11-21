@@ -10,14 +10,15 @@ const csp = [
 
 export async function webPage(request, env) {
   if (!env.ASSETS) return new Response('Website unavailable', { status: 503, headers: security });
-  const url = new URL(request.url);
+  const url = new URL(request.url), home = url.pathname === '/';
   url.pathname = '/index.html'; url.search = '';
   const asset = await env.ASSETS.fetch(new Request(url, { method: 'GET' }));
-  let user = null;
+  let user = null, signedOut = false;
   if (env.DB) {
     try {
       const db = env.DB.withSession ? env.DB.withSession('first-primary') : env.DB;
       user = await getWebUser(request, env, db);
+      signedOut = !user;
     } catch { /* The public page must remain available during an authentication outage. */ }
   }
   const design = 'classic';
@@ -33,6 +34,11 @@ export async function webPage(request, env) {
   headers.set('Content-Security-Policy', csp);
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   const html = request.method === 'HEAD' ? null : (await asset.text())
-    .replace(/<html\b/i, `<html data-design-default="${design}" data-design-scope="${scope}"`);
+    // The home page's banner is asked for with the page; other pages do not show it.
+    .replace(home ? '' : /<link\b[^>]*\bdata-home-only\b[^>]*>\n?/g, '')
+    // A visitor found not signed in is told so here: the page then does not ask /auth/me, whose answer
+    // to them is 401 (a request and an error in the console on every load). When the lookup failed the
+    // page is told nothing and asks.
+    .replace(/<html\b/i, `<html data-design-default="${design}" data-design-scope="${scope}"${signedOut ? ' data-signed-out' : ''}`);
   return new Response(html, { status: asset.status, headers });
 }

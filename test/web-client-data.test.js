@@ -381,6 +381,22 @@ test("a season's table held is given at once, read once behind the page, and the
   assert.equal(arrived.length, 1, 'a newer table that says the same is not drawn again');
 });
 
+test('a visitor the page says is not signed in is not asked about again', async () => {
+  let asked = 0;
+  const run = async dataset => { const AUTHED = {battletag:'A#1'};
+    const c = await modules(['20-ui-05.js'], {document:{documentElement:{dataset}},
+      fetch:async()=>{asked++;return {status:200,json:async()=>AUTHED};}});
+    await c.get('checkAuth')();
+    return c.get('AUTH'); };
+  const guest = await run({signedOut:''});
+  assert.equal(asked, 0);
+  assert.equal(guest.user, null);
+  assert.ok(guest.available && guest.checked);
+  const member = await run({designScope:'abc'});
+  assert.equal(asked, 1, 'anyone else is looked up as before');
+  assert.equal(member.user.battletag, 'A#1');
+});
+
 test('the chat list is written again only when its markup changed', async () => {
   const c = await modules(['21-chat-00.js'], {}), draw = c.get('chatDraw'), el = {innerHTML:''};
   assert.equal(draw(el,'<p>a</p>'), true);

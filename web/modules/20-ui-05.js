@@ -1,5 +1,10 @@
 const AUTH = { user: null, available: !1, checked: !1 };
 async function checkAuth() {
+  // The page says when nobody is signed in (src/web-page.js): asking again only brought a 401.
+  if (typeof document !== "undefined" && document.documentElement && document.documentElement.dataset && "signedOut" in document.documentElement.dataset) {
+    AUTH.available = AUTH.checked = !0;
+    return;
+  }
   try {
     const r = await fetch("/auth/me", { credentials: "same-origin", headers: { Accept: "application/json" }, cache: "no-store" });
     if (r.status === 200) {

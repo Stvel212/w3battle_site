@@ -5,6 +5,27 @@ import vm from 'node:vm';
 import { fixture, webRequest } from './web-auth-helpers.js';
 import { webPage } from '../src/web-page.js';
 
+test('the page tells a visitor who is not signed in, and only the home page asks for its banner', async t => {
+  const env = await fixture(t);
+  const template = await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8');
+  env.ASSETS = { fetch: async () => new Response(template) };
+  const page = async (path, user) => (await webPage(webRequest(path, {user}), env)).text();
+  const home = await page('/'), ladder = await page('/ladder');
+  assert.match(home, /<html data-design-default="classic" data-design-scope="guest" data-signed-out /);
+  assert.doesNotMatch(await page('/', 'alice'), /data-signed-out/);
+  // A lookup that failed says nothing: the page then asks /auth/me itself.
+  assert.doesNotMatch(await (await webPage(webRequest('/', {user:'alice'}), {...env, DB:{prepare(){throw Error('down');}}})).text(), /data-signed-out/);
+  const preload = home.match(/<link rel="preload" as="image" data-home-only href="([^"]+)" imagesrcset="([^"]+)" imagesizes="([^"]+)"/);
+  assert.ok(preload, 'the home page asks for its banner with the page');
+  assert.doesNotMatch(ladder, /data-home-only/);
+  assert.match(ladder, /hero\.webp/, 'the rest of the head is left as it is');
+  // The banner drawn by the page is the one asked for: a banner changed in one place only would be downloaded twice.
+  const banner = await fs.readFile(new URL('../web/modules/29-home-banner.js', import.meta.url), 'utf8');
+  assert.ok(banner.includes(`src="${preload[1]}" srcset="${preload[2]}" sizes="${preload[3]}"`));
+  for (const file of preload[2].split(', ').map(part => part.split(' ')[0]))
+    await fs.access(new URL('../public' + file, import.meta.url));
+});
+
 test('initial page defaults every visitor to classic design and isolates account preferences', async t => {
   const env = await fixture(t);
   env.ASSETS = { fetch: async () => new Response('<!doctype html><html lang="en"><head></head><body></body></html>', {headers:{ETag:'shared', 'Content-Length':'88'}}) };

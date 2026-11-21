@@ -99,7 +99,7 @@ legacyHash(), window.addEventListener("w3l:route", onRoute), window.addEventList
 let hydRaf = 0;
 new MutationObserver(() => {
   hydRaf || (hydRaf = requestAnimationFrame(() => {
-    hydRaf = 0, hydrate(app), countries.hydrate(document);
+    hydRaf = 0, hydrate(app), countries.hydrate(document), nfxWatch(document);
   }));
 }).observe(document.body, { childList: !0, subtree: !0 }), setInterval(() => {
   if (loadReplays(), !document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {

@@ -73,6 +73,8 @@ html.d2 .d2chat .chside { max-height: 520px; }
 .nfx-shadow:not([style]) { --nc: #b48cff; }
 @keyframes nfx-flow { to { background-position: 200% center; } }
 @keyframes nfx-pulse { 50% { text-shadow: 0 0 10px var(--nc), 0 0 20px var(--nc); } }
+/* Out of view (web/modules/20-ui-08.js): the browser redrew every animated name on every frame, seen or not. */
+.nfx-off { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { .nfx { animation: none !important; } }
 
 /* Name effect editor */

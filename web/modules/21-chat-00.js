@@ -17,13 +17,20 @@ function chatMsg(m) {
       ${CH.me && CH.me.admin ? `<button type="button" class="cdel" data-del="${m.id}" title="${esc(t("chat.del"))}">✕</button><button type="button" class="cdel" data-mute="${esc(m.bt)}" title="${esc(t("chat.mute"))}">🔇</button><button type="button" class="cdel" data-fx="${esc(m.bt)}" title="${esc(t("chat.fx.edit"))}">✨</button>` : ""}
       </span>${chatQuote(m.media?.reply)}${m.text ? `<span class="cx${emojiOnly(m.text) ? " cx-emoji" : ""}">${esc(m.text)}</span>` : ""}${chatMedia(m)}${socialMedia(m.media)}${me()? `<button type="button" data-chat-reply="${m.id}" title="${chatWords(uiText("Ответить"),"Reply")}">↩</button>`:""}</span></div>`;
 }
+// Reading or setting the scroll position right after the page was written makes the browser lay all of it
+// out on the spot, and again for the frame once the rest is written: the position is read only when it
+// decides something, and set in the frame, which lays the page out anyway.
+function chatToEnd(list) {
+  const go = () => { list.scrollTop = list.scrollHeight; };
+  typeof requestAnimationFrame === "function" ? requestAnimationFrame(go) : go();
+}
 function chatRender(scroll) {
   const list = $("#chlist");
   if (!list) return;
-  const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+  const atBottom = !scroll && list.scrollHeight - list.scrollTop - list.clientHeight < 40;
   // The poll brings the same messages nearly every time: the list is built again only when what it shows changed.
-  if (!chatDraw(list, CH.msgs.length ? CH.msgs.map(chatMsg).join("") : `<div class="empty">${t("chat.empty")}</div>`)) { scroll && (list.scrollTop = list.scrollHeight); chatOnlineDraw(); return; }
-  (scroll || atBottom) && (list.scrollTop = list.scrollHeight), list.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => chatAdmin("/chat/delete", { id: +b.dataset.del })), list.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => chatAdmin("/chat/mute", { battletag: b.dataset.mute, minutes: 60 })), list.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
+  if (!chatDraw(list, CH.msgs.length ? CH.msgs.map(chatMsg).join("") : `<div class="empty">${t("chat.empty")}</div>`)) { scroll && chatToEnd(list); chatOnlineDraw(); return; }
+  (scroll || atBottom) && chatToEnd(list), list.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => chatAdmin("/chat/delete", { id: +b.dataset.del })), list.querySelectorAll("[data-mute]").forEach((b) => b.onclick = () => chatAdmin("/chat/mute", { battletag: b.dataset.mute, minutes: 60 })), list.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
   chatOnlineDraw();
 }
 function chatOnlineDraw() {

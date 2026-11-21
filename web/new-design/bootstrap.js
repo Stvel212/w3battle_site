@@ -19,6 +19,40 @@
  script.addEventListener('error',()=>{script.dataset.failed='1';});
  document.head.append(script);
 })();
+// The home page's data and code are started from here: src/web-page.js sends them for that page as two
+// `link data-start` lines, which ask for the files with the page, in place of two deferred scripts. When
+// the page shows the top of the home page that it carries (a phone), they are started once that first
+// picture has reached the screen. Run before it - and on a fast line they arrived in time to - the code
+// took the first frame's time and replaced the title and the background before they were ever shown.
+// Nothing is waited for when no carried top is shown or the page is not visible, and never longer than a
+// second. Every other page has its deferred scripts as before and nothing to start here.
+(() => {
+ if(typeof document.addEventListener!=='function')return;
+ let started=false;
+ const start=()=>{
+  if(started)return;
+  started=true;
+  for(const link of document.querySelectorAll('link[data-start]')){
+   const script=document.createElement('script');
+   script.src=link.href;script.async=false;
+   document.body.append(script);
+  }
+ };
+ const ready=()=>{
+  if(!document.querySelector('link[data-start]'))return;
+  const top=document.querySelector('#app > [data-shell]');
+  if(!top||top.offsetParent===null||document.visibilityState!=='visible'||typeof PerformanceObserver!=='function')return start();
+  try{
+   new PerformanceObserver((list,observer)=>{
+    if(!list.getEntriesByName('first-contentful-paint').length)return;
+    observer.disconnect();start();
+   }).observe({type:'paint',buffered:true});
+  }catch{return start();}
+  document.addEventListener('visibilitychange',start,{once:true});
+  setTimeout(start,1000);
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
+})();
 // Restore the selected mode before the page's first paint, including a hard reload.
 (() => {
  const root=document.documentElement;

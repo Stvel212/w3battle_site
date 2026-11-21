@@ -36,6 +36,10 @@ export async function webPage(request, env) {
   const html = request.method === 'HEAD' ? null : (await asset.text())
     // The home page's banner is asked for with the page; other pages do not show it.
     .replace(home ? '' : /<link\b[^>]*\bdata-home-only\b[^>]*>\n?/g, '')
+    // The home page's data and code are asked for with the page and started by the script of its head, after
+    // the first frame when the page shows the top it carries (web/new-design/bootstrap.js): for that they are
+    // two lines to start from, at the priority of the deferred scripts they stand for. Other pages keep theirs.
+    .replace(home ? /<script src="(\/assets\/site-v1\/(?:data|app)-[a-f0-9]{16}\.js)" defer><\/script>/g : '', home ? '<link rel="preload" as="script" href="$1" fetchpriority="low" data-start>' : '')
     // So is the top of the home page that the page carries to be shown before the code runs (web/index.html).
     .replace(home ? /<!--\/?home-->/g : /<!--home-->[\s\S]*?<!--\/home-->/g, '')
     // A visitor found not signed in is told so here: the page then does not ask /auth/me, whose answer

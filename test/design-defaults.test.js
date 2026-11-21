@@ -67,6 +67,73 @@ test('the home page carries the top that the code will draw, and no other page d
   assert.ok(head.includes("root.classList.add('no-home-shell')"));
 });
 
+test('the home page is sent its data and code as two lines to start from, every other page as deferred scripts', async t => {
+  const env = await fixture(t);
+  const scripts = '<script src="/assets/site-v1/data-0123456789abcdef.js" defer></script>\n<script src="/assets/site-v1/app-fedcba9876543210.js" defer></script>';
+  const template = (await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8')).replace('<!--SCRIPTS-->', scripts);
+  env.ASSETS = { fetch: async () => new Response(template) };
+  const page = async path => (await webPage(webRequest(path), env)).text();
+  const home = await page('/');
+  assert.deepEqual([...home.matchAll(/<link rel="preload" as="script" href="([^"]+)" fetchpriority="low" data-start>/g)].map(m => m[1]),
+    ['/assets/site-v1/data-0123456789abcdef.js', '/assets/site-v1/app-fedcba9876543210.js'], 'the data before the code');
+  assert.doesNotMatch(home, /<script[^>]*(?:data|app)-[a-f0-9]{16}\.js/);
+  for (const path of ['/ladder', '/matches', '/guide']) {
+    const other = await page(path);
+    assert.ok(other.includes(scripts), path);
+    assert.doesNotMatch(other, /data-start/, path);
+  }
+});
+
+test("the head's script starts the home page's data and code: after the first frame when the carried top is shown, at once otherwise", async () => {
+  const bootstrap = (await fs.readFile(new URL('../web/new-design/bootstrap.js', import.meta.url), 'utf8'))
+    .replaceAll('__LANGUAGE_PACKS__', '{}').replaceAll('__LANGUAGES__', '["ru","en"]');
+  // A page as the head's script meets it: still being read, with or without the two lines and the carried top.
+  const open = ({ lines = 2, top = 'shown', visible = true, observer = true } = {}) => {
+    const started = [], on = {}, timers = [], watching = [];
+    const links = ['/data.js', '/app.js'].slice(0, lines).map(href => ({ href }));
+    const document = { readyState: 'loading', visibilityState: visible ? 'visible' : 'hidden',
+      documentElement: { dataset: {}, classList: { add() {} } }, head: { append() {} },
+      body: { append(node) { started.push([node.src, node.async]); } },
+      createElement: () => ({ dataset: {}, addEventListener() {} }),
+      addEventListener(type, fn) { on[type] = fn; },
+      querySelector: selector => selector === 'link[data-start]' ? links[0] ?? null
+        : selector === '#app > [data-shell]' ? (top === 'none' ? null : { offsetParent: top === 'shown' ? {} : null }) : null,
+      querySelectorAll: selector => selector === 'link[data-start]' ? links : [] };
+    class Observer { constructor(fn) { this.fn = fn; } observe(options) { watching.push([this, options]); } disconnect() { this.gone = true; } }
+    vm.runInContext(bootstrap, vm.createContext({ window: {}, document, localStorage: { getItem: () => null },
+      setTimeout: (fn, ms) => timers.push([fn, ms]), ...(observer ? { PerformanceObserver: Observer } : {}) }));
+    on.DOMContentLoaded();
+    const paint = name => watching[0][0].fn({ getEntriesByName: asked => asked === name ? [{}] : [] }, watching[0][0]);
+    return { started, on, timers, watching, paint };
+  };
+  const both = [['/data.js', false], ['/app.js', false]];
+  // Another page: nothing to start.
+  assert.deepEqual(open({ lines: 0 }).started, []);
+  // The home page with no top shown (a wide screen, the other design), or not visible, or no way to learn of the frame: at once.
+  for (const page of [{ top: 'none' }, { top: 'hidden' }, { visible: false }, { observer: false }])
+    assert.deepEqual(open(page).started, both, JSON.stringify(page));
+  // The carried top is shown: the first frame is waited for.
+  const waiting = open();
+  assert.deepEqual(waiting.started, []);
+  assert.deepEqual({ ...waiting.watching[0][1] }, { type: 'paint', buffered: true });
+  waiting.paint('first-paint');
+  assert.deepEqual(waiting.started, [], 'a paint with nothing in it is not the frame');
+  waiting.paint('first-contentful-paint');
+  assert.deepEqual(waiting.started, both, 'in their order, each run when it has arrived');
+  assert.equal(waiting.watching[0][0].gone, true);
+  // Started once, whatever else comes after.
+  waiting.timers[0][0](); waiting.on.visibilitychange();
+  assert.deepEqual(waiting.started, both);
+  // No frame comes (a window that draws nothing): never held longer than a second; nor once the page is hidden.
+  const capped = open();
+  assert.equal(capped.timers[0][1], 1000);
+  capped.timers[0][0]();
+  assert.deepEqual(capped.started, both);
+  const hidden = open();
+  hidden.on.visibilitychange();
+  assert.deepEqual(hidden.started, both);
+});
+
 test('initial page defaults every visitor to classic design and isolates account preferences', async t => {
   const env = await fixture(t);
   env.ASSETS = { fetch: async () => new Response('<!doctype html><html lang="en"><head></head><body></body></html>', {headers:{ETag:'shared', 'Content-Length':'88'}}) };

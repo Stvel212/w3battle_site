@@ -7,7 +7,9 @@
 <meta name="description" content="Warcraft III community ladders, matches, tournaments and discussions. Survival Chaos is now active.">
 <meta name="theme-color" content="#15110e">
 <!-- The home page's pictures: the background of its top (.hero.d2hero::before, web/styles/integration.css)
-     and the banner (web/modules/29-home-banner.js). The server leaves these lines out of every other page. -->
+     and the banner (web/modules/29-home-banner.js); on a phone also the title's font, for the top that the
+     page carries below. The server leaves these lines out of every other page. -->
+<link rel="preload" as="font" type="font/otf" data-home-only href="/assets/site-v1/art-b43a7c0b5232d26c/fonts/friz-quadrata-bold.otf" media="(max-width: 600px)" crossorigin>
 <link rel="preload" as="image" data-home-only href="/assets/site-v1/art-b43a7c0b5232d26c/img/hero-bg.webp" media="(min-width: 760.01px)" fetchpriority="high">
 <link rel="preload" as="image" data-home-only href="/assets/home/hero-bg-phone-v1.webp" media="(max-width: 760px)" fetchpriority="high">
 <link rel="preload" as="image" data-home-only href="/assets/banners/survival-chaos-20261129-v4-1100.webp" imagesrcset="/assets/banners/survival-chaos-20261129-v4-1100.webp 1100w, /assets/banners/survival-chaos-20261129-v4.webp 2172w" imagesizes="(max-width: 1100px) 95vw, 78vw" fetchpriority="high">
@@ -17,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Optional fonts must never block parsing or application startup. -->
 <link id="web-fonts" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=PT+Serif:wght@400;700&display=swap">
-<link rel="stylesheet" href="/assets/site-v1/style-d02c95d41b674c57.css">
-<script src="/assets/site-v1/design-mode-daac107cff7cff61.js"></script>
+<link rel="stylesheet" href="/assets/site-v1/style-2ba4ea49655223e2.css">
+<script src="/assets/site-v1/design-mode-64b67da9ea00373e.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -26,9 +28,9 @@
   <nav class="nav" id="nav" aria-label="Navigation"></nav>
   <div class="tools"><a class="btn bnet sm" id="login" href="/me" hidden>Sign in</a><a class="chipbtn userchip" id="userchip" href="/" hidden></a></div>
 </div></header>
-<div id="app" aria-live="polite"></div>
+<div id="app" aria-live="polite"><!--home--><section class="hero d2hero" data-shell><div class="wrap"><div class="d2intro"><div class="d2brand"><h1 class="d2title"><span class="d2t1">Survival Chaos</span><span class="d2t2">Reborn</span></h1></div></div></div></section><!--/home--></div>
 <footer><div class="wrap" id="foot"></div></footer>
 <script src="/assets/site-v1/data-8352e1e959dea8c7.js" defer></script>
-<script src="/assets/site-v1/app-3edef0cabd613731.js" defer></script>
+<script src="/assets/site-v1/app-5ad502a213e819fa.js" defer></script>
 </body>
 </html>

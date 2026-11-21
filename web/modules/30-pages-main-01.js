@@ -126,7 +126,7 @@ pages.matches = async function() {
   function render() {
     
     const rows = filtered(), pageRows = rows.slice((MF.page - 1) * MF.per, MF.page * MF.per);
-    $("#mfound").innerHTML = `<span class="lbl">${t("matches.allGames")}</span> <b class="num">${fmtInt(MS.list.length)}</b>${rows.length !== MS.list.length ? ` · ${t("matches.found", { n: fmtInt(rows.length), m: fmtInt(MS.list.length) })}` : ""}`, $("#ml").innerHTML = rows.length ? MF.view === "table" ? archiveTable(pageRows) : `<div class="matches">${pageRows.map((m) => matchCard(m)).join("")}</div>` : `<div class="panel empty">${t("matches.none")}</div>`;
+    $("#mfound").innerHTML = `<span class="lbl">${t("matches.allGames")}</span> <b class="num">${fmtInt(MS.list.length)}</b>${rows.length !== MS.list.length ? ` · ${t("matches.found", { n: fmtInt(rows.length), m: fmtInt(MS.list.length) })}` : ""}${loadingNote()}`, $("#ml").innerHTML = rows.length ? MF.view === "table" ? archiveTable(pageRows) : `<div class="matches">${pageRows.map((m) => matchCard(m)).join("")}</div>` : `<div class="panel empty">${t("matches.none")}</div>`;
     const pg = $("#mm");
     pg.innerHTML = pager(rows.length), pg.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => {
       MF.page = +b.dataset.pg, render(), $("#mfound").scrollIntoView({ block: "start" });

@@ -116,5 +116,5 @@ function designButtons() {
   }), skinPlace(k, tools), k.setAttribute("aria-label", t("d2.skin")), k.title = t("d2.skinHint"),
   skinPlace(k, tools), k.innerHTML = `<button type="button" data-skin="${D2.skin}" title="${t("d2.skins." + D2_SKINS[(D2_SKINS.indexOf(D2.skin) + 1) % D2_SKINS.length])}" aria-label="${t("d2.skin")}: ${t("d2.skins." + D2.skin)}"><i class="skdot sk-${D2.skin}" aria-hidden="true"></i><span aria-hidden="true">⇄</span></button>`) : k && k.remove();
   let s = $("#d2search");
-  D2.on ? (s || (s = document.createElement("button"), s.id = "d2search", s.type = "button", s.className = "d2search", document.querySelector(".top .wrap").insertBefore(s, $("#nav")), s.onclick = () => palette()), s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>${t("d2.search")}</span><kbd>Ctrl K</kbd>`) : s && s.remove();
+  D2.on ? (s || (s = document.createElement("button"), s.id = "d2search", s.type = "button", s.className = "d2search", document.querySelector(".top .wrap").insertBefore(s, $("#nav"))), s.onclick = () => palette(), s.setAttribute("aria-label", t("d2.search")), s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>${t("d2.search")}</span><kbd>Ctrl K</kbd>`) : s && s.remove();
 }

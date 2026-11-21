@@ -48,7 +48,7 @@
   .mobile-dock-item:hover, .mobile-dock-item[aria-current="page"] { color: var(--fg); background: var(--ember-soft); text-decoration: none; }
   .mobile-dock-item[aria-current="page"] svg { stroke-width: 2.6; }
   .mobile-dock .mobile-menu-toggle { align-self: start; transform: translateY(-12px); min-height: 70px; margin-inline: 3px; background: var(--ember); color: var(--bg); border: 1px solid color-mix(in srgb, var(--ember) 70%, white); border-radius: 18px; box-shadow: 0 4px 12px #0003; }
-  html.red .mobile-menu-toggle { color: #fff; }
+  html.red .mobile-menu-toggle { color: #fff; background: #df3020; }
   .mobile-menu-toggle svg { width: 29px; height: 29px; color: inherit; transition: transform .15s; }
   .mobile-menu-toggle[aria-expanded="true"] svg { transform: rotate(45deg); }
   .mobile-menu { position: fixed; inset: 0; z-index: 1200; }

@@ -1989,7 +1989,7 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .chat .cm,.chat .cm.mine{display:grid;grid-template-columns:42px minmax(0,1fr);width:100%;max-width:100%;justify-self:stretch;gap:10px;padding:7px 12px;box-sizing:border-box;align-items:start;border-radius:4px;position:relative}
 .chat .cm:hover{background:#ffffff04}
 .chat .cm .cb,.chat .cm.mine .cb{padding:0;background:none;border:0;box-shadow:none;border-radius:0;min-width:0}
-.chat .ct{font-size:10px;padding-top:3px;padding-bottom:0;color:#828690;text-align:right}
+.chat .ct{font-size:10px;padding-top:3px;padding-bottom:0;color:#9498a5;text-align:right}
 .chat-heading{display:flex;flex-wrap:wrap;align-items:center;gap:3px;min-height:20px}
 .chat .cn{font-size:13px;line-height:20px}.chat .cr{font-size:10px}.chat .cx{font-size:14px;margin-top:1px;line-height:1.4}
 .chat .cm [data-chat-reply],.chat .cm [data-chat-personal]{font-size:12px;min-height:22px;padding:1px 6px;margin-top:2px;color:#8c929f}
@@ -2094,7 +2094,7 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
   html.d2 .railbtn svg { width: 15px; height: 15px; }
   html.d2.railmin .railbtn { left: 12px; top: 12px; width: 30px; height: 30px; }
   html.d2.railmin .railbtn svg { width: 18px; height: 18px; }
-  html.d2 .brandrow #lang { margin-right: 32px; padding: 2px 8px 2px 3px; gap: 4px; font-size: .75rem; }
+  html.d2 .brandrow #lang { margin-right: 32px; padding: 2px 8px 2px 3px; gap: 4px; font-size: .75rem; min-height: 24px; }
   html.d2 .brandrow #lang img { width: 16px; height: 16px; }
   html.d2 .brandrow .brand { margin-right: 8px; }
 }

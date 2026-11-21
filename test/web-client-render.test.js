@@ -140,6 +140,20 @@ test("a live stream is played once the visitor has done something on the page, a
   assert.doesNotMatch(box.innerHTML,/strwait/,'only a live stream waits for the visitor');
 });
 
+test("the match history says nothing of a failure while its days are still read", async () => {
+  const c=await client();
+  // The first reading of a visit: the list may be an older copy, and the days are on their way.
+  c.run('MS.stale=true; MS.refreshing=true; MS.done=false; MS.daysTotal=22; MS.daysLoaded=5');
+  assert.equal(c.get('loadNote')(),'','no line above the filters that would leave again');
+  assert.match(c.get('loadingNote')(),/^ · <span class="muted" id="loadnote">/,'the reading is told in the line of the count');
+  // The reading ended with a day that could not be had.
+  c.run('MS.refreshing=false; MS.done=true');
+  assert.match(c.get('loadNote')(),/^<p class="note">/);
+  assert.equal(c.get('loadingNote')(),'');
+  c.run('MS.stale=false');
+  assert.equal(c.get('loadNote')(),'');
+});
+
 test('the complete guide is bundled and renders with the authoritative MMR rules', async () => {
   const c = await client();
   await c.get('pages.guide')();

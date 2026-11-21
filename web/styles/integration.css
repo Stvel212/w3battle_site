@@ -1192,6 +1192,13 @@ html.d2 .hero.d2hero[data-shell] { display: none; }
   html.d2:not(.new-design):not(.no-home-shell) .hero.d2hero[data-shell] { display: block; }
   html.d2:not(.new-design):not(.no-home-shell) body:has(#app > [data-shell]) header.top { min-height: 91px; box-sizing: border-box; }
 }
+/* The page's room is a window high from the first frame, so the footer starts below the window and the scroll bar
+   is there before anything is drawn. A page not drawn yet was the header with the footer right under it; drawn,
+   it sent the footer out of sight (0.04-0.13 of a shift at every page), and on a large screen, where a page's
+   first state is shorter than the window, the scroll bar came with the data and moved everything 7 px to the
+   left: one shift of 0.79-0.84 (measured at 1920x1080 and 2560x1300 on /ladder and /matches). Visitors' own
+   browsers reported it for the whole site: CLS 0.77 at the 75th percentile, 54% of page loads poor. */
+#app { min-height: 100vh; }
 .d2brand { display: inline-block; text-align: center; }
 .d2logo { font: 700 clamp(8rem, 17vw, 16rem)/.8 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; letter-spacing: .04em; color: #efe3cf; text-shadow: 0 0 .12em rgba(255, 120, 40, .45); margin-bottom: .08em; }
 html.d2 .d2hero h1.d2title { margin-top: .25em; }

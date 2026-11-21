@@ -96,6 +96,8 @@ legacyHash(), window.addEventListener("w3l:route", onRoute), window.addEventList
   if (!isPagePath(raw)) return;
   e.preventDefault(), nav(raw);
 });
+// The visitor's language pack, when one is on its way (web/modules/06-language-pack.js).
+const languageHold = languageAtStart();
 let hydRaf = 0;
 new MutationObserver(() => {
   hydRaf || (hydRaf = requestAnimationFrame(() => {
@@ -113,7 +115,7 @@ new MutationObserver(() => {
     }).catch(() => {
     });
   }
-}, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes()]).then(() => {
+}, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes(), languageHold]).then(() => {
   shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route();
 }), setTimeout(() => {
   loadLadder().catch(() => {
@@ -126,5 +128,5 @@ document.addEventListener('error', event => {
   if (image?.matches?.('img.cflag')) image.hidden = true;
 }, true);
 shell();
-route();
+languageHold ? languageHold.then(() => { shell(), route(); }) : route();
 newsInit();

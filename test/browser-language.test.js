@@ -104,3 +104,56 @@ test('the page asks for a pack once, adopts it when it arrives, and is not held 
   assert.equal(await silent, false);
   assert.deepEqual(adopted, ['de', 'de']);
 });
+
+test('the first draw waits for a pack on its way, for a moment only, and Russian and English wait for nothing', async () => {
+  const start = async (browserLanguage, packs = {}) => {
+    const scripts = [], timers = [];
+    const page = await modules(['00-core-01.js', '06-language-pack.js'], {
+      window: { I18N: { en: {}, ru: {}, de: {} }, matchMedia: () => ({ addEventListener() {} }),
+        W3_INTERFACE: { packs, packFiles: { de: '/i18n-de.js' }, adopt: () => true } },
+      navigator: { languages: [browserLanguage] }, localStorage: { getItem: () => null, setItem() {} }, setTimeout: fn => timers.push(fn),
+      document: { querySelector: () => null, head: { append(node) { scripts.push(node); } },
+        createElement: () => { const on = {}; return { dataset: {}, on, addEventListener(type, fn) { on[type] = fn; } }; } } });
+    return { page, scripts, timers, packs, hold: page.get('languageAtStart')() };
+  };
+  for (const language of ['ru', 'en']) {
+    const { page, hold, scripts } = await start(language);
+    assert.equal(hold, null, language);
+    assert.equal(scripts.length, 0);
+    assert.equal(page.get('languageDrawn'), true);
+  }
+  assert.equal((await start('de', { de: {} })).hold, null, 'a pack that is here');
+  // The pack arrives: the page is drawn then.
+  const arriving = await start('de');
+  assert.equal(arriving.scripts.length, 1, 'asked for once, by the module itself');
+  assert.equal(arriving.page.get('languageDrawn'), false);
+  arriving.packs.de = {}; arriving.scripts[0].on.load();
+  await arriving.hold;
+  assert.equal(arriving.page.get('languageDrawn'), true);
+  // The pack is slow: the page is drawn in English after the wait.
+  const slow = await start('de');
+  slow.timers.forEach(fire => fire());
+  await slow.hold;
+  assert.equal(slow.page.get('languageDrawn'), true);
+});
+
+test("drawing the page again for a pack that arrived late saves nothing: the language may be the browser's, not a choice", async () => {
+  const values = new Map(), drawn = [];
+  const classList = { add() {}, remove() {} };
+  const page = await modules(['00-core-01.js', '39-design2-02.js'], {
+    window: { I18N: { en: {}, ru: {}, de: {} }, matchMedia: () => ({ addEventListener() {} }), scrollTo() {} },
+    navigator: { languages: ['de-DE'] },
+    localStorage: { getItem: key => values.get(key) ?? null, setItem(key, value) { values.set(key, value); } },
+    app: { style: {}, offsetHeight: 10, querySelectorAll: () => [], querySelector: () => null, contains: () => false },
+    document: { documentElement: { classList } }, location: { pathname: '/' }, scrollX: 0, scrollY: 0,
+    shell: () => drawn.push('shell'), route: Object.assign(async () => { drawn.push('route'); }, {}) });
+  assert.equal(page.get('lang'), 'de');
+  await page.run("langSet('de', true)");
+  assert.deepEqual(drawn, ['shell', 'route'], 'the page is drawn again');
+  assert.equal(values.has('lang'), false, 'and nothing is saved');
+  await page.run("langSet('de')");
+  assert.equal(values.get('lang'), 'de', 'choosing it is saved, as before');
+  await page.run("langSet('ru')");
+  assert.equal(page.get('lang'), 'ru');
+  assert.equal(values.get('lang'), 'ru');
+});

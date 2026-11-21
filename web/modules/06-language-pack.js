@@ -26,11 +26,21 @@ function languagePack(code) {
 function languagePackAdopt(code) {
   return window.W3_INTERFACE.adopt(code), true;
 }
+// The first draw of the page waits a moment for a pack that is on its way (web/modules/99-boot-00.js): drawn
+// at once the page would be in English and then drawn again. Nothing to wait for (Russian, English, a pack
+// that is here) answers null, and the page is drawn at once, as before.
+const LANGUAGE_FIRST_WAIT = 1500;
+let languageDrawn = false;
+function languageAtStart() {
+  const face = window.W3_INTERFACE, drawn = () => { languageDrawn = true; };
+  if (!face || !face.packFiles || !face.packFiles[lang] || languagePackHere(lang)) return drawn(), null;
+  return Promise.race([languagePack(lang), new Promise((resolve) => setTimeout(resolve, LANGUAGE_FIRST_WAIT))]).then(drawn, drawn);
+}
 // A pack that arrived after the page was drawn in its language: the page is drawn again, as on a change
 // of language. Every pack's file ends with this event.
 typeof addEventListener === "function" && addEventListener("w3-language-pack", () => {
   const face = window.W3_INTERFACE;
   for (const code of Object.keys(face.packFiles || {}))
-    languagePackHere(code) && face.adopt(code) && code === lang && typeof langSet === "function" && langSet(code, true);
+    languagePackHere(code) && face.adopt(code) && code === lang && languageDrawn && typeof langSet === "function" && langSet(code, true);
 });
 window.W3_INTERFACE && languagePack(lang);

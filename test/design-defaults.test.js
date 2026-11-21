@@ -88,8 +88,8 @@ test("the head's script starts the home page's data and code: after the first fr
   const bootstrap = (await fs.readFile(new URL('../web/new-design/bootstrap.js', import.meta.url), 'utf8'))
     .replaceAll('__LANGUAGE_PACKS__', '{}').replaceAll('__LANGUAGES__', '["ru","en"]');
   // A page as the head's script meets it: still being read, with or without the two lines and the carried top.
-  const open = ({ lines = 2, top = 'shown', visible = true, observer = true } = {}) => {
-    const started = [], on = {}, timers = [], watching = [];
+  const open = ({ lines = 2, top = 'shown', visible = true, observer = true, pictures = false } = {}) => {
+    const started = [], on = {}, timers = [], watching = [], carried = top === 'none' ? null : { offsetParent: top === 'shown' ? {} : null };
     const links = ['/data.js', '/app.js'].slice(0, lines).map(href => ({ href }));
     const document = { readyState: 'loading', visibilityState: visible ? 'visible' : 'hidden',
       documentElement: { dataset: {}, classList: { add() {} } }, head: { append() {} },
@@ -97,14 +97,16 @@ test("the head's script starts the home page's data and code: after the first fr
       createElement: () => ({ dataset: {}, addEventListener() {} }),
       addEventListener(type, fn) { on[type] = fn; },
       querySelector: selector => selector === 'link[data-start]' ? links[0] ?? null
-        : selector === '#app > [data-shell]' ? (top === 'none' ? null : { offsetParent: top === 'shown' ? {} : null }) : null,
+        : selector === '#app > [data-shell]' ? carried : null,
       querySelectorAll: selector => selector === 'link[data-start]' ? links : [] };
     class Observer { constructor(fn) { this.fn = fn; } observe(options) { watching.push([this, options]); } disconnect() { this.gone = true; } }
+    if (pictures) Observer.supportedEntryTypes = ['paint', 'largest-contentful-paint'];
     vm.runInContext(bootstrap, vm.createContext({ window: {}, document, localStorage: { getItem: () => null },
       setTimeout: (fn, ms) => timers.push([fn, ms]), ...(observer ? { PerformanceObserver: Observer } : {}) }));
     on.DOMContentLoaded();
     const paint = name => watching[0][0].fn({ getEntriesByName: asked => asked === name ? [{}] : [] }, watching[0][0]);
-    return { started, on, timers, watching, paint };
+    const largest = entry => watching[1][0].fn({ getEntries: () => [entry] }, watching[1][0]);
+    return { started, on, timers, watching, paint, largest, carried };
   };
   const both = [['/data.js', false], ['/app.js', false]];
   // Another page: nothing to start.
@@ -132,6 +134,23 @@ test("the head's script starts the home page's data and code: after the first fr
   const hidden = open();
   hidden.on.visibilitychange();
   assert.deepEqual(hidden.started, both);
+  // Where the browser tells when the page's largest picture is shown, the top's background is waited for as well:
+  // it may reach the screen a frame after the title.
+  const picture = open({ pictures: true });
+  assert.deepEqual({ ...picture.watching[1][1] }, { type: 'largest-contentful-paint', buffered: true });
+  picture.paint('first-contentful-paint');
+  picture.largest({ url: '', element: picture.carried });
+  picture.largest({ url: '/other.webp', element: {} });
+  assert.deepEqual(picture.started, [], 'the title alone, or a picture of something else, is not it');
+  picture.largest({ url: '/hero-bg.webp', element: picture.carried });
+  assert.deepEqual(picture.started, both);
+  // And a third of a second past the first frame at most.
+  const late = open({ pictures: true });
+  late.paint('first-contentful-paint');
+  assert.deepEqual(late.started, []);
+  assert.equal(late.timers.at(-1)[1], 300);
+  late.timers.at(-1)[0]();
+  assert.deepEqual(late.started, both);
 });
 
 test('initial page defaults every visitor to classic design and isolates account preferences', async t => {

@@ -135,5 +135,7 @@ document.addEventListener('error', event => {
   if (image?.matches?.('img.cflag')) image.hidden = true;
 }, true);
 shell();
-languageHold ? languageHold.then(() => { shell(), route(); }) : route();
+// The first draw is not faded in: there is no page before it to fade from, and what is first drawn
+// unseen is not counted as shown - the home page's top counted half a second after the first frame.
+languageHold ? languageHold.then(() => { shell(), route({ still: true }); }) : route({ still: true });
 newsInit();

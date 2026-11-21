@@ -24,6 +24,9 @@
 // the page shows the top of the home page that it carries (a phone), they are started once that first
 // picture has reached the screen. Run before it - and on a fast line they arrived in time to - the code
 // took the first frame's time and replaced the title and the background before they were ever shown.
+// The background may reach the screen a frame after the title (its file arrived 5 ms late in one measured
+// load, and the code replaced it then): where the browser tells when the page's largest picture is shown,
+// that is waited for as well, a third of a second past the first frame at most.
 // Nothing is waited for when no carried top is shown or the page is not visible, and never longer than a
 // second. Every other page has its deferred scripts as before and nothing to start here.
 (() => {
@@ -43,10 +46,16 @@
   const top=document.querySelector('#app > [data-shell]');
   if(!top||top.offsetParent===null||document.visibilityState!=='visible'||typeof PerformanceObserver!=='function')return start();
   try{
+   const pictures=(PerformanceObserver.supportedEntryTypes||[]).includes('largest-contentful-paint');
    new PerformanceObserver((list,observer)=>{
     if(!list.getEntriesByName('first-contentful-paint').length)return;
-    observer.disconnect();start();
+    observer.disconnect();
+    if(pictures)setTimeout(start,300);else start();
    }).observe({type:'paint',buffered:true});
+   if(pictures)new PerformanceObserver((list,observer)=>{
+    if(!list.getEntries().some(entry=>entry.url&&entry.element===top))return;
+    observer.disconnect();start();
+   }).observe({type:'largest-contentful-paint',buffered:true});
   }catch{return start();}
   document.addEventListener('visibilitychange',start,{once:true});
   setTimeout(start,1000);

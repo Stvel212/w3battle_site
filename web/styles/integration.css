@@ -592,6 +592,13 @@ html.d2 .d2home .sec-h h2 { font-size: 1.65rem; }
 html.d2 .d2home #h-streams { padding: 14px; gap: 10px; }
 html.d2 .d2home #h-streams .strstage { width: 100%; max-width: 400px; justify-self: center; }
 html.d2 .d2home #h-streams .strcover { min-height: 180px; }
+/* A live stream before the visitor's first action (web/modules/40-streams-02.js): its picture in the box of the
+   player that takes its place, so that nothing below moves then. */
+.strcover.strwait, html.d2 .d2home #h-streams .strcover.strwait { aspect-ratio: 16 / 9; min-height: 0; }
+.strwait .strcov-in { gap: 6px; padding: 8px 12px; }
+.strwait .strtitle, .strwait .strtw { display: none; }
+/* On a narrow phone the box is too low for the channel's picture above its name and the button. */
+@media (max-width: 420px) { .strwait .strava.big { display: none; } }
 html.d2 .d2home #h-streams .strlist { max-height: 156px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 html.d2 .d2home #h-streams .strsel { padding: 5px 8px; gap: 8px; }
 html.d2 .d2home #h-streams .strava { width: 30px; height: 30px; font-size: 1rem; }

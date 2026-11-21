@@ -3,13 +3,37 @@
 // list switch between streamers. Statuses refresh every 90 seconds without
 // interrupting a playing stream.
 const strKey = (s) => s.platform + ":" + (s.channel || s.url);
+// A live stream is played once the visitor has done something on the page: moved the pointer, touched it,
+// turned the wheel or pressed a key. Put in as the page opened, Twitch's player took 2 MB and two seconds of
+// the processor from every visitor of the home page whenever a streamer was live, wanted or not (in a
+// PageSpeed run: 1,938 KiB, every long task of the page, five cookies of another site and an error of the
+// player in the console). Until then the stream is its picture in the player's own box, with the button
+// that plays it.
+const strPlays = (cur) => cur.live && STR.awake || STR.play === strKey(cur);
+function strWake() {
+  if (STR.awake) return;
+  STR.awake = true;
+  const box = typeof document !== "undefined" && document.querySelector && document.querySelector("#h-streams");
+  box && box.querySelector && box.querySelector(".strwait") && streamsPanel(box, "stage").catch(() => {
+  });
+}
+if (typeof addEventListener === "function") {
+  // A pointer that only lies on the page is not the visitor's action: it has to move.
+  let lay = null;
+  const moved = (e) => {
+    lay ? Math.abs(e.clientX - lay[0]) + Math.abs(e.clientY - lay[1]) > 4 && strWake() : lay = [e.clientX, e.clientY];
+    STR.awake && removeEventListener("pointermove", moved, true);
+  };
+  addEventListener("pointermove", moved, { passive: true, capture: true });
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(type, strWake, { once: true, passive: true, capture: true });
+}
 function strPlayerHtml(cur, d) {
   const canEmbed = !!location.hostname && location.protocol === "https:" && cur.platform === "twitch" && !!cur.channel;
-  if (canEmbed && (cur.live || STR.play === strKey(cur)))
+  if (canEmbed && strPlays(cur))
     return `<div class="strplayer"><iframe src="${`https://player.twitch.tv/?channel=${encodeURIComponent(cur.channel)}&${twParents()}&muted=true&autoplay=true`}" title="${esc(strName(cur))} — Twitch" allowfullscreen allow="autoplay; fullscreen" loading="lazy"></iframe></div>`;
   const bg = cur.live && cur.thumb && safeWebUrl(cur.thumb) ? `style="background-image:url(${esc(JSON.stringify(safeWebUrl(cur.thumb)))})"` : "";
   const unknown = cur.unknown ?? d.unknown;
-  return `<div class="strplayer strcover${cur.live ? " on" : ""}" ${bg}>
+  return `<div class="strplayer strcover${cur.live ? " on" : ""}${canEmbed && cur.live ? " strwait" : ""}" ${bg}>
       <div class="strcov-in">
         ${strAva(cur, "strava big")}
         <div class="strcov-t"><b>${esc(strName(cur))}</b>
@@ -41,13 +65,18 @@ async function streamsPanel(box, refresh) {
   // The viewer's pick stays; otherwise the first live channel (the server lists them first).
   let cur = list.find((s) => strKey(s) === STR.sel);
   cur || (cur = list.find((s) => s.live) || list[0], STR.sel = strKey(cur));
-  const i = list.indexOf(cur), shown = strKey(cur) + "|" + (cur.live || STR.play === strKey(cur) ? "play" : "cover");
+  const i = list.indexOf(cur), shown = strKey(cur) + "|" + (strPlays(cur) ? "play" : "cover");
   const nav = list.length > 1 ? `<div class="strnav">
       <button type="button" class="chipbtn" data-strnav="-1" aria-label="${esc(t("str.prev"))}">‹</button>
       <span class="strnav-t">${cur.live ? '<span class="strdot"></span>' : ""}<b>${esc(strName(cur))}</b><span class="muted small">${t("str.of", { a: i + 1, b: list.length })}</span></span>
       <button type="button" class="chipbtn" data-strnav="1" aria-label="${esc(t("str.next"))}">›</button></div>` : "";
   const rows = list.map((s) => strRow(s, cur, d)).join(""), holder = box.querySelector(".strstage");
-  if (refresh && holder && STR.shown === shown) {
+  if (refresh === "stage" && holder) {
+    // The visitor's first action: the player takes the place of the stream's picture, and the arrows and the
+    // list stay the elements they were. Drawn anew at the press, they would lose the click that follows it -
+    // a first tap on an arrow or on a streamer would do nothing.
+    holder.innerHTML = strPlayerHtml(cur, d), STR.shown = shown;
+  } else if (refresh && holder && STR.shown === shown) {
     // A playing stream is never reloaded by a status refresh.
     box.querySelector(".strnavwrap").innerHTML = nav, box.querySelector(".strlist").innerHTML = rows;
   } else {

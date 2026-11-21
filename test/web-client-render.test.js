@@ -103,6 +103,43 @@ test('unverified stream platforms remain unknown beside verified Twitch status',
   assert.ok(box.innerHTML.includes(`>${c.get('t')('str.offline')}</span></span>`));
 });
 
+test("a live stream is played once the visitor has done something on the page, and at its button before that", async () => {
+  const c=await client();
+  c.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true,viewers:7,title:"Game",thumb:"https://static-cdn.jtvnw.net/previews-ttv/live_user_one-640x360.jpg"},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
+  const box={innerHTML:'',querySelector:()=>null};
+  await c.get('streamsPanel')(box);
+  assert.doesNotMatch(box.innerHTML,/<iframe/,'the page opens without the player');
+  assert.match(box.innerHTML,/class="strplayer strcover on strwait" style="background-image:url\(/,'the stream is its picture, in the box of the player');
+  assert.match(box.innerHTML,/data-strplay/);
+  // The visitor's first action.
+  c.get('strWake')();
+  await c.get('streamsPanel')(box);
+  assert.match(box.innerHTML,/<iframe src="https:\/\/player\.twitch\.tv\/\?channel=one&[^"]*muted=true&autoplay=true"/);
+  // The action itself changes only the picture for the player: the arrows and the list keep their elements,
+  // so a first tap on one of them is not lost.
+  const acted=await client();
+  acted.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
+  const stage={innerHTML:''},drawn={innerHTML:'',querySelector:selector=>selector==='.strstage'?stage:null};
+  await acted.get('streamsPanel')(drawn);
+  const before=drawn.innerHTML;
+  acted.run('STR.awake=!0');
+  await acted.get('streamsPanel')(drawn,'stage');
+  assert.match(stage.innerHTML,/^<div class="strplayer"><iframe src="https:\/\/player\.twitch\.tv\/\?channel=one&/);
+  assert.equal(drawn.innerHTML,before);
+  // Before any action its button plays it; a channel that is not live waits for its own button, as before.
+  const quiet=await client();
+  quiet.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
+  await quiet.get('streamsPanel')(box);
+  assert.doesNotMatch(box.innerHTML,/<iframe/);
+  quiet.run('STR.play="twitch:one"');
+  await quiet.get('streamsPanel')(box);
+  assert.match(box.innerHTML,/<iframe src="https:\/\/player\.twitch\.tv\/\?channel=one&/);
+  quiet.run('STR.play=!1; STR.sel="twitch:two"; STR.awake=!0');
+  await quiet.get('streamsPanel')(box);
+  assert.doesNotMatch(box.innerHTML,/<iframe/);
+  assert.doesNotMatch(box.innerHTML,/strwait/,'only a live stream waits for the visitor');
+});
+
 test('the complete guide is bundled and renders with the authoritative MMR rules', async () => {
   const c = await client();
   await c.get('pages.guide')();

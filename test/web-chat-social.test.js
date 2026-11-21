@@ -37,3 +37,16 @@ test('sticker picker uses actual GIF assets and has no source or direct-message 
  const source=readFileSync(new URL('../web/modules/21-chat-03.js',import.meta.url),'utf8');
  assert.doesNotMatch(source,/data-social-private|data-chat-personal|function socialDialog|sticker-credit/);
 });
+
+test('a sticker is drawn with the size of its file and asked for when it comes near the screen', async () => {
+  const fs = await import('node:fs/promises');
+  const c = await client();
+  for (const id of [...c.get('CHAT_STICKERS'), 'PikachuSticker']) {
+    const png = id === 'PikachuSticker', file = await fs.readFile(new URL('../web/img/' + id + (png ? '.png' : '.gif'), import.meta.url));
+    // The size a PNG and a GIF carry in their first bytes.
+    const size = png ? [file.readUInt32BE(16), file.readUInt32BE(20)] : [file.readUInt16LE(6), file.readUInt16LE(8)];
+    const markup = c.run('socialMedia({t:"sticker",id:' + JSON.stringify(id) + '})');
+    assert.ok(markup.includes(' width="' + size[0] + '" height="' + size[1] + '" loading="lazy" decoding="async">'), id + ': ' + markup);
+  }
+  assert.equal(c.run('socialMedia({t:"sticker",id:"Unknown"})'), '');
+});

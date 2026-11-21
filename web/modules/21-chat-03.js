@@ -1,8 +1,11 @@
 const CHAT_STICKERS=["PikaHappy","PikaHearts","PikaLove","PikaLaugh","PikaSurprise","PikaYeah"];
+// The sizes of their files (web/img): with them a sticker has its place in the list before it is loaded, and it is
+// loaded when it comes near the screen. They were all asked for with the chat, 80 KB the largest, shown or not.
+const CHAT_STICKER_SIZES={PikaHappy:[200,200],PikaHearts:[144,128],PikaLove:[200,180],PikaLaugh:[200,200],PikaSurprise:[194,200],PikaYeah:[200,160],PikachuSticker:[260,213]};
 const chatWords=uiText;
 function socialMedia(media){
   if(media?.t==='sticker'&&(CHAT_STICKERS.includes(media.id)||media.id==='PikachuSticker'))
-    return '<img class="chat-sticker" src="__SITE_ASSETS__/img/'+media.id+(media.id==='PikachuSticker'?'.png':'.gif')+'" alt="'+esc(media.id)+'">';
+    return '<img class="chat-sticker" src="__SITE_ASSETS__/img/'+media.id+(media.id==='PikachuSticker'?'.png':'.gif')+'" alt="'+esc(media.id)+'" width="'+CHAT_STICKER_SIZES[media.id][0]+'" height="'+CHAT_STICKER_SIZES[media.id][1]+'" loading="lazy" decoding="async">';
   if(media?.t==='file'&&/^[0-9a-f-]{36}$/.test(media.k))
     return '<a class="chat-file" href="/chat/files/'+media.k+'" download>📎 '+esc(media.name)+' · '+Math.ceil(media.size/1024)+' KB</a>';
   return '';

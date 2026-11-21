@@ -21,11 +21,14 @@ test('the page tells a visitor who is not signed in, and only the home page asks
   assert.doesNotMatch(ladder, /rel="preload"/, 'another page asks for none of the home page\'s pictures');
   assert.match(ladder, /w3battle_favicon\.ico/, 'the rest of the head is left as it is');
   // The picture asked for is the one the home page draws at its top, and no other.
-  const top = home.match(/<link rel="preload" as="image" data-home-only href="([^"]+)" fetchpriority="high">/);
-  assert.ok(top, 'the home page asks for the background of its top');
+  // The background of the top, the wide one or the phone's by the width of the screen, as the styles draw it.
+  const tops = [...home.matchAll(/<link rel="preload" as="image" data-home-only href="([^"]+)" media="\(([a-z-]+): ([\d.]+)px\)" fetchpriority="high">/g)];
+  assert.deepEqual(tops.map(top => [top[2], top[3]]), [['min-width', '760.01'], ['max-width', '760']], 'between them every width has one');
   const styles = await fs.readFile(new URL('../web/styles/integration.css', import.meta.url), 'utf8');
-  assert.ok(styles.match(/html\.d2 \.hero\.d2hero::before \{[^}]*\}/)[0].includes('url(' + top[1] + ')'));
-  assert.equal(home.match(/rel="preload"/g).length, 2);
+  assert.ok(styles.match(/html\.d2 \.hero\.d2hero::before \{[^}]*\}/)[0].includes('url(' + tops[0][1] + ')'));
+  assert.ok(styles.includes('@media (max-width: 760px) { html.d2 .hero.d2hero::before { background-image: url(' + tops[1][1] + '); } }'));
+  await fs.access(new URL('../public' + tops[1][1], import.meta.url));
+  assert.equal(home.match(/rel="preload"/g).length, 3);
   assert.doesNotMatch(home, /href="[^"]*\/hero\.webp"/, 'not the background of the earlier home page, which is drawn nowhere');
   // The banner drawn by the page is the one asked for: a banner changed in one place only would be downloaded twice.
   const banner = await fs.readFile(new URL('../web/modules/29-home-banner.js', import.meta.url), 'utf8');

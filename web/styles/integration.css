@@ -1171,6 +1171,10 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 /* Home hero: the wiki's background picture, see-through; a logo placeholder over the title; no dragon */
 html.d2 .hero.d2hero { position: relative; isolation: isolate; background: var(--bg); }
 html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; inset: 0; z-index: -1; background: url(__SITE_ASSETS__/img/hero-bg.webp) center / cover no-repeat; opacity: .3; pointer-events: none; transform: scaleX(-1); }
+/* A phone's top is narrow and tall, and shows a strip from the middle of that picture, 2560 px wide: it is given
+   the middle 1200 px alone, at the same height (79 KB in place of 149; public/assets/home, cut from web/img/hero-bg.webp).
+   web/index.html asks for the one or the other with the page. */
+@media (max-width: 760px) { html.d2 .hero.d2hero::before { background-image: url(/assets/home/hero-bg-phone-v1.webp); } }
 .d2brand { display: inline-block; text-align: center; }
 .d2logo { font: 700 clamp(8rem, 17vw, 16rem)/.8 "Friz Quadrata", "Friz Quadrata Cyrillic", serif; letter-spacing: .04em; color: #efe3cf; text-shadow: 0 0 .12em rgba(255, 120, 40, .45); margin-bottom: .08em; }
 html.d2 .d2hero h1.d2title { margin-top: .25em; }

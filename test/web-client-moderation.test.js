@@ -45,6 +45,29 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   assert.deepEqual(pressed(c.run('modPlatformSwitch("bnet")')), ['w3c:false', 'bnet:true']);
   assert.deepEqual(pressed(c.run('modPlatformSwitch("", true)')), [':true', 'w3c:false', 'bnet:false']);
   assert.ok(c.run('isPagePath("/moderation/w3c") && MOD_PLATFORMS.includes(MOD.platform)'));
+  // Appeals: the player a report was resolved against gets the form, then their appeal in its place.
+  const against = { id: 7, platform: 'bnet', reason: 'leave', text: '<b>left</b>', match: null, answer: 'Muted.', decided: Date.UTC(2026, 10, 2), appeal: null };
+  const appeal = { text: 'I was <i>disconnected</i>.', at: Date.UTC(2026, 10, 3), status: 'open', answer: '', decided: null };
+  assert.match(c.run('modAgainstCard(' + JSON.stringify(against) + ')'), /<form class="modappealform">[^]*&lt;b&gt;left|&lt;b&gt;left[^]*<form class="modappealform">/);
+  const appealed = c.run('modAgainstCard(' + JSON.stringify({ ...against, appeal }) + ')');
+  assert.match(appealed, /class="pill modst ma-open">Waiting</);
+  assert.match(appealed, /I was &lt;i&gt;disconnected/);
+  assert.doesNotMatch(appealed, /<form|<i>/);
+  // The staff: one who may answer the appeal gets the two decisions in place of the report's buttons, another a note.
+  const setsOf = html => [...html.matchAll(/data-set="(\w+)"/g)].map(m => m[1]);
+  const queued = { ...report, status: 'resolved', answer: 'Muted.', appeal: { ...appeal, judge: null } };
+  const forJudge = c.run('modQueueCard(' + JSON.stringify({ ...queued, canJudge: true }) + ')'), forOther = c.run('modQueueCard(' + JSON.stringify({ ...queued, canJudge: false }) + ')');
+  assert.deepEqual([[...forJudge.matchAll(/data-judge="(\w+)"/g)].map(m => m[1]), setsOf(forJudge), setsOf(forOther)], [['granted', 'denied'], [], []]);
+  assert.doesNotMatch(forOther, /data-judge=/);
+  assert.match(forOther, /Another moderator answers this appeal/);
+  const answered = c.run('modQueueCard(' + JSON.stringify({ ...queued, canJudge: false, appeal: { ...appeal, status: 'denied', answer: 'Stands.', decided: Date.UTC(2026, 10, 4), judge: 'Owner#1234' } }) + ')');
+  assert.deepEqual(setsOf(answered), ['resolved', 'new'], 'answered, the report has its buttons again');
+  assert.match(answered, /Denied: Owner, /);
+  assert.match(c.run('modOwnCard(' + JSON.stringify({ ...report, overturned: true }) + ')'), /overturned on the player's appeal/);
+  const told = n => c.run('notifyText(' + JSON.stringify(n) + ')');
+  assert.equal(told({ kind: 'report_against', by: null, report: { id: 7, reason: 'leave' } }), 'A report on you was resolved: <b>Leaving, AFK, throwing the game</b>. You can appeal');
+  assert.equal(told({ kind: 'appeal_new', by: 'Bob#1234', report: { id: 7 } }), 'Bob appealed report #7');
+  assert.equal(told({ kind: 'appeal_done', by: null, report: { id: 7, status: 'granted' } }), 'Your appeal on report #7 is granted');
   // The button in a row of one's own games opens the report form with the game.
   const button = c.run('modGameReport(' + JSON.stringify({ id: 'game "1"/x', src: 'w3c', num: 5 }) + ')');
   assert.match(button, /^<a class="rpbtn hmreport" href="\/moderation\/report\/game\/game%20%221%22%2Fx" title="Report a player of this game" aria-label="Report a player of this game">/);

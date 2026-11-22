@@ -21,6 +21,9 @@ function notifyText(n) {
   if(n.kind==='profile_friend')return who+(uiText(" отправил заявку в друзья"," sent you a friend request"));
   if(n.kind==='profile_wall')return who+(uiText(" оставил запись на вашей стене"," posted on your profile wall"));
   // Moderation (web/modules/47-moderation-00.js): a report that waits for the staff, the decision on one's own.
+  if (n.kind === "report_against") return modT("bellAgainst", { r: `<b>${esc(modT("r." + n.report.reason))}</b>` });
+  if (n.kind === "appeal_new") return modT("bellAppealNew", { who, n: n.report.id });
+  if (n.kind === "appeal_done") return modT(n.report.status === "granted" ? "bellAppealGranted" : "bellAppealDenied", { n: n.report.id });
   if (n.kind === "report_new") return modT("bellNew", { who, p: `<b>${esc(n.report.target.split("#")[0])}</b>` });
   if (n.kind === "report_done") return modT(n.report.status === "resolved" ? "bellResolved" : "bellRejected", { p: `<b>${esc(n.report.target.split("#")[0])}</b>` });
   if (n.kind === "useful") return t("bell.useful", { who, b: `<b>${esc(n.build.title)}</b>` });
@@ -41,7 +44,7 @@ function notifyPaint() {
   let pop = $("#bellpop");
   if (!NT.open) return void (pop && pop.remove());
   pop || (pop = Object.assign(document.createElement("div"), { id: "bellpop", className: "panel bellpop" }), pop.setAttribute("role", "dialog"), pop.setAttribute("aria-label", t("bell.title")), document.body.append(pop));
-  pop.innerHTML = `<div class="bellh"><b>${t("bell.title")}</b><span class="muted small">${t("bell.days")}</span></div>${!d ? (NT.err ? `<p class="muted">${t("common.error")}</p>` : loadingBox()) : d.items.length ? `<ul>${d.items.map((x) => `<li class="${x.new ? "new" : ""}"><a ${x.profileTab ? `href="/me?tab=${esc(x.profileTab)}"` : x.report ? `href="${x.kind === "report_new" ? "/admin/moderation" : "/moderation/report"}" data-go` : x.build ? `href="/builds/${x.build.id}"` : `href="/balance#p${x.proposal.id}" data-bp="${x.proposal.id}"`}><span>${notifyText(x)}</span>${x.text && ["reply", "comment", "vote", "report_done"].includes(x.kind) ? `<q>${esc(x.text.length > 140 ? x.text.slice(0, 140) + "…" : x.text)}</q>` : ""}<span class="muted small">${fdate(x.at)}</span></a></li>`).join("")}</ul>` : `<p class="muted">${t("bell.none")}</p>`}`;
+  pop.innerHTML = `<div class="bellh"><b>${t("bell.title")}</b><span class="muted small">${t("bell.days")}</span></div>${!d ? (NT.err ? `<p class="muted">${t("common.error")}</p>` : loadingBox()) : d.items.length ? `<ul>${d.items.map((x) => `<li class="${x.new ? "new" : ""}"><a ${x.profileTab ? `href="/me?tab=${esc(x.profileTab)}"` : x.report ? `href="${["report_new", "appeal_new"].includes(x.kind) ? "/admin/moderation" : "/moderation/report"}" data-go` : x.build ? `href="/builds/${x.build.id}"` : `href="/balance#p${x.proposal.id}" data-bp="${x.proposal.id}"`}><span>${notifyText(x)}</span>${x.text && ["reply", "comment", "vote", "report_done", "report_against", "appeal_done"].includes(x.kind) ? `<q>${esc(x.text.length > 140 ? x.text.slice(0, 140) + "…" : x.text)}</q>` : ""}<span class="muted small">${fdate(x.at)}</span></a></li>`).join("")}</ul>` : `<p class="muted">${t("bell.none")}</p>`}`;
   pop.querySelectorAll('a[href^="/me?tab="],a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();const dest=a.getAttribute('href');NT.open=false;notifyPaint();nav(dest);});
   // Under the bell, from its left edge, kept inside the window wherever the menu puts the bell;
   // a bell low in the side menu opens it above itself, as tall as the room there.

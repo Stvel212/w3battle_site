@@ -7,10 +7,14 @@ import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js
 // happened, on which platform, the game if there was one: a game can be named only by one who
 // played in it, against another who played in it); the staff see the queue, take a report in work,
 // resolve or reject it and leave an answer the reporter reads. The reporter sees their own
-// reports and nothing else; the reported player is never told who reported them.
+// reports. The reported player is never told who reported them, and learns of a report only
+// when it is resolved against them: then they see what it said and the staff's answer, and may
+// appeal once. An appeal is answered by another member of the staff than the one who decided
+// the report (and than the one who filed it); while it waits, the report's status stays.
 export const REASONS = Object.freeze(['insult', 'leave', 'cheat', 'teaming', 'other']);
 export const STATUSES = Object.freeze(['new', 'work', 'resolved', 'rejected']);
 export const PLATFORMS = Object.freeze(['w3c', 'bnet']);
+export const APPEAL_DECISIONS = Object.freeze(['granted', 'denied']);
 // Reports a player may file in a day, and how many of theirs may wait for an answer at once.
 export const REPORTS_A_DAY = 5, PER_PAGE = 30;
 const MAX_RULES = 20000, MAX_TEXT = 2000, MAX_ANSWER = 500, DAY = 86400000;
@@ -92,11 +96,19 @@ async function reportedMatch(ctx, value) {
   return { id: row.id, platform: row.w3c ? 'w3c' : 'bnet', players: new Set(results.map(r => r.battletag.toLowerCase())) };
 }
 
+// To its author a report shows its status and whether an appeal overturned the decision, not the appeal itself.
 const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason: r.reason, text: r.text, match: r.match_id || null,
   status: r.status, answer: r.resolution, created: r.created_at,
-  decided: ['resolved', 'rejected'].includes(r.status) ? r.handled_at : null });
-const staffView = r => ({ ...ownView(r), by: r.reporter, handler: r.handler || null, handled: r.handled_at || null,
-  updated: r.updated_at });
+  decided: ['resolved', 'rejected'].includes(r.status) ? r.handled_at : null, overturned: r.appeal_status === 'granted' });
+const appealView = r => r.appeal_at ? { text: r.appeal_text, at: r.appeal_at, status: r.appeal_status, answer: r.appeal_answer,
+  decided: r.appeal_decided_at || null } : null;
+// To the player it was decided against: what the report said and the answer, never who filed or decided it.
+const againstView = r => ({ id: r.id, platform: r.platform, reason: r.reason, text: r.text, match: r.match_id || null,
+  answer: r.resolution, decided: r.handled_at, appeal: appealView(r) });
+// Who may answer an appeal: not the one who decided the report, not the one who filed it.
+const mayJudge = (r, user) => r.appeal_status === 'open' && r.handled_by !== user.id && r.reporter_id !== user.id;
+const staffView = (r, user) => ({ ...ownView(r), by: r.reporter, handler: r.handler || null, handled: r.handled_at || null,
+  updated: r.updated_at, appeal: r.appeal_at ? { ...appealView(r), judge: r.judge || null } : null, canJudge: mayJudge(r, user) });
 
 async function file(ctx, body) {
   const user = requireUser(ctx);
@@ -129,7 +141,28 @@ async function mine(ctx) {
   const user = requireUser(ctx);
   const { results } = await ctx.db.prepare(`SELECT * FROM web_mod_reports WHERE reporter_id=? AND game_id=?
     ORDER BY id DESC LIMIT 50`).bind(user.id, ctx.game).all();
-  return { reports: results.map(ownView), reasons: REASONS, platforms: PLATFORMS, perDay: REPORTS_A_DAY };
+  // Reports resolved against the player, and those they have appealed whatever became of them since.
+  const against = (await ctx.db.prepare(`SELECT * FROM web_mod_reports WHERE target=? AND game_id=?
+    AND (status='resolved' OR appeal_at IS NOT NULL) ORDER BY id DESC LIMIT 50`).bind(user.bt, ctx.game).all()).results;
+  return { reports: results.map(ownView), against: against.map(againstView), reasons: REASONS, platforms: PLATFORMS, perDay: REPORTS_A_DAY };
+}
+
+// The player a report was resolved against appeals, once. A mute or a ban does not stop them:
+// that is what an appeal is for.
+async function appeal(ctx, body) {
+  const user = requireUser(ctx);
+  const id = integer(body?.id, 1, Number.MAX_SAFE_INTEGER);
+  const text = cleanText(body.text, MAX_TEXT, 'bad_text');
+  if (text.length < 10) throw new ApiError(400, 'bad_text');
+  const row = await ctx.db.prepare('SELECT * FROM web_mod_reports WHERE id=? AND game_id=? AND target=?').bind(id, ctx.game, user.bt).first();
+  if (!row || (row.status !== 'resolved' && !row.appeal_at)) throw new ApiError(404, 'report_not_found');
+  if (row.appeal_at) throw new ApiError(409, 'appeal_exists');
+  await rateLimit(ctx, 'mod_appeal', REPORTS_A_DAY, DAY);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`UPDATE web_mod_reports SET appeal_text=?,appeal_at=?,appeal_status='open',
+    updated_at=MAX(?,updated_at+1) WHERE id=? AND game_id=? AND target=? AND status='resolved' AND appeal_at IS NULL RETURNING *`)
+    .bind(text, ctx.now, ctx.now, id, ctx.game, user.bt)]);
+  if (!result.results.length) throw new ApiError(409, 'appeal_exists');
+  return { ok: true, report: againstView(result.results[0]) };
 }
 
 // What a member of the staff may see and handle: never a report on themselves, and a report
@@ -141,13 +174,15 @@ function reach(ctx, alias = 'r') {
   values: [ctx.user.id, authorityRank(ctx.user.role), owners] };
 }
 
-const QUEUE = `SELECT r.*,u.battletag AS reporter,h.battletag AS handler FROM web_mod_reports r
-  JOIN web_users u ON u.id=r.reporter_id LEFT JOIN web_users h ON h.id=r.handled_by`;
+const QUEUE = `SELECT r.*,u.battletag AS reporter,h.battletag AS handler,j.battletag AS judge FROM web_mod_reports r
+  JOIN web_users u ON u.id=r.reporter_id LEFT JOIN web_users h ON h.id=r.handled_by LEFT JOIN web_users j ON j.id=r.appeal_by`;
 
 async function queue(ctx) {
   requireStaff(ctx);
   const q = ctx.url.searchParams, status = q.get('status') || '', platform = q.get('platform') || '', query = (q.get('q') || '').trim();
-  if ((status && !STATUSES.includes(status)) || (platform && !PLATFORMS.includes(platform)) || query.length > 200)
+  // "appeal" in place of a status: the reports whose appeal waits for an answer.
+  const appeals = status === 'appeal';
+  if ((status && !appeals && !STATUSES.includes(status)) || (platform && !PLATFORMS.includes(platform)) || query.length > 200)
     throw new ApiError(400, 'invalid_filter');
   const raw = q.get('page') || '1';
   if (!/^[1-9]\d{0,8}$/.test(raw)) throw new ApiError(400, 'invalid_page');
@@ -157,14 +192,15 @@ async function queue(ctx) {
   const counts = Object.fromEntries(STATUSES.map(s => [s, 0]));
   for (const row of (await ctx.db.prepare(`SELECT r.status,COUNT(*) AS n FROM web_mod_reports r WHERE ${base}
     GROUP BY r.status`).bind(...values).all()).results) counts[row.status] = row.n;
-  const where = `${base}${status ? ' AND r.status=?' : ''} AND instr(lower(r.target||' '||u.battletag||' '||r.text),lower(?))>0`;
-  const filter = [...values, ...(status ? [status] : []), query];
+  counts.appeal = (await ctx.db.prepare(`SELECT COUNT(*) AS n FROM web_mod_reports r WHERE ${base} AND r.appeal_status='open'`).bind(...values).first()).n;
+  const where = `${base}${appeals ? " AND r.appeal_status='open'" : status ? ' AND r.status=?' : ''} AND instr(lower(r.target||' '||u.battletag||' '||r.text),lower(?))>0`;
+  const filter = [...values, ...(status && !appeals ? [status] : []), query];
   const { total } = await ctx.db.prepare(`SELECT COUNT(*) AS total FROM web_mod_reports r
     JOIN web_users u ON u.id=r.reporter_id WHERE ${where}`).bind(...filter).first();
   const pages = Math.max(1, Math.ceil(total / PER_PAGE)), page = Math.min(Number(raw), pages);
   const { results } = await ctx.db.prepare(`${QUEUE} WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`)
     .bind(...filter, PER_PAGE, (page - 1) * PER_PAGE).all();
-  return { reports: results.map(staffView), counts, total, page, pages, canRules: isAdmin(ctx.user) };
+  return { reports: results.map(r => staffView(r, ctx.user)), counts, total, page, pages, canRules: isAdmin(ctx.user) };
 }
 
 async function handle(ctx, body) {
@@ -179,17 +215,55 @@ async function handle(ctx, body) {
   if (!row) throw new ApiError(404, 'report_not_found');
   const opened = body.updated == null ? row.updated_at : integer(body.updated, 0, Number.MAX_SAFE_INTEGER, 'bad_report');
   if (opened !== row.updated_at) throw new ApiError(409, 'report_changed');
-  if (body.status === row.status && answer === row.resolution) return { ok: true, report: staffView(row) };
+  // While an appeal waits the report stays as it was decided: the appeal is answered first.
+  if (row.appeal_status === 'open') throw new ApiError(409, 'appeal_open');
+  if (body.status === row.status && answer === row.resolution) return { ok: true, report: staffView(row, ctx.user) };
+  // An answer rewritten under the same status leaves the report with the one who decided it:
+  // who that is settles who may answer an appeal.
+  const same = body.status === row.status;
   const changed = await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_mod_reports SET status=?,resolution=?,handled_by=?,
-    handled_at=?,updated_at=MAX(?,updated_at+1) WHERE id=? AND game_id=? AND updated_at=? AND ${inWrite.sql} AND ${guard.sql}`)
-    .bind(body.status, answer, ctx.user.id, ctx.now, ctx.now, id, ctx.game, opened, ...inWrite.values, ...guard.values),
+    handled_at=?,updated_at=MAX(?,updated_at+1) WHERE id=? AND game_id=? AND updated_at=? AND appeal_status IS NOT 'open'
+    AND ${inWrite.sql} AND ${guard.sql}`)
+    .bind(body.status, answer, same ? row.handled_by : ctx.user.id, same ? row.handled_at : ctx.now, ctx.now, id, ctx.game, opened,
+      ...inWrite.values, ...guard.values),
   'report.' + body.status, row.target, `#${id}${answer ? ' ' + answer : ''}`, { allowEmpty: true });
   if (!changed) throw new ApiError(409, 'report_changed');
-  return { ok: true, report: staffView(await read()) };
+  return { ok: true, report: staffView(await read(), ctx.user) };
+}
+
+// An appeal is answered by another member of the staff than the one who decided the report,
+// and than the one who filed it: checked here and again inside the write.
+async function judge(ctx, body) {
+  requireStaff(ctx);
+  requirePosting(ctx);
+  const id = integer(body?.id, 1, Number.MAX_SAFE_INTEGER);
+  if (!APPEAL_DECISIONS.includes(body.decision)) throw new ApiError(400, 'bad_decision');
+  const answer = cleanText(body.answer, MAX_ANSWER, 'bad_answer');
+  const seen = reach(ctx), inWrite = reach(ctx, 'web_mod_reports'), guard = authority(ctx);
+  const read = () => ctx.db.prepare(`${QUEUE} WHERE r.id=? AND r.game_id=? AND ${seen.sql}`).bind(id, ctx.game, ...seen.values).first();
+  const row = await read();
+  if (!row) throw new ApiError(404, 'report_not_found');
+  if (row.appeal_status !== 'open') throw new ApiError(409, 'no_appeal');
+  if (row.handled_by === ctx.user.id) throw new ApiError(403, 'same_moderator');
+  if (row.reporter_id === ctx.user.id) throw new ApiError(403, 'own_report');
+  // Nor one who resolved or rejected it earlier, before somebody else moved it again (the log remembers).
+  if (await ctx.db.prepare(`SELECT 1 FROM web_audit WHERE actor_id=? AND game_id=? AND action IN ('report.resolved','report.rejected')
+    AND (details=? OR substr(details,1,?)=?)`).bind(ctx.user.id, ctx.game, '#' + id, String(id).length + 2, '#' + id + ' ').first())
+    throw new ApiError(403, 'same_moderator');
+  const opened = body.updated == null ? row.updated_at : integer(body.updated, 0, Number.MAX_SAFE_INTEGER, 'bad_report');
+  if (opened !== row.updated_at) throw new ApiError(409, 'report_changed');
+  const changed = await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_mod_reports SET appeal_status=?,appeal_answer=?,appeal_by=?,
+    appeal_decided_at=?,updated_at=MAX(?,updated_at+1) WHERE id=? AND game_id=? AND updated_at=? AND appeal_status='open'
+    AND handled_by IS NOT ? AND reporter_id<>? AND ${inWrite.sql} AND ${guard.sql}`)
+    .bind(body.decision, answer, ctx.user.id, ctx.now, ctx.now, id, ctx.game, opened, ctx.user.id, ctx.user.id, ...inWrite.values, ...guard.values),
+  'appeal.' + body.decision, row.target, `#${id}${answer ? ' ' + answer : ''}`, { allowEmpty: true });
+  if (!changed) throw new ApiError(409, 'report_changed');
+  return { ok: true, report: staffView(await read(), ctx.user) };
 }
 
 // For the bell (src/web-notify.js): to the staff, the reports that wait for someone to take
-// them; to a reporter, the decision on theirs.
+// them and the appeals they may answer; to a reporter, the decision on theirs; to the player a
+// report was resolved against, that it was (so that they can appeal) and the answer to their appeal.
 export async function reportNotices(ctx, user, seen, since) {
   const out = [];
   if (authorityRank(user.role) >= 1) {
@@ -199,6 +273,21 @@ export async function reportNotices(ctx, user, seen, since) {
       AND ${mineToSee.sql} ORDER BY r.id DESC LIMIT 20`).bind(ctx.game, since, user.id, ...mineToSee.values).all()).results)
       out.push({ kind: 'report_new', at: r.created_at, by: r.reporter, text: '',
         report: { id: r.id, platform: r.platform, target: r.target, reason: r.reason }, new: r.created_at > seen });
+    for (const r of (await ctx.db.prepare(`SELECT r.id,r.platform,r.target,r.appeal_at FROM web_mod_reports r
+      WHERE r.game_id=? AND r.appeal_status='open' AND r.appeal_at>? AND r.handled_by IS NOT ? AND r.reporter_id<>?
+      AND ${mineToSee.sql} ORDER BY r.appeal_at DESC LIMIT 20`).bind(ctx.game, since, user.id, user.id, ...mineToSee.values).all()).results)
+      out.push({ kind: 'appeal_new', at: r.appeal_at, by: r.target, text: '',
+        report: { id: r.id, platform: r.platform, target: r.target }, new: r.appeal_at > seen });
+  }
+  for (const r of (await ctx.db.prepare(`SELECT id,platform,reason,status,resolution,handled_at,appeal_at,appeal_status,appeal_answer,appeal_decided_at
+    FROM web_mod_reports WHERE target=? AND game_id=? AND ((status='resolved' AND appeal_at IS NULL AND handled_at>?)
+      OR (appeal_status IN ('granted','denied') AND appeal_decided_at>?)) ORDER BY id DESC LIMIT 20`)
+    .bind(user.bt, ctx.game, since, since).all()).results) {
+    const decided = r.appeal_status === 'granted' || r.appeal_status === 'denied';
+    out.push(decided ? { kind: 'appeal_done', at: r.appeal_decided_at, by: null, text: r.appeal_answer,
+      report: { id: r.id, platform: r.platform, reason: r.reason, status: r.appeal_status }, new: r.appeal_decided_at > seen }
+      : { kind: 'report_against', at: r.handled_at, by: null, text: r.resolution,
+        report: { id: r.id, platform: r.platform, reason: r.reason }, new: r.handled_at > seen });
   }
   for (const r of (await ctx.db.prepare(`SELECT id,platform,target,status,resolution,handled_at FROM web_mod_reports
     WHERE reporter_id=? AND game_id=? AND status IN ('resolved','rejected') AND handled_at>? AND handled_by<>?
@@ -223,5 +312,7 @@ export async function moderationRoute(context) {
   if (name === 'rules') return json(await saveRules(ctx, await readJson(ctx.request, 262144)));
   if (name === 'report') return json(await file(ctx, await readJson(ctx.request)));
   if (name === 'handle') return json(await handle(ctx, await readJson(ctx.request)));
+  if (name === 'appeal') return json(await appeal(ctx, await readJson(ctx.request)));
+  if (name === 'appeal/decide') return json(await judge(ctx, await readJson(ctx.request)));
   throw new ApiError(404, 'not_found');
 }

@@ -57,3 +57,12 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .rpbtn.hmreport svg { width: 16px; height: 16px; }
 .modgame { margin: 0; }
 .modgame.modwarn { color: var(--bad); }
+/* Appeals: the appeal under its report, and the "Reports on me" list. */
+.modcards { display: grid; gap: 10px; }
+.modcards .modcard { border: 1px solid var(--line); border-radius: 10px; }
+.modappeal { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 9px; }
+.modappeal > p { margin: 0; }
+.modappealform { display: grid; gap: 8px; }
+.pill.ma-open { background: rgba(233, 182, 84, .16); color: var(--gold); }
+.pill.ma-granted { background: rgba(76, 195, 138, .15); color: var(--good, #4cc38a); }
+.pill.ma-denied { background: var(--surface-2); color: var(--muted); }

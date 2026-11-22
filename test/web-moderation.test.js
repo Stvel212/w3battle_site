@@ -27,7 +27,7 @@ function game(env, id, tags) {
     env.db.prepare('INSERT INTO match_players(match_id,player_id,slot) VALUES(?,?,?)').run(id, 'pl-' + tag.toLowerCase(), slot);
   });
 }
-const bell = async (env, user) => (await (await call(env, '/notify/list', { user })).json()).items.filter(i => i.kind.startsWith('report_'));
+const bell = async (env, user) => (await (await call(env, '/notify/list', { user })).json()).items.filter(i => /^(report|appeal)_/.test(i.kind));
 
 test('each platform has its rules: everyone reads them, admins write them, an edit applies to the text opened', async t => {
   const env = await fixture(t);
@@ -111,7 +111,7 @@ test('a signed-in player files a report; it is checked, limited and seen only by
   assert.equal((await call(env, '/moderation/queue', { user: 'bob' })).status, 403);
   const queue = await get(env, 'moderator', 'queue');
   assert.deepEqual([queue.reports.map(r => [r.target, r.by, r.platform]), queue.counts, queue.canRules],
-    [[['LadderOnly#777', 'alice#1234', 'w3c'], ['bob#1234', 'alice#1234', 'bnet']], { new: 2, work: 0, resolved: 0, rejected: 0 }, false]);
+    [[['LadderOnly#777', 'alice#1234', 'w3c'], ['bob#1234', 'alice#1234', 'bnet']], { new: 2, work: 0, resolved: 0, rejected: 0, appeal: 0 }, false]);
   assert.deepEqual((await get(env, 'admin', 'queue?q=ladder')).reports.map(r => r.target), ['LadderOnly#777']);
   // By platform: the list and its numbers by status.
   const w3c = await get(env, 'moderator', 'queue?platform=w3c'), bnet = await get(env, 'moderator', 'queue?platform=bnet&status=new');
@@ -222,6 +222,129 @@ test('nobody handles a report on themselves, and a report on the staff goes to t
   // A member of the staff who is muted does not handle reports.
   env.db.prepare('UPDATE web_users SET mute_until=? WHERE id=?').run(Date.now() + 60000, accounts.admin);
   assert.equal((await post(env, 'admin', 'handle', { id: onModerator.id, status: 'work' })).status, 403);
+});
+
+test('the player a report was resolved against sees it and appeals once; another of the staff answers', async t => {
+  const env = await fixture(t);
+  const { report: filed } = await (await post(env, 'alice', 'report', report)).json();
+  const appeal = (user, body) => post(env, user, 'appeal', { id: filed.id, text: 'I was disconnected, I did not leave.', ...body });
+  const decide = (user, body) => post(env, user, 'appeal/decide', { id: filed.id, decision: 'granted', ...body });
+  // Until it is resolved the reported player knows nothing of it.
+  assert.deepEqual((await get(env, 'bob', 'mine')).against, []);
+  assert.equal((await appeal('bob')).status, 404);
+  await post(env, 'moderator', 'handle', { id: filed.id, status: 'work' });
+  assert.deepEqual([(await get(env, 'bob', 'mine')).against, await bell(env, 'bob')], [[], []]);
+  await post(env, 'moderator', 'handle', { id: filed.id, status: 'resolved', answer: 'Muted for three days.' });
+  const [against] = (await get(env, 'bob', 'mine')).against;
+  assert.deepEqual({ ...against, decided: typeof against.decided }, { id: filed.id, platform: 'bnet', reason: 'insult',
+    text: report.text, match: null, answer: 'Muted for three days.', decided: 'number', appeal: null }, 'neither the author nor the moderator');
+  assert.deepEqual((await bell(env, 'bob')).map(i => [i.kind, i.by, i.text, i.report.reason]), [['report_against', null, 'Muted for three days.', 'insult']]);
+  assert.deepEqual((await get(env, 'alice', 'mine')).against, [], 'only the one it was decided against');
+
+  assert.equal((await appeal(undefined)).status, 401);
+  assert.equal((await appeal('alice')).status, 404, 'not somebody else\'s');
+  assert.equal((await appeal('bob', { text: 'No.' })).status, 400);
+  assert.equal((await decide('admin')).status, 409, 'no appeal yet');
+  // A muted player appeals too.
+  env.db.prepare('UPDATE web_users SET mute_until=? WHERE id=?').run(Date.now() + 60000, accounts.bob);
+  const sent = await (await appeal('bob')).json();
+  assert.deepEqual([sent.report.appeal.status, sent.report.appeal.text, sent.report.appeal.answer], ['open', 'I was disconnected, I did not leave.', '']);
+  assert.equal((await appeal('bob')).status, 409, 'once');
+  assert.deepEqual(await bell(env, 'bob'), [], 'appealed, the notice of the report goes');
+
+  // The staff: the one who decided the report does not answer its appeal, and nobody moves the report while it waits.
+  const waiting = async user => (await get(env, user, 'queue?status=appeal'));
+  const forModerator = await waiting('moderator'), forAdmin = await waiting('admin');
+  assert.deepEqual([forModerator.counts.appeal, forModerator.reports.map(r => [r.id, r.canJudge, r.appeal.status])], [1, [[filed.id, false, 'open']]]);
+  assert.deepEqual(forAdmin.reports.map(r => [r.canJudge, r.appeal.text, r.appeal.judge]), [[true, 'I was disconnected, I did not leave.', null]]);
+  assert.deepEqual((await bell(env, 'admin')).map(i => [i.kind, i.by, i.report.id]), [['appeal_new', 'bob#1234', filed.id]]);
+  assert.deepEqual(await bell(env, 'moderator'), [], 'not asked of the one who decided the report');
+  assert.deepEqual(await (await decide('moderator')).json(), { error: 'same_moderator' });
+  assert.equal((await decide('alice')).status, 403);
+  assert.equal((await decide('bob')).status, 403);
+  assert.equal((await decide('admin', { decision: 'maybe' })).status, 400);
+  assert.equal((await decide('admin', { answer: 'x'.repeat(501) })).status, 400);
+  for (const user of ['moderator', 'admin', 'owner'])
+    assert.deepEqual(await (await post(env, user, 'handle', { id: filed.id, status: 'rejected' })).json(), { error: 'appeal_open' }, user);
+  assert.equal((await decide('admin', { updated: forAdmin.reports[0].updated - 1 })).status, 409, 'a stale answer');
+
+  const done = await (await decide('admin', { answer: 'The replay shows a disconnect.', updated: forAdmin.reports[0].updated })).json();
+  assert.deepEqual([done.report.appeal.status, done.report.appeal.answer, done.report.appeal.judge, done.report.canJudge, done.report.status],
+    ['granted', 'The replay shows a disconnect.', 'admin#1234', false, 'resolved']);
+  assert.equal((await decide('owner')).status, 409, 'answered once');
+  const after = (await get(env, 'bob', 'mine')).against[0].appeal;
+  assert.deepEqual([after.status, after.answer, typeof after.decided, after.judge], ['granted', 'The replay shows a disconnect.', 'number', undefined]);
+  assert.deepEqual((await bell(env, 'bob')).map(i => [i.kind, i.report.status, i.text]), [['appeal_done', 'granted', 'The replay shows a disconnect.']]);
+  // The author of the report sees that the decision was overturned, not the appeal.
+  const [own] = (await get(env, 'alice', 'mine')).reports;
+  assert.deepEqual([own.status, own.overturned, own.appeal], ['resolved', true, undefined]);
+  assert.equal((await waiting('admin')).counts.appeal, 0);
+  // Answered, the report can be moved again.
+  assert.equal((await post(env, 'moderator', 'handle', { id: filed.id, status: 'rejected' })).status, 200);
+  assert.equal((await get(env, 'bob', 'mine')).against.length, 1, 'an appealed report stays with the player');
+  const audit = env.db.prepare("SELECT action,target,details,actor_id FROM web_audit WHERE action LIKE 'appeal.%' ORDER BY id").all();
+  assert.deepEqual(audit.map(a => [a.action, a.target, a.details, a.actor_id]),
+    [['appeal.granted', 'bob#1234', '#' + filed.id + ' The replay shows a disconnect.', accounts.admin]]);
+  assert.deepEqual((await (await call(env, '/admin/log?kind=moderation', { user: 'admin' })).json()).log[1].action, 'appeal.granted');
+});
+
+test('an appeal is answered by one who had no part in the decision, however the report moved since', async t => {
+  const env = await fixture(t);
+  const file = async () => (await (await post(env, 'alice', 'report', report)).json()).report.id;
+  const handle = (user, id, body) => post(env, user, 'handle', { id, ...body });
+  const decide = (user, id) => post(env, user, 'appeal/decide', { id, decision: 'denied' });
+  // An admin rewrites the answer of a report a moderator resolved: the moderator is still the one who
+  // decided it, and the admin has had a part in the decision.
+  const first = await file();
+  await handle('moderator', first, { status: 'resolved', answer: 'Muted.' });
+  const rewritten = await (await handle('admin', first, { status: 'resolved', answer: 'Muted for a day.' })).json();
+  assert.deepEqual([rewritten.report.answer, rewritten.report.handler], ['Muted for a day.', 'moderator#1234']);
+  await post(env, 'bob', 'appeal', { id: first, text: 'I did not write that.' });
+  assert.deepEqual(await (await decide('moderator', first)).json(), { error: 'same_moderator' });
+  assert.deepEqual(await (await decide('admin', first)).json(), { error: 'same_moderator' });
+  assert.equal((await decide('owner', first)).status, 200);
+  // The owner takes a report back and resolves it again: the owner decided it now, the moderator did earlier.
+  const second = await file();
+  await handle('moderator', second, { status: 'resolved' });
+  await handle('owner', second, { status: 'work' }), await handle('owner', second, { status: 'resolved', answer: 'Warned.' });
+  await post(env, 'bob', 'appeal', { id: second, text: 'I did not write that either.' });
+  assert.deepEqual(await (await decide('owner', second)).json(), { error: 'same_moderator' });
+  assert.deepEqual(await (await decide('moderator', second)).json(), { error: 'same_moderator' }, 'decided it earlier');
+  assert.equal((await decide('admin', second)).status, 200);
+  // What was done to a report whose number only begins alike does not count.
+  env.db.prepare("UPDATE sqlite_sequence SET seq=? WHERE name='web_mod_reports'").run(first * 10 + 4);
+  const alike = await file();
+  assert.equal(alike, first * 10 + 5);
+  await handle('admin', alike, { status: 'resolved' });
+  await post(env, 'bob', 'appeal', { id: alike, text: 'And not this one.' });
+  assert.equal((await decide('moderator', alike)).status, 200, 'the moderator decided report ' + first + ', not this one');
+});
+
+test('an appeal is not answered by the one who filed the report, nor by the staff member it is on', async t => {
+  const env = await fixture(t);
+  // A moderator's own report, resolved by an admin: the owner is the only one left to answer the appeal.
+  const byModerator = (await (await post(env, 'moderator', 'report', report)).json()).report;
+  await post(env, 'admin', 'handle', { id: byModerator.id, status: 'resolved' });
+  assert.equal((await post(env, 'bob', 'appeal', { id: byModerator.id, text: 'This is not what happened.' })).status, 200);
+  const decide = (user, id, decision = 'denied') => post(env, user, 'appeal/decide', { id, decision });
+  assert.deepEqual(await (await decide('moderator', byModerator.id)).json(), { error: 'own_report' });
+  assert.deepEqual(await (await decide('admin', byModerator.id)).json(), { error: 'same_moderator' });
+  assert.deepEqual((await get(env, 'moderator', 'queue?status=appeal')).reports.map(r => r.canJudge), [false]);
+  const asked = async user => (await bell(env, user)).filter(i => i.kind === 'appeal_new').length;
+  assert.deepEqual([await asked('moderator'), await asked('admin'), await asked('owner')], [0, 0, 1]);
+  const denied = await (await decide('owner', byModerator.id)).json();
+  assert.deepEqual([denied.report.appeal.status, denied.report.appeal.judge], ['denied', 'owner#1234']);
+  assert.deepEqual((await bell(env, 'bob')).map(i => [i.kind, i.report.status]), [['appeal_done', 'denied']]);
+  assert.equal((await get(env, 'moderator', 'mine')).reports[0].overturned, false);
+  // A report on a moderator: they appeal like any player, and do not see or answer it as staff.
+  const onModerator = (await (await post(env, 'alice', 'report', { ...report, battletag: 'moderator#1234' })).json()).report;
+  await post(env, 'admin', 'handle', { id: onModerator.id, status: 'resolved', answer: 'Warned.' });
+  assert.deepEqual((await get(env, 'moderator', 'mine')).against.map(r => [r.id, r.answer]), [[onModerator.id, 'Warned.']]);
+  assert.equal((await post(env, 'moderator', 'appeal', { id: onModerator.id, text: 'I only answered an insult.' })).status, 200);
+  assert.equal((await decide('moderator', onModerator.id, 'granted')).status, 404);
+  assert.deepEqual((await get(env, 'moderator', 'queue?status=appeal')).reports, []);
+  assert.equal((await decide('admin', onModerator.id)).status, 403);
+  assert.equal((await decide('owner', onModerator.id, 'granted')).status, 200);
 });
 
 test('the Moderation page has an address of its own, apart from its API', () => {

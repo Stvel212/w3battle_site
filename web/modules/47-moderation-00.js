@@ -24,7 +24,7 @@ const MOD_COPY = {
   rulesEdit: ["Редактировать правила", "Edit the rules"],
   needLogin: ["Войдите через Battle.net, чтобы отправить репорт и следить за своими репортами.", "Sign in with Battle.net to file a report and follow your reports."],
   formTitle: ["Пожаловаться на игрока", "Report a player"],
-  formLead: ["Опишите, что произошло. Репорт увидит только команда сайта; игрок не узнает, кто его отправил.", "Describe what happened. Only the site's staff see a report; the player is not told who filed it."],
+  formLead: ["Опишите, что произошло. Репорт рассматривает команда сайта. Если его решат против игрока, он увидит текст репорта и сможет подать апелляцию, но не узнает, кто его отправил.", "Describe what happened. The site's staff consider a report. If it is resolved against the player, they see its text and may appeal, but are not told who filed it."],
   player: ["Игрок", "Player"],
   playerPh: ["BattleTag, например Name#1234", "BattleTag, for example Name#1234"],
   reason: ["Причина", "Reason"],
@@ -38,6 +38,23 @@ const MOD_COPY = {
   sent: ["Репорт отправлен. Статус появится в списке ниже.", "The report is sent. Its status will show in the list below."],
   mine: ["Мои репорты", "My reports"],
   mineNone: ["Вы ещё не отправляли репортов.", "You have not filed any reports yet."],
+  overturned: ["Решение отменено по апелляции игрока.", "The decision was overturned on the player's appeal."],
+  against: ["Репорты на меня", "Reports on me"],
+  againstLead: ["Репорты, которые команда сайта решила против вас. По каждому можно один раз подать апелляцию: её рассмотрит другой модератор, не тот, кто решил репорт.", "Reports the site's staff resolved against you. Each can be appealed once: another moderator than the one who decided the report will answer."],
+  appeal: ["Апелляция", "Appeal"],
+  appealPh: ["Почему решение неверное: от 10 знаков", "Why the decision is wrong: 10 characters or more"],
+  appealOnce: ["Апелляция подаётся один раз.", "An appeal is sent once."],
+  appealSend: ["Подать апелляцию", "Send the appeal"],
+  appealAnswer: ["Ответ на апелляцию", "The answer to the appeal"],
+  appealAnswerPh: ["Ответ игроку на апелляцию: он его увидит", "An answer to the player's appeal: they will see it"],
+  appealGrant: ["Удовлетворить апелляцию", "Grant the appeal"],
+  appealDeny: ["Отклонить апелляцию", "Deny the appeal"],
+  appealOther: ["Апелляцию рассматривает другой модератор: не тот, кто решил этот репорт или подал его.", "Another moderator answers this appeal: not the one who decided this report or filed it."],
+  appealWaits: ["Пока апелляция не рассмотрена, статус репорта не меняется.", "Until the appeal is answered the report's status stays."],
+  "a.open": ["На рассмотрении", "Waiting"],
+  "a.granted": ["Удовлетворена", "Granted"],
+  "a.denied": ["Отклонена", "Denied"],
+  "s.appeal": ["Апелляции", "Appeals"],
   answer: ["Ответ команды", "The staff's answer"],
   game: ["Игра", "Game"],
   "r.insult": ["Оскорбления, токсичность", "Insults, toxic behaviour"],
@@ -55,7 +72,7 @@ const MOD_COPY = {
   from: ["от {who}", "from {who}"],
   on: ["на {who}", "on {who}"],
   handled: ["{who}, {d}", "{who}, {d}"],
-  answerPh: ["Ответ автору репорта: он его увидит", "An answer to the reporter: they will see it"],
+  answerPh: ["Решение по репорту: его увидят автор репорта и, если репорт решён, игрок, на которого он подан", "The decision on the report: its author sees it, and so does the reported player once it is resolved"],
   take: ["Взять в работу", "Take in work"],
   resolve: ["Решён", "Resolved"],
   reject: ["Отклонить", "Reject"],
@@ -72,6 +89,10 @@ const MOD_COPY = {
   saveFor: ["Сохранить правила {p}", "Save the {p} rules"],
   bellNew: ["{who} отправил репорт на {p}", "{who} filed a report on {p}"],
   bellResolved: ["Ваш репорт на {p} рассмотрен: решён", "Your report on {p} is decided: resolved"],
+  bellAgainst: ["Репорт на вас рассмотрен: {r}. Можно подать апелляцию", "A report on you was resolved: {r}. You can appeal"],
+  bellAppealNew: ["{who} подал апелляцию на репорт #{n}", "{who} appealed report #{n}"],
+  bellAppealGranted: ["Ваша апелляция по репорту #{n} удовлетворена", "Your appeal on report #{n} is granted"],
+  bellAppealDenied: ["Ваша апелляция по репорту #{n} отклонена", "Your appeal on report #{n} is denied"],
   bellRejected: ["Ваш репорт на {p} рассмотрен: отклонён", "Your report on {p} is decided: rejected"],
   "e.not_signed_in": ["Войдите через Battle.net.", "Sign in with Battle.net."],
   "e.muted": ["Пока действует мут, это недоступно.", "This is not available while you are muted."],
@@ -92,6 +113,11 @@ const MOD_COPY = {
   "e.bad_rules": ["Текст слишком длинный: до 20 000 знаков на язык.", "The text is too long: up to 20,000 characters a language."],
   "e.rules_changed": ["Правила уже изменил кто-то другой. Обновите страницу.", "Someone else has changed the rules. Reload the page."],
   "e.report_changed": ["Репорт уже изменил кто-то другой. Список обновлён.", "Someone else has changed the report. The list is read again."],
+  "e.appeal_exists": ["Апелляция по этому репорту уже подана.", "This report has been appealed already."],
+  "e.appeal_open": ["По репорту ждёт апелляция: сначала её должен рассмотреть другой модератор.", "An appeal on this report waits: another moderator answers it first."],
+  "e.no_appeal": ["Апелляция уже рассмотрена или её нет.", "The appeal has been answered already, or there is none."],
+  "e.same_moderator": ["Апелляцию рассматривает другой модератор, не тот, кто решил репорт.", "An appeal is answered by another moderator than the one who decided the report."],
+  "e.own_report": ["Апелляцию по своему репорту рассматривает другой модератор.", "An appeal on a report of your own is answered by another moderator."],
   "e.report_not_found": ["Такого репорта нет.", "There is no such report."],
   "e.other": ["Не получилось. Попробуйте ещё раз.", "It did not work. Try again."],
 };
@@ -101,7 +127,7 @@ function modT(key, vars) {
 }
 // The menu's entry and the admin panel's tab in every language; what the log calls the staff's actions here.
 const MOD_NAV = { ru: "Модерация", en: "Moderation", uk: "Модерація", de: "Moderation", fr: "Modération", pl: "Moderacja", "pt-BR": "Moderação", sr: "Модерација", ko: "규칙 및 신고", zh: "规则与举报" };
-const MOD_ACTS = { report_work: ["взял репорт в работу", "took a report in work"], report_resolved: ["решил репорт", "resolved a report"], report_rejected: ["отклонил репорт", "rejected a report"], report_new: ["вернул репорт в новые", "moved a report back to new"], rules_save: ["изменил правила", "edited the rules"] };
+const MOD_ACTS = { appeal_granted: ["удовлетворил апелляцию", "granted an appeal"], appeal_denied: ["отклонил апелляцию", "denied an appeal"], report_work: ["взял репорт в работу", "took a report in work"], report_resolved: ["решил репорт", "resolved a report"], report_rejected: ["отклонил репорт", "rejected a report"], report_new: ["вернул репорт в новые", "moved a report back to new"], rules_save: ["изменил правила", "edited the rules"] };
 for (const [locale, dictionary] of Object.entries(window.I18N)) {
   const label = MOD_NAV[locale] || MOD_NAV.en;
   dictionary.nav = { ...dictionary.nav, moderation: label };
@@ -142,7 +168,8 @@ function modOwnCard(r) {
       <span class="pill">${modT("r." + r.reason)}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
     <p class="modtext">${esc(r.text)}</p>
     ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}
-    ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}</article>`;
+    ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}
+    ${r.overturned ? `<p class="small muted">${modT("overturned")}</p>` : ""}</article>`;
 }
 // Both platforms' rules come in one answer: the switch draws the other one from it, without asking again.
 async function modRulesTab(box, here) {
@@ -173,7 +200,9 @@ async function modReportTab(box, here, target, gameId) {
   const found = gameId ? (games || []).find((m) => m.id === gameId) : null, outsider = !!found && !found.players.some((x) => sameTag(x.tag, me()));
   const game = outsider ? null : found, others = game ? game.players.filter((x) => x.tag && !sameTag(x.tag, me())) : [];
   const platform = game ? (matchPool(game) === "w3c" ? "w3c" : "bnet") : "";
-  box.innerHTML = `<section class="panel modbox"><h2>${modT("formTitle")}</h2><p class="muted">${modT("formLead")}</p>
+  // Reports resolved against the visitor come first: an appeal is what they came for (web/modules/47-moderation-02.js).
+  box.innerHTML = `${d.against.length ? `<section class="panel modbox"><h2>${modT("against")}</h2><p class="muted">${modT("againstLead")}</p><div id="modagainst" class="modcards"></div></section>` : ""}
+    <section class="panel modbox"><h2>${modT("formTitle")}</h2><p class="muted">${modT("formLead")}</p>
       ${outsider ? `<p class="modgame modwarn">${modT("notInGame")}</p>` : ""}${game ? `<p class="modgame">${modT("fromGame", { g: `<a href="${href("match", game.id)}"><b>${esc(String(gameNo(game) ?? "") || game.id)}</b></a>` })}</p>` : ""}
       <form class="modform" id="modform">
         <label class="tf"><span>${modT("player")}</span>${others.length ? `<select name="battletag" required><option value="">${modT("choosePlayer")}</option>${others.map((x) => `<option value="${esc(x.tag)}">${esc(x.tag)}</option>`).join("")}</select>`
@@ -187,7 +216,7 @@ async function modReportTab(box, here, target, gameId) {
     <section class="panel modbox"><h2>${modT("mine")}</h2><div id="modmine"></div></section>`;
   const list = $("#modmine"), form = $("#modform"), msg = form.querySelector(".modmsg");
   const drawMine = () => list.innerHTML = d.reports.length ? d.reports.map(modOwnCard).join("") : `<div class="empty">${modT("mineNone")}</div>`;
-  drawMine();
+  drawMine(), d.against.length && modAgainst($("#modagainst"), d.against);
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = form.elements, button = form.querySelector("[type=submit]");

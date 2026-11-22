@@ -1,6 +1,7 @@
 // The admin panel's Moderation tab (/admin/moderation): the queue of players' reports for every
 // member of the staff, by status and platform, and the rules' editor (/admin/moderation/rules) for the admins.
 // A report on a member of the staff is shown to the admins only, and never to the one reported.
+// A report whose appeal waits shows the appeal in place of its own buttons (web/modules/47-moderation-02.js).
 function modQueueCard(r) {
   const b = (status, label, cls) => `<button type="button" class="btn ${cls}" data-set="${status}">${modT(label)}</button>`;
   const acts = { new: [b("work", "take", "primary"), b("resolved", "resolve", "ghost"), b("rejected", "reject", "ghost")],
@@ -13,14 +14,15 @@ function modQueueCard(r) {
     <p class="modtext">${esc(r.text)}</p>
     <p class="small modmeta">${r.match ? `${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a>` : ""}
       ${r.handler ? `<span class="muted">${modT("s." + r.status)}: ${modT("handled", { who: esc(r.handler.split("#")[0]), d: esc(fdateFull(r.handled)) })}</span>` : ""}</p>
-    <label class="sr" for="modans${r.id}">${modT("answer")}</label>
-    <textarea id="modans${r.id}" rows="2" maxlength="500" placeholder="${esc(modT("answerPh"))}">${esc(r.answer || "")}</textarea>
-    <div class="modacts">${acts.join("")}<a class="btn ghost2" href="/admin/users" data-punish="${esc(r.target)}">${modT("punish")}</a></div></article>`;
+    ${r.appeal && r.appeal.status === "open" ? `${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}${modJudgeBlock(r)}<p class="small muted">${modT("appealWaits")}</p>`
+    : `${modJudgeBlock(r)}<label class="sr" for="modans${r.id}">${modT("answer")}</label>
+    <textarea id="modans${r.id}" data-answer rows="2" maxlength="500" placeholder="${esc(modT("answerPh"))}">${esc(r.answer || "")}</textarea>
+    <div class="modacts">${acts.join("")}<a class="btn ghost2" href="/admin/users" data-punish="${esc(r.target)}">${modT("punish")}</a></div>`}</article>`;
 }
 async function adModQueue(box) {
   const S = MOD.queue, d = await MODAPI(`queue?page=${S.page}&q=${encodeURIComponent(S.q)}${S.status ? "&status=" + S.status : ""}${S.platform ? "&platform=" + S.platform : ""}`);
   const all = MOD_STATUSES.reduce((n, k) => n + d.counts[k], 0);
-  box.innerHTML = `<div class="filters seg modkinds">${["", ...MOD_STATUSES].map((k) => `<button type="button" data-status="${k}" aria-pressed="${S.status === k}">${modT("s." + (k || "all"))} <span class="muted">${k ? d.counts[k] : all}</span></button>`).join("")}
+  box.innerHTML = `<div class="filters seg modkinds">${["", ...MOD_STATUSES, "appeal"].map((k) => `<button type="button" data-status="${k}" aria-pressed="${S.status === k}">${modT("s." + (k || "all"))} <span class="muted">${k ? d.counts[k] : all}</span></button>`).join("")}
       ${d.canRules ? `<a class="btn ghost2 modtorules" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</div>
     ${modPlatformSwitch(S.platform, !0)}
     <div class="filters"><label class="sr" for="modq">${t("adm.search")}</label><input id="modq" type="search" placeholder="${esc(modT("search"))}" value="${esc(S.q)}"><span class="muted small">${t("adm.total", { n: d.total })}</span></div>
@@ -43,9 +45,20 @@ async function adModQueue(box) {
     card.querySelectorAll("[data-set]").forEach((b) => b.onclick = async () => {
       card.querySelectorAll("button").forEach((x) => x.disabled = !0);
       try {
-        await MODAPI("handle", { id: r.id, status: b.dataset.set, answer: card.querySelector("textarea").value, updated: r.updated });
+        await MODAPI("handle", { id: r.id, status: b.dataset.set, answer: card.querySelector("[data-answer]").value, updated: r.updated });
         // The list follows the report to its new status, so that it stays in front of whoever moved it.
-        S.status && S.status !== b.dataset.set && (S.status = b.dataset.set, S.page = 1);
+        S.status && S.status !== "appeal" && S.status !== b.dataset.set && (S.status = b.dataset.set, S.page = 1);
+        adminToast(modT("saved")), notifyLoad();
+      } catch (e) {
+        adminToast(MODERR(e));
+      }
+      adModQueue(box).catch(() => {
+      });
+    });
+    card.querySelectorAll("[data-judge]").forEach((b) => b.onclick = async () => {
+      card.querySelectorAll("button").forEach((x) => x.disabled = !0);
+      try {
+        await MODAPI("appeal/decide", { id: r.id, decision: b.dataset.judge, answer: card.querySelector("[data-judge-answer]").value, updated: r.updated });
         adminToast(modT("saved")), notifyLoad();
       } catch (e) {
         adminToast(MODERR(e));

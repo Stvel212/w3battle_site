@@ -87,20 +87,7 @@ a.tchip:hover {
   gap: 14px;
   font-size: 1.15rem;
 }
-.tava {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background:
-    linear-gradient(
-      135deg,
-      var(--ember),
-      var(--gold));
-  color: #fff;
-  font: 800 1.2rem/1 var(--f-display);
-}
+
 .tprizes {
   list-style: none;
   margin: 0;
@@ -402,7 +389,6 @@ a.tchip:hover {
   }
 }
 @media (max-width: 760px) {
-  .tgrid2,
   .tform {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -2,7 +2,7 @@
 .blraces { margin: 14px 0; }
 .blraces a { position: relative; }
 .blraces .bdn, .bdpk .bdn { top: -6px; left: auto; right: -6px; }
-.blpick { margin: 14px 0; }
+
 .blpage .bdpk { text-decoration: none; }
 .bldesc { margin: 10px 0 0; font-size: .9rem; overflow-wrap: anywhere; }
 .bldesc summary { cursor: pointer; color: var(--muted, #999); }
@@ -27,7 +27,7 @@ html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
 .blstate.rejected { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
 .blmeta, .bltext { margin: 0; }
 .bltext { white-space: pre-wrap; overflow-wrap: anywhere; }
-.bltally { display: flex; gap: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
 .blfor { color: var(--good); }
 .blag { color: var(--bad); }
 .blballots { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -99,9 +99,7 @@ html .blcards > .blcard.panel.rejected { border-left-color: var(--bad); }
 .blballots .bl-note { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .blverdict .blpatch { padding: 1px 8px; border-radius: 4px; background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good); font-weight: 700; }
 .blverdict .blpatchbtn { padding: 2px 8px; min-height: 0; font-size: .85em; }
-.blpatchrow { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
-.blpatchrow .blcmph { margin: 0; }
-.blpatchrow .blpatchtop { width: 14em; max-width: 100%; }
+
 /* Answers in a proposal's discussion: under the comment the thread began with, set in. */
 .blnotes .blreplyb { margin-left: auto; padding: 0 8px; min-height: 0; font-size: .8rem; }
 .blnotes .blreplyb + .blunnote { margin-left: 0; }

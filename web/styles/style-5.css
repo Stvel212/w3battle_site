@@ -118,10 +118,7 @@ tr.sep-row td {
 .hline .dm-slot {
   margin-left: auto;
 }
-.tcell b,
-.tcell .num {
-  white-space: nowrap;
-}
+
 .stmini {
   font: 700 .62rem/1.2 var(--f-body);
   letter-spacing: .05em;

@@ -2831,3 +2831,7 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 /* Balance summary: the patch takes the colour of the card's status */
 .blsum4 .blsp.sp-done { color: var(--good, #4ade80); border-color: var(--good, #4ade80); }
 .blsum4 .blsp.sp-bad { color: var(--bad, #ff6a5a); border-color: var(--bad, #ff6a5a); }
+
+/* Balance: the mark and patch filters between the kind tabs and the Approved/Done/Summary buttons */
+.blfilters { display: flex; gap: 8px; align-items: center; margin-left: auto; margin-right: 8px; }
+.blfilters select { min-width: 150px; max-width: 260px; }

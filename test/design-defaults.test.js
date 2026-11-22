@@ -168,6 +168,13 @@ test("the head's script starts the home page's data and code: after the first fr
   const failed = open({ top: 'none', styles: true });
   failed.sheet.on.error();
   assert.deepEqual(failed.started, both);
+  // Nor does one whose arrival is never told: after fifteen seconds the code is started without it.
+  const silent = open({ top: 'none', styles: true });
+  assert.deepEqual(silent.started, []);
+  silent.timers.find(([, ms]) => ms === 15000)[0]();
+  assert.deepEqual(silent.started, both);
+  silent.sheet.on.load();
+  assert.deepEqual(silent.started, both, 'started once');
 });
 
 test('initial page defaults every visitor to classic design and isolates account preferences', async t => {

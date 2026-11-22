@@ -13,6 +13,10 @@
  sheet.addEventListener('load',done,{once:true});
  sheet.addEventListener('error',done,{once:true});
  document.head.append(sheet);
+ // The page is not left without its code if the sheet's arrival goes untold: the sheet is looked at four
+ // times a second, and after fifteen seconds the code is started without it.
+ const watch=typeof setInterval==='function'?setInterval(()=>{if(state.done||sheet.sheet){clearInterval(watch);done();}},250):null;
+ setTimeout(()=>{if(watch!==null)clearInterval(watch);done();},15000);
 })();
 // The visitor's language pack is asked for as the page starts, beside the data and the code, by the rule
 // of initialLanguage (web/modules/00-core-01.js). A wrong guess or a failed request costs only time: the

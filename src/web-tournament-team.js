@@ -21,11 +21,19 @@ export const draftStarted = t => !!t.draft && t.draft.phase !== 'ready';
 function resetDraft(t) { t.draft = null; t.ready = {}; t.sched = []; }
 
 // The organizer's arrangement: the captains with the names of their teams (the members may be only the captain).
+// A team may wait for its captain (none named yet, as after a captain steps down): no members, a name of its own.
 export function setTeams(t, raw) {
   const n = teamCount(t);
   if (!Array.isArray(raw) || raw.length !== n) throw new ApiError(400, 'bad_teams');
   const roster = new Map(t.players.map(p => [lc(p.bt), p.bt])), used = new Set(), names = new Set();
-  t.teams = raw.map(entry => {
+  if (!raw.some(entry => entry && entry.captain)) throw new ApiError(400, 'bad_teams');
+  t.teams = raw.map((entry, i) => {
+    if (entry && typeof entry === 'object' && !entry.captain && Array.isArray(entry.members) && !entry.members.length) {
+      const name = textField(entry.name || `Team ${i + 1}`, 24, 'bad_team_name', 1);
+      if (names.has(lc(name))) throw new ApiError(400, 'bad_team_name');
+      names.add(lc(name));
+      return { name, captain: null, members: [] };
+    }
     if (!entry || typeof entry !== 'object' || !Array.isArray(entry.members) || !entry.members.length || entry.members.length > TEAM_SIZE)
       throw new ApiError(400, 'bad_teams');
     const take = x => {

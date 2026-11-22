@@ -141,10 +141,9 @@ function tourTeamManage(x, box) {
   sec.className = "panel tbox tteamsm";
   const T = x.team, st = x.status, started = T.draft && T.draft.phase !== "ready";
   if (st === "registration" || st === "upcoming") {
-    if (tourRegOpen(x)) sec.innerHTML = `<h3>${t("tour.team.arrange")}</h3><p class="muted">${t("tour.team.needReg")}</p>`;
-    else {
+    {
       const opts = (cur) => `<option value="">—</option>` + x.players.map((p) => `<option value="${esc(p.bt)}"${tlc(cur) === tlc(p.bt) ? " selected" : ""}>${esc(p.bt)}</option>`).join("");
-      sec.innerHTML = `<h3>${t("tour.team.arrange")}</h3><p class="muted small">${t("tour.team.arrangeHint", { n: T.count })}</p>
+      sec.innerHTML = `<h3>${t("tour.team.arrange")}</h3><p class="muted small">${t("tour.team.arrangeHint", { n: T.count })}</p>${tourRegOpen(x) ? `<p class="muted small">${t("tour.team.needReg")}</p>` : ""}
         ${started ? `<p class="muted">${t("tour.err.draft_started")}</p>` : ""}
         ${Array.from({ length: T.count }, (_, i) => `<div class="mgrow"><label class="tf"><span>${t("tour.team.captainN", { n: i + 1 })}</span><select data-cap="${i}"${started ? " disabled" : ""}>${opts(T.teams[i] && T.teams[i].captain)}</select></label><label class="tf"><span>${t("tour.team.teamName")}</span><input data-tn="${i}" maxlength="24" value="${esc(T.teams[i] ? T.teams[i].name : "")}" placeholder="${esc(t("tour.team.autoName"))}"${started ? " disabled" : ""}></label></div>`).join("")}
         <div class="tresa"><span class="terr" role="alert"></span>${T.teams.length ? `<button type="button" class="btn ghost2" data-resetdraft>${t("tour.team.resetDraft")}</button>` : ""}<button type="button" class="btn primary" data-saveteams${started ? " disabled" : ""}>${t("tour.team.saveTeams")}</button></div>`;
@@ -161,7 +160,7 @@ function tourTeamManage(x, box) {
   const save = sec.querySelector("[data-saveteams]");
   save && (save.onclick = () => run({ action: "teams", teams: Array.from({ length: T.count }, (_, i) => {
     const captain = sec.querySelector(`[data-cap="${i}"]`).value;
-    return { name: sec.querySelector(`[data-tn="${i}"]`).value.trim(), captain, members: [captain] };
+    return { name: sec.querySelector(`[data-tn="${i}"]`).value.trim(), captain, members: captain ? [captain] : [] };
   }) }));
   const reset = sec.querySelector("[data-resetdraft]");
   reset && (reset.onclick = () => run({ action: "resetdraft" }));

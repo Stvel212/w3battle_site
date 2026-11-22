@@ -281,7 +281,7 @@
       "pick": "Representative for the match",
       "pickGo": "Pick",
       "arrange": "Captains and teams",
-      "needReg": "Captains can be named after the registration ends: close the registration or wait for its end.",
+      "needReg": "The registration is still open: the captains can be named now, the pick room opens after the registration ends.",
       "arrangeHint": "Choose the captains of {n} teams among the applicants (and names if you like). The captains pick the other players in the pick room.",
       "captainN": "Captain {n}",
       "teamName": "Team name",

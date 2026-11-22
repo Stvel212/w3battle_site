@@ -63,6 +63,23 @@ test('team tournament: ready, rolls, snake picks, timeout and frozen teams', () 
   assert.throws(() => teamCommand(t, user(0), { op: 'draftpick', bt: bt(39) }, now), /not_your_turn/);
 });
 
+test('team tournament: captains are named while the registration is open, some teams may wait for theirs', () => {
+  const { t, bt, user } = room(4);
+  assert.equal(regOpen(t, 1), true);
+  // Two captains now, two later: the waiting teams keep a name and no members.
+  setTeams(t, [0, 1, 2, 3].map(i => i < 2 ? { captain: bt(i), members: [bt(i)] } : { name: '', captain: '', members: [] }));
+  assert.deepEqual(t.teams.map(x => x.captain), [bt(0), bt(1), null, null]);
+  assert.deepEqual(t.teams.map(x => x.name), ['P1', 'P2', 'Team 3', 'Team 4']);
+  assert.throws(() => setTeams(t, [0, 1, 2, 3].map(() => ({ captain: '', members: [] }))), /bad_teams/);
+  // The pick room waits for the end of the registration and for every captain.
+  assert.throws(() => teamCommand(t, user(0), { op: 'ready' }, 1), /bad_state/);
+  [0, 1].forEach(i => teamCommand(t, user(i), { op: 'ready' }, 2000));
+  assert.equal(t.draft, null);
+  setTeams(t, [0, 1, 2, 3].map(i => ({ captain: bt(i), members: [bt(i)] })));
+  [0, 1, 2, 3].forEach(i => teamCommand(t, user(i), { op: 'ready' }, 2000));
+  assert.equal(t.draft.phase, 'roll');
+});
+
 test('team tournament: a captain resigns, the team is dissolved and the admin names a new captain', () => {
   const { t, bt, user } = room(4);
   setTeams(t, [0, 1, 2, 3].map(i => ({ captain: bt(i), members: [bt(i)] })));

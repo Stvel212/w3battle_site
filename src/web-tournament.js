@@ -70,7 +70,16 @@ async function registration(ctx, body, joining) {
         // An application is never refused: the first ones fill the places, the rest wait and the organizer can pick others.
         t.players.push({ uid: user.id, bt: user.bt, at: ctx.now, ...(isTeam(t) ? {} : { sel: participants(t).length < t.size }) });
       }
-    } else t.players = t.players.filter(p => p !== existing);
+    } else {
+      t.players = t.players.filter(p => p !== existing);
+      // A captain named during the registration who leaves it: the team waits for a new captain.
+      const team = isTeam(t) ? (t.teams || [])[teamIndex(t, existing.bt)] : null;
+      if (team) {
+        if (team.captain && team.captain.toLowerCase() === existing.bt.toLowerCase()) team.captain = null, team.members = [];
+        else team.members = team.members.filter(m => m.toLowerCase() !== existing.bt.toLowerCase());
+        resetDraft(t);
+      }
+    }
     log(t, ctx, joining ? 'join' : 'leave');
     try {
       await saveTournament(ctx, t, joining ? 'tour.join' : 'tour.leave');
@@ -224,17 +233,17 @@ async function action(ctx, t, body) {
     log(t, ctx, 'select', wanted.size);
     return;
   } else if (name === 'teams') {
-    // After the registration: the organizer puts the applicants into the four teams.
+    // The organizer names the captains among the applicants, also while the registration is open; the pick
+    // room opens only after it ends (the captains' "ready", web-tournament-team.js).
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
     editableRoster(t);
-    if (regOpen(t, ctx.now)) throw new ApiError(400, 'reg_open');
     if (draftStarted(t)) throw new ApiError(400, 'draft_started');
     setTeams(t, body.teams);
   } else if (name === 'resetdraft') {
     // Back to the captains alone: the ready marks and the picks are cleared.
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
     editableRoster(t);
-    for (const team of t.teams || []) team.members = [team.captain];
+    for (const team of t.teams || []) team.members = team.captain ? [team.captain] : [];
     resetDraft(t);
   } else if (name === 'round' || name === 'finish') {
     // The organizer's own bracket: each round is set by hand, after the previous one is played.

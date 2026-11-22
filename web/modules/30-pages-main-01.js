@@ -177,13 +177,12 @@ pages.matches = async function() {
     return;
   }
   matchPool(m) === "w3c" && await loadLadderPool("w3c").catch(() => null);
-  const mmr = lobbyMmr(m), rc = m.status === "validated" && !isW3c(m) ? await loadRating(m.id) : null, rcCell = (p) => {
-    if (isW3c(m)) return p.w3c ? "" : `<span class="muted small">—</span>`;
+  const mmr = lobbyMmr(m), rc = m.status === "validated" ? await loadRating(m.id) : null, rcCell = (p) => {
     const v = rc && rc[p.slot];
     return v ? `<span class="mmrcell"><span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}</span>` : `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`;
   }, rows = m.players.map((p) => `<tr data-go="${href("player", p.tag)}" tabindex="0">
     <td data-label="${esc(t("match.place"))}">${placeBadge(p.place)}</td>
-    <td data-label="${esc(t("match.player"))}"><span class="who"><b>${playerLabel(p.tag)}</b><span class="tag">${tagNum(p.tag)}</span></span><div class="muted small">${esc(t("regions." + regionKey(p.region)))}${LB && !isW3c(m) ? ((r) => r ? ` · MMR ${r.mmr}` : "")(LB.find((x) => sameTag(x.tag, p.tag))) : ""}</div></td>
+    <td data-label="${esc(t("match.player"))}"><span class="who"><b>${playerLabel(p.tag)}</b><span class="tag">${tagNum(p.tag)}</span></span><div class="muted small">${esc(t("regions." + regionKey(p.region)))}${poolLb(m) ? ((r) => r ? ` · MMR ${r.mmr}` : "")(poolLb(m).find((x) => sameTag(x.tag, p.tag))) : ""}</div></td>
     <td data-label="${esc(t("match.race"))}">${p.race ? `<span class="who">${icon(p.race, 32)}<span>${esc(codeName(p.race))}${p.rerolls ? `<div class="muted small">${t("match.from", { r: esc(codeName(p.initRace)) })}</div>` : ""}</span></span>` : "—"}</td>
     <td data-label="${esc(t("match.bonus"))}"><div class="named">${p.bonus.length ? p.bonus.map((b, i) => b ? `<span class="nm">${icon(b, 32, bonusTitle(b, i))}<span>${esc(codeName(b))}<div class="muted small">${bonusHow(i)}</div></span></span>` : "").join("") : "—"}</div></td>
     <td data-label="${esc(t("match.aura"))}">${p.aura ? `<span class="nm">${icon(p.aura, 32)}<span>${esc(codeName(p.aura))}</span></span>` : "—"}</td>

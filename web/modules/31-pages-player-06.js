@@ -36,7 +36,7 @@ function profileFavoriteRace(race,pool,both){
 function profileRecentGames(aggregate){
  const ru=lang==='ru',list=aggregate.rows.filter(x=>['WIN','LOSS'].includes(x.p.result)).slice(0,4);
  const cards=list.map(({m,p})=>{const win=p.result==='WIN',icons=p.race?histIcon(p.race,40,'race',p)+(p.bonus||[]).map(b=>b?histIcon(b,32,'bonus',p):'').join('')+(p.aura?histIcon(p.aura,32,'aura',p):'')+(p.ult?histIcon(p.ult,32,'ult',p):''):'';
-  const elo=isW3c(m)?(p.w3c?deltaBadge(p.w3c):''):m.status==='validated'?`<span class="dm-slot" data-s="${p.slot}"></span>`:'';
+  const elo=m.status==='validated'?`<span class="dm-slot" data-s="${p.slot}"></span>`:'';
   return `<a class="rgame ${win?'win':'loss'}" href="${href('match',m.id)}" data-mid="${esc(m.id)}"><b class="rg-wl">${win?'W':'L'}</b><span class="rg-ic">${icons}</span><span class="rg-meta"><small>${fmtDateNum(m.start)}</small>${elo}</span></a>`;}).join('');
  return `<div class="career-recentg"><h4>${uiText("Последние игры","Recent Games")}</h4>${cards||`<p class="muted">${uiText("Нет игр","No games")}</p>`}</div>`;
 }function profileCareerShowcase(aggregate,pool,both){

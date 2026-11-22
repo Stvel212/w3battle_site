@@ -23,5 +23,10 @@ test('games follow their own rating and the switch shows the chosen one', async 
   assert.equal(c.run(`lobbyMmr({src:"w3c",players:${w3c}})`), 1150);
   assert.equal(c.run(`lobbyMmr({src:"w3c",players:${players}})`), null);
   assert.equal(c.run(`lobbyMmr({src:"bot",players:${players}})`), 1500);
-  assert.doesNotMatch(c.run(`matchCard({id:"w3c-1",src:"w3c",status:"validated",players:${w3c},ver:"1.59"})`), /dm-slot/);
+  // The site rates a W3Champions game by its own formula (its slot, filled from the match), and
+  // W3Champions' own MMR and change stay beside it.
+  const w3cSlots = '[{tag:"a#1",slot:0,w3c:[1200,9]},{tag:"b#1",slot:1,w3c:[1300,-3]},{tag:"c#1",slot:2,w3c:[1100,-3]},{tag:"d#1",slot:3,w3c:[1000,-3]}]';
+  const card = c.run(`matchCard({id:"w3c-1",src:"w3c",status:"validated",players:${w3cSlots},ver:"1.59"})`);
+  assert.match(card, /<span class="dm-slot" data-s="0"><\/span><span class="w3cmmr"[^>]*><span class="num muted small">W3C 1200<\/span>/);
+  assert.equal(card.match(/dm-slot/g).length, 4);
 });

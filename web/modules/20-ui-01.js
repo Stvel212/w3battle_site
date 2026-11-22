@@ -1,6 +1,7 @@
-// W3Champions games show only W3Champions' own MMR, never the site's.
+// W3Champions games are rated by the site's formula in their own pool (src/mmr-rebuild.js): the
+// site's change comes first, as for every game, and W3Champions' own MMR and change after it.
 const isW3c = (m) => m.src === "w3c";
-const mmrSlot = (m, p) => isW3c(m) ? deltaBadge(p.w3c) : m.status === "validated" ? `<span class="dm-slot" data-s="${p.slot}"></span>` : "";
+const mmrSlot = (m, p) => (m.status === "validated" ? `<span class="dm-slot" data-s="${p.slot}"></span>` : "") + (isW3c(m) ? w3cBadge(p.w3c) : "");
 // A rating's rows by BattleTag (lower case), built once per loaded list: the match history asks
 // it for every player of every game, and a search through the list each time froze the page.
 const LB_INDEX = new WeakMap();

@@ -3,7 +3,7 @@ function histTable(list, tag) {
   return `<div class="panel tablewrap"><table class="htable hbig"><tbody>
     ${list.map((m) => {
     const meP = m.players.find((x) => sameTag(x.tag, tag)), mmr = lobbyMmr(m);
-    const elo = isW3c(m) ? (meP && meP.w3c ? deltaBadge(meP.w3c) : `<span class="muted small">—</span>`) : m.status === "validated" && meP ? `<span class="dm-slot" data-s="${meP.slot}">…</span>` : `<span class="muted small">${m.status === "pending" ? "⏳" : "—"}</span>`;
+    const elo = m.status === "validated" && meP ? `<span class="dm-slot" data-s="${meP.slot}">…</span>` : `<span class="muted small">${m.status === "pending" ? "⏳" : "—"}</span>`;
     return `<tr data-go="${href("match", m.id)}" tabindex="0" data-mid="${esc(m.id)}"${meP && meP.result === "WIN" ? ' class="win"' : meP && meP.result === "LOSS" ? ' class="loss"' : ""}><td>
       <div class="hmhead"><span class="hmk"><i>${t("matches.colNum")}</i><b class="num">${esc(gameNo(m))}</b>${m.status !== "validated" ? `<span class="stmini ${m.status}">${esc(t("status." + m.status))}</span>` : ""}</span>
         <span class="hmk"><i>${t("matches.colDate")}</i><b class="num">${fmtDateNum(m.start)}</b></span>

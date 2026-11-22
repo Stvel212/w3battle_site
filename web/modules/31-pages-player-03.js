@@ -1,5 +1,7 @@
 // Every match is one block: its number, date, rating change and length in a header line, then the players in a single row.
-function histTable(list, tag) {
+// `own`: the signed-in player's own games, each with a button that opens a report from the game
+// (web/modules/47-moderation-00.js).
+function histTable(list, tag, own) {
   return `<div class="panel tablewrap"><table class="htable hbig"><tbody>
     ${list.map((m) => {
     const meP = m.players.find((x) => sameTag(x.tag, tag)), mmr = lobbyMmr(m);
@@ -9,7 +11,7 @@ function histTable(list, tag) {
         <span class="hmk"><i>${t("matches.colDate")}</i><b class="num">${fmtDateNum(m.start)}</b></span>
         <span class="hmk"><i>ELO</i>${elo}</span>
         <span class="hmk"><i>${t("player.time")}</i><b class="num">${fmtDur(m.dur, m.durApprox)}</b>${mmr ? `<b class="lobby small">MMR ${mmr}</b>` : ""}</span>
-        <span class="hmrp">${replayBtn(m)}</span></div>
+        <span class="hmrp">${replayBtn(m)}${own ? modGameReport(m) : ""}</span></div>
       <div class="hgrid hrow${m.hasStats ? "" : " slim"}">${m.players.slice().sort((x, y) => (y.slot === m.winner) - (x.slot === m.winner) || (x.place || 9) - (y.place || 9) || x.slot - y.slot).map((x) => histCell(m, x, tag, !1, !0)).join("")}</div>${m.hasStats ? "" : `<div class="nostat muted small">${t("matches.noStatsLong")}</div>`}</td></tr>`;
   }).join("")}</tbody></table></div>`;
 }
@@ -112,7 +114,7 @@ pages.player = async function(tag) {
         <label class="sr" for="phq">${t("player.searchHist")}</label><input id="phq" type="search" placeholder="${t("player.searchHist")}" value="${esc(PF.q)}" autocomplete="off" spellcheck="false">
         <label class="small muted">${t("matches.per")} <select id="pper">${[10, 25, 50, 100].map((v) => `<option${PF.per === v ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       </div>
-      ${rows.length ? histTable(pageRows, realTag) : `<div class="panel empty">${t("matches.none")}</div>`}
+      ${rows.length ? histTable(pageRows, realTag, isMe) : `<div class="panel empty">${t("matches.none")}</div>`}
       <nav class="pager pages" id="php"></nav>`;
     const pg = $("#php");
     if (n > 1) {

@@ -45,6 +45,14 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   assert.deepEqual(pressed(c.run('modPlatformSwitch("bnet")')), ['w3c:false', 'bnet:true']);
   assert.deepEqual(pressed(c.run('modPlatformSwitch("", true)')), [':true', 'w3c:false', 'bnet:false']);
   assert.ok(c.run('isPagePath("/moderation/w3c") && MOD_PLATFORMS.includes(MOD.platform)'));
+  // The button in a row of one's own games opens the report form with the game.
+  const button = c.run('modGameReport(' + JSON.stringify({ id: 'game "1"/x', src: 'w3c', num: 5 }) + ')');
+  assert.match(button, /^<a class="rpbtn hmreport" href="\/moderation\/report\/game\/game%20%221%22%2Fx" title="Report a player of this game" aria-label="Report a player of this game">/);
+  assert.match(button, /<span>Report<\/span><\/a>$/);
+  assert.ok(c.run('isPagePath("/moderation/report/game/abc")'));
+  const games = 'histTable(' + JSON.stringify([{ id: 'g1', src: 'bot', num: 3, status: 'pending', players: [], races: [], start: '2026-11-01T10:00:00Z' }]) + ',"Me#1",';
+  assert.match(c.run(games + 'true)'), /href="\/moderation\/report\/game\/g1"/);
+  assert.doesNotMatch(c.run(games + 'false)'), /hmreport/);
   const sets = html => [...html.matchAll(/data-set="(\w+)"/g)].map(m => m[1]);
   assert.deepEqual(sets(c.run('modQueueCard(' + JSON.stringify(report) + ')')), ['work', 'resolved', 'rejected']);
   assert.deepEqual(sets(c.run('modQueueCard(' + JSON.stringify({ ...report, status: 'work' }) + ')')), ['resolved', 'rejected', 'new']);

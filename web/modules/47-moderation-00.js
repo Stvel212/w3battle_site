@@ -1,5 +1,5 @@
 // The Moderation page (/moderation, /moderation/w3c, /moderation/bnet, /moderation/report,
-// /moderation/report/<battletag>): the rules of each platform (W3Champions, Battle.net), which everyone reads, and reports, which a signed-in player files on another player and
+// /moderation/report/<battletag>, /moderation/report/game/<game>): the rules of each platform (W3Champions, Battle.net), which everyone reads, and reports, which a signed-in player files on another player and
 // then follows. The staff handle the reports and the admins write the rules in the admin panel
 // (/admin/moderation, web/modules/47-moderation-01.js).
 const MOD_PLATFORMS = ["w3c", "bnet"], MOD_PLATFORM_NAME = { w3c: "W3Champions", bnet: "Battle.net" };
@@ -12,6 +12,10 @@ const MOD_COPY = {
   rules: ["Правила", "Rules"],
   reports: ["Репорты", "Reports"],
   report: ["Пожаловаться", "Report"],
+  gameReport: ["Репорт", "Report"],
+  gameReportTip: ["Пожаловаться на игрока из этой игры", "Report a player of this game"],
+  fromGame: ["Репорт по игре {g}: выберите игрока из неё.", "A report from game {g}: choose a player of it."],
+  choosePlayer: ["Выберите игрока", "Choose the player"],
   toQueue: ["Очередь репортов", "Reports queue"],
   rulesNone: ["Правила для этой платформы пока не опубликованы.", "The rules for this platform have not been published yet."],
   platform: ["Платформа", "Platform"],
@@ -123,6 +127,10 @@ async function MODAPI(pathq, body) {
   }
   return j;
 }
+// The button in a row of the player's own games (the profile): the report form opens with the game,
+// its platform and its other players to choose from.
+const MOD_FLAG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3.5M5 4h9.5l-2 3 2 3H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const modGameReport = (m) => `<a class="rpbtn hmreport" href="${href("moderation", "report", "game", m.id)}" title="${esc(modT("gameReportTip"))}" aria-label="${esc(modT("gameReportTip"))}">${MOD_FLAG}<span>${modT("gameReport")}</span></a>`;
 // The rules in the visitor's language: Russian for Russian, English for every other; the other one when that is empty.
 const modRulesText = (rules) => lang === "ru" ? rules.ru || rules.en : rules.en || rules.ru;
 // A report as its author sees it.
@@ -148,21 +156,26 @@ async function modRulesTab(box, here) {
   };
   draw();
 }
-async function modReportTab(box, here, target) {
+async function modReportTab(box, here, target, gameId) {
   // Until the sign-in is known the page waits: it is drawn again when it is (web/modules/99-boot-00.js).
   if (!AUTH.checked) return;
   if (!AUTH.user) {
     box.innerHTML = `<section class="panel modbox"><p>${modT("needLogin")}</p>${bnetButton(!0)}</section>`;
     return;
   }
-  const d = await MODAPI("mine");
+  // From a game: the game as the page's history has it, for its number, its platform and its players.
+  const [d, games] = await Promise.all([MODAPI("mine"), gameId ? Promise.resolve(loadMatches(!0)).catch(() => []) : []]);
   if (!here()) return;
+  const game = gameId ? (games || []).find((m) => m.id === gameId) : null, others = game ? game.players.filter((x) => x.tag && !sameTag(x.tag, me())) : [];
+  const platform = game ? (matchPool(game) === "w3c" ? "w3c" : "bnet") : "";
   box.innerHTML = `<section class="panel modbox"><h2>${modT("formTitle")}</h2><p class="muted">${modT("formLead")}</p>
+      ${game ? `<p class="modgame">${modT("fromGame", { g: `<a href="${href("match", game.id)}"><b>${esc(String(gameNo(game) ?? "") || game.id)}</b></a>` })}</p>` : ""}
       <form class="modform" id="modform">
-        <label class="tf"><span>${modT("player")}</span><input name="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}" value="${esc(target || "")}"></label>
-        <label class="tf"><span>${modT("platform")}</span><select name="platform" required><option value="">${modT("choose")}</option>${MOD_PLATFORMS.map((k) => `<option value="${k}">${MOD_PLATFORM_NAME[k]}</option>`).join("")}</select></label>
+        <label class="tf"><span>${modT("player")}</span>${others.length ? `<select name="battletag" required><option value="">${modT("choosePlayer")}</option>${others.map((x) => `<option value="${esc(x.tag)}">${esc(x.tag)}</option>`).join("")}</select>`
+          : `<input name="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}" value="${esc(target || "")}">`}</label>
+        <label class="tf"><span>${modT("platform")}</span><select name="platform" required><option value="">${modT("choose")}</option>${MOD_PLATFORMS.map((k) => `<option value="${k}"${k === platform ? " selected" : ""}>${MOD_PLATFORM_NAME[k]}</option>`).join("")}</select></label>
         <label class="tf"><span>${modT("reason")}</span><select name="reason">${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
-        <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}"></label>
+        <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}" value="${esc(gameId || "")}"></label>
         <label class="tf modwide"><span>${modT("text")}</span><textarea name="text" rows="5" minlength="10" maxlength="2000" required placeholder="${esc(modT("textPh"))}"></textarea></label>
         <div class="modsend modwide"><span class="muted small">${modT("limit", { n: d.perDay })}</span><p class="modmsg" role="status"></p><button type="submit" class="btn primary">${modT("send")}</button></div>
       </form></section>
@@ -176,14 +189,14 @@ async function modReportTab(box, here, target) {
     button.disabled = !0, msg.textContent = "", msg.className = "modmsg";
     try {
       const r = await MODAPI("report", { battletag: f.battletag.value.trim(), platform: f.platform.value, reason: f.reason.value, text: f.text.value, match: f.match.value.trim() });
-      d.reports.unshift(r.report), drawMine(), form.reset(), f.battletag.value = "", msg.textContent = modT("sent"), msg.className = "modmsg ok";
+      d.reports.unshift(r.report), drawMine(), form.reset(), game || (f.battletag.value = ""), msg.textContent = modT("sent"), msg.className = "modmsg ok";
     } catch (err) {
       msg.textContent = MODERR(err);
     }
     button.disabled = !1;
   };
 }
-pages.moderation = async function(tab, target) {
+pages.moderation = async function(tab, target, gameId) {
   const report = tab === "report";
   MOD_PLATFORMS.includes(tab) && (MOD.platform = tab);
   const at = curPath(), here = () => route.current === "moderation" && curPath() === at;
@@ -194,7 +207,7 @@ pages.moderation = async function(tab, target) {
     <div id="modbody">${loadingBox()}</div></main></div>`;
   document.title = `${modT(report ? "reports" : "rules")} — ${t("nav.moderation")} — W3Battle`;
   try {
-    await (report ? modReportTab($("#modbody"), here, target) : modRulesTab($("#modbody"), here));
+    await (report ? modReportTab($("#modbody"), here, target === "game" ? "" : target, target === "game" ? gameId : "") : modRulesTab($("#modbody"), here));
   } catch {
     here() && ($("#modbody").innerHTML = errorBox());
   }

@@ -1,5 +1,6 @@
 import { ApiError, gameFrom, integer, json, readJson, requireUser } from './web-common.js';
 import { balanceAccess, refreshIdentity } from './web-auth-identity.js';
+import { reportNotices } from './web-moderation.js';
 
 // The bell: what happened to the user's balance proposals and comments in the last month,
 // read from the balance tables themselves (no copies): an answer to their comment or to the
@@ -13,6 +14,9 @@ async function list(ctx) {
   const user = requireUser(ctx);
   const seen = (await ctx.db.prepare('SELECT notify_seen_at FROM web_users WHERE id=?').bind(user.id).first())?.notify_seen_at ?? 0;
   const items = await notifyItems({ db: ctx.db, now: ctx.now, game: ctx.game }, user, seen, ctx.now - NOTIFY_DAYS * 86400000);
+  // Moderation, in the bell only (not in the Discord messages): reports that wait for the staff, the decision on one's own.
+  const reports = await reportNotices(ctx, user, seen, ctx.now - NOTIFY_DAYS * 86400000);
+  if (reports.length) { items.push(...reports); items.sort((a, b) => b.at - a.at); items.splice(NOTIFY_LIMIT); }
   if(ctx.url.searchParams.get('profiles')==='1'){
     const since=ctx.now-NOTIFY_DAYS*86400000;
     const requests=(await ctx.db.prepare(`SELECT u.battletag AS who,f.created_at AS at FROM web_profile_friends f JOIN web_users u ON u.id=f.sender_id

@@ -3,11 +3,12 @@
 // both ratings without the game, so cached ratings and match lists reload.
 // A logged game action names a match, a tournament's its tournament, a store item's edit the
 // item (its title is in the details), a Trello one the board, a changelog's the map version,
-// every other action a player.
+// the rules' edit the rules page, every other action (a report's too: the player reported) a player.
 const adTarget = (e) => e.action.startsWith("match.") ? `<a href="${href("match", e.target)}">${esc(e.target)}</a>`
   : e.action.startsWith("tour.") ? `<a href="/tournament/${encodeURIComponent(e.target)}">#${esc(e.target)}</a>`
   : /^store\.(create|edit)$/.test(e.action) ? `<a href="/admin/store">→</a>`
-  : /^(balance\.trello|changelog\.)/.test(e.action) ? `<b>${esc(e.target)}</b>` : adWho(e.target);
+  : /^(balance\.trello|changelog\.)/.test(e.action) ? `<b>${esc(e.target)}</b>`
+  : e.action === "rules.save" ? `<a href="/moderation">→</a>` : adWho(e.target);
 const isAdmin = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.admin), canAnnul = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.moderator);
 function annulRefresh() {
   LB = null, POOL.lb = {};

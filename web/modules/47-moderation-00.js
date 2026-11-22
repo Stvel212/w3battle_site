@@ -1,0 +1,183 @@
+// The Moderation page (/moderation, /moderation/report, /moderation/report/<battletag>): the site's
+// rules, which everyone reads, and reports, which a signed-in player files on another player and
+// then follows. The staff handle the reports and the admins write the rules in the admin panel
+// (/admin/moderation, web/modules/47-moderation-01.js).
+const MOD = { queue: { status: "new", q: "", page: 1 } };
+// The section's phrases, Russian and English; the other languages take the English one through the
+// catalogue where it holds it. The section's own name is the menu's (nav.moderation, below).
+const MOD_COPY = {
+  eyebrow: ["Правила и репорты", "Rules and reports"],
+  rules: ["Правила", "Rules"],
+  reports: ["Репорты", "Reports"],
+  report: ["Пожаловаться", "Report"],
+  toQueue: ["Очередь репортов", "Reports queue"],
+  rulesNone: ["Правила пока не опубликованы.", "The rules have not been published yet."],
+  rulesUpdated: ["Обновлено {d}", "Updated {d}"],
+  rulesEdit: ["Редактировать правила", "Edit the rules"],
+  needLogin: ["Войдите через Battle.net, чтобы отправить репорт и следить за своими репортами.", "Sign in with Battle.net to file a report and follow your reports."],
+  formTitle: ["Пожаловаться на игрока", "Report a player"],
+  formLead: ["Опишите, что произошло. Репорт увидит только команда сайта; игрок не узнает, кто его отправил.", "Describe what happened. Only the site's staff see a report; the player is not told who filed it."],
+  player: ["Игрок", "Player"],
+  playerPh: ["BattleTag, например Name#1234", "BattleTag, for example Name#1234"],
+  reason: ["Причина", "Reason"],
+  match: ["Игра (необязательно)", "Game (optional)"],
+  matchPh: ["Номер игры или ссылка на её страницу", "The game's number or a link to its page"],
+  text: ["Что произошло", "What happened"],
+  textPh: ["Когда и что именно сделал игрок: от 10 знаков", "When and what exactly the player did: 10 characters or more"],
+  limit: ["Не больше {n} репортов в сутки и один открытый репорт на игрока.", "No more than {n} reports a day and one open report on a player."],
+  send: ["Отправить репорт", "Send the report"],
+  sent: ["Репорт отправлен. Статус появится в списке ниже.", "The report is sent. Its status will show in the list below."],
+  mine: ["Мои репорты", "My reports"],
+  mineNone: ["Вы ещё не отправляли репортов.", "You have not filed any reports yet."],
+  answer: ["Ответ команды", "The staff's answer"],
+  game: ["Игра", "Game"],
+  "r.insult": ["Оскорбления, токсичность", "Insults, toxic behaviour"],
+  "r.leave": ["Лив, AFK, слив игры", "Leaving, AFK, throwing the game"],
+  "r.cheat": ["Читы, баги, эксплойты", "Cheats, bugs, exploits"],
+  "r.teaming": ["Тиминг, сговор", "Teaming, collusion"],
+  "r.other": ["Другое", "Other"],
+  "s.new": ["Новый", "New"],
+  "s.work": ["В работе", "In work"],
+  "s.resolved": ["Решён", "Resolved"],
+  "s.rejected": ["Отклонён", "Rejected"],
+  "s.all": ["Все", "All"],
+  queueNone: ["Репортов с таким статусом нет.", "There are no reports with this status."],
+  search: ["Игрок, автор или текст", "Player, author or text"],
+  from: ["от {who}", "from {who}"],
+  on: ["на {who}", "on {who}"],
+  handled: ["{who}, {d}", "{who}, {d}"],
+  answerPh: ["Ответ автору репорта: он его увидит", "An answer to the reporter: they will see it"],
+  take: ["Взять в работу", "Take in work"],
+  resolve: ["Решён", "Resolved"],
+  reject: ["Отклонить", "Reject"],
+  reopen: ["Вернуть в новые", "Back to new"],
+  saveAnswer: ["Сохранить ответ", "Save the answer"],
+  punish: ["Мут или бан", "Mute or ban"],
+  saved: ["Сохранено", "Saved"],
+  rulesHint: ["Разметка как в Discord: ## заголовок, * пункт списка, **жирный**, > цитата, ссылки https://. Игроки видят текст своего языка; если его нет, показывается другой.", "Markup as in Discord: ## heading, * list item, **bold**, > quote, https:// links. Players see the text of their language; without one, the other is shown."],
+  rulesRu: ["Правила на русском", "The rules in Russian"],
+  rulesEn: ["Правила на английском", "The rules in English"],
+  preview: ["Предпросмотр", "Preview"],
+  rulesBy: ["Последняя правка: {who}, {d}", "Last edited by {who}, {d}"],
+  rulesAdmins: ["Правила пишут админы.", "The rules are written by the admins."],
+  save: ["Сохранить", "Save"],
+  bellNew: ["{who} отправил репорт на {p}", "{who} filed a report on {p}"],
+  bellResolved: ["Ваш репорт на {p} рассмотрен: решён", "Your report on {p} is decided: resolved"],
+  bellRejected: ["Ваш репорт на {p} рассмотрен: отклонён", "Your report on {p} is decided: rejected"],
+  "e.not_signed_in": ["Войдите через Battle.net.", "Sign in with Battle.net."],
+  "e.muted": ["Пока действует мут, это недоступно.", "This is not available while you are muted."],
+  "e.forbidden": ["Недостаточно прав.", "You do not have the rights for this."],
+  "e.bad_battletag": ["Укажите BattleTag целиком, с номером: Name#1234.", "Give the whole BattleTag, with its number: Name#1234."],
+  "e.user_not_found": ["Такого игрока нет ни на сайте, ни в рейтинге.", "There is no such player on the site or in the ladder."],
+  "e.self": ["На себя пожаловаться нельзя.", "You cannot report yourself."],
+  "e.bad_text": ["Опишите, что произошло: от 10 до 2000 знаков.", "Describe what happened: 10 to 2000 characters."],
+  "e.bad_reason": ["Выберите причину.", "Choose a reason."],
+  "e.invalid_match_id": ["Не похоже на номер игры или ссылку на неё.", "This does not look like a game's number or a link to one."],
+  "e.match_not_found": ["Такой игры нет.", "There is no such game."],
+  "e.report_open": ["Ваш репорт на этого игрока ещё рассматривается.", "Your report on this player is still being considered."],
+  "e.rate_limited": ["На сегодня репортов достаточно. Попробуйте завтра.", "That is enough reports for today. Try again tomorrow."],
+  "e.bad_answer": ["Ответ слишком длинный: до 500 знаков.", "The answer is too long: up to 500 characters."],
+  "e.bad_rules": ["Текст слишком длинный: до 20 000 знаков на язык.", "The text is too long: up to 20,000 characters a language."],
+  "e.rules_changed": ["Правила уже изменил кто-то другой. Обновите страницу.", "Someone else has changed the rules. Reload the page."],
+  "e.report_changed": ["Репорт уже изменил кто-то другой. Список обновлён.", "Someone else has changed the report. The list is read again."],
+  "e.report_not_found": ["Такого репорта нет.", "There is no such report."],
+  "e.other": ["Не получилось. Попробуйте ещё раз.", "It did not work. Try again."],
+};
+function modT(key, vars) {
+  const c = MOD_COPY[key], s = c ? uiText(c[0], c[1]) : key;
+  return vars ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k] != null ? vars[k] : "") : s;
+}
+// The menu's entry and the admin panel's tab in every language; what the log calls the staff's actions here.
+const MOD_NAV = { ru: "Модерация", en: "Moderation", uk: "Модерація", de: "Moderation", fr: "Modération", pl: "Moderacja", "pt-BR": "Moderação", sr: "Модерација", ko: "규칙 및 신고", zh: "规则与举报" };
+const MOD_ACTS = { report_work: ["взял репорт в работу", "took a report in work"], report_resolved: ["решил репорт", "resolved a report"], report_rejected: ["отклонил репорт", "rejected a report"], report_new: ["вернул репорт в новые", "moved a report back to new"], rules_save: ["изменил правила", "edited the rules"] };
+for (const [locale, dictionary] of Object.entries(window.I18N)) {
+  const label = MOD_NAV[locale] || MOD_NAV.en;
+  dictionary.nav = { ...dictionary.nav, moderation: label };
+  dictionary.adm = { ...dictionary.adm, tabs: { ...dictionary.adm?.tabs, moderation: label },
+    act: { ...dictionary.adm?.act, ...Object.fromEntries(Object.entries(MOD_ACTS).map(([k, v]) => [k, v[locale === "ru" ? 0 : 1]])) } };
+}
+const MOD_REASONS = ["insult", "leave", "cheat", "teaming", "other"], MOD_STATUSES = ["new", "work", "resolved", "rejected"];
+const MODERR = (e) => MOD_COPY["e." + (e && e.message)] ? modT("e." + e.message) : modT("e.other");
+const modIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M12 8v5M12 16h.01"/></svg>';
+const modStatus = (s) => `<span class="pill modst ms-${esc(s)}">${modT("s." + s)}</span>`;
+const modDay = (ms) => `<span title="${esc(fdateFull(ms))}">${fdate(ms)}</span>`;
+const modPlayer = (bt) => `<a href="${href("player", bt)}" class="fwho">${playerLabel(bt)}</a><span class="muted small">${esc(tagNum(bt))}</span>`;
+async function MODAPI(pathq, body) {
+  const r = await fetch("/moderation/" + pathq, body ? { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) } : { headers: { Accept: "application/json" }, cache: "no-store" });
+  let j = null;
+  try {
+    j = await r.json();
+  } catch {
+  }
+  if (!r.ok || !j) {
+    const err = new Error(j && j.error || "other");
+    throw err.status = r.status, err;
+  }
+  return j;
+}
+// The rules in the visitor's language: Russian for Russian, English for every other; the other one when that is empty.
+const modRulesText = (rules) => lang === "ru" ? rules.ru || rules.en : rules.en || rules.ru;
+// A report as its author sees it.
+function modOwnCard(r) {
+  return `<article class="modcard"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
+      <span class="pill">${modT("r." + r.reason)}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
+    <p class="modtext">${esc(r.text)}</p>
+    ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}
+    ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}</article>`;
+}
+async function modRulesTab(box, here) {
+  const d = await MODAPI("rules");
+  if (!here()) return;
+  const text = modRulesText(d.rules);
+  box.innerHTML = `<section class="panel modbox">${text ? `<div class="md">${mdHtml(text)}</div>` : `<div class="empty">${modT("rulesNone")}</div>`}
+    <div class="modfoot">${d.updated && text ? `<span class="muted small">${modT("rulesUpdated", { d: esc(fdateFull(d.updated)) })}</span>` : "<span></span>"}
+      ${d.canEdit ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</div></section>`;
+}
+async function modReportTab(box, here, target) {
+  // Until the sign-in is known the page waits: it is drawn again when it is (web/modules/99-boot-00.js).
+  if (!AUTH.checked) return;
+  if (!AUTH.user) {
+    box.innerHTML = `<section class="panel modbox"><p>${modT("needLogin")}</p>${bnetButton(!0)}</section>`;
+    return;
+  }
+  const d = await MODAPI("mine");
+  if (!here()) return;
+  box.innerHTML = `<section class="panel modbox"><h2>${modT("formTitle")}</h2><p class="muted">${modT("formLead")}</p>
+      <form class="modform" id="modform">
+        <label class="tf"><span>${modT("player")}</span><input name="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}" value="${esc(target || "")}"></label>
+        <label class="tf"><span>${modT("reason")}</span><select name="reason">${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
+        <label class="tf modwide"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}"></label>
+        <label class="tf modwide"><span>${modT("text")}</span><textarea name="text" rows="5" minlength="10" maxlength="2000" required placeholder="${esc(modT("textPh"))}"></textarea></label>
+        <div class="modsend modwide"><span class="muted small">${modT("limit", { n: d.perDay })}</span><p class="modmsg" role="status"></p><button type="submit" class="btn primary">${modT("send")}</button></div>
+      </form></section>
+    <section class="panel modbox"><h2>${modT("mine")}</h2><div id="modmine"></div></section>`;
+  const list = $("#modmine"), form = $("#modform"), msg = form.querySelector(".modmsg");
+  const drawMine = () => list.innerHTML = d.reports.length ? d.reports.map(modOwnCard).join("") : `<div class="empty">${modT("mineNone")}</div>`;
+  drawMine();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = form.elements, button = form.querySelector("[type=submit]");
+    button.disabled = !0, msg.textContent = "", msg.className = "modmsg";
+    try {
+      const r = await MODAPI("report", { battletag: f.battletag.value.trim(), reason: f.reason.value, text: f.text.value, match: f.match.value.trim() });
+      d.reports.unshift(r.report), drawMine(), form.reset(), f.battletag.value = "", msg.textContent = modT("sent"), msg.className = "modmsg ok";
+    } catch (err) {
+      msg.textContent = MODERR(err);
+    }
+    button.disabled = !1;
+  };
+}
+pages.moderation = async function(tab, target) {
+  const report = tab === "report", at = curPath(), here = () => route.current === "moderation" && curPath() === at;
+  app.innerHTML = `<div class="wrap"><main class="page modpage">
+    <header class="mghead"><div><span class="eyebrow">${modT("eyebrow")}</span><h1>${t("nav.moderation")}</h1></div>
+      ${isStaff() ? `<a class="btn ghost2" href="/admin/moderation">${modT("toQueue")}</a>` : ""}</header>
+    <nav class="mgtabs" role="tablist"><a role="tab" href="/moderation" aria-selected="${!report}">${modT("rules")}</a><a role="tab" href="/moderation/report" aria-selected="${report}">${modT("reports")}</a></nav>
+    <div id="modbody">${loadingBox()}</div></main></div>`;
+  document.title = `${modT(report ? "reports" : "rules")} — ${t("nav.moderation")} — W3Battle`;
+  try {
+    await (report ? modReportTab($("#modbody"), here, target) : modRulesTab($("#modbody"), here));
+  } catch {
+    here() && ($("#modbody").innerHTML = errorBox());
+  }
+};

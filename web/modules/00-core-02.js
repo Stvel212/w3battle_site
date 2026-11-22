@@ -23,7 +23,7 @@ const flag = (cc) => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...c
   // Race pages are addressed by the race's English name, not its code.
   href = (...p) => "/" + (p[0] === "race" && G.races && G.races[p[1]] ? [p[0], raceSlug(p[1]), ...p.slice(2)] : p).map((x) => encodeURIComponent(x)).join("/"), curPath = () => location.pathname, regionKey = (r) => ({ eu: "eu", us: "us", americas: "us", kr: "kr", asia: "kr", cn: "cn" })[r] || "unknown";
 
-const PAGE_ROOTS = ["store", "members", "tree", "ladder", "matches", "match", "player", "races", "race", "stats", "guide", "me", "forum", "admin", "tournaments", "tournament", "lab", "tiers", "builds", "balance", "map", "prices"];
+const PAGE_ROOTS = ["store", "members", "tree", "ladder", "matches", "match", "player", "races", "race", "stats", "guide", "me", "forum", "admin", "tournaments", "tournament", "lab", "tiers", "builds", "balance", "map", "prices", "moderation"];
 function isProfilePath(path) { return /^\/(?:me\/?|player\/[^/]+\/?)$/.test(path); }
 function cleanProfileTab(url) {
   if(!isProfilePath(url.pathname)||!['info','games','awards','friends','wall','activity','visits','services','settings'].includes(url.searchParams.get('tab')))url.searchParams.delete('tab');

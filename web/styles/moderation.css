@@ -1,0 +1,49 @@
+/* The Moderation page and the admin panel's Moderation tab (web/modules/47-moderation-*.js). */
+.modpage { display: grid; gap: 16px; align-content: start; }
+.modbox { padding: 18px 20px; display: grid; gap: 12px; }
+.modbox h2 { font-size: 1.15rem; margin: 0; }
+.modbox > p { margin: 0; }
+.modfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#modbody { display: grid; gap: 16px; min-height: 240px; align-content: start; }
+.modform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.modform .modwide { grid-column: 1 / -1; }
+.modform textarea, .modcard textarea, .modedit textarea { width: 100%; resize: vertical; font: inherit; }
+.modsend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.modsend .modmsg { margin: 0 0 0 auto; min-height: 1.3em; font-size: .9rem; color: var(--bad); }
+.modsend .modmsg.ok { color: var(--good, #4cc38a); }
+.modcard { display: grid; gap: 8px; padding: 14px 16px; }
+#modmine { display: grid; gap: 10px; }
+#modmine .modcard { border: 1px solid var(--line); border-radius: 10px; }
+.modcard > p { margin: 0; }
+.modcard-h { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+.modcard-h .modcard-d { margin-left: auto; }
+.modtext { white-space: pre-wrap; overflow-wrap: anywhere; }
+.modanswer { padding: 8px 12px; border-left: 3px solid var(--ember); background: var(--surface-2); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
+.modmeta { display: flex; gap: 6px 16px; flex-wrap: wrap; }
+.modmeta:empty { display: none; }
+.modcard textarea { background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; color: var(--fg); }
+.modcard textarea:focus { border-color: var(--ember); outline: none; box-shadow: 0 0 0 3px var(--ember-soft); }
+.modacts { display: flex; gap: 8px; flex-wrap: wrap; }
+.modacts [data-punish] { margin-left: auto; }
+.modlist { display: grid; gap: 12px; }
+.modkinds { align-items: center; }
+.modkinds .modtorules { margin-left: auto; }
+.pill.modst { border-color: transparent; }
+.pill.ms-new { background: rgba(238, 106, 85, .15); color: var(--bad); }
+.pill.ms-work { background: rgba(233, 182, 84, .16); color: var(--gold); }
+.pill.ms-resolved { background: rgba(76, 195, 138, .15); color: var(--good, #4cc38a); }
+.pill.ms-rejected { background: var(--surface-2); color: var(--muted); }
+.modrules { display: grid; gap: 14px; }
+.modrules > p { margin: 0; }
+.modedit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.modprev { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.modprev .md { border: 1px dashed var(--line); border-radius: 9px; padding: 8px 12px; min-height: 120px; max-height: 420px; overflow: auto; }
+.preport { margin-top: 8px; }
+@media (max-width: 760px) {
+  .modform, .modedit { grid-template-columns: minmax(0, 1fr); }
+  .modacts [data-punish], .modkinds .modtorules { margin-left: 0; }
+}
+/* In the side menu the entry takes its own line, so the community's icons stay in one row below it. */
+html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
+.modbox > .md .mdh { font-size: 1.15rem; margin: 18px 0 6px; }
+.modbox > .md > .mdh:first-child { margin-top: 0; }

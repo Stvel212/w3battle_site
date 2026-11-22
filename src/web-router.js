@@ -18,6 +18,7 @@ import { devBoardRoute } from './web-devboard.js';
 import { notifyRoute } from './web-notify.js';
 import { discordRoute } from './web-discord-link.js';
 import { mapRoute } from './web-map.js';
+import { moderationRoute } from './web-moderation.js';
 import { assertMutation, gameFrom, json } from './web-common.js';
 import { publicWebRoute } from './web-public.js';
 import { trelloHook } from './web-trello.js';
@@ -30,12 +31,12 @@ export async function webRoute(request, env, db, url) {
   // Trello's calls for the balance board, signed with the key's secret instead of a session.
   if (url.pathname === '/trello/hook') return trelloHook(request, env, db, url);
   const area = url.pathname.split('/')[1];
-  if (!['store', 'community', 'profile-social', 'winter-drop', 'chat', 'forum', 'admin', 'tournaments', 'season', 'streams', 'tierlists', 'racebuilds', 'balancevotes', 'devboard', 'notify', 'account-profile', 'map'].includes(area)) return null;
+  if (!['store', 'community', 'profile-social', 'winter-drop', 'chat', 'forum', 'admin', 'tournaments', 'season', 'streams', 'tierlists', 'racebuilds', 'balancevotes', 'devboard', 'notify', 'account-profile', 'map', 'moderation'].includes(area)) return null;
   if (!['GET', 'HEAD'].includes(request.method)) assertMutation(request);
   const game = gameFrom(url, { global: ['chat', 'forum', 'admin'].includes(area) });
   const ctx = { request, env, db, url, game, now: Date.now(), user: await getWebUser(request, env, db) };
   // The feature owners handle their administrative routes before the general admin router.
-  for (const route of [storeRoute, communityRoute, profileSocialRoute, winterDropRoute, accountProfileRoute, mapRoute, tierListRoute, raceBuildRoute, balanceRoute, devBoardRoute, notifyRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, seasonRewardsRoute, adminRoute]) {
+  for (const route of [storeRoute, communityRoute, profileSocialRoute, winterDropRoute, accountProfileRoute, mapRoute, moderationRoute, tierListRoute, raceBuildRoute, balanceRoute, devBoardRoute, notifyRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, seasonRewardsRoute, adminRoute]) {
     const response = await route(ctx);
     if (response) return response;
   }

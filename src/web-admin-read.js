@@ -76,7 +76,7 @@ export async function userList(ctx) {
 // The log's kinds of action, by the actions or the prefixes ("role." etc.) they hold.
 export const LOG_KINDS = Object.freeze({
   team: ['role.', 'streamer.', 'lobby_admin.'],
-  moderation: ['mute', 'unmute', 'ban', 'chat.'],
+  moderation: ['mute', 'unmute', 'ban', 'chat.', 'report.', 'rules.'],
   balance: ['balance.', 'balance_role.'],
   forum: ['forum.', 'news.', 'changelog.'],
   tours: ['tour.', 'season_prizes'],

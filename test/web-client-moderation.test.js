@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { client } from './web-client-helpers.js';
+
+test('the menu has Moderation for every visitor, named in every language; the admin panel has its tab', async () => {
+  const c = await client();
+  for (const user of [null, { battletag: 'Player#1', role: null }, { battletag: 'Mod#1', role: 'moderator' }]) {
+    c.run('AUTH.user=' + JSON.stringify(user));
+    assert.match(c.run('navHtml([])'), /href="\/moderation" data-k="moderation"/);
+    assert.match(c.run('mobileNavigationHtml()'), /href="\/moderation"/);
+  }
+  for (const locale of ['ru', 'en', 'ko', 'zh', 'de', 'pl', 'uk', 'pt-BR', 'fr', 'sr']) {
+    assert.ok(c.run(`window.I18N[${JSON.stringify(locale)}].nav.moderation`), locale);
+    assert.ok(c.run(`window.I18N[${JSON.stringify(locale)}].adm.tabs.moderation`), locale);
+    assert.ok(c.run(`window.I18N[${JSON.stringify(locale)}].adm.act.report_resolved`), locale);
+  }
+  assert.ok(c.run('ATABS.includes("moderation") && isPagePath("/moderation/report") && typeof pages.moderation === "function"'));
+  c.run('lang="ru"');
+  assert.equal(c.run('adActLabel("report.work")'), 'взял репорт в работу');
+  assert.equal(c.run('adActLabel("rules.save")'), 'изменил правила');
+});
+
+test('the rules are shown in the visitor\'s language, the other text when theirs is empty', async () => {
+  const c = await client();
+  const text = rules => c.run('modRulesText(' + JSON.stringify(rules) + ')');
+  c.run('lang="ru"');
+  assert.deepEqual([text({ ru: 'РУ', en: 'EN' }), text({ ru: '', en: 'EN' })], ['РУ', 'EN']);
+  c.run('lang="de"');
+  assert.deepEqual([text({ ru: 'РУ', en: 'EN' }), text({ ru: 'РУ', en: '' }), text({ ru: '', en: '' })], ['EN', 'РУ', '']);
+});
+
+test('a report is drawn with its text escaped; the staff\'s buttons follow its status', async () => {
+  const c = await client();
+  c.run('lang="en"');
+  const report = { id: 7, target: 'Bob#1234', by: 'Alice#1234', reason: 'insult', text: '<img src=x onerror=1>', match: 'game-1',
+    status: 'new', answer: '', created: Date.UTC(2026, 10, 1), handler: null, handled: null, updated: 5 };
+  const own = c.run('modOwnCard(' + JSON.stringify(report) + ')');
+  assert.match(own, /&lt;img src=x/);
+  assert.doesNotMatch(own, /<img|Alice/);
+  assert.match(own, /href="\/match\/game-1"/);
+  const sets = html => [...html.matchAll(/data-set="(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(sets(c.run('modQueueCard(' + JSON.stringify(report) + ')')), ['work', 'resolved', 'rejected']);
+  assert.deepEqual(sets(c.run('modQueueCard(' + JSON.stringify({ ...report, status: 'work' }) + ')')), ['resolved', 'rejected', 'new']);
+  assert.deepEqual(sets(c.run('modQueueCard(' + JSON.stringify({ ...report, status: 'rejected', answer: '"quoted" </textarea>' }) + ')')), ['rejected', 'new']);
+  assert.doesNotMatch(c.run('modQueueCard(' + JSON.stringify({ ...report, answer: '</textarea><b>' }) + ')'), /<\/textarea><b>/);
+  assert.equal(c.run('notifyText(' + JSON.stringify({ kind: 'report_new', by: 'Alice#1234', report: { id: 7, target: 'Bob#1234' } }) + ')'),
+    'Alice filed a report on <b>Bob</b>');
+  assert.equal(c.run('notifyText(' + JSON.stringify({ kind: 'report_done', by: null, report: { id: 7, target: 'Bob#1234', status: 'rejected' } }) + ')'),
+    'Your report on <b>Bob</b> is decided: rejected');
+});

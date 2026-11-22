@@ -42,6 +42,10 @@ const node = (map, kind, type, id) => {
   }
   return n.name && n.description ? n : null;
 };
+// A bonus building's spells the script adds in the game, not in its object data: the
+// Undead's Blood Mage (Talnos has no abilities of his own and casts these from the
+// building; the map's Races/Undead/Bonuses/TheEpiphanyOfDeath.wurst).
+const CAST = { h03E: ['A1BM', 'A1BN', 'A0D6', 'A1BO', 'A1BR', 'A144', 'A1BP', 'A0VW', 'A1BS', 'A1BT', 'A1BU', 'A1BV'] };
 // Abilities every building has (Invulnerable, the shop's item pick-up range) say nothing.
 const SKIP = new Set(['Avul', 'Abgl', 'Aneu', 'Ane2', 'Apit', 'Aall', 'Asid', 'Asud', 'Aloc']);
 
@@ -53,6 +57,10 @@ for (const [dir, mapFile] of VERSIONS) {
     let changed = false;
     for (const x of d?.bonuses || []) {
       const u = map.unit[x.id];
+      // Spells the script gives the bonus building as its hero levels (Talnos casts his
+      // from it): listed even though the bonus brings a unit.
+      const cast = (CAST[x.id] || []).filter((a) => !(x.spells || []).some((s) => s.id === a)).map((a) => node(map, 'ability', 'spell', a)).filter(Boolean);
+      if (cast.length) x.spells = [...(x.spells || []), ...cast], spells += cast.length, changed = true;
       // A bonus that brings a unit (Lavablood Hurler) is that unit, not a building.
       if (!u || x.unit) continue;
       const has = x.spells || [], seen = new Set([P(x.description), bare(x.name), ...has.map((s) => P(s.description)), ...has.map((s) => bare(s.name))]);

@@ -23,10 +23,6 @@ function profileEmblem(p){
  const league=MMR_LEAGUES.find(l=>l[0]===mmrLeague(p));
  return league?'<div class="pemb">'+leagueBadge(p)+'<span class="pemb-n">'+esc(league[1])+'</span></div>':'';
 }
-function profileLeagueCard(player,platform){
- const key=mmrLeague(player),league=MMR_LEAGUES.find(l=>l[0]===key);const value=player&&Number.isFinite(Number(player.mmr))?Math.round(Number(player.mmr)):'—';
- return '<div class="profile-league-card">'+leagueBadge(player)+'<div><small>'+esc(platform)+'</small><strong>'+esc(league?league[1]:(uiText("Без лиги","Unranked")))+'</strong></div><b>'+value+'<small>MMR</small></b></div>';
-}
 const PROFILE_RACE_ART={"A196":"human","A198":"dwarf","A193":"rogue","A19J":"kul_tiras","A197":"orc","A19A":"tauren","A194":"vulpera","A19C":"goblin","A19D":"troll","A195":"satyr","A19E":"demon","A19F":"fel_orc","A19G":"undead","A19L":"venthyr","A199":"night_elf","A19B":"blood_elf","A19H":"naga","A19K":"murloc","A190":"pandaren","A191":"arakkoa","A192":"draconid","A19I":"gnoll"};
 function profilePlatform(pool,both){
  const names={ladder:'W3Battle',w3c:'W3Champions'};

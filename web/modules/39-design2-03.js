@@ -83,10 +83,3 @@ async function d2HomeExtras(poolOnly = false) {
       }
   })());
 }
-// The community lives on Discord: an invitation card on the home page.
-function discordCard() {
-  return `<div class="dchead"><span class="dcico" aria-hidden="true"><svg viewBox="0 0 24 24">${NAV_ICO.discord}</svg></span><h2>${t("d2.discord.title")}</h2></div>
-    <p class="muted">${t("d2.discord.text")}</p>
-    <div class="dctags"><span>${t("d2.discord.p1")}</span><span>${t("d2.discord.p2")}</span><span>${t("d2.discord.p3")}</span></div>
-    <a class="btn primary dcjoin" href="${DISCORD_URL}" target="_blank" rel="noopener">${t("d2.discord.join")}<i aria-hidden="true">↗</i></a>`;
-}

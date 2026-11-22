@@ -357,14 +357,6 @@ td.elo .dm {
 .chlist:has(> .empty) {
   align-content: center;
 }
-.chonline {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
-}
 
 .chlist {
   overflow-y: auto;

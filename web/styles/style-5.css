@@ -89,9 +89,7 @@ tr.sep-row td {
 [hidden] {
   display: none !important;
 }
-.chonline:empty {
-  display: none;
-}
+
 .nm {
   font-size: .82rem;
   gap: 6px;

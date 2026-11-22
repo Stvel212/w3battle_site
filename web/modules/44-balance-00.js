@@ -287,7 +287,7 @@ function blSerial(root) {
   };
   return walk(root).replace(/(<br>)+$/, "").trim();
 }
-const BL_COLORS = ["#ffcc00", "#ff0000", "#ff8000", "#00ff00", "#00ffff", "#1c86ee", "#a020f0", "#ffffff", "#9a9a9a"], BL_SIZES = [12, 14, 16, 18, 22, 28];
+const BL_COLORS = ["#ffcc00", "#ff0000", "#ff8000", "#00ff00", "#00ffff", "#1c86ee", "#a020f0", "#ffdead", "#ffffff", "#9a9a9a"], BL_SIZES = [12, 14, 16, 18, 22, 28];
 const blTools = (on = !0) => `<div class="bltool" role="toolbar"><label class="blhl"><input type="checkbox" class="blhlc"${on ? " checked" : ""}> ${uiText("Подсвечивать изменения","Highlight changes")}</label><button type="button" class="btn ghost2" data-cmd="bold"><b>B</b></button>${BL_COLORS.map((c) => `<button type="button" class="blsw" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}
   <select class="bdsn blsize" aria-label="${esc(uiText("Размер","Size"))}"><option value="">Aa</option>${BL_SIZES.map((n) => `<option>${n}</option>`).join("")}</select><button type="button" class="btn ghost2" data-cmd="removeFormat" aria-label="${esc(uiText("Очистить","Clear"))}">✕</button></div>`;
 function blToolsWire(box) {

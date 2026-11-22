@@ -31,7 +31,7 @@ function sylk(text) {
 // A cell's value: text without its quotes, a number as a number, "-" and "_" as none.
 const cell = (k) => {
   if (k == null) return null;
-  if (k[0] === '"') { const s = k.slice(1, -1); return s === '-' || s === '_' ? null : s; }
+  if (k[0] === '"') { const s = k.slice(1, -1); return /^\s*[-_]?\s*$/.test(s) ? null : s; }
   const n = Number(k);
   return Number.isFinite(n) ? n : k;
 };

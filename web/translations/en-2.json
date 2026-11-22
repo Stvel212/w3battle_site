@@ -563,6 +563,7 @@
       "main": "primary",
       "perLv": "per level",
       "lv": "Lv",
+      "choice": "one to pick",
       "cd": "Cooldown",
       "mana": "Mana",
       "area": "Area",

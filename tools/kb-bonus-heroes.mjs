@@ -43,6 +43,14 @@ const VERSIONS = [
 const only = process.argv.indexOf('--only');
 if (only > 0) VERSIONS.splice(0, VERSIONS.length, process.argv.slice(only + 1, only + 3));
 const strip = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+// Heroes whose items the player picks, one of three at a hero level, in the bonus
+// building (the map's Races/Vulpera/Heroes/Eudora.wurst and Races/Tauren/Heroes/ETC.wurst):
+// the script gives them from a spell's handler, which the script reading above cannot follow.
+const CHOICES = {
+  O040: [[4, ['I020', 'I021', 'I022']], [8, ['I023', 'I024', 'I025']], [14, ['I026', 'I027', 'I028']], [20, ['I029', 'I02A', 'I02B']]],
+  Oetc: [[4, ['Echo Pedal', 'Guitar Crash', 'Rockparty']], [8, ['Black Metal', 'Death Metal', 'Speed Metal']],
+    [14, ['Bass Boost', 'Prog Rock', 'Crowd Pleaser']], [20, ['Guitar Hero']]],
+};
 const read = (kind, mods) => {
   const o = {};
   for (const [f, [, get]] of Object.entries(FIELDS[kind])) {
@@ -59,6 +67,12 @@ for (const [dir, mapFile] of VERSIONS) {
   const j = (mpq.get('war3map.j') ?? mpq.get('scripts' + String.fromCharCode(92) + 'war3map.j')).toString('latin1').split('\n').map((l) => l.trim());
   mpq.close?.();
   const { taught, given } = scriptHeroLists(j, map);
+  // An item by its id, else by its name (E.T.C.'s ids are generated at the map's build).
+  // The name without its tier ("Echo Pedal (Lv2)").
+  const itemId = (k) => map.item[k] ? k : Object.keys(map.item).find((id) =>
+    strip(fmt([].concat(map.item[id].mods.unam ?? [])[0] ?? '')).replace(/\s*\([^)]*\)\s*$/, '').toLowerCase() === k.toLowerCase());
+  const choices = (unit) => (CHOICES[unit] || []).flatMap(([level, list]) => list.map((k) => itemId(k)).filter(Boolean)
+    .map((id, _, all) => ({ id, level, ...(all.length > 1 ? { choice: true } : {}) })));
   let heroes = 0, withItems = 0;
   const files = (await fs.readdir(path.join(root, dir))).filter((f) => f.endsWith('.json') && !['index.json', 'versions.json'].includes(f));
   for (const f of files) {
@@ -93,8 +107,8 @@ for (const [dir, mapFile] of VERSIONS) {
       // The unit's own abilities (True Sight) stay after what it learns.
       const rest = (u.skills || []).filter((s) => !ids.includes(s.id) && !u.learnt?.includes(s.id));
       if (learnt.length) u.skills = [...learnt, ...rest], u.learnt = learnt.map((s) => s.id), heroes++;
-      const items = (given[u.id] || []).map(({ id, level }) => {
-        const o = { type: 'item', id, ...read('item', map.item[id].mods), level };
+      const items = (given[u.id] || choices(u.id)).map(({ id, level, choice }) => {
+        const o = { type: 'item', id, ...read('item', map.item[id].mods), level, ...(choice ? { choice } : {}) };
         o.name = strip(o.name);
         return o.name ? o : null;
       }).filter(Boolean);

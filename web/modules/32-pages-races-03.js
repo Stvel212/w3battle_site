@@ -82,7 +82,7 @@ function kbHeroDesc(h) {
 function kbHeroLists(pack, h) {
   const skills = (h.skills || []).filter((s) => s && s.name), items = (h.items || []).filter((s) => s && s.name);
   return (skills.length ? `<details class="kbmore"><summary>${t("kb.h.skills")} (${skills.length})</summary><ul class="kbskills">${skills.map((s) => kbSkill(pack, s)).join("")}</ul></details>` : "") +
-    (items.length ? `<details class="kbmore"><summary>${t("kb.h.items")} (${items.length})</summary><ul class="kbskills">${items.map((s) => kbSkill(pack, { ...s, name: `${t("kb.s.lv")} ${s.level}: ${kbName(s)}` })).join("")}</ul></details>` : "");
+    (items.length ? `<details class="kbmore"><summary>${t("kb.h.items")} (${items.length})</summary><ul class="kbskills">${items.map((s) => kbSkill(pack, { ...s, name: `${t("kb.s.lv")} ${s.level}${s.choice ? ` (${t("kb.s.choice")})` : ""}: ${kbName(s)}` })).join("")}</ul></details>` : "");
 }
 function kbHeroCard(pack, h) {
   return `<article class="kbcard kbhero">${kbIcon(pack, h.id, 64, kbName(h))}<div class="kbbody">

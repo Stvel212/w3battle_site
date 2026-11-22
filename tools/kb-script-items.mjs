@@ -25,16 +25,22 @@ export function scriptHeroLists(j, map) {
     const f = /^function (\w+) takes unit \w+,integer \w+ returns item$/.exec(j[i]);
     f && /^return UnitAddItemById\(\w+,\w+\)$/.test(j[i + 1]) && adds.push(f[1]);
   }
-  // A branch on a unit type: `if x==<unit> then`, the type written out or in a global.
+  // A branch on a unit type: `if x==<unit> then`, the type written out or in a global, or
+  // on several (`if x==E00P or x==E01B then`: Illidan's two forms): their ids, else null.
   const branch = (l) => {
-    const b = /^(?:if|elseif) \w+==([\w$']+) then$/.exec(l), id = b && idOf(b[1]);
-    return id && map.unit[id] ? id : null;
+    const b = /^(?:if|elseif) (\w+==[\w$']+(?: or \w+==[\w$']+)*) then$/.exec(l);
+    const ids = b && b[1].split(' or ').map((c) => idOf(c.split('==')[1]));
+    return ids && ids.every((id) => id && map.unit[id]) ? ids : null;
   };
   // Per unit type: the skills taught under its branch and the items given by level.
   const taught = {}, given = {};
   for (let i = 0; i < j.length; i++) {
-    const unit = branch(j[i]);
-    if (!unit) continue;
+    const units = branch(j[i]);
+    if (!units) continue;
+    for (const unit of units) collect(i, unit);
+  }
+  return { taught, given };
+  function collect(i, unit) {
     const skills = [], items = [];
     let level = 0;
     const local = {};
@@ -60,5 +66,4 @@ export function scriptHeroLists(j, map) {
     if (skills.length > (taught[unit] || []).length) taught[unit] = skills;
     if (items.length >= 2 && !given[unit]) given[unit] = items;
   }
-  return { taught, given };
 }

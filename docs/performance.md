@@ -1,0 +1,113 @@
+# Keeping the site fast: rules for anything added to it
+
+These rules come from the speed work of November 2026 (PageSpeed on the home page went from 52 / no score to
+97 / 98; the layout shift visitors' browsers reported for the whole site was 0.77 and is now 0.00-0.04 in
+measurements). Each rule names what broke without it. Read this before adding a block, a picture, a script or a
+style to the site, and check the list at the end before a deploy.
+
+Baseline to compare with (PageSpeed, home page, 22 November 2026, no stream live):
+phone 98, computer 97; accessibility, best practices and SEO 100; CLS 0.02; phone LCP 2.3 s.
+
+## 1. Nothing may move after it has been shown (layout shift)
+
+This was the site's one failing Core Web Vital, and it never showed in a quick look at the page.
+
+- **Everything that arrives later gets its place from the start.** Pictures carry `width` and `height`. A block
+  filled when data comes is given its final height before that (see `.strcover.strwait`: the stream's picture
+  stands in the player's own 16:9 box).
+- **Never put a line above content that is already on the page.** The match history showed a note above its
+  filters while the days were read and removed it afterwards; the whole page moved 62 px down and back
+  (CLS 0.11-0.14). A status belongs in a line that exists anyway (`loadingNote()` in the line of the count).
+- **A message must not depend on a flag that is also true while loading.** `MS.stale` is true from the page's
+  start until the first reading ends, so "could not refresh" was shown on every visit. Show a failure only
+  when the reading has ended (`MS.stale && !MS.refreshing`).
+- **`#app { min-height: 100vh }` stays.** It keeps the footer below the window and the scroll bar present from
+  the first frame. Without it a page shorter than the window gets its scroll bar when the data arrives and
+  everything jumps 7 px sideways: one shift of 0.79 on a 1920x1080 screen. Laptop-size windows do not show this.
+- **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
+  element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
+- **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03
+  at some window sizes). A new block in that row must not make it worse.
+
+Check a change at 412, 800, 1366 and 1920 px wide, by opening the page directly (not only by a click in the
+menu), and once with the network slowed. Shifts within half a second of a click are not counted by browsers,
+so a fast connection hides what a slow one shows.
+
+## 2. Nothing from another site at page open
+
+- A Twitch player put in as the home page opened cost 2 MB, two seconds of the processor, five cookies of
+  another site and an error in the console: phone score 46, best practices 54. Players, embeds and widgets
+  are shown as a picture with a button and loaded on the visitor's first action (`strWake` in
+  `web/modules/40-streams-02.js`).
+- A script or frame from another host needs an entry in the content policy of `src/web-page.js`. Add one only
+  when the owner asks for it (the only one: Cloudflare Web Analytics).
+
+## 3. Pictures
+
+- Send the size that is shown. The banner has 700, 1100 and 2172 px files in one `srcset`; the home page's top
+  has its own file for phones. A new banner needs the same set.
+- A preload in `web/index.html` must name exactly what the page then uses, with the same `srcset` and `sizes`
+  as the `<img>`, or the picture is downloaded twice. Preloads of the home page carry `data-home-only`
+  (`src/web-page.js` leaves them out of every other page).
+- `loading="lazy"` on what is below the first screen; `width` and `height` on every `<img>`.
+- A menu that is closed does not ask for its pictures: the language list is written when it is first opened
+  (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an
+  element that is not yet in the page is loaded at once all the same.
+- WebP for photos and art, small avatars at the size they are drawn (128 px, not 300 px PNG).
+
+## 4. Code
+
+- **The home page works over the whole match history.** Anything done per game there must be linear: a lookup
+  in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
+  remembered per list).
+- **Do not read the layout right after writing it** (`scrollHeight`, `getBoundingClientRect`, `offsetWidth`
+  after `innerHTML`). Measure in `requestAnimationFrame` (`chatToEnd`, `d2FitChat`).
+- **No smooth scrolling when a list is first filled**: PageSpeed could not measure the page at all (NO_LCP).
+- **Keep what was already read.** Ladder and season tables use `heldCopy` (shown at once, refreshed behind);
+  do not drop a copy on a timer just to read it again on the next click.
+- **Data a visitor may never need is loaded on demand** (the interface languages: one file a language).
+- **Take a feature's styles and helpers out with it.** 9 KB of rules and four functions had outlived the code
+  that used them. A class name that comes from data (`.pskin.${rarity}`) cannot be found by a search - keep
+  those rules.
+- A file in `web/modules/` stays under 600 lines (a test refuses more).
+
+## 5. Styles
+
+- **One style sheet in the head. Do not split it.** A small first part with the whole sheet applied after the
+  first frame was tried: the phone's first frame came 0.4 s earlier and its score did not change; the
+  computer's score fell from 97 to 84 (blocking time 50 -> 280 ms, CLS 0.018 -> 0.062), because the sheet's
+  application and the page's filling then happen in front of the visitor and are counted.
+  (On 22 November 2026 that split is still what the site runs: `tools/critical-css.mjs`, the `link data-styles`
+  line and the gate in `web/new-design/bootstrap.js`. Its removal is ready in the branch `perf-styles-revert`
+  and waits for the owner's word. Do not build on the split.)
+- PageSpeed's "unused CSS 74 KiB" and "unused JavaScript 209 KiB" are other pages' rules and code, not dead
+  weight (the home page uses 68 KB of the 401 KB sheet). They stay until code is loaded by page, which means
+  rewriting how the modules share one scope. They do not lower the score.
+- Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
+  laid out anew every frame.
+
+## 6. The home page's first frame on a phone
+
+`web/index.html` carries the top of the home page (title and background), so a phone shows it before any code
+has run; the script of the head (`web/new-design/bootstrap.js`) starts the data and the code after that frame.
+If the hero's markup, its styles or the header's height on a phone change, change the carried copy in
+`web/index.html` and its rules in `web/styles/integration.css` with them, or the title jumps when the code
+draws it.
+
+## 7. Accessibility (it is a score too: 100 now)
+
+- A button that shows only an icon has an `aria-label`.
+- Text has a contrast of 4.5:1 or more. Colours settled for that: chat time `#9498a5` on the dark panel,
+  Battle.net button `#0074e0` (hover `#0067c8`), the phone menu's button `#df3020` under white text.
+- Buttons are at least 24 px in both directions and do not lie over one another (the menu's collapse button
+  once covered the language button's arrow and took its clicks).
+
+## Before a deploy
+
+1. `npm run build`, then `npm test`.
+2. Open the changed page directly at 412, 800, 1366 and 1920 px: nothing moves once shown, the console is clean.
+3. After the deploy run https://pagespeed.web.dev for the home page, phone and computer, and compare with the
+   baseline above. One run can differ by a few points; a live stream on the home page changes the result.
+   A Lighthouse run on your own machine gives lower and less steady numbers and is not a comparison.
+4. Visitors' own numbers: Chrome's field data in the PageSpeed report covers 28 days and moves slowly;
+   Cloudflare Web Analytics (Core Web Vitals) shows them by the day and names the element that moved.

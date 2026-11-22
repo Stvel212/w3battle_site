@@ -187,6 +187,8 @@ async function build(name, mapFile, races) {
     existsSync(path.join(root, 'tools/kb-bonus-units.mjs')) ? run('kb-bonus-units.mjs', mapDir, game, ...only)
       : console.log('\ntools/kb-bonus-units.mjs is not here: the units bonuses bring, and the bonus heroes, left out.');
     run('kb-bonus-heroes.mjs', mapDir, game, ...only);
+    // A unique bonus's building abilities and the upgrades researched in it (Source of Magic).
+    run('kb-bonus-buildings.mjs', mapDir, ...only);
     if (existsSync(path.join(dir, 'draconid.json'))) run('kb-draconid-aspects.mjs', mapDir, ...only);
     run('kb-game-icons.mjs', game, mapDir, ...only);
   } else console.log(`\nNo Warcraft III at ${game} (--game <dir>): magic spells, bonus units and heroes and the game's icons left out.`);

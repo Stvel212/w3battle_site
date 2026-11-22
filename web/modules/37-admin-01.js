@@ -34,8 +34,18 @@ const adActLabel = (action) => {
   const k = "adm.act." + action.replace(".", "_");
   return t(k) !== k ? t(k) : action;
 };
-// Details as recorded, a balance proposal's number shown as one ("22: text" -> "#22 · text").
-const adDetails = (e) => /^balance/.test(e.action) ? String(e.details || "").replace(/^(\d+): /, "#$1 · ") : e.details || "";
+// Details as recorded, a balance proposal's number shown as one ("22: text" -> "#22 · text"),
+// its card line ({{{"n": title, "i": icon}}}) as the title and its tooltip markup as text.
+// The record keeps the text's first 120 characters, so the card line or a tag may be cut short.
+const adDetails = (e) => {
+  const s = String(e.details || "");
+  if (!/^balance/.test(e.action)) return s;
+  return s.replace(/^(\d+): /, "#$1 · ")
+    .replace(/\{\{\{.*?(?:\}\}\}|$)\s*/, (m) => { const n = /"n":"((?:[^"\\]|\\.)*)"?/.exec(m); return n ? n[1].replace(/\\(.)/g, "$1") + " — " : ""; })
+    .replace(/<br\s*\/?>/gi, " ").replace(/<\/?[a-z][^>]*(?:>|$)/gi, "")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ").trim().replace(/ (—|·)$/, "");
+};
 function adAction(e) {
   return `<tr><td class="nowrap small">${adTime(e.at)}</td><td>${adWho(e.by)}</td><td><b class="mgact a-${esc(e.action.split(".")[0])}">${esc(adActLabel(e.action))}</b></td><td>${e.target ? adTarget(e) : ""}</td><td class="small muted mgwrap">${esc(adDetails(e))}</td></tr>`;
 }

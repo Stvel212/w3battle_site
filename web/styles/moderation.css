@@ -56,3 +56,4 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .rpbtn.hmreport { width: auto; padding: 0 10px; margin-left: 8px; gap: 6px; font-size: .82rem; font-weight: 600; vertical-align: top; }
 .rpbtn.hmreport svg { width: 16px; height: 16px; }
 .modgame { margin: 0; }
+.modgame.modwarn { color: var(--bad); }

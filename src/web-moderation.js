@@ -4,7 +4,8 @@ import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js
 
 // The Moderation page, by platform (W3Champions, Battle.net). Rules: for each platform one
 // Markdown text per language, written by the admins and read by everyone. Reports: a signed-in player reports another player (a reason, what
-// happened, on which platform, the game if there was one); the staff see the queue, take a report in work,
+// happened, on which platform, the game if there was one: a game can be named only by one who
+// played in it, against another who played in it); the staff see the queue, take a report in work,
 // resolve or reject it and leave an answer the reporter reads. The reporter sees their own
 // reports and nothing else; the reported player is never told who reported them.
 export const REASONS = Object.freeze(['insult', 'leave', 'cheat', 'teaming', 'other']);
@@ -72,8 +73,10 @@ async function reportedPlayer(ctx, battletag) {
   return row.battletag;
 }
 
-// A game is named by its number or by the address of its page. With it comes its platform:
-// a game read from W3Champions is W3Champions', every other one Battle.net's.
+// A game is named by its number or by the address of its page: a rated match, or a game the
+// hosting bot recorded that has none (the history shows both, src/match-history.js). With it
+// come its platform (a game read from W3Champions is W3Champions', every other one Battle.net's)
+// and the BattleTags of those who played in it, in lower case.
 async function reportedMatch(ctx, value) {
   if (value == null || value === '') return null;
   let id = textField(value, 300, 'invalid_match_id');
@@ -81,9 +84,12 @@ async function reportedMatch(ctx, value) {
   if (inAddress) { try { id = decodeURIComponent(inAddress[1]); } catch { throw new ApiError(400, 'invalid_match_id'); } }
   if (id.length > 128) throw new ApiError(400, 'invalid_match_id');
   const row = await ctx.db.prepare(`SELECT m.id,EXISTS(SELECT 1 FROM w3c_imports w WHERE w.match_id=m.id) AS w3c
-    FROM matches m WHERE m.id=?`).bind(id).first();
+    FROM matches m WHERE m.id=? UNION ALL SELECT g.id,0 FROM bot_games g WHERE g.id=? AND g.is_test=0 LIMIT 1`).bind(id, id).first();
   if (!row) throw new ApiError(404, 'match_not_found');
-  return { id: row.id, platform: row.w3c ? 'w3c' : 'bnet' };
+  const { results } = await ctx.db.prepare(`SELECT p.battletag FROM match_players mp JOIN players p ON p.id=mp.player_id WHERE mp.match_id=?
+    UNION SELECT p.battletag FROM bot_game_players gp JOIN players p ON p.id=gp.player_id JOIN bot_games g ON g.id=gp.game_id
+      WHERE gp.role='player' AND (g.id=? OR g.ladder_match_id=?)`).bind(row.id, row.id, row.id).all();
+  return { id: row.id, platform: row.w3c ? 'w3c' : 'bnet', players: new Set(results.map(r => r.battletag.toLowerCase())) };
 }
 
 const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason: r.reason, text: r.text, match: r.match_id || null,
@@ -103,6 +109,9 @@ async function file(ctx, body) {
   const target = await reportedPlayer(ctx, body.battletag);
   if (target.toLowerCase() === user.bt.toLowerCase()) throw new ApiError(400, 'self');
   const match = await reportedMatch(ctx, body.match);
+  // A report from a game is its player's, on another of its players.
+  if (match && !match.players.has(user.bt.toLowerCase())) throw new ApiError(403, 'not_in_game');
+  if (match && !match.players.has(target.toLowerCase())) throw new ApiError(400, 'target_not_in_game');
   if (await ctx.db.prepare(`SELECT 1 FROM web_mod_reports WHERE reporter_id=? AND game_id=? AND target=?
     AND status IN ('new','work')`).bind(user.id, ctx.game, target).first()) throw new ApiError(409, 'report_open');
   await rateLimit(ctx, 'mod_report', REPORTS_A_DAY, DAY);

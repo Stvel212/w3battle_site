@@ -19,6 +19,14 @@ async function call(env, path, options = {}) {
 const post = (env, user, name, body) => call(env, '/moderation/' + name, { method: 'POST', user, body });
 const get = async (env, user, name) => (await call(env, '/moderation/' + name, { user })).json();
 const report = { battletag: 'bob#1234', platform: 'bnet', reason: 'insult', text: 'Insulted everyone in the lobby chat.' };
+// A rated game and those who played in it, by BattleTag.
+function game(env, id, tags) {
+  env.db.prepare("INSERT INTO matches(id,map_version) VALUES(?,'1.59b')").run(id);
+  tags.forEach((tag, slot) => {
+    env.db.prepare('INSERT OR IGNORE INTO players(id,battletag) VALUES(?,?)').run('pl-' + tag.toLowerCase(), tag);
+    env.db.prepare('INSERT INTO match_players(match_id,player_id,slot) VALUES(?,?,?)').run(id, 'pl-' + tag.toLowerCase(), slot);
+  });
+}
 const bell = async (env, user) => (await (await call(env, '/notify/list', { user })).json()).items.filter(i => i.kind.startsWith('report_'));
 
 test('each platform has its rules: everyone reads them, admins write them, an edit applies to the text opened', async t => {
@@ -76,7 +84,7 @@ test('the platform migration keeps the rules and reports written before it', asy
 test('a signed-in player files a report; it is checked, limited and seen only by its author and the staff', async t => {
   const env = await fixture(t);
   env.db.prepare("INSERT INTO players(id,battletag) VALUES('p1','LadderOnly#777')").run();
-  env.db.prepare("INSERT INTO matches(id,map_version) VALUES('game-1','1.59b')").run();
+  game(env, 'game-1', ['alice#1234', 'Bob#1234']);
   assert.equal((await post(env, undefined, 'report', report)).status, 401);
   assert.equal((await call(env, '/moderation/mine')).status, 401);
   for (const [body, status] of [[{ ...report, reason: 'boring' }, 400], [{ ...report, text: 'short' }, 400],
@@ -115,7 +123,7 @@ test('a signed-in player files a report; it is checked, limited and seen only by
 
 test('the game named in a report decides its platform', async t => {
   const env = await fixture(t);
-  env.db.prepare("INSERT INTO matches(id,map_version) VALUES('w3c-game','1.59b'),('own-game','1.59b')").run();
+  game(env, 'w3c-game', ['alice#1234', 'bob#1234']), game(env, 'own-game', ['alice#1234', 'moderator#1234']);
   env.db.prepare("INSERT INTO w3c_imports(w3c_id,match_id,number,started_at,ended_at,imported_at) VALUES('63ee4ace0099e74f44d2b087','w3c-game',1,'2026-11-01','2026-11-01',0)").run();
   const filed = async body => (await (await post(env, 'alice', 'report', { ...report, ...body })).json()).report;
   assert.deepEqual(await filed({ platform: 'bnet', match: 'w3c-game' }).then(r => [r.platform, r.match]), ['w3c', 'w3c-game']);
@@ -123,6 +131,32 @@ test('the game named in a report decides its platform', async t => {
   assert.deepEqual(await filed({ battletag: 'admin#1234', platform: 'w3c' }).then(r => [r.platform, r.match]), ['w3c', null]);
   assert.deepEqual((await bell(env, 'owner')).map(i => [i.report.target, i.report.platform]).sort(),
     [['admin#1234', 'w3c'], ['bob#1234', 'w3c'], ['moderator#1234', 'bnet']]);
+});
+
+test('a game is named in a report only by one who played in it, against another who played in it', async t => {
+  const env = await fixture(t);
+  game(env, 'game-1', ['Alice#1234', 'bob#1234', 'Carl#111', 'Dave#222']);
+  const from = (user, body) => post(env, user, 'report', { ...report, match: 'game-1', ...body });
+  assert.deepEqual([(await from('moderator')).status, await (await from('moderator')).json()], [403, { error: 'not_in_game' }]);
+  assert.deepEqual([(await from('admin', { battletag: 'carl#111' })).status, (await from('owner')).status], [403, 403], 'the staff too');
+  assert.deepEqual(await (await from('alice', { battletag: 'admin#1234' })).json(), { error: 'target_not_in_game' });
+  assert.equal((await from('alice', { battletag: 'alice#1234' })).status, 400, 'not on oneself');
+  assert.deepEqual((await (await from('alice')).json()).report.match, 'game-1');
+  assert.equal((await from('bob', { battletag: 'ALICE#1234' })).status, 200, 'by any of its players, on any other');
+  // Without a game a report needs none.
+  assert.equal((await post(env, 'moderator', 'report', report)).status, 200);
+  // A game the hosting bot recorded that has no rated match: its players count, its observers do not.
+  env.db.prepare("INSERT INTO bots(id,name,collector_id) VALUES('bot1','Bot','test')").run();
+  env.db.prepare("INSERT INTO bot_games(id,bot_id,game_name,map_name,started_at,payload_hash) VALUES('bot-game','bot1','SC #5','Survival Chaos','2026-11-01T10:00:00Z',?)").run('a'.repeat(64));
+  env.db.prepare("INSERT INTO players(id,battletag) VALUES('pl-watcher','Watcher#999')").run();
+  const seat = env.db.prepare('INSERT INTO bot_game_players(game_id,player_id,slot,display_name,role) VALUES(?,?,?,?,?)');
+  seat.run('bot-game', 'pl-alice#1234', 0, 'Alice', 'player'), seat.run('bot-game', 'pl-carl#111', 1, 'Carl', 'player'), seat.run('bot-game', 'pl-watcher', 2, 'Watcher', 'observer');
+  const botGame = body => post(env, 'alice', 'report', { ...report, match: 'https://w3battle.net/match/bot-game', ...body });
+  assert.deepEqual(await (await botGame({ battletag: 'Watcher#999' })).json(), { error: 'target_not_in_game' });
+  assert.deepEqual(await (await botGame({ battletag: 'carl#111', platform: 'w3c' })).json().then(r => [r.report.match, r.report.platform, r.report.target]), ['bot-game', 'bnet', 'Carl#111']);
+  assert.equal((await post(env, 'bob', 'report', { ...report, battletag: 'carl#111', match: 'bot-game' })).status, 403);
+  env.db.prepare("UPDATE bot_games SET is_test=1 WHERE id='bot-game'").run();
+  assert.equal((await post(env, 'alice', 'report', { ...report, battletag: 'dave#222', match: 'bot-game' })).status, 404, 'a test game is no game');
 });
 
 test('a player files five reports a day', async t => {

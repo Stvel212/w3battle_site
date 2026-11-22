@@ -29,7 +29,8 @@ const MOD_COPY = {
   playerPh: ["BattleTag, например Name#1234", "BattleTag, for example Name#1234"],
   reason: ["Причина", "Reason"],
   match: ["Игра (необязательно)", "Game (optional)"],
-  matchPh: ["Номер игры или ссылка на её страницу: платформа возьмётся из игры", "The game's number or a link to its page: the platform is taken from the game"],
+  matchPh: ["Ссылка на страницу своей игры: платформа возьмётся из неё", "A link to the page of a game of yours: the platform is taken from it"],
+  notInGame: ["Вы не играли в этой игре: пожаловаться по игре может только её участник.", "You did not play in this game: only a player of a game can report from it."],
   text: ["Что произошло", "What happened"],
   textPh: ["Когда и что именно сделал игрок: от 10 знаков", "When and what exactly the player did: 10 characters or more"],
   limit: ["Не больше {n} репортов в сутки и один открытый репорт на игрока.", "No more than {n} reports a day and one open report on a player."],
@@ -83,6 +84,8 @@ const MOD_COPY = {
   "e.bad_platform": ["Выберите платформу: W3Champions или Battle.net.", "Choose the platform: W3Champions or Battle.net."],
   "e.invalid_match_id": ["Не похоже на номер игры или ссылку на неё.", "This does not look like a game's number or a link to one."],
   "e.match_not_found": ["Такой игры нет.", "There is no such game."],
+  "e.not_in_game": ["Пожаловаться по игре может только тот, кто в ней играл. Уберите игру или укажите свою.", "Only a player of a game can report from it. Remove the game or name one of yours."],
+  "e.target_not_in_game": ["Этот игрок не играл в указанной игре.", "This player did not play in the game named."],
   "e.report_open": ["Ваш репорт на этого игрока ещё рассматривается.", "Your report on this player is still being considered."],
   "e.rate_limited": ["На сегодня репортов достаточно. Попробуйте завтра.", "That is enough reports for today. Try again tomorrow."],
   "e.bad_answer": ["Ответ слишком длинный: до 500 знаков.", "The answer is too long: up to 500 characters."],
@@ -166,16 +169,18 @@ async function modReportTab(box, here, target, gameId) {
   // From a game: the game as the page's history has it, for its number, its platform and its players.
   const [d, games] = await Promise.all([MODAPI("mine"), gameId ? Promise.resolve(loadMatches(!0)).catch(() => []) : []]);
   if (!here()) return;
-  const game = gameId ? (games || []).find((m) => m.id === gameId) : null, others = game ? game.players.filter((x) => x.tag && !sameTag(x.tag, me())) : [];
+  // A game the visitor did not play in is not taken into the form: the server would refuse it.
+  const found = gameId ? (games || []).find((m) => m.id === gameId) : null, outsider = !!found && !found.players.some((x) => sameTag(x.tag, me()));
+  const game = outsider ? null : found, others = game ? game.players.filter((x) => x.tag && !sameTag(x.tag, me())) : [];
   const platform = game ? (matchPool(game) === "w3c" ? "w3c" : "bnet") : "";
   box.innerHTML = `<section class="panel modbox"><h2>${modT("formTitle")}</h2><p class="muted">${modT("formLead")}</p>
-      ${game ? `<p class="modgame">${modT("fromGame", { g: `<a href="${href("match", game.id)}"><b>${esc(String(gameNo(game) ?? "") || game.id)}</b></a>` })}</p>` : ""}
+      ${outsider ? `<p class="modgame modwarn">${modT("notInGame")}</p>` : ""}${game ? `<p class="modgame">${modT("fromGame", { g: `<a href="${href("match", game.id)}"><b>${esc(String(gameNo(game) ?? "") || game.id)}</b></a>` })}</p>` : ""}
       <form class="modform" id="modform">
         <label class="tf"><span>${modT("player")}</span>${others.length ? `<select name="battletag" required><option value="">${modT("choosePlayer")}</option>${others.map((x) => `<option value="${esc(x.tag)}">${esc(x.tag)}</option>`).join("")}</select>`
           : `<input name="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}" value="${esc(target || "")}">`}</label>
         <label class="tf"><span>${modT("platform")}</span><select name="platform" required><option value="">${modT("choose")}</option>${MOD_PLATFORMS.map((k) => `<option value="${k}"${k === platform ? " selected" : ""}>${MOD_PLATFORM_NAME[k]}</option>`).join("")}</select></label>
         <label class="tf"><span>${modT("reason")}</span><select name="reason">${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
-        <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}" value="${esc(gameId || "")}"></label>
+        <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}" value="${esc(outsider ? "" : gameId || "")}"></label>
         <label class="tf modwide"><span>${modT("text")}</span><textarea name="text" rows="5" minlength="10" maxlength="2000" required placeholder="${esc(modT("textPh"))}"></textarea></label>
         <div class="modsend modwide"><span class="muted small">${modT("limit", { n: d.perDay })}</span><p class="modmsg" role="status"></p><button type="submit" class="btn primary">${modT("send")}</button></div>
       </form></section>

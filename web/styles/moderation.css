@@ -47,3 +47,8 @@
 html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .modbox > .md .mdh { font-size: 1.15rem; margin: 18px 0 6px; }
 .modbox > .md > .mdh:first-child { margin-top: 0; }
+/* By platform: the switch above the rules and in the staff's queue, the platform's mark on a report. */
+.modpfs { margin: 0; }
+.pill.modpf { border-color: transparent; }
+.pill.mp-w3c { background: rgba(20, 142, 255, .14); color: #3ea2ff; }
+.pill.mp-bnet { background: var(--ember-soft); color: var(--ember); }

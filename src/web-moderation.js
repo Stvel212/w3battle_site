@@ -2,13 +2,14 @@ import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting,
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js';
 
-// The Moderation page. Rules: one Markdown text per language, written by the admins and
-// read by everyone. Reports: a signed-in player reports another player (a reason, what
-// happened, the game if there was one); the staff see the queue, take a report in work,
+// The Moderation page, by platform (W3Champions, Battle.net). Rules: for each platform one
+// Markdown text per language, written by the admins and read by everyone. Reports: a signed-in player reports another player (a reason, what
+// happened, on which platform, the game if there was one); the staff see the queue, take a report in work,
 // resolve or reject it and leave an answer the reporter reads. The reporter sees their own
 // reports and nothing else; the reported player is never told who reported them.
 export const REASONS = Object.freeze(['insult', 'leave', 'cheat', 'teaming', 'other']);
 export const STATUSES = Object.freeze(['new', 'work', 'resolved', 'rejected']);
+export const PLATFORMS = Object.freeze(['w3c', 'bnet']);
 // Reports a player may file in a day, and how many of theirs may wait for an answer at once.
 export const REPORTS_A_DAY = 5, PER_PAGE = 30;
 const MAX_RULES = 20000, MAX_TEXT = 2000, MAX_ANSWER = 500, DAY = 86400000;
@@ -23,11 +24,14 @@ function cleanText(value, max, code) {
 }
 
 async function rules(ctx) {
-  const row = await ctx.db.prepare(`SELECT r.text_ru,r.text_en,r.updated_at,u.battletag FROM web_mod_rules r
-    LEFT JOIN web_users u ON u.id=r.user_id WHERE r.game_id=?`).bind(ctx.game).first();
-  const staff = isAdmin(ctx.user);
-  return { rules: { ru: row?.text_ru || '', en: row?.text_en || '' }, updated: row?.updated_at || 0,
-    canEdit: staff, ...(staff ? { by: row?.battletag || null } : {}) };
+  const { results } = await ctx.db.prepare(`SELECT r.platform,r.text_ru,r.text_en,r.updated_at,u.battletag FROM web_mod_rules r
+    LEFT JOIN web_users u ON u.id=r.user_id WHERE r.game_id=?`).bind(ctx.game).all();
+  const staff = isAdmin(ctx.user), rows = new Map(results.map(r => [r.platform, r]));
+  return { platforms: Object.fromEntries(PLATFORMS.map(platform => {
+    const row = rows.get(platform);
+    return [platform, { ru: row?.text_ru || '', en: row?.text_en || '', updated: row?.updated_at || 0,
+      ...(staff ? { by: row?.battletag || null } : {}) }];
+  })), canEdit: staff };
 }
 
 async function saveRules(ctx, body) {
@@ -36,20 +40,21 @@ async function saveRules(ctx, body) {
   // Both texts are sent, an empty one too: a text left out would be taken for one removed.
   if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.ru !== 'string' || typeof body.en !== 'string')
     throw new ApiError(400, 'bad_rules');
-  const ru = cleanText(body.ru, MAX_RULES, 'bad_rules'), en = cleanText(body.en, MAX_RULES, 'bad_rules');
+  if (!PLATFORMS.includes(body.platform)) throw new ApiError(400, 'bad_platform');
+  const platform = body.platform, ru = cleanText(body.ru, MAX_RULES, 'bad_rules'), en = cleanText(body.en, MAX_RULES, 'bad_rules');
   // The edit applies only to the text the editor opened; each edit moves the stamp forward.
   const opened = integer(body.updated ?? 0, 0, Number.MAX_SAFE_INTEGER, 'bad_rules'), guard = authority(ctx, 2);
   // The first text is written where there is none yet; two admins writing it at once: the second finds it there.
   const write = opened === 0
-    ? ctx.db.prepare(`INSERT INTO web_mod_rules(game_id,text_ru,text_en,user_id,updated_at) SELECT ?,?,?,?,?
-        WHERE NOT EXISTS(SELECT 1 FROM web_mod_rules WHERE game_id=?) AND ${guard.sql}`)
-      .bind(ctx.game, ru, en, ctx.user.id, Math.max(ctx.now, 1), ctx.game, ...guard.values)
+    ? ctx.db.prepare(`INSERT INTO web_mod_rules(game_id,platform,text_ru,text_en,user_id,updated_at) SELECT ?,?,?,?,?,?
+        WHERE NOT EXISTS(SELECT 1 FROM web_mod_rules WHERE game_id=? AND platform=?) AND ${guard.sql}`)
+      .bind(ctx.game, platform, ru, en, ctx.user.id, Math.max(ctx.now, 1), ctx.game, platform, ...guard.values)
     : ctx.db.prepare(`UPDATE web_mod_rules SET text_ru=?,text_en=?,user_id=?,updated_at=MAX(?,updated_at+1)
-        WHERE game_id=? AND updated_at=? AND ${guard.sql}`)
-      .bind(ru, en, ctx.user.id, ctx.now, ctx.game, opened, ...guard.values);
+        WHERE game_id=? AND platform=? AND updated_at=? AND ${guard.sql}`)
+      .bind(ru, en, ctx.user.id, ctx.now, ctx.game, platform, opened, ...guard.values);
   let changed = 0;
   try {
-    changed = await moderatedWrite(ctx, write, 'rules.save', 'rules', `ru ${ru.length}, en ${en.length}`, { allowEmpty: true });
+    changed = await moderatedWrite(ctx, write, 'rules.save', 'rules', `${platform}: ru ${ru.length}, en ${en.length}`, { allowEmpty: true });
   } catch (error) {
     if (error instanceof ApiError || !/UNIQUE/i.test(String(error?.message))) throw error;
   }
@@ -67,19 +72,21 @@ async function reportedPlayer(ctx, battletag) {
   return row.battletag;
 }
 
-// A game is named by its number or by the address of its page.
+// A game is named by its number or by the address of its page. With it comes its platform:
+// a game read from W3Champions is W3Champions', every other one Battle.net's.
 async function reportedMatch(ctx, value) {
   if (value == null || value === '') return null;
   let id = textField(value, 300, 'invalid_match_id');
   const inAddress = /\/match\/([^/?#\s]+)/.exec(id);
   if (inAddress) { try { id = decodeURIComponent(inAddress[1]); } catch { throw new ApiError(400, 'invalid_match_id'); } }
   if (id.length > 128) throw new ApiError(400, 'invalid_match_id');
-  const row = await ctx.db.prepare('SELECT id FROM matches WHERE id=?').bind(id).first();
+  const row = await ctx.db.prepare(`SELECT m.id,EXISTS(SELECT 1 FROM w3c_imports w WHERE w.match_id=m.id) AS w3c
+    FROM matches m WHERE m.id=?`).bind(id).first();
   if (!row) throw new ApiError(404, 'match_not_found');
-  return row.id;
+  return { id: row.id, platform: row.w3c ? 'w3c' : 'bnet' };
 }
 
-const ownView = r => ({ id: r.id, target: r.target, reason: r.reason, text: r.text, match: r.match_id || null,
+const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason: r.reason, text: r.text, match: r.match_id || null,
   status: r.status, answer: r.resolution, created: r.created_at,
   decided: ['resolved', 'rejected'].includes(r.status) ? r.handled_at : null });
 const staffView = r => ({ ...ownView(r), by: r.reporter, handler: r.handler || null, handled: r.handled_at || null,
@@ -90,6 +97,7 @@ async function file(ctx, body) {
   requirePosting(ctx);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'bad_report');
   if (!REASONS.includes(body.reason)) throw new ApiError(400, 'bad_reason');
+  if (!PLATFORMS.includes(body.platform)) throw new ApiError(400, 'bad_platform');
   const text = cleanText(body.text, MAX_TEXT, 'bad_text');
   if (text.length < 10) throw new ApiError(400, 'bad_text');
   const target = await reportedPlayer(ctx, body.battletag);
@@ -98,10 +106,12 @@ async function file(ctx, body) {
   if (await ctx.db.prepare(`SELECT 1 FROM web_mod_reports WHERE reporter_id=? AND game_id=? AND target=?
     AND status IN ('new','work')`).bind(user.id, ctx.game, target).first()) throw new ApiError(409, 'report_open');
   await rateLimit(ctx, 'mod_report', REPORTS_A_DAY, DAY);
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_mod_reports(game_id,reporter_id,target,reason,text,
-    match_id,created_at,updated_at) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_mod_reports(game_id,reporter_id,platform,target,reason,text,
+    match_id,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
       WHERE reporter_id=? AND game_id=? AND target=? AND status IN ('new','work')) RETURNING *`)
-    .bind(ctx.game, user.id, target, body.reason, text, match, ctx.now, ctx.now, user.id, ctx.game, target)]);
+    // The game named decides the platform, whatever the form said.
+    .bind(ctx.game, user.id, match?.platform ?? body.platform, target, body.reason, text, match?.id ?? null, ctx.now, ctx.now,
+      user.id, ctx.game, target)]);
   if (!result.results.length) throw new ApiError(409, 'report_open');
   return { ok: true, report: ownView(result.results[0]) };
 }
@@ -110,7 +120,7 @@ async function mine(ctx) {
   const user = requireUser(ctx);
   const { results } = await ctx.db.prepare(`SELECT * FROM web_mod_reports WHERE reporter_id=? AND game_id=?
     ORDER BY id DESC LIMIT 50`).bind(user.id, ctx.game).all();
-  return { reports: results.map(ownView), reasons: REASONS, perDay: REPORTS_A_DAY };
+  return { reports: results.map(ownView), reasons: REASONS, platforms: PLATFORMS, perDay: REPORTS_A_DAY };
 }
 
 // What a member of the staff may see and handle: never a report on themselves, and a report
@@ -127,11 +137,14 @@ const QUEUE = `SELECT r.*,u.battletag AS reporter,h.battletag AS handler FROM we
 
 async function queue(ctx) {
   requireStaff(ctx);
-  const q = ctx.url.searchParams, status = q.get('status') || '', query = (q.get('q') || '').trim();
-  if ((status && !STATUSES.includes(status)) || query.length > 200) throw new ApiError(400, 'invalid_filter');
+  const q = ctx.url.searchParams, status = q.get('status') || '', platform = q.get('platform') || '', query = (q.get('q') || '').trim();
+  if ((status && !STATUSES.includes(status)) || (platform && !PLATFORMS.includes(platform)) || query.length > 200)
+    throw new ApiError(400, 'invalid_filter');
   const raw = q.get('page') || '1';
   if (!/^[1-9]\d{0,8}$/.test(raw)) throw new ApiError(400, 'invalid_page');
-  const seen = reach(ctx), base = `r.game_id=? AND ${seen.sql}`, values = [ctx.game, ...seen.values];
+  // The numbers by status are those of the platform chosen.
+  const seen = reach(ctx), base = `r.game_id=? AND ${seen.sql}${platform ? ' AND r.platform=?' : ''}`,
+    values = [ctx.game, ...seen.values, ...(platform ? [platform] : [])];
   const counts = Object.fromEntries(STATUSES.map(s => [s, 0]));
   for (const row of (await ctx.db.prepare(`SELECT r.status,COUNT(*) AS n FROM web_mod_reports r WHERE ${base}
     GROUP BY r.status`).bind(...values).all()).results) counts[row.status] = row.n;
@@ -172,17 +185,17 @@ export async function reportNotices(ctx, user, seen, since) {
   const out = [];
   if (authorityRank(user.role) >= 1) {
     const mineToSee = reach({ ...ctx, user });
-    for (const r of (await ctx.db.prepare(`SELECT r.id,r.target,r.reason,r.created_at,u.battletag AS reporter FROM web_mod_reports r
+    for (const r of (await ctx.db.prepare(`SELECT r.id,r.platform,r.target,r.reason,r.created_at,u.battletag AS reporter FROM web_mod_reports r
       JOIN web_users u ON u.id=r.reporter_id WHERE r.game_id=? AND r.status='new' AND r.created_at>? AND r.reporter_id<>?
       AND ${mineToSee.sql} ORDER BY r.id DESC LIMIT 20`).bind(ctx.game, since, user.id, ...mineToSee.values).all()).results)
       out.push({ kind: 'report_new', at: r.created_at, by: r.reporter, text: '',
-        report: { id: r.id, target: r.target, reason: r.reason }, new: r.created_at > seen });
+        report: { id: r.id, platform: r.platform, target: r.target, reason: r.reason }, new: r.created_at > seen });
   }
-  for (const r of (await ctx.db.prepare(`SELECT id,target,status,resolution,handled_at FROM web_mod_reports
+  for (const r of (await ctx.db.prepare(`SELECT id,platform,target,status,resolution,handled_at FROM web_mod_reports
     WHERE reporter_id=? AND game_id=? AND status IN ('resolved','rejected') AND handled_at>? AND handled_by<>?
     ORDER BY handled_at DESC LIMIT 20`).bind(user.id, ctx.game, since, user.id).all()).results)
     out.push({ kind: 'report_done', at: r.handled_at, by: null, text: r.resolution,
-      report: { id: r.id, target: r.target, status: r.status }, new: r.handled_at > seen });
+      report: { id: r.id, platform: r.platform, target: r.target, status: r.status }, new: r.handled_at > seen });
   return out;
 }
 

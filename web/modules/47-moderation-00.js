@@ -1,8 +1,10 @@
-// The Moderation page (/moderation, /moderation/report, /moderation/report/<battletag>): the site's
-// rules, which everyone reads, and reports, which a signed-in player files on another player and
+// The Moderation page (/moderation, /moderation/w3c, /moderation/bnet, /moderation/report,
+// /moderation/report/<battletag>): the rules of each platform (W3Champions, Battle.net), which everyone reads, and reports, which a signed-in player files on another player and
 // then follows. The staff handle the reports and the admins write the rules in the admin panel
 // (/admin/moderation, web/modules/47-moderation-01.js).
-const MOD = { queue: { status: "new", q: "", page: 1 } };
+const MOD_PLATFORMS = ["w3c", "bnet"], MOD_PLATFORM_NAME = { w3c: "W3Champions", bnet: "Battle.net" };
+// The platform last looked at is kept for the visitor; W3Champions until one is chosen.
+const MOD = { queue: { status: "new", platform: "", q: "", page: 1 }, platform: MOD_PLATFORMS.includes(store.get("modpf")) ? store.get("modpf") : "w3c" };
 // The section's phrases, Russian and English; the other languages take the English one through the
 // catalogue where it holds it. The section's own name is the menu's (nav.moderation, below).
 const MOD_COPY = {
@@ -11,7 +13,9 @@ const MOD_COPY = {
   reports: ["Репорты", "Reports"],
   report: ["Пожаловаться", "Report"],
   toQueue: ["Очередь репортов", "Reports queue"],
-  rulesNone: ["Правила пока не опубликованы.", "The rules have not been published yet."],
+  rulesNone: ["Правила для этой платформы пока не опубликованы.", "The rules for this platform have not been published yet."],
+  platform: ["Платформа", "Platform"],
+  choose: ["Выберите платформу", "Choose the platform"],
   rulesUpdated: ["Обновлено {d}", "Updated {d}"],
   rulesEdit: ["Редактировать правила", "Edit the rules"],
   needLogin: ["Войдите через Battle.net, чтобы отправить репорт и следить за своими репортами.", "Sign in with Battle.net to file a report and follow your reports."],
@@ -21,7 +25,7 @@ const MOD_COPY = {
   playerPh: ["BattleTag, например Name#1234", "BattleTag, for example Name#1234"],
   reason: ["Причина", "Reason"],
   match: ["Игра (необязательно)", "Game (optional)"],
-  matchPh: ["Номер игры или ссылка на её страницу", "The game's number or a link to its page"],
+  matchPh: ["Номер игры или ссылка на её страницу: платформа возьмётся из игры", "The game's number or a link to its page: the platform is taken from the game"],
   text: ["Что произошло", "What happened"],
   textPh: ["Когда и что именно сделал игрок: от 10 знаков", "When and what exactly the player did: 10 characters or more"],
   limit: ["Не больше {n} репортов в сутки и один открытый репорт на игрока.", "No more than {n} reports a day and one open report on a player."],
@@ -60,7 +64,7 @@ const MOD_COPY = {
   preview: ["Предпросмотр", "Preview"],
   rulesBy: ["Последняя правка: {who}, {d}", "Last edited by {who}, {d}"],
   rulesAdmins: ["Правила пишут админы.", "The rules are written by the admins."],
-  save: ["Сохранить", "Save"],
+  saveFor: ["Сохранить правила {p}", "Save the {p} rules"],
   bellNew: ["{who} отправил репорт на {p}", "{who} filed a report on {p}"],
   bellResolved: ["Ваш репорт на {p} рассмотрен: решён", "Your report on {p} is decided: resolved"],
   bellRejected: ["Ваш репорт на {p} рассмотрен: отклонён", "Your report on {p} is decided: rejected"],
@@ -72,6 +76,7 @@ const MOD_COPY = {
   "e.self": ["На себя пожаловаться нельзя.", "You cannot report yourself."],
   "e.bad_text": ["Опишите, что произошло: от 10 до 2000 знаков.", "Describe what happened: 10 to 2000 characters."],
   "e.bad_reason": ["Выберите причину.", "Choose a reason."],
+  "e.bad_platform": ["Выберите платформу: W3Champions или Battle.net.", "Choose the platform: W3Champions or Battle.net."],
   "e.invalid_match_id": ["Не похоже на номер игры или ссылку на неё.", "This does not look like a game's number or a link to one."],
   "e.match_not_found": ["Такой игры нет.", "There is no such game."],
   "e.report_open": ["Ваш репорт на этого игрока ещё рассматривается.", "Your report on this player is still being considered."],
@@ -99,6 +104,9 @@ for (const [locale, dictionary] of Object.entries(window.I18N)) {
 const MOD_REASONS = ["insult", "leave", "cheat", "teaming", "other"], MOD_STATUSES = ["new", "work", "resolved", "rejected"];
 const MODERR = (e) => MOD_COPY["e." + (e && e.message)] ? modT("e." + e.message) : modT("e.other");
 const modIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M12 8v5M12 16h.01"/></svg>';
+const modPlatform = (p) => `<span class="pill modpf mp-${esc(p)}">${MOD_PLATFORM_NAME[p] || esc(p)}</span>`;
+// The platforms' switch, the one shown pressed; `all` adds "All" in front (the staff's queue).
+const modPlatformSwitch = (on, all) => `<div class="filters seg modpfs" role="group" aria-label="${esc(modT("platform"))}">${[...(all ? [""] : []), ...MOD_PLATFORMS].map((p) => `<button type="button" data-platform="${p}" aria-pressed="${on === p}">${p ? MOD_PLATFORM_NAME[p] : modT("s.all")}</button>`).join("")}</div>`;
 const modStatus = (s) => `<span class="pill modst ms-${esc(s)}">${modT("s." + s)}</span>`;
 const modDay = (ms) => `<span title="${esc(fdateFull(ms))}">${fdate(ms)}</span>`;
 const modPlayer = (bt) => `<a href="${href("player", bt)}" class="fwho">${playerLabel(bt)}</a><span class="muted small">${esc(tagNum(bt))}</span>`;
@@ -119,19 +127,26 @@ async function MODAPI(pathq, body) {
 const modRulesText = (rules) => lang === "ru" ? rules.ru || rules.en : rules.en || rules.ru;
 // A report as its author sees it.
 function modOwnCard(r) {
-  return `<article class="modcard"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
+  return `<article class="modcard"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
       <span class="pill">${modT("r." + r.reason)}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
     <p class="modtext">${esc(r.text)}</p>
     ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}
     ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}</article>`;
 }
+// Both platforms' rules come in one answer: the switch draws the other one from it, without asking again.
 async function modRulesTab(box, here) {
   const d = await MODAPI("rules");
   if (!here()) return;
-  const text = modRulesText(d.rules);
-  box.innerHTML = `<section class="panel modbox">${text ? `<div class="md">${mdHtml(text)}</div>` : `<div class="empty">${modT("rulesNone")}</div>`}
-    <div class="modfoot">${d.updated && text ? `<span class="muted small">${modT("rulesUpdated", { d: esc(fdateFull(d.updated)) })}</span>` : "<span></span>"}
-      ${d.canEdit ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</div></section>`;
+  const draw = () => {
+    const rules = d.platforms[MOD.platform], text = modRulesText(rules);
+    box.innerHTML = `${modPlatformSwitch(MOD.platform)}<section class="panel modbox">${text ? `<div class="md">${mdHtml(text)}</div>` : `<div class="empty">${modT("rulesNone")}</div>`}
+      <div class="modfoot">${rules.updated && text ? `<span class="muted small">${modT("rulesUpdated", { d: esc(fdateFull(rules.updated)) })}</span>` : "<span></span>"}
+        ${d.canEdit ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</div></section>`;
+    box.querySelectorAll("[data-platform]").forEach((b) => b.onclick = () => {
+      MOD.platform = b.dataset.platform, store.set("modpf", MOD.platform), history.replaceState(history.state, "", "/moderation/" + MOD.platform), draw();
+    });
+  };
+  draw();
 }
 async function modReportTab(box, here, target) {
   // Until the sign-in is known the page waits: it is drawn again when it is (web/modules/99-boot-00.js).
@@ -145,8 +160,9 @@ async function modReportTab(box, here, target) {
   box.innerHTML = `<section class="panel modbox"><h2>${modT("formTitle")}</h2><p class="muted">${modT("formLead")}</p>
       <form class="modform" id="modform">
         <label class="tf"><span>${modT("player")}</span><input name="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}" value="${esc(target || "")}"></label>
+        <label class="tf"><span>${modT("platform")}</span><select name="platform" required><option value="">${modT("choose")}</option>${MOD_PLATFORMS.map((k) => `<option value="${k}">${MOD_PLATFORM_NAME[k]}</option>`).join("")}</select></label>
         <label class="tf"><span>${modT("reason")}</span><select name="reason">${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
-        <label class="tf modwide"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}"></label>
+        <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}"></label>
         <label class="tf modwide"><span>${modT("text")}</span><textarea name="text" rows="5" minlength="10" maxlength="2000" required placeholder="${esc(modT("textPh"))}"></textarea></label>
         <div class="modsend modwide"><span class="muted small">${modT("limit", { n: d.perDay })}</span><p class="modmsg" role="status"></p><button type="submit" class="btn primary">${modT("send")}</button></div>
       </form></section>
@@ -159,7 +175,7 @@ async function modReportTab(box, here, target) {
     const f = form.elements, button = form.querySelector("[type=submit]");
     button.disabled = !0, msg.textContent = "", msg.className = "modmsg";
     try {
-      const r = await MODAPI("report", { battletag: f.battletag.value.trim(), reason: f.reason.value, text: f.text.value, match: f.match.value.trim() });
+      const r = await MODAPI("report", { battletag: f.battletag.value.trim(), platform: f.platform.value, reason: f.reason.value, text: f.text.value, match: f.match.value.trim() });
       d.reports.unshift(r.report), drawMine(), form.reset(), f.battletag.value = "", msg.textContent = modT("sent"), msg.className = "modmsg ok";
     } catch (err) {
       msg.textContent = MODERR(err);
@@ -168,7 +184,9 @@ async function modReportTab(box, here, target) {
   };
 }
 pages.moderation = async function(tab, target) {
-  const report = tab === "report", at = curPath(), here = () => route.current === "moderation" && curPath() === at;
+  const report = tab === "report";
+  MOD_PLATFORMS.includes(tab) && (MOD.platform = tab);
+  const at = curPath(), here = () => route.current === "moderation" && curPath() === at;
   app.innerHTML = `<div class="wrap"><main class="page modpage">
     <header class="mghead"><div><span class="eyebrow">${modT("eyebrow")}</span><h1>${t("nav.moderation")}</h1></div>
       ${isStaff() ? `<a class="btn ghost2" href="/admin/moderation">${modT("toQueue")}</a>` : ""}</header>

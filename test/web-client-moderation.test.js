@@ -32,12 +32,19 @@ test('the rules are shown in the visitor\'s language, the other text when theirs
 test('a report is drawn with its text escaped; the staff\'s buttons follow its status', async () => {
   const c = await client();
   c.run('lang="en"');
-  const report = { id: 7, target: 'Bob#1234', by: 'Alice#1234', reason: 'insult', text: '<img src=x onerror=1>', match: 'game-1',
+  const report = { id: 7, platform: 'w3c', target: 'Bob#1234', by: 'Alice#1234', reason: 'insult', text: '<img src=x onerror=1>', match: 'game-1',
     status: 'new', answer: '', created: Date.UTC(2026, 10, 1), handler: null, handled: null, updated: 5 };
   const own = c.run('modOwnCard(' + JSON.stringify(report) + ')');
   assert.match(own, /&lt;img src=x/);
   assert.doesNotMatch(own, /<img|Alice/);
   assert.match(own, /href="\/match\/game-1"/);
+  // The platform is marked on a report; the switch has both, and "All" in the staff's queue.
+  assert.match(own, /class="pill modpf mp-w3c">W3Champions</);
+  assert.match(c.run('modQueueCard(' + JSON.stringify({ ...report, platform: 'bnet' }) + ')'), /mp-bnet">Battle\.net</);
+  const pressed = html => [...html.matchAll(/data-platform="(\w*)" aria-pressed="(\w+)"/g)].map(m => m[1] + ':' + m[2]);
+  assert.deepEqual(pressed(c.run('modPlatformSwitch("bnet")')), ['w3c:false', 'bnet:true']);
+  assert.deepEqual(pressed(c.run('modPlatformSwitch("", true)')), [':true', 'w3c:false', 'bnet:false']);
+  assert.ok(c.run('isPagePath("/moderation/w3c") && MOD_PLATFORMS.includes(MOD.platform)'));
   const sets = html => [...html.matchAll(/data-set="(\w+)"/g)].map(m => m[1]);
   assert.deepEqual(sets(c.run('modQueueCard(' + JSON.stringify(report) + ')')), ['work', 'resolved', 'rejected']);
   assert.deepEqual(sets(c.run('modQueueCard(' + JSON.stringify({ ...report, status: 'work' }) + ')')), ['resolved', 'rejected', 'new']);

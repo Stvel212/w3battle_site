@@ -67,7 +67,7 @@ test('the home page carries the top that the code will draw, and no other page d
   assert.ok(head.includes("root.classList.add('no-home-shell')"));
 });
 
-test('the home page is sent its data and code as two lines to start from, every other page as deferred scripts', async t => {
+test('every page is sent its data and code as two lines to start from, the home page behind its pictures', async t => {
   const env = await fixture(t);
   const scripts = '<script src="/assets/site-v1/data-0123456789abcdef.js" defer></script>\n<script src="/assets/site-v1/app-fedcba9876543210.js" defer></script>';
   const template = (await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8')).replace('<!--SCRIPTS-->', scripts);
@@ -79,8 +79,9 @@ test('the home page is sent its data and code as two lines to start from, every 
   assert.doesNotMatch(home, /<script[^>]*(?:data|app)-[a-f0-9]{16}\.js/);
   for (const path of ['/ladder', '/matches', '/guide']) {
     const other = await page(path);
-    assert.ok(other.includes(scripts), path);
-    assert.doesNotMatch(other, /data-start/, path);
+    assert.deepEqual([...other.matchAll(/<link rel="preload" as="script" href="([^"]+)" data-start>/g)].map(m => m[1]),
+      ['/assets/site-v1/data-0123456789abcdef.js', '/assets/site-v1/app-fedcba9876543210.js'], path);
+    assert.doesNotMatch(other, /<script[^>]*(?:data|app)-[a-f0-9]{16}\.js/, path);
   }
 });
 
@@ -88,15 +89,16 @@ test("the head's script starts the home page's data and code: after the first fr
   const bootstrap = (await fs.readFile(new URL('../web/new-design/bootstrap.js', import.meta.url), 'utf8'))
     .replaceAll('__LANGUAGE_PACKS__', '{}').replaceAll('__LANGUAGES__', '["ru","en"]');
   // A page as the head's script meets it: still being read, with or without the two lines and the carried top.
-  const open = ({ lines = 2, top = 'shown', visible = true, observer = true, pictures = false } = {}) => {
-    const started = [], on = {}, timers = [], watching = [], carried = top === 'none' ? null : { offsetParent: top === 'shown' ? {} : null };
+  const open = ({ lines = 2, top = 'shown', visible = true, observer = true, pictures = false, styles = false } = {}) => {
+    const started = [], on = {}, timers = [], watching = [], made = [], carried = top === 'none' ? null : { offsetParent: top === 'shown' ? {} : null };
     const links = ['/data.js', '/app.js'].slice(0, lines).map(href => ({ href }));
     const document = { readyState: 'loading', visibilityState: visible ? 'visible' : 'hidden',
       documentElement: { dataset: {}, classList: { add() {} } }, head: { append() {} },
       body: { append(node) { started.push([node.src, node.async]); } },
-      createElement: () => ({ dataset: {}, addEventListener() {} }),
+      createElement: () => { const node = { dataset: {}, on: {}, addEventListener(type, fn) { node.on[type] = fn; } }; made.push(node); return node; },
       addEventListener(type, fn) { on[type] = fn; },
       querySelector: selector => selector === 'link[data-start]' ? links[0] ?? null
+        : selector === 'link[data-styles]' ? (styles ? { href: '/style.css' } : null)
         : selector === '#app > [data-shell]' ? carried : null,
       querySelectorAll: selector => selector === 'link[data-start]' ? links : [] };
     class Observer { constructor(fn) { this.fn = fn; } observe(options) { watching.push([this, options]); } disconnect() { this.gone = true; } }
@@ -106,7 +108,7 @@ test("the head's script starts the home page's data and code: after the first fr
     on.DOMContentLoaded();
     const paint = name => watching[0][0].fn({ getEntriesByName: asked => asked === name ? [{}] : [] }, watching[0][0]);
     const largest = entry => watching[1][0].fn({ getEntries: () => [entry] }, watching[1][0]);
-    return { started, on, timers, watching, paint, largest, carried };
+    return { started, on, timers, watching, paint, largest, carried, sheet: made.find(node => node.rel === 'stylesheet') };
   };
   const both = [['/data.js', false], ['/app.js', false]];
   // Another page: nothing to start.
@@ -151,6 +153,21 @@ test("the head's script starts the home page's data and code: after the first fr
   assert.equal(late.timers.at(-1)[1], 300);
   late.timers.at(-1)[0]();
   assert.deepEqual(late.started, both);
+  // The whole style sheet is put to use by this script and waited for by the code, on any page.
+  const plain = open({ top: 'none', styles: true });
+  assert.equal(plain.sheet.href, '/style.css');
+  assert.deepEqual(plain.started, [], 'the code would draw the page unstyled');
+  plain.sheet.on.load();
+  assert.deepEqual(plain.started, both);
+  const shown = open({ styles: true });
+  shown.sheet.on.load();
+  assert.deepEqual(shown.started, [], 'the styles are in, the first frame is not');
+  shown.paint('first-contentful-paint');
+  assert.deepEqual(shown.started, both);
+  // A sheet that could not be had does not leave the page without its code.
+  const failed = open({ top: 'none', styles: true });
+  failed.sheet.on.error();
+  assert.deepEqual(failed.started, both);
 });
 
 test('initial page defaults every visitor to classic design and isolates account preferences', async t => {

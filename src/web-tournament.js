@@ -7,7 +7,7 @@ import { tournamentMatch } from './web-tournament-match.js';
 import { setCaptain, subOf, subsOpen, swapPlayer } from './web-tournament-subs.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { tournamentImage } from './web-tournament-image.js';
-import { draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
+import { confirmTeams, draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
 function log(t, ctx, type, text = '') {
   t.log.push({ at: ctx.now, by: ctx.user.bt, type, text: String(text).slice(0, 300) });
@@ -72,8 +72,10 @@ async function registration(ctx, body, joining) {
       }
     } else {
       t.players = t.players.filter(p => p !== existing);
-      // A captain named during the registration who leaves it: the team waits for a new captain.
+      // A captain named during the registration who leaves it: the team waits for a new captain. Once the
+      // picks have started a player in a team stays: the organizer swaps him with a substitute.
       const team = isTeam(t) ? (t.teams || [])[teamIndex(t, existing.bt)] : null;
+      if (team && draftStarted(t)) throw new ApiError(403, 'in_team');
       if (team) {
         if (team.captain && team.captain.toLowerCase() === existing.bt.toLowerCase()) team.captain = null, team.members = [];
         else team.members = team.members.filter(m => m.toLowerCase() !== existing.bt.toLowerCase());
@@ -239,6 +241,12 @@ async function action(ctx, t, body) {
     editableRoster(t);
     if (draftStarted(t)) throw new ApiError(400, 'draft_started');
     setTeams(t, body.teams);
+  } else if (name === 'confirmteams') {
+    // The teams are full: the registration closes, the rest of the applicants go to the reserve.
+    if (!isTeam(t)) throw new ApiError(400, 'bad_state');
+    editableRoster(t);
+    log(t, ctx, 'confirmteams', confirmTeams(t));
+    return;
   } else if (name === 'resetdraft') {
     // Back to the captains alone: the ready marks and the picks are cleared.
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');

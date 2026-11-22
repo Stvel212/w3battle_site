@@ -118,7 +118,7 @@ function tourTeam(x, box) {
       <ul class="tplist">${tm.members.map((m) => tteamMember(x, tm, i, m)).join("")}</ul>
       </div>`;
   }).join("");
-  const played = T.standings.some((r) => r.played), room = T.teams.length && (T.draft || ["registration", "upcoming"].includes(x.status) && !tourRegOpen(x));
+  const played = T.standings.some((r) => r.played), room = T.teams.length && (T.draft || ["registration", "upcoming"].includes(x.status));
   sec.innerHTML = `<h3>${t("tour.team.teams")} · ${T.count}</h3>
     ${room ? '<div class="tdraft" id="tdraft"></div>' : ""}
     ${T.teams.length ? `<p class="muted small">${t("tour.team.rule")}</p>${room ? "" : `${tteamEditBar(x)}<div class="tteamgrid">${cards}</div>`}` : `<p class="muted">${t("tour.team.noTeams")}</p>`}
@@ -140,12 +140,15 @@ function tourTeamManage(x, box) {
   const sec = document.createElement("section");
   sec.className = "panel tbox tteamsm";
   const T = x.team, st = x.status, started = T.draft && T.draft.phase !== "ready";
+  // The applicants no team took: they go to the reserve when the organizer confirms the full teams.
+  const rest = x.players.filter((p) => !T.teams.some((tm) => tm.members.some((m) => tlc(m) === tlc(p.bt)))).length;
   if (st === "registration" || st === "upcoming") {
     {
       const opts = (cur) => `<option value="">—</option>` + x.players.map((p) => `<option value="${esc(p.bt)}"${tlc(cur) === tlc(p.bt) ? " selected" : ""}>${esc(p.bt)}</option>`).join("");
       sec.innerHTML = `<h3>${t("tour.team.arrange")}</h3><p class="muted small">${t("tour.team.arrangeHint", { n: T.count })}</p>${tourRegOpen(x) ? `<p class="muted small">${t("tour.team.needReg")}</p>` : ""}
         ${started ? `<p class="muted">${t("tour.err.draft_started")}</p>` : ""}
         ${Array.from({ length: T.count }, (_, i) => `<div class="mgrow"><label class="tf"><span>${t("tour.team.captainN", { n: i + 1 })}</span><select data-cap="${i}"${started ? " disabled" : ""}>${opts(T.teams[i] && T.teams[i].captain)}</select></label><label class="tf"><span>${t("tour.team.teamName")}</span><input data-tn="${i}" maxlength="24" value="${esc(T.teams[i] ? T.teams[i].name : "")}" placeholder="${esc(t("tour.team.autoName"))}"${started ? " disabled" : ""}></label></div>`).join("")}
+        ${tourTeamFrozen(x) && (st === "registration" || rest > 0) ? `<div class="tresa"><span class="muted small">${t("tour.team.confirmHint", { n: rest })}</span><button type="button" class="btn primary" data-confirmteams>${t("tour.team.confirm")}</button></div>` : ""}
         <div class="tresa"><span class="terr" role="alert"></span>${T.teams.length ? `<button type="button" class="btn ghost2" data-resetdraft>${t("tour.team.resetDraft")}</button>` : ""}<button type="button" class="btn primary" data-saveteams${started ? " disabled" : ""}>${t("tour.team.saveTeams")}</button></div>`;
     }
   } else return;
@@ -162,6 +165,8 @@ function tourTeamManage(x, box) {
     const captain = sec.querySelector(`[data-cap="${i}"]`).value;
     return { name: sec.querySelector(`[data-tn="${i}"]`).value.trim(), captain, members: captain ? [captain] : [] };
   }) }));
+  const confirmBtn = sec.querySelector("[data-confirmteams]");
+  confirmBtn && (confirmBtn.onclick = () => confirm(t("tour.team.confirmAsk")) && run({ action: "confirmteams" }));
   const reset = sec.querySelector("[data-resetdraft]");
   reset && (reset.onclick = () => run({ action: "resetdraft" }));
 }

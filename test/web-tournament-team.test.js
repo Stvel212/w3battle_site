@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, pairsMet } from '../src/web-tournament-team.js';
+import { confirmTeams, setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, pairsMet } from '../src/web-tournament-team.js';
 import { startRounds, advanceIfDone } from '../src/web-tournament-core.js';
 import { tournamentFields, tournamentBrief, tournamentFull, isOrganizer, participants, isSelected } from '../src/web-tournament-view.js';
 
@@ -25,7 +25,6 @@ test('team tournament: ready, rolls, snake picks, timeout and frozen teams', () 
   setTeams(t, [0, 1, 2, 3].map(i => ({ captain: bt(i), members: [bt(i)] })));
   // Ready: not before the captains are named, only by a captain; the room opens when all are ready.
   assert.throws(() => teamCommand(t, user(10), { op: 'ready' }, now), /forbidden/);
-  assert.throws(() => teamCommand(t, user(0), { op: 'ready' }, 1), /bad_state/);
   [0, 1, 2].forEach(i => teamCommand(t, user(i), { op: 'ready' }, now));
   assert.equal(t.draft, null);
   assert.throws(() => teamCommand(t, user(0), { op: 'roll' }, now), /bad_state/);
@@ -71,13 +70,28 @@ test('team tournament: captains are named while the registration is open, some t
   assert.deepEqual(t.teams.map(x => x.captain), [bt(0), bt(1), null, null]);
   assert.deepEqual(t.teams.map(x => x.name), ['P1', 'P2', 'Team 3', 'Team 4']);
   assert.throws(() => setTeams(t, [0, 1, 2, 3].map(() => ({ captain: '', members: [] }))), /bad_teams/);
-  // The pick room waits for the end of the registration and for every captain.
-  assert.throws(() => teamCommand(t, user(0), { op: 'ready' }, 1), /bad_state/);
-  [0, 1].forEach(i => teamCommand(t, user(i), { op: 'ready' }, 2000));
+  // The pick room waits for every captain, not for the end of the registration.
+  [0, 1].forEach(i => teamCommand(t, user(i), { op: 'ready' }, 1));
   assert.equal(t.draft, null);
   setTeams(t, [0, 1, 2, 3].map(i => ({ captain: bt(i), members: [bt(i)] })));
-  [0, 1, 2, 3].forEach(i => teamCommand(t, user(i), { op: 'ready' }, 2000));
+  [0, 1, 2, 3].forEach(i => teamCommand(t, user(i), { op: 'ready' }, 1));
   assert.equal(t.draft.phase, 'roll');
+  while (t.draft.phase === 'roll') [0, 1, 2, 3].forEach(i => { try { teamCommand(t, user(i), { op: 'roll' }, 1); } catch { /* not needed */ } });
+  // A late applicant joins the pool while the picks go on.
+  t.players.push({ uid: 99, bt: 'Late#9999', at: 5 });
+  teamCommand(t, user(t.draft.seq[t.draft.pos]), { op: 'draftpick', bt: 'Late#9999' }, 1);
+  assert.throws(() => confirmTeams(t), /no_teams/);
+  while (t.draft.phase === 'pick') {
+    const free = t.players.find(p => !t.teams.some(x => x.members.includes(p.bt))).bt;
+    teamCommand(t, user(t.draft.seq[t.draft.pos]), { op: 'draftpick', bt: free }, 1);
+  }
+  // Confirmed: the registration closes, the applicants outside the teams are the reserve, in their order.
+  t.subs = [{ uid: null, bt: 'Sub#1111', at: 3 }];
+  const outside = t.players.filter(p => !t.teams.some(x => x.members.includes(p.bt))).map(p => p.bt);
+  assert.equal(confirmTeams(t), outside.length);
+  assert.equal(t.status, 'upcoming');
+  assert.equal(t.players.length, 12);
+  assert.deepEqual(t.subs.map(p => p.bt), [...outside, 'Sub#1111']);
 });
 
 test('team tournament: a captain resigns, the team is dissolved and the admin names a new captain', () => {

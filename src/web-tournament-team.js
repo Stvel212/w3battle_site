@@ -54,6 +54,18 @@ export function setTeams(t, raw) {
 
 export { resetDraft };
 
+// The organizer confirms the full teams: the registration closes and the applicants no team took become
+// substitutes (the reserve), in the order they applied.
+export function confirmTeams(t) {
+  if (!teamsFull(t)) throw new ApiError(400, 'no_teams');
+  const rest = t.players.filter(p => teamIndex(t, p.bt) < 0);
+  t.players = t.players.filter(p => teamIndex(t, p.bt) >= 0);
+  const subs = t.subs || [];
+  t.subs = [...rest.filter(p => !subs.some(s => lc(s.bt) === lc(p.bt))).map(p => ({ uid: p.uid ?? null, bt: p.bt, at: p.at })), ...subs];
+  if (t.status === 'registration') t.status = 'upcoming';
+  return rest.length;
+}
+
 // --- The matches ---------------------------------------------------------------------------------
 // No knockout: a plain list of matches. A match has one representative of 2 to 4 different teams (four slots); the
 // number of matches a team may play is only a limit. A player represents his team in a limited number of matches.
@@ -272,7 +284,8 @@ export function teamCommand(t, user, body, now) {
     return 'resign';
   }
   if (body.op === 'ready') {
-    if (regOpen(t, now) || t.status === 'running' || (d && d.phase !== 'ready')) throw new ApiError(400, 'bad_state');
+    // Also while the registration is open: the captains pick among the applicants there are, new ones join the pool.
+    if (t.status === 'running' || (d && d.phase !== 'ready')) throw new ApiError(400, 'bad_state');
     (t.ready ||= {})[key] = body.value === false ? false : true;
     if (t.teams.every(x => t.ready[lc(x.captain)])) {
       t.draft = { phase: 'roll', rolls: {}, log: [], seq: [], pos: 0, deadline: null, order: [] };

@@ -53,7 +53,8 @@ export async function storeRoute(ctx){
   const {request,url,db}=ctx,path=url.pathname;
   if(!['/store/image','/admin/store/image','/store/catalog','/store/item','/store/mine','/admin/store/catalog','/admin/store/save','/admin/store/grants','/admin/store/grant','/admin/store/revoke'].includes(path))return null;
   const admin=path.startsWith('/admin/');
-  if(admin){await refreshIdentity(ctx);requireStaff(ctx,'admin');}
+  // The store is under construction: its catalog is for admins only until it opens.
+  if(admin||path==='/store/catalog'||path==='/store/item'){await refreshIdentity(ctx);requireStaff(ctx,'admin');}
   if(path==='/store/image'||path==='/admin/store/image')return storeImage(ctx,identifier);
   if(request.method==='GET'){
     if(path.endsWith('/catalog'))return catalog(ctx,admin);

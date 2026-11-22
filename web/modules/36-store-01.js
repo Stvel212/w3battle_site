@@ -1,6 +1,8 @@
 let shopLanguageState=null;
 pages.store=async function(id){
  const staff=(ROLE_RANK[AUTH.user?.role]||0)>=2;
+ // Under construction: only admins see the catalog; everyone else, including "my services", waits.
+ if(!staff&&id!=='mine'){app.innerHTML=`<div class="wrap"><main class="page shop-page shop-ui community-page"><div class="shop-empty">${shopIcon('gift')}<h2>${shopText('title')}</h2><p>${shopText('soon')}</p></div></main></div>`;return;}
  app.innerHTML=`<div class="wrap"><main class="page shop-page shop-ui community-page"><header class="shop-hero"><div><span class="eyebrow">W3BATTLE · SURVIVAL CHAOS</span><h1>${shopText('title')}</h1><p>${shopText('subtitle')}</p><div class="shop-actions"><a class="btn primary" href="/me?tab=services">${shopIcon('gift')}${shopText('mine')}</a>${staff?`<a class="btn" href="/admin/store">${shopText('manage')} →</a>`:''}</div></div><div class="shop-hero-art" aria-hidden="true">${shopIcon('crown')}<span>W3</span></div></header><div data-store-content>${loadingBox()}</div></main></div>`;
  const root=app.querySelector('[data-store-content]');
  if(id==='mine'){

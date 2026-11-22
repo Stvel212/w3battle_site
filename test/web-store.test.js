@@ -7,6 +7,8 @@ import {ApiError} from '../src/http.js';
 import {backfillStoreTranslations} from '../src/web-store-translations.js';
 
 async function call(env,path,user,body,extra={}){
+ // The catalog is for admins while the store is under construction.
+ if(user===undefined&&(path.startsWith('/store/catalog')||path.startsWith('/store/item')))user='admin';
  const req=webRequest(path,{user,...(body===undefined?{}:{method:'POST',body}),...extra});
  try{return await webRoute(req,env,env.DB,new URL(req.url));}catch(e){if(e instanceof ApiError)return Response.json({error:e.message},{status:e.status});throw e;}
 }
@@ -189,4 +191,16 @@ test('catalog pagination is deterministic and hidden records never enter public 
  assert.equal(new Set([...first.items,...second.items].map(i=>i.id)).size,25);
  assert.deepEqual(first.categories,[{category:'Public',total:25}]);
  assert.equal((await call(env,'/store/catalog?page=0')).status,400);
+});
+
+test('while the store is under construction its catalog is for admins only',async t=>{
+ const env=await fixture(t),s=service();
+ assert.equal((await call(env,'/admin/store/save','admin',s)).status,200);
+ for(const user of [null,'alice','moderator']){
+  const want=user?403:401;
+  const req=p=>{const r=webRequest(p,user?{user}:{});return webRoute(r,env,env.DB,new URL(r.url)).then(x=>x.status,e=>e.status);};
+  assert.equal(await req('/store/catalog'),want,String(user));
+  assert.equal(await req('/store/item?id='+s.id),want,String(user));
+ }
+ assert.equal((await call(env,'/store/catalog','owner')).status,200);
 });

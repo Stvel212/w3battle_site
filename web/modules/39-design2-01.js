@@ -40,7 +40,8 @@ const NAV_ICO = {
 // Pages still in beta: a badge after their name.
 const NAV_BETA = ["builds"];
 // Staff: the admin panel for every staff role, the map changelog's tools for admins.
-const NAV_ADMIN = ["races", "stats", "mapadmin"], navShown = (k) => k === "balance" ? !!(AUTH.user && AUTH.user.balance) : k === "devboard" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "datadiff" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "gametime" || k === "prices" ? !!(AUTH.user && AUTH.user.balance) : k === "admin" ? isStaff()
+// The store is still being built: admins only for now (the server holds its catalog to them too).
+const NAV_ADMIN = ["races", "stats", "mapadmin", "store"], navShown = (k) => k === "balance" ? !!(AUTH.user && AUTH.user.balance) : k === "devboard" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "datadiff" ? !!(AUTH.user && AUTH.user.balance === "developer") : k === "gametime" || k === "prices" ? !!(AUTH.user && AUTH.user.balance) : k === "admin" ? isStaff()
   : !NAV_ADMIN.includes(k) || (AUTH.user && (ROLE_RANK[AUTH.user.role] || 0) >= 2);
 const NAV_PATHS = { home: "", labstats: "lab/stats", artifacts: "lab/artifacts", ultimates: "lab/ultimates", misc: "lab/misc", changelog: "lab/changelog/", mapadmin: "admin/map", devboard: "balance/board", datadiff: "balance/diff", gametime: "balance/time" };
 function navHref(k) { return SUPPORT_LINKS[k]?.[1] || (k === "discord" ? DISCORD_URL : "/" + (NAV_PATHS[k] ?? k)); }

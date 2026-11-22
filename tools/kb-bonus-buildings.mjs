@@ -63,9 +63,16 @@ for (const [dir, mapFile] of VERSIONS) {
       if (cast.length) x.spells = [...(x.spells || []), ...cast], spells += cast.length, changed = true;
       // A bonus that brings a unit (Lavablood Hurler) is that unit, not a building.
       if (!u || x.unit) continue;
-      const has = x.spells || [], seen = new Set([P(x.description), bare(x.name), ...has.map((s) => P(s.description)), ...has.map((s) => bare(s.name))]);
+      // An ability is new unless one with its name and text is there already. The one named
+      // as the bonus stays when it says more than the bonus (Yogg-Saron Mystery Box, Teldrassil),
+      // and two of one name stay apart by their text (Light Orb, Light Orb [S]).
+      // One that only changes a word or two of the bonus's text (Arcane Mastery) says nothing more.
+      const key = (s) => bare(s.name) + '|' + P(s.description);
+      const words = new Set(P(x.description).toLowerCase().split(/\W+/));
+      const more = (s) => bare(s.name) !== bare(x.name) || P(s.description).toLowerCase().split(/\W+/).filter((w) => w && !words.has(w)).length >= 5;
+      const has = x.spells || [], seen = new Set(has.map(key));
       const own = list(u.mods.uabi).filter((a) => !SKIP.has(a) && !has.some((s) => s.id === a)).map((a) => node(map, 'ability', 'spell', a))
-        .filter((s) => s && !seen.has(P(s.description)) && !seen.has(bare(s.name)) && (seen.add(P(s.description)), seen.add(bare(s.name))));
+        .filter((s) => s && P(s.description) !== P(x.description) && more(s) && !seen.has(key(s)) && seen.add(key(s)));
       if (own.length) x.spells = [...has, ...own], spells += own.length, changed = true;
       const ups = list(u.mods.ures).map((r) => node(map, 'upgrade', 'upgrade', r)).filter(Boolean);
       if (ups.length && JSON.stringify(ups) !== JSON.stringify(x.research)) x.research = ups, research += ups.length, changed = true;

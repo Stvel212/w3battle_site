@@ -35,9 +35,9 @@ async function blPage(scopeSlug, itemCode) {
   const doneList = list.filter((p) => fin(p) && inScope(p)).sort((a, b) => finAt(b) - finAt(a));
   // "Not voted": the open proposals of others this helper has no vote on yet.
   const unvoted = (p) => p.canVote && !p.myVote, unvotedN = list.filter((p) => !fin(p) && inScope(p) && unvoted(p)).length;
-  // With the mark or the patch filter on, every proposal that fits shows: the voting state and the Done tab do not hide it.
+  // With the mark or the patch filter on, every proposal that fits shows, whatever its voting state; those with a Done, Cancelled or Rejected status stay in the Done tab.
   const byFilter = !!(BL.mark || BL.patchF);
-  const shown = list.filter((p) => inScope(p) && (byFilter || !fin(p) && (BL.state === "all" || (BL.state === "unvoted" ? unvoted(p) : (BL.state === "open") === p.open))));
+  const shown = list.filter((p) => inScope(p) && !fin(p) && (byFilter || BL.state === "all" || (BL.state === "unvoted" ? unvoted(p) : (BL.state === "open") === p.open)));
   // Race Rework: the groups the authors made, as compact tiles; a group opens the author's tab with the full proposals side by side.
   const card = (p) => blCard(p, itemOf(p), itemMaps.get(blScopeOf(p))), groupList = blGroupsOf(list.filter((p) => !scope || blScopeOf(p) === scope));
   if (BL.cat !== "groups") BL.grp = null;

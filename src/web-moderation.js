@@ -2,6 +2,7 @@ import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting,
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js';
 import { pastFor, pastImport, pastList } from './web-moderation-history.js';
+import { replayLink, replayView, reportReplayFile, uploadReportReplay } from './web-moderation-replay.js';
 import { autoModerate, autoSetting, cancelForReport, cancelPunishment, punish, punishmentsFor, setAuto } from './web-moderation-punish.js';
 
 // The Moderation page, by platform (W3Champions, Battle.net). Rules: for each platform one
@@ -99,7 +100,7 @@ async function reportedMatch(ctx, value) {
 }
 
 // To its author a report shows its status and whether an appeal overturned the decision, not the appeal itself.
-const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason: r.reason, text: r.text, match: r.match_id || null,
+const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason: r.reason, text: r.text, match: r.match_id || null, replay: replayView(r),
   status: r.status, answer: r.resolution, created: r.created_at,
   decided: ['resolved', 'rejected'].includes(r.status) ? r.handled_at : null, overturned: r.appeal_status === 'granted' });
 const appealView = r => r.appeal_at ? { text: r.appeal_text, at: r.appeal_at, status: r.appeal_status, answer: r.appeal_answer,
@@ -122,7 +123,7 @@ async function file(ctx, body) {
   if (text.length < 10) throw new ApiError(400, 'bad_text');
   const target = await reportedPlayer(ctx, body.battletag);
   if (target.toLowerCase() === user.bt.toLowerCase()) throw new ApiError(400, 'self');
-  const match = await reportedMatch(ctx, body.match);
+  const match = await reportedMatch(ctx, body.match), link = replayLink(body.replay);
   // A report from a game is its player's, on another of its players.
   if (match && !match.players.has(user.bt.toLowerCase())) throw new ApiError(403, 'not_in_game');
   if (match && !match.players.has(target.toLowerCase())) throw new ApiError(400, 'target_not_in_game');
@@ -130,10 +131,10 @@ async function file(ctx, body) {
     AND status IN ('new','work')`).bind(user.id, ctx.game, target).first()) throw new ApiError(409, 'report_open');
   await rateLimit(ctx, 'mod_report', REPORTS_A_DAY, DAY);
   const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_mod_reports(game_id,reporter_id,platform,target,reason,text,
-    match_id,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
+    match_id,replay_link,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
       WHERE reporter_id=? AND game_id=? AND target=? AND status IN ('new','work')) RETURNING *`)
     // The game named decides the platform, whatever the form said.
-    .bind(ctx.game, user.id, match?.platform ?? body.platform, target, body.reason, text, match?.id ?? null, ctx.now, ctx.now,
+    .bind(ctx.game, user.id, match?.platform ?? body.platform, target, body.reason, text, match?.id ?? null, link, ctx.now, ctx.now,
       user.id, ctx.game, target)]);
   if (!result.results.length) throw new ApiError(409, 'report_open');
   // A W3Battle report may complete what the auto-moderation waits for (src/web-moderation-punish.js).
@@ -330,9 +331,13 @@ export async function moderationRoute(context) {
     if (name === 'mine') return json(await mine(ctx));
     if (name === 'queue') return json(await queue(ctx));
     if (name === 'history') return json(await pastList(ctx));
+    const replay = /^replay\/(\d{1,15})$/.exec(name);
+    if (replay) return reportReplayFile(ctx, Number(replay[1]), reach);
     throw new ApiError(404, 'not_found');
   }
   if (name === 'rules') return json(await saveRules(ctx, await readJson(ctx.request, 262144)));
+  // The replay's bytes, not JSON.
+  if (name === 'report/replay') return json(await uploadReportReplay(ctx));
   if (name === 'report') return json(await file(ctx, await readJson(ctx.request)));
   if (name === 'handle') return json(await handle(ctx, await readJson(ctx.request)));
   if (name === 'appeal') return json(await appeal(ctx, await readJson(ctx.request)));

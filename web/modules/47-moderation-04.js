@@ -59,3 +59,34 @@ function modPunishWire(box, d, reload) {
     undo && (undo.onclick = () => confirm(modT("punCancelAsk")) && send("punish/cancel", { id: +undo.dataset.uncancel }));
   });
 }
+// The replay a report brings (src/web-moderation-replay.js): a link to the game on W3Champions,
+// or the .w3g uploaded with a Battle.net report, downloaded from the site.
+const MOD_REPLAY_MAX = 16 * 1024 * 1024;
+const modSize = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+function modReplay(r, tag = "span") {
+  const p = r.replay;
+  if (!p) return "";
+  const what = p.file ? `<a href="/moderation/replay/${r.id}" download>${esc(p.file.name)}</a> <span class="muted">(${modSize(p.file.size)})</span>`
+    : `<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(p.link.replace(/^https:\/\//, "").slice(0, 60))}</a>`;
+  return `<${tag} class="small modreplay">${modT("replay")}: ${what}</${tag}>`;
+}
+// The form's replay field follows the platform chosen: a link for W3Champions, a file for Battle.net.
+function modReplayField(form) {
+  const show = () => form.querySelectorAll("[data-rp]").forEach((l) => l.hidden = l.dataset.rp !== form.elements.platform.value);
+  form.elements.platform.addEventListener("change", show), form.addEventListener("reset", () => setTimeout(show)), show();
+}
+// After the report is filed: its .w3g, if one was chosen. A replay that does not go leaves the report as it is.
+async function modReplayUpload(form, report) {
+  const file = form.elements.replayfile.files[0];
+  if (!file || report.platform !== "bnet") return "";
+  if (file.size > MOD_REPLAY_MAX) return modT("e.replay_too_large");
+  try {
+    const r = await fetch(`/moderation/report/replay?id=${report.id}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Accept: "application/json" }, body: file });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j) return MODERR({ message: j && j.error });
+    report.replay = j.replay;
+    return "";
+  } catch {
+    return modT("e.other");
+  }
+}

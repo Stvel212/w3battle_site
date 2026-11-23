@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ApiError, json } from '../src/http.js';
+import { webRoute } from '../src/web-router.js';
+import { fixture, webRequest } from './web-auth-helpers.js';
+
+async function send(env, request) {
+  try {
+    return await webRoute(request, env, env.DB, new URL(request.url));
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return json({ error: error.message }, error.status);
+  }
+}
+const call = (env, path, options = {}) => send(env, webRequest(path, options));
+const post = (env, user, name, body) => call(env, '/moderation/' + name, { method: 'POST', user, body });
+const upload = (env, user, query, bytes) => send(env, new Request(webRequest('/moderation/report/replay?' + query,
+  { method: 'POST', user, headers: { 'Content-Type': 'application/octet-stream' } }), { body: bytes }));
+// The replays' bucket as the runtime gives it, as far as the reports use it.
+function bucket() {
+  const objects = new Map();
+  return { objects, put: async (key, body) => { objects.set(key, new Uint8Array(body)); },
+    get: async (key) => objects.has(key) ? { body: objects.get(key) } : null, delete: async (key) => { objects.delete(key); } };
+}
+const w3g = (extra = 100) => {
+  const bytes = new Uint8Array(68 + extra);
+  bytes.set(new TextEncoder().encode('Warcraft III recorded game\x1a\0'));
+  return bytes;
+};
+const report = { battletag: 'bob#1234', platform: 'bnet', reason: 'leave', text: 'Left the game in minute five.' };
+
+test('a W3Champions report brings a link to the game on w3champions.com, and no other', async t => {
+  const env = await fixture(t);
+  for (const replay of ['http://w3champions.com/match/1', 'https://evil.example/w3champions.com', 'https://w3champions.com.evil.example/x', 'not a link'])
+    assert.equal((await post(env, 'alice', 'report', { ...report, platform: 'w3c', replay })).status, 400, replay);
+  const link = 'https://w3champions.com/match/6745a1b2c3d4e5f6a7b8c9d0';
+  const r = (await (await post(env, 'alice', 'report', { ...report, platform: 'w3c', replay: link })).json()).report;
+  assert.deepEqual(r.replay, { link, file: null });
+  const queued = (await (await call(env, '/moderation/queue', { user: 'moderator' })).json()).reports.find(x => x.id === r.id);
+  assert.deepEqual(queued.replay, { link, file: null });
+  assert.equal((await (await post(env, 'admin', 'report', { ...report, platform: 'w3c' })).json()).report.replay, null, 'a link is not required');
+});
+
+test('a Battle.net report brings its .w3g: uploaded once by its author while it waits, downloaded by the staff and the author', async t => {
+  const env = await fixture(t);
+  env.REPLAYS = bucket();
+  const r = (await (await post(env, 'alice', 'report', report)).json()).report;
+  const asBob = await upload(env, 'bob', `id=${r.id}`, w3g());
+  assert.equal(asBob.status, 404, await asBob.clone().text());
+  assert.equal((await upload(env, 'alice', `id=${r.id}`, new TextEncoder().encode('just some text, not a replay at all, long enough to pass the size check'))).status, 415);
+  const big = new Uint8Array(16 * 1024 * 1024 + 1);
+  big.set(w3g());
+  assert.equal((await upload(env, 'alice', `id=${r.id}`, big)).status, 413);
+  const done = await upload(env, 'alice', `id=${r.id}&name=${encodeURIComponent('игра с бобом.w3g')}`, w3g());
+  assert.deepEqual(await done.json(), { ok: true, replay: { link: null, file: { name: 'игра с бобом.w3g', size: 168 } } });
+  assert.equal((await upload(env, 'alice', `id=${r.id}`, w3g())).status, 409, 'once');
+  assert.deepEqual([...env.REPLAYS.objects.keys()].map(k => k.replace(/-[0-9a-f]+\.w3g$/, '')), [`moderation/survival-chaos/${r.id}`]);
+  // The moderator downloads it; the reported player and others do not.
+  const file = await call(env, `/moderation/replay/${r.id}`, { user: 'moderator' });
+  assert.equal(file.status, 200);
+  assert.match(file.headers.get('Content-Disposition'), /^attachment; filename="_+ _ _+\.w3g"; filename\*=UTF-8''%D0%B8/);
+  assert.equal((await file.arrayBuffer()).byteLength, 168);
+  assert.equal((await call(env, `/moderation/replay/${r.id}`, { user: 'alice' })).status, 200);
+  assert.equal((await call(env, `/moderation/replay/${r.id}`, { user: 'bob' })).status, 404);
+  assert.equal((await call(env, `/moderation/replay/${r.id}`)).status, 401);
+  const queued = (await (await call(env, '/moderation/queue', { user: 'admin' })).json()).reports.find(x => x.id === r.id);
+  assert.deepEqual(queued.replay, { link: null, file: { name: 'игра с бобом.w3g', size: 168 } });
+  // A decided report takes no replay any more.
+  const other = (await (await post(env, 'admin', 'report', report)).json()).report;
+  await post(env, 'moderator', 'handle', { id: other.id, status: 'rejected' });
+  assert.equal((await upload(env, 'admin', `id=${other.id}`, w3g())).status, 409);
+});

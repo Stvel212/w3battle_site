@@ -169,6 +169,17 @@ const MOD_COPY = {
   autoOn: ["Автомодерация W3Battle включена.", "The W3Battle auto-moderation is on."],
   autoTurnedOn: ["Автомодерация W3Battle включена.", "The W3Battle auto-moderation is on."],
   autoTurnedOff: ["Автомодерация W3Battle выключена.", "The W3Battle auto-moderation is off."],
+  replay: ["Реплей", "Replay"],
+  replayLink: ["Ссылка на реплей W3Champions (необязательно)", "A link to the W3Champions replay (optional)"],
+  replayFile: ["Реплей игры, файл .w3g (необязательно)", "The game's replay, a .w3g file (optional)"],
+  replayFileTip: ["Папка Replays в документах Warcraft III, до 16 МБ", "The Replays folder in your Warcraft III documents, up to 16 MB"],
+  sending: ["Отправляем…", "Sending…"],
+  sentNoReplay: ["Репорт отправлен, но реплей не загрузился: {e}", "The report is sent, but the replay did not upload: {e}"],
+  "e.bad_replay_link": ["Нужна ссылка https на w3champions.com.", "A https link to w3champions.com is needed."],
+  "e.replay_type": ["Это не реплей Warcraft III (.w3g).", "This is not a Warcraft III replay (.w3g)."],
+  "e.replay_too_large": ["Реплей больше 16 МБ.", "The replay is over 16 MB."],
+  "e.replay_exists": ["Реплей к этому репорту уже загружен.", "A replay has been uploaded for this report already."],
+  "e.report_decided": ["Репорт уже рассмотрен.", "The report has been decided already."],
   "e.other": ["Не получилось. Попробуйте ещё раз.", "It did not work. Try again."],
 };
 function modT(key, vars) {
@@ -217,7 +228,7 @@ function modOwnCard(r) {
   return `<article class="modcard"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
       <span class="pill">${modT("r." + r.reason)}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
     <p class="modtext">${esc(r.text)}</p>
-    ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}
+    ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}${modReplay(r, "p")}
     ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}
     ${r.overturned ? `<p class="small muted">${modT("overturned")}</p>` : ""}</article>`;
 }
@@ -260,20 +271,24 @@ async function modReportTab(box, here, target, gameId) {
         <label class="tf"><span>${modT("platform")}</span><select name="platform" required><option value="">${modT("choose")}</option>${MOD_PLATFORMS.map((k) => `<option value="${k}"${k === platform ? " selected" : ""}>${MOD_PLATFORM_NAME[k]}</option>`).join("")}</select></label>
         <label class="tf"><span>${modT("reason")}</span><select name="reason">${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
         <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}" value="${esc(outsider ? "" : gameId || "")}"></label>
+        <label class="tf modwide" data-rp="w3c"><span>${modT("replayLink")}</span><input name="replay" type="url" maxlength="500" autocomplete="off" placeholder="https://w3champions.com/match/…"></label>
+        <label class="tf modwide" data-rp="bnet"><span>${modT("replayFile")}</span><input name="replayfile" type="file" accept=".w3g"><small class="muted">${modT("replayFileTip")}</small></label>
         <label class="tf modwide"><span>${modT("text")}</span><textarea name="text" rows="5" minlength="10" maxlength="2000" required placeholder="${esc(modT("textPh"))}"></textarea></label>
         <div class="modsend modwide"><span class="muted small">${modT("limit", { n: d.perDay })}</span><p class="modmsg" role="status"></p><button type="submit" class="btn primary">${modT("send")}</button></div>
       </form></section>
     <section class="panel modbox"><h2>${modT("mine")}</h2><div id="modmine"></div></section>`;
   const list = $("#modmine"), form = $("#modform"), msg = form.querySelector(".modmsg");
   const drawMine = () => list.innerHTML = d.reports.length ? d.reports.map(modOwnCard).join("") : `<div class="empty">${modT("mineNone")}</div>`;
-  drawMine(), d.against.length && modAgainst($("#modagainst"), d.against);
+  drawMine(), d.against.length && modAgainst($("#modagainst"), d.against), modReplayField(form);
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = form.elements, button = form.querySelector("[type=submit]");
     button.disabled = !0, msg.textContent = "", msg.className = "modmsg";
     try {
-      const r = await MODAPI("report", { battletag: f.battletag.value.trim(), platform: f.platform.value, reason: f.reason.value, text: f.text.value, match: f.match.value.trim() });
-      d.reports.unshift(r.report), drawMine(), form.reset(), game || (f.battletag.value = ""), msg.textContent = modT("sent"), msg.className = "modmsg ok";
+      const r = await MODAPI("report", { battletag: f.battletag.value.trim(), platform: f.platform.value, reason: f.reason.value, text: f.text.value, match: f.match.value.trim(), replay: f.platform.value === "w3c" ? f.replay.value.trim() : "" });
+      msg.textContent = modT("sending");
+      const failed = await modReplayUpload(form, r.report);
+      d.reports.unshift(r.report), drawMine(), form.reset(), game || (f.battletag.value = ""), msg.textContent = failed ? modT("sentNoReplay", { e: failed }) : modT("sent"), msg.className = "modmsg ok";
     } catch (err) {
       msg.textContent = MODERR(err);
     }

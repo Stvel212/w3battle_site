@@ -2856,3 +2856,4 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
   .blcmp > .blarrow::before { content: ""; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); z-index: -1; border-radius: 50%; background: var(--surface, #202026); border: 1px solid var(--line); }
   .blcmp > .blarrow { line-height: 1; }
 }
+.player-label .nickname-pikachu{display:inline-block;width:26px;height:26px;min-width:26px;max-width:26px;object-fit:contain;vertical-align:middle;flex:0 0 26px;margin-left:4px;border:0;border-radius:0;filter:none}

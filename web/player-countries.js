@@ -14,7 +14,7 @@ export function countryFlag(code, language = 'en') {
 export function playerLabelHtml(tag, code, language = 'en') {
   const full = String(tag || '');
   if (!full) return '—';
-  return `<span class="player-label" data-player-tag="${escapeHtml(full)}"><span data-country-flag>${countryFlag(code, language)}</span><span class="player-name">${escapeHtml(full.split('#')[0])}</span></span>`;
+  return `<span class="player-label" data-player-tag="${escapeHtml(full)}"><span data-country-flag>${countryFlag(code, language)}</span><span class="player-name">${escapeHtml(full.split('#')[0])}</span>${full.toLowerCase() === "deadnoobs#21401" ? '<img class="nickname-pikachu" src="/assets/profile/pikachu-jump-v1.gif" width="26" height="26" alt="Pikachu">' : ""}</span>`;
 }
 
 // Only explicit player labels are hydrated; arbitrary page text is never scanned.

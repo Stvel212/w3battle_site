@@ -145,6 +145,30 @@ const MOD_COPY = {
   "e.own_report": ["Апелляцию по своему репорту рассматривает другой модератор.", "An appeal on a report of your own is answered by another moderator."],
   "e.bad_history": ["Файл не подходит: нужен w3c-reports-players.json.", "The file does not fit: w3c-reports-players.json is needed."],
   "e.report_not_found": ["Такого репорта нет.", "There is no such report."],
+  "e.already_punished": ["По этому репорту наказание уже выдано.", "A punishment has been given on this report already."],
+  "e.punished": ["По репорту выдано наказание: сначала отмените его.", "A punishment was given on this report: take it back first."],
+  "e.already_cancelled": ["Наказание уже отменено.", "The punishment has been taken back already."],
+  "e.bad_term": ["Такого срока для этой платформы нет: на W3Battle не больше 7 дней.", "There is no such term on this platform: W3Battle allows 7 days at most."],
+  "e.forbidden": ["Это может только администратор.", "Only an admin may do this."],
+  punRec: ["Рекомендация", "Recommended"],
+  punNth: ["нарушение №{n}", "offence no. {n}"],
+  punBefore: ["раньше", "before"],
+  punTerm: ["Срок наказания", "The term"],
+  punGive: ["Наказать", "Punish"],
+  punW3c: ["Выдаётся на W3Champions, сайт только записывает.", "Given on W3Champions; the site records it."],
+  punBnet: ["Мут на сайте: чат, форум, турниры. Играть не запрещает.", "A site mute: chat, forum, tournaments. It does not stop them playing."],
+  punNoAccount: ["У игрока нет аккаунта на сайте: наказание только записывается.", "The player has no account on the site: the punishment is only recorded."],
+  punGiven: ["Наказание", "Punishment"],
+  punAuto: ["автомодерация", "auto-moderation"],
+  punMuted: ["мут до {d}", "muted until {d}"],
+  punCancel: ["Отменить", "Take back"],
+  punCancelAsk: ["Отменить наказание? Мут, который оно выдало, снимется.", "Take the punishment back? The mute it gave is lifted."],
+  punCancelled: ["отменено ({who}, {d})", "taken back ({who}, {d})"],
+  autoTitle: ["Автомодерация W3Battle", "W3Battle auto-moderation"],
+  autoHint: ["если на игрока за 7 дней пожаловались 3 разных игрока из 2 разных игр, сайт сам наказывает по шкале (не больше 7 дней). Команду сайта не трогает, апелляция остаётся.", "when 3 different players from 2 different games report a player within 7 days, the site punishes by the scale itself (7 days at most). Never the staff; the appeal stays."],
+  autoOn: ["Автомодерация W3Battle включена.", "The W3Battle auto-moderation is on."],
+  autoTurnedOn: ["Автомодерация W3Battle включена.", "The W3Battle auto-moderation is on."],
+  autoTurnedOff: ["Автомодерация W3Battle выключена.", "The W3Battle auto-moderation is off."],
   "e.other": ["Не получилось. Попробуйте ещё раз.", "It did not work. Try again."],
 };
 function modT(key, vars) {
@@ -153,7 +177,7 @@ function modT(key, vars) {
 }
 // The menu's entry and the admin panel's tab in every language; what the log calls the staff's actions here.
 const MOD_NAV = { ru: "Модерация", en: "Moderation", uk: "Модерація", de: "Moderation", fr: "Modération", pl: "Moderacja", "pt-BR": "Moderação", sr: "Модерација", ko: "규칙 및 신고", zh: "规则与举报" };
-const MOD_ACTS = { history_import: ["загрузил историю игроков", "brought in the players' history"], appeal_granted: ["удовлетворил апелляцию", "granted an appeal"], appeal_denied: ["отклонил апелляцию", "denied an appeal"], report_work: ["взял репорт в работу", "took a report in work"], report_resolved: ["решил репорт", "resolved a report"], report_rejected: ["отклонил репорт", "rejected a report"], report_new: ["вернул репорт в новые", "moved a report back to new"], rules_save: ["изменил правила", "edited the rules"] };
+const MOD_ACTS = { history_import: ["загрузил историю игроков", "brought in the players' history"], appeal_granted: ["удовлетворил апелляцию", "granted an appeal"], appeal_denied: ["отклонил апелляцию", "denied an appeal"], report_work: ["взял репорт в работу", "took a report in work"], report_resolved: ["решил репорт", "resolved a report"], report_rejected: ["отклонил репорт", "rejected a report"], report_new: ["вернул репорт в новые", "moved a report back to new"], rules_save: ["изменил правила", "edited the rules"], punish_give: ["наказал по репорту", "punished on a report"], punish_cancel: ["отменил наказание", "took a punishment back"], punish_auto: ["автомодерация наказала", "auto-moderation punished"], punish_auto_on: ["включил автомодерацию", "turned the auto-moderation on"], punish_auto_off: ["выключил автомодерацию", "turned the auto-moderation off"] };
 for (const [locale, dictionary] of Object.entries(window.I18N)) {
   const label = MOD_NAV[locale] || MOD_NAV.en;
   dictionary.nav = { ...dictionary.nav, moderation: label };

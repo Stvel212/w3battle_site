@@ -2,12 +2,14 @@
 // member of the staff, by status and platform, and the rules' editor (/admin/moderation/rules) for the admins.
 // A report on a member of the staff is shown to the admins only, and never to the one reported.
 // A report whose appeal waits shows the appeal in place of its own buttons (web/modules/47-moderation-02.js).
-// Under a report stands what is known of the player from before (web/modules/47-moderation-03.js).
+// Under a report stands what is known of the player from before (web/modules/47-moderation-03.js),
+// and the term recommended for the punishment or the one given (web/modules/47-moderation-04.js).
 function modQueueCard(r) {
   const b = (status, label, cls) => `<button type="button" class="btn ${cls}" data-set="${status}">${modT(label)}</button>`;
   const acts = { new: [b("work", "take", "primary"), b("resolved", "resolve", "ghost"), b("rejected", "reject", "ghost")],
     work: [b("resolved", "resolve", "primary"), b("rejected", "reject", "ghost"), b("new", "reopen", "ghost")],
-    resolved: [b("resolved", "saveAnswer", "ghost"), b("new", "reopen", "ghost")],
+    // A report punished on stays resolved until the punishment is taken back.
+    resolved: [b("resolved", "saveAnswer", "ghost"), ...(r.punishment && !r.punishment.cancelled ? [] : [b("new", "reopen", "ghost")])],
     rejected: [b("rejected", "saveAnswer", "ghost"), b("new", "reopen", "ghost")] }[r.status];
   return `<article class="panel modcard" data-id="${r.id}">
     <div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
@@ -16,6 +18,7 @@ function modQueueCard(r) {
     <p class="small modmeta">${r.match ? `${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a>` : ""}
       ${r.handler ? `<span class="muted">${modT("s." + r.status)}: ${modT("handled", { who: esc(r.handler.split("#")[0]), d: esc(fdateFull(r.handled)) })}</span>` : ""}</p>
     ${modPastLine(r)}
+    ${modRecLine(r)}
     ${r.appeal && r.appeal.status === "open" ? `${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}${modJudgeBlock(r)}<p class="small muted">${modT("appealWaits")}</p>`
     : `${modJudgeBlock(r)}<label class="sr" for="modans${r.id}">${modT("answer")}</label>
     <textarea id="modans${r.id}" data-answer rows="2" maxlength="500" placeholder="${esc(modT("answerPh"))}">${esc(r.answer || "")}</textarea>
@@ -26,7 +29,7 @@ async function adModQueue(box) {
   const all = MOD_STATUSES.reduce((n, k) => n + d.counts[k], 0);
   box.innerHTML = `<div class="filters seg modkinds">${["", ...MOD_STATUSES, "appeal"].map((k) => `<button type="button" data-status="${k}" aria-pressed="${S.status === k}">${modT("s." + (k || "all"))} <span class="muted">${k ? d.counts[k] : all}</span></button>`).join("")}
       <span class="modtorules"><a class="btn ghost2" href="/admin/moderation/history">${modT("past")}</a>${d.canRules ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</span></div>
-    ${modPlatformSwitch(S.platform, !0)}
+    ${modPlatformSwitch(S.platform, !0)}${modAutoSwitch(d.auto)}
     <div class="filters"><label class="sr" for="modq">${t("adm.search")}</label><input id="modq" type="search" placeholder="${esc(modT("search"))}" value="${esc(S.q)}"><span class="muted small">${t("adm.total", { n: d.total })}</span></div>
     <div class="modlist">${d.reports.map(modQueueCard).join("") || `<div class="panel empty">${modT("queueNone")}</div>`}</div>${fpager(d.page, d.pages, (p) => "/admin/moderation/" + p)}`;
   box.querySelectorAll(".fpager a").forEach((a) => a.onclick = (e) => {
@@ -46,6 +49,8 @@ async function adModQueue(box) {
   box.querySelectorAll("[data-punish]").forEach((a) => a.onclick = () => {
     AD.users = { q: a.dataset.punish, filter: "", sort: "seen", page: 1 };
   });
+  modPunishWire(box, d, () => adModQueue(box).catch(() => {
+  }));
   box.querySelectorAll(".modcard").forEach((card) => {
     const r = d.reports.find((x) => x.id === +card.dataset.id);
     card.querySelectorAll("[data-set]").forEach((b) => b.onclick = async () => {

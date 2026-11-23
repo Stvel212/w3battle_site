@@ -1,0 +1,190 @@
+import { ApiError, integer, requirePosting, requireStaff } from './web-common.js';
+import { PERMANENT_MUTE, authority, moderatedWrite } from './web-admin-mutations.js';
+import { authorityRank, ownerIds, roleRank } from './web-auth-identity.js';
+
+// Punishments on reports. The term grows with the player's earlier offences (the owner, 2026-11-23):
+// a warning, then 1, 3, 7, 14 days, 1, 3, 6 months, a year, then for ever. On W3Battle (Battle.net)
+// no term is longer than 7 days. An offence is counted once a day: the channel's moderators often
+// wrote several lines on one player on one day. A W3Champions punishment is given on W3Champions by
+// the moderator; the site records it. A W3Battle one also mutes the player on the site (chat, forum,
+// tournaments) if they have an account here; it does not keep them out of games.
+export const LADDER = Object.freeze([0, 1, 3, 7, 14, 30, 90, 180, 365, -1]);
+export const BNET_MAX = 7, AUTO_REPORTERS = 3, AUTO_GAMES = 2, AUTO_WINDOW = 7 * 86400000;
+const DAY = 86400000, MAX_ANSWER = 500;
+const isAdmin = user => ['admin', 'owner'].includes(user?.role);
+
+export const termsFor = platform => platform === 'bnet' ? LADDER.filter(d => d >= 0 && d <= BNET_MAX) : LADDER;
+const daysAt = (platform, step) => platform === 'bnet' ? (LADDER[step] === -1 ? BNET_MAX : Math.min(LADDER[step], BNET_MAX)) : LADDER[step];
+const term = days => days === 0 ? ['предупреждение', 'a warning'] : days === -1 ? ['бан навсегда', 'a permanent ban']
+  : [`бан ${days} дн.`, `a ${days}-day ban`];
+const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
+const key = () => crypto.randomUUID();
+
+// The players' earlier offences as days, by lower-case BattleTag and platform: the site's punishments
+// not cancelled, and for W3Champions the channel's history (src/web-moderation-history.js).
+async function offences(ctx, tags) {
+  const out = new Map(), wanted = JSON.stringify([...new Set(tags.map(t => t.toLowerCase()))]);
+  const of = (tag, platform) => {
+    const k = tag.toLowerCase() + ' ' + platform;
+    return out.get(k) || out.set(k, []).get(k);
+  };
+  if (!tags.length) return out;
+  for (const r of (await ctx.db.prepare(`SELECT id,target,platform,created_at FROM web_mod_punishments WHERE game_id=? AND cancelled_at IS NULL
+    AND lower(target) IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results)
+    of(r.target, r.platform).push({ day: dayOf(r.created_at), id: r.id });
+  for (const r of (await ctx.db.prepare(`SELECT battletag,punishments FROM web_mod_past WHERE game_id=? AND punished>0
+    AND lower(battletag) IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results)
+    for (const p of JSON.parse(r.punishments)) p.date && of(r.battletag, 'w3c').push({ day: p.date, id: null });
+  return out;
+}
+function recommendation(list, platform, without) {
+  const days = [...new Set(list.filter(o => o.id === null || o.id !== without).map(o => o.day))].sort().reverse();
+  const step = Math.min(days.length, LADDER.length - 1);
+  return { step, days: daysAt(platform, step), count: days.length, before: days.slice(0, 5), terms: termsFor(platform) };
+}
+
+// Beside each report in the queue: its punishment if it has one, else the term the site recommends.
+export async function punishmentsFor(ctx, reports) {
+  const ids = JSON.stringify([...new Set(reports.map(r => r.punishment_id).filter(Boolean))]);
+  const given = new Map((await ctx.db.prepare(`SELECT p.*,u.battletag AS by_tag,c.battletag AS cancelled_tag FROM web_mod_punishments p
+    LEFT JOIN web_users u ON u.id=p.by_id LEFT JOIN web_users c ON c.id=p.cancelled_by WHERE p.id IN (SELECT value FROM json_each(?))`)
+    .bind(ids).all()).results.map(p => [p.id, p]));
+  const known = await offences(ctx, reports.map(r => r.target));
+  const accounts = new Set((await ctx.db.prepare(`SELECT lower(battletag) AS bt FROM web_users WHERE lower(battletag) IN (SELECT value FROM json_each(?))`)
+    .bind(JSON.stringify([...new Set(reports.map(r => r.target.toLowerCase()))])).all()).results.map(r => r.bt));
+  return new Map(reports.map(r => {
+    const p = given.get(r.punishment_id);
+    const punishment = p ? { id: p.id, days: p.days, step: p.step, auto: p.by_id === null, by: p.by_tag || null, at: p.created_at,
+      muted: p.until > 0 ? p.until : 0, cancelled: p.cancelled_at || null, cancelledBy: p.cancelled_tag || null } : null;
+    const rec = !p && r.status !== 'rejected' ? { ...recommendation(known.get(r.target.toLowerCase() + ' ' + r.platform) || [], r.platform, null),
+      account: accounts.has(r.target.toLowerCase()) } : null;
+    return [r.id, { punishment, rec }];
+  }));
+}
+
+// The site mute a W3Battle punishment sets: never shorter than one the player already has, never on
+// a member of the staff the actor does not outrank (the auto-moderation outranks nobody).
+function muteOf(ctx, target, days, actorRank) {
+  if (!target || days === 0) return 0;
+  const owner = ownerIds(ctx.env).includes(target.id), rank = owner ? 3 : roleRank(target.role);
+  if (actorRank === 0 ? rank > 0 : rank >= actorRank) return 0;
+  const until = days === -1 ? PERMANENT_MUTE : ctx.now + days * DAY;
+  return target.mute_until === PERMANENT_MUTE || target.mute_until >= until ? 0 : until;
+}
+const muteWrite = (ctx, target, until, why, k, by) => ctx.db.prepare(`UPDATE web_users SET mute_until=?,mute_reason=?,muted_by=?,muted_at=?
+  WHERE id=? AND mute_until=? AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
+  .bind(until, why.slice(0, 200), by, ctx.now, target.id, target.mute_until, k);
+const targetRow = (ctx, tag) => ctx.db.prepare('SELECT id,role,mute_until FROM web_users WHERE battletag=?').bind(tag).first();
+
+// A member of the staff punishes on a report: the term recommended or another of the platform's,
+// and the report is resolved with it. One punishment a report, checked inside the write.
+export async function punish(ctx, body, reach, read) {
+  requireStaff(ctx);
+  requirePosting(ctx);
+  const id = integer(body?.id, 1, Number.MAX_SAFE_INTEGER);
+  const row = await read(id);
+  if (!row) throw new ApiError(404, 'report_not_found');
+  if (row.punishment_id) throw new ApiError(409, 'already_punished');
+  if (row.appeal_status === 'open') throw new ApiError(409, 'appeal_open');
+  const opened = body.updated == null ? row.updated_at : integer(body.updated, 0, Number.MAX_SAFE_INTEGER, 'bad_report');
+  if (opened !== row.updated_at) throw new ApiError(409, 'report_changed');
+  const known = await offences(ctx, [row.target]), rec = recommendation(known.get(row.target.toLowerCase() + ' ' + row.platform) || [], row.platform, null);
+  const days = body.days == null ? rec.days : integer(body.days, -1, 365, 'bad_term');
+  if (!termsFor(row.platform).includes(days)) throw new ApiError(400, 'bad_term');
+  // A permanent ban is the admins'.
+  if (days === -1 && !isAdmin(ctx.user)) throw new ApiError(403, 'forbidden');
+  const answer = typeof body.answer === 'string' ? body.answer.replace(/\r\n?/g, '\n').trim() : '';
+  if (answer.length > MAX_ANSWER || /[\x00-\x08\x0b-\x1f\x7f]/.test(answer)) throw new ApiError(400, 'bad_answer');
+  const step = days === rec.days ? rec.step : LADDER.indexOf(days);
+  const target = row.platform === 'bnet' ? await targetRow(ctx, row.target) : null;
+  const until = row.platform === 'bnet' ? muteOf(ctx, target, days, authorityRank(ctx.user.role)) : 0;
+  const k = key(), inWrite = reach(ctx, 'web_mod_reports'), guard = authority(ctx);
+  const [made] = await ctx.db.batch([
+    ctx.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,by_id,until,created_at)
+      SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM web_mod_reports WHERE id=? AND game_id=? AND updated_at=? AND punishment_id IS NULL
+        AND appeal_status IS NOT 'open' AND ${inWrite.sql}) AND ${guard.sql}`)
+      .bind(k, ctx.game, row.platform, row.target, step, days, ctx.user.id, until, ctx.now, id, ctx.game, opened, ...inWrite.values, ...guard.values),
+    ...(until ? [muteWrite(ctx, target, until, `#${id}: ${term(days)[1]}`, k, ctx.user.id)] : []),
+    ctx.db.prepare(`UPDATE web_mod_reports SET status='resolved',resolution=?,handled_by=?,handled_at=?,updated_at=MAX(?,updated_at+1),
+      punishment_id=(SELECT id FROM web_mod_punishments WHERE key=?) WHERE id=? AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
+      .bind(answer, ctx.user.id, ctx.now, ctx.now, k, id, k),
+    ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT ?,?,?,?,?,?
+      WHERE EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
+      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id} ${row.platform}: ${term(days)[1]}${until ? ', muted' : ''}`, ctx.now, k),
+  ]);
+  if (!made.meta.changes) throw new ApiError(409, 'report_changed');
+  return { ok: true };
+}
+
+// Taking a punishment back lifts the site mute it set, if that mute is still the one it set.
+async function lift(ctx, p, actorId, action, details) {
+  await ctx.db.batch([
+    ctx.db.prepare(`UPDATE web_users SET mute_until=0,mute_reason='' WHERE battletag=? AND ?>0 AND mute_until=?
+      AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE id=? AND cancelled_at IS NULL)`).bind(p.target, p.until, p.until, p.id),
+    ctx.db.prepare('UPDATE web_mod_punishments SET cancelled_at=?,cancelled_by=? WHERE id=? AND cancelled_at IS NULL').bind(ctx.now, actorId, p.id),
+    ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT ?,?,?,?,?,? WHERE changes()>0`)
+      .bind(actorId, ctx.game, action, p.target, details, ctx.now),
+  ]);
+}
+export async function cancelPunishment(ctx, body, reach) {
+  requireStaff(ctx);
+  requirePosting(ctx);
+  const id = integer(body?.id, 1, Number.MAX_SAFE_INTEGER), seen = reach(ctx, 'p');
+  const p = await ctx.db.prepare(`SELECT p.* FROM web_mod_punishments p WHERE p.id=? AND p.game_id=? AND ${seen.sql}`).bind(id, ctx.game, ...seen.values).first();
+  if (!p) throw new ApiError(404, 'punishment_not_found');
+  if (p.cancelled_at) throw new ApiError(409, 'already_cancelled');
+  if (p.days === -1 && !isAdmin(ctx.user)) throw new ApiError(403, 'forbidden');
+  await lift(ctx, p, ctx.user.id, 'punish.cancel', `#${p.id}: ${term(p.days)[1]}`);
+  return { ok: true };
+}
+// An appeal granted takes the report's punishment back.
+export async function cancelForReport(ctx, reportId) {
+  const p = await ctx.db.prepare(`SELECT p.* FROM web_mod_punishments p JOIN web_mod_reports r ON r.punishment_id=p.id
+    WHERE r.id=? AND p.cancelled_at IS NULL`).bind(reportId).first();
+  if (p) await lift(ctx, p, ctx.user.id, 'punish.cancel', `#${p.id}: ${term(p.days)[1]} (appeal #${reportId})`);
+}
+
+// The W3Battle auto-moderation, when the admins have turned it on: once at least three players,
+// each from a game they played with the reported player, in at least two different games, have
+// reports on them waiting within a week, the site gives the recommended term (at most 7 days) and
+// resolves those reports. The reported player may appeal as usual. Never on a member of the staff.
+export async function autoSetting(ctx) {
+  const row = await ctx.db.prepare('SELECT auto_bnet FROM web_mod_settings WHERE game_id=?').bind(ctx.game).first();
+  return { bnet: row?.auto_bnet === 1 };
+}
+export async function setAuto(ctx, body) {
+  requireStaff(ctx, 'admin');
+  requirePosting(ctx);
+  if (typeof body?.bnet !== 'boolean') throw new ApiError(400, 'bad_setting');
+  const on = body.bnet ? 1 : 0, guard = authority(ctx, 2);
+  await moderatedWrite(ctx, ctx.db.prepare(`INSERT INTO web_mod_settings(game_id,auto_bnet,updated_by,updated_at) SELECT ?,?,?,? WHERE ${guard.sql}
+    ON CONFLICT(game_id) DO UPDATE SET auto_bnet=excluded.auto_bnet,updated_by=excluded.updated_by,updated_at=excluded.updated_at
+    WHERE web_mod_settings.auto_bnet<>excluded.auto_bnet`).bind(ctx.game, on, ctx.user.id, ctx.now, ...guard.values),
+  on ? 'punish.auto_on' : 'punish.auto_off', 'W3Battle', '', { allowEmpty: true });
+  return { ok: true, auto: await autoSetting(ctx) };
+}
+export async function autoModerate(ctx, tag) {
+  if (!(await autoSetting(ctx)).bnet) return null;
+  const since = ctx.now - AUTO_WINDOW, owners = JSON.stringify(ownerIds(ctx.env));
+  const waiting = `FROM web_mod_reports WHERE game_id=? AND target=? AND platform='bnet' AND status IN ('new','work') AND punishment_id IS NULL
+    AND match_id IS NOT NULL AND appeal_status IS NULL AND created_at>=?`;
+  const enough = `(SELECT COUNT(DISTINCT reporter_id) ${waiting})>=? AND (SELECT COUNT(DISTINCT match_id) ${waiting})>=?
+    AND NOT EXISTS(SELECT 1 FROM web_users t WHERE t.battletag=? AND (t.role IS NOT NULL OR t.id IN (SELECT value FROM json_each(?))))
+    AND EXISTS(SELECT 1 FROM web_mod_settings WHERE game_id=? AND auto_bnet=1)`;
+  const args = [ctx.game, tag, since, AUTO_REPORTERS, ctx.game, tag, since, AUTO_GAMES, tag, owners, ctx.game];
+  const rec = recommendation((await offences(ctx, [tag])).get(tag.toLowerCase() + ' bnet') || [], 'bnet', null);
+  const target = await targetRow(ctx, tag), until = muteOf(ctx, target, rec.days, 0), k = key(), [ru, en] = term(rec.days);
+  const [made] = await ctx.db.batch([
+    ctx.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,by_id,until,created_at)
+      SELECT ?,?,'bnet',?,?,?,NULL,?,? WHERE ${enough}`).bind(k, ctx.game, tag, rec.step, rec.days, until, ctx.now, ...args),
+    ...(until ? [muteWrite(ctx, target, until, `W3Battle auto-moderation: ${en}`, k, null)] : []),
+    ctx.db.prepare(`UPDATE web_mod_reports SET status='resolved',resolution=?,handled_by=NULL,handled_at=?,updated_at=MAX(?,updated_at+1),
+      punishment_id=(SELECT id FROM web_mod_punishments WHERE key=?) WHERE id IN (SELECT id ${waiting})
+      AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
+      .bind(`Автомодерация W3Battle: ${ru}. / W3Battle auto-moderation: ${en}.`, ctx.now, ctx.now, k, ctx.game, tag, since, k),
+    ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT NULL,?,?,?,?,?
+      WHERE EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
+      .bind(ctx.game, 'punish.auto', tag, `bnet: ${en}${until ? ', muted' : ''}`, ctx.now, k),
+  ]);
+  return made.meta.changes ? { days: rec.days } : null;
+}

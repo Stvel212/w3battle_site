@@ -2,6 +2,7 @@ import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting,
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js';
 import { pastFor, pastImport, pastList } from './web-moderation-history.js';
+import { autoModerate, autoSetting, cancelForReport, cancelPunishment, punish, punishmentsFor, setAuto } from './web-moderation-punish.js';
 
 // The Moderation page, by platform (W3Champions, Battle.net). Rules: for each platform one
 // Markdown text per language, written by the admins and read by everyone. Reports: a signed-in player reports another player (a reason, what
@@ -135,7 +136,10 @@ async function file(ctx, body) {
     .bind(ctx.game, user.id, match?.platform ?? body.platform, target, body.reason, text, match?.id ?? null, ctx.now, ctx.now,
       user.id, ctx.game, target)]);
   if (!result.results.length) throw new ApiError(409, 'report_open');
-  return { ok: true, report: ownView(result.results[0]) };
+  // A W3Battle report may complete what the auto-moderation waits for (src/web-moderation-punish.js).
+  const report = result.results[0], auto = report.platform === 'bnet' ? await autoModerate(ctx, target) : null;
+  const now = auto ? await ctx.db.prepare('SELECT * FROM web_mod_reports WHERE id=?').bind(report.id).first() : report;
+  return { ok: true, report: ownView(now) };
 }
 
 async function mine(ctx) {
@@ -208,8 +212,10 @@ async function queue(ctx) {
     const h = known.get(r.target.toLowerCase());
     return !h || r.platform === 'w3c' ? h || null : { ...h, punishments: [], reports: 0, reporters: 0, passedOn: 0 };
   };
-  return { reports: results.map(r => ({ ...staffView(r, ctx.user), history: historyOf(r) })),
-    counts, total, page, pages, canRules: isAdmin(ctx.user) };
+  // And its punishment, or the term the site recommends for it.
+  const punished = await punishmentsFor(ctx, results);
+  return { reports: results.map(r => ({ ...staffView(r, ctx.user), history: historyOf(r), ...punished.get(r.id) })),
+    counts, total, page, pages, canRules: isAdmin(ctx.user), auto: { ...(await autoSetting(ctx)), canSwitch: isAdmin(ctx.user) } };
 }
 
 async function handle(ctx, body) {
@@ -227,14 +233,19 @@ async function handle(ctx, body) {
   // While an appeal waits the report stays as it was decided: the appeal is answered first.
   if (row.appeal_status === 'open') throw new ApiError(409, 'appeal_open');
   if (body.status === row.status && answer === row.resolution) return { ok: true, report: staffView(row, ctx.user) };
+  // A report punished on stays resolved while its punishment stands: taken back first (web-moderation-punish.js).
+  const standing = `(punishment_id IS NULL OR EXISTS(SELECT 1 FROM web_mod_punishments p WHERE p.id=punishment_id AND p.cancelled_at IS NOT NULL))`;
+  if (body.status !== 'resolved' && row.punishment_id
+    && !(await ctx.db.prepare('SELECT cancelled_at FROM web_mod_punishments WHERE id=?').bind(row.punishment_id).first())?.cancelled_at)
+    throw new ApiError(409, 'punished');
   // An answer rewritten under the same status leaves the report with the one who decided it:
   // who that is settles who may answer an appeal.
   const same = body.status === row.status;
   const changed = await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_mod_reports SET status=?,resolution=?,handled_by=?,
     handled_at=?,updated_at=MAX(?,updated_at+1) WHERE id=? AND game_id=? AND updated_at=? AND appeal_status IS NOT 'open'
-    AND ${inWrite.sql} AND ${guard.sql}`)
+    AND (?='resolved' OR ${standing}) AND ${inWrite.sql} AND ${guard.sql}`)
     .bind(body.status, answer, same ? row.handled_by : ctx.user.id, same ? row.handled_at : ctx.now, ctx.now, id, ctx.game, opened,
-      ...inWrite.values, ...guard.values),
+      body.status, ...inWrite.values, ...guard.values),
   'report.' + body.status, row.target, `#${id}${answer ? ' ' + answer : ''}`, { allowEmpty: true });
   if (!changed) throw new ApiError(409, 'report_changed');
   return { ok: true, report: staffView(await read(), ctx.user) };
@@ -267,6 +278,8 @@ async function judge(ctx, body) {
     .bind(body.decision, answer, ctx.user.id, ctx.now, ctx.now, id, ctx.game, opened, ctx.user.id, ctx.user.id, ...inWrite.values, ...guard.values),
   'appeal.' + body.decision, row.target, `#${id}${answer ? ' ' + answer : ''}`, { allowEmpty: true });
   if (!changed) throw new ApiError(409, 'report_changed');
+  // An appeal granted takes the report's punishment back, and the mute it set.
+  if (body.decision === 'granted') await cancelForReport(ctx, id);
   return { ok: true, report: staffView(await read(), ctx.user) };
 }
 
@@ -299,7 +312,7 @@ export async function reportNotices(ctx, user, seen, since) {
         report: { id: r.id, platform: r.platform, reason: r.reason }, new: r.handled_at > seen });
   }
   for (const r of (await ctx.db.prepare(`SELECT id,platform,target,status,resolution,handled_at FROM web_mod_reports
-    WHERE reporter_id=? AND game_id=? AND status IN ('resolved','rejected') AND handled_at>? AND handled_by<>?
+    WHERE reporter_id=? AND game_id=? AND status IN ('resolved','rejected') AND handled_at>? AND handled_by IS NOT ?
     ORDER BY handled_at DESC LIMIT 20`).bind(user.id, ctx.game, since, user.id).all()).results)
     out.push({ kind: 'report_done', at: r.handled_at, by: null, text: r.resolution,
       report: { id: r.id, platform: r.platform, target: r.target, status: r.status }, new: r.handled_at > seen });
@@ -324,6 +337,13 @@ export async function moderationRoute(context) {
   if (name === 'handle') return json(await handle(ctx, await readJson(ctx.request)));
   if (name === 'appeal') return json(await appeal(ctx, await readJson(ctx.request)));
   if (name === 'appeal/decide') return json(await judge(ctx, await readJson(ctx.request)));
+  if (name === 'punish') {
+    const seen = reach(ctx);
+    return json(await punish(ctx, await readJson(ctx.request), reach,
+      id => ctx.db.prepare(`${QUEUE} WHERE r.id=? AND r.game_id=? AND ${seen.sql}`).bind(id, ctx.game, ...seen.values).first()));
+  }
+  if (name === 'punish/cancel') return json(await cancelPunishment(ctx, await readJson(ctx.request), reach));
+  if (name === 'auto') return json(await setAuto(ctx, await readJson(ctx.request)));
   if (name === 'history/import') return json(await pastImport(ctx, await readJson(ctx.request, 262144)));
   throw new ApiError(404, 'not_found');
 }

@@ -1,0 +1,61 @@
+// The punishment on a report in the queue (src/web-moderation-punish.js): the term the site recommends
+// from the player's earlier offences (warning, 1 day, 3, 7, 14 days, 1, 3, 6 months, a year, permanent;
+// W3Battle at most 7 days), chosen and given in one press, the report resolved with it; the punishment
+// given shown with its taking back. On W3Battle it is a mute on the site; on W3Champions the moderator
+// gives it there and the site records it. The admins' switch of the W3Battle auto-moderation.
+const MOD_TERMS = { 0: ["предупреждение", "a warning"], 1: ["1 день", "1 day"], 3: ["3 дня", "3 days"], 7: ["7 дней", "7 days"], 14: ["14 дней", "14 days"],
+  30: ["1 месяц", "1 month"], 90: ["3 месяца", "3 months"], 180: ["6 месяцев", "6 months"], 365: ["1 год", "1 year"], "-1": ["навсегда", "permanent"] };
+const modTerm = (days) => MOD_TERMS[days] ? uiText(MOD_TERMS[days][0], MOD_TERMS[days][1]) : esc(String(days));
+const modOnDay = (d) => esc(fdate(Date.parse(d + "T12:00:00Z")));
+function modRecLine(r) {
+  const p = r.punishment;
+  if (p) {
+    const who = p.auto ? modT("punAuto") : esc(String(p.by || "").split("#")[0]);
+    return `<p class="small modgiven${p.cancelled ? " modrec-off" : ""}"><b>${modT("punGiven")}:</b> ${modTerm(p.days)} · ${who}, ${modDay(p.at)}
+      ${p.muted ? ` · ${modT("punMuted", { d: esc(fdateFull(p.muted)) })}` : ""}
+      ${p.cancelled ? ` · <span class="muted">${modT("punCancelled", { who: esc(String(p.cancelledBy || "").split("#")[0]), d: esc(fdate(p.cancelled)) })}</span>`
+      : ` <button type="button" class="btn ghost" data-uncancel="${p.id}">${modT("punCancel")}</button>`}</p>`;
+  }
+  const c = r.rec;
+  if (!c || (r.appeal && r.appeal.status === "open")) return "";
+  const note = r.platform === "w3c" ? modT("punW3c") : c.account ? modT("punBnet") : modT("punNoAccount");
+  return `<div class="modrec"><p class="small"><b>${modT("punRec")}:</b> ${modTerm(c.days)} — ${modT("punNth", { n: c.count + 1 })}${c.before.length ? ` (${modT("punBefore")}: ${c.before.map(modOnDay).join(", ")}${c.count > c.before.length ? ", …" : ""})` : ""}</p>
+    <div class="modrecform"><label class="sr" for="modterm${r.id}">${modT("punTerm")}</label><select id="modterm${r.id}" data-term>${c.terms.map((d) => `<option value="${d}"${d === c.days ? " selected" : ""}>${modTerm(d)}${d === c.days ? " ★" : ""}</option>`).join("")}</select>
+      <button type="button" class="btn primary" data-give>${modT("punGive")}</button><span class="muted small">${note}</span></div></div>`;
+}
+// The switch above the queue: the admins turn it; to the others it says whether it is on.
+const modAutoSwitch = (a) => !a ? "" : a.canSwitch
+  ? `<label class="modauto small"><input type="checkbox" data-auto${a.bnet ? " checked" : ""}> <span><b>${modT("autoTitle")}</b> — ${modT("autoHint")}</span></label>`
+  : a.bnet ? `<p class="modauto small muted">${modT("autoOn")}</p>` : "";
+function modPunishWire(box, d, reload) {
+  const sw = box.querySelector("[data-auto]");
+  sw && (sw.onchange = async () => {
+    sw.disabled = !0;
+    try {
+      await MODAPI("auto", { bnet: sw.checked }), adminToast(modT(sw.checked ? "autoTurnedOn" : "autoTurnedOff"));
+    } catch (e) {
+      adminToast(MODERR(e));
+    }
+    reload();
+  });
+  box.querySelectorAll(".modcard").forEach((card) => {
+    const r = d.reports.find((x) => x.id === +card.dataset.id), give = card.querySelector("[data-give]"), undo = card.querySelector("[data-uncancel]");
+    const send = async (path, body) => {
+      card.querySelectorAll("button,select").forEach((x) => x.disabled = !0);
+      try {
+        await MODAPI(path, body), adminToast(modT("saved")), notifyLoad();
+        // As the status' buttons do, the list follows a punished report to the resolved ones.
+        const S = MOD.queue;
+        path === "punish" && S.status && S.status !== "appeal" && S.status !== "resolved" && (S.status = "resolved", S.page = 1);
+      } catch (e) {
+        adminToast(MODERR(e));
+      }
+      reload();
+    };
+    give && (give.onclick = () => {
+      const answer = card.querySelector("[data-answer]");
+      send("punish", { id: r.id, days: +card.querySelector("[data-term]").value, answer: answer ? answer.value : "", updated: r.updated });
+    });
+    undo && (undo.onclick = () => confirm(modT("punCancelAsk")) && send("punish/cancel", { id: +undo.dataset.uncancel }));
+  });
+}

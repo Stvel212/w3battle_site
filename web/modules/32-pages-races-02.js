@@ -30,10 +30,12 @@ function fmtW3(s) {
   // The two spaces after a line break indent the lines under an ability, as in the game: kept as non-breaking spaces.
   const seg = (x) => esc(afterBr ? x.replace(/^ {2,}/, (sp) => "\u00a0".repeat(sp.length)) : x);
   for (const m of s.matchAll(W3_TOKEN)) {
-    out += seg(s.slice(last, m.index)), last = m.index + m[0].length;
+    const x = s.slice(last, m.index);
+    out += seg(x), last = m.index + m[0].length;
     const tok = m[0].toLowerCase();
-    afterBr = tok.startsWith("<br");
-    if (tok.startsWith("<br")) out += "<br>";
+    // Opening a coloured span right after the break keeps the indent for the text inside it.
+    if (x) afterBr = !1;
+    if (tok.startsWith("<br")) afterBr = !0, out += "<br>";
     else if (tok.startsWith("<hr")) out += '<hr class="w3hr">';
     else if (tok === "</span>") open > 0 && (out += "</span>", open--);
     else if (m[1]) out += `<span class="w3c" style="--c:#${m[1].toLowerCase()}">`, open++;

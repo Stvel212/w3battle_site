@@ -2842,5 +2842,17 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 @font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-bold.otf) format("opentype"); font-weight: 700; font-display: swap; }
 :root { --f-serif: "FrizQuadrataCTT", "Friz Quadrata Std", "Palatino Linotype", Georgia, serif; }
 
-/* Card text as the game's tooltip sets it: lines set closer together (the indent is made in fmtW3) */
-.w3txt { line-height: 1.3; }
+/* Card text as the game's tooltip sets it: lines 1.15 apart (the indent is made in fmtW3). */
+.w3txt { line-height: 1.15; }
+
+/* Balance: Now and Proposed side by side with no gap, a slim frame so the text has more width, the arrow drawn over the two frames */
+.blcmp > div, .blcmp > label { padding: 6px; }
+.blcmp .kbcard { padding: 8px; gap: 8px; }
+@media (min-width: 641px) {
+  .blcmp { grid-template-columns: minmax(0, 1fr) 0 minmax(0, 1fr); gap: 0; position: relative; }
+  .blcmp > .blbefore { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .blcmp > .blafter { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .blcmp > .blarrow { position: relative; z-index: 2; width: 0; display: flex; justify-content: center; overflow: visible; }
+  .blcmp > .blarrow::before { content: ""; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); z-index: -1; border-radius: 50%; background: var(--surface, #202026); border: 1px solid var(--line); }
+  .blcmp > .blarrow { line-height: 1; }
+}

@@ -1,0 +1,2 @@
+.profile-ponies{position:fixed;inset:0;z-index:45;pointer-events:none!important;overflow:hidden;contain:strict;user-select:none}
+.profile-ponies .profile-pony{position:absolute;left:0;top:0;max-width:none!important;height:auto!important;object-fit:contain;transform-origin:center center;pointer-events:none!important;border:0!important;background:none!important;box-shadow:none!important;image-rendering:pixelated;will-change:transform}

@@ -1,0 +1,6 @@
+Pony sprites from Browser Ponies / Desktop Ponies.
+https://github.com/panzi/Browser-Ponies
+https://panzi.github.io/Browser-Ponies/
+Characters: Applejack, Fluttershy, Pinkie Pie, Rainbow Dash, Rarity, Twilight Sparkle.
+My Little Pony characters belong to Hasbro; sprite artwork belongs to its respective Desktop Ponies artists.
+Motion controller is implemented independently for W3Battle.

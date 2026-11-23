@@ -93,6 +93,7 @@ pages.player = async function(tag) {
       </section>
     </div>
   </main></div>`;
+  mountProfilePonies(realTag);
   const hist = ratingHistory(realTag, ms.filter((m) => matchPool(m) === pool));
   hist.then((h) => {
     if (!h.length) {

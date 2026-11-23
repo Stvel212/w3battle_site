@@ -8,16 +8,16 @@ const MOD_PAST_SOURCE = "discord-w3c-reports", MOD_PAST_TAG = /^[^\s\x00-\x1f\x7
 const modPastSaid = (m) => m && typeof m === "object" && !Array.isArray(m) ? { date: /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? m.date : null,
   by: String(m.by || "").replace(/\s+/g, " ").trim().slice(0, 64), text: String(m.text || "").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").trim().slice(0, 1200),
   files: (Array.isArray(m.files) ? m.files : []).slice(0, 5).map((f) => String(f).replace(/\s+/g, " ").trim().slice(0, 100)).filter(Boolean) } : null;
-// The file's players as the server takes them; a player with nothing against them is left out.
+// The file's players as the server takes them: only those banned or muted there.
 function modPastPayload(file) {
   const players = file && Array.isArray(file.players) ? file.players : null;
   if (!players || !players.length) throw new Error("bad_history");
-  return players.filter((p) => p && typeof p.battletag === "string" && (p.reports || p.passedOn || (p.punishments || []).length)).map((p) => ({ battletag: p.battletag.trim(),
+  return players.filter((p) => p && typeof p.battletag === "string" && Array.isArray(p.punishments) && p.punishments.length).map((p) => ({ battletag: p.battletag.trim(),
     punishments: (p.punishments || []).slice(0, 20).map((x) => ({ date: x.date || null, text: String(x.punishment || x.text || "").trim().slice(0, 200),
       by: String(x.by || "").trim().slice(0, 64), said: modPastSaid(x.said), report: modPastSaid(x.report) })).filter((x) => x.text),
     reports: Math.max(0, p.reports | 0), reporters: Math.max(0, p.reporters | 0), passedOn: Math.max(0, p.passedOn | 0), first: p.first || null, last: p.last || null,
     reasons: (p.reasons || []).slice(0, 6).map((r) => String(r).trim().slice(0, 160)).filter(Boolean),
-    messages: (p.messages || []).map(modPastSaid).filter((m) => m && (m.text || m.files.length)).slice(0, 40) }));
+    messages: (p.messages || []).map(modPastSaid).filter((m) => m && (m.text || m.files.length)).slice(0, 40) })).filter((p) => p.punishments.length);
 }
 // Sent in parts of up to fifty players and some 200 KB, which one request takes; the first part takes
 // out what the source held before. Tags the site does not take as BattleTags are left out and counted.
@@ -73,7 +73,7 @@ function modPastLine(r) {
   h.punishments.length && parts.push(`<b class="modpastp">${modT("pastWas")}: ${h.punishments.map((x) => esc(x.text) + (x.date ? " (" + esc(x.date) + ")" : "")).join("; ")}</b>`);
   (h.reports || h.passedOn) && parts.push(modT("pastDiscord", { n: h.reports, k: h.reporters }) + (h.passedOn ? ", " + modT("pastPassed", { n: h.passedOn }) : ""));
   (h.site > 1 || h.siteResolved > 0) && parts.push(modT("pastSite", { n: h.site, r: h.siteResolved }));
-  return parts.length ? `<p class="small modhist">${modT("pastBefore")}: ${parts.join(" · ")}${h.punishments.length || h.reports || h.passedOn ? ` <a href="/admin/moderation/history" data-history="${esc(r.target)}">${modT("pastMore")}</a>` : ""}</p>` : "";
+  return parts.length ? `<p class="small modhist">${modT("pastBefore")}: ${parts.join(" · ")}${h.punishments.length ? ` <a href="/admin/moderation/history" data-history="${esc(r.target)}">${modT("pastMore")}</a>` : ""}</p>` : "";
 }
 async function adModHistory(box) {
   const S = MOD.history, d = await MODAPI(`history?page=${S.page}&q=${encodeURIComponent(S.q)}`);

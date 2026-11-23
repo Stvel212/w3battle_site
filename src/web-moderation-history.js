@@ -59,19 +59,20 @@ const view = r => {
     passedOn: r.passed_on, first: r.first_at, last: r.last_at, reasons: details.reasons || [], messages: details.messages || [] };
 };
 
-// The list: the punished first, then by the reports on them; a search by a part of the BattleTag.
+// The list: only the players banned or muted there (the owner, 2026-11-23), by the reports on them;
+// a search by a part of the BattleTag.
 export async function pastList(ctx) {
   requireStaff(ctx);
   const q = ctx.url.searchParams, query = (q.get('q') || '').trim(), raw = q.get('page') || '1';
   if (query.length > 64) throw new ApiError(400, 'invalid_filter');
   if (!/^[1-9]\d{0,8}$/.test(raw)) throw new ApiError(400, 'invalid_page');
-  const where = 'game_id=? AND instr(lower(battletag),lower(?))>0', values = [ctx.game, query];
+  const where = 'game_id=? AND punished>0 AND instr(lower(battletag),lower(?))>0', values = [ctx.game, query];
   const { total } = await ctx.db.prepare(`SELECT COUNT(*) AS total FROM web_mod_past WHERE ${where}`).bind(...values).first();
   const pages = Math.max(1, Math.ceil(total / PER_PAGE)), page = Math.min(Number(raw), pages);
   const { results } = await ctx.db.prepare(`SELECT * FROM web_mod_past WHERE ${where}
     ORDER BY punished DESC,reports DESC,passed_on DESC,battletag LIMIT ? OFFSET ?`).bind(...values, PER_PAGE, (page - 1) * PER_PAGE).all();
   const imports = (await ctx.db.prepare(`SELECT g.source,g.players,g.punished,g.at,u.battletag AS by FROM
-    (SELECT source,COUNT(*) AS players,COALESCE(SUM(punished>0),0) AS punished,MAX(imported_at) AS at,MAX(imported_by) AS by_id
+    (SELECT source,COALESCE(SUM(punished>0),0) AS players,COALESCE(SUM(punished>0),0) AS punished,MAX(imported_at) AS at,MAX(imported_by) AS by_id
       FROM web_mod_past WHERE game_id=? GROUP BY source) g LEFT JOIN web_users u ON u.id=g.by_id ORDER BY g.source`)
     .bind(ctx.game).all()).results;
   return { players: results.map(view), total, page, pages, imports, canImport: isAdmin(ctx.user) };
@@ -85,7 +86,7 @@ export async function pastFor(ctx, tags) {
   if (!tags.length) return out;
   const of = tag => out.get(tag.toLowerCase()) || out.set(tag.toLowerCase(), { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 0, siteResolved: 0 }).get(tag.toLowerCase());
   for (const r of (await ctx.db.prepare(`SELECT battletag,punishments,reports,reporters,passed_on FROM web_mod_past
-    WHERE game_id=? AND battletag IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results) {
+    WHERE game_id=? AND punished>0 AND battletag IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results) {
     const e = of(r.battletag);
     e.punishments.push(...JSON.parse(r.punishments)), e.reports += r.reports, e.reporters += r.reporters, e.passedOn += r.passed_on;
   }

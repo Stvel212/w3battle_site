@@ -19,7 +19,7 @@ const source = 'discord-w3c-reports', message = { date: '2026-02-01', by: 'Repor
 const players = [
   { battletag: 'Leaver#1234', punishments: [{ date: '2026-02-03', text: '1 month ban', by: 'Stvel', said: null, report: message }], reports: 4, reporters: 3, passedOn: 5,
     first: '2025-12-04', last: '2026-02-02', reasons: ['leave at game start', 'refuse rmk'], messages: [message] },
-  { battletag: 'bob#1234', punishments: [], reports: 9, reporters: 7, passedOn: 2, first: '2026-01-01', last: '2026-06-01', reasons: ['toxic'], messages: [] },
+  { battletag: 'bob#1234', punishments: [{ date: '2026-03-01', text: '1 day mute', by: 'Stvel', said: null, report: null }], reports: 9, reporters: 7, passedOn: 2, first: '2026-01-01', last: '2026-06-01', reasons: ['toxic'], messages: [] },
   { battletag: 'Quiet#5555', punishments: [], reports: 1, reporters: 1, passedOn: 0, first: '2026-03-03', last: '2026-03-03', reasons: [], messages: [] },
 ];
 const bring = (env, user, body = {}) => post(env, user, 'history/import', { source, reset: true, total: players.length, players, ...body });
@@ -33,15 +33,15 @@ test('an admin brings the players\' earlier history in from a file; the staff re
   assert.equal((await call(env, '/moderation/history')).status, 401);
   assert.equal((await call(env, '/moderation/history', { user: 'alice' })).status, 403);
   const all = await get(env, 'moderator', 'history');
-  assert.deepEqual([all.players.map(p => p.battletag), all.total, all.canImport], [['Leaver#1234', 'bob#1234', 'Quiet#5555'], 3, false], 'the punished first, then by reports');
-  assert.deepEqual(all.players[0], { battletag: 'Leaver#1234', source, punishments: players[0].punishments, reports: 4, reporters: 3, passedOn: 5,
+  assert.deepEqual([all.players.map(p => p.battletag), all.total, all.canImport], [['bob#1234', 'Leaver#1234'], 2, false], 'only the banned or muted, by the reports on them');
+  assert.deepEqual(all.players[1], { battletag: 'Leaver#1234', source, punishments: players[0].punishments, reports: 4, reporters: 3, passedOn: 5,
     first: '2025-12-04', last: '2026-02-02', reasons: ['leave at game start', 'refuse rmk'], messages: [message] });
-  assert.deepEqual(all.imports.map(i => [i.source, i.players, i.punished, i.by]), [[source, 3, 1, 'admin#1234']]);
+  assert.deepEqual(all.imports.map(i => [i.source, i.players, i.punished, i.by]), [[source, 2, 2, 'admin#1234']]);
   assert.deepEqual((await get(env, 'admin', 'history?q=LEAV')).players.map(p => p.battletag), ['Leaver#1234']);
   assert.equal((await get(env, 'admin', 'history')).canImport, true);
   assert.equal((await call(env, '/moderation/history?page=0', { user: 'admin' })).status, 400);
   // A file read again replaces what its source held; a later part adds to it.
-  await bring(env, 'owner', { players: [{ ...players[2], reports: 2 }], total: 2 });
+  await bring(env, 'owner', { players: [{ ...players[2], punishments: players[0].punishments, reports: 2 }], total: 2 });
   await bring(env, 'owner', { reset: false, players: [players[1]] });
   assert.deepEqual((await get(env, 'moderator', 'history')).players.map(p => [p.battletag, p.reports]), [['bob#1234', 9], ['Quiet#5555', 2]]);
   const audit = env.db.prepare("SELECT action,target,details FROM web_audit WHERE action LIKE 'history.%' ORDER BY id").all();
@@ -74,7 +74,7 @@ test('a report in the queue shows what is known of the player: from the file and
   await file('alice', 'bob#1234'), await file('moderator', 'admin#1234');
   const queue = await get(env, 'owner', 'queue');
   const history = Object.fromEntries(queue.reports.map(r => [r.target + ' ' + r.status, r.history]));
-  assert.deepEqual(history['bob#1234 new'], { punishments: [], reports: 9, reporters: 7, passedOn: 2, site: 2, siteResolved: 1 });
+  assert.deepEqual(history['bob#1234 new'], { punishments: players[1].punishments, reports: 9, reporters: 7, passedOn: 2, site: 2, siteResolved: 1 });
   assert.deepEqual(history['bob#1234 resolved'], history['bob#1234 new']);
   assert.deepEqual(history['admin#1234 new'], { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 1, siteResolved: 0 }, 'the site\'s own count without a file');
 });

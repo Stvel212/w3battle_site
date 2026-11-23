@@ -90,11 +90,11 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   const file = { players: [
     { battletag: ' Bad#1234 ', punishments: [{ punishment: '1 month <b>ban</b>', date: '2026-02-03', by: 'Stvel', message: 'https://discord.com/channels/1/2/3', report: dmsg, said: null }, { punishment: '  ' }],
       reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic', ''], messages: [dmsg, 'https://discord.com/channels/1/2/4', { date: 'x', text: '' }] },
-    { battletag: 'Clean#1234', punishments: [], reports: 0, passedOn: 0 }] };
+    { battletag: 'Clean#1234', punishments: [], reports: 0, passedOn: 0 }, { battletag: 'Reported#1234', punishments: [], reports: 5, passedOn: 3 }] };
   const payload = JSON.parse(c.run('JSON.stringify(modPastPayload(' + JSON.stringify(file) + '))'));
   const kept = { date: '2026-02-02', by: 'Rep<i>orter', text: dmsg.text, files: ['g.w3g'] };
   assert.deepEqual(payload, [{ battletag: 'Bad#1234', punishments: [{ date: '2026-02-03', text: '1 month <b>ban</b>', by: 'Stvel', said: null, report: kept }],
-    reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic'], messages: [kept] }], 'a player with nothing against them is left out, and so is an empty message');
+    reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic'], messages: [kept] }], 'only the banned or muted are kept, and an empty message is left out');
   assert.throws(() => c.run('modPastPayload({ players: [] })'), /bad_history/);
   // Parts of fifty players at most, and of some 200 KB.
   assert.deepEqual(JSON.parse(c.run('JSON.stringify(modPastParts(Array.from({ length: 120 }, (_, i) => ({ i }))).map((p) => p.length))')), [50, 50, 20]);
@@ -114,4 +114,5 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   assert.match(known, /punished: &lt;i&gt;ban&lt;\/i&gt; \(2026-02-03\)[^]*reports in Discord: 3 from 2 players · reports on the site: 2, resolved 1/);
   assert.match(known, /data-history="Bob#1234"/);
   assert.match(line({ punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 3, siteResolved: 0 }), /^(?![^]*data-history)[^]*reports on the site: 3/, 'no link where the file knows nothing');
+  assert.doesNotMatch(line({ punishments: [], reports: 4, reporters: 2, passedOn: 1, site: 1, siteResolved: 0 }), /data-history/, 'the history lists only the punished');
 });

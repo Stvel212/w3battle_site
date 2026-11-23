@@ -56,7 +56,7 @@ const MOD_COPY = {
   "a.denied": ["Отклонена", "Denied"],
   "s.appeal": ["Апелляции", "Appeals"],
   past: ["История", "History"],
-  pastLead: ["Что было известно об игроках до раздела «Модерация» на сайте: наказания и репорты из Discord-канала. Отметки модераторов чаще всего повторяют репорт игрока, поэтому с репортами не складываются.", "What was known of the players before the site's Moderation section: the punishments and the reports of the Discord channel. The moderators' notes mostly repeat a player's report, so they are not added to the reports."],
+  pastLead: ["Игроки, которые получили бан или мут в Discord-канале до раздела «Модерация» на сайте: наказание и репорты на них. Отметки модераторов чаще всего повторяют репорт игрока, поэтому с репортами не складываются.", "The players banned or muted in the Discord channel before the site's Moderation section: the punishment and the reports on them. The moderators' notes mostly repeat a player's report, so they are not added to the reports."],
   pastImport: ["Загрузить историю из файла", "Bring the history in from a file"],
   pastImportHint: ["Файл w3c-reports-players.json из папки .local/discord на компьютере владельца. Новая загрузка заменяет прежнюю.", "The file w3c-reports-players.json from the .local/discord folder on the owner's computer. A new file replaces the one before."],
   pastImportGo: ["Загрузить", "Bring in"],

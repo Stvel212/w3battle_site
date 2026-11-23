@@ -6,9 +6,11 @@ export const security = {
   "Strict-Transport-Security": "max-age=31536000",
 };
 export class ApiError extends Error {
-  constructor(status, code) {
+  // extra: fields sent beside { error } (e.g. the banned players on a refused session).
+  constructor(status, code, extra) {
     super(code);
     this.status = status;
+    if (extra) this.extra = extra;
   }
 }
 export function json(data, status = 200, headers = {}) {

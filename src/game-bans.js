@@ -1,0 +1,46 @@
+import { ApiError } from "./http.js";
+import { DEFAULT_GAME } from "./web-common.js";
+
+// W3Battle (Battle.net) punishments given on the site keep the player out of games: the hosting
+// bots read the list (GET /v1/bans) and kick on lobby join, and the server refuses a new ranked
+// match whose roster holds a banned player. A ban runs while it is a W3Battle punishment, not
+// cancelled, not a warning (days 0), and permanent (days -1) or created_at + days still ahead.
+// Times are milliseconds, as web_mod_punishments keeps them.
+const DAY = 86400000;
+const RUNNING = `platform='bnet' AND cancelled_at IS NULL
+  AND (days=-1 OR (days>0 AND created_at + days*${DAY} > ?))`;
+
+// One row a player (lower-case BattleTag), the latest end; until null is permanent.
+export async function activeBans(db, now = Date.now(), game = DEFAULT_GAME, tags = null) {
+  const only = tags ? ` AND lower(target) IN (SELECT value FROM json_each(?))` : "";
+  const values = [game, now, ...(tags ? [JSON.stringify([...new Set(tags.map(t => String(t).toLowerCase()))])] : [])];
+  const { results } = await db.prepare(`SELECT target,
+      MAX(CASE WHEN days=-1 THEN 1 ELSE 0 END) AS permanent,
+      MAX(CASE WHEN days>0 THEN created_at + days*${DAY} END) AS ends
+    FROM web_mod_punishments WHERE game_id=? AND ${RUNNING}${only}
+    GROUP BY lower(target) ORDER BY lower(target)`).bind(...values).all();
+  return results.map(r => ({ battletag: r.target, until: r.permanent ? null : r.ends }));
+}
+
+export async function banList(db, now = Date.now()) {
+  return { now, bans: await activeBans(db, now) };
+}
+
+// A new ranked registration is refused when anyone on its roster is banned. A match already
+// registered (a retry of a session issued before the ban) and mode=test pass.
+export async function refuseBanned(db, data, now = Date.now()) {
+  if (data?.mode === "test" || !Array.isArray(data?.players)) return;
+  if (typeof data.match_id === "string" &&
+      await db.prepare("SELECT 1 FROM matches WHERE id=?").bind(data.match_id).first()) return;
+  const tags = data.players.map(p => p?.battletag).filter(t => typeof t === "string");
+  if (!tags.length) return;
+  let banned;
+  try {
+    banned = await activeBans(db, now, DEFAULT_GAME, tags);
+  } catch (error) {
+    // A database before migration 0095 has no punishments: nobody is banned, games go on.
+    if (/no such table/i.test(String(error?.message))) return;
+    throw error;
+  }
+  if (banned.length) throw new ApiError(403, "player_banned", { banned });
+}

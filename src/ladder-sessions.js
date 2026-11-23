@@ -9,6 +9,7 @@ import { receiveCard } from "./card-c02.js";
 import { receiveTimeline } from "./match-timeline.js";
 import { countryObservation, recordCountry } from "./player-country.js";
 import { rankedSession } from "./ranked-maps.js";
+import { refuseBanned } from "./game-bans.js";
 
 const events = new Set(["s", "l", "w0", "w1", "w2", "w3", "v"]);
 const bits = (n) => n === 0 ? 0 : Math.floor(Math.log2(n)) + 1;
@@ -47,6 +48,8 @@ export async function createSession(db, collector, data) {
     await registerMatch(db, collector, data);
     return sessionView(existing, true);
   }
+  // Before anything is written: a banned player leaves no match and no session behind.
+  await refuseBanned(db, data);
   const url = new URL("https://w3battle.net/v1/profiles");
   if (mmr) url.searchParams.set("rating", "mmr");
   for (const p of roster.players)

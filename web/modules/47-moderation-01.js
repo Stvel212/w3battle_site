@@ -13,7 +13,7 @@ function modQueueCard(r) {
     rejected: [b("rejected", "saveAnswer", "ghost"), b("new", "reopen", "ghost")] }[r.status];
   return `<article class="panel modcard" data-id="${r.id}">
     <div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
-      <span class="pill">${modT("r." + r.reason)}</span><span class="small">${modT("from", { who: modPlayer(r.by) })}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
+      ${modReason(r.reason)}<span class="small">${modT("from", { who: modPlayer(r.by) })}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
     <p class="modtext">${esc(r.text)}</p>
     <p class="small modmeta">${r.match ? `${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a>` : ""}${modReplay(r)}
       ${r.handler ? `<span class="muted">${modT("s." + r.status)}: ${modT("handled", { who: esc(r.handler.split("#")[0]), d: esc(fdateFull(r.handled)) })}</span>` : ""}</p>

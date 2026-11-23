@@ -70,3 +70,13 @@ test('a Battle.net report brings its .w3g: uploaded once by its author while it 
   await post(env, 'moderator', 'handle', { id: other.id, status: 'rejected' });
   assert.equal((await upload(env, 'admin', `id=${other.id}`, w3g())).status, 409);
 });
+
+test('a reason is a section of the rules: each one is taken, and the old ones are as they were', async t => {
+  const env = await fixture(t);
+  const reasons = (await (await call(env, '/moderation/mine', { user: 'alice' })).json()).reasons;
+  assert.deepEqual(reasons, ['manipulation', 'teaming', 'remake', 'leave', 'insult', 'smurf', 'pause', 'cheat', 'other']);
+  for (const [user, reason] of [['alice', 'manipulation'], ['admin', 'smurf'], ['owner', 'pause'], ['moderator', 'remake']])
+    assert.equal((await post(env, user, 'report', { ...report, reason })).status, 200, reason);
+  assert.equal((await post(env, 'alice', 'report', { ...report, battletag: 'admin#1234', reason: 'afk' })).status, 400);
+  assert.throws(() => env.db.prepare("UPDATE web_mod_reports SET reason='afk'").run(), /CHECK/);
+});

@@ -82,10 +82,15 @@ const MOD_COPY = {
   pastMore: ["подробнее", "more"],
   answer: ["Ответ команды", "The staff's answer"],
   game: ["Игра", "Game"],
-  "r.insult": ["Оскорбления, токсичность", "Insults, toxic behaviour"],
-  "r.leave": ["Лив, AFK, слив игры", "Leaving, AFK, throwing the game"],
-  "r.cheat": ["Читы, баги, эксплойты", "Cheats, bugs, exploits"],
-  "r.teaming": ["Тиминг, сговор", "Teaming, collusion"],
+  // A reason by the rules' section (§): each a tag of its own colour (web/styles/moderation.css).
+  "r.manipulation": ["§2 Манипуляция", "§2 Manipulation"],
+  "r.teaming": ["§3 Тиминг, снайпинг", "§3 Preteaming, sniping"],
+  "r.remake": ["§4 Отказ от ремейка", "§4 Remaking"],
+  "r.leave": ["§5 Лив, AFK", "§5 Leaving, AFK"],
+  "r.insult": ["§6 Токсичность, оскорбления", "§6 Toxicity, insults"],
+  "r.smurf": ["§7 Смурф, обход бана", "§7 Smurfing, ban evasion"],
+  "r.pause": ["§8 Паузы", "§8 Pausing"],
+  "r.cheat": ["Читы, баги", "Cheats, bugs"],
   "r.other": ["Другое", "Other"],
   "s.new": ["Новый", "New"],
   "s.work": ["В работе", "In work"],
@@ -195,12 +200,13 @@ for (const [locale, dictionary] of Object.entries(window.I18N)) {
   dictionary.adm = { ...dictionary.adm, tabs: { ...dictionary.adm?.tabs, moderation: label },
     act: { ...dictionary.adm?.act, ...Object.fromEntries(Object.entries(MOD_ACTS).map(([k, v]) => [k, v[locale === "ru" ? 0 : 1]])) } };
 }
-const MOD_REASONS = ["insult", "leave", "cheat", "teaming", "other"], MOD_STATUSES = ["new", "work", "resolved", "rejected"];
+const MOD_REASONS = ["manipulation", "teaming", "remake", "leave", "insult", "smurf", "pause", "cheat", "other"], MOD_STATUSES = ["new", "work", "resolved", "rejected"];
 const MODERR = (e) => MOD_COPY["e." + (e && e.message)] ? modT("e." + e.message) : modT("e.other");
 const modIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M12 8v5M12 16h.01"/></svg>';
 const modPlatform = (p) => `<span class="pill modpf mp-${esc(p)}">${MOD_PLATFORM_NAME[p] || esc(p)}</span>`;
 // The platforms' switch, the one shown pressed; `all` adds "All" in front (the staff's queue).
 const modPlatformSwitch = (on, all) => `<div class="filters seg modpfs" role="group" aria-label="${esc(modT("platform"))}">${[...(all ? [""] : []), ...MOD_PLATFORMS].map((p) => `<button type="button" data-platform="${p}" aria-pressed="${on === p}">${p ? MOD_PLATFORM_NAME[p] : modT("s.all")}</button>`).join("")}</div>`;
+const modReason = (k) => `<span class="pill modrs mr-${esc(k)}">${modT("r." + k)}</span>`;
 const modStatus = (s) => `<span class="pill modst ms-${esc(s)}">${modT("s." + s)}</span>`;
 const modDay = (ms) => `<span title="${esc(fdateFull(ms))}">${fdate(ms)}</span>`;
 const modPlayer = (bt) => `<a href="${href("player", bt)}" class="fwho">${playerLabel(bt)}</a><span class="muted small">${esc(tagNum(bt))}</span>`;
@@ -226,7 +232,7 @@ const modRulesText = (rules) => lang === "ru" ? rules.ru || rules.en : rules.en 
 // A report as its author sees it.
 function modOwnCard(r) {
   return `<article class="modcard"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
-      <span class="pill">${modT("r." + r.reason)}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
+      ${modReason(r.reason)}<span class="muted small modcard-d">${modDay(r.created)}</span></div>
     <p class="modtext">${esc(r.text)}</p>
     ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}${modReplay(r, "p")}
     ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}
@@ -269,7 +275,7 @@ async function modReportTab(box, here, target, gameId) {
         <label class="tf"><span>${modT("player")}</span>${others.length ? `<select name="battletag" required><option value="">${modT("choosePlayer")}</option>${others.map((x) => `<option value="${esc(x.tag)}">${esc(x.tag)}</option>`).join("")}</select>`
           : `<input name="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}" value="${esc(target || "")}">`}</label>
         <label class="tf"><span>${modT("platform")}</span><select name="platform" required><option value="">${modT("choose")}</option>${MOD_PLATFORMS.map((k) => `<option value="${k}"${k === platform ? " selected" : ""}>${MOD_PLATFORM_NAME[k]}</option>`).join("")}</select></label>
-        <label class="tf"><span>${modT("reason")}</span><select name="reason">${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
+        <label class="tf"><span>${modT("reason")}</span><select name="reason" required><option value="">${modT("choose")}</option>${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
         <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}" value="${esc(outsider ? "" : gameId || "")}"></label>
         <label class="tf modwide" data-rp="w3c"><span>${modT("replayLink")}</span><input name="replay" type="url" maxlength="500" autocomplete="off" placeholder="https://w3champions.com/match/…"></label>
         <label class="tf modwide" data-rp="bnet"><span>${modT("replayFile")}</span><input name="replayfile" type="file" accept=".w3g"><small class="muted">${modT("replayFileTip")}</small></label>

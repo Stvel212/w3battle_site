@@ -89,3 +89,14 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .modrecform select { max-width: 100%; }
 .modauto { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; }
 .modauto input { margin-top: 3px; }
+/* A report's reason: a tag framed in its own colour, by the rules' section. */
+.pill.modrs { background: transparent; border: 1.5px solid currentColor; }
+.pill.mr-manipulation { color: #e0609f; }
+.pill.mr-teaming { color: #9b7bff; }
+.pill.mr-remake { color: #f08a3c; }
+.pill.mr-leave { color: var(--gold); }
+.pill.mr-insult { color: var(--bad); }
+.pill.mr-smurf { color: #3fc1c9; }
+.pill.mr-pause { color: #a8c256; }
+.pill.mr-cheat { color: #c46cff; }
+.pill.mr-other { color: var(--muted); }

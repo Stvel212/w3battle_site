@@ -65,7 +65,7 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   assert.match(answered, /Denied: Owner, /);
   assert.match(c.run('modOwnCard(' + JSON.stringify({ ...report, overturned: true }) + ')'), /overturned on the player's appeal/);
   const told = n => c.run('notifyText(' + JSON.stringify(n) + ')');
-  assert.equal(told({ kind: 'report_against', by: null, report: { id: 7, reason: 'leave' } }), 'A report on you was resolved: <b>Leaving, AFK, throwing the game</b>. You can appeal');
+  assert.equal(told({ kind: 'report_against', by: null, report: { id: 7, reason: 'leave' } }), 'A report on you was resolved: <b>§5 Leaving, AFK</b>. You can appeal');
   assert.equal(told({ kind: 'appeal_new', by: 'Bob#1234', report: { id: 7 } }), 'Bob appealed report #7');
   assert.equal(told({ kind: 'appeal_done', by: null, report: { id: 7, status: 'granted' } }), 'Your appeal on report #7 is granted');
   // The button in a row of one's own games opens the report form with the game.

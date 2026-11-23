@@ -14,7 +14,8 @@ import { autoModerate, autoSetting, cancelForReport, cancelPunishment, punish, p
 // when it is resolved against them: then they see what it said and the staff's answer, and may
 // appeal once. An appeal is answered by another member of the staff than the one who decided
 // the report (and than the one who filed it); while it waits, the report's status stays.
-export const REASONS = Object.freeze(['insult', 'leave', 'cheat', 'teaming', 'other']);
+// As the rules' sections name them (§2 to §8), in their order; 'insult' is toxicity (§6).
+export const REASONS = Object.freeze(['manipulation', 'teaming', 'remake', 'leave', 'insult', 'smurf', 'pause', 'cheat', 'other']);
 export const STATUSES = Object.freeze(['new', 'work', 'resolved', 'rejected']);
 export const PLATFORMS = Object.freeze(['w3c', 'bnet']);
 export const APPEAL_DECISIONS = Object.freeze(['granted', 'denied']);

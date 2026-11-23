@@ -11,7 +11,7 @@ function modAppealBlock(a) {
 }
 // A report resolved against the player, with their appeal or the form for one.
 function modAgainstCard(r) {
-  return `<article class="modcard" data-against="${r.id}"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modPlatform(r.platform)}<span class="pill">${modT("r." + r.reason)}</span><span class="muted small modcard-d">${modDay(r.decided)}</span></div>
+  return `<article class="modcard" data-against="${r.id}"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modPlatform(r.platform)}${modReason(r.reason)}<span class="muted small modcard-d">${modDay(r.decided)}</span></div>
     <p class="modtext">${esc(r.text)}</p>
     ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}
     ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}

@@ -55,11 +55,13 @@ function modPastText(s) {
 }
 const modPastMsg = (m) => `<li class="modpastmsg"><span class="muted small">${esc(m.date || "")}${m.by ? " · " + esc(m.by) : ""}</span>
     ${m.text ? `<div class="modpasttext">${modPastText(m.text)}</div>` : ""}${m.files.length ? `<span class="muted small">${modT("pastFiles")}: ${m.files.map(esc).join(", ")}</span>` : ""}</li>`;
+// A moderator's "Report <tag>" line names no punishment: it reads "Punished".
+const modPastWhat = (x) => x.text === "punished" ? modT("pastPunishedOne") : esc(x.text);
 function modPastCard(p, open) {
   return `<article class="panel modcard"><div class="modcard-h"><span>${modPlayer(p.battletag)}</span>${p.punishments.length ? `<span class="pill modst ms-new">${modT("pastPunished", { n: p.punishments.length })}</span>` : ""}
       <span class="pill">${modT("pastReports", { n: p.reports, k: p.reporters })}</span>${p.passedOn ? `<span class="pill">${modT("pastPassed", { n: p.passedOn })}</span>` : ""}
       <span class="muted small modcard-d">${esc(p.first || "")}${p.last && p.last !== p.first ? " — " + esc(p.last) : ""}</span></div>
-    ${p.punishments.length ? `<ul class="modpast">${p.punishments.map((x) => `<li><b>${esc(x.text)}</b> <span class="muted small">${esc(x.date || "")}${x.by ? " · " + esc(x.by) : ""}</span>
+    ${p.punishments.length ? `<ul class="modpast">${p.punishments.map((x) => `<li><b>${modPastWhat(x)}</b> <span class="muted small">${esc(x.date || "")}${x.by ? " · " + esc(x.by) : ""}</span>
       ${x.report ? `<div class="small"><span class="muted">${modT("pastAnswer")}</span><ul class="modpastmsgs">${modPastMsg(x.report)}</ul></div>` : ""}</li>`).join("")}</ul>` : ""}
     ${p.reasons.length ? `<p class="small muted modtext">${modT("pastReasons")}: ${p.reasons.map(esc).join(" · ")}</p>` : ""}
     ${p.messages.length ? `<details class="modpastall"${open ? " open" : ""}><summary class="small">${modT("pastMessages", { n: p.messages.length })}</summary>
@@ -70,7 +72,9 @@ function modPastCard(p, open) {
 function modPastLine(r) {
   const h = r.history, parts = [];
   if (!h) return "";
-  h.punishments.length && parts.push(`<b class="modpastp">${modT("pastWas")}: ${h.punishments.map((x) => esc(x.text) + (x.date ? " (" + esc(x.date) + ")" : "")).join("; ")}</b>`);
+  // The three latest punishments (the file lists them newest first), with the day and the moderator.
+  const n = h.punishments.length, when = (x) => [x.date, x.by].filter(Boolean).map(esc).join(", ");
+  n && parts.push(`<b class="modpastp">${modT("pastWasN", { n })}: ${h.punishments.slice(0, 3).map((x) => (x.text === "punished" ? "" : esc(x.text) + " ") + (when(x) ? "(" + when(x) + ")" : "")).join("; ")}${n > 3 ? "; …" : ""}</b>`);
   (h.reports || h.passedOn) && parts.push(modT("pastDiscord", { n: h.reports, k: h.reporters }) + (h.passedOn ? ", " + modT("pastPassed", { n: h.passedOn }) : ""));
   (h.site > 1 || h.siteResolved > 0) && parts.push(modT("pastSite", { n: h.site, r: h.siteResolved }));
   return parts.length ? `<p class="small modhist">${modT("pastBefore")}: ${parts.join(" · ")}${h.punishments.length ? ` <a href="/admin/moderation/history" data-history="${esc(r.target)}">${modT("pastMore")}</a>` : ""}</p>` : "";

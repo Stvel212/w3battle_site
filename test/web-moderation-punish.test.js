@@ -82,6 +82,8 @@ test('a punishment never shortens a longer mute; taking it back, or an appeal gr
   assert.equal((await post(env, 'moderator', 'punish/cancel', { id: kept.id })).status, 200);
   assert.equal(muteOf(env, 'bob#1234'), PERMANENT_MUTE, 'not the mute this punishment did not set');
   assert.equal((await post(env, 'moderator', 'punish/cancel', { id: kept.id })).status, 409);
+  const freed = await card(env, 'admin', one.id);
+  assert.deepEqual([freed.status, freed.punishment, freed.rec.days], ['resolved', null, 1], 'taken back by the staff: free for another term');
   assert.equal((await post(env, 'moderator', 'handle', { id: one.id, status: 'new' })).status, 200, 'taken back, it may be reopened');
   // A mute it set: taken back with the punishment.
   env.db.prepare('UPDATE web_users SET mute_until=0 WHERE battletag=?').run('bob#1234');
@@ -123,6 +125,8 @@ test('the W3Battle auto-moderation: off until an admin turns it on; then three p
   assert.equal(new Set(cards.map(r => r.punishment.id)).size, 1, 'one punishment for the three reports');
   const audit = env.db.prepare("SELECT actor_id,target,details FROM web_audit WHERE action='punish.auto'").all();
   assert.deepEqual(audit.map(x => [x.actor_id, x.target, x.details]), [[null, 'bob#1234', 'bnet: a warning']], 'no moderator is named for it');
+  const shown = (await (await call(env, '/admin/log?kind=moderation', { user: 'admin' })).json()).log.find(e => e.action === 'punish.auto');
+  assert.deepEqual([shown.by, shown.target], [null, 'bob#1234'], 'in the log, without a moderator');
   // The reporter is told, and the player may appeal.
   const bell = (await (await call(env, '/notify/list', { user: 'alice' })).json()).items.filter(i => i.kind === 'report_done');
   assert.equal(bell.length, 1);

@@ -117,10 +117,14 @@ export async function punish(ctx, body, reach, read) {
 }
 
 // Taking a punishment back lifts the site mute it set, if that mute is still the one it set.
-async function lift(ctx, p, actorId, action, details) {
+// Taken back by the staff (a wrong term, say), the reports it answered are free for another one;
+// an appeal granted leaves them with it, marked as taken back.
+async function lift(ctx, p, actorId, action, details, free = false) {
   await ctx.db.batch([
     ctx.db.prepare(`UPDATE web_users SET mute_until=0,mute_reason='' WHERE battletag=? AND ?>0 AND mute_until=?
       AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE id=? AND cancelled_at IS NULL)`).bind(p.target, p.until, p.until, p.id),
+    ...(free ? [ctx.db.prepare(`UPDATE web_mod_reports SET punishment_id=NULL,updated_at=MAX(?,updated_at+1) WHERE punishment_id=?
+      AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE id=? AND cancelled_at IS NULL)`).bind(ctx.now, p.id, p.id)] : []),
     ctx.db.prepare('UPDATE web_mod_punishments SET cancelled_at=?,cancelled_by=? WHERE id=? AND cancelled_at IS NULL').bind(ctx.now, actorId, p.id),
     ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT ?,?,?,?,?,? WHERE changes()>0`)
       .bind(actorId, ctx.game, action, p.target, details, ctx.now),
@@ -134,7 +138,7 @@ export async function cancelPunishment(ctx, body, reach) {
   if (!p) throw new ApiError(404, 'punishment_not_found');
   if (p.cancelled_at) throw new ApiError(409, 'already_cancelled');
   if (p.days === -1 && !isAdmin(ctx.user)) throw new ApiError(403, 'forbidden');
-  await lift(ctx, p, ctx.user.id, 'punish.cancel', `#${p.id}: ${term(p.days)[1]}`);
+  await lift(ctx, p, ctx.user.id, 'punish.cancel', `#${p.id}: ${term(p.days)[1]}`, true);
   return { ok: true };
 }
 // An appeal granted takes the report's punishment back.

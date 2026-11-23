@@ -37,7 +37,8 @@ const only = process.argv.indexOf('--only');
 if (only > 0) VERSIONS.splice(0, VERSIONS.length, process.argv.slice(only + 1, only + 3));
 const SIZE = 64, GAP = 2;
 const ART = { unit: 'uico', ability: 'aart', upgrade: 'gar1', item: 'iico' };
-const isId = (s) => typeof s === 'string' && /^[\w!]{4}$/.test(s);
+// An object id is any four printable characters: 1.59c numbers abilities on past "z" (AM5{, AMb~).
+const isId = (s) => typeof s === 'string' && /^[!-~]{4}$/.test(s);
 
 // The game's default art of every object: Art= of its section in units/*.txt.
 const game = openCasc(gameDir), defaults = {};
@@ -103,8 +104,10 @@ for (const [dir, mapFile] of VERSIONS) {
     for (const k of kind ? [kind] : Object.keys(ART)) {
       let o = map?.[k]?.[id];
       if (!o) continue;
-      if (!agrees(k, o, n)) return twin(k, n) || gameArt(id);
       const own = [].concat(o.mods[ART[k]] ?? [])[0];
+      // An object with no art of its own shows its base's, whatever it is named
+      // (1.59c's digp, "Petrify" in the map, is the Dwarf's Hurl Boulder).
+      if (!agrees(k, o, n)) return twin(k, n) || gameArt(id) || (!own && o.base && gameArt(o.base)) || null;
       if (own) return own;
       if (o.base && gameArt(o.base)) return gameArt(o.base);
     }

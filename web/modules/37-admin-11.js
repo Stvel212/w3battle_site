@@ -8,7 +8,7 @@ const adTarget = (e) => e.action.startsWith("match.") ? `<a href="${href("match"
   : e.action.startsWith("tour.") ? `<a href="/tournament/${encodeURIComponent(e.target)}">#${esc(e.target)}</a>`
   : /^store\.(create|edit)$/.test(e.action) ? `<a href="/admin/store">→</a>`
   : /^(balance\.trello|changelog\.)/.test(e.action) ? `<b>${esc(e.target)}</b>`
-  : e.action === "rules.save" ? `<a href="/moderation">→</a>` : adWho(e.target);
+  : e.action === "rules.save" ? `<a href="/moderation">→</a>` : e.action === "history.import" ? `<a href="/admin/moderation/history">→</a>` : adWho(e.target);
 const isAdmin = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.admin), canAnnul = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.moderator);
 function annulRefresh() {
   LB = null, POOL.lb = {};

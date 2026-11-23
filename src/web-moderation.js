@@ -1,6 +1,7 @@
 import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting, requireStaff, requireUser, textField } from './web-common.js';
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js';
+import { pastFor, pastImport, pastList } from './web-moderation-history.js';
 
 // The Moderation page, by platform (W3Champions, Battle.net). Rules: for each platform one
 // Markdown text per language, written by the admins and read by everyone. Reports: a signed-in player reports another player (a reason, what
@@ -200,7 +201,10 @@ async function queue(ctx) {
   const pages = Math.max(1, Math.ceil(total / PER_PAGE)), page = Math.min(Number(raw), pages);
   const { results } = await ctx.db.prepare(`${QUEUE} WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`)
     .bind(...filter, PER_PAGE, (page - 1) * PER_PAGE).all();
-  return { reports: results.map(r => staffView(r, ctx.user)), counts, total, page, pages, canRules: isAdmin(ctx.user) };
+  // Beside each report, what is known of the player from before and from the site (src/web-moderation-history.js).
+  const known = await pastFor(ctx, results.map(r => r.target));
+  return { reports: results.map(r => ({ ...staffView(r, ctx.user), history: known.get(r.target.toLowerCase()) || null })),
+    counts, total, page, pages, canRules: isAdmin(ctx.user) };
 }
 
 async function handle(ctx, body) {
@@ -307,6 +311,7 @@ export async function moderationRoute(context) {
     if (name === 'rules') return json(await rules(ctx));
     if (name === 'mine') return json(await mine(ctx));
     if (name === 'queue') return json(await queue(ctx));
+    if (name === 'history') return json(await pastList(ctx));
     throw new ApiError(404, 'not_found');
   }
   if (name === 'rules') return json(await saveRules(ctx, await readJson(ctx.request, 262144)));
@@ -314,5 +319,6 @@ export async function moderationRoute(context) {
   if (name === 'handle') return json(await handle(ctx, await readJson(ctx.request)));
   if (name === 'appeal') return json(await appeal(ctx, await readJson(ctx.request)));
   if (name === 'appeal/decide') return json(await judge(ctx, await readJson(ctx.request)));
+  if (name === 'history/import') return json(await pastImport(ctx, await readJson(ctx.request, 262144)));
   throw new ApiError(404, 'not_found');
 }

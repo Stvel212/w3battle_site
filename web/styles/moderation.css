@@ -66,3 +66,11 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .pill.ma-open { background: rgba(233, 182, 84, .16); color: var(--gold); }
 .pill.ma-granted { background: rgba(76, 195, 138, .15); color: var(--good, #4cc38a); }
 .pill.ma-denied { background: var(--surface-2); color: var(--muted); }
+/* The players' earlier history: its list, the import, and its line under a report in the queue. */
+.modkinds span.modtorules { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.modpast { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.modhist { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line); background: var(--surface-2); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
+.modhist .modpastp { color: var(--bad); }
+.modimport { display: grid; gap: 8px; }
+.modimport > p { margin: 0; }
+.modimport input[type=file] { max-width: 100%; }

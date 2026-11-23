@@ -85,4 +85,25 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
     'Alice filed a report on <b>Bob</b>');
   assert.equal(c.run('notifyText(' + JSON.stringify({ kind: 'report_done', by: null, report: { id: 7, target: 'Bob#1234', status: 'rejected' } }) + ')'),
     'Your report on <b>Bob</b> is decided: rejected');
+  // The players' earlier history: the file as the server takes it, the list's card and the line under a report.
+  const file = { players: [
+    { battletag: ' Bad#1234 ', punishments: [{ punishment: '1 month <b>ban</b>', date: '2026-02-03', message: 'https://discord.com/channels/1/2/3' }, { punishment: '  ' }],
+      reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic', ''], messages: ['https://discord.com/channels/1/2/4'] },
+    { battletag: 'Clean#1234', punishments: [], reports: 0, passedOn: 0 }] };
+  const payload = JSON.parse(c.run('JSON.stringify(modPastPayload(' + JSON.stringify(file) + '))'));
+  assert.deepEqual(payload,[{ battletag: 'Bad#1234', punishments: [{ date: '2026-02-03', text: '1 month <b>ban</b>', link: 'https://discord.com/channels/1/2/3' }],
+    reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic'], links: ['https://discord.com/channels/1/2/4'] }], 'a player with nothing against them is left out');
+  assert.throws(() => c.run('modPastPayload({ players: [] })'), /bad_history/);
+  const card = c.run('modPastCard(' + JSON.stringify(payload[0]) + ')');
+  assert.match(card, /1 month &lt;b&gt;ban/);
+  assert.doesNotMatch(card, /<b>ban/);
+  assert.ok(card.includes('href="https://discord.com/channels/1/2/3" target="_blank" rel="noopener nofollow"'));
+  assert.match(card, /Punishments: 1[^]*Reports: 3, from 2 players[^]*moderators' notes: 1/);
+  const line = h => c.run('modPastLine(' + JSON.stringify({ ...report, history: h }) + ')');
+  assert.equal(line(null), '');
+  assert.equal(line({ punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 1, siteResolved: 0 }), '', 'the only report on the site says nothing new');
+  const known = line({ punishments: [{ text: '<i>ban</i>', date: '2026-02-03' }], reports: 3, reporters: 2, passedOn: 0, site: 2, siteResolved: 1 });
+  assert.match(known, /punished: &lt;i&gt;ban&lt;\/i&gt; \(2026-02-03\)[^]*reports in Discord: 3 from 2 players · reports on the site: 2, resolved 1/);
+  assert.match(known, /data-history="Bob#1234"/);
+  assert.match(line({ punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 3, siteResolved: 0 }), /^(?![^]*data-history)[^]*reports on the site: 3/, 'no link where the file knows nothing');
 });

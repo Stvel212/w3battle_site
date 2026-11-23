@@ -1,0 +1,98 @@
+import { ApiError, integer, requirePosting, requireStaff } from './web-common.js';
+
+// A player's history from before the site's Moderation section: the punishments announced and the
+// reports filed in the Discord channel, as an admin brings them in from a file (the file is made on
+// the owner's computer from the channel's history and never enters the repository). One row a
+// player and source. Every member of the staff reads it, in its own list and beside a report on
+// the player; "passed on" is the moderators' own lines there, which mostly repeat a player's
+// report and are not added to the reports.
+export const PAST_CHUNK = 50, PER_PAGE = 30;
+const SOURCE = /^[a-z0-9][a-z0-9-]{0,39}$/, TAG = /^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u, DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isAdmin = user => ['admin', 'owner'].includes(user?.role);
+const bad = () => { throw new ApiError(400, 'bad_history'); };
+
+const text = (value, max) => typeof value === 'string' && value.length <= max && !/[\x00-\x08\x0b-\x1f\x7f]/.test(value) ? value.trim() : bad();
+const count = value => Number.isSafeInteger(value) && value >= 0 && value <= 1000000 ? value : bad();
+const day = value => value == null || value === '' ? null : typeof value === 'string' && DAY.test(value) ? value : bad();
+// A link opens the message it came from: https, no credentials, nothing that could leave an attribute.
+function link(value) {
+  const href = text(value, 300);
+  let url;
+  try { url = new URL(href); } catch { bad(); }
+  return url.protocol === 'https:' && !url.username && !url.password && !/[\s<>"'`]/.test(href) ? url.href : bad();
+}
+const list = (value, max, each) => Array.isArray(value) && value.length <= max ? value.map(each) : bad();
+
+export function cleanPast(player) {
+  if (!player || typeof player !== 'object' || Array.isArray(player)) bad();
+  const battletag = text(player.battletag, 64);
+  if (!TAG.test(battletag)) bad();
+  const punishments = list(player.punishments ?? [], 20, p => p && typeof p === 'object'
+    ? { date: day(p.date), text: text(p.text, 200) || bad(), link: p.link ? link(p.link) : '' } : bad());
+  return { battletag, punishments, reports: count(player.reports ?? 0), reporters: count(player.reporters ?? 0),
+    passedOn: count(player.passedOn ?? 0), first: day(player.first), last: day(player.last),
+    details: { reasons: list(player.reasons ?? [], 6, r => text(r, 160)).filter(Boolean), links: list(player.links ?? [], 10, link) } };
+}
+
+// A file is sent in parts of fifty players; the first part ("reset") takes out what that source
+// held before, so that a file read again replaces the earlier one.
+export async function pastImport(ctx, body) {
+  requireStaff(ctx, 'admin');
+  requirePosting(ctx);
+  if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.source !== 'string' || !SOURCE.test(body.source)) bad();
+  if (!Array.isArray(body.players) || !body.players.length || body.players.length > PAST_CHUNK) bad();
+  const players = body.players.map(cleanPast), reset = body.reset === true, total = reset ? integer(body.total, 1, 1000000, 'bad_history') : 0;
+  if (new Set(players.map(p => p.battletag.toLowerCase())).size !== players.length) bad();
+  await ctx.db.batch([
+    ...(reset ? [ctx.db.prepare('DELETE FROM web_mod_past WHERE game_id=? AND source=?').bind(ctx.game, body.source)] : []),
+    ...players.map(p => ctx.db.prepare(`INSERT OR REPLACE INTO web_mod_past(game_id,source,battletag,punishments,punished,reports,reporters,
+      passed_on,first_at,last_at,details,imported_by,imported_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(ctx.game, body.source, p.battletag, JSON.stringify(p.punishments), p.punishments.length, p.reports, p.reporters, p.passedOn,
+        p.first, p.last, JSON.stringify(p.details), ctx.user.id, ctx.now)),
+    ...(reset ? [ctx.db.prepare('INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) VALUES(?,?,?,?,?,?)')
+      .bind(ctx.user.id, ctx.game, 'history.import', body.source, `${total} players`, ctx.now)] : []),
+  ]);
+  return { ok: true, saved: players.length };
+}
+
+const view = r => {
+  const details = JSON.parse(r.details);
+  return { battletag: r.battletag, source: r.source, punishments: JSON.parse(r.punishments), reports: r.reports, reporters: r.reporters,
+    passedOn: r.passed_on, first: r.first_at, last: r.last_at, reasons: details.reasons || [], links: details.links || [] };
+};
+
+// The list: the punished first, then by the reports on them; a search by a part of the BattleTag.
+export async function pastList(ctx) {
+  requireStaff(ctx);
+  const q = ctx.url.searchParams, query = (q.get('q') || '').trim(), raw = q.get('page') || '1';
+  if (query.length > 64) throw new ApiError(400, 'invalid_filter');
+  if (!/^[1-9]\d{0,8}$/.test(raw)) throw new ApiError(400, 'invalid_page');
+  const where = 'game_id=? AND instr(lower(battletag),lower(?))>0', values = [ctx.game, query];
+  const { total } = await ctx.db.prepare(`SELECT COUNT(*) AS total FROM web_mod_past WHERE ${where}`).bind(...values).first();
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE)), page = Math.min(Number(raw), pages);
+  const { results } = await ctx.db.prepare(`SELECT * FROM web_mod_past WHERE ${where}
+    ORDER BY punished DESC,reports DESC,passed_on DESC,battletag LIMIT ? OFFSET ?`).bind(...values, PER_PAGE, (page - 1) * PER_PAGE).all();
+  const imports = (await ctx.db.prepare(`SELECT g.source,g.players,g.punished,g.at,u.battletag AS by FROM
+    (SELECT source,COUNT(*) AS players,COALESCE(SUM(punished>0),0) AS punished,MAX(imported_at) AS at,MAX(imported_by) AS by_id
+      FROM web_mod_past WHERE game_id=? GROUP BY source) g LEFT JOIN web_users u ON u.id=g.by_id ORDER BY g.source`)
+    .bind(ctx.game).all()).results;
+  return { players: results.map(view), total, page, pages, imports, canImport: isAdmin(ctx.user) };
+}
+
+// Beside a report: what is known of each of these players, by BattleTag in lower case. With the
+// file's history goes the site's own: the reports on the player here and how many were resolved.
+export async function pastFor(ctx, tags) {
+  // The tags are compared as the columns compare them (without regard to the case of Latin letters).
+  const out = new Map(), wanted = JSON.stringify([...new Set(tags)]);
+  if (!tags.length) return out;
+  const of = tag => out.get(tag.toLowerCase()) || out.set(tag.toLowerCase(), { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 0, siteResolved: 0 }).get(tag.toLowerCase());
+  for (const r of (await ctx.db.prepare(`SELECT battletag,punishments,reports,reporters,passed_on FROM web_mod_past
+    WHERE game_id=? AND battletag IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results) {
+    const e = of(r.battletag);
+    e.punishments.push(...JSON.parse(r.punishments)), e.reports += r.reports, e.reporters += r.reporters, e.passedOn += r.passed_on;
+  }
+  for (const r of (await ctx.db.prepare(`SELECT target AS tag,COUNT(*) AS n,COALESCE(SUM(status='resolved'),0) AS resolved FROM web_mod_reports
+    WHERE game_id=? AND target IN (SELECT value FROM json_each(?)) GROUP BY target`).bind(ctx.game, wanted).all()).results)
+    Object.assign(of(r.tag), { site: r.n, siteResolved: r.resolved });
+  return out;
+}

@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ApiError, json } from '../src/http.js';
+import { webRoute } from '../src/web-router.js';
+import { fixture, webRequest } from './web-auth-helpers.js';
+
+async function call(env, path, options = {}) {
+  const request = webRequest(path, options);
+  try {
+    return await webRoute(request, env, env.DB, new URL(request.url));
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return json({ error: error.message }, error.status);
+  }
+}
+const post = (env, user, name, body) => call(env, '/moderation/' + name, { method: 'POST', user, body });
+const get = async (env, user, name) => (await call(env, '/moderation/' + name, { user })).json();
+const source = 'discord-w3c-reports', message = 'https://discord.com/channels/1/2/3';
+const players = [
+  { battletag: 'Leaver#1234', punishments: [{ date: '2026-02-03', text: '1 month ban', link: message }], reports: 4, reporters: 3, passedOn: 5,
+    first: '2025-12-04', last: '2026-02-02', reasons: ['leave at game start', 'refuse rmk'], links: [message] },
+  { battletag: 'bob#1234', punishments: [], reports: 9, reporters: 7, passedOn: 2, first: '2026-01-01', last: '2026-06-01', reasons: ['toxic'], links: [] },
+  { battletag: 'Quiet#5555', punishments: [], reports: 1, reporters: 1, passedOn: 0, first: '2026-03-03', last: '2026-03-03', reasons: [], links: [] },
+];
+const bring = (env, user, body = {}) => post(env, user, 'history/import', { source, reset: true, total: players.length, players, ...body });
+
+test('an admin brings the players\' earlier history in from a file; the staff read it', async t => {
+  const env = await fixture(t);
+  assert.equal((await bring(env, undefined)).status, 401);
+  assert.equal((await bring(env, 'alice')).status, 403);
+  assert.equal((await bring(env, 'moderator')).status, 403, 'read by the staff, brought in by the admins');
+  assert.deepEqual(await (await bring(env, 'admin')).json(), { ok: true, saved: 3 });
+  assert.equal((await call(env, '/moderation/history')).status, 401);
+  assert.equal((await call(env, '/moderation/history', { user: 'alice' })).status, 403);
+  const all = await get(env, 'moderator', 'history');
+  assert.deepEqual([all.players.map(p => p.battletag), all.total, all.canImport], [['Leaver#1234', 'bob#1234', 'Quiet#5555'], 3, false], 'the punished first, then by reports');
+  assert.deepEqual(all.players[0], { battletag: 'Leaver#1234', source, punishments: players[0].punishments, reports: 4, reporters: 3, passedOn: 5,
+    first: '2025-12-04', last: '2026-02-02', reasons: ['leave at game start', 'refuse rmk'], links: [message] });
+  assert.deepEqual(all.imports.map(i => [i.source, i.players, i.punished, i.by]), [[source, 3, 1, 'admin#1234']]);
+  assert.deepEqual((await get(env, 'admin', 'history?q=LEAV')).players.map(p => p.battletag), ['Leaver#1234']);
+  assert.equal((await get(env, 'admin', 'history')).canImport, true);
+  assert.equal((await call(env, '/moderation/history?page=0', { user: 'admin' })).status, 400);
+  // A file read again replaces what its source held; a later part adds to it.
+  await bring(env, 'owner', { players: [{ ...players[2], reports: 2 }], total: 2 });
+  await bring(env, 'owner', { reset: false, players: [players[1]] });
+  assert.deepEqual((await get(env, 'moderator', 'history')).players.map(p => [p.battletag, p.reports]), [['bob#1234', 9], ['Quiet#5555', 2]]);
+  const audit = env.db.prepare("SELECT action,target,details FROM web_audit WHERE action LIKE 'history.%' ORDER BY id").all();
+  assert.deepEqual(audit.map(a => [a.action, a.target, a.details]), [['history.import', source, '3 players'], ['history.import', source, '2 players']]);
+  assert.equal((await (await call(env, '/admin/log?kind=moderation', { user: 'admin' })).json()).log[0].action, 'history.import');
+});
+
+test('a history file with anything out of shape is refused whole', async t => {
+  const env = await fixture(t);
+  const one = (change) => bring(env, 'admin', { players: [{ ...players[0], ...change }], total: 1 });
+  for (const change of [{ battletag: 'no tag' }, { battletag: '<b>#1234' + 'x' }, { reports: -1 }, { reports: '4' }, { reporters: 1.5 }, { first: '03.02.2026' },
+    { punishments: [{ date: '2026-02-03', text: '', link: message }] }, { punishments: [{ date: '2026-02-03', text: 'ban', link: 'javascript:alert(1)' }] },
+    { punishments: [{ date: 'soon', text: 'ban' }] }, { punishments: 'ban' }, { punishments: Array(21).fill({ date: '2026-02-03', text: 'ban' }) },
+    { reasons: ['x'.repeat(161)] }, { reasons: Array(7).fill('toxic') }, { links: ['http://discord.com/x'] }, { links: ['https://discord.com/x"onmouseover="1'] },
+    { links: Array(11).fill(message) }])
+    assert.equal((await one(change)).status, 400, JSON.stringify(change).slice(0, 70));
+  for (const body of [{ source: 'Discord Reports' }, { source: '' }, { players: [] }, { players: Array(51).fill(players[0]) }, { players: [players[0], { ...players[0], battletag: 'LEAVER#1234' }] },
+    { total: 0 }, { players: 'all' }])
+    assert.equal((await bring(env, 'admin', body)).status, 400, JSON.stringify(body).slice(0, 60));
+  assert.deepEqual((await get(env, 'admin', 'history')).players, [], 'nothing of a refused file is kept');
+  assert.equal((await one({ punishments: [{ date: null, text: 'warned' }], first: null, last: '', reasons: undefined, links: undefined })).status, 200, 'what is not known may be left out');
+});
+
+test('a report in the queue shows what is known of the player: from the file and from the site', async t => {
+  const env = await fixture(t);
+  await bring(env, 'admin');
+  const file = (user, battletag) => post(env, user, 'report', { battletag, platform: 'w3c', reason: 'leave', text: 'Left the game in minute five.' });
+  const first = (await (await file('alice', 'BOB#1234')).json()).report;
+  await post(env, 'moderator', 'handle', { id: first.id, status: 'resolved' });
+  await file('alice', 'bob#1234'), await file('moderator', 'admin#1234');
+  const queue = await get(env, 'owner', 'queue');
+  const history = Object.fromEntries(queue.reports.map(r => [r.target + ' ' + r.status, r.history]));
+  assert.deepEqual(history['bob#1234 new'], { punishments: [], reports: 9, reporters: 7, passedOn: 2, site: 2, siteResolved: 1 });
+  assert.deepEqual(history['bob#1234 resolved'], history['bob#1234 new']);
+  assert.deepEqual(history['admin#1234 new'], { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 1, siteResolved: 0 }, 'the site\'s own count without a file');
+});

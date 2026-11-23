@@ -55,6 +55,28 @@ const MOD_COPY = {
   "a.granted": ["Удовлетворена", "Granted"],
   "a.denied": ["Отклонена", "Denied"],
   "s.appeal": ["Апелляции", "Appeals"],
+  past: ["История", "History"],
+  pastLead: ["Что было известно об игроках до раздела «Модерация» на сайте: наказания и репорты из Discord-канала. Отметки модераторов чаще всего повторяют репорт игрока, поэтому с репортами не складываются.", "What was known of the players before the site's Moderation section: the punishments and the reports of the Discord channel. The moderators' notes mostly repeat a player's report, so they are not added to the reports."],
+  pastImport: ["Загрузить историю из файла", "Bring the history in from a file"],
+  pastImportHint: ["Файл w3c-reports-players.json из папки .local/discord на компьютере владельца. Новая загрузка заменяет прежнюю.", "The file w3c-reports-players.json from the .local/discord folder on the owner's computer. A new file replaces the one before."],
+  pastImportGo: ["Загрузить", "Bring in"],
+  pastChoose: ["Сначала выберите файл.", "Choose the file first."],
+  pastProgress: ["Загружено {n} из {all}", "{n} of {all} brought in"],
+  pastDone: ["История загружена: игроков {n}.", "The history is in: {n} players."],
+  pastSkipped: ["Пропущено записей с ником не по форме: {n}.", "Left out for a name that is not a BattleTag: {n}."],
+  pastLoaded: ["Загружено: игроков {n}, из них наказанных {p} ({who}, {d}).", "Brought in: {n} players, {p} of them punished ({who}, {d})."],
+  pastNothing: ["История ещё не загружена.", "No history has been brought in yet."],
+  pastNone: ["Такого игрока в истории нет.", "There is no such player in the history."],
+  pastPunished: ["Наказаний: {n}", "Punishments: {n}"],
+  pastReports: ["Репортов: {n}, от {k} игроков", "Reports: {n}, from {k} players"],
+  pastPassed: ["отметок модераторов: {n}", "moderators' notes: {n}"],
+  pastReasons: ["Что писали", "What was written"],
+  pastMessage: ["сообщение", "message"],
+  pastBefore: ["Раньше", "Before"],
+  pastWas: ["наказан", "punished"],
+  pastDiscord: ["в Discord репортов: {n} от {k} игроков", "reports in Discord: {n} from {k} players"],
+  pastSite: ["на сайте репортов: {n}, решено {r}", "reports on the site: {n}, resolved {r}"],
+  pastMore: ["подробнее", "more"],
   answer: ["Ответ команды", "The staff's answer"],
   game: ["Игра", "Game"],
   "r.insult": ["Оскорбления, токсичность", "Insults, toxic behaviour"],
@@ -118,6 +140,7 @@ const MOD_COPY = {
   "e.no_appeal": ["Апелляция уже рассмотрена или её нет.", "The appeal has been answered already, or there is none."],
   "e.same_moderator": ["Апелляцию рассматривает другой модератор, не тот, кто решил репорт.", "An appeal is answered by another moderator than the one who decided the report."],
   "e.own_report": ["Апелляцию по своему репорту рассматривает другой модератор.", "An appeal on a report of your own is answered by another moderator."],
+  "e.bad_history": ["Файл не подходит: нужен w3c-reports-players.json.", "The file does not fit: w3c-reports-players.json is needed."],
   "e.report_not_found": ["Такого репорта нет.", "There is no such report."],
   "e.other": ["Не получилось. Попробуйте ещё раз.", "It did not work. Try again."],
 };
@@ -127,7 +150,7 @@ function modT(key, vars) {
 }
 // The menu's entry and the admin panel's tab in every language; what the log calls the staff's actions here.
 const MOD_NAV = { ru: "Модерация", en: "Moderation", uk: "Модерація", de: "Moderation", fr: "Modération", pl: "Moderacja", "pt-BR": "Moderação", sr: "Модерација", ko: "규칙 및 신고", zh: "规则与举报" };
-const MOD_ACTS = { appeal_granted: ["удовлетворил апелляцию", "granted an appeal"], appeal_denied: ["отклонил апелляцию", "denied an appeal"], report_work: ["взял репорт в работу", "took a report in work"], report_resolved: ["решил репорт", "resolved a report"], report_rejected: ["отклонил репорт", "rejected a report"], report_new: ["вернул репорт в новые", "moved a report back to new"], rules_save: ["изменил правила", "edited the rules"] };
+const MOD_ACTS = { history_import: ["загрузил историю игроков", "brought in the players' history"], appeal_granted: ["удовлетворил апелляцию", "granted an appeal"], appeal_denied: ["отклонил апелляцию", "denied an appeal"], report_work: ["взял репорт в работу", "took a report in work"], report_resolved: ["решил репорт", "resolved a report"], report_rejected: ["отклонил репорт", "rejected a report"], report_new: ["вернул репорт в новые", "moved a report back to new"], rules_save: ["изменил правила", "edited the rules"] };
 for (const [locale, dictionary] of Object.entries(window.I18N)) {
   const label = MOD_NAV[locale] || MOD_NAV.en;
   dictionary.nav = { ...dictionary.nav, moderation: label };

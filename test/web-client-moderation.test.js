@@ -86,18 +86,26 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   assert.equal(c.run('notifyText(' + JSON.stringify({ kind: 'report_done', by: null, report: { id: 7, target: 'Bob#1234', status: 'rejected' } }) + ')'),
     'Your report on <b>Bob</b> is decided: rejected');
   // The players' earlier history: the file as the server takes it, the list's card and the line under a report.
+  const dmsg = { date: '2026-02-02', by: 'Rep<i>orter', text: 'Player: https://www.w3champions.com/player/Bad%231234\nleft <b>early</b>', files: ['g.w3g'], url: 'x' };
   const file = { players: [
-    { battletag: ' Bad#1234 ', punishments: [{ punishment: '1 month <b>ban</b>', date: '2026-02-03', message: 'https://discord.com/channels/1/2/3' }, { punishment: '  ' }],
-      reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic', ''], messages: ['https://discord.com/channels/1/2/4'] },
+    { battletag: ' Bad#1234 ', punishments: [{ punishment: '1 month <b>ban</b>', date: '2026-02-03', by: 'Stvel', message: 'https://discord.com/channels/1/2/3', report: dmsg, said: null }, { punishment: '  ' }],
+      reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic', ''], messages: [dmsg, 'https://discord.com/channels/1/2/4', { date: 'x', text: '' }] },
     { battletag: 'Clean#1234', punishments: [], reports: 0, passedOn: 0 }] };
   const payload = JSON.parse(c.run('JSON.stringify(modPastPayload(' + JSON.stringify(file) + '))'));
-  assert.deepEqual(payload,[{ battletag: 'Bad#1234', punishments: [{ date: '2026-02-03', text: '1 month <b>ban</b>', link: 'https://discord.com/channels/1/2/3' }],
-    reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic'], links: ['https://discord.com/channels/1/2/4'] }], 'a player with nothing against them is left out');
+  const kept = { date: '2026-02-02', by: 'Rep<i>orter', text: dmsg.text, files: ['g.w3g'] };
+  assert.deepEqual(payload, [{ battletag: 'Bad#1234', punishments: [{ date: '2026-02-03', text: '1 month <b>ban</b>', by: 'Stvel', said: null, report: kept }],
+    reports: 3, reporters: 2, passedOn: 1, first: '2026-01-01', last: '2026-02-02', reasons: ['toxic'], messages: [kept] }], 'a player with nothing against them is left out, and so is an empty message');
   assert.throws(() => c.run('modPastPayload({ players: [] })'), /bad_history/);
+  // Parts of fifty players at most, and of some 200 KB.
+  assert.deepEqual(JSON.parse(c.run('JSON.stringify(modPastParts(Array.from({ length: 120 }, (_, i) => ({ i }))).map((p) => p.length))')), [50, 50, 20]);
+  assert.deepEqual(JSON.parse(c.run('JSON.stringify(modPastParts(Array.from({ length: 5 }, () => ({ t: "я".repeat(20000) }))).map((p) => p.length))')), [3, 2]);
   const card = c.run('modPastCard(' + JSON.stringify(payload[0]) + ')');
   assert.match(card, /1 month &lt;b&gt;ban/);
-  assert.doesNotMatch(card, /<b>ban/);
-  assert.ok(card.includes('href="https://discord.com/channels/1/2/3" target="_blank" rel="noopener nofollow"'));
+  assert.doesNotMatch(card, /<b>ban|<b>early|<i>orter|discord.com|href="http/);
+  assert.match(card, /In answer to the report:[^]*Rep&lt;i&gt;orter[^]*Player: <b>Bad#1234<\/b>\nleft &lt;b&gt;early[^]*Files: g.w3g/);
+  assert.match(card, /<details class="modpastall"><summary class="small">Messages from Discord \(1\)/);
+  assert.match(c.run('modPastCard(' + JSON.stringify(payload[0]) + ', true)'), /<details class="modpastall" open>/, 'open when the search finds one player');
+  assert.match(c.run('modPastText("https://w3champions.com/player/%3Cb%3E%231")'), /^<b>&lt;b&gt;#1<\/b>$/, 'a decoded tag is escaped');
   assert.match(card, /Punishments: 1[^]*Reports: 3, from 2 players[^]*moderators' notes: 1/);
   const line = h => c.run('modPastLine(' + JSON.stringify({ ...report, history: h }) + ')');
   assert.equal(line(null), '');

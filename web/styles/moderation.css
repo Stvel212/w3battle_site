@@ -74,3 +74,8 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .modimport { display: grid; gap: 8px; }
 .modimport > p { margin: 0; }
 .modimport input[type=file] { max-width: 100%; }
+/* The channel's messages in a player's history, in place of links to Discord. */
+.modpastall > summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.modpastmsgs { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.modpastmsg { display: grid; gap: 2px; padding: 6px 10px; border-left: 3px solid var(--line); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.modpasttext { white-space: pre-wrap; overflow-wrap: anywhere; }

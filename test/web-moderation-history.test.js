@@ -15,12 +15,12 @@ async function call(env, path, options = {}) {
 }
 const post = (env, user, name, body) => call(env, '/moderation/' + name, { method: 'POST', user, body });
 const get = async (env, user, name) => (await call(env, '/moderation/' + name, { user })).json();
-const source = 'discord-w3c-reports', message = 'https://discord.com/channels/1/2/3';
+const source = 'discord-w3c-reports', message = { date: '2026-02-01', by: 'Reporter', text: 'Player: Leaver\nleft at the start', files: ['game.w3g'] };
 const players = [
-  { battletag: 'Leaver#1234', punishments: [{ date: '2026-02-03', text: '1 month ban', link: message }], reports: 4, reporters: 3, passedOn: 5,
-    first: '2025-12-04', last: '2026-02-02', reasons: ['leave at game start', 'refuse rmk'], links: [message] },
-  { battletag: 'bob#1234', punishments: [], reports: 9, reporters: 7, passedOn: 2, first: '2026-01-01', last: '2026-06-01', reasons: ['toxic'], links: [] },
-  { battletag: 'Quiet#5555', punishments: [], reports: 1, reporters: 1, passedOn: 0, first: '2026-03-03', last: '2026-03-03', reasons: [], links: [] },
+  { battletag: 'Leaver#1234', punishments: [{ date: '2026-02-03', text: '1 month ban', by: 'Stvel', said: null, report: message }], reports: 4, reporters: 3, passedOn: 5,
+    first: '2025-12-04', last: '2026-02-02', reasons: ['leave at game start', 'refuse rmk'], messages: [message] },
+  { battletag: 'bob#1234', punishments: [], reports: 9, reporters: 7, passedOn: 2, first: '2026-01-01', last: '2026-06-01', reasons: ['toxic'], messages: [] },
+  { battletag: 'Quiet#5555', punishments: [], reports: 1, reporters: 1, passedOn: 0, first: '2026-03-03', last: '2026-03-03', reasons: [], messages: [] },
 ];
 const bring = (env, user, body = {}) => post(env, user, 'history/import', { source, reset: true, total: players.length, players, ...body });
 
@@ -35,7 +35,7 @@ test('an admin brings the players\' earlier history in from a file; the staff re
   const all = await get(env, 'moderator', 'history');
   assert.deepEqual([all.players.map(p => p.battletag), all.total, all.canImport], [['Leaver#1234', 'bob#1234', 'Quiet#5555'], 3, false], 'the punished first, then by reports');
   assert.deepEqual(all.players[0], { battletag: 'Leaver#1234', source, punishments: players[0].punishments, reports: 4, reporters: 3, passedOn: 5,
-    first: '2025-12-04', last: '2026-02-02', reasons: ['leave at game start', 'refuse rmk'], links: [message] });
+    first: '2025-12-04', last: '2026-02-02', reasons: ['leave at game start', 'refuse rmk'], messages: [message] });
   assert.deepEqual(all.imports.map(i => [i.source, i.players, i.punished, i.by]), [[source, 3, 1, 'admin#1234']]);
   assert.deepEqual((await get(env, 'admin', 'history?q=LEAV')).players.map(p => p.battletag), ['Leaver#1234']);
   assert.equal((await get(env, 'admin', 'history')).canImport, true);
@@ -53,16 +53,16 @@ test('a history file with anything out of shape is refused whole', async t => {
   const env = await fixture(t);
   const one = (change) => bring(env, 'admin', { players: [{ ...players[0], ...change }], total: 1 });
   for (const change of [{ battletag: 'no tag' }, { battletag: '<b>#1234' + 'x' }, { reports: -1 }, { reports: '4' }, { reporters: 1.5 }, { first: '03.02.2026' },
-    { punishments: [{ date: '2026-02-03', text: '', link: message }] }, { punishments: [{ date: '2026-02-03', text: 'ban', link: 'javascript:alert(1)' }] },
+    { punishments: [{ date: '2026-02-03', text: '' }] }, { punishments: [{ date: '2026-02-03', text: 'ban', report: 'a message' }] },
     { punishments: [{ date: 'soon', text: 'ban' }] }, { punishments: 'ban' }, { punishments: Array(21).fill({ date: '2026-02-03', text: 'ban' }) },
-    { reasons: ['x'.repeat(161)] }, { reasons: Array(7).fill('toxic') }, { links: ['http://discord.com/x'] }, { links: ['https://discord.com/x"onmouseover="1'] },
-    { links: Array(11).fill(message) }])
+    { reasons: ['x'.repeat(161)] }, { reasons: Array(7).fill('toxic') }, { messages: ['https://discord.com/x'] }, { messages: [{ ...message, text: 'x'.repeat(1201) }] }, { messages: [{ ...message, text: 'a\u0000b' }] },
+    { messages: [{ ...message, files: Array(6).fill('a.png') }] }, { messages: [{ ...message, date: 'today' }] }, { messages: Array(41).fill(message) }])
     assert.equal((await one(change)).status, 400, JSON.stringify(change).slice(0, 70));
   for (const body of [{ source: 'Discord Reports' }, { source: '' }, { players: [] }, { players: Array(51).fill(players[0]) }, { players: [players[0], { ...players[0], battletag: 'LEAVER#1234' }] },
     { total: 0 }, { players: 'all' }])
     assert.equal((await bring(env, 'admin', body)).status, 400, JSON.stringify(body).slice(0, 60));
   assert.deepEqual((await get(env, 'admin', 'history')).players, [], 'nothing of a refused file is kept');
-  assert.equal((await one({ punishments: [{ date: null, text: 'warned' }], first: null, last: '', reasons: undefined, links: undefined })).status, 200, 'what is not known may be left out');
+  assert.equal((await one({ punishments: [{ date: null, text: 'warned' }], first: null, last: '', reasons: undefined, messages: [{ text: 'only text' }] })).status, 200, 'what is not known may be left out');
 });
 
 test('a report in the queue shows what is known of the player: from the file and from the site', async t => {

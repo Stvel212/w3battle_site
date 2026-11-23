@@ -14,27 +14,25 @@ const bad = () => { throw new ApiError(400, 'bad_history'); };
 const text = (value, max) => typeof value === 'string' && value.length <= max && !/[\x00-\x08\x0b-\x1f\x7f]/.test(value) ? value.trim() : bad();
 const count = value => Number.isSafeInteger(value) && value >= 0 && value <= 1000000 ? value : bad();
 const day = value => value == null || value === '' ? null : typeof value === 'string' && DAY.test(value) ? value : bad();
-// A link opens the message it came from: https, no credentials, nothing that could leave an attribute.
-function link(value) {
-  const href = text(value, 300);
-  let url;
-  try { url = new URL(href); } catch { bad(); }
-  return url.protocol === 'https:' && !url.username && !url.password && !/[\s<>"'`]/.test(href) ? url.href : bad();
-}
 const list = (value, max, each) => Array.isArray(value) && value.length <= max ? value.map(each) : bad();
+// A message of the channel as the site shows it in place of a link to Discord: its day, its author,
+// its text (line breaks kept) and the names of its files (Discord's links to them expire).
+const lines = (value, max) => typeof value === 'string' && value.length <= max && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value) ? value.trim() : bad();
+const said = m => m && typeof m === 'object' && !Array.isArray(m)
+  ? { date: day(m.date), by: text(m.by ?? '', 64), text: lines(m.text ?? '', 1200), files: list(m.files ?? [], 5, f => text(f, 100)).filter(Boolean) } : bad();
 
 export function cleanPast(player) {
   if (!player || typeof player !== 'object' || Array.isArray(player)) bad();
   const battletag = text(player.battletag, 64);
   if (!TAG.test(battletag)) bad();
   const punishments = list(player.punishments ?? [], 20, p => p && typeof p === 'object'
-    ? { date: day(p.date), text: text(p.text, 200) || bad(), link: p.link ? link(p.link) : '' } : bad());
+    ? { date: day(p.date), text: text(p.text, 200) || bad(), by: text(p.by ?? '', 64), said: p.said ? said(p.said) : null, report: p.report ? said(p.report) : null } : bad());
   return { battletag, punishments, reports: count(player.reports ?? 0), reporters: count(player.reporters ?? 0),
     passedOn: count(player.passedOn ?? 0), first: day(player.first), last: day(player.last),
-    details: { reasons: list(player.reasons ?? [], 6, r => text(r, 160)).filter(Boolean), links: list(player.links ?? [], 10, link) } };
+    details: { reasons: list(player.reasons ?? [], 6, r => text(r, 160)).filter(Boolean), messages: list(player.messages ?? [], 40, said) } };
 }
 
-// A file is sent in parts of fifty players; the first part ("reset") takes out what that source
+// A file is sent in parts of up to fifty players, each part small enough for one request; the first part ("reset") takes out what that source
 // held before, so that a file read again replaces the earlier one.
 export async function pastImport(ctx, body) {
   requireStaff(ctx, 'admin');
@@ -58,7 +56,7 @@ export async function pastImport(ctx, body) {
 const view = r => {
   const details = JSON.parse(r.details);
   return { battletag: r.battletag, source: r.source, punishments: JSON.parse(r.punishments), reports: r.reports, reporters: r.reporters,
-    passedOn: r.passed_on, first: r.first_at, last: r.last_at, reasons: details.reasons || [], links: details.links || [] };
+    passedOn: r.passed_on, first: r.first_at, last: r.last_at, reasons: details.reasons || [], messages: details.messages || [] };
 };
 
 // The list: the punished first, then by the reports on them; a search by a part of the BattleTag.

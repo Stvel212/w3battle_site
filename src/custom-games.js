@@ -1,6 +1,7 @@
 import { ApiError, digest } from "./http.js";
 import { receiveReceipt } from "./ladder-sessions.js";
 import { registration, rosterStatements } from "./reporting.js";
+import { bannedAmong } from "./game-bans.js";
 import { declarationPart, decodeDeclaration, parseRecord, recordBytes } from "./custom-declaration.js";
 import { countryObservation } from "./player-country.js";
 import { attachW3cReceipt } from "./w3c-link.js";
@@ -275,6 +276,9 @@ async function admit(db, game, fingerprint, now) {
     if (!(error instanceof ApiError)) throw error;
     return close(db, game.id, now, "refused", error.message);
   }
+  // A player banned from W3Battle games plays it unrated: the game is refused like a bad roster.
+  if (record.source !== "w3c" && (await bannedAmong(db, roster.players.map((p) => p.battletag), now)).length)
+    return close(db, game.id, now, "refused", "player_banned");
   // Distinct from any registerMatch hash: no collector request can claim this match.
   const hash = await digest(JSON.stringify({ custom_game: game.id, fingerprint }));
   const ticket = game.id.slice(1);

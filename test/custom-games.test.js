@@ -71,6 +71,19 @@ test("two identical declarations admit at T0 + 60 s, then staged receipts follow
   assert.equal((await receipt(e, id, 0, "w0")).status, 200);
 });
 
+test("a map-declared game with a player banned from W3Battle games is refused, never rated", async (t) => {
+  const e = await clocked(t), id = gameId(9), bytes = record(id);
+  e.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,until,created_at)
+    VALUES('ban','survival-chaos','bnet','gamma#1234',1,1,0,?)`).run(T0 - 1000);
+  await declare(e, id, 0, bytes);
+  at(t, 5000);
+  await declare(e, id, 2, bytes);
+  at(t, 60000);
+  assert.deepEqual(await history(e), []);
+  assert.deepEqual([game(e, id).status, game(e, id).reason], ["refused", "player_banned"]);
+  assert.equal(count(e, "matches"), 0);
+});
+
 test("one differing declaration vetoes; staged and later receipts are acknowledged and dropped", async (t) => {
   const e = await clocked(t), id = gameId(2);
   await declare(e, id, 0, record(id));

@@ -26,10 +26,13 @@ async function kbRace(code, ver = "") {
 const W3_TOKEN = /<br\s*\/?>|<hr\s*\/?>|<span class="w3-colored" style="color:\s*#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?;?">|<span class="diff (added|removed)">|<span class="w3-size" style="font-size:(\d{1,2})px;">|(<span class="w3-bold">)|<\/span>|<[A-Za-z0-9|~]{4},[A-Za-z0-9]+>/gi;
 function fmtW3(s) {
   s = String(s ?? "");
-  let out = "", open = 0, last = 0;
+  let out = "", open = 0, last = 0, afterBr = !1;
+  // The two spaces after a line break indent the lines under an ability, as in the game: kept as non-breaking spaces.
+  const seg = (x) => esc(afterBr ? x.replace(/^ {2,}/, (sp) => "\u00a0".repeat(sp.length)) : x);
   for (const m of s.matchAll(W3_TOKEN)) {
-    out += esc(s.slice(last, m.index)), last = m.index + m[0].length;
+    out += seg(s.slice(last, m.index)), last = m.index + m[0].length;
     const tok = m[0].toLowerCase();
+    afterBr = tok.startsWith("<br");
     if (tok.startsWith("<br")) out += "<br>";
     else if (tok.startsWith("<hr")) out += '<hr class="w3hr">';
     else if (tok === "</span>") open > 0 && (out += "</span>", open--);
@@ -39,7 +42,7 @@ function fmtW3(s) {
     else if (m[4]) out += `<span style="font-weight:700">`, open++;
     else out += "…";
   }
-  return out + esc(s.slice(last)) + "</span>".repeat(open);
+  return out + seg(s.slice(last)) + "</span>".repeat(open);
 }
 const w3Plain = (s) => String(s ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 const kbName = (o) => w3Plain(o && o.name).replace(/\s*-?\s*\[(?:Level \d+|[^\]]{1,3})\]\s*$/i, "").replace(/\s*\[[^\]]{1,3}\]\s*$/, "").trim() || (o && o.id) || "";

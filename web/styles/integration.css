@@ -2841,3 +2841,6 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 @font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-std.otf) format("opentype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-bold.otf) format("opentype"); font-weight: 700; font-display: swap; }
 :root { --f-serif: "FrizQuadrataCTT", "Friz Quadrata Std", "Palatino Linotype", Georgia, serif; }
+
+/* Card text as the game's tooltip sets it: lines set closer together (the indent is made in fmtW3) */
+.w3txt { line-height: 1.3; }

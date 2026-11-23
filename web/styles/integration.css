@@ -213,19 +213,19 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbstats dd { margin: 2px 0 0; font-family: var(--f-data); font-variant-numeric: tabular-nums; font-size: .9rem; }
 .kbhs { margin-top: 10px; display: grid; gap: 10px; }
 .kbbars { display: grid; gap: 6px; }
-.kbbar { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 6px; color: #fff; font: 700 .9rem/1.45 "PT Serif", serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kbbar { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 6px; color: #fff; font: 700 .9rem/1.45 var(--f-serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kbbar small { font-size: .85em; font-weight: 700; }
 .kbhdesc { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: start; column-gap: 10px; align-items: start; }
 .kbhrest { margin-top: 1.5em; }
-.kbmline { white-space: nowrap; font-family: "PT Serif", serif; font-size: .72rem; }
+.kbmline { white-space: nowrap; font-family: var(--f-serif); font-size: .72rem; }
 .labtip .kbmeta.kbmline, .labrace .kbmeta.kbmline { font-size: .9rem; }
 .kbmline + .kbmline { margin-top: 2px; }
 .kbhside { padding-left: 10px; border-left: 1px solid #555a63; }
 .kbhline { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .kbcard .kbupt { width: auto; }
 .kbcard .kbupt th, .kbcard .kbupt td { padding: 4px 2px; }
-.kbcard .kbupt thead th { font-family: "PT Serif", serif; letter-spacing: 0; }
-.kbcard .kbupt tbody td { font: 400 .72rem "PT Serif", serif; color: var(--muted); }
+.kbcard .kbupt thead th { font-family: var(--f-serif); letter-spacing: 0; }
+.kbcard .kbupt tbody td { font: 400 .72rem var(--f-serif); color: var(--muted); }
 .kbcard .kbupt th .kbinl { display: block; width: 16px; height: 16px; min-width: 16px; max-width: none; flex: none; margin: 0 auto; }
 .kbinl { width: 16px; height: 16px; vertical-align: -3px; image-rendering: auto; }
 .kbpair .kbsi.kbsm { width: 16px; height: 16px; margin: 0 2px; border-radius: 0; image-rendering: auto; }
@@ -233,12 +233,12 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbbar.hp { background: #3fa04c; }
 .kbbar.mp { background: #2b95f0; }
 .kbpairs { display: flex; flex-wrap: nowrap; gap: 6px 10px; }
-.kbpair { display: flex; align-items: center; gap: 6px; font: 700 .95rem/1 "PT Serif", serif; font-variant-numeric: tabular-nums; }
+.kbpair { display: flex; align-items: center; gap: 6px; font: 700 .95rem/1 var(--f-serif); font-variant-numeric: tabular-nums; }
 .kbpair .kbsi { width: 28px; height: 28px; border-radius: 4px; flex: none; }
 .kbattrs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; padding-top: 4px; }
 .kbattr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .kbattr .kbsi { width: 44px; height: 44px; border-radius: 5px; }
-.kbattr b { font: 700 1rem/1 "PT Serif", serif; font-variant-numeric: tabular-nums; }
+.kbattr b { font: 700 1rem/1 var(--f-serif); font-variant-numeric: tabular-nums; }
 .kbattr b small { font-size: 1em; font-weight: 700; }
 .kbattr.main b { color: var(--lab-gold, #f5c542); }
 .kbmain { padding: 0 5px; border-radius: 4px; background: var(--ember-soft); color: var(--ember); letter-spacing: 0; text-transform: none; }
@@ -350,7 +350,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labbpf:has([aria-pressed=true]) .labbpb[aria-pressed=false] { opacity: .4; }
 .labbpt > b { font-size: 15px; }
 @font-face { font-family: "Friz Quadrata Cyrillic"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-cyrillic.woff2) format("woff2"); font-display: swap; }
-.w3txt { font-family: "PT Serif", var(--f-body), serif; }
+.w3txt { font-family: var(--f-serif); }
 .ic.s28 { width: 28px; height: 28px; border-radius: 4px; }
 .ic.s50 { width: 50px; height: 50px; }
 .labstrip a { flex: none; display: block; line-height: 0; border-radius: 6px; outline: 2px solid transparent; opacity: .72; transition: opacity .15s, outline-color .15s; }
@@ -610,8 +610,8 @@ html.d2 .d2hero #h-meta .bars > .bar:nth-child(n+4) { display: none; }
 .mmr-league-icon{display:inline-block;flex:0 0 30px;width:30px;height:40px;background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;vertical-align:middle}.league-player-inline{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:9px!important;vertical-align:middle}.league-player-inline>.who{display:inline-flex!important;align-items:center!important;flex-wrap:wrap;gap:7px}.league-player-inline>.mmr-league-icon{margin:0!important}.league-player-inline .tag{white-space:nowrap}@media(max-width:600px){.mmr-league-icon{flex-basis:25px;width:25px;height:34px}.league-player-inline{gap:6px!important}}
 /* Dota-inspired player dossier with editable portrait and nationality. */
 .dota-profile .pside{border-top:2px solid #b9905e!important;background:linear-gradient(145deg,#26232b,#19191f)!important;padding:24px!important}.dota-profile .pname h1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:25px!important}.chosen-country{display:inline-flex;align-items:center}.chosen-country .cflag{width:25px;height:18px}.dota-profile .ava{border-radius:4px!important;width:148px!important;height:148px!important;margin:24px auto!important;background:#14151a!important;border:1px solid #ac875a77!important;box-shadow:0 10px 24px #0005!important;overflow:hidden;padding:8px!important}.custom-avatar{padding:0!important}.custom-profile-photo{display:block!important;width:100%!important;height:100%!important;object-fit:cover;border-radius:2px}.profile-bio{font-size:14px;color:#b9afa7;line-height:1.6;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 4px}.profile-editor{margin:18px 0;border:1px solid #a17a4c55;background:#16171d;border-radius:2px}.profile-editor summary{list-style:none;padding:13px 16px;cursor:pointer;font-size:14px;color:#ead6b7;background:linear-gradient(#3f3429,#26221e);border-bottom:1px solid #886a4344}.profile-editor summary::-webkit-details-marker{display:none}.profile-editor form{padding:16px;display:grid;gap:13px}.profile-editor label{display:grid;gap:8px;font-size:12px;color:#d1c2b0}.profile-editor input,.profile-editor textarea,.profile-editor select{width:100%;min-width:0;box-sizing:border-box;background:#23232b!important;color:#dfd8ce!important;border:1px solid #71604677!important;border-radius:2px!important;padding:10px!important}.profile-editor small{font-size:11px;color:#9d9287;line-height:1.5}.profile-editor .photo-preview{width:100px;height:100px;object-fit:cover;border:1px solid #b88b52}.profile-editor-actions{display:flex;gap:8px;flex-wrap:wrap}.profile-editor-actions button{font-size:12px!important;padding:9px 12px!important}.profile-save-status{font-size:12px;color:#dbbe91;line-height:1.5;margin:0}.dota-profile .slist{border:1px solid #78604433}.dota-profile .srow{background:#202028!important;border-bottom:1px solid #ffffff08}.dota-profile .ptabs button{border-radius:2px!important}.profile-editor summary:focus-visible{outline:2px solid #d7ad76;outline-offset:2px}@media(max-width:700px){.dota-profile .pside{padding:20px!important}}
-.profile-league-card{display:flex;align-items:center;gap:12px;padding:14px 12px;background:linear-gradient(120deg,#332b23,#1d1c23);border:1px solid #ad825044;margin:12px 0}.profile-league-card>.mmr-league-icon{flex-basis:42px;width:42px;height:56px}.profile-league-card>div{display:flex;flex-direction:column;gap:5px}.profile-league-card small{font-size:10px;color:#9d9081;letter-spacing:.05em}.profile-league-card strong{font-family:'PT Serif',Georgia,serif;font-size:18px;color:#dcc49f}.profile-league-card>b{margin-left:auto;color:#eee0c7;font-size:23px;font-weight:500;text-align:right}.profile-league-card>b small{display:block;margin-top:4px}
-.career-showcase{border:1px solid #93704740;background:linear-gradient(135deg,#262630,#181a21);margin-bottom:22px}.career-races header>span {font-size:9px;letter-spacing:.18em;color:#bc9a6c}.career-races{padding:22px 24px}.career-races header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:16px}.career-races header small{font-size:10px;color:#93909a}.career-race-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.career-race{display:flex;flex-direction:column;align-items:flex-start;gap:10px;position:relative;padding:18px;background:linear-gradient(140deg,#35313a,#202029);border:1px solid #9c805043;text-decoration:none!important;transition:border-color .2s,background .2s}.career-race:hover{border-color:#c69a60;background:#37303a}.career-race-no{position:absolute;right:13px;top:13px;font-size:10px;color:#867454;letter-spacing:.1em}.career-race img{border:1px solid #9e835746;box-shadow:0 5px 14px #0005}.career-race strong{font-family:'PT Serif',serif;color:#ddcdb6;font-size:16px}.career-race>span:not(.career-race-no){font-size:11px;color:#a29da7}.career-race>i{display:block;width:100%;height:3px;background:#11141a;margin-top:3px}.career-race>i>b{display:block;height:3px;background:linear-gradient(90deg,#856436,#d8b170)}.dota-profile .pmain .ptabs{padding:5px;background:#16171d;border:1px solid #7c634338;gap:5px}.dota-profile .pmain .ptabs button{background:transparent!important;border:0!important;color:#aaa1a0!important;font-size:13px!important;padding:12px 20px!important}.dota-profile .pmain .ptabs button[aria-selected=true]{color:#ecd2ac!important;background:linear-gradient(#4a3829,#30261e)!important;box-shadow:inset 0 1px #eac48a22}.dota-profile .pmain .panel{background:#1c1d25!important;border:1px solid #78644733!important;box-shadow:none!important}.dota-profile .pmain .htable th{background:#16181f!important;color:#a49d92!important;font-size:11px;letter-spacing:.07em}@media(max-width:800px){.career-races{padding:18px}.career-race-grid{gap:8px}.career-race{padding:12px}.career-race strong{font-size:13px}.career-race img{width:44px;height:44px}.career-races header{align-items:flex-start;flex-direction:column;gap:6px}.career-race>span:not(.career-race-no){font-size:10px}}
+.profile-league-card{display:flex;align-items:center;gap:12px;padding:14px 12px;background:linear-gradient(120deg,#332b23,#1d1c23);border:1px solid #ad825044;margin:12px 0}.profile-league-card>.mmr-league-icon{flex-basis:42px;width:42px;height:56px}.profile-league-card>div{display:flex;flex-direction:column;gap:5px}.profile-league-card small{font-size:10px;color:#9d9081;letter-spacing:.05em}.profile-league-card strong{font-family:var(--f-serif);font-size:18px;color:#dcc49f}.profile-league-card>b{margin-left:auto;color:#eee0c7;font-size:23px;font-weight:500;text-align:right}.profile-league-card>b small{display:block;margin-top:4px}
+.career-showcase{border:1px solid #93704740;background:linear-gradient(135deg,#262630,#181a21);margin-bottom:22px}.career-races header>span {font-size:9px;letter-spacing:.18em;color:#bc9a6c}.career-races{padding:22px 24px}.career-races header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:16px}.career-races header small{font-size:10px;color:#93909a}.career-race-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.career-race{display:flex;flex-direction:column;align-items:flex-start;gap:10px;position:relative;padding:18px;background:linear-gradient(140deg,#35313a,#202029);border:1px solid #9c805043;text-decoration:none!important;transition:border-color .2s,background .2s}.career-race:hover{border-color:#c69a60;background:#37303a}.career-race-no{position:absolute;right:13px;top:13px;font-size:10px;color:#867454;letter-spacing:.1em}.career-race img{border:1px solid #9e835746;box-shadow:0 5px 14px #0005}.career-race strong{font-family:var(--f-serif);color:#ddcdb6;font-size:16px}.career-race>span:not(.career-race-no){font-size:11px;color:#a29da7}.career-race>i{display:block;width:100%;height:3px;background:#11141a;margin-top:3px}.career-race>i>b{display:block;height:3px;background:linear-gradient(90deg,#856436,#d8b170)}.dota-profile .pmain .ptabs{padding:5px;background:#16171d;border:1px solid #7c634338;gap:5px}.dota-profile .pmain .ptabs button{background:transparent!important;border:0!important;color:#aaa1a0!important;font-size:13px!important;padding:12px 20px!important}.dota-profile .pmain .ptabs button[aria-selected=true]{color:#ecd2ac!important;background:linear-gradient(#4a3829,#30261e)!important;box-shadow:inset 0 1px #eac48a22}.dota-profile .pmain .panel{background:#1c1d25!important;border:1px solid #78644733!important;box-shadow:none!important}.dota-profile .pmain .htable th{background:#16181f!important;color:#a49d92!important;font-size:11px;letter-spacing:.07em}@media(max-width:800px){.career-races{padding:18px}.career-race-grid{gap:8px}.career-race{padding:12px}.career-race strong{font-size:13px}.career-race img{width:44px;height:44px}.career-races header{align-items:flex-start;flex-direction:column;gap:6px}.career-race>span:not(.career-race-no){font-size:10px}}
 /* Profile and match history share the document's single vertical scroll. */
 html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:start!important;max-height:none!important;height:auto!important;overflow:visible!important}html.d2 .profile>.pmain{max-height:none!important;height:auto!important;overflow:visible!important}.profile-platform-title,.pw3c>.lbl{display:block;margin:18px 0 10px!important;font-size:12px!important;font-weight:700;letter-spacing:.12em;color:#c8a97d!important}.pw3c{padding-top:16px!important;border-top:1px solid #93704844!important}.pw3c>small{display:block;padding-top:10px;font-size:11px}
 .header-profile-avatar{width:34px!important;height:34px!important;object-fit:cover;border-radius:3px}.header-profile-copy{display:flex;flex-direction:column;gap:4px;text-align:left}.header-profile-copy small{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:#aa8b69}.header-profile-copy b{font-size:13px;font-weight:600;color:#e9d5b5}
@@ -632,7 +632,7 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .profile-favorite-copy{padding:30px;z-index:2;align-self:center;min-width:0}
 .favorite-eyebrow{display:flex;align-items:center;gap:14px;font-size:9px;letter-spacing:.18em;color:#caa76b}
 .favorite-eyebrow b{font-size:12px;font-weight:400;border:1px solid #a8884b66;padding:5px}
-.profile-favorite h3{font:700 clamp(23px,2.3vw,35px)/1.15 'PT Serif',Georgia,serif;color:#f0e3ce;margin:20px 0 12px;overflow-wrap:anywhere}
+.profile-favorite h3{font:700 clamp(23px,2.3vw,35px)/1.15 var(--f-serif);color:#f0e3ce;margin:20px 0 12px;overflow-wrap:anywhere}
 .profile-favorite-copy>p{font-size:12px;color:#aaa4a0}
 .favorite-record{display:flex;gap:30px;margin:25px 0}
 .favorite-record>span{display:grid;gap:5px;font-size:10px;color:#a69c91}
@@ -657,7 +657,7 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 
 /* The unit a bonus brings, under the bonus text in the Races (beta) tooltip. */
 .labbunit { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
-.labbunit > b { color: var(--gold, #f5c542); font: 700 1rem/1.2 "PT Serif", serif; }
+.labbunit > b { color: var(--gold, #f5c542); font: 700 1rem/1.2 var(--f-serif); }
 .labbunit .kbhs { margin-top: 6px; }
 
 /* Statistics: games of both sources side by side. */
@@ -1391,8 +1391,8 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 .blauthn .blvn { color: inherit; font-weight: 600; text-decoration: none; }
 .blauthn .blvn:hover { text-decoration: underline; }
 
-/* Balance: the "Why" in a frame of its own, set off by separators, in PT Serif bold */
-.blreason { margin: 12px 0; padding: 10px 14px 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; background: rgba(255,255,255,.03); font: 700 1rem/1.55 "PT Serif", serif; }
+/* Balance: the "Why" in a frame of its own, set off by separators, in Friz Quadrata bold */
+.blreason { margin: 12px 0; padding: 10px 14px 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; background: rgba(255,255,255,.03); font: 700 1rem/1.55 var(--f-serif); }
 .blreason .blcmph { display: block; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line, rgba(255,255,255,.14)); }
 
 /* Balance: the voters beside the vote buttons */
@@ -1400,12 +1400,12 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 .blvbar > .blwhy { flex: 1 1 100%; }
 .blvbar > .blballots { margin: 0; flex: 1 1 auto; }
 
-/* Balance: the discussion in the voters' style, comments in PT Serif */
+/* Balance: the discussion in the voters' style, comments in Friz Quadrata */
 .blnotes li.bl-for { color: var(--good, #3fa04c); }
 .blnotes li .blvn { color: inherit; font-weight: 600; text-decoration: none; }
 .blnotes li .blvn:hover { text-decoration: underline; }
 .blnotes li .blri { width: 16px; height: 16px; align-self: center; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.blnotes li p { font-family: "PT Serif", serif; color: var(--fg, #eee); }
+.blnotes li p { font-family: var(--f-serif); color: var(--fg, #eee); }
 
 /* Balance: the author's nick as tall as its icon */
 .blauthor { font-size: 22px; line-height: 1; }
@@ -2835,3 +2835,9 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 /* Balance: the mark and patch filters between the kind tabs and the Approved/Done/Summary buttons */
 .blfilters { display: flex; gap: 8px; align-items: center; margin-left: auto; margin-right: 8px; }
 .blfilters select { min-width: 150px; max-width: 260px; }
+
+/* The site's serif text: Friz Quadrata CTT (Cyrillic and Latin), then Friz Quadrata Std. Replaces PT Serif. */
+@font-face { font-family: "FrizQuadrataCTT"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-ctt.ttf) format("truetype"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-std.otf) format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-bold.otf) format("opentype"); font-weight: 700; font-display: swap; }
+:root { --f-serif: "FrizQuadrataCTT", "Friz Quadrata Std", "Palatino Linotype", Georgia, serif; }

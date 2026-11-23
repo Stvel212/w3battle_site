@@ -1652,7 +1652,7 @@ Guitar Smash (Damage Spell)
 Stage Dive (Damage Spell)
 250-400 damage in 400 AoE and refresh all abilities
 (60 second cooldown)
-Type: Late Game Push`,i:188,x:["1.59b","tauren",198,0,790,658]},nftb:{k:"unit",n:"Veteran Headhunter",d:`Ranged Unit
+Type: Late Game Push`,i:188,x:["1.59b","tauren",198,0,790,856]},nftb:{k:"unit",n:"Veteran Headhunter",d:`Ranged Unit
 Strong Vs Spellcaster
 Weak Vs Melee Unit`,i:856},nftr:{k:"unit",n:"Sapper",d:`Ranged Unit
 Strong Vs Spellcaster
@@ -10100,10 +10100,10 @@ Unique Aura`,i:62},A1EA:{k:"aura",n:"Execution Aura",d:`Venthyr Warrior, Slaver,
 (does not affect Heroes and Ancients)
 (3500 range)
 
-Lane Push Aura`,i:11,x:["1.59b","venthyr",66,0,856,592]},A1EC:{k:"aura",n:"Soul Sacrifice Aura",d:`Every dying Blood Knight, Slaver and Soul Master explodes and deals 80 damage in 250 AoE.
+Lane Push Aura`,i:11,x:["1.59b","venthyr",66,0,856,724]},A1EC:{k:"aura",n:"Soul Sacrifice Aura",d:`Every dying Blood Knight, Slaver and Soul Master explodes and deals 80 damage in 250 AoE.
 (1500 range)
 
-Base Defence Aura`,i:63,x:["1.59b","venthyr",132,0,856,592]},A211:{k:"aura",n:"Fierce Sea Aura",d:`+2 HP/s unit regeneration, -15% dmg reduction
+Base Defence Aura`,i:63,x:["1.59b","venthyr",132,0,856,724]},A211:{k:"aura",n:"Fierce Sea Aura",d:`+2 HP/s unit regeneration, -15% dmg reduction
 x2 income from neutral buildings
 (doesn't affect Shrines)
 (doesn't affect enemy Special unit)

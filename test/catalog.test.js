@@ -150,3 +150,17 @@ test("a game's build is chosen as by listing every row's entries, which the page
   }
   assert.deepEqual([...chosen].sort(), builds.map(build => build.id).sort(), 'the games tried choose every build');
 });
+
+// A code's icon may be a cell of a knowledge base sprite (x: version, race file, left, top, sprite width and
+// height): the sprite's size is stored with it, so a rebuilt sprite (new icons make it taller) must be followed here.
+test('catalog icons from knowledge base sprites match the sprites as they are now', () => {
+  const kb = new URL('../public/assets/kb-v1/', import.meta.url), packs = {};
+  const cells = Object.entries(codes).filter(([, e]) => Array.isArray(e?.x));
+  assert.ok(cells.length > 0);
+  for (const [code, e] of cells) {
+    const [ver, file, left, top, w, h] = e.x;
+    const pack = packs[ver + '/' + file] ||= JSON.parse(fs.readFileSync(new URL(`${ver}/${file}.json`, kb), 'utf8'));
+    assert.deepEqual([w, h], [pack.sprite.w, pack.sprite.h], `${code}: the size of ${ver}/${file}.webp`);
+    assert.ok(Object.values(pack.icons).some(([x, y]) => x === left && y === top), `${code}: no icon at ${left},${top} of ${ver}/${file}`);
+  }
+});

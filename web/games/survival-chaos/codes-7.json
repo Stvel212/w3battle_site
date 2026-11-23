@@ -200,7 +200,7 @@
     "n": "The Rock God",
     "d": "E.T.C. replaces Spike\nSpecial Unit (Melee)\nGets special items at Lv4/8/14/20\nRole: Pusher\nCan learn:\nGroul (Damage Spell)\n250-400 damage, 14-26% slow in 300-600 AoE\n(45 second cooldown)\nGuitar Solo (Self Spell)\nheals 200 + 4-7% of max HP\n(25 second cooldown)\nGuitar Smash (Damage Spell)\n400-800 damage, 1.5s stun\n(affects Heroes and Special units only)\n(30-12 second cooldown)\nStage Dive (Damage Spell)\n250-400 damage in 400 AoE and refresh all abilities\n(60 second cooldown)\nType: Late Game Push",
     "i": 188,
-    "x": ["1.59b", "tauren", 198, 0, 790, 658]
+    "x": ["1.59b", "tauren", 198, 0, 790, 856]
   },
   "nftb": {
     "k": "unit",

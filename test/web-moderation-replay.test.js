@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ApiError, json } from '../src/http.js';
 import { webRoute } from '../src/web-router.js';
 import { fixture, webRequest } from './web-auth-helpers.js';
+import { REPLAY_KEEP, sweepReportReplays } from '../src/web-moderation-replay.js';
 
 async function send(env, request) {
   try {
@@ -79,4 +80,22 @@ test('a reason is a section of the rules: each one is taken, and the old ones ar
     assert.equal((await post(env, user, 'report', { ...report, reason })).status, 200, reason);
   assert.equal((await post(env, 'alice', 'report', { ...report, battletag: 'admin#1234', reason: 'afk' })).status, 400);
   assert.throws(() => env.db.prepare("UPDATE web_mod_reports SET reason='afk'").run(), /CHECK/);
+});
+
+test('a decided report\'s file is removed three months after the decision; its name stays, marked gone', async t => {
+  const env = await fixture(t);
+  env.REPLAYS = bucket();
+  const [a, b, c] = [await (await post(env, 'alice', 'report', report)).json(), await (await post(env, 'admin', 'report', report)).json(),
+    await (await post(env, 'owner', 'report', report)).json()].map(x => x.report);
+  for (const [user, r] of [['alice', a], ['admin', b], ['owner', c]]) await upload(env, user, `id=${r.id}&name=g${r.id}.w3g`, w3g());
+  await post(env, 'moderator', 'handle', { id: a.id, status: 'rejected' }), await post(env, 'moderator', 'handle', { id: b.id, status: 'resolved' });
+  await post(env, 'bob', 'appeal', { id: b.id, text: 'It was not me, look again.' });
+  const later = Date.now() + REPLAY_KEEP + 60000;
+  assert.equal(await sweepReportReplays(env.DB, env.REPLAYS, Date.now()), 0, 'not before three months');
+  assert.equal(await sweepReportReplays(env.DB, env.REPLAYS, later), 1, 'the rejected one; the appealed one waits, the open one too');
+  assert.equal(env.REPLAYS.objects.size, 2);
+  const card = (await (await call(env, '/moderation/queue', { user: 'admin' })).json()).reports.find(x => x.id === a.id);
+  assert.deepEqual(card.replay.file, { name: `g${a.id}.w3g`, size: 168, gone: true });
+  assert.equal((await call(env, `/moderation/replay/${a.id}`, { user: 'moderator' })).status, 404);
+  assert.equal((await upload(env, 'alice', `id=${a.id}`, w3g())).status, 409);
 });

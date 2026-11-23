@@ -100,3 +100,7 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .pill.mr-pause { color: #a8c256; }
 .pill.mr-cheat { color: #c46cff; }
 .pill.mr-other { color: var(--muted); }
+.modalso { display: grid; gap: 4px; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.modalso legend { padding: 0 4px; }
+.modalso label { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.modmuted { margin: 0; color: var(--bad); }

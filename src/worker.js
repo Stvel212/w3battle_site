@@ -1,4 +1,5 @@
 import {backfillStoreTranslations} from './web-store-translations.js';
+import { sweepReportReplays } from "./web-moderation-replay.js";
 import {
   ApiError,
   VERSION,
@@ -294,6 +295,8 @@ export default {
       await fillScrebornStatistics(primary(env));
       // After the import, so a W3Champions game it just brought in counts.
       await checkIntake(primary(env), env, Date.now()).catch(() => console.error("w3ladder_intake_check_failed"));
+      // The replays of reports decided three months ago (src/web-moderation-replay.js).
+      await sweepReportReplays(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_report_replay_sweep_failed"));
       // Last: the largest read of the hour, once a day.
       await backupDatabase(primary(env), env.REPLAYS);
     }

@@ -18,9 +18,23 @@ export function replayLink(value) {
   return url.href;
 }
 
-// What a report shows of its replay.
-export const replayView = r => r.replay_link || r.replay_key
-  ? { link: r.replay_link || null, file: r.replay_key ? { name: r.replay_name, size: r.replay_size } : null } : null;
+// What a report shows of its replay; a file cleared away keeps its name, marked gone.
+export const replayView = r => r.replay_link || r.replay_name
+  ? { link: r.replay_link || null, file: r.replay_name ? { name: r.replay_name, size: r.replay_size, ...(r.replay_key ? {} : { gone: true }) } : null } : null;
+
+// A decided report's file is kept three months after the decision (or after its appeal's), then
+// removed from the bucket; a report whose appeal waits keeps it. A few at a time, every hour.
+export const REPLAY_KEEP = 90 * 86400000;
+export async function sweepReportReplays(db, bucket, now = Date.now()) {
+  if (!bucket) return 0;
+  const { results } = await db.prepare(`SELECT id,replay_key FROM web_mod_reports WHERE replay_key IS NOT NULL AND status IN ('resolved','rejected')
+    AND appeal_status IS NOT 'open' AND MAX(COALESCE(handled_at,0),COALESCE(appeal_decided_at,0))<? ORDER BY id LIMIT 25`).bind(now - REPLAY_KEEP).all();
+  for (const row of results) {
+    await bucket.delete(row.replay_key);
+    await db.batch([db.prepare('UPDATE web_mod_reports SET replay_key=NULL WHERE id=? AND replay_key=?').bind(row.id, row.replay_key)]);
+  }
+  return results.length;
+}
 
 const fileName = value => {
   const name = String(value || '').replace(/[\x00-\x1f\x7f"\\/]/g, '').trim().slice(0, 120);
@@ -55,10 +69,10 @@ export async function uploadReportReplay(ctx) {
   const user = requireUser(ctx);
   if (!ctx.env.REPLAYS) throw new ApiError(404, 'replays_disabled');
   const id = integer(Number(ctx.url.searchParams.get('id') || 0), 1, Number.MAX_SAFE_INTEGER, 'report_not_found');
-  const row = await ctx.db.prepare('SELECT id,status,replay_key FROM web_mod_reports WHERE id=? AND game_id=? AND reporter_id=?')
+  const row = await ctx.db.prepare('SELECT id,status,replay_key,replay_name FROM web_mod_reports WHERE id=? AND game_id=? AND reporter_id=?')
     .bind(id, ctx.game, user.id).first();
   if (!row) throw new ApiError(404, 'report_not_found');
-  if (row.replay_key) throw new ApiError(409, 'replay_exists');
+  if (row.replay_key || row.replay_name) throw new ApiError(409, 'replay_exists');
   if (!['new', 'work'].includes(row.status)) throw new ApiError(409, 'report_decided');
   const bytes = await readBody(ctx.request);
   if (bytes.length < 68 || new TextDecoder('latin1').decode(bytes.subarray(0, MAGIC.length)) !== MAGIC) throw new ApiError(415, 'replay_type');

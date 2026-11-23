@@ -43,22 +43,32 @@ function recommendation(list, platform, without) {
   return { step, days: daysAt(platform, step), count: days.length, before: days.slice(0, 5), terms: termsFor(platform) };
 }
 
-// Beside each report in the queue: its punishment if it has one, else the term the site recommends.
-export async function punishmentsFor(ctx, reports) {
+// Beside each report in the queue: its punishment if it has one, else the term the site recommends
+// and the other reports on the player waiting on the same platform, which one punishment may answer
+// with it: those on the same game, or filed within a day of it, offered first (`same`). And the
+// player's site mute now, if they have one.
+export async function punishmentsFor(ctx, reports, reach) {
   const ids = JSON.stringify([...new Set(reports.map(r => r.punishment_id).filter(Boolean))]);
   const given = new Map((await ctx.db.prepare(`SELECT p.*,u.battletag AS by_tag,c.battletag AS cancelled_tag FROM web_mod_punishments p
     LEFT JOIN web_users u ON u.id=p.by_id LEFT JOIN web_users c ON c.id=p.cancelled_by WHERE p.id IN (SELECT value FROM json_each(?))`)
     .bind(ids).all()).results.map(p => [p.id, p]));
   const known = await offences(ctx, reports.map(r => r.target));
-  const accounts = new Set((await ctx.db.prepare(`SELECT lower(battletag) AS bt FROM web_users WHERE lower(battletag) IN (SELECT value FROM json_each(?))`)
-    .bind(JSON.stringify([...new Set(reports.map(r => r.target.toLowerCase()))])).all()).results.map(r => r.bt));
+  const tags = JSON.stringify([...new Set(reports.map(r => r.target.toLowerCase()))]), seen = reach(ctx, 'o');
+  const accounts = new Map((await ctx.db.prepare(`SELECT lower(battletag) AS bt,mute_until FROM web_users WHERE lower(battletag) IN (SELECT value FROM json_each(?))`)
+    .bind(tags).all()).results.map(r => [r.bt, r.mute_until > ctx.now ? r.mute_until : 0]));
+  const open = (await ctx.db.prepare(`SELECT o.id,o.target,o.platform,o.match_id,o.created_at FROM web_mod_reports o WHERE o.game_id=?
+    AND o.status IN ('new','work') AND o.punishment_id IS NULL AND o.appeal_status IS NOT 'open' AND lower(o.target) IN (SELECT value FROM json_each(?))
+    AND ${seen.sql} ORDER BY o.id LIMIT 500`).bind(ctx.game, tags, ...seen.values).all()).results;
+  const others = r => open.filter(o => o.id !== r.id && o.platform === r.platform && o.target.toLowerCase() === r.target.toLowerCase()).slice(0, 20)
+    .map(o => ({ id: o.id, match: o.match_id || null, created: o.created_at,
+      same: !!(r.match_id && o.match_id === r.match_id) || Math.abs(o.created_at - r.created_at) < DAY }));
   return new Map(reports.map(r => {
     const p = given.get(r.punishment_id);
     const punishment = p ? { id: p.id, days: p.days, step: p.step, auto: p.by_id === null, by: p.by_tag || null, at: p.created_at,
       muted: p.until > 0 ? p.until : 0, cancelled: p.cancelled_at || null, cancelledBy: p.cancelled_tag || null } : null;
     const rec = !p && r.status !== 'rejected' ? { ...recommendation(known.get(r.target.toLowerCase() + ' ' + r.platform) || [], r.platform, null),
-      account: accounts.has(r.target.toLowerCase()) } : null;
-    return [r.id, { punishment, rec }];
+      account: accounts.has(r.target.toLowerCase()), also: others(r) } : null;
+    return [r.id, { punishment, rec, muted: accounts.get(r.target.toLowerCase()) || 0 }];
   }));
 }
 
@@ -96,6 +106,14 @@ export async function punish(ctx, body, reach, read) {
   const answer = typeof body.answer === 'string' ? body.answer.replace(/\r\n?/g, '\n').trim() : '';
   if (answer.length > MAX_ANSWER || /[\x00-\x08\x0b-\x1f\x7f]/.test(answer)) throw new ApiError(400, 'bad_answer');
   const step = days === rec.days ? rec.step : LADDER.indexOf(days);
+  // The other reports on the same case this punishment answers too: the player's, on the platform, waiting.
+  if (body.also != null && (!Array.isArray(body.also) || body.also.length > 20)) throw new ApiError(400, 'bad_report');
+  const also = [...new Set((body.also || []).map(x => integer(x, 1, Number.MAX_SAFE_INTEGER, 'bad_report')))].filter(x => x !== id);
+  for (const other of also) {
+    const o = await read(other);
+    if (!o || o.target.toLowerCase() !== row.target.toLowerCase() || o.platform !== row.platform || o.punishment_id
+      || o.appeal_status === 'open' || !['new', 'work'].includes(o.status)) throw new ApiError(409, 'report_changed');
+  }
   const target = row.platform === 'bnet' ? await targetRow(ctx, row.target) : null;
   const until = row.platform === 'bnet' ? muteOf(ctx, target, days, authorityRank(ctx.user.role)) : 0;
   const k = key(), inWrite = reach(ctx, 'web_mod_reports'), guard = authority(ctx);
@@ -108,9 +126,13 @@ export async function punish(ctx, body, reach, read) {
     ctx.db.prepare(`UPDATE web_mod_reports SET status='resolved',resolution=?,handled_by=?,handled_at=?,updated_at=MAX(?,updated_at+1),
       punishment_id=(SELECT id FROM web_mod_punishments WHERE key=?) WHERE id=? AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
       .bind(answer, ctx.user.id, ctx.now, ctx.now, k, id, k),
+    ...(also.length ? [ctx.db.prepare(`UPDATE web_mod_reports SET status='resolved',resolution=?,handled_by=?,handled_at=?,updated_at=MAX(?,updated_at+1),
+      punishment_id=(SELECT id FROM web_mod_punishments WHERE key=?) WHERE id IN (SELECT value FROM json_each(?)) AND game_id=? AND punishment_id IS NULL
+      AND status IN ('new','work') AND appeal_status IS NOT 'open' AND ${inWrite.sql} AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
+      .bind(answer, ctx.user.id, ctx.now, ctx.now, k, JSON.stringify(also), ctx.game, ...inWrite.values, k)] : []),
     ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT ?,?,?,?,?,?
       WHERE EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
-      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id} ${row.platform}: ${term(days)[1]}${until ? ', muted' : ''}`, ctx.now, k),
+      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id}${also.map(x => ', #' + x).join('')} ${row.platform}: ${term(days)[1]}${until ? ', muted' : ''}`, ctx.now, k),
   ]);
   if (!made.meta.changes) throw new ApiError(409, 'report_changed');
   return { ok: true };

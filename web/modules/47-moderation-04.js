@@ -6,7 +6,8 @@
 const MOD_TERMS = { 0: ["предупреждение", "a warning"], 1: ["1 день", "1 day"], 3: ["3 дня", "3 days"], 7: ["7 дней", "7 days"], 14: ["14 дней", "14 days"],
   30: ["1 месяц", "1 month"], 90: ["3 месяца", "3 months"], 180: ["6 месяцев", "6 months"], 365: ["1 год", "1 year"], "-1": ["навсегда", "permanent"] };
 const modTerm = (days) => MOD_TERMS[days] ? uiText(MOD_TERMS[days][0], MOD_TERMS[days][1]) : esc(String(days));
-const modOnDay = (d) => esc(fdate(Date.parse(d + "T12:00:00Z")));
+// An earlier offence is a day, not a moment: its date, never "4 hours ago".
+const modOnDay = (d) => esc(new Date(d + "T12:00:00Z").toLocaleDateString(lang === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
 function modRecLine(r) {
   const p = r.punishment;
   if (p) {
@@ -19,7 +20,9 @@ function modRecLine(r) {
   const c = r.rec;
   if (!c || (r.appeal && r.appeal.status === "open")) return "";
   const note = r.platform === "w3c" ? modT("punW3c") : c.account ? modT("punBnet") : modT("punNoAccount");
-  return `<div class="modrec"><p class="small"><b>${modT("punRec")}:</b> ${modTerm(c.days)} — ${modT("punNth", { n: c.count + 1 })}${c.before.length ? ` (${modT("punBefore")}: ${c.before.map(modOnDay).join(", ")}${c.count > c.before.length ? ", …" : ""})` : ""}</p>
+  // The player's other reports waiting on the platform: those on the same game or of the same day ticked.
+  const also = (c.also || []).length ? `<fieldset class="modalso small"><legend>${modT("punAlso")}</legend>${c.also.map((o) => `<label><input type="checkbox" data-also="${o.id}"${o.same ? " checked" : ""}> #${o.id}${o.match ? ` · ${modT("game")} ${esc(o.match)}` : ""} · ${modDay(o.created)}${o.same ? ` <span class="muted">(${modT(o.match ? "punSameGame" : "punSameDay")})</span>` : ""}</label>`).join("")}</fieldset>` : "";
+  return `<div class="modrec">${r.muted ? `<p class="small modmuted">${modT(r.muted >= 8e15 ? "punMutedNowEver" : "punMutedNow", { d: esc(fdateFull(r.muted)) })}</p>` : ""}<p class="small"><b>${modT("punRec")}:</b> ${modTerm(c.days)} — ${modT("punNth", { n: c.count + 1 })}${c.before.length ? ` (${modT("punBefore")}: ${c.before.map(modOnDay).join(", ")}${c.count > c.before.length ? ", …" : ""})` : ""}</p>${also}
     <div class="modrecform"><label class="sr" for="modterm${r.id}">${modT("punTerm")}</label><select id="modterm${r.id}" data-term>${c.terms.map((d) => `<option value="${d}"${d === c.days ? " selected" : ""}>${modTerm(d)}${d === c.days ? " ★" : ""}</option>`).join("")}</select>
       <button type="button" class="btn primary" data-give>${modT("punGive")}</button><span class="muted small">${note}</span></div></div>`;
 }
@@ -54,7 +57,8 @@ function modPunishWire(box, d, reload) {
     };
     give && (give.onclick = () => {
       const answer = card.querySelector("[data-answer]");
-      send("punish", { id: r.id, days: +card.querySelector("[data-term]").value, answer: answer ? answer.value : "", updated: r.updated });
+      const also = [...card.querySelectorAll("[data-also]:checked")].map((x) => +x.dataset.also);
+      send("punish", { id: r.id, days: +card.querySelector("[data-term]").value, answer: answer ? answer.value : "", updated: r.updated, also });
     });
     undo && (undo.onclick = () => confirm(modT("punCancelAsk")) && send("punish/cancel", { id: +undo.dataset.uncancel }));
   });
@@ -66,7 +70,7 @@ const modSize = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.ma
 function modReplay(r, tag = "span") {
   const p = r.replay;
   if (!p) return "";
-  const what = p.file ? `<a href="/moderation/replay/${r.id}" download>${esc(p.file.name)}</a> <span class="muted">(${modSize(p.file.size)})</span>`
+  const what = p.file ? p.file.gone ? `${esc(p.file.name)} <span class="muted">(${modT("replayGone")})</span>` : `<a href="/moderation/replay/${r.id}" download>${esc(p.file.name)}</a> <span class="muted">(${modSize(p.file.size)})</span>`
     : `<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(p.link.replace(/^https:\/\//, "").slice(0, 60))}</a>`;
   return `<${tag} class="small modreplay">${modT("replay")}: ${what}</${tag}>`;
 }

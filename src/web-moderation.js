@@ -215,7 +215,7 @@ async function queue(ctx) {
     return !h || r.platform === 'w3c' ? h || null : { ...h, punishments: [], reports: 0, reporters: 0, passedOn: 0 };
   };
   // And its punishment, or the term the site recommends for it.
-  const punished = await punishmentsFor(ctx, results);
+  const punished = await punishmentsFor(ctx, results, reach);
   return { reports: results.map(r => ({ ...staffView(r, ctx.user), history: historyOf(r), ...punished.get(r.id) })),
     counts, total, page, pages, canRules: isAdmin(ctx.user), auto: { ...(await autoSetting(ctx)), canSwitch: isAdmin(ctx.user) } };
 }

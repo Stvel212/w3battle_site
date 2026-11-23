@@ -37,7 +37,7 @@ test('a report carries the recommended term: a warning first, then longer with e
   game(env, 'g1', ['alice#1234', 'bob#1234']), game(env, 'g2', ['admin#1234', 'bob#1234']);
   const first = await file(env, 'alice', 'bob#1234', 'g1');
   const rec = (await card(env, 'moderator', first.id)).rec;
-  assert.deepEqual(rec, { step: 0, days: 0, count: 0, before: [], terms: [0, 1, 3, 7], account: true }, 'a warning first');
+  assert.deepEqual(rec, { step: 0, days: 0, count: 0, before: [], terms: [0, 1, 3, 7], account: true, also: [] }, 'a warning first');
   assert.equal((await post(env, 'alice', 'punish', { id: first.id })).status, 403);
   assert.deepEqual(await (await post(env, 'moderator', 'punish', { id: first.id, answer: 'Warned.' })).json(), { ok: true });
   const given = await card(env, 'admin', first.id);
@@ -62,7 +62,7 @@ test('a report carries the recommended term: a warning first, then longer with e
   env.db.prepare("INSERT INTO players(id,battletag) VALUES('pl-carl','Carl#1111')").run();
   const w3c = await file(env, 'alice', 'Carl#1111', null, 'w3c', 'insult');
   assert.deepEqual((await card(env, 'moderator', w3c.id)).rec, { step: 2, days: 3, count: 2, before: ['2026-04-10', '2026-02-07'],
-    terms: [0, 1, 3, 7, 14, 30, 90, 180, 365, -1], account: false });
+    terms: [0, 1, 3, 7, 14, 30, 90, 180, 365, -1], account: false, also: [] });
   assert.equal((await post(env, 'moderator', 'punish', { id: w3c.id, days: -1 })).status, 403, 'a permanent ban is the admins\'');
   assert.equal((await post(env, 'admin', 'punish', { id: w3c.id, days: 30 })).status, 200, 'recorded: it is given on W3Champions');
   assert.equal(env.db.prepare("SELECT until FROM web_mod_punishments WHERE target='Carl#1111'").get().until, 0);
@@ -149,4 +149,25 @@ test('the W3Battle auto-moderation: off until an admin turns it on; then three p
   // Turned off again: nothing more.
   assert.deepEqual(await (await post(env, 'admin', 'auto', { bnet: false })).json(), { ok: true, auto: { bnet: false } });
   assert.deepEqual(env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'punish.auto_%' ORDER BY id").all().map(r => r.action), ['punish.auto_on', 'punish.auto_off']);
+});
+
+test('one punishment answers the reports on the same case: the game\'s, or those of the day; the player\'s mute shows on the card', async t => {
+  const env = await fixture(t);
+  game(env, 'g1', ['alice#1234', 'owner#1234', 'bob#1234']);
+  const a = await file(env, 'alice', 'bob#1234', 'g1'), b = await file(env, 'owner', 'bob#1234', 'g1'), c = await file(env, 'admin', 'bob#1234', null);
+  const other = await file(env, 'admin', 'alice#1234', null);
+  const rec = (await card(env, 'moderator', a.id)).rec;
+  assert.deepEqual(rec.also.map(o => [o.id, o.match, o.same]), [[b.id, 'g1', true], [c.id, null, true]]);
+  assert.equal((await post(env, 'moderator', 'punish', { id: a.id, days: 3, also: [b.id, other.id] })).status, 409, 'another player\'s report is not this case');
+  assert.equal((await post(env, 'moderator', 'punish', { id: a.id, days: 3, also: 'x' })).status, 400);
+  assert.equal((await post(env, 'moderator', 'punish', { id: a.id, days: 3, also: [b.id, c.id], answer: 'Left at minute five.' })).status, 200);
+  const cards = (await get(env, 'owner', 'queue')).reports.filter(r => r.target === 'bob#1234');
+  assert.deepEqual(cards.map(r => [r.status, r.answer, r.handler]), Array(3).fill(['resolved', 'Left at minute five.', 'moderator#1234']));
+  assert.equal(new Set(cards.map(r => r.punishment.id)).size, 1, 'one punishment, one offence');
+  assert.ok(cards.every(r => r.muted > Date.now() + 3 * DAY - 60000), 'the mute it set shows');
+  assert.equal(env.db.prepare("SELECT details FROM web_audit WHERE action='punish.give'").get().details, `#${a.id}, #${b.id}, #${c.id} bnet: a 3-day ban, muted`);
+  // The next report on the player: the second offence, not the fourth.
+  game(env, 'g2', ['alice#1234', 'bob#1234']);
+  const next = await file(env, 'alice', 'bob#1234', 'g2');
+  assert.deepEqual([(await card(env, 'moderator', next.id)).rec.count, (await card(env, 'moderator', next.id)).rec.also], [1, []]);
 });

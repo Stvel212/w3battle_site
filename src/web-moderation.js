@@ -202,8 +202,13 @@ async function queue(ctx) {
   const { results } = await ctx.db.prepare(`${QUEUE} WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`)
     .bind(...filter, PER_PAGE, (page - 1) * PER_PAGE).all();
   // Beside each report, what is known of the player from before and from the site (src/web-moderation-history.js).
+  // The file's history is of W3Champions alone (the owner, 2026-11-23): a Battle.net report has only the site's count.
   const known = await pastFor(ctx, results.map(r => r.target));
-  return { reports: results.map(r => ({ ...staffView(r, ctx.user), history: known.get(r.target.toLowerCase()) || null })),
+  const historyOf = r => {
+    const h = known.get(r.target.toLowerCase());
+    return !h || r.platform === 'w3c' ? h || null : { ...h, punishments: [], reports: 0, reporters: 0, passedOn: 0 };
+  };
+  return { reports: results.map(r => ({ ...staffView(r, ctx.user), history: historyOf(r) })),
     counts, total, page, pages, canRules: isAdmin(ctx.user) };
 }
 

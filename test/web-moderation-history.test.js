@@ -68,13 +68,14 @@ test('a history file with anything out of shape is refused whole', async t => {
 test('a report in the queue shows what is known of the player: from the file and from the site', async t => {
   const env = await fixture(t);
   await bring(env, 'admin');
-  const file = (user, battletag) => post(env, user, 'report', { battletag, platform: 'w3c', reason: 'leave', text: 'Left the game in minute five.' });
+  const file = (user, battletag, platform = 'w3c') => post(env, user, 'report', { battletag, platform, reason: 'leave', text: 'Left the game in minute five.' });
   const first = (await (await file('alice', 'BOB#1234')).json()).report;
   await post(env, 'moderator', 'handle', { id: first.id, status: 'resolved' });
-  await file('alice', 'bob#1234'), await file('moderator', 'admin#1234');
+  await file('alice', 'bob#1234'), await file('moderator', 'admin#1234'), await file('owner', 'bob#1234', 'bnet');
   const queue = await get(env, 'owner', 'queue');
-  const history = Object.fromEntries(queue.reports.map(r => [r.target + ' ' + r.status, r.history]));
-  assert.deepEqual(history['bob#1234 new'], { punishments: players[1].punishments, reports: 9, reporters: 7, passedOn: 2, site: 2, siteResolved: 1 });
+  const history = Object.fromEntries(queue.reports.map(r => [r.target + ' ' + r.status + (r.platform === 'bnet' ? ' bnet' : ''), r.history]));
+  assert.deepEqual(history['bob#1234 new'], { punishments: players[1].punishments, reports: 9, reporters: 7, passedOn: 2, site: 3, siteResolved: 1 });
   assert.deepEqual(history['bob#1234 resolved'], history['bob#1234 new']);
+  assert.deepEqual(history['bob#1234 new bnet'], { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 3, siteResolved: 1 }, 'the history is of W3Champions alone');
   assert.deepEqual(history['admin#1234 new'], { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 1, siteResolved: 0 }, 'the site\'s own count without a file');
 });

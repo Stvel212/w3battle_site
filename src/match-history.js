@@ -38,11 +38,16 @@ export const gameColumns = (m) => `COALESCE((SELECT g.game_name FROM bot_games g
 // still names it 1.59a (#2236 is the last game on 1.59a, #2239 the first on 1.59b).
 // Its own record stays as it reported it (bot-match-link compares it with the match);
 // the history shows the map that was played. It took up 1.59c at 18:47 UTC+2 on 24.11
-// (16:47 UTC; #4315 is the first game on it) and still names it 1.59b.
+// (16:47 UTC; #4315 is the first game on it), still under its 1.59a name.
 export const botMapSwitches = [{ from: "1.59a", to: "1.59b", since: "2026-11-16T02:10:00Z" },
   { from: "1.59b", to: "1.59c", since: "2026-11-24T16:47:00Z" }];
-const shownBot = (field) => botMapSwitches.reduce((sql, s) =>
-  `CASE WHEN g.map_version='${s.from}' AND g.started_at>='${s.since}' THEN replace(${sql},'${s.from}','${s.to}') ELSE ${sql} END`, `g.${field}`);
+// Each switch reads the version the earlier ones show: a bot that never renamed its
+// 1.59a map shows 1.59b from 16.11 and 1.59c from 24.11.
+const shownBot = (field) => botMapSwitches.reduce(({ version, shown }, s) => {
+  const on = `${version}='${s.from}' AND g.started_at>='${s.since}'`;
+  return { version: `CASE WHEN ${on} THEN '${s.to}' ELSE ${version} END`,
+    shown: `CASE WHEN ${on} THEN replace(${shown},'${s.from}','${s.to}') ELSE ${shown} END` };
+}, { version: "g.map_version", shown: `g.${field}` }).shown;
 
 export const visibleMatches = `WITH history AS (
   SELECT COALESCE(m.id,g.id) AS id,g.id AS game_id,m.id AS match_id,

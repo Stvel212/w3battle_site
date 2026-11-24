@@ -161,9 +161,9 @@ test("the bot's 1.59a games since it took up the 1.59b map show 1.59b; its own r
   assert.equal(bot.map_version, "1.59a");
 });
 
-test("the bot's 1.59b games since it took up the 1.59c map show 1.59c", async (t) => {
+test("the bot's games since it took up the 1.59c map show 1.59c, under its 1.59a or 1.59b name", async (t) => {
   const e = await environment(t);
-  const map_name = "Survival Chaos Reforged 1.59b Ranked", map_version = "1.59b";
+  let map_name = "Survival Chaos Reforged 1.59b Ranked", map_version = "1.59b";
   // The admin listed this map in the ranked maps; the migrations do not.
   e.db.prepare("INSERT OR IGNORE INTO ranked_maps(name,versions,session) VALUES(?,?,'mmr')").run(map_name, map_version);
   const game = async (id, at) => {
@@ -174,7 +174,12 @@ test("the bot's 1.59b games since it took up the 1.59c map show 1.59c", async (t
   };
   await game("bot-before-159c-01", "2026-11-24T16:44:35Z");
   await game("bot-after-159c-001", "2026-11-24T16:48:39Z");
+  [map_name, map_version] = ["Survival Chaos Reforged 1.59a Ranked", "1.59a"];
+  await game("bot-a-before-159c", "2026-11-24T16:44:35Z");
+  await game("bot-a-after-159c-1", "2026-11-24T16:48:39Z");
   const rows = Object.fromEntries((await history(e)).map((r) => [r.game_id, [r.map_version, r.map_name]]));
   assert.deepEqual(rows["bot-before-159c-01"], ["1.59b", "Survival Chaos Reforged 1.59b Ranked"]);
   assert.deepEqual(rows["bot-after-159c-001"], ["1.59c", "Survival Chaos Reforged 1.59c Ranked"]);
+  assert.deepEqual(rows["bot-a-before-159c"], ["1.59b", "Survival Chaos Reforged 1.59b Ranked"]);
+  assert.deepEqual(rows["bot-a-after-159c-1"], ["1.59c", "Survival Chaos Reforged 1.59c Ranked"]);
 });

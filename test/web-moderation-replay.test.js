@@ -112,3 +112,25 @@ test('the admin tab counts the reports waiting for the one asking: new ones and 
   await post(env, 'bob', 'appeal', { id: a.id, text: 'It was not me, look again.' });
   assert.deepEqual(await count('admin'), { new: 1, appeal: 1 });
 });
+
+test('the staff\'s statistics: decisions, punishments, appeals answered and overturned, by member, over a period', async t => {
+  const env = await fixture(t);
+  const stats = async (user, q = '') => { const r = await call(env, '/moderation/stats' + q, { user }); return r.status === 200 ? r.json() : r.status; };
+  assert.equal(await stats('alice'), 403);
+  assert.equal(await stats('admin', '?days=5'), 400);
+  const a = (await (await post(env, 'alice', 'report', report)).json()).report;
+  const b = (await (await post(env, 'owner', 'report', report)).json()).report;
+  (await (await post(env, 'admin', 'report', { ...report, battletag: 'alice#1234' })).json());
+  await post(env, 'moderator', 'punish', { id: a.id, days: 1 });
+  await post(env, 'moderator', 'handle', { id: b.id, status: 'rejected' });
+  await post(env, 'bob', 'appeal', { id: a.id, text: 'It was not me, look again.' });
+  await post(env, 'admin', 'appeal/decide', { id: a.id, decision: 'granted', answer: 'Fair.' });
+  const d = await stats('moderator');
+  assert.equal(d.days, 30);
+  assert.deepEqual(d.staff.map(x => [x.who, x.resolved, x.rejected, x.given, x.cancelled, x.judged, x.overturned]),
+    [['moderator#1234', 1, 1, 1, 1, 0, 1], ['admin#1234', 0, 0, 0, 0, 1, 0]]);
+  assert.ok(d.staff[0].wait >= 0);
+  assert.deepEqual([d.totals.filed, d.totals.waiting, d.totals.appeals], [3, 1, 0]);
+  assert.deepEqual(d.auto, { given: 0, cancelled: 0 });
+  assert.equal((await stats('admin', '?days=0')).days, 0);
+});

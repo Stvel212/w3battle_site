@@ -2,6 +2,7 @@ import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting,
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js';
 import { pastFor, pastImport, pastList } from './web-moderation-history.js';
+import { modStats } from './web-moderation-stats.js';
 import { replayLink, replayView, reportReplayFile, uploadReportReplay } from './web-moderation-replay.js';
 import { autoModerate, autoSetting, cancelForReport, cancelPunishment, punish, punishmentsFor, setAuto } from './web-moderation-punish.js';
 
@@ -342,6 +343,7 @@ export async function moderationRoute(context) {
     if (name === 'queue') return json(await queue(ctx));
     if (name === 'history') return json(await pastList(ctx));
     if (name === 'count') return json(await waiting(ctx));
+    if (name === 'stats') return json(await modStats(ctx));
     const replay = /^replay\/(\d{1,15})$/.exec(name);
     if (replay) return reportReplayFile(ctx, Number(replay[1]), reach);
     throw new ApiError(404, 'not_found');

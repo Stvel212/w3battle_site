@@ -169,6 +169,28 @@ const MOD_COPY = {
   noProof: ["Ни игры, ни реплея не приложено.", "Neither a game nor a replay is attached."],
   punScale: ["Шкала наказаний", "The scale of punishments"],
   tabCount: ["Новых жалоб: {n}, апелляций: {a}", "New reports: {n}, appeals: {a}"],
+  tpl: ["Шаблон", "Template"],
+  tplRule: ["Нарушение правила", "Rule broken"],
+  "tpl.noproof": ["Нет доказательств", "No evidence"],
+  "tpl.none": ["Нарушения нет", "No breach"],
+  ruleReport: ["Пожаловаться", "Report"],
+  stats: ["Статистика", "Statistics"],
+  statDays: ["{n} дней", "{n} days"],
+  statAll: ["Всё время", "All time"],
+  statWho: ["Модератор", "Moderator"],
+  statResolved: ["Решено", "Resolved"],
+  statRejected: ["Отклонено", "Rejected"],
+  statGiven: ["Наказаний", "Punishments"],
+  statCancelled: ["отменено {n}", "{n} taken back"],
+  statJudged: ["Апелляций рассмотрено", "Appeals answered"],
+  statOverturned: ["Решений отменено апелляцией", "Decisions overturned"],
+  statWait: ["Среднее время до решения", "Average time to decide"],
+  statSum: ["Подано жалоб за период: {f}. Ждут решения сейчас: {w}, апелляций: {a}. Среднее время до решения: {t}.", "Reports filed in the period: {f}. Waiting now: {w}, appeals: {a}. Average time to decide: {t}."],
+  statNone: ["За этот период решений нет.", "No decisions in this period."],
+  statLead: ["Время до решения — от подачи жалобы до решения по ней. «Решений отменено апелляцией» — жалобы этого модератора, где другой модератор удовлетворил апелляцию.", "The time to decide runs from the report's filing to the decision. «Decisions overturned»: this moderator's reports where another one granted the appeal."],
+  min: ["мин", "min"],
+  hrs: ["ч", "h"],
+  dys: ["дн", "d"],
   punAlso: ["Закрыть этим же наказанием другие жалобы на игрока (один случай — одно нарушение)", "Close the player's other reports with the same punishment (one case, one offence)"],
   punSameGame: ["та же игра", "the same game"],
   punSameDay: ["в тот же день", "the same day"],
@@ -259,6 +281,8 @@ async function modRulesTab(box, here) {
     box.innerHTML = `${modPlatformSwitch(MOD.platform)}<section class="panel modbox">${text ? `<div class="md">${mdHtml(text)}</div>` : `<div class="empty">${modT("rulesNone")}</div>`}
       <div class="modfoot">${rules.updated && text ? `<span class="muted small">${modT("rulesUpdated", { d: esc(fdateFull(rules.updated)) })}</span>` : "<span></span>"}
         ${d.canEdit ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</div></section>`;
+    // Each section that is a reason, with its button to the form (web/modules/47-moderation-05.js).
+    modRulesReport(box, MOD.platform);
     box.querySelectorAll("[data-platform]").forEach((b) => b.onclick = () => {
       MOD.platform = b.dataset.platform, store.set("modpf", MOD.platform), history.replaceState(history.state, "", "/moderation/" + MOD.platform), draw();
     });
@@ -278,7 +302,9 @@ async function modReportTab(box, here, target, gameId) {
   // A game the visitor did not play in is not taken into the form: the server would refuse it.
   const found = gameId ? (games || []).find((m) => m.id === gameId) : null, outsider = !!found && !found.players.some((x) => sameTag(x.tag, me()));
   const game = outsider ? null : found, others = game ? game.players.filter((x) => x.tag && !sameTag(x.tag, me())) : [];
-  const platform = game ? (matchPool(game) === "w3c" ? "w3c" : "bnet") : "";
+  // A rule's button names the reason and platform in the address.
+  const platform = game ? (matchPool(game) === "w3c" ? "w3c" : "bnet") : modAsked("platform", MOD_PLATFORMS), asked = modAsked("reason", MOD_REASONS);
+  MOD.ask = null;
   // Reports resolved against the visitor come first: an appeal is what they came for (web/modules/47-moderation-02.js).
   box.innerHTML = `${d.against.length ? `<section class="panel modbox"><h2>${modT("against")}</h2><p class="muted">${modT("againstLead")}</p><div id="modagainst" class="modcards"></div></section>` : ""}
     <section class="panel modbox"><h2>${modT("formTitle")}</h2><p class="muted">${modT("formLead")}</p>
@@ -287,7 +313,7 @@ async function modReportTab(box, here, target, gameId) {
         <label class="tf"><span>${modT("player")}</span>${others.length ? `<select name="battletag" required><option value="">${modT("choosePlayer")}</option>${others.map((x) => `<option value="${esc(x.tag)}">${esc(x.tag)}</option>`).join("")}</select>`
           : `<input name="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}" value="${esc(target || "")}">`}</label>
         <label class="tf"><span>${modT("platform")}</span><select name="platform" required><option value="">${modT("choose")}</option>${MOD_PLATFORMS.map((k) => `<option value="${k}"${k === platform ? " selected" : ""}>${MOD_PLATFORM_NAME[k]}</option>`).join("")}</select></label>
-        <label class="tf"><span>${modT("reason")}</span><select name="reason" required><option value="">${modT("choose")}</option>${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
+        <label class="tf"><span>${modT("reason")}</span><select name="reason" required><option value="">${modT("choose")}</option>${MOD_REASONS.map((k) => `<option value="${k}"${k === asked ? " selected" : ""}>${modT("r." + k)}</option>`).join("")}</select></label>
         <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}" value="${esc(outsider ? "" : gameId || "")}"></label>
         <label class="tf modwide" data-rp="w3c"><span>${modT("replayLink")}</span><input name="replay" type="url" maxlength="500" autocomplete="off" placeholder="https://w3champions.com/match/…"></label>
         <label class="tf modwide" data-rp="bnet"><span>${modT("replayFile")}</span><input name="replayfile" type="file" accept=".w3g"><small class="muted">${modT("replayFileTip")}</small></label>

@@ -67,7 +67,7 @@ function tdDraw() {
   nowEl.innerHTML = phase === "pick" ? `<div class="tdbig"><span>${t("tour.team.picks")}</span><b>${esc(tdName(T.teams[d.seq[d.pos]].captain))}</b><small>${t("tour.team.pickN", { n: d.pos + 1, of: d.seq.length })}</small></div>` : phase === "done" ? `<h3>${t("tour.team.done")}</h3>` : phase === "roll" ? `<h3>${t("tour.team.rollTitle")}</h3>` : `<h3>${t("tour.team.readyTitle")}</h3>`;
   let main = "";
   if (phase === "ready") {
-    main = `<ul class="tplist">${T.teams.map((tm, i) => `<li>${cap(tm)} ${tm.ready ? `<span class="pill ok">✓ ${t("tour.team.ready")}</span>` : `<span class="muted small">${t("tour.team.waiting")}</span>`}${me === i ? `<button type="button" class="btn ${tm.ready ? "ghost2" : "primary"} sm" data-ready="${tm.ready ? 0 : 1}">${tm.ready ? t("tour.team.notReady") : t("tour.team.readyBtn")}</button>` : ""}</li>`).join("")}</ul><p class="muted small">${t("tour.team.readyHint")}</p>`;
+    main = `<ul class="tplist">${T.teams.map((tm, i) => `<li>${cap(tm)} ${tm.ready ? `<span class="pill ok">✓ ${t("tour.team.ready")}</span>` : `<span class="muted small">${t("tour.team.waiting")}</span>`}${me === i ? `<button type="button" class="btn ${tm.ready ? "ghost2" : "primary"} sm" data-ready="${tm.ready ? 0 : 1}">${tm.ready ? t("tour.team.notReady") : t("tour.team.readyBtn")}</button>` : x.me && x.me.canManage && tm.captain ? `<button type="button" class="btn ${tm.ready ? "ghost2" : "primary"} sm" data-ready="${tm.ready ? 0 : 1}" data-rteam="${i}" title="${esc(t("tour.team.readyAdminTip"))}">${tm.ready ? t("tour.team.notReady") : t("tour.team.readyBtn")} · ${t("tour.team.asAdmin")}</button>` : ""}</li>`).join("")}</ul><p class="muted small">${t("tour.team.readyHint")}</p>`;
   } else if (phase === "roll") {
     main = `<ul class="tplist">${T.teams.map((tm, i) => `<li>${cap(tm)} <span class="tdroll">${tm.rolls.length ? tm.rolls.join(" → ") : "—"}</span>${tm.needsRoll && tm.rolls.length ? `<span class="muted small">${t("tour.team.tie")}</span>` : ""}${me === i && tm.needsRoll ? `<button type="button" class="btn primary sm" data-roll>${t("tour.team.roll")}</button>` : ""}</li>`).join("")}</ul><p class="muted small">${t("tour.team.rollHint")}</p>`;
   } else {
@@ -81,7 +81,7 @@ function tdDraw() {
   log.innerHTML = d ? d.log.map((e) => `<p class="tdl tdk-${e.k}"><span class="muted small">${new Date(e.at).toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Moscow" })}</span> ${tdLine(e)}</p>`).join("") : `<p class="muted small">${t("tour.team.chatWait")}</p>`;
   stick && (log.scrollTop = log.scrollHeight);
   $("#tdsay").hidden = !(d && me >= 0);
-  $("#tdmain").querySelectorAll("[data-ready]").forEach((b) => b.onclick = () => tdSend({ op: "ready", value: b.dataset.ready === "1" }, err));
+  $("#tdmain").querySelectorAll("[data-ready]").forEach((b) => b.onclick = () => tdSend({ op: "ready", value: b.dataset.ready === "1", ...(b.dataset.rteam !== undefined ? { team: +b.dataset.rteam } : {}) }, err));
   $("#tdmain").querySelectorAll("[data-resign]").forEach((b) => b.onclick = () => {
     if (b.dataset.sure !== "1") return void (b.dataset.sure = "1", b.textContent = t("adm.sure") + " " + b.textContent);
     tdSend({ op: "resign" }, err).then(() => tgo(TD.x.id, "info"));

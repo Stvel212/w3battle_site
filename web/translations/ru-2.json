@@ -302,6 +302,8 @@
       "ready": "Ready",
       "waiting": "ждём",
       "readyBtn": "Ready",
+      "asAdmin": "админ",
+      "readyAdminTip": "Нажать Ready вместо этого капитана",
       "notReady": "Отменить",
       "readyHint": "Когда все капитаны нажмут Ready, откроются роллы.",
       "rollTitle": "Роллы: чем больше число, тем раньше пик",

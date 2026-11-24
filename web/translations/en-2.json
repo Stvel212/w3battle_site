@@ -302,6 +302,8 @@
       "ready": "Ready",
       "waiting": "waiting",
       "readyBtn": "Ready",
+      "asAdmin": "admin",
+      "readyAdminTip": "Press Ready in place of this captain",
       "notReady": "Cancel",
       "readyHint": "When all captains press Ready, the rolls open.",
       "rollTitle": "Rolls: the higher the number, the earlier the pick",

@@ -383,7 +383,15 @@ async function teamSelf(ctx, body) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const t = await getTournament(ctx, body.id);
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
-    const type = teamCommand(t, user, body, ctx.now);
+    // An administrator presses Ready in place of a team's captain: {op: 'ready', team: index}.
+    let actor = user;
+    if (body.op === 'ready' && body.team !== undefined) {
+      if (!canManage(ctx.user)) throw new ApiError(403, 'forbidden');
+      const captain = Number.isInteger(body.team) ? t.teams?.[body.team]?.captain : null;
+      if (!captain) throw new ApiError(400, 'bad_teams');
+      actor = { ...user, bt: captain };
+    }
+    const type = teamCommand(t, actor, body, ctx.now);
     log(t, ctx, type, body.bt || body.rep || '');
     try {
       await saveTournament(ctx, t, 'tour.vote');

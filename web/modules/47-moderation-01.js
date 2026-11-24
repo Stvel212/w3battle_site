@@ -11,18 +11,21 @@ function modQueueCard(r) {
     // A report punished on stays resolved until the punishment is taken back.
     resolved: [b("resolved", "saveAnswer", "ghost"), ...(r.punishment && !r.punishment.cancelled ? [] : [b("new", "reopen", "ghost")])],
     rejected: [b("rejected", "saveAnswer", "ghost"), b("new", "reopen", "ghost")] }[r.status];
-  return `<article class="panel modcard" data-id="${r.id}">
+  // The card in parts under small headings: the report, what proves it, the player's past, the decision.
+  // A stripe on the left in the status' colour.
+  const proof = `${r.match ? `${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a>` : ""}${modReplay(r)}`;
+  return `<article class="panel modcard st-${esc(r.status)}" data-id="${r.id}">
     <div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
       ${modReason(r.reason)}<span class="small">${modT("from", { who: modPlayer(r.by) })}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
     <p class="modtext">${esc(r.text)}</p>
-    <p class="small modmeta">${r.match ? `${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a>` : ""}${modReplay(r)}
-      ${r.handler ? `<span class="muted">${modT("s." + r.status)}: ${modT("handled", { who: esc(r.handler.split("#")[0]), d: esc(fdateFull(r.handled)) })}</span>` : ""}</p>
-    ${modPastLine(r)}
-    ${modRecLine(r)}
+    ${r.handler ? `<p class="small muted">${modT("s." + r.status)}: ${modT("handled", { who: esc(r.handler.split("#")[0]), d: esc(fdateFull(r.handled)) })}</p>` : ""}
+    ${modSec("secProof", proof ? `<p class="small modmeta">${proof}</p>` : `<p class="small muted">${modT("noProof")}</p>`)}
+    ${modSec("secPast", modPastLine(r))}
+    <div class="modsec"><span class="modsec-h">${modT("secDecision")}</span>${modRecLine(r)}
     ${r.appeal && r.appeal.status === "open" ? `${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}${modJudgeBlock(r)}<p class="small muted">${modT("appealWaits")}</p>`
     : `${modJudgeBlock(r)}<label class="sr" for="modans${r.id}">${modT("answer")}</label>
     <textarea id="modans${r.id}" data-answer rows="2" maxlength="500" placeholder="${esc(modT("answerPh"))}">${esc(r.answer || "")}</textarea>
-    <div class="modacts">${acts.join("")}<a class="btn ghost2" href="/admin/users" data-punish="${esc(r.target)}">${modT("punish")}</a></div>`}</article>`;
+    <div class="modacts">${acts.join("")}</div>`}</div></article>`;
 }
 async function adModQueue(box) {
   const S = MOD.queue, d = await MODAPI(`queue?page=${S.page}&q=${encodeURIComponent(S.q)}${S.status ? "&status=" + S.status : ""}${S.platform ? "&platform=" + S.platform : ""}`);

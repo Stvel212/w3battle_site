@@ -99,3 +99,16 @@ test('a decided report\'s file is removed three months after the decision; its n
   assert.equal((await call(env, `/moderation/replay/${a.id}`, { user: 'moderator' })).status, 404);
   assert.equal((await upload(env, 'alice', `id=${a.id}`, w3g())).status, 409);
 });
+
+test('the admin tab counts the reports waiting for the one asking: new ones and appeals, never their own', async t => {
+  const env = await fixture(t);
+  const count = async (user) => { const r = await call(env, '/moderation/count', { user }); return r.status === 200 ? r.json() : r.status; };
+  assert.equal(await count('alice'), 403);
+  const a = (await (await post(env, 'alice', 'report', report)).json()).report;
+  await post(env, 'owner', 'report', { ...report, battletag: 'moderator#1234' });
+  assert.deepEqual(await count('moderator'), { new: 1, appeal: 0 }, 'not the report on themselves');
+  assert.deepEqual(await count('admin'), { new: 2, appeal: 0 });
+  await post(env, 'moderator', 'handle', { id: a.id, status: 'resolved' });
+  await post(env, 'bob', 'appeal', { id: a.id, text: 'It was not me, look again.' });
+  assert.deepEqual(await count('admin'), { new: 1, appeal: 1 });
+});

@@ -321,6 +321,15 @@ export async function reportNotices(ctx, user, seen, since) {
   return out;
 }
 
+// The reports waiting for the staff member asking: new ones and open appeals, among those they may see.
+async function waiting(ctx) {
+  requireStaff(ctx);
+  const seen = reach(ctx);
+  const row = await ctx.db.prepare(`SELECT COALESCE(SUM(r.status='new'),0) AS fresh,COALESCE(SUM(r.appeal_status='open'),0) AS appeals
+    FROM web_mod_reports r WHERE r.game_id=? AND ${seen.sql}`).bind(ctx.game, ...seen.values).first();
+  return { new: row.fresh, appeal: row.appeals };
+}
+
 export async function moderationRoute(context) {
   const path = context.url.pathname;
   if (!path.startsWith('/moderation/')) return null;
@@ -332,6 +341,7 @@ export async function moderationRoute(context) {
     if (name === 'mine') return json(await mine(ctx));
     if (name === 'queue') return json(await queue(ctx));
     if (name === 'history') return json(await pastList(ctx));
+    if (name === 'count') return json(await waiting(ctx));
     const replay = /^replay\/(\d{1,15})$/.exec(name);
     if (replay) return reportReplayFile(ctx, Number(replay[1]), reach);
     throw new ApiError(404, 'not_found');

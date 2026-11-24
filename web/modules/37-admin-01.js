@@ -16,6 +16,8 @@ pages.admin = async function(tab, sub) {
 
     <nav class="mgtabs" role="tablist">${ATABS.filter(adTabShown).map((k) => `<a role="tab" href="/admin/${k}" aria-selected="${AD.tab === k}" data-at="${k}">${adIcon(k)}<span>${t("adm.tabs." + k)}</span></a>`).join("")}</nav>
     <div id="mgbody">${loadingBox()}</div></main></div>`, document.title = `${t("adm.title")} — W3Battle`;
+  // What waits in the Moderation tab, on its corner (web/modules/47-moderation-04.js).
+  modTabCount();
   try {
     await { overview: adOverview, data: adData, tours: adTours, season: adSeason, store: adStore, streams: adStreams, map: adMap, staff: adStaff, users: adUsers, moderation: adModeration, forum: adForum, chat: adChat, log: adLog }[AD.tab]($("#mgbody"));
   } catch (e) {

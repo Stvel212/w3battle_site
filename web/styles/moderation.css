@@ -104,3 +104,20 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .modalso legend { padding: 0 4px; }
 .modalso label { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .modmuted { margin: 0; color: var(--bad); }
+/* The queue's card: a stripe in the status' colour; its parts under small headings. */
+html .modlist > .panel.modcard.st-new { border-left: 4px solid var(--bad); }
+html .modlist > .panel.modcard.st-work { border-left: 4px solid var(--gold); }
+html .modlist > .panel.modcard.st-resolved { border-left: 4px solid var(--good, #4cc38a); }
+html .modlist > .panel.modcard.st-rejected { border-left: 4px solid var(--line); }
+.modsec { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.modsec-h { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.modsec > p { margin: 0; }
+/* The scale of terms. */
+.modladder { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.modladder li { min-width: 34px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; text-align: center; font-size: .78rem; color: var(--muted); }
+.modladder li.past { background: rgba(238, 106, 85, .16); border-color: transparent; color: var(--fg); }
+.modladder li.on { border-color: var(--ember); box-shadow: 0 0 0 2px var(--ember-soft); color: var(--fg); font-weight: 700; }
+.modladder li.off { opacity: .35; text-decoration: line-through; }
+/* The admin tab's count of reports waiting, in its corner: the tabs' row scrolls, so it stays inside. */
+.mgtabs [data-at="moderation"] { position: relative; }
+.mgbadge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; pointer-events: none; }

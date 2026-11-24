@@ -8,6 +8,13 @@ const MOD_TERMS = { 0: ["предупреждение", "a warning"], 1: ["1 д�
 const modTerm = (days) => MOD_TERMS[days] ? uiText(MOD_TERMS[days][0], MOD_TERMS[days][1]) : esc(String(days));
 // An earlier offence is a day, not a moment: its date, never "4 hours ago".
 const modOnDay = (d) => esc(new Date(d + "T12:00:00Z").toLocaleDateString(lang === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
+// A part of a report's card under its small heading; nothing when it has nothing to show.
+const modSec = (key, html) => html ? `<div class="modsec"><span class="modsec-h">${modT(key)}</span>${html}</div>` : "";
+// The scale of terms as steps: those the player's earlier offences climbed filled, the term chosen lit,
+// those the platform does not have (W3Battle: over 7 days) dimmed. It follows the term chosen.
+const MOD_LADDER = [0, 1, 3, 7, 14, 30, 90, 180, 365, -1];
+const MOD_STEP = [["пред.", "warn"], ["1д", "1d"], ["3д", "3d"], ["7д", "7d"], ["14д", "14d"], ["1м", "1m"], ["3м", "3m"], ["6м", "6m"], ["1г", "1y"], ["∞", "∞"]];
+const modLadder = (c) => `<ol class="modladder" aria-label="${esc(modT("punScale"))}">${MOD_LADDER.map((d, i) => `<li class="${[i < c.count ? "past" : "", c.terms.includes(d) ? "" : "off", d === c.days ? "on" : ""].filter(Boolean).join(" ")}" data-d="${d}" title="${esc(modTerm(d))}">${uiText(MOD_STEP[i][0], MOD_STEP[i][1])}</li>`).join("")}</ol>`;
 function modRecLine(r) {
   const p = r.punishment;
   if (p) {
@@ -22,7 +29,7 @@ function modRecLine(r) {
   const note = r.platform === "w3c" ? modT("punW3c") : c.account ? modT("punBnet") : modT("punNoAccount");
   // The player's other reports waiting on the platform: those on the same game or of the same day ticked.
   const also = (c.also || []).length ? `<fieldset class="modalso small"><legend>${modT("punAlso")}</legend>${c.also.map((o) => `<label><input type="checkbox" data-also="${o.id}"${o.same ? " checked" : ""}> #${o.id}${o.match ? ` · ${modT("game")} ${esc(o.match)}` : ""} · ${modDay(o.created)}${o.same ? ` <span class="muted">(${modT(o.match ? "punSameGame" : "punSameDay")})</span>` : ""}</label>`).join("")}</fieldset>` : "";
-  return `<div class="modrec">${r.muted ? `<p class="small modmuted">${modT(r.muted >= 8e15 ? "punMutedNowEver" : "punMutedNow", { d: esc(fdateFull(r.muted)) })}</p>` : ""}<p class="small"><b>${modT("punRec")}:</b> ${modTerm(c.days)} — ${modT("punNth", { n: c.count + 1 })}${c.before.length ? ` (${modT("punBefore")}: ${c.before.map(modOnDay).join(", ")}${c.count > c.before.length ? ", …" : ""})` : ""}</p>${also}
+  return `<div class="modrec">${r.muted ? `<p class="small modmuted">${modT(r.muted >= 8e15 ? "punMutedNowEver" : "punMutedNow", { d: esc(fdateFull(r.muted)) })}</p>` : ""}<p class="small"><b>${modT("punRec")}:</b> ${modTerm(c.days)} — ${modT("punNth", { n: c.count + 1 })}${c.before.length ? ` (${modT("punBefore")}: ${c.before.map(modOnDay).join(", ")}${c.count > c.before.length ? ", …" : ""})` : ""}</p>${modLadder(c)}${also}
     <div class="modrecform"><label class="sr" for="modterm${r.id}">${modT("punTerm")}</label><select id="modterm${r.id}" data-term>${c.terms.map((d) => `<option value="${d}"${d === c.days ? " selected" : ""}>${modTerm(d)}${d === c.days ? " ★" : ""}</option>`).join("")}</select>
       <button type="button" class="btn primary" data-give>${modT("punGive")}</button><span class="muted small">${note}</span></div></div>`;
 }
@@ -43,6 +50,8 @@ function modPunishWire(box, d, reload) {
   });
   box.querySelectorAll(".modcard").forEach((card) => {
     const r = d.reports.find((x) => x.id === +card.dataset.id), give = card.querySelector("[data-give]"), undo = card.querySelector("[data-uncancel]");
+    const term = card.querySelector("[data-term]");
+    term && (term.onchange = () => card.querySelectorAll(".modladder li").forEach((li) => li.classList.toggle("on", li.dataset.d === term.value)));
     const send = async (path, body) => {
       card.querySelectorAll("button,select").forEach((x) => x.disabled = !0);
       try {
@@ -92,5 +101,19 @@ async function modReplayUpload(form, report) {
     return "";
   } catch {
     return modT("e.other");
+  }
+}
+// The admin panel's Moderation tab carries the number of reports waiting: new ones and appeals.
+// A badge over the tab's corner, so nothing moves when it comes.
+async function modTabCount() {
+  const tab = document.querySelector('.mgtabs [data-at="moderation"]');
+  if (!tab) return;
+  try {
+    const c = await MODAPI("count"), n = c.new + c.appeal;
+    if (!n || !tab.isConnected) return;
+    const b = document.createElement("span");
+    b.className = "mgbadge", b.textContent = n > 99 ? "99+" : String(n), b.title = modT("tabCount", { n: c.new, a: c.appeal });
+    tab.append(b);
+  } catch {
   }
 }

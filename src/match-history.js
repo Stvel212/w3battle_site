@@ -37,8 +37,10 @@ export const gameColumns = (m) => `COALESCE((SELECT g.game_name FROM bot_games g
 // The hosting bot (Deadnoobs) took up the 1.59b map at about 02:10 UTC on 16.11 but
 // still names it 1.59a (#2236 is the last game on 1.59a, #2239 the first on 1.59b).
 // Its own record stays as it reported it (bot-match-link compares it with the match);
-// the history shows the map that was played.
-export const botMapSwitches = [{ from: "1.59a", to: "1.59b", since: "2026-11-16T02:10:00Z" }];
+// the history shows the map that was played. It took up 1.59c at 18:47 UTC+2 on 24.11
+// (16:47 UTC; #4315 is the first game on it) and still names it 1.59b.
+export const botMapSwitches = [{ from: "1.59a", to: "1.59b", since: "2026-11-16T02:10:00Z" },
+  { from: "1.59b", to: "1.59c", since: "2026-11-24T16:47:00Z" }];
 const shownBot = (field) => botMapSwitches.reduce((sql, s) =>
   `CASE WHEN g.map_version='${s.from}' AND g.started_at>='${s.since}' THEN replace(${sql},'${s.from}','${s.to}') ELSE ${sql} END`, `g.${field}`);
 

@@ -160,3 +160,21 @@ test("the bot's 1.59a games since it took up the 1.59b map show 1.59b; its own r
   const bot = await (await worker.fetch(request("/v1/bot/games/bot-after-159b-001"), e)).json();
   assert.equal(bot.map_version, "1.59a");
 });
+
+test("the bot's 1.59b games since it took up the 1.59c map show 1.59c", async (t) => {
+  const e = await environment(t);
+  const map_name = "Survival Chaos Reforged 1.59b Ranked", map_version = "1.59b";
+  // The admin listed this map in the ranked maps; the migrations do not.
+  e.db.prepare("INSERT OR IGNORE INTO ranked_maps(name,versions,session) VALUES(?,?,'mmr')").run(map_name, map_version);
+  const game = async (id, at) => {
+    const data = { ...registration(id), map_name, map_version, packet_version: 4 };
+    const s = { ...data, ...(await (await send(e, "/v1/ladder/sessions", data)).json()) };
+    const body = start(s, { map_name, map_version, game_id: id, started_at_ms: Date.parse(at) });
+    assert.equal((await send(e, "/v1/bot/games", body)).status, 201);
+  };
+  await game("bot-before-159c-01", "2026-11-24T16:44:35Z");
+  await game("bot-after-159c-001", "2026-11-24T16:48:39Z");
+  const rows = Object.fromEntries((await history(e)).map((r) => [r.game_id, [r.map_version, r.map_name]]));
+  assert.deepEqual(rows["bot-before-159c-01"], ["1.59b", "Survival Chaos Reforged 1.59b Ranked"]);
+  assert.deepEqual(rows["bot-after-159c-001"], ["1.59c", "Survival Chaos Reforged 1.59c Ranked"]);
+});

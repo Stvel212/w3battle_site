@@ -551,7 +551,7 @@
       "tester": "Tester",
       "helper": "Helper",
       "lobbyAdmin": "Bot lobby admin",
-      "lobbyAdminHint": "Can ?kick, ?stop, ?reserve in the bot lobbies"
+      "lobbyAdminHint": "Can -kick, -stop and -start. Ban/unban requires a website moderator role."
     },
     "emoji": {
       "title": "Emoji",

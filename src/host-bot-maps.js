@@ -3,6 +3,7 @@ import { assertMutation, integer, requirePosting, requireStaff } from './web-com
 import { refreshIdentity } from './web-auth-identity.js';
 import { authority } from './web-admin-mutations.js';
 import { pinHostMap } from './host-bot-files.js';
+import {botGameBanState,lobbyGameBan} from './game-ban-moderation.js';
 
 const BOT = 'bot1', GAME = 'survival-chaos';
 const ACTIVE = ['queued','downloading','waiting','applying','verifying','rolling_back'];
@@ -134,6 +135,8 @@ export async function hostBotAgent(request,env,db,url) {
   if (!/^Bearer [a-f0-9]{64}$/.test(header)) throw new ApiError(401,'agent_authentication_required');
   const b=await bot(db);
   if (!b.token_hash || await digest(header.slice(7))!==b.token_hash) throw new ApiError(401,'invalid_agent_key');
+  if(action==='/moderation' && request.method==='GET')return json(await botGameBanState(env,db,now));
+  if(action==='/moderation' && request.method==='POST')return json(await lobbyGameBan(request,env,db,await readJson(request),now));
   if (action==='/heartbeat' && request.method==='POST') {
     const report=cleanReport(await readJson(request));
     await db.batch([db.prepare('UPDATE host_bots SET seen_at=?,report=? WHERE id=?').bind(now,JSON.stringify(report),BOT)]);

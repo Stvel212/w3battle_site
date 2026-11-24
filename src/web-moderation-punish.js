@@ -7,7 +7,8 @@ import { authorityRank, ownerIds, roleRank } from './web-auth-identity.js';
 // no term is longer than 7 days. An offence is counted once a day: the channel's moderators often
 // wrote several lines on one player on one day. A W3Champions punishment is given on W3Champions by
 // the moderator; the site records it. A W3Battle one also mutes the player on the site (chat, forum,
-// tournaments) if they have an account here; it does not keep them out of games.
+// tournaments) if they have an account here and enters the legacy game-ban list.
+// Direct game bans/unbans are independent (game-ban-moderation.js); a game-only unban preserves this mute.
 export const LADDER = Object.freeze([0, 1, 3, 7, 14, 30, 90, 180, 365, -1]);
 export const BNET_MAX = 7, AUTO_REPORTERS = 3, AUTO_GAMES = 2, AUTO_WINDOW = 7 * 86400000;
 const DAY = 86400000, MAX_ANSWER = 500;

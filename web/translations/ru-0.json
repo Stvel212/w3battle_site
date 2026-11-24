@@ -551,7 +551,7 @@
       "tester": "Тестер",
       "helper": "Помощник",
       "lobbyAdmin": "Админ лобби бота",
-      "lobbyAdminHint": "Может ?kick, ?stop, ?reserve в лобби ботов"
+      "lobbyAdminHint": "Может -kick, -stop и -start. Бан и разбан требуют роли модератора сайта."
     },
     "emoji": {
       "title": "Смайлы",

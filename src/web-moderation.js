@@ -5,6 +5,7 @@ import { pastFor, pastImport, pastList } from './web-moderation-history.js';
 import { modStats } from './web-moderation-stats.js';
 import { replayLink, replayView, reportReplayFile, uploadReportReplay } from './web-moderation-replay.js';
 import { autoModerate, autoSetting, cancelForReport, cancelPunishment, punish, punishmentsFor, setAuto } from './web-moderation-punish.js';
+import {changeGameBan,gameBanList} from './game-ban-moderation.js';
 
 // The Moderation page, by platform (W3Champions, Battle.net). Rules: for each platform one
 // Markdown text per language, written by the admins and read by everyone. Reports: a signed-in player reports another player (a reason, what
@@ -338,6 +339,7 @@ export async function moderationRoute(context) {
   await refreshIdentity(ctx);
   const name = path.slice('/moderation/'.length);
   if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
+    if (name === 'game-bans') return json(await gameBanList(ctx));
     if (name === 'rules') return json(await rules(ctx));
     if (name === 'mine') return json(await mine(ctx));
     if (name === 'queue') return json(await queue(ctx));
@@ -348,6 +350,7 @@ export async function moderationRoute(context) {
     if (replay) return reportReplayFile(ctx, Number(replay[1]), reach);
     throw new ApiError(404, 'not_found');
   }
+  if(name==='game-bans')return json(await changeGameBan(ctx,await readJson(ctx.request)));
   if (name === 'rules') return json(await saveRules(ctx, await readJson(ctx.request, 262144)));
   // The replay's bytes, not JSON.
   if (name === 'report/replay') return json(await uploadReportReplay(ctx));

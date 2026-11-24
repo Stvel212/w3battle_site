@@ -84,6 +84,7 @@ pages.player = async function(tag) {
         ${REG_OK ? `<div class="regline ${isReg(realTag) ? "yes" : "no"}">${isReg(realTag) ? `${VB_OK}<span><b>${t("reg.yes")}</b>${regSince(realTag) ? `<small>${t("reg.since", { d: regSince(realTag) })}</small>` : ""}</span>` : `${VB_NO}<span><b>${t("reg.noShort")}</b><small>${t("reg.no")}</small></span>`}</div>` : ""}
         ${isMe ? discordBox() : ""}
         ${isMe ? `<button class="btn ghost2 wide" id="plogout" type="button">${t("cab.logout")}</button>` : ""}
+        ${!isMe && ['moderator','admin','owner'].includes(AUTH.user?.role) ? `<a class="btn ghost2 wide" href="/admin/moderation/bans?player=${encodeURIComponent(realTag)}">${uiText('Бан / разблокировка в играх бота','Bot game ban / unban')}</a>` : ''}
         ${!isMe && (AUTH.user || !AUTH.checked) ? `<a class="btn ghost2 wide preport" href="${href("moderation", "report", realTag)}"${AUTH.user ? "" : ' style="visibility:hidden" aria-hidden="true" tabindex="-1"'}>${modT("report")}</a>` : ""}
       </aside>
       <section class="pmain">

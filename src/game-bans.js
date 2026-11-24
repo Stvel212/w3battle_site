@@ -15,11 +15,18 @@ const RUNNING = `platform='bnet' AND cancelled_at IS NULL
 export async function activeBans(db, now = Date.now(), game = DEFAULT_GAME, tags = null) {
   const only = tags ? ` AND lower(target) IN (SELECT value FROM json_each(?))` : "";
   const values = [game, now, ...(tags ? [JSON.stringify([...new Set(tags.map(t => String(t).toLowerCase()))])] : [])];
-  const { results } = await db.prepare(`SELECT target,
-      MAX(CASE WHEN days=-1 THEN 1 ELSE 0 END) AS permanent,
-      MAX(CASE WHEN days>0 THEN created_at + days*${DAY} END) AS ends
-    FROM web_mod_punishments WHERE game_id=? AND ${RUNNING}${only}
-    GROUP BY lower(target) ORDER BY lower(target)`).bind(...values).all();
+  const { results } = await db.prepare(`WITH lifted AS (
+      SELECT lower(target) AS tag,MAX(rowid) AS sequence,MAX(created_at) AS at FROM web_game_ban_events
+      WHERE game_id=? AND action='unban' GROUP BY lower(target)
+    ), candidates AS (
+      SELECT p.target,CASE WHEN p.days=-1 THEN 1 ELSE 0 END AS permanent,
+        CASE WHEN p.days>0 THEN p.created_at+p.days*${DAY} END AS ends
+      FROM web_mod_punishments p LEFT JOIN lifted l ON l.tag=lower(p.target)
+      WHERE p.game_id=? AND ${RUNNING} AND p.created_at>COALESCE(l.at,-1)
+      UNION ALL SELECT e.target,0,e.until FROM web_game_ban_events e LEFT JOIN lifted l ON l.tag=lower(e.target)
+      WHERE e.game_id=? AND e.action='ban' AND e.until>? AND e.rowid>COALESCE(l.sequence,0)
+    ) SELECT target,MAX(permanent) AS permanent,MAX(ends) AS ends FROM candidates WHERE 1=1${only}
+    GROUP BY lower(target) ORDER BY lower(target)`).bind(game,game,now,game,now,...(tags?[values[2]]:[])).all();
   return results.map(r => ({ battletag: r.target, until: r.permanent ? null : r.ends }));
 }
 

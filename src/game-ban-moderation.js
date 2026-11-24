@@ -1,0 +1,77 @@
+import {ApiError,digest} from './http.js';
+import {assertMutation,DEFAULT_GAME,requirePosting,requireStaff,textField} from './web-common.js';
+import {authority,moderatedWrite} from './web-admin-mutations.js';
+import {ownerIds,webIdentity} from './web-auth-identity.js';
+import {activeBans} from './game-bans.js';
+
+const TAG=/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u;
+export async function gameBanList(ctx) {
+  requireStaff(ctx);
+  const {results:history}=await ctx.db.prepare(`SELECT e.id,e.target,e.action,e.until,e.reason,e.source,e.lobby,e.created_at,u.battletag AS by_tag
+    FROM web_game_ban_events e JOIN web_users u ON u.id=e.actor_id WHERE e.game_id=? ORDER BY e.rowid DESC LIMIT 100`).bind(ctx.game).all();
+  const bot=await ctx.db.prepare("SELECT moderation_seen_at FROM host_bots WHERE id='bot1'").first();
+  return {now:ctx.now,bans:await activeBans(ctx.db,ctx.now,ctx.game),history,bot:{online:!!bot?.moderation_seen_at&&ctx.now-bot.moderation_seen_at<45000,seen:bot?.moderation_seen_at||null}};
+}
+
+// SQL checks both identities at the instant of the write, including concurrent role changes.
+function targetGuard(ctx,tag) {
+  return {sql:`NOT EXISTS(SELECT 1 FROM web_users t WHERE t.battletag=? AND
+    (t.id=? OR t.id IN (SELECT value FROM json_each(?)) OR
+    (?=0 AND COALESCE((SELECT role FROM web_users WHERE id=?),'')<>'admin' AND t.role IS NOT NULL)))`,
+    values:[tag,ctx.user.id,JSON.stringify(ownerIds(ctx.env)),ownerIds(ctx.env).includes(ctx.user.id)?1:0,ctx.user.id]};
+}
+
+export async function changeGameBan(ctx,body,source='site') {
+  if(source==='site')assertMutation(ctx.request);
+  requireStaff(ctx);requirePosting(ctx);
+  if(!body || !['ban','unban'].includes(body.action)) throw new ApiError(400,'bad_action');
+  if(typeof body.id!=='string' || !/^[a-f0-9-]{32,36}$/.test(body.id)) throw new ApiError(400,'bad_request_id');
+  let tag=textField(body.battletag,64,'bad_battletag');
+  if(!TAG.test(tag)) throw new ApiError(400,'bad_battletag');
+  const known=await ctx.db.prepare('SELECT battletag FROM web_users WHERE battletag=? UNION ALL SELECT battletag FROM players WHERE battletag=? LIMIT 1').bind(tag,tag).first();
+  tag=known?.battletag||tag;
+  const reason=textField(body.reason|| (source==='lobby'?'Команда модератора в лобби':''),500,'bad_reason');
+  const lobby=source==='lobby'?textField(body.lobby,200,'bad_lobby'):'';
+  // The chat shorthand always means 24 hours; the website accepts a precise future expiry.
+  const requested=source==='lobby'?86400000:body.until;
+  if(source==='site' && body.action==='ban' && (!Number.isSafeInteger(requested)||requested<0||requested>8640000000000000)) throw new ApiError(400,'bad_expiry');
+  const hash=await digest(JSON.stringify([ctx.game,ctx.user.id,body.action,tag.toLowerCase(),body.action==='ban'?requested:null,reason,source,lobby]));
+  const previous=await ctx.db.prepare('SELECT * FROM web_game_ban_events WHERE id=?').bind(body.id).first();
+  if(previous){if(previous.request_hash!==hash) throw new ApiError(409,'request_changed');return {ok:true,battletag:previous.target,until:previous.until};}
+  if(source==='site' && body.action==='ban' && requested<=ctx.now)throw new ApiError(400,'bad_expiry');
+  const target=targetGuard(ctx,tag),guard=authority(ctx),until=body.action==='ban'?(source==='lobby'?ctx.now+86400000:requested):null;
+  const permanent={sql:`(?='ban' OR ?=1 OR COALESCE((SELECT role FROM web_users WHERE id=?),'')='admin' OR
+    NOT EXISTS(SELECT 1 FROM web_mod_punishments p WHERE p.game_id=? AND p.target=? AND p.platform='bnet' AND p.days=-1
+      AND p.cancelled_at IS NULL AND p.created_at>COALESCE((SELECT MAX(created_at) FROM web_game_ban_events e
+        WHERE e.game_id=p.game_id AND e.target=p.target AND e.action='unban'),-1)))`,
+    values:[body.action,ownerIds(ctx.env).includes(ctx.user.id)?1:0,ctx.user.id,ctx.game,tag]};
+  try {
+    await moderatedWrite(ctx,ctx.db.prepare(`INSERT INTO web_game_ban_events(id,game_id,target,action,until,reason,actor_id,source,lobby,request_hash,created_at)
+      SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${guard.sql} AND ${target.sql} AND ${permanent.sql}`)
+      .bind(body.id,ctx.game,tag,body.action,until,reason,ctx.user.id,source,lobby,hash,ctx.now,...guard.values,...target.values,...permanent.values),
+      'game_ban.'+body.action,tag,`${source}: ${reason}${until?' until '+new Date(until).toISOString():''}`);
+  } catch(error) {
+    // A retry can race the original response; it may acknowledge only the same command.
+    const existing=await ctx.db.prepare('SELECT * FROM web_game_ban_events WHERE id=?').bind(body.id).first();
+    if(existing?.request_hash===hash)return {ok:true,battletag:existing.target,until:existing.until};
+    if(error instanceof ApiError && error.message==='moderation_conflict') throw new ApiError(403,'forbidden');
+    throw error;
+  }
+  return {ok:true,battletag:tag,until};
+}
+
+// Called only after authenticating the paired bot1 agent key. The actor is a native Warcraft sender,
+// forwarded by our controller; a lobby-admin flag alone does not authorize persistent punishment.
+export async function lobbyGameBan(request,env,db,body,now=Date.now()) {
+  if(typeof body?.actor!=='string'||!TAG.test(body.actor))throw new ApiError(400,'bad_actor');
+  const user=webIdentity(await db.prepare('SELECT * FROM web_users WHERE battletag=?').bind(body.actor).first(),env);
+  return changeGameBan({request,env,db,user,now,game:DEFAULT_GAME},body,'lobby');
+}
+
+export async function botGameBanState(env,db,now=Date.now()) {
+  const {results}=await db.prepare(`SELECT battletag FROM web_users WHERE battletag IS NOT NULL AND mute_until<=?
+    AND (role IN ('moderator','admin') OR id IN (SELECT value FROM json_each(?))) ORDER BY battletag LIMIT 1000`).bind(now,JSON.stringify(ownerIds(env))).all();
+  const bans=await activeBans(db,now);
+  await db.batch([db.prepare("UPDATE host_bots SET moderation_seen_at=? WHERE id='bot1'").bind(now)]);
+  return {now,bans,moderators:results.map(r=>r.battletag)};
+}

@@ -22,6 +22,7 @@ import { client } from "./site-client.js";
 import { webPage } from "./web-page.js";
 import { webRoute } from "./web-router.js";
 import { lobbyAdmins } from "./web-name-style.js";
+import { banList, refuseBanned } from "./game-bans.js";
 import { recordBotGame } from "./bot-ingest.js";
 import { botGame, botPlayer, botPlayers } from "./bot-queries.js";
 import { botContract } from "./bot-contract.js";
@@ -142,6 +143,7 @@ export async function handle(request, env, ctx) {
   ) {
     const collector = await authenticate(request, db),
       data = await readJson(request);
+    if (url.pathname === "/v1/matches") await refuseBanned(db, data);
     const result = await (url.pathname === "/v1/matches"
       ? registerMatch(db, collector, data)
       : submitReport(db, collector, data));
@@ -205,6 +207,10 @@ export async function handle(request, env, ctx) {
     return json(await leaderboard(db, url), 200, {
       "Cache-Control": "public, max-age=15",
     });
+  if (url.pathname === "/v1/bans") {
+    await authenticate(request, db);
+    return json(await banList(db), 200, { "Cache-Control": "private, no-store" });
+  }
   if (url.pathname === "/v1/lobby-admins")
     return json(await lobbyAdmins(db, env), 200, { "Cache-Control": "public, max-age=60" });
   if (url.pathname === "/v1/players") return json(await profile(db, url));
@@ -265,7 +271,7 @@ export default {
       response = await handle(mirrorRequest(request, env), env, ctx);
     } catch (error) {
       if (error instanceof ApiError)
-        response = json({ error: error.message }, error.status);
+        response = json({ error: error.message, ...error.extra }, error.status);
       else {
         console.error("w3ladder_request_failed", new URL(request.url).pathname, String(error && error.message || error).slice(0, 300));
         response = json({ error: "service_unavailable" }, 503);

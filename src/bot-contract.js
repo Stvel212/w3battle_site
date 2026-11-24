@@ -13,6 +13,7 @@ export const botContract = {
     replay_file: "GET /replays/{game_id}.w3g",
     game: "GET /v1/bot/games/{game_id}",
     players: "GET /v1/bot/players?limit=20&after=<URL-encoded BattleTag>",
+    bans: "GET /v1/bans",
     player:
       "GET /v1/bot/player?battletag=<URL-encoded full BattleTag>&limit=20&before=<game_id>",
   },
@@ -37,6 +38,8 @@ export const botContract = {
       "Copy each player's playerRegion from Warcraft III into battle_net_region (eu/us/use/usw/kr/cn), or null if unavailable. This is the Battle.net play region, not physical location. Never infer it from BattleTag digits or from the bot's own region.",
     replay:
       "Stay in the game until the score screen, then copy LastReplay.w3g into the outbox before the next lobby overwrites it. POST the raw file as Content-Type: application/octet-stream (at most 16 MiB) after the game's game_started was accepted, with the same collector key. The same bytes again return 200 duplicate=true; different bytes for the same game_id return 409. Retry like events. A bot that leaves on load records no usable replay. Live replays are public downloads and include the players' chat; the parsed summary never includes chat text.",
+    bans:
+      "GET /v1/bans with the collector key lists players banned from W3Battle games by the site's moderation: { now, bans: [{ battletag, until }] }, until in UTC Unix milliseconds or null for permanent. Refresh it every minute or so, compare BattleTags case-insensitively and kick a listed player on lobby join. A new ranked session or match with a listed player on its roster answers 403 { error: \"player_banned\", banned: [{ battletag, until }] } naming those players; nothing is registered. Do not retry it: remove them and register a new match id.",
     identity:
       "Full BattleTag identifies a player; display names are snapshots. Different BattleTag suffixes remain distinct. BattleTag renames are not automatically merged.",
   },

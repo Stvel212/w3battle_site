@@ -18,6 +18,7 @@ import { devBoardRoute } from './web-devboard.js';
 import { notifyRoute } from './web-notify.js';
 import { discordRoute } from './web-discord-link.js';
 import { mapRoute } from './web-map.js';
+import { hostBotAdmin } from './host-bot-maps.js';
 import { moderationRoute } from './web-moderation.js';
 import { assertMutation, gameFrom, json } from './web-common.js';
 import { publicWebRoute } from './web-public.js';
@@ -35,6 +36,8 @@ export async function webRoute(request, env, db, url) {
   if (!['GET', 'HEAD'].includes(request.method)) assertMutation(request);
   const game = gameFrom(url, { global: ['chat', 'forum', 'admin'].includes(area) });
   const ctx = { request, env, db, url, game, now: Date.now(), user: await getWebUser(request, env, db) };
+  const hostMap = await hostBotAdmin(ctx);
+  if (hostMap) return hostMap;
   // The feature owners handle their administrative routes before the general admin router.
   for (const route of [storeRoute, communityRoute, profileSocialRoute, winterDropRoute, accountProfileRoute, mapRoute, moderationRoute, tierListRoute, raceBuildRoute, balanceRoute, devBoardRoute, notifyRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, seasonRewardsRoute, adminRoute]) {
     const response = await route(ctx);

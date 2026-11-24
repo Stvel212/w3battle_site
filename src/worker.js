@@ -42,6 +42,7 @@ import { settleMmr } from "./mmr.js";
 import { shared } from "./edge-cache.js";
 import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
 import { receiverStatus } from "./receiver-probe.js";
+import { hostBotAgent } from "./host-bot-maps.js";
 
 export const w3cImportCron = "0 * * * *";
 // Site pages have clean addresses (/ladder, /player/Name%231234). A browser navigation to
@@ -89,6 +90,8 @@ export async function handle(request, env, ctx) {
     return webPage(request, env);
   // Reads after a mutation must observe the primary's committed state.
   const db = primary(env);
+  const hostBot = await hostBotAgent(request, env, db, url);
+  if (hostBot) return hostBot;
   const replay = await replayFile(request, env, db, url);
   if (replay) return replay;
   const community = await webRoute(request, env, db, url);

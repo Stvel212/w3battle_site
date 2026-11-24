@@ -82,7 +82,7 @@ export const LOG_KINDS = Object.freeze({
   tours: ['tour.', 'season_prizes'],
   names: ['name.'],
   tiers: ['tierlist.', 'tiercard.', 'build.'],
-  games: ['match.', 'mmr.', 'ranked_maps'],
+  games: ['match.', 'mmr.', 'ranked_maps', 'host_bot.'],
 });
 
 export async function logList(ctx, limit) {

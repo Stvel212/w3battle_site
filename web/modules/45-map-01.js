@@ -166,12 +166,13 @@ async function adMap(box) {
   const d = await mpLoad(!0);
   if (AD.sub) return adMapEdit(box, AD.sub === "new" ? null : d.changelogs.find((c) => String(c.id) === AD.sub));
   box.innerHTML = `<div class="sec-h"><h2>${t("mp.adm.title")}</h2><a class="btn primary" href="/admin/map/new">+ ${t("mp.new")}</a></div>
-    <p class="muted small">${t("mp.adm.hint")}</p><div id="host-bot-panel"></div>
-    ${d.changelogs.length ? `<div class="tablewrap"><table class="mgt"><thead><tr><th>${t("mp.version")}</th><th>${t("mp.date")}</th><th>${t("mp.state")}</th><th>${t("mp.adm.sections")}</th><th></th></tr></thead><tbody>
+    <p class="muted small">${t("mp.adm.hint")}</p><div id="host-bot-panel"></div>`;
+  // Fill the upper panel before showing the rows below it, so a slow response cannot move them.
+  await adHostBot(box.querySelector('#host-bot-panel'));
+  box.insertAdjacentHTML('beforeend', `${d.changelogs.length ? `<div class="tablewrap"><table class="mgt"><thead><tr><th>${t("mp.version")}</th><th>${t("mp.date")}</th><th>${t("mp.state")}</th><th>${t("mp.adm.sections")}</th><th></th></tr></thead><tbody>
       ${d.changelogs.map((c) => `<tr><td><b>${esc(c.version)}</b>${c.title ? ` <span class="muted">${esc(c.title)}</span>` : ""}</td><td class="nowrap">${mpDay(c.released)}</td>
         <td>${c.published ? `<span class="pill mppub">${t("mp.published")}</span>` : `<span class="pill mpdraft">${t("mp.draft")}</span>`}</td>
         <td>${MP_SECTIONS.filter(([k]) => c.sections[k]).map(([k, e]) => `<span title="${esc(t("mp.sec." + k))}">${e}</span>`).join(" ")}</td>
         <td class="nowrap"><a class="btn ghost2 small" href="/admin/map/${c.id}">${t("tl.edit")}</a> <a class="btn ghost2 small" href="/map/${mpSlug(c.version)}">${t("mp.adm.open")}</a></td></tr>`).join("")}
-    </tbody></table></div>` : `<div class="panel empty">${t("mp.noneYet")}</div>`}`;
-  await adHostBot(box.querySelector('#host-bot-panel'));
+    </tbody></table></div>` : `<div class="panel empty">${t("mp.noneYet")}</div>`}`);
 }

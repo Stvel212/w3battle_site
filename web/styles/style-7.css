@@ -169,6 +169,17 @@
   white-space: nowrap;
   font-weight: 600;
 }
+.admin .mgtabs {
+  flex-wrap: wrap;
+  gap: 4px 2px;
+  overflow: visible;
+}
+.admin .mgtabs a {
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 10px;
+  margin-bottom: 0;
+}
 .mgtabs a:hover {
   color: var(--fg);
 }

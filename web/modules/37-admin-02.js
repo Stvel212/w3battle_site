@@ -5,7 +5,6 @@ async function adOverview(box) {
   box.innerHTML = `<div class="mgstats">
       ${card("users", d.users.total, t("adm.ov.users"), t("adm.ov.usersSub", { a: d.users.today, b: d.users.newToday }), "users")}
       ${card("overview", d.online.users.length + d.online.guests, t("adm.ov.online"), t("adm.ov.onlineSub", { a: d.online.users.length, b: d.online.guests }), "users")}
-      ${card("forum", d.forum.topics, t("adm.ov.topics"), t("adm.ov.posts", { n: d.forum.posts }), "forum")}
       ${card("chat", d.chat.today, t("adm.ov.chat"), "", "chat")}
       ${card("staff", d.staff.length, t("adm.ov.staff"), "", "staff")}
       ${card("log", d.mutes, t("adm.ov.mutes"), "", "users")}

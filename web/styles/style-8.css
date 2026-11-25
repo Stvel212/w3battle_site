@@ -18,29 +18,11 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 900px) {
-  .mgsplit {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .mgroles {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 640px) {
-  .mgsrow {
-    grid-template-columns: 0 40px minmax(0, 1fr);
-  }
-  .mgsrow .mgro {
-    grid-column: 2 / -1;
-    padding-top: 0;
-  }
-  .mgsrow .mgmove {
-    grid-column: 3;
-    justify-self: end;
-    padding-top: 0;
-  }
-  .mgcath .mgen {
-    width: 80px;
-  }
   .mgchat li {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -72,25 +54,7 @@
 .admin .mgstats + .grid2 {
   margin-top: 4px;
 }
-.mgcat {
-  min-width: 0;
-}
-.mgsplit {
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (min-width: 1100px) {
-  .mgsplit {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  }
-}
-.mgsrow {
-  grid-template-columns: 0 40px minmax(0, 1fr) auto auto;
-}
-@media (max-width: 640px) {
-  .mgsrow {
-    grid-template-columns: 0 40px minmax(0, 1fr);
-  }
-}
+
 .top .btn.bnet,
 .top .chipbtn {
   white-space: nowrap;
@@ -102,13 +66,6 @@
   .nav a {
     padding: 6px 8px;
   }
-}
-.mgsrow,
-.mgcath {
-  min-width: 0;
-}
-.mgcath input {
-  min-width: 0;
 }
 .tico {
   width: 18px;

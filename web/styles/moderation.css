@@ -118,7 +118,7 @@ html .modlist > .panel.modcard.st-rejected { border-left: 4px solid var(--line);
 .modladder li.past { background: rgba(238, 106, 85, .16); border-color: transparent; color: var(--fg); }
 .modladder li.on { border-color: var(--ember); box-shadow: 0 0 0 2px var(--ember-soft); color: var(--fg); font-weight: 700; }
 .modladder li.off { opacity: .35; text-decoration: line-through; }
-/* The admin tab's count of reports waiting, in its corner: the tabs' row scrolls, so it stays inside. */
+/* The admin tab's count of reports waiting stays inside the Moderation tab. */
 .mgtabs [data-at="moderation"] { position: relative; }
 .mgbadge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; pointer-events: none; }
 /* The answer's templates over the answer. */

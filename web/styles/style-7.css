@@ -272,7 +272,6 @@
 }
 .mgteam,
 .mgfeed,
-.mgposts,
 .mgchat {
   list-style: none;
   margin: 0;
@@ -298,7 +297,6 @@
 }
 .mgteam li:last-child,
 .mgfeed li:last-child,
-.mgposts li:last-child,
 .mgchat li:last-child {
   border-bottom: 0;
 }
@@ -461,115 +459,6 @@
 .mgmute p {
   margin: 6px 0 0;
 }
-.mgsplit {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.mgsec {
-  display: grid;
-  gap: 12px;
-}
-.mgcat {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-.mgcath {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.mgcath input[data-f=cru] {
-  flex: 1;
-  font-weight: 700;
-}
-.mgcath .mgen {
-  width: 140px;
-}
-.mgsrow {
-  display: grid;
-  grid-template-columns: 0 40px minmax(0, 1fr) auto auto;
-  gap: 8px;
-  align-items: start;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  position: relative;
-}
-.mgsrow.err {
-  box-shadow: 0 0 0 2px var(--bad);
-}
-.mgsrow .mgico {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  width: 40px;
-  height: 40px;
-  opacity: 0;
-  cursor: pointer;
-  z-index: 1;
-}
-.mgsrow .fico {
-  grid-column: 2;
-}
-.mgsf {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.mgsf input {
-  width: 100%;
-}
-.mgsf details summary {
-  cursor: pointer;
-}
-.mgsf details[open] {
-  display: grid;
-  gap: 6px;
-}
-.mgro {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  padding-top: 10px;
-}
-.mgmove {
-  display: inline-flex;
-  gap: 2px;
-}
-.mgmove button {
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--fg);
-  cursor: pointer;
-}
-.mgmove button:hover:not(:disabled) {
-  border-color: var(--ember);
-  color: var(--ember);
-}
-.mgmove button:disabled {
-  opacity: .35;
-  cursor: default;
-}
-.mgsrow .mgmove {
-  padding-top: 5px;
-}
-.mgmoves {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px dashed var(--bad);
-  border-radius: 10px;
-}
 .mgsave {
   display: flex;
   justify-content: flex-end;
@@ -579,39 +468,4 @@
 }
 .mgsave .mgerr {
   margin-right: auto;
-}
-#apq {
-  width: 100%;
-  margin-bottom: 8px;
-}
-.mgposts li {
-  display: grid;
-  gap: 4px;
-  padding: 10px 0;
-  border-bottom: 1px dashed var(--line);
-  min-width: 0;
-}
-.mgph {
-  display: flex;
-  gap: 4px;
-  min-width: 0;
-}
-.mgph a {
-  color: var(--fg);
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mgph a:hover {
-  color: var(--ember);
-}
-.mgsnip {
-  margin: 0;
-  color: var(--muted);
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
 }

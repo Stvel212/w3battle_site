@@ -1,4 +1,4 @@
-const ROLE_RANK = { owner: 3, admin: 2, moderator: 1 }, isStaff = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role]), roleName = (r) => t("adm.role." + r), rolePill = (r) => r ? `<span class="pill rp-${r}">${roleName(r)}</span>` : "", AD = { tab: "overview", users: { q: "", filter: "", sort: "seen", page: 1 }, posts: { q: "", page: 1 }, log: { q: "", page: 1, kind: "" } };
+const ROLE_RANK = { owner: 3, admin: 2, moderator: 1 }, isStaff = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role]), roleName = (r) => t("adm.role." + r), rolePill = (r) => r ? `<span class="pill rp-${r}">${roleName(r)}</span>` : "", AD = { tab: "overview", users: { q: "", filter: "", sort: "seen", page: 1 }, log: { q: "", page: 1, kind: "" } };
 function adminToast(msg) {
   let n = document.getElementById("toast");
   n || (n = document.createElement("div"), n.id = "toast", n.setAttribute("role", "status"), document.body.appendChild(n)), n.textContent = msg, n.className = "show", clearTimeout(n._t), n._t = setTimeout(() => n.className = "", 2600);

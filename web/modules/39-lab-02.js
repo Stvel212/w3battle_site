@@ -82,7 +82,7 @@ async function labKbPage(kind) {
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath() + location.search, here = () => route.current === "lab" && curPath() + location.search === at;
   app.innerHTML = `<div class="lab"><div class="wrap"><main class="page">
-    <div class="labkbhead"><h1 class="labh big">${t("nav.misc")}</h1><label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
+    <div class="labkbhead"><h1 class="labh big">${t("nav.misc")}</h1><label class="labver"><select id="labkbv" aria-label="${esc(t("lab.version"))}"><option value="">v${esc(vers.current || "")} (${t("lab.latest")})</option>
         ${verSorted(vers.history).map((v) => `<option value="${esc(v)}"${v === ver ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></div>
     <nav class="tfilter labkbtabs" aria-label="${esc(t("nav.misc"))}">${["misc", "artifacts", "ultimates"].map((k) => `<a class="btn ${k === kind ? "primary" : "ghost2"}" href="/lab/${k}${ver ? "?v=" + encodeURIComponent(ver) : ""}"${k === kind ? ' aria-current="page"' : ""}>${t("kb.sec." + k)}</a>`).join("")}</nav><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
   $("#labkbv").onchange = (e) => {

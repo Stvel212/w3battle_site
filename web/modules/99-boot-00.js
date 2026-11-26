@@ -30,7 +30,7 @@ function shell() {
     lb.hidden = !show, lb.textContent = t("cab.bnetShort"), lb.href = loginUrl();
   }
   let ab = $("#adminbtn");
-  ab && ab.remove(), ab = null, uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = "/me", uc.innerHTML = `${userAvatar(uc, AUTH.user.battletag)}<span class="unm"><span class="dot-me on"></span>${playerLabel(AUTH.user.battletag)}</span>`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
+  ab && ab.remove(), ab = null, uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = "/me", uc.innerHTML = `${userAvatar(uc, AUTH.user.battletag)}<span class="unm">${playerLabel(AUTH.user.battletag)}</span>`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
     <a href="/guide">${t("nav.guide")}</a>
     <a href="${DISCORD_URL}" target="_blank" rel="noopener">${t("common.ourDiscord")}</a>
     <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>
@@ -38,7 +38,7 @@ function shell() {
 }
 window.addEventListener('w3l:layout',shell);
 function markNav() {
-  const navKey = route.current === "admin" && curPath().startsWith("/admin/map") ? "mapadmin" : route.current === "balance" && curPath().startsWith("/balance/board") ? "devboard" : route.current === "balance" && curPath().startsWith("/balance/diff") ? "datadiff" : route.current === "balance" && curPath().startsWith("/balance/time") ? "gametime" : route.current === "lab" && curPath().startsWith("/lab/stats") ? "labstats" : route.current === "lab" && /^\/lab\/(misc|artifacts|ultimates)/.test(curPath()) ? "misc" : route.current === "lab" && curPath().startsWith("/lab/changelog") ? "changelog" : { match: "matches", player: "player", race: "races", tournament: "tournaments" }[route.current] || route.current, ab = $("#adminbtn");
+  const navKey = route.current === "admin" && curPath().startsWith("/admin/map") ? "mapadmin" : route.current === "balance" && curPath().startsWith("/balance/board") ? "devboard" : route.current === "balance" && curPath().startsWith("/balance/diff") ? "datadiff" : route.current === "balance" && curPath().startsWith("/balance/time") ? "balance" : route.current === "lab" && curPath().startsWith("/lab/stats") ? "labstats" : route.current === "lab" && /^\/lab\/(misc|artifacts|ultimates)/.test(curPath()) ? "misc" : route.current === "lab" && curPath().startsWith("/lab/changelog") ? "changelog" : { match: "matches", player: "player", race: "races", tournament: "tournaments", prices: "balance" }[route.current] || route.current, ab = $("#adminbtn");
   ab && (route.current === "admin" ? ab.setAttribute("aria-current", "page") : ab.removeAttribute("aria-current")), document.querySelectorAll("#nav a").forEach((a) => {
     a.dataset.k === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });

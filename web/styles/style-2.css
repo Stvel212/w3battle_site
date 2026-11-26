@@ -92,12 +92,6 @@ a.bar:hover .name span:first-child {
   gap: 6px;
   border: 1px solid var(--line);
 }
-.dot-me {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--good);
-}
 .mpl {
   flex-wrap: wrap;
 }

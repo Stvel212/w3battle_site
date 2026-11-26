@@ -12,4 +12,14 @@ html.new-design-loading body { visibility:hidden; }
  html.d2:not(.new-design) .classic-design-controls .design-switch { width:100%; max-width:none; min-height:34px; margin:0; padding:7px 3px; white-space:nowrap; font-size:10px; }
  html.d2:not(.new-design) .classic-design-controls #skin { margin:0; align-self:center; justify-self:center; }
 }
+/* Medium widths: the online count and the design switch stand in the menu's one row as small items, not as a
+   127 px high block that stretched the whole row (the header was 239 px high). */
+@media(min-width:761px) and (max-width:1199px){
+ html.d2:not(.new-design) .classic-design-controls { display:flex; align-items:center; gap:8px; flex:none; margin:0; padding:0 4px; }
+ /* The same whether the script has put the two into their row yet or they still stand in the menu's group. */
+ html.d2:not(.new-design) :is(.classic-design-controls, #nav .nsocial) > .game-activity { display:flex; align-items:center; gap:4px; padding:0; white-space:nowrap; }
+ html.d2:not(.new-design) :is(.classic-design-controls, #nav .nsocial) > .game-activity b { font-size:14px; }
+ html.d2:not(.new-design) :is(.classic-design-controls, #nav .nsocial) > .game-activity small { font-size:10px; }
+ html.d2:not(.new-design) :is(.classic-design-controls, #nav .nsocial) > .design-switch { flex:none; width:auto; max-width:none; min-height:0; margin:0; padding:4px 8px; white-space:nowrap; font-size:10px; }
+}
 @media(max-width:760px){.design-switch,.new-design .design-switch { max-width:220px; min-height:40px; }}

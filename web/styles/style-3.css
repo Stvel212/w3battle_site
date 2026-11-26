@@ -234,10 +234,6 @@ footer .links {
   height: 1px;
   background: var(--line);
 }
-.dot-me.on {
-  box-shadow: 0 0 0 2px rgba(20, 142, 255, .5);
-  background: #148eff;
-}
 .verified {
   align-self: center;
 }

@@ -65,22 +65,18 @@ async function streamsPanel(box, refresh) {
   // The viewer's pick stays; otherwise the first live channel (the server lists them first).
   let cur = list.find((s) => strKey(s) === STR.sel);
   cur || (cur = list.find((s) => s.live) || list[0], STR.sel = strKey(cur));
-  const i = list.indexOf(cur), shown = strKey(cur) + "|" + (strPlays(cur) ? "play" : "cover");
-  const nav = list.length > 1 ? `<div class="strnav">
-      <button type="button" class="chipbtn" data-strnav="-1" aria-label="${esc(t("str.prev"))}">‹</button>
-      <span class="strnav-t">${cur.live ? '<span class="strdot"></span>' : ""}<b>${esc(strName(cur))}</b><span class="muted small">${t("str.of", { a: i + 1, b: list.length })}</span></span>
-      <button type="button" class="chipbtn" data-strnav="1" aria-label="${esc(t("str.next"))}">›</button></div>` : "";
+  const shown = strKey(cur) + "|" + (strPlays(cur) ? "play" : "cover");
   const rows = list.map((s) => strRow(s, cur, d)).join(""), holder = box.querySelector(".strstage");
   if (refresh === "stage" && holder) {
-    // The visitor's first action: the player takes the place of the stream's picture, and the arrows and the
-    // list stay the elements they were. Drawn anew at the press, they would lose the click that follows it -
-    // a first tap on an arrow or on a streamer would do nothing.
+    // The visitor's first action: the player takes the place of the stream's picture, and the list stays the
+    // elements it was. Drawn anew at the press, it would lose the click that follows it - a first tap on a
+    // streamer would do nothing.
     holder.innerHTML = strPlayerHtml(cur, d), STR.shown = shown;
   } else if (refresh && holder && STR.shown === shown) {
     // A playing stream is never reloaded by a status refresh.
-    box.querySelector(".strnavwrap").innerHTML = nav, box.querySelector(".strlist").innerHTML = rows;
+    box.querySelector(".strlist").innerHTML = rows;
   } else {
-    box.innerHTML = `<div class="strnavwrap">${nav}</div><div class="strstage">${strPlayerHtml(cur, d)}</div>
+    box.innerHTML = `<div class="strstage">${strPlayerHtml(cur, d)}</div>
       <div class="strlist">${rows}</div><p class="muted small strjoin">${t("str.join")}</p>`;
     STR.shown = shown;
   }
@@ -88,7 +84,6 @@ async function streamsPanel(box, refresh) {
   const pick = (s) => {
     STR.sel = strKey(s), streamsPanel(box);
   };
-  box.querySelectorAll("[data-strnav]").forEach((b) => b.onclick = () => pick(list[(i + +b.dataset.strnav + list.length) % list.length]));
   box.querySelectorAll("[data-strsel]").forEach((b) => b.onclick = () => {
     const s = list.find((x) => strKey(x) === b.dataset.strsel);
     s && s !== cur && pick(s);

@@ -120,7 +120,7 @@ pages.lab = async function(kind, code) {
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath(), here = () => route.current === "lab" && curPath() === at;
   app.innerHTML = `<div class="lab lab-races"><div class="wrap"><main class="page">
-    <div class="labrow">${labStrip(code, "/lab/race/")}<label class="labver">${t("lab.version")} <select id="labkbv"><option value="">v${esc(latest || vers.current || "")} (${t("lab.latest")})</option>
+    <div class="labrow">${labStrip(code, "/lab/race/")}<label class="labver"><select id="labkbv" aria-label="${esc(t("lab.version"))}"><option value="">v${esc(latest || vers.current || "")} (${t("lab.latest")})</option>
         ${verSorted(others).map((v) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></div><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;
   // The site's links keep the query, so the chosen version follows from race to race.
   $("#labkbv").onchange = (e) => {

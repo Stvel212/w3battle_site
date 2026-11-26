@@ -310,10 +310,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
   border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
 .strsel .strava { width: 28px; height: 28px; border-width: 1px; font-size: .9rem; }
 .strsel .strn { line-height: 1.2; }
-.strsel .strn small { font-size: .72rem; }
 .strsel:focus-visible { outline: 2px solid var(--ember); outline-offset: -2px; }
-.strrow .strpf { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; }
-.strrow .strpf:hover { background: rgba(145, 70, 255, .18); }
 .strrow.cur { box-shadow: inset 3px 0 0 #9146ff; }
 /* The season card's own rating switch: compact, under the title */
 .d2card .poolbar { margin: 8px 0 4px; gap: 6px; }
@@ -1180,7 +1177,14 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .pstats4 .rtwo td b, .pstats4 .rtwo td .who b { font-weight: 400; }
 /* Home hero: the wiki's background picture, see-through; a logo placeholder over the title; no dragon */
 html.d2 .hero.d2hero { position: relative; isolation: isolate; background: var(--bg); }
-html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; inset: 0; z-index: -1; background: url(__SITE_ASSETS__/img/hero-bg.webp) center / cover no-repeat; opacity: .3; pointer-events: none; transform: scaleX(-1); }
+html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; inset: 0; z-index: -1; background: url(__SITE_ASSETS__/img/hero-bg.webp) left top / cover no-repeat; opacity: .3; pointer-events: none; }
+/* The picture keeps its scale and is moved 10% to the left: its left part is cut at the hero's edge, the strip
+   it leaves at the right is behind the streamers panel. */
+@media (min-width: 1001px) {
+  html.d2 .hero.d2hero { overflow: clip; }
+  /* Its right edge fades out over its last 20% into the page's background, with no hard border. */
+  html.d2 .hero.d2hero::before { inset: 0 10% 0 -10%; -webkit-mask-image: linear-gradient(to right, #000 80%, transparent); mask-image: linear-gradient(to right, #000 80%, transparent); }
+}
 /* A phone's top is narrow and tall, and shows a strip from the middle of that picture, 2560 px wide: it is given
    the middle 1200 px alone, at the same height (79 KB in place of 149; public/assets/home, cut from web/img/hero-bg.webp).
    web/index.html asks for the one or the other with the page. */
@@ -1288,8 +1292,16 @@ html.d2 .d2hero .wrap { padding-bottom: 230px; }
 html.d2 .d2hero .wrap { padding-bottom: 28px; min-height: 770px; align-items: stretch; }
 html.d2 .d2hero .d2intro { display: flex; flex-direction: column; align-items: flex-start; }
 html.d2 .d2hero .d2intro > p.lead { margin-top: auto; }
-.d2hero .d2streams { align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
-.d2hero .strpanel { flex: 1 1 auto; height: auto; min-height: 0; overflow-y: auto; }
+/* The streamers panel is as high as its content, at the top of the hero. */
+.d2hero .d2streams { align-self: start; display: flex; flex-direction: column; min-height: 0; }
+.d2hero .strpanel { flex: none; height: auto; min-height: 0; overflow-y: auto; }
+/* Computer screens: the hero is 540 px high (it was 770: the background ran far below its content). The
+   streamers panel scrolls inside the hero's height rather than make it grow when its list arrives, which would
+   push the page down after it was shown (wrap padding 8 + 28 px). */
+@media (min-width: 1001px) {
+  html.d2 .d2hero .wrap { min-height: 540px; }
+  html.d2 .d2hero .strpanel { max-height: 504px; }
+}
 /* Home: only 10px between the hero's lower edge and the chat */
 html.d2 .d2home { padding-top: 10px !important; row-gap: 0 !important; }
 html.d2 .d2home > #h-me:empty, html.d2 .d2home > :empty { display: none; }
@@ -1512,7 +1524,19 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 @media (min-width: 701px) { .labstats .labsubs { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); } }
 
 /* The home figures: right under the buttons, in the middle */
-html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justify-content: center; text-align: center; }
+html.d2 .d2hero .d2intro > .facts { margin-top: 28px; margin-bottom: auto; align-self: center; justify-content: center; text-align: center; }
+/* Computer screens: the text and the four figures share one width (600 px). Each figure is its own width plus an
+   equal share of the room left, centred in it, so every separator stands midway between its two neighbours. */
+@media (min-width: 1001px) {
+  /* The whole column (title, text, buttons, figures) stands at the left of the hero, centred within itself. */
+  html.d2 .d2hero .d2intro { align-items: flex-start; }
+  html.d2 .d2hero .d2intro > :is(.d2brand, p.lead, .cta, .facts) { align-self: flex-start; }
+  html.d2 .d2hero .d2intro > :is(.d2brand, .cta) { width: min(100%, 600px); }
+  html.d2 .d2hero .d2intro > .cta { justify-content: center; }
+  html.d2 .d2hero .d2intro > p.lead { width: min(100%, 600px); max-width: none; }
+  html.d2 .d2hero .d2intro > .facts { display: flex; flex-wrap: nowrap; width: min(100%, 600px); gap: 0; }
+  html.d2 .d2hero .d2intro > .facts > div, html.d2 .d2hero .d2intro > .facts > div:not(:first-child), html.d2 .d2hero .d2intro > .facts > div:last-child { flex: 1 1 auto; margin: 0; padding-inline: 0; text-align: center; }
+}
 
 .profile-owner-label{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:5px 9px;border:1px solid #b99043;border-radius:5px;background:linear-gradient(135deg,#4b3521,#231b14);color:#ffe2a0;font:700 12px/1.2 system-ui;letter-spacing:.04em;box-shadow:0 0 12px #d8a84930;text-shadow:0 0 8px #d8a84955}.profile-owner-label>span{font-size:18px;color:#ffcf64}
 

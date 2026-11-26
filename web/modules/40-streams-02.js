@@ -48,10 +48,9 @@ function strRow(s, cur, d) {
   return `<div class="strrow${s.live ? " on" : ""}${s === cur ? " cur" : ""}">
       <button type="button" class="strsel" data-strsel="${esc(strKey(s))}" aria-pressed="${s === cur}">
         ${strAva(s, "strava")}
-        <span class="strn"><b>${esc(strName(s))}</b><small>${s.live ? esc(s.title || t("str.liveLead")) : esc(s.note || (s.auto ? t("str.found") : s.platform === "twitch" ? "twitch.tv/" + s.channel : s.url.replace(/^https:\/\/(www\.)?/, "")))}</small></span>
+        <span class="strn"><b>${esc(strName(s))}</b></span>
         <span class="strst">${status}</span>
       </button>
-      <a class="strpf ${esc(s.platform)}" href="${esc(safeWebUrl(s.url))}" target="_blank" rel="noopener" title="${esc(t(s.platform === "twitch" ? "str.openTwitch" : "str.openChannel"))}" aria-label="${esc(strName(s))} — ${esc(t(s.platform === "twitch" ? "str.openTwitch" : "str.openChannel"))}">${strIcon(s.platform)}</a>
     </div>`;
 }
 async function streamsPanel(box, refresh) {

@@ -2942,3 +2942,15 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
   html.d2 .brandrow #lang { min-width: calc(24px / var(--z, 1)); min-height: calc(24px / var(--z, 1)); margin-right: calc(15px + 24px / var(--z, 1)); }
   html.d2:not(.railmin) .railbtn { width: calc(24px / var(--z, 1)); height: calc(24px / var(--z, 1)); left: calc(var(--rail-w) - 17px - 24px / var(--z, 1)); }
 }
+
+/* Balance: no width limit of its own, only the page's side padding (84 -> 27 px at 1920 px), so two cards of at
+   least 720 px stand side by side on a 1920 px screen. */
+@media (min-width: 1200px) {
+  html.d2[data-page=balance] #app > .wrap { max-width: none; }
+}
+
+/* Side menu, Community: Players, Community tree and Moderation each on its own line, like the other sections;
+   only the social icons share a row. */
+@media (min-width: 1200px) {
+  html.d2 #nav .nsocial > a[data-k] { flex: 0 0 100%; }
+}

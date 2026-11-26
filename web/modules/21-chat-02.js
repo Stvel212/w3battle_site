@@ -96,9 +96,9 @@ async function nameFxEditor(tag, anchor) {
   };
   pop.onkeydown = (e) => { e.key === "Escape" && pop.remove(); };
   document.body.appendChild(pop);
-  const r = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
-  pop.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw)) + "px";
-  pop.style.top = Math.max(8, Math.min(window.innerHeight - ph - 8, r.bottom + 6)) + "px";
+  const r = zRect(anchor), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(zW() - pw - 8, r.right - pw)) + "px";
+  pop.style.top = Math.max(8, Math.min(zH() - ph - 8, r.bottom + 6)) + "px";
   const away = (e) => {
     pop.isConnected ? pop.contains(e.target) || e.target === anchor || (pop.remove(), document.removeEventListener("pointerdown", away, !0)) : document.removeEventListener("pointerdown", away, !0);
   };

@@ -8,10 +8,10 @@ function labTipWire(root) {
     if (dock) return;
     // No taller than the part of the window the page shows (a page scroll bar or a
     // zoomed view leaves less than 100vh).
-    const vh = Math.min(innerHeight, document.documentElement.clientHeight, (window.visualViewport || {}).height || innerHeight);
+    const vh = Math.min(innerHeight, document.documentElement.clientHeight, (window.visualViewport || {}).height || innerHeight) / pageZoom();
     placed = btn, tip.style.maxHeight = vh - 16 + "px";
-    const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-    const vw = document.documentElement.clientWidth;
+    const r = zRect(btn), w = tip.offsetWidth, h = tip.offsetHeight;
+    const vw = zCW();
     let x = r.right + 10, y = r.top;
     // Beside the icon, else on its left, else as far right as the window lets it.
     x + w > vw - 8 && (x = r.left - w - 10 >= 8 ? r.left - w - 10 : Math.max(8, vw - w - 8)), y + h > vh - 8 && (y = Math.max(8, vh - h - 8));

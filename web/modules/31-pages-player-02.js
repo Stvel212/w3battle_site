@@ -24,9 +24,9 @@ document.addEventListener("mouseover", async (e) => {
   if (histTipFor !== el || !html) return;
   histTip || (histTip = document.body.appendChild(Object.assign(document.createElement("div"), { className: "hictip", role: "tooltip" })));
   histTip.innerHTML = html, histTip.hidden = !1;
-  const r = el.getBoundingClientRect(), w = histTip.offsetWidth, h = histTip.offsetHeight;
-  histTip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
-  histTip.style.top = (r.bottom + 8 + h > innerHeight && r.top - 8 - h > 0 ? r.top - 8 - h : r.bottom + 8) + "px";
+  const r = zRect(el), w = histTip.offsetWidth, h = histTip.offsetHeight, vw = zW(), vh = zH();
+  histTip.style.left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+  histTip.style.top = (r.bottom + 8 + h > vh && r.top - 8 - h > 0 ? r.top - 8 - h : r.bottom + 8) + "px";
 });
 document.addEventListener("mouseout", (e) => {
   const el = e.target.closest && e.target.closest(".hic");

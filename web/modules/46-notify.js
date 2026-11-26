@@ -48,7 +48,7 @@ function notifyPaint() {
   pop.querySelectorAll('a[href^="/me?tab="],a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();const dest=a.getAttribute('href');NT.open=false;notifyPaint();nav(dest);});
   // Under the bell, from its left edge, kept inside the window wherever the menu puts the bell;
   // a bell low in the side menu opens it above itself, as tall as the room there.
-  const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = innerHeight;
+  const r = zRect(b), vw = zCW(), vh = zH();
   const below = vh - r.bottom - 14, above = r.top - 14, up = below < 320 && above > below;
   pop.style.maxHeight = Math.min(520, up ? above : below) + "px";
   pop.style.top = up ? "auto" : r.bottom + 6 + "px", pop.style.bottom = up ? vh - r.top + 6 + "px" : "auto";

@@ -18,9 +18,9 @@ function hoverCard(a) {
     ${p ? `<div class="hc-s"><div><b class="num">#${p.rank}</b><span>${t("tour.place")}</span></div><div><b class="num">${p.mmr}</b><span>MMR</span></div><div><b class="num">${p.wins}–${p.losses}</b><span>${t("ladder.wl")}</span></div><div><b class="num">${fmtPct(p.wr)}</b><span>${t("ladder.wr")}</span></div></div>` : ""}
     ${top.length ? `<div class="hc-r">${top.map(([c, x2]) => `<span title="${esc(codeName(c))}">${icon(c, 24)}<small>${x2.n}</small></span>`).join("")}</div>` : ""}
     ${form ? `<div class="hc-f"><span class="muted small">${t("d2.form")}</span>${form}</div>` : ""}`, document.body.appendChild(el);
-  const r = (a.querySelector(".who") || a).getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  const r = zRect(a.querySelector(".who") || a), w = el.offsetWidth, h = el.offsetHeight, vw = zW(), vh = zH();
   let x = r.left, y = r.bottom + 8;
-  x + w > innerWidth - 12 && (x = innerWidth - w - 12), y + h > innerHeight - 12 && (y = r.top - h - 8), el.style.left = Math.max(12, x) + "px", el.style.top = Math.max(12, y) + "px", el.classList.add("on");
+  x + w > vw - 12 && (x = vw - w - 12), y + h > vh - 12 && (y = r.top - h - 8), el.style.left = Math.max(12, x) + "px", el.style.top = Math.max(12, y) + "px", el.classList.add("on");
 }
 function hideCard() {
   clearTimeout(HC.timer), HC.link = null, HC.el && HC.el.classList.remove("on");

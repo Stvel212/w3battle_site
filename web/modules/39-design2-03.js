@@ -29,7 +29,7 @@ function d2HomeShell(){return d2ModernHomeShell();}
 function d2FitChat() {
   const box = document.querySelector(".d2home .d2chat .chatbox");
   if (!box || route.current !== "home") return;
-  const h = Math.max(300, Math.floor(innerHeight - (box.getBoundingClientRect().top + scrollY) - 20));
+  const h = Math.max(300, Math.floor((innerHeight - (box.getBoundingClientRect().top + scrollY)) / pageZoom() - 20));
   box.style.height = h + "px", box.closest(".d2chat").style.setProperty("--home-chat-h", h + "px");
 }
 let d2FitWired = !1;

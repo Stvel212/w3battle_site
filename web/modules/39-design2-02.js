@@ -78,14 +78,14 @@ function d2Lang() {
     // it had every page ask for all ten flags at its start, the Serbian one alone 54 KB (its file draws the
     // whole coat of arms).
     menu.firstChild || (menu.innerHTML = languageOptions.map(option => '<button type="button" data-locale="'+option[0]+'" title="'+option[3]+'" aria-label="'+option[3]+'">'+languageLabel(option)+'</button>').join(''));
-    const rect = button.getBoundingClientRect();
-    const width=Math.min(124,innerWidth-24),height=Math.min(languageOptions.length*36+10,innerHeight-24);
+    const rect = zRect(button), vw = zW(), vh = zH();
+    const width=Math.min(124,vw-24),height=Math.min(languageOptions.length*36+10,vh-24);
     const inRail=!!button.closest('.preview-rail-footer');
-    const left=inRail?button.closest('.preview-rail-footer').getBoundingClientRect().right+10:rect.right-width;
-    const top=inRail?rect.top+rect.height/2-height/2:(rect.bottom+height+12<=innerHeight?rect.bottom+6:rect.top-height-6);
+    const left=inRail?zRect(button.closest('.preview-rail-footer')).right+10:rect.right-width;
+    const top=inRail?rect.top+rect.height/2-height/2:(rect.bottom+height+12<=vh?rect.bottom+6:rect.top-height-6);
     menu.style.width=width+'px';menu.style.right='auto';menu.style.bottom='auto';
-    menu.style.left=Math.max(12,Math.min(left,innerWidth-width-12))+'px';
-    menu.style.top=Math.max(12,Math.min(top,innerHeight-height-12))+'px';
+    menu.style.left=Math.max(12,Math.min(left,vw-width-12))+'px';
+    menu.style.top=Math.max(12,Math.min(top,vh-height-12))+'px';
     for(const choice of menu.children)choice.setAttribute('aria-pressed',String(choice.dataset.locale===lang));
   });
   menu.onclick = event=>{

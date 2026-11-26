@@ -33,7 +33,7 @@ async function adData(box) {
     const at = +bar.dataset.at, day = bar.parentNode;
     tip.innerHTML = `<b>${esc(day.dataset.day)}, ${hourF.format(new Date(at))}–${hourF.format(new Date(at + H))}</b><br>${t("adm.hl.tipHour", { n: fmtInt(+bar.dataset.n) })}<br>${t("adm.hl.tipDay", { n: fmtInt(+day.dataset.sum) })}`;
     tip.hidden = !1;
-    const r = chart.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    const r = zRect(chart), b = zRect(bar);
     tip.style.left = Math.min(Math.max(0, b.left - r.left + b.width / 2 - tip.offsetWidth / 2), r.width - tip.offsetWidth) + "px";
   };
   box.innerHTML = `<div class="mgstats">${srcs.map((k) => {

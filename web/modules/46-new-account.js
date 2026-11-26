@@ -31,7 +31,7 @@
   role.textContent=AUTH.user.role?roleName(AUTH.user.role):({ru:'Пользователь',uk:'Користувач',de:'Benutzer',fr:'Utilisateur',pl:'Użytkownik','pt-BR':'Usuário',sr:'Корисник',ko:'사용자',zh:'用户'}[lang]||'User');
   edit.querySelector('span').textContent=editLabels[lang]||editLabels.en;signOut.querySelector('span').textContent=t('cab.logout');notifications.querySelector('span').textContent=t('bell.title');appearance.querySelector('span').textContent=({ru:'Оформление сайта',uk:'Вигляд сайту',de:'Darstellung',fr:'Apparence',pl:'Wygląd strony','pt-BR':'Aparência',sr:'Изглед сајта',ko:'사이트 디자인',zh:'网站外观'}[lang]||'Appearance');menu.setAttribute('aria-label',t('cab.myProfile'));
  }
- menu.addEventListener('beforetoggle',e=>{button?.setAttribute('aria-expanded',String(e.newState==='open'));if(e.newState!=='open')return;const r=button.getBoundingClientRect(),width=Math.min(400,innerWidth-24),top=Math.max(12,Math.min(r.bottom+8,innerHeight-132));menu.style.top=top+'px';menu.style.right=Math.max(12,Math.min(innerWidth-r.right,innerWidth-width-12))+'px';menu.style.maxHeight=innerHeight-top-12+'px';});
+ menu.addEventListener('beforetoggle',e=>{button?.setAttribute('aria-expanded',String(e.newState==='open'));if(e.newState!=='open')return;const r=zRect(button),vw=zW(),vh=zH(),width=Math.min(400,vw-24),top=Math.max(12,Math.min(r.bottom+8,vh-132));menu.style.top=top+'px';menu.style.right=Math.max(12,Math.min(vw-r.right,vw-width-12))+'px';menu.style.maxHeight=vh-top-12+'px';});
  profile.addEventListener('click',close);
  edit.addEventListener('click',()=>{close();nav('/me?tab=settings');});
  signOut.addEventListener('click',()=>{close();logout();});

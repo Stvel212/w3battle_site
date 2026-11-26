@@ -175,7 +175,7 @@ pages.tree=async function(){
     clearTimeout(tipTimer);selectedId=item.id;
     const canDelete=AUTH.user&&(sameTag(item.tag,AUTH.user.battletag)||isStaff());
     tip.innerHTML=`<a href="${href('player',item.tag)}"><b>${esc(item.tag.split('#')[0])}</b></a><p>${item.wish?'«'+esc(item.wish)+'»':noWish()}</p>${canDelete?`<button type="button">${text("Снять",'Remove')}</button>`:''}`;tip.hidden=false;
-    const r=toy.getBoundingClientRect(),s=stage.getBoundingClientRect(),half=Math.min(120,s.width/2-15);tip.style.left=Math.max(half+10,Math.min(s.width-half-10,r.left+r.width/2-s.left))+'px';tip.style.top=Math.max(tip.offsetHeight+12,r.top-s.top-8)+'px';
+    const r=zRect(toy),s=zRect(stage),half=Math.min(120,s.width/2-15);tip.style.left=Math.max(half+10,Math.min(s.width-half-10,r.left+r.width/2-s.left))+'px';tip.style.top=Math.max(tip.offsetHeight+12,r.top-s.top-8)+'px';
     if(canDelete)tip.querySelector('button').onclick=()=>remove(item.id);
   }
   tip.onpointerenter=()=>clearTimeout(tipTimer);tip.onpointerleave=()=>{tip.hidden=true;};

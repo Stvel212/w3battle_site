@@ -200,9 +200,9 @@ function labColTipWire() {
   const show = (col) => {
     if (cur === col) return;
     cur = col, card.innerHTML = col.dataset.ct, card.hidden = !1;
-    const r = col.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
-    card.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right + 8 + w > innerWidth ? r.left - w - 8 : r.right + 8)) + "px";
-    card.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + "px";
+    const r = zRect(col), w = card.offsetWidth, h = card.offsetHeight, vw = zW(), vh = zH();
+    card.style.left = Math.max(8, Math.min(vw - w - 8, r.right + 8 + w > vw ? r.left - w - 8 : r.right + 8)) + "px";
+    card.style.top = Math.max(8, Math.min(vh - h - 8, r.top + r.height / 2 - h / 2)) + "px";
   }, hide = () => {
     cur = null, card.hidden = !0;
   };

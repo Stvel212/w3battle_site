@@ -44,7 +44,8 @@ async function daily(db, day) {
   const { results } = await db.prepare(`${history}, selected AS (
     SELECT * FROM export_history WHERE day=? ORDER BY id
   ) SELECT h.*,
-    (SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id) AS recovery_method,
+    COALESCE((SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id),
+      (SELECT method FROM corroborated_result_recoveries WHERE match_id=h.match_id)) AS recovery_method,
     (SELECT json_object('reason',reason,'detail',json(detail),'closed_at',closed_at)
       FROM stale_match_closures WHERE match_id=h.match_id) AS closure_json,
     (SELECT json_group_array(json_object('sender_slot',sender_slot,'part',part,'header',header,'payload',payload,'conflicted',conflicted,'version',version))

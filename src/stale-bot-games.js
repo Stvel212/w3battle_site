@@ -1,7 +1,10 @@
 // A bot game is decided by four ballots (each player's own result, or another's word
 // that it left). When the map never sends them (the game broke up while loading, or
-// every client dropped at once), the game would stay pending for ever: six hours after
+// every client dropped at once), the game would stay pending for ever. First try
+// the audited matching-card fallback; otherwise, six hours after
 // its start it is closed as void, without MMR, with what the map had sent by then.
+import { recoverCorroboratedResults } from "./corroborated-results.js";
+
 export const staleAfter = 6 * 3600000;
 const perSweep = 20;
 
@@ -12,6 +15,7 @@ export async function closeStaleBotGames(db, now = Date.now()) {
     ORDER BY g.started_at LIMIT ?`).bind(new Date(now - staleAfter).toISOString(), perSweep).all();
   for (const { id } of results) {
     try {
+      await recoverCorroboratedResults(db, id);
       await close(db, id);
     } catch (error) {
       console.error("w3ladder_stale_close_failed", String(error?.message || error).slice(0, 200));

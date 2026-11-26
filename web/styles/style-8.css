@@ -201,7 +201,8 @@
 .ts-registration {
   color: var(--good);
 }
-.ts-upcoming {
+.ts-upcoming,
+.ts-soon {
   color: #3ea2ff;
 }
 .ts-finished {

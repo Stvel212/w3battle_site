@@ -16,6 +16,7 @@
     "st": {
       "registration": "Регистрация",
       "upcoming": "Скоро",
+      "soon": "Скоро старт",
       "running": "Идёт",
       "finished": "Завершён",
       "cancelled": "Отменён"

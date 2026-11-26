@@ -16,6 +16,7 @@
     "st": {
       "registration": "Registration",
       "upcoming": "Upcoming",
+      "soon": "Starting soon",
       "running": "Live",
       "finished": "Finished",
       "cancelled": "Cancelled"

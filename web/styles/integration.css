@@ -2922,3 +2922,9 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 
 /* The account's flag follows the text's size (1.3 x 0.95 em) instead of the avatar's square. */
 #userchip .cflag { width: 1.3em; height: .95em; }
+
+/* Race page: no width limit of its own, only the page's side padding, so its margins are a third of what the
+   92% column left (83 -> 26 px at 1880 px). */
+@media (min-width: 1200px) {
+  .lab.lab-races > .wrap { max-width: none; }
+}

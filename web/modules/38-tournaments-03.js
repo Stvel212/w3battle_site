@@ -18,7 +18,7 @@ pages.tournament = async function(id, tab) {
   tabs.includes(tab) || (tab = "info");
   const n = x.status === "registration" || x.status === "upcoming" ? tsz(x) : x.count;
   $("main").innerHTML = `<header class="panel thead">${'<span class="thead-i">' + tourIco("bracket") + "</span>"}<div><h1>${esc(x.title)}</h1><p>${tformat(x)} · ${t("tour.nPlayers", { n })}</p></div>
-      <span class="thead-r">${tstatus(x.status)}<a class="btn ghost2 sm" href="/tournaments">${t("tour.all")}</a></span></header>
+      <span class="thead-r">${tstatus(x)}<a class="btn ghost2 sm" href="/tournaments">${t("tour.all")}</a></span></header>
 
     <nav class="tfilter" role="tablist">${tabs.map((k) => `<a role="tab" href="/tournament/${x.id}/${k}" aria-selected="${k === tab}">${tourIco({ info: "info", bracket: "bracket", table: "trophy", log: "log", subs: "user", manage: "gear" }[k])}${t("tour.tabs." + k)}</a>`).join("")}</nav>
     <div id="tbody"></div>`;
@@ -28,7 +28,7 @@ pages.tournament = async function(id, tab) {
 function tourTicket(x) {
   const pct = x.progress.total ? Math.round(x.progress.done / x.progress.total * 100) : 0, n = x.status === "registration" || x.status === "upcoming" ? tcnt(x) + " / " + tsz(x) : x.count;
   return `<aside class="panel tticket"><div class="tprog"><span class="track big"><i style="width:${pct}%"></i></span><span class="small muted">${t("tour.lobbiesPlayed", { a: x.progress.done, b: x.progress.total })}</span><b class="small">${pct}%</b></div>
-    ${tstatus(x.status)}<h2>${esc(x.title)}</h2><p class="muted">${tfmtName(x)} · ${t("tour.nPlayers", { n: x.status === "registration" || x.status === "upcoming" ? tsz(x) : x.count })}</p>
+    ${tstatus(x)}<h2>${esc(x.title)}</h2><p class="muted">${tfmtName(x)} · ${t("tour.nPlayers", { n: x.status === "registration" || x.status === "upcoming" ? tsz(x) : x.count })}</p>
     <dl><div><dt>${t("tour.k.format")}</dt><dd>${tfmtName(x)}</dd></div><div><dt>${t("tour.k.players")}</dt><dd>${n}</dd></div><div><dt>${t("tour.k.days")}</dt><dd>${esc(x.days || "1")}</dd></div><div><dt>${t("tour.k.gameMode")}</dt><dd>${t("tour.gm." + (x.gameMode || "tournament"))}</dd></div>
       ${x.format === "swiss" ? `<div><dt>${t("tour.k.tours")}</dt><dd>${x.swissRounds}${x.finalTop ? " + " + t("tour.final").toLowerCase() : ""}</dd></div><div><dt>${t("tour.k.points")}</dt><dd>${(x.points || []).join(" / ")}</dd></div>` : x.format === "groups" ? `<div><dt>${t("tour.k.groupGames")}</dt><dd>${x.groupGames}</dd></div><div><dt>${t("tour.k.qual")}</dt><dd>${x.groupAdvance}</dd></div><div><dt>${t("tour.k.points")}</dt><dd>${(x.points || []).join(" / ")}</dd></div><div><dt>${t("tour.k.advance")}</dt><dd>${t("tour.advN", { n: x.advance })}</dd></div>` : `<div><dt>${t("tour.k.advance")}</dt><dd>${t("tour.advN", { n: x.advance })}</dd></div>`}
       <div><dt>${t("tour.k.rounds")}</dt><dd>${x.totalRounds}</dd></div><div><dt>${t("tour.k.seeding")}</dt><dd>${t("tour.seed." + (x.seeding || "mmr"))}</dd></div><div><dt>${t("tour.k.map")}</dt><dd>${esc(x.map || "—")}</dd></div></dl>
@@ -64,7 +64,7 @@ function tourInfo(x, box) {
       <a class="btn ghost2" href="/tournament/${x.id}/bracket">${t("tour.openBracket")} →</a></section>`;
   } else {
     const left = (x.startAt || 0) - Date.now();
-    hero = `<section class="panel tnow"><span class="eyebrow">${x.status === "registration" ? t("tour.regOpen") : t("tour.st." + x.status)}</span>
+    hero = `<section class="panel tnow"><span class="eyebrow">${x.status === "registration" ? t("tour.regOpen") : t("tour.st." + tshown(x))}</span>
       <h2>${x.startAt ? t("tour.startsAt", { d: tdate(x.startAt) }) : t("tour.noDate")}</h2>${left > 0 ? `<p class="tbigcd"><span class="muted">${t("tour.u_startsIn")}</span> ${tcd(x.startAt)}</p>` : ""}
       <div class="tprog"><span class="track big"><i style="width:${x.mode === "team" ? 100 : Math.min(100, Math.round(x.selected / x.size * 100))}%"></i></span><span><b>${x.count}</b> ${t("tour.registered")}${x.mode === "team" ? "" : ` · ${t("tour.selectedN", { a: x.selected, b: x.size })}`}</span></div>
       ${x.regEnd ? `<p class="small">${tourRegOpen(x) ? t("tour.team.regClosesIn") + ": " + tcd(x.regEnd) : t("tour.team.regOver", { d: tdate(x.regEnd) })}</p>` : ""}

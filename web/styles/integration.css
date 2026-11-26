@@ -909,17 +909,15 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .blsech .blmodes { grid-column: 2; justify-self: center; }
 @media (max-width: 900px) { .blsech { grid-template-columns: minmax(0, 1fr); } .blsech .blmodes { grid-column: 1; justify-self: start; } }
 /* Two equal columns of categories; the bonuses in two equal columns of their own */
-.blcats { column-count: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.blcats { column-count: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: clamp(12px, .8vw, 18px); align-items: start; }
 .blcats .bldesc { grid-column: 1 / -1; }
 .blgrp.g-bonus .bdpick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .blgrp.g-bonus .bdpk { max-width: none; }
 .blgrp.g-upgrade .bdpick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .blgrp.g-upgrade .bdpk { max-width: none; }
 .blcats .blhs { display: flex; flex-wrap: wrap; gap: 0 14px; }
-@media (max-width: 1000px) { .blcats { grid-template-columns: minmax(0, 1fr); } }
 /* Proposals: two to a row (one alone keeps the left half), compact votes and discussion */
-.blcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-@media (max-width: 1000px) { .blcards { grid-template-columns: minmax(0, 1fr); } }
+.blcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: clamp(10px, .7vw, 16px); align-items: start; }
 .blcards .blcard { padding: 10px 12px; margin: 0; }
 .blcards .blcmp .blnow .kbcard { padding: 0; }
 .blvrow { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
@@ -1243,15 +1241,14 @@ html.d2 .d2hero .facts div { padding-right: 28px; }
 html.d2 .d2hero .facts div:not(:first-child) { padding-left: 28px; }
 html.d2 .d2hero .facts div:last-child { padding-right: 0; }
 /* Home: the streamers in the hero, to the right of the title */
-html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); }
+html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, clamp(340px, 24%, 640px)); }
 .d2hero .d2streams { min-width: 0; align-self: center; }
 @media (max-width: 1000px) { html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr); } }
 
 /* Ladder season: W3Champions on the left half, W3Battle on the right, each with its places 1-3 stacked */
-.scols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.scols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: clamp(14px, 1vw, 24px); align-items: start; }
 .scol { display: grid; gap: 14px; min-width: 0; }
 .prizes.vert { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
-@media (max-width: 1100px) { .scols { grid-template-columns: minmax(0, 1fr); } }
 
 /* Home: the title at the very top, left aligned; a shorter streamers panel; the chat fills the rest of the screen */
 html.d2 .d2hero .wrap { padding-block: 8px 22px; }
@@ -1612,8 +1609,7 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .blacol .blgsec > h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 .blcards > .blgonly { grid-column: 1 / -1; }
-.blgcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-@media (max-width: 1000px) { .blgcards { grid-template-columns: minmax(0, 1fr); } }
+.blgcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: clamp(10px, .7vw, 16px); align-items: start; }
 
 /* Team bracket: the matches in a row, scrolling sideways */
 .tptours { display: flex; gap: 14px; overflow-x: auto; align-items: flex-start; padding-bottom: 8px; }
@@ -1708,10 +1704,7 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .blsortbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .blsortbar .blsh { background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 12px; color: var(--fg); font: inherit; font-size: .9rem; cursor: pointer; }
 .blsortbar .blsh.on { border-color: var(--ember, #f0c040); color: var(--ember, #f0c040); }
-.blsum4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 1500px) { .blsum4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 1100px) { .blsum4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .blsum4 { grid-template-columns: minmax(0, 1fr); } }
+.blsum4 { display: grid; gap: 10px; }
 .blsc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; background: rgba(255,255,255,.03); }
 .blsc.accepted { border-left: 4px solid var(--good, #6fcf8a); }
 .blsc.rejected { border-left: 4px solid var(--bad, #ff6a5a); }
@@ -1738,9 +1731,8 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 }
 
 /* Balance summary: four tables with sortable headers */
-.blsum4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
-@media (max-width: 1300px) { .blsum4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .blsum4 { grid-template-columns: minmax(0, 1fr); } }
+/* As many tables in a row as fit at 340 px or wider (four on a wide screen), not steps at fixed widths. */
+.blsum4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 clamp(10px, .7vw, 18px); align-items: start; }
 .blsum4 .blsumt { table-layout: fixed; width: 100%; font-size: .85rem; }
 .blsum4 .blsumt th, .blsum4 .blsumt td { padding: 5px 4px; vertical-align: middle; overflow: hidden; }
 .blsum4 .blsumt th:nth-child(2), .blsum4 .blsumt th:nth-child(3) { width: 34px; }
@@ -2286,10 +2278,9 @@ html body .nglabel { font-family: "Friz Quadrata Cyrillic", "Friz Quadrata", "Pa
 }
 
 /* Upgrade prices: two races per page width */
-#ucout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+#ucout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: clamp(12px, .8vw, 20px); align-items: start; }
 #ucout > .panel { margin: 0; min-width: 0; }
 #ucout > .empty { grid-column: 1 / -1; }
-@media (max-width: 1100px) { #ucout { grid-template-columns: minmax(0, 1fr); } }
 main.ucpage { max-width: none; }
 
 .ucname > span { display: flex; flex-direction: column; line-height: 1.2; }

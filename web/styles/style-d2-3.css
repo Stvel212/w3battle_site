@@ -166,77 +166,46 @@ html.d2 iframe {
     font-size: 2.5rem;
   }
 }
-@media (min-width: 1600px) {
+/* Computer screens: the layout follows the window's width smoothly, with no steps. The content takes the same
+   share of the area beside the menu at every width (92%, as on 2560 px), never narrower than 1180 px where that
+   fits and never wider than 2400 px. Type and controls keep their sizes; only the body text grows a little on
+   very wide screens, gradually (it used to jump at 2400 and 3200 px). */
+@media (min-width: 1200px) {
+  html.d2 {
+    --rail-w: clamp(248px, calc(248px + (100vw - 1600px) * .06), 296px);
+    --wrap-pad: clamp(16px, calc(16px + (100vw - 1200px) * .015), 40px);
+  }
   .wrap,
   html.d2 .wrap,
   html.d2 footer .wrap {
-    max-width: 1440px;
+    max-width: clamp(1180px, calc((100vw - var(--rail-w)) * .92), 2400px);
   }
   html.d2 .wrap {
-    padding-left: 28px;
-    padding-right: 28px;
+    padding-left: var(--wrap-pad);
+    padding-right: var(--wrap-pad);
   }
-}
-@media (min-width: 2000px) {
-  .wrap,
-  html.d2 .wrap,
-  html.d2 footer .wrap {
-    max-width: 1720px;
+  html.d2 body {
+    font-size: clamp(15px, calc(15px + (100vw - 2000px) / 400), 17px);
   }
-  html.d2 {
-    --rail-w: 272px;
+  html.d2 .nav a {
+    font-size: clamp(1rem, calc(1rem + (100vw - 2000px) / 500), 1.05rem);
   }
   html.d2 .d2hero .wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 620px);
-    gap: 72px;
-    padding-block: 60px 52px;
-  }
-  html.d2 .d2hero h1 {
-    font-size: 6rem;
+    gap: clamp(32px, calc(40px + (100vw - 1600px) * .08), 72px);
   }
   html.d2 .d2hero .lead {
-    font-size: 1.25rem;
+    font-size: clamp(1.12rem, calc(.6rem + .5vw), 1.25rem);
     max-width: 56ch;
   }
   html.d2 .d2home .grid2 {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    gap: 32px;
+    gap: clamp(20px, 1.4vw, 32px);
   }
   html.d2 .d2row3 {
-    gap: 20px;
+    gap: clamp(16px, .9vw, 20px);
   }
 }
-/* 21:9 and 32:9 ultrawide: a wider column and slightly larger type, so the
-   page reads like a normal monitor instead of a strip in the middle. */
-@media (min-width: 2400px) {
-  .wrap,
-  html.d2 .wrap,
-  html.d2 footer .wrap {
-    max-width: 2080px;
-  }
-  html.d2 {
-    --rail-w: 296px;
-  }
-  html.d2 body {
-    font-size: 16px;
-  }
-  html.d2 .nav a {
-    font-size: 1.05rem;
-  }
-  html.d2 .d2hero .wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
-  }
-  html.d2 .d2hero h1 {
-    font-size: 7rem;
-  }
-}
-@media (min-width: 3200px) {
-  .wrap,
-  html.d2 .wrap,
-  html.d2 footer .wrap {
-    max-width: 2400px;
-  }
-  html.d2 body {
-    font-size: 17px;
+@media (min-width: 2000px) {
+  html.d2 .d2home .grid2 {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   }
 }

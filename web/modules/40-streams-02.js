@@ -38,7 +38,7 @@ function strPlayerHtml(cur, d) {
         ${strAva(cur, "strava big")}
         <div class="strcov-t"><b>${esc(strName(cur))}</b>
           ${cur.live ? `<span class="strlive">${t("str.liveLead")}${cur.viewers != null ? " · " + t("str.viewers", { n: cur.viewers }) : ""}</span>${cur.title ? `<span class="strtitle">${esc(cur.title)}</span>` : ""}` : `<span class="strtitle">${esc(cur.note || t(unknown ? "str.unknownLead" : "str.offlineLead"))}</span>`}</div>
-        <div class="strbtns">${canEmbed ? `<button type="button" class="btn primary strplay" data-strplay><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>${t(cur.live ? "str.watch" : "str.watchOffline")}</button>` : ""}
+        <div class="strbtns">${canEmbed ? `<button type="button" class="btn primary strplay" data-strplay aria-label="${esc(t(cur.live ? "str.watch" : "str.watchOffline"))}" title="${esc(t(cur.live ? "str.watch" : "str.watchOffline"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>` : ""}
           <a class="btn ghost strtw" href="${esc(safeWebUrl(cur.url))}" target="_blank" rel="noopener">${strIcon(cur.platform)}${t(cur.platform === "twitch" ? "str.openTwitch" : "str.openChannel")}</a></div>
       </div>
     </div>`;

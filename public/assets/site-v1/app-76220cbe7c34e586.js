@@ -806,7 +806,7 @@
         ${Vp(e,"strava big")}
         <div class="strcov-t"><b>${p(en(e))}</b>
           ${e.live?`<span class="strlive">${a("str.liveLead")}${e.viewers!=null?" · "+a("str.viewers",{n:e.viewers}):""}</span>${e.title?`<span class="strtitle">${p(e.title)}</span>`:""}`:`<span class="strtitle">${p(e.note||a(o?"str.unknownLead":"str.offlineLead"))}</span>`}</div>
-        <div class="strbtns">${s?`<button type="button" class="btn primary strplay" data-strplay><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>${a(e.live?"str.watch":"str.watchOffline")}</button>`:""}
+        <div class="strbtns">${s?`<button type="button" class="btn primary strplay" data-strplay aria-label="${p(a(e.live?"str.watch":"str.watchOffline"))}" title="${p(a(e.live?"str.watch":"str.watchOffline"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>`:""}
           <a class="btn ghost strtw" href="${p(Pa(e.url))}" target="_blank" rel="noopener">${Gp(e.platform)}${a(e.platform==="twitch"?"str.openTwitch":"str.openChannel")}</a></div>
       </div>
     </div>`}function pg(e,t,s){let n=e.live?`<span class="strdot"></span>${e.viewers!=null?a("str.viewers",{n:e.viewers}):a("str.live")}`:`<span class="muted small">${a(e.unknown??s.unknown?"str.unknown":"str.offline")}</span>`;return`<div class="strrow${e.live?" on":""}${e===t?" cur":""}">

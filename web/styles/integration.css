@@ -590,6 +590,18 @@ html.d2 .d2home #h-streams .strcover { min-height: 180px; }
 .strwait .strtitle, .strwait .strtw { display: none; }
 /* On a narrow phone the box is too low for the channel's picture above its name and the button. */
 @media (max-width: 420px) { .strwait .strava.big { display: none; } }
+/* The player button is its icon alone (its words are its label), square, beside the channel's button. */
+.strbtns { flex-wrap: nowrap; }
+.strbtns .btn { height: 40px; min-height: 40px; padding-block: 0; }
+.strbtns .strplay { justify-content: center; width: 40px; padding-inline: 0; flex: none; }
+.strbtns .strplay svg { width: 18px; height: 18px; }
+/* Home: the chosen stream's card is low, the picture at the left of the name and the note, the buttons below.
+   A live stream waiting for the visitor's first action keeps the player's 16:9 box (.strwait), so nothing moves. */
+html.d2 .strcover:not(.strwait) { min-height: 0; place-items: stretch; }
+html.d2 .strcover:not(.strwait) .strcov-in { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 8px 12px; padding: 12px 14px; max-width: none; text-align: left; }
+html.d2 .strcover:not(.strwait) .strava.big { width: 48px; height: 48px; }
+html.d2 .strcover:not(.strwait) .strcov-t b { font-size: 1.1rem; }
+html.d2 .strcover:not(.strwait) .strbtns { grid-column: 1 / -1; justify-self: stretch; justify-content: flex-start; }
 html.d2 .d2home #h-streams .strlist { max-height: 156px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 html.d2 .d2home #h-streams .strsel { padding: 5px 8px; gap: 8px; }
 html.d2 .d2home #h-streams .strava { width: 30px; height: 30px; font-size: 1rem; }
@@ -1174,7 +1186,7 @@ html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; 
 html.d2 .hero.d2hero[data-shell] { display: none; }
 @media (max-width: 600px) {
   html.d2:not(.new-design):not(.no-home-shell) .hero.d2hero[data-shell] { display: block; }
-  html.d2:not(.new-design):not(.no-home-shell) body:has(#app > [data-shell]) header.top { min-height: 91px; box-sizing: border-box; }
+  html.d2:not(.new-design):not(.no-home-shell) body:has(#app > [data-shell]) header.top { min-height: 61px; box-sizing: border-box; }
 }
 /* The page's room is a window high from the first frame, so the footer starts below the window and the scroll bar
    is there before anything is drawn. A page not drawn yet was the header with the footer right under it; drawn,
@@ -1801,18 +1813,36 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 }
 @media (max-width: 600px) {
   html.d2:not(.fan-design) .top { position: relative !important; top: auto !important; }
+}
+/* Phones: one header row. The theme switch and the bell stand right after the language, the search at the right
+   edge; their size follows the screen's width (28-34 px). */
+@media (max-width: 760px) {
+  html.d2:not(.fan-design) .top .wrap { flex-wrap: nowrap; justify-content: flex-start; column-gap: clamp(6px, 2vw, 12px); }
+  html.d2:not(.fan-design) .top .wrap > .brandrow { flex: none; margin-right: 0; }
+  /* The logo gives way on the narrowest phones (21 px at 360), so the row still fits. */
+  html.d2:not(.fan-design) .top .brand b { font-size: clamp(18px, 5.8vw, 26.64px); }
+  html.d2:not(.fan-design) .top .wrap > .d2search { order: 2; flex: none; margin-left: auto; }
   html.d2:not(.fan-design) .top .tools {
     display: flex !important;
-    flex-flow: row wrap !important;
-    gap: 6px !important;
-    width: 100% !important;
+    flex-flow: row nowrap !important;
+    align-items: center;
+    order: 1;
+    flex: none;
+    gap: clamp(4px, 1.5vw, 8px) !important;
+    width: auto !important;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
   html.d2:not(.fan-design) .top .tools > :not([hidden]) {
     width: auto !important;
-    flex: 0 1 auto !important;
+    flex: none !important;
+    height: clamp(28px, 7vw, 34px);
+    min-height: 0;
     min-width: 0 !important;
     margin: 0 !important;
   }
+  html.d2:not(.fan-design) .top .tools > #bellbtn { width: clamp(28px, 7vw, 34px) !important; padding: 0; justify-content: center; align-items: center; }
   html.d2:not(.fan-design) .top .tools #skin { padding: 3px !important; }
   html.d2:not(.fan-design) .top .tools .skinbtn { padding: 5px 9px !important; }
 }

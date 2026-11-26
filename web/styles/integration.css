@@ -356,8 +356,9 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 .labstrip a { flex: none; display: block; line-height: 0; border-radius: 6px; outline: 2px solid transparent; opacity: .72; transition: opacity .15s, outline-color .15s; }
 .labstrip a:hover, .labstrip a[aria-current] { opacity: 1; }
 .labstrip a[aria-current] { outline-color: var(--lab-gold); }
-.labgrid { display: grid; grid-template-columns: 345px minmax(0, 1fr); gap: 14px; align-items: start; }
-.labpanels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(254px, 100%), 254px)); gap: 14px; align-items: start; justify-content: start; }
+.labgrid { display: grid; grid-template-columns: clamp(320px, 22%, 420px) minmax(0, 1fr); gap: clamp(14px, .9vw, 20px); align-items: start; }
+/* The panels share the row's width (never narrower than 254 px) instead of standing at 254 px against the left edge. */
+.labpanels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(254px, 100%), 1fr)); gap: clamp(14px, .9vw, 20px); align-items: start; justify-content: start; }
 .labpanels .labcard { margin: 0; padding-left: 16px; padding-right: 16px; }
 .labpanels .labicons.labcmd { justify-content: start; }
 .labrace h1 { margin: 0 0 10px; text-align: center; font-size: 2rem; }
@@ -909,7 +910,7 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .blsech .blmodes { grid-column: 2; justify-self: center; }
 @media (max-width: 900px) { .blsech { grid-template-columns: minmax(0, 1fr); } .blsech .blmodes { grid-column: 1; justify-self: start; } }
 /* Two equal columns of categories; the bonuses in two equal columns of their own */
-.blcats { column-count: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: clamp(12px, .8vw, 18px); align-items: start; }
+.blcats { column-count: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(720px, 50% - 18px)), 1fr)); gap: clamp(12px, .8vw, 18px); align-items: start; }
 .blcats .bldesc { grid-column: 1 / -1; }
 .blgrp.g-bonus .bdpick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .blgrp.g-bonus .bdpk { max-width: none; }
@@ -917,7 +918,7 @@ html.d2 .nav a.nico:hover .brand-paypal { color: #0070e0; }
 .blgrp.g-upgrade .bdpk { max-width: none; }
 .blcats .blhs { display: flex; flex-wrap: wrap; gap: 0 14px; }
 /* Proposals: two to a row (one alone keeps the left half), compact votes and discussion */
-.blcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: clamp(10px, .7vw, 16px); align-items: start; }
+.blcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(720px, 50% - 18px)), 1fr)); gap: clamp(10px, .7vw, 16px); align-items: start; }
 .blcards .blcard { padding: 10px 12px; margin: 0; }
 .blcards .blcmp .blnow .kbcard { padding: 0; }
 .blvrow { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
@@ -1609,7 +1610,7 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; align-self: center; justif
 .blacol .blgsec > h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 .blcards > .blgonly { grid-column: 1 / -1; }
-.blgcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: clamp(10px, .7vw, 16px); align-items: start; }
+.blgcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(720px, 50% - 18px)), 1fr)); gap: clamp(10px, .7vw, 16px); align-items: start; }
 
 /* Team bracket: the matches in a row, scrolling sideways */
 .tptours { display: flex; gap: 14px; overflow-x: auto; align-items: flex-start; padding-bottom: 8px; }

@@ -14,7 +14,7 @@ function d2ModernHomeShell() {
           ${window.W3_NEW_DESIGN?'<img class="newyear-hero-character" src="/assets/chaos/newyear-archer-v1.png" alt="" width="1376" height="1152" decoding="async">':''}
         </div>
         ${communityTreeBanner()}
-        <section class="d2streams"><div class="sec-h"><h2>${t("str.title")}</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">${t("str.all")}</a></div><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
+        <section class="d2streams" aria-label="${t("str.title")}"><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
       </div>
     </section>
     <div class="wrap"><main class="page d2home">

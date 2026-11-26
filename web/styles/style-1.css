@@ -224,7 +224,9 @@
 }
 .races {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  /* At most five in a row (the largest group), so the rows reach across the page and line up between groups;
+     fewer when a card would be narrower than 230 px. */
+  grid-template-columns: repeat(auto-fill, minmax(max(230px, (100% - 48px) / 5), 1fr));
   gap: 12px;
 }
 .race {

@@ -697,7 +697,7 @@
           ${window.W3_NEW_DESIGN?'<img class="newyear-hero-character" src="/assets/chaos/newyear-archer-v1.png" alt="" width="1376" height="1152" decoding="async">':""}
         </div>
         ${Qb()}
-        <section class="d2streams"><div class="sec-h"><h2>${a("str.title")}</h2><a href="https://www.twitch.tv/directory/category/warcraft-iii" target="_blank" rel="noopener">${a("str.all")}</a></div><div class="panel strpanel" id="h-streams">${Ce()}</div></section>
+        <section class="d2streams" aria-label="${a("str.title")}"><div class="panel strpanel" id="h-streams">${Ce()}</div></section>
       </div>
     </section>
     <div class="wrap"><main class="page d2home">

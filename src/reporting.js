@@ -7,6 +7,7 @@ import { replayUrl } from "./replays.js";
 import { settleMmr } from "./mmr.js";
 import { modelFor } from "./mmr-model.js";
 import { countryColumns } from "./player-country.js";
+import { recoverCorroboratedResults } from "./corroborated-results.js";
 
 export async function authenticate(request, db) {
   const header = request.headers.get("Authorization") ?? "";
@@ -21,6 +22,7 @@ export async function authenticate(request, db) {
 }
 
 export async function matchView(db, id) {
+  await recoverCorroboratedResults(db, id);
   await settleMmr(db);
   const match = await db
     .prepare(
@@ -47,7 +49,8 @@ export async function matchView(db, id) {
     .all();
   const statistics = await matchStatistics(db, id, results);
   const recovery = await db.prepare(`SELECT method,winner_slot,recovered_at
-    FROM historical_result_recoveries WHERE match_id=?`).bind(id).first();
+    FROM historical_result_recoveries WHERE match_id=?1 UNION ALL
+    SELECT method,winner_slot,recovered_at FROM corroborated_result_recoveries WHERE match_id=?1`).bind(id).first();
   return {
     ...match,
     reports_received: results.filter((p) => p.received_at).length,
@@ -299,6 +302,7 @@ export function reportingContract(modelId) {
   policy: {
     players: 4,
     required_reports: 4,
+    missing_ballot_fallback: "hosted ladder bot games only: exactly three consistent ballots, the winner's own WIN, and identical complete r8 cards from the started winner and a started losing player with its own LOSS. No conflicting reports, draw, annulment or existing settlement. Record matching_final_cards recovery without inventing a fourth ballot. Automatically applies only while pending.",
     ranking: model.id === "winner-pool-v2"
       ? "winner-only pooled MMR, descending; three identical losses fund the winner; equal exact MMR shares a rank"
       : model.id === "winner-pair-v3"

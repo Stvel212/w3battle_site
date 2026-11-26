@@ -10,6 +10,10 @@ const host = {bot_id: "ghost-5a1d541fed2517cfe77012e116891159", game_name: "[MMR
 
 async function historical(t) {
   const env = await environment(t, {through: "0051_streamer.sql"});
+  // This fixture exercises an old repair using the current application's reader.
+  // Add only the newer result metadata it now reads, leaving the repair unapplied.
+  for (const file of ['0075_stale_match_closures.sql','0101_corroborated_bot_results.sql'])
+    env.db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   t.mock.timers.enable({apis: ["Date"], now: T0});
   for (const slot of [0, 1]) await declare(env, match, slot, record(match));
   t.mock.timers.setTime(T0 + 60000);

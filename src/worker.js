@@ -30,6 +30,7 @@ import { canaryRoute } from "./canarytokens.js";
 import { createSession } from "./ladder-sessions.js";
 import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
 import { closeStaleBotGames } from "./stale-bot-games.js";
+import { recoverCorroboratedResults } from "./corroborated-results.js";
 import { importW3Champions } from "./w3champions.js";
 import { checkIntake } from "./data-health.js";
 import { sendDiscordNotifications } from "./discord-notify.js";
@@ -293,6 +294,7 @@ export default {
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);
+    if (await recoverCorroboratedResults(primary(env))) await settleMmr(primary(env));
     // The count of games in progress, so no page's request has to count.
     await refreshActivity(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_activity_refresh_failed"));
     // One older day's export document a minute, so no visitor's request has to read it.

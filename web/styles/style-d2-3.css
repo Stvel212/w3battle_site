@@ -222,6 +222,9 @@ html.d2 iframe {
       --z: clamp(.75, calc(100vw / 1920px), 1);
       --vw: calc(100vw / var(--z));
       zoom: var(--z);
+      /* The menu at least 284 px (on the page's scale), so the logo, the language button and the collapse
+         button, both at least 24 px on the screen, fit in its top row without lying over one another. */
+      --rail-w: clamp(284px, calc(248px + (var(--vw) - 1600px) * .06), 296px);
     }
   }
 }

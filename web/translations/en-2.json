@@ -1692,5 +1692,38 @@
     },
     "notesSite": "Checked against the site changelogs of {v}.",
     "notesGit": "GitHub patch notes: {v}."
+  },
+  "bp": {
+    "btn": "Patch 1.6: perks",
+    "title": "Patch 1.6: race and bonus perks",
+    "sub": "The map's new systems: cold resistance, fire resistance and extra damage to races. Propose a set of perks for a race or a bonus, vote and discuss. Voting has no time limit; the cards show on the developers' board.",
+    "author": "Author",
+    "perks": "Perks",
+    "comment": "Comment",
+    "send": "Send",
+    "add": "Add a perk",
+    "addOk": "Add",
+    "remove": "Remove the perk",
+    "cancel": "Cancel",
+    "create": "Create card",
+    "newSub": "New card: its first perk",
+    "delete": "Delete card",
+    "deleteConfirm": "Delete this card with its votes and comments?",
+    "against": "Against (the reason comes from the Comment field)",
+    "reason": "Write the reason for an against vote in the Comment field.",
+    "noVotes": "No votes yet",
+    "typeL": "Perk type",
+    "type": {
+      "cold": "Cold Resistance",
+      "fire": "Fire Resistance",
+      "dmg": "Damage to a race"
+    },
+    "value": "Value, %",
+    "race": "Race",
+    "err": {
+      "bad_perks": "Check the perks: 1 to 12, of a listed type.",
+      "bad_perk_value": "The value is a whole number, not zero, from -1000 to 1000.",
+      "bad_perk_race": "Pick the race for the damage."
+    }
   }
 }

@@ -3,6 +3,7 @@ import { balanceAccess, ownerIds, refreshIdentity, webIdentity } from './web-aut
 import { moderatedWrite } from './web-admin-mutations.js';
 import { syncProposal, trelloConnect, trelloStatus, trelloSyncAll } from './web-trello.js';
 import { balanceVersion, setBalanceVersion } from './web-balance-version.js';
+import { cleanPerks, perksText, perksView } from './web-balance-perks.js';
 
 // Balance proposals, for helpers only: a helper proposes a change to a race, one of
 // its bonuses, tower upgrades, heroes or fortress skills, or a shrine or ultimate, as
@@ -67,7 +68,7 @@ function view(ctx, row, ballots, notes = []) {
     verdict: row.verdict ? { mark: row.verdict_ext || row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
     status: row.card_status || null, patch: row.done_patch || '',
     done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at, patch: row.done_patch || '' } : null,
-    trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null,
+    trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null, perks: perksView(row.perks),
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine && !row.card_status,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
@@ -111,6 +112,8 @@ async function list(ctx) {
   const race = q.get('race'), code = q.get('code'), state = q.get('state') || 'all';
   if (race) { where.push('p.race=?'); values.push(cleanCode(race)); }
   if (code) { where.push('p.code=?'); values.push(cleanCode(code)); }
+  // The patch 1.6 perk cards have a tab of their own (perks=1); the other pages leave them out.
+  where.push(q.get('perks') === '1' ? 'p.perks IS NOT NULL' : 'p.perks IS NULL');
   if (state === 'open') { where.push('p.closes_at>?'); values.push(ctx.now); }
   else if (state === 'closed') { where.push('p.closes_at<=?'); values.push(ctx.now); }
   else if (state !== 'all') throw new ApiError(400, 'bad_state');
@@ -128,14 +131,17 @@ async function propose(ctx, body) {
   if (shared && body.race != null && body.race !== '') throw new ApiError(400, 'bad_subject');
   const race = shared ? '' : cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
   if (kind === 'race' && body.code != null && body.code !== race) throw new ApiError(400, 'bad_subject');
-  const text = cleanText(body.text, 50000, 'bad_text', 1), before = cleanText(body.before, 50000, 'bad_text', 0);
-  const reason = cleanText(body.reason, 50000, 'bad_text', 0), mode = body.mode ?? 'rebalance', group = cleanGroup(body.group);
+  // A patch 1.6 perk card (a race or one of its bonuses): its text is written from the perks, and it is voted on without a time limit.
+  const perks = body.perks == null ? null : cleanPerks(body.perks);
+  if (perks && !['race', 'bonus'].includes(kind)) throw new ApiError(400, 'bad_subject');
+  const text = perks ? perksText(perks) : cleanText(body.text, 50000, 'bad_text', 1), before = perks ? '' : cleanText(body.before, 50000, 'bad_text', 0);
+  const reason = cleanText(body.reason, 50000, 'bad_text', 0), mode = perks ? 'rebalance' : body.mode ?? 'rebalance', group = perks ? '' : cleanGroup(body.group);
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx);
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,mode,grp,created_at,closes_at)
-    SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
-    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, mode, group, ctx.now, ctx.now + VOTING_MS, ...g.values)]);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,mode,grp,created_at,closes_at,perks)
+    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
+    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, mode, group, ctx.now, perks ? UNLIMITED : ctx.now + VOTING_MS, perks && JSON.stringify(perks), ...g.values)]);
   if (!result.results.length) throw new ApiError(403, 'forbidden');
   return { ok: true, proposal: await one(ctx, result.results[0].id) };
 }
@@ -146,6 +152,7 @@ async function edit(ctx, body) {
   const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), own = row.user_id === ctx.user.id, dev = balanceAccess(ctx.user) === 'developer';
   if (!own && !dev) throw new ApiError(403, 'forbidden');
   if (!dev && ctx.now >= row.closes_at) throw new ApiError(409, 'voting_closed');
+  if (row.perks != null) return editPerks(ctx, body, row, own);
   const text = cleanText(body.text, 50000, 'bad_text', 1), before = cleanText(body.before, 50000, 'bad_text', 0), reason = cleanText(body.reason, 50000, 'bad_text', 0);
   const mode = body.mode == null ? row.mode : body.mode;
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
@@ -159,6 +166,22 @@ async function edit(ctx, body) {
   const g = guard(ctx, own ? 'helper' : 'developer');
   const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET before=?,text=?,reason=?,mode=?,grp=?,closes_at=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${g.sql}`)
     .bind(before, text, reason, mode, group, closes, ctx.now, row.id, ...g.values);
+  if (own) {
+    const [result] = await ctx.db.batch([statement]);
+    if (!result.meta.changes) throw new ApiError(409, 'conflict');
+  } else await moderatedWrite(ctx, statement, 'balance.edit', row.battletag, `${row.id}: ${text.slice(0, 120)}`);
+  if (row.trello_card) await syncProposal(ctx, row.id, { mark: false });
+  return { ok: true, proposal: await one(ctx, row.id) };
+}
+
+// A perk card's perks, added or taken away one at a time ({id, perks}): the text is written again from them.
+// Each click on the page is a call, so these have a rate of their own.
+async function editPerks(ctx, body, row, own) {
+  const perks = cleanPerks(body.perks), text = perksText(perks);
+  await rateLimit(ctx, 'balance-perks', 60);
+  const g = guard(ctx, own ? 'helper' : 'developer');
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET text=?,perks=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND perks IS NOT NULL AND ${g.sql}`)
+    .bind(text, JSON.stringify(perks), ctx.now, row.id, ...g.values);
   if (own) {
     const [result] = await ctx.db.batch([statement]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');

@@ -7,7 +7,7 @@ import { tournamentMatch } from './web-tournament-match.js';
 import { setCaptain, subOf, subsOpen, swapPlayer } from './web-tournament-subs.js';
 import { refreshIdentity } from './web-auth-identity.js';
 import { tournamentImage } from './web-tournament-image.js';
-import { confirmTeams, draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
+import { assignPlayer, unassignPlayer, confirmTeams, draftStarted, isDone, isTeam, makeSchedule, regOpen, resetDraft, schedMatches, setRep, setTeams, setWinner, teamCommand, teamIndex, teamsFull } from './web-tournament-team.js';
 
 function log(t, ctx, type, text = '') {
   t.log.push({ at: ctx.now, by: ctx.user.bt, type, text: String(text).slice(0, 300) });
@@ -126,8 +126,17 @@ async function action(ctx, t, body) {
   } else if (name === 'close') {
     if (t.status !== 'registration') throw new ApiError(400, 'bad_state');
     t.status = 'upcoming';
+  } else if (name === 'assign' || name === 'unassign') {
+    // The site admin puts a registered player into any team, or takes him out of it.
+    if (!canDelete(ctx.user)) throw new ApiError(403, 'forbidden');
+    if (!isTeam(t)) throw new ApiError(400, 'bad_state');
+    const bt = textField(body.battletag, 64, 'bad_battletag');
+    log(t, ctx, name, name === 'assign' ? assignPlayer(t, integer(body.team, 0, 63, 'bad_teams'), bt, ctx.now) : unassignPlayer(t, bt));
+    return;
   } else if (name === 'add' || name === 'remove') {
-    editableRoster(t);
+    // The site admin adds a player by force: also after the start and in spite of a mute.
+    const force = canDelete(ctx.user);
+    if (!(force && name === 'add' && t.status === 'running')) editableRoster(t);
     const bt = textField(body.battletag, 64, 'bad_battletag');
     // Site admins may register any nick, also without a number (for tests).
     if (!/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u.test(bt) && !(canDelete(ctx.user) && /^[^\s\x00-\x1f\x7f#]{1,32}$/u.test(bt))) throw new ApiError(400, 'bad_battletag');
@@ -135,9 +144,11 @@ async function action(ctx, t, body) {
     const found = t.players.find(p => p.bt.toLowerCase() === bt.toLowerCase() || (user && p.uid === user.id));
     if (name === 'add') {
       if (found) throw new ApiError(400, 'already');
-      if (user?.mute_until > ctx.now) throw new ApiError(403, 'muted');
-      // Added by the organizer: picked at once while there is room.
-      t.players.push({ uid: user?.id || null, bt: user?.battletag || bt, at: ctx.now, ...(isTeam(t) ? {} : { sel: participants(t).length < t.size }) });
+      if (!force && user?.mute_until > ctx.now) throw new ApiError(403, 'muted');
+      // A substitute put into the registration is not a substitute any more.
+      t.subs = (t.subs || []).filter(p => !(p.bt.toLowerCase() === bt.toLowerCase() || (user && p.uid === user.id)));
+      // Added by the organizer: picked at once while there is room (after the start: an applicant off the bracket).
+      t.players.push({ uid: user?.id || null, bt: user?.battletag || bt, at: ctx.now, ...(isTeam(t) ? {} : { sel: t.status !== 'running' && participants(t).length < t.size }) });
     } else {
       t.players = t.players.filter(p => p !== found);
       // A removed teammate breaks the teams: the organizer arranges them again.

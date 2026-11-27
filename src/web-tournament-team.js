@@ -233,8 +233,17 @@ function randomInt(max) {
   return v % max;
 }
 
+// A team the admin has already filled by hand misses its turns.
+function skipFull(t) {
+  const d = t.draft;
+  while (d.pos < d.seq.length && t.teams[d.seq[d.pos]].members.length >= TEAM_SIZE) d.pos++;
+}
+
 function turn(t, now) {
-  const d = t.draft, idx = d.seq[d.pos];
+  skipFull(t);
+  const d = t.draft;
+  if (d.pos >= d.seq.length || !pool(t).length) return finish(t, now);
+  const idx = d.seq[d.pos];
   d.deadline = null;
   say(t, now, 'turn', { team: t.teams[idx].name, who: nameOf(t.teams[idx].captain), n: d.pos + 1, of: d.seq.length });
 }
@@ -262,8 +271,48 @@ function pickPlayer(t, now, bt) {
   team.members.push(bt);
   say(t, now, 'pick', { who: nameOf(team.captain), bt: nameOf(bt) });
   d.pos++;
-  if (d.pos >= d.seq.length || !pool(t).length) finish(t, now);
-  else turn(t, now);
+  turn(t, now);
+}
+
+// The site admin puts an applicant (or a substitute) into any team with a free place, or takes a member out of
+// a team back to the applicants. Not while the captains roll or pick. A team without a captain gets the first one
+// put in as its captain; a captain taken out hands the team to the next member.
+export function assignPlayer(t, teamIdx, tag, now) {
+  if (!['registration', 'upcoming', 'running'].includes(t.status)) throw new ApiError(400, 'bad_state');
+  if (t.draft && ['roll', 'pick'].includes(t.draft.phase)) throw new ApiError(400, 'draft_started');
+  if (!(t.teams || []).length) t.teams = Array.from({ length: teamCount(t) }, (_, i) => ({ name: `Team ${i + 1}`, captain: null, members: [] }));
+  const team = t.teams[teamIdx];
+  if (!team) throw new ApiError(400, 'bad_teams');
+  const sub = (t.subs || []).find(p => lc(p.bt) === lc(tag));
+  let player = t.players.find(p => lc(p.bt) === lc(tag));
+  if (!player && !sub) throw new ApiError(400, 'bad_players');
+  if (teamIndex(t, (player || sub).bt) >= 0) throw new ApiError(400, 'in_team');
+  if (team.members.length >= TEAM_SIZE) throw new ApiError(400, 'team_full');
+  if (!player) {
+    t.subs = t.subs.filter(p => p !== sub);
+    player = { uid: sub.uid || null, bt: sub.bt, at: sub.at || now };
+    t.players.push(player);
+  }
+  team.members.push(player.bt);
+  if (!team.captain) team.captain = player.bt;
+  return `${player.bt} → ${team.name}`;
+}
+
+export function unassignPlayer(t, tag) {
+  if (!['registration', 'upcoming', 'running'].includes(t.status)) throw new ApiError(400, 'bad_state');
+  if (t.draft && ['roll', 'pick'].includes(t.draft.phase)) throw new ApiError(400, 'draft_started');
+  const idx = teamIndex(t, tag);
+  if (idx < 0) throw new ApiError(400, 'bad_players');
+  const team = t.teams[idx], bt = team.members.find(m => lc(m) === lc(tag));
+  // The matches the player has played keep him; he leaves only the ones not played yet.
+  if (schedMatches(t).some(m => isDone(m) && lc(m.reps[idx]) === lc(bt))) throw new ApiError(400, 'played');
+  for (const m of schedMatches(t)) if (!isDone(m) && lc(m.reps[idx]) === lc(bt)) delete m.reps[idx];
+  team.members = team.members.filter(m => m !== bt);
+  if (lc(team.captain) === lc(bt)) {
+    if (t.ready) delete t.ready[lc(bt)];
+    team.captain = team.members[0] || null;
+  }
+  return `${bt} ← ${team.name}`;
 }
 
 const eventNumber = v => { if (!Number.isSafeInteger(v) || v < 1) throw new ApiError(400, 'not_found'); return v; };

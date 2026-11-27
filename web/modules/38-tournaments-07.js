@@ -59,7 +59,7 @@ async function tourManage(x, box) {
       <label class="tf wide"><span>${t("tour.rules")}</span><textarea name="rules" rows="3" maxlength="3000">${esc(v.rules || "")}</textarea></label>
       ${locked ? `<p class="muted small wide">${t("tour.lockedNote")}</p>` : ""}
       <div class="tresa wide"><span class="terr" role="alert"></span><button class="btn primary" type="submit">${x ? t("adm.save") : t("tour.create")}</button></div></form>
-    ${x && (st === "upcoming" || st === "registration") ? `<section class="panel tbox"><h3>${t("tour.applications")} · ${x.count}${x.mode === "team" ? "" : ` · ${t("tour.selectedN", { a: x.selected, b: x.size })}`}</h3>
+    ${x && (st === "upcoming" || st === "registration" || st === "running" && typeof isAdmin === "function" && isAdmin()) ? `<section class="panel tbox"><h3>${t("tour.applications")} · ${x.count}${x.mode === "team" ? "" : ` · ${t("tour.selectedN", { a: x.selected, b: x.size })}`}</h3>
       ${x.mode === "team" ? "" : `<p class="muted small">${t("tour.selectHint", { n: x.size })}</p><div class="mgrow"><button type="button" class="btn ghost2 sm" data-sel="first">${t("tour.selFirst", { n: x.size })}</button><button type="button" class="btn ghost2 sm" data-sel="random">${t("tour.selRandom", { n: x.size })}</button><button type="button" class="btn ghost2 sm" data-sel="none">${t("tour.selNone")}</button></div>`}
       <div class="mgrow" id="tpick2"></div><p class="terr" id="taerr" role="alert"></p>
       <ul class="tplist">${x.players.map((p) => `<li>${x.mode === "team" ? "" : `<input type="checkbox" class="tselc" data-selp="${esc(p.bt)}"${p.sel ? " checked" : ""} aria-label="${esc(t("tour.selected"))}">`}${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}<span class="muted small">${tdate(p.at)}</span><button type="button" class="linkbtn danger" data-rmp="${esc(p.bt)}">${t("adm.remove")}</button></li>`).join("")}</ul></section>` : ""}
@@ -205,6 +205,7 @@ async function tourManage(x, box) {
     }
   } });
   tourTeamManage(x, box);
+  tourTeamAssign(x, box);
   $("#torgsave") && ($("#torgsave").onclick = async () => {
     try {
       await TAPI("action", { id: x.id, action: "organizer", organizer: $("#torgin").value.trim() }), adminToast(t("tour.saved")), tgo(x.id, "manage");

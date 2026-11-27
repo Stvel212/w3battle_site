@@ -171,6 +171,33 @@ function tourTeamManage(x, box) {
   reset && (reset.onclick = () => run({ action: "resetdraft" }));
 }
 
+// The site admin's own rosters: any applicant (or substitute) into any team with a free place, or back out of it.
+function tourTeamAssign(x, box) {
+  if (!x || !x.team || !(typeof isAdmin === "function" && isAdmin()) || !["registration", "upcoming", "running"].includes(x.status)) return;
+  const T = x.team, busy = !!(T.draft && ["roll", "pick"].includes(T.draft.phase));
+  const teams = T.teams.length ? T.teams : Array.from({ length: T.count }, (_, i) => ({ name: `Team ${i + 1}`, captain: null, members: [] }));
+  const inTeam = (bt) => teams.some((tm) => tm.members.some((m) => tlc(m) === tlc(bt)));
+  const free = [...x.players.map((p) => p.bt), ...(x.subs || []).map((p) => p.bt)].filter((bt) => !inTeam(bt));
+  const sec = document.createElement("section");
+  sec.className = "panel tbox tteamsm";
+  sec.innerHTML = `<h3>${t("tour.team.assignTitle")}</h3><p class="muted small">${t("tour.team.assignHint")}</p>
+    ${busy ? `<p class="muted">${t("tour.err.draft_started")}</p>` : ""}
+    <div class="tteamgrid">${teams.map((tm, i) => `<div class="tteam"><h4>${esc(tm.name)} <span class="muted small">${tm.members.length}/3</span></h4>
+      <ul class="tplist">${tm.members.map((m) => `<li>${tdot(m)}${tname(m)}${tlc(tm.captain) === tlc(m) ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : ""}${busy ? "" : `<button type="button" class="linkbtn danger" data-asout="${esc(m)}" title="${esc(t("tour.team.assignOut"))}">✕</button>`}</li>`).join("")}</ul>
+      ${busy || tm.members.length >= 3 || !free.length ? "" : `<select data-asin="${i}" aria-label="${esc(t("tour.team.assignAdd"))}"><option value="">${esc(t("tour.team.assignAdd"))}</option>${free.map((bt) => `<option value="${esc(bt)}">${esc(bt)}</option>`).join("")}</select>`}</div>`).join("")}</div>
+    <p class="terr" role="alert"></p>`;
+  box.insertBefore(sec, box.querySelector("#tform"));
+  const err = sec.querySelector(".terr"), run = async (body) => {
+    try {
+      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "manage");
+    } catch (e) {
+      err.textContent = TERR(e);
+    }
+  };
+  sec.querySelectorAll("[data-asin]").forEach((s) => s.onchange = () => s.value && run({ action: "assign", team: +s.dataset.asin, battletag: s.value }));
+  sec.querySelectorAll("[data-asout]").forEach((b) => b.onclick = () => run({ action: "unassign", battletag: b.dataset.asout }));
+}
+
 // --- The bracket of a team tournament: tours of matches, no knockout ---------------------------------------
 const TBV = { edit: 0 };
 // The bracket as the visitors see it: GAME 1 … GAME N side by side, under each the teams that play it (as the

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { confirmTeams, setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, pairsMet } from '../src/web-tournament-team.js';
+import { assignPlayer, unassignPlayer, confirmTeams, setTeams, teamCommand, makeSchedule, setRep, setWinner, isDone, winnerOf, schedMatches, quotas, teamStandings, teamsFull, regOpen, pairsMet } from '../src/web-tournament-team.js';
 import { startRounds, advanceIfDone } from '../src/web-tournament-core.js';
 import { tournamentFields, tournamentBrief, tournamentFull, isOrganizer, participants, isSelected } from '../src/web-tournament-view.js';
 
@@ -228,4 +228,28 @@ test('team tournament: the random draw of 8 teams in 3 tours meets every pair of
     assert.deepEqual(plan.map(r => r.map(m => m.length)), [[4, 4, 4, 4, 4, 4]]);
     assert.equal(pairsMet(plan), 28);
   }
+});
+
+test('team tournament: the admin puts players into teams and takes them out', () => {
+  const { t, bt } = room(4);
+  t.subs = [{ uid: 99, bt: 'Sub#1', at: 1 }];
+  // No teams yet: they are made empty, the first one put in is the captain.
+  assignPlayer(t, 2, bt(5), 5);
+  assert.equal(t.teams.length, 4);
+  assert.deepEqual(t.teams[2], { name: 'Team 3', captain: bt(5), members: [bt(5)] });
+  assert.throws(() => assignPlayer(t, 1, bt(5), 5), /in_team/);
+  assert.throws(() => assignPlayer(t, 1, 'Nobody#1', 5), /bad_players/);
+  // A substitute comes into the registration.
+  assignPlayer(t, 2, 'Sub#1', 5);
+  assert.equal(t.subs.length, 0);
+  assert.ok(t.players.some(p => p.bt === 'Sub#1'));
+  assignPlayer(t, 2, bt(6), 5);
+  assert.throws(() => assignPlayer(t, 2, bt(7), 5), /team_full/);
+  // The captain taken out hands the team to the next member.
+  unassignPlayer(t, bt(5));
+  assert.equal(t.teams[2].captain, 'Sub#1');
+  assert.deepEqual(t.teams[2].members, ['Sub#1', bt(6)]);
+  assert.throws(() => unassignPlayer(t, bt(5)), /bad_players/);
+  t.draft = { phase: 'pick' };
+  assert.throws(() => assignPlayer(t, 0, bt(8), 5), /draft_started/);
 });

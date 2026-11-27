@@ -174,6 +174,8 @@
       "subjoin": "Joined the substitutes",
       "subleave": "Left the substitutes",
       "subadd": "Substitute added",
+      "assign": "Player put into a team",
+      "unassign": "Player taken out of a team",
       "subremove": "Substitute removed",
       "subsopen": "Substitutes list changed",
       "confirmteams": "Teams confirmed, the rest went to the reserve"
@@ -212,6 +214,8 @@
       "bad_state": "Not available right now.",
       "few_players": "At least 2 players are needed.",
       "has_results": "Results exist — cannot undo the start.",
+      "team_full": "The team already has 3 players.",
+      "played": "The player has already played a match for this team — swap him instead.",
       "bad_places": "Places must be unique: 1, 2, 3, 4.",
       "next_has_results": "The next round already has results — reset them first.",
       "bad_battletag": "Enter a full BattleTag, e.g. Name#1234.",
@@ -360,7 +364,11 @@
       "rosterHint": "Pick a player of another team to exchange the two, or an applicant or substitute to put in. Played matches keep who played them.",
       "rosterBench": "Applicants and substitutes",
       "replaceWith": "Replace with…",
-      "makeCaptain": "Make the captain"
+      "makeCaptain": "Make the captain",
+      "assignTitle": "Team rosters (admin)",
+      "assignHint": "Put any registered player (or a substitute) into a team with a free place, or take a player back to the applicants. The first one put into a team without a captain becomes its captain. Not available while the captains roll and pick.",
+      "assignAdd": "Add a player…",
+      "assignOut": "Take out of the team"
     },
     "toursN": "{n} rounds",
     "lobbyK": "{k}-player lobbies",

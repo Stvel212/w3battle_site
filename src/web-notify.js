@@ -50,7 +50,7 @@ export async function notifyItems(ctx, user, seen, since) {
 const ids = (xs) => JSON.stringify([...new Set(xs)]);
 async function balanceEvents(ctx, user, seen, since) {
   const db = ctx.db;
-  const mine = (await db.prepare(`SELECT id,kind,race,code,text,closes_at,verdict,verdict_at,verdict_by,done_at,done_patch,done_by
+  const mine = (await db.prepare(`SELECT id,kind,race,code,text,perks,closes_at,verdict,verdict_at,verdict_by,done_at,done_patch,done_by
     FROM web_balance_proposals WHERE user_id=? AND game_id=? AND deleted_at IS NULL`).bind(user.id, ctx.game).all()).results;
   const myNotes = new Set((await db.prepare('SELECT id FROM web_balance_comments WHERE user_id=?').bind(user.id).all()).results.map(r => 'n:' + r.id));
   const comments = (await db.prepare(`SELECT c.proposal_id,c.text,c.created_at,c.reply_to,u.battletag FROM web_balance_comments c JOIN web_users u ON u.id=c.user_id
@@ -59,7 +59,7 @@ async function balanceEvents(ctx, user, seen, since) {
   const replies = comments.filter(toMe), onMine = comments.filter(c => !toMe(c) && byId.has(c.proposal_id));
   // The proposals of others the answers are in.
   const others = replies.map(c => c.proposal_id).filter(id => !byId.has(id));
-  if (others.length) for (const p of (await db.prepare(`SELECT id,kind,race,code,text FROM web_balance_proposals
+  if (others.length) for (const p of (await db.prepare(`SELECT id,kind,race,code,text,perks FROM web_balance_proposals
     WHERE id IN (SELECT value FROM json_each(?)) AND game_id=? AND deleted_at IS NULL`).bind(ids(others), ctx.game).all()).results) byId.set(p.id, p);
   const votes = mine.length ? (await db.prepare(`SELECT b.proposal_id,b.user_id,b.vote,b.comment,b.updated_at,u.battletag FROM web_balance_votes b
     JOIN web_users u ON u.id=b.user_id WHERE b.proposal_id IN (SELECT value FROM json_each(?))`).bind(ids(mine.map(p => p.id))).all()).results : [];
@@ -69,7 +69,7 @@ async function balanceEvents(ctx, user, seen, since) {
   const out = [], add = (kind, at, pid, who, text, extra = {}) => {
     const q = byId.get(pid);
     q && out.push({ kind, at, by: who ?? null, text: text ?? '', ...extra,
-      proposal: { id: q.id, kind: q.kind, race: q.race, code: q.code, text: String(q.text || '').slice(0, 300) }, new: at > seen });
+      proposal: { id: q.id, kind: q.kind, race: q.race, code: q.code, text: String(q.text || '').slice(0, 300), perks: q.perks != null }, new: at > seen });
   };
   replies.forEach(c => add('reply', c.created_at, c.proposal_id, c.battletag, c.text));
   onMine.forEach(c => add('comment', c.created_at, c.proposal_id, c.battletag, c.text));

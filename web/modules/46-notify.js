@@ -44,7 +44,7 @@ function notifyPaint() {
   let pop = $("#bellpop");
   if (!NT.open) return void (pop && pop.remove());
   pop || (pop = Object.assign(document.createElement("div"), { id: "bellpop", className: "panel bellpop" }), pop.setAttribute("role", "dialog"), pop.setAttribute("aria-label", t("bell.title")), document.body.append(pop));
-  pop.innerHTML = `<div class="bellh"><b>${t("bell.title")}</b><span class="muted small">${t("bell.days")}</span></div>${!d ? (NT.err ? `<p class="muted">${t("common.error")}</p>` : loadingBox()) : d.items.length ? `<ul>${d.items.map((x) => `<li class="${x.new ? "new" : ""}"><a ${x.profileTab ? `href="/me?tab=${esc(x.profileTab)}"` : x.report ? `href="${["report_new", "appeal_new"].includes(x.kind) ? "/admin/moderation" : "/moderation/report"}" data-go` : x.build ? `href="/builds/${x.build.id}"` : `href="/balance#p${x.proposal.id}" data-bp="${x.proposal.id}"`}><span>${notifyText(x)}</span>${x.text && ["reply", "comment", "vote", "report_done", "report_against", "appeal_done"].includes(x.kind) ? `<q>${esc(x.text.length > 140 ? x.text.slice(0, 140) + "…" : x.text)}</q>` : ""}<span class="muted small">${fdate(x.at)}</span></a></li>`).join("")}</ul>` : `<p class="muted">${t("bell.none")}</p>`}`;
+  pop.innerHTML = `<div class="bellh"><b>${t("bell.title")}</b><span class="muted small">${t("bell.days")}</span></div>${!d ? (NT.err ? `<p class="muted">${t("common.error")}</p>` : loadingBox()) : d.items.length ? `<ul>${d.items.map((x) => `<li class="${x.new ? "new" : ""}"><a ${x.profileTab ? `href="/me?tab=${esc(x.profileTab)}"` : x.report ? `href="${["report_new", "appeal_new"].includes(x.kind) ? "/admin/moderation" : "/moderation/report"}" data-go` : x.build ? `href="/builds/${x.build.id}"` : `href="${esc(blLink(x.proposal))}" data-bp="${esc(blLink(x.proposal))}"`}><span>${notifyText(x)}</span>${x.text && ["reply", "comment", "vote", "report_done", "report_against", "appeal_done"].includes(x.kind) ? `<q>${esc(x.text.length > 140 ? x.text.slice(0, 140) + "…" : x.text)}</q>` : ""}<span class="muted small">${fdate(x.at)}</span></a></li>`).join("")}</ul>` : `<p class="muted">${t("bell.none")}</p>`}`;
   pop.querySelectorAll('a[href^="/me?tab="],a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();const dest=a.getAttribute('href');NT.open=false;notifyPaint();nav(dest);});
   // Under the bell, from its left edge, kept inside the window wherever the menu puts the bell;
   // a bell low in the side menu opens it above itself, as tall as the room there.
@@ -56,7 +56,7 @@ function notifyPaint() {
   pop.querySelectorAll("[data-bp]").forEach((a) => a.onclick = (e) => {
     if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
     // The Balance page scrolls to #p<id>, which the site's own navigation would drop.
-    e.preventDefault(), NT.open = !1, notifyPaint(), history.pushState(null, "", "/balance#p" + a.dataset.bp), dispatchEvent(new Event("w3l:route"));
+    e.preventDefault(), NT.open = !1, notifyPaint(), history.pushState(null, "", a.dataset.bp), dispatchEvent(new Event("w3l:route"));
   });
 }
 async function notifyToggle() {

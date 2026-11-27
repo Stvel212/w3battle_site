@@ -159,7 +159,7 @@ async function dvBoard() {
       here2 && !p.done ? `<button type="button" class="btn ghost2" data-p="done" title="${esc(t("bal.done.mark"))}">✓</button>` : "",
       p.done ? `<button type="button" class="btn primary" data-p="undone" title="${esc(t("bal.done.undo"))}">✓</button>` : "", takeBtn(p, "p")].join("");
     return `<article class="panel dvcard dvprop${p.open ? "" : " " + p.result}" data-prop="${p.id}" draggable="true">
-      <div class="dvhead"><a class="blsl dvtitle" href="/balance#p${p.id}" draggable="false"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b></a></div>${acts ? `<div class="dvacts">${acts}</div>` : ""}
+      <div class="dvhead"><a class="blsl dvtitle" href="${esc(blLink(p))}" draggable="false"><span class="blsi">${blIcon(p, it, 28)}</span><b>${esc(blTitle(p, it))}</b></a></div>${acts ? `<div class="dvacts">${acts}</div>` : ""}
       <p class="dvmeta muted small">${p.race && p.kind !== "race" ? `<span>${esc(codeName(p.race))}</span>` : ""}${p.kind !== "race" ? `<span>${t("bal.kind." + (it && it.group || p.kind))}</span>` : ""}<span class="blmode m-${p.mode || "rebalance"}">${t("bal.mode." + (p.mode || "rebalance"))}</span>${p.patch ? `<span class="blpatch">${esc(p.patch)}</span>` : ""}</p>
       <div class="dvmeta">${state}${dvTimeBadge(p)}<span class="blsv2"><span class="blup">▲ ${p.votes.for}</span><span class="bldn">▼ ${p.votes.against}</span></span><span class="muted small">${esc(p.by.split("#")[0])}</span>${ownerTag(p)}</div>
       ${p.note ? `<p class="muted small dvnote">${esc(p.note)}</p>` : ""}</article>`;
@@ -378,7 +378,7 @@ async function dvBoard() {
       const p = d.proposals.find((x) => x.id === +el.dataset.prop);
       // The site's navigation drops a link's #p<id>, which the Balance page scrolls to: kept here.
       el.querySelector("a.dvtitle").onclick = (e) => e.button || e.ctrlKey || e.metaKey || e.shiftKey || (e.preventDefault(), e.stopPropagation(),
-        history.pushState(null, "", "/balance#p" + p.id), dispatchEvent(new Event("w3l:route")));
+        history.pushState(null, "", blLink(p)), dispatchEvent(new Event("w3l:route")));
       el.querySelectorAll("[data-p]").forEach((b) => b.onclick = async () => {
         const a = b.dataset.p, own = a === "take" ? await dvOwnerPick(b, p, devs) : null;
         if (a === "take" && !own) return;

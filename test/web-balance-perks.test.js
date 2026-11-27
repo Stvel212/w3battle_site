@@ -48,6 +48,12 @@ test('a perk card is written from its perks, voted on without a time limit and k
   // It is on the developers' board as any open proposal.
   const board = await (await call(env, '/devboard/list', { user: 'owner' })).json();
   assert.ok(board.proposals.some(x => x.id === p.id && x.text === p.text));
+  // The board, the comments page and the bell mark it, so their links open the perks tab.
+  assert.equal(board.proposals.find(x => x.id === p.id).perks, true);
+  const comments = await (await call(env, '/balancevotes/comments', { user: 'alice' })).json();
+  assert.equal(comments.comments.find(c => c.proposal.id === p.id).proposal.perks, true);
+  const bell = await (await call(env, '/notify/list', { user: 'alice' })).json();
+  assert.equal(bell.items.find(x => x.kind === 'vote' && x.proposal.id === p.id).proposal.perks, true);
 });
 
 test('perks are checked, and only the author or a developer changes them', async t => {

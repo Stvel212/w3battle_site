@@ -413,7 +413,7 @@ async function remove(ctx, body) {
 async function comments(ctx) {
   const page = Math.max(1, Math.min(1000, Number.parseInt(ctx.url.searchParams.get('page') || '1', 10) || 1));
   const { results } = await ctx.db.prepare(`SELECT c.*,u.battletag,
-      p.kind,p.mode,p.race,p.code,p.text,p.closes_at,p.verdict,a.battletag AS author,
+      p.kind,p.mode,p.race,p.code,p.text,p.perks,p.closes_at,p.verdict,a.battletag AS author,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=1) AS yes,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=-1) AS no
     FROM (SELECT proposal_id,user_id,vote,comment,updated_at FROM web_balance_votes WHERE comment<>''
@@ -426,7 +426,7 @@ async function comments(ctx) {
     const open = ctx.now < r.closes_at;
     return { by: r.battletag, vote: r.vote == null ? null : r.vote === 1 ? 'for' : 'against', comment: r.comment, at: r.updated_at,
       proposal: { id: r.proposal_id, kind: r.kind, mode: r.mode, race: r.race, code: r.code, text: r.text, by: r.author, open,
-        result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict } };
+        result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict, perks: r.perks != null } };
   }), page, more: results.length > COMMENTS_PAGE };
 }
 

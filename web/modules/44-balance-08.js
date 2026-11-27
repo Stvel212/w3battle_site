@@ -4,6 +4,8 @@
 // adds and takes away its perks; the others vote ▲/▼ (▼ with its reason, from the comment field) and discuss
 // it. The cards are balance proposals with no time limit, so the developers' board shows them as well.
 const BP = { list: [] }, BP_TYPES = ["cold", "fire", "dmg"];
+// Where a perk card is: its race or bonus on this tab; any other proposal is on the Balance page.
+const bpPath = (p) => "/balance/perks/" + raceSlug(p.race) + (p.kind === "bonus" ? "/" + p.code : ""), blLink = (p) => p.perks ? bpPath(p) + "#p" + p.id : "/balance#p" + p.id;
 const bpErr = (e) => t("bp.err." + e) !== "bp.err." + e ? t("bp.err." + e) : BLERR(e);
 const bpRaceEn = (c) => G.races[c] ? G.races[c].en : c;
 const BP_SYM = {
@@ -29,7 +31,7 @@ function bpCard(p, subj, races) {
   const voters = p.ballots.length ? `<p class="bpvoters">${p.ballots.map((b) => `<a class="bpvn ${b.vote}" href="${href("player", b.by)}"${b.comment ? ` title="${esc(b.comment)}"` : ""}>${esc(b.by.split("#")[0])}</a>`).join("")}</p>` : `<p class="bpvoters muted small">${t("bp.noVotes")}</p>`;
   const perks = (p.perks || []).map((x, i) => `<li><span class="bppi">${bpIcon(x)}</span><span class="bppt">${bpLine(x)}</span>${edit ? `<button type="button" class="bpx" data-px="${i}" aria-label="${esc(t("bp.remove"))}" title="${esc(t("bp.remove"))}">✕</button>` : ""}</li>`).join("");
   const notes = p.notes.length ? `<ul class="bpnotes">${p.notes.map((n) => `<li><a class="blvn" href="${href("player", n.by)}">${esc(n.by.split("#")[0])}</a> ${esc(n.text)}${n.canDelete ? ` <button type="button" class="bpnx" data-nx="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}</li>`).join("")}</ul>` : "";
-  return `<article class="panel bpcard" data-id="${p.id}"><header class="bphead"><span class="bpbig">${subj.ico(72)}</span><div class="bphd"><h3>${esc(subj.name)}</h3>
+  return `<article class="panel bpcard" id="p${p.id}" data-id="${p.id}"><header class="bphead"><span class="bpbig">${subj.ico(72)}</span><div class="bphd"><h3>${esc(subj.name)}</h3>
       <div class="bpvotes"><button type="button" class="bpv up${p.myVote === "for" ? " on" : ""}" data-v="for" title="${esc(t("bal.for"))}"${dis}>▲ <b>${p.votes.for}</b></button><button type="button" class="bpv down${p.myVote === "against" ? " on" : ""}" data-v="against" title="${esc(t("bp.against"))}"${dis}>▼ <b>${p.votes.against}</b></button></div>${voters}</div></header>
     <p class="bpauthor"><span>${t("bp.author")}:</span> <a class="blvn" href="${href("player", p.by)}">${esc(p.by.split("#")[0])}</a>${p.verdict ? ` <span class="blsv st-${p.verdict.mark}">${t("bal.verdict." + p.verdict.mark)}</span>` : ""}${p.patch ? ` <span class="blpatch">${esc(p.patch)}</span>` : ""}</p>
     <h4 class="bpph">${t("bp.perks")}:</h4><ul class="bpperks">${perks}</ul>
@@ -112,4 +114,7 @@ async function bpPage(raceArg, itemArg) {
   };
   grid.onkeydown = (e) => e.key === "Enter" && e.target.matches("[data-com]") && e.target.closest(".bpcard").querySelector("[data-send]").click();
   draw();
+  // A link to one card (#p<id>) from the board, the bell or the comments.
+  const goto = /^#p(\d+)$/.exec(location.hash);
+  goto && requestAnimationFrame(() => { const el = document.getElementById("p" + goto[1]); el && (el.scrollIntoView({ block: "center" }), el.classList.add("bpgo")); });
 }

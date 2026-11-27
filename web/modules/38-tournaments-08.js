@@ -118,7 +118,7 @@ function tourTeam(x, box) {
       <ul class="tplist">${tm.members.map((m) => tteamMember(x, tm, i, m)).join("")}</ul>
       </div>`;
   }).join("");
-  const played = T.standings.some((r) => r.played), room = T.teams.length && (T.draft || ["registration", "upcoming"].includes(x.status));
+  const played = T.standings.some((r) => r.played), room = T.teams.length && !T.adminTeams && (T.draft || ["registration", "upcoming"].includes(x.status));
   sec.innerHTML = `<h3>${t("tour.team.teams")} · ${T.count}</h3>
     ${room ? '<div class="tdraft" id="tdraft"></div>' : ""}
     ${T.teams.length ? `<p class="muted small">${t("tour.team.rule")}</p>${room ? "" : `${tteamEditBar(x)}<div class="tteamgrid">${cards}</div>`}` : `<p class="muted">${t("tour.team.noTeams")}</p>`}
@@ -142,7 +142,11 @@ function tourTeamManage(x, box) {
   const T = x.team, st = x.status, started = T.draft && T.draft.phase !== "ready";
   // The applicants no team took: they go to the reserve when the organizer confirms the full teams.
   const rest = x.players.filter((p) => !T.teams.some((tm) => tm.members.some((m) => tlc(m) === tlc(p.bt)))).length;
-  if (st === "registration" || st === "upcoming") {
+  if ((st === "registration" || st === "upcoming") && T.adminTeams) {
+    // The admin's own teams: no captains' form (it would keep only the captains), only the confirmation.
+    if (!(tourTeamFrozen(x) && (st === "registration" || rest > 0))) return;
+    sec.innerHTML = `<div class="tresa"><span class="muted small">${t("tour.team.confirmHint", { n: rest })}</span><button type="button" class="btn primary" data-confirmteams>${t("tour.team.confirm")}</button></div><p class="terr" role="alert"></p>`;
+  } else if (st === "registration" || st === "upcoming") {
     {
       const opts = (cur) => `<option value="">—</option>` + x.players.map((p) => `<option value="${esc(p.bt)}"${tlc(cur) === tlc(p.bt) ? " selected" : ""}>${esc(p.bt)}</option>`).join("");
       sec.innerHTML = `<h3>${t("tour.team.arrange")}</h3><p class="muted small">${t("tour.team.arrangeHint", { n: T.count })}</p>${tourRegOpen(x) ? `<p class="muted small">${t("tour.team.needReg")}</p>` : ""}
@@ -174,16 +178,19 @@ function tourTeamManage(x, box) {
 // The site admin's own rosters: any applicant (or substitute) into any team with a free place, or back out of it.
 function tourTeamAssign(x, box) {
   if (!x || !x.team || !(typeof isAdmin === "function" && isAdmin()) || !["registration", "upcoming", "running"].includes(x.status)) return;
-  const T = x.team, busy = !!(T.draft && ["roll", "pick"].includes(T.draft.phase));
+  const T = x.team, busy = !T.adminTeams && !!(T.draft && ["roll", "pick"].includes(T.draft.phase));
   const teams = T.teams.length ? T.teams : Array.from({ length: T.count }, (_, i) => ({ name: `Team ${i + 1}`, captain: null, members: [] }));
   const inTeam = (bt) => teams.some((tm) => tm.members.some((m) => tlc(m) === tlc(bt)));
   const free = [...x.players.map((p) => p.bt), ...(x.subs || []).map((p) => p.bt)].filter((bt) => !inTeam(bt));
   const sec = document.createElement("section");
   sec.className = "panel tbox tteamsm";
-  sec.innerHTML = `<h3>${t("tour.team.assignTitle")}</h3><p class="muted small">${t("tour.team.assignHint")}</p>
+  sec.innerHTML = `<h3>${t("tour.team.assignTitle")}</h3>
+    <label class="tf tchk"><input type="checkbox" data-asmode${T.adminTeams ? " checked" : ""}><span>${t("tour.team.adminOnly")}</span></label>
+    <p class="muted small">${t(T.adminTeams ? "tour.team.adminOnlyOn" : "tour.team.adminOnlyOff")}</p>
+    <p class="muted small">${t("tour.team.assignHint")}</p>
     ${busy ? `<p class="muted">${t("tour.err.draft_started")}</p>` : ""}
     <div class="tteamgrid">${teams.map((tm, i) => `<div class="tteam"><h4>${esc(tm.name)} <span class="muted small">${tm.members.length}/3</span></h4>
-      <ul class="tplist">${tm.members.map((m) => `<li>${tdot(m)}${tname(m)}${tlc(tm.captain) === tlc(m) ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : ""}${busy ? "" : `<button type="button" class="linkbtn danger" data-asout="${esc(m)}" title="${esc(t("tour.team.assignOut"))}">✕</button>`}</li>`).join("")}</ul>
+      <ul class="tplist">${tm.members.map((m) => `<li>${tdot(m)}${tname(m)}${tlc(tm.captain) === tlc(m) ? `<span class="tcap">★ ${t("tour.team.captain")}</span>` : busy ? "" : `<button type="button" class="btn ghost2 sm" data-ascap="${i}" data-bt="${esc(m)}" title="${esc(t("tour.team.makeCaptain"))}">★</button>`}${busy ? "" : `<button type="button" class="linkbtn danger" data-asout="${esc(m)}" title="${esc(t("tour.team.assignOut"))}">✕</button>`}</li>`).join("")}</ul>
       ${busy || tm.members.length >= 3 || !free.length ? "" : `<select data-asin="${i}" aria-label="${esc(t("tour.team.assignAdd"))}"><option value="">${esc(t("tour.team.assignAdd"))}</option>${free.map((bt) => `<option value="${esc(bt)}">${esc(bt)}</option>`).join("")}</select>`}</div>`).join("")}</div>
     <p class="terr" role="alert"></p>`;
   box.insertBefore(sec, box.querySelector("#tform"));
@@ -196,6 +203,9 @@ function tourTeamAssign(x, box) {
   };
   sec.querySelectorAll("[data-asin]").forEach((s) => s.onchange = () => s.value && run({ action: "assign", team: +s.dataset.asin, battletag: s.value }));
   sec.querySelectorAll("[data-asout]").forEach((b) => b.onclick = () => run({ action: "unassign", battletag: b.dataset.asout }));
+  sec.querySelectorAll("[data-ascap]").forEach((b) => b.onclick = () => run({ action: "captain", team: +b.dataset.ascap, battletag: b.dataset.bt }));
+  const mode = sec.querySelector("[data-asmode]");
+  mode.onchange = () => run({ action: "adminteams", on: mode.checked });
 }
 
 // --- The bracket of a team tournament: tours of matches, no knockout ---------------------------------------

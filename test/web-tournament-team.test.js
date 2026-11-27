@@ -253,3 +253,15 @@ test('team tournament: the admin puts players into teams and takes them out', ()
   t.draft = { phase: 'pick' };
   assert.throws(() => assignPlayer(t, 0, bt(8), 5), /draft_started/);
 });
+
+test('team tournament: admin-made teams switch off the ready, rolls and picks', () => {
+  const { t, bt, user } = room(2);
+  t.adminTeams = true;
+  [0, 1, 2].forEach(i => assignPlayer(t, 0, bt(i), 5));
+  [3, 4, 5].forEach(i => assignPlayer(t, 1, bt(i), 5));
+  assert.equal(teamsFull(t), true);
+  assert.throws(() => teamCommand(t, user(0), { op: 'ready' }, 5), /admin_teams/);
+  assert.throws(() => teamCommand(t, user(0), { op: 'resign' }, 5), /admin_teams/);
+  assert.equal(confirmTeams(t), 34);
+  assert.equal(t.status, 'upcoming');
+});

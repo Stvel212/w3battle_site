@@ -122,10 +122,19 @@ async function action(ctx, t, body) {
     if (!['upcoming', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
     t.status = t.status === 'cancelled' && t.cancelledFrom === 'running' ? 'running' : 'registration';
     delete t.cancelledFrom;
-    if (isTeam(t) && t.status === 'registration') { t.teams = []; resetDraft(t); }
+    // The admin's own teams stay when the registration opens again.
+    if (isTeam(t) && t.status === 'registration' && !t.adminTeams) { t.teams = []; resetDraft(t); }
   } else if (name === 'close') {
     if (t.status !== 'registration') throw new ApiError(400, 'bad_state');
     t.status = 'upcoming';
+  } else if (name === 'adminteams') {
+    // The site admin's switch: the teams are made by the admin alone (no ready, rolls or picks), or by the captains.
+    // Switched on, the room closes and the teams keep their players; switched off, the captains go on from there.
+    if (!canDelete(ctx.user)) throw new ApiError(403, 'forbidden');
+    if (!isTeam(t) || typeof body.on !== 'boolean') throw new ApiError(400, 'bad_action');
+    if (body.on) { t.adminTeams = true; t.draft = null; t.ready = {}; } else delete t.adminTeams;
+    log(t, ctx, 'adminteams', body.on ? 'on' : 'off');
+    return;
   } else if (name === 'assign' || name === 'unassign') {
     // The site admin puts a registered player into any team, or takes him out of it.
     if (!canDelete(ctx.user)) throw new ApiError(403, 'forbidden');
@@ -251,6 +260,8 @@ async function action(ctx, t, body) {
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
     editableRoster(t);
     if (draftStarted(t)) throw new ApiError(400, 'draft_started');
+    // The captains-only arrangement would drop the players the admin put into the teams.
+    if (t.adminTeams) throw new ApiError(400, 'admin_teams');
     setTeams(t, body.teams);
   } else if (name === 'confirmteams') {
     // The teams are full: the registration closes, the rest of the applicants go to the reserve.
@@ -262,6 +273,7 @@ async function action(ctx, t, body) {
     // Back to the captains alone: the ready marks and the picks are cleared.
     if (!isTeam(t)) throw new ApiError(400, 'bad_state');
     editableRoster(t);
+    if (t.adminTeams) throw new ApiError(400, 'admin_teams');
     for (const team of t.teams || []) team.members = team.captain ? [team.captain] : [];
     resetDraft(t);
   } else if (name === 'round' || name === 'finish') {

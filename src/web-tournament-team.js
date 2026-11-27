@@ -322,6 +322,8 @@ export function teamCommand(t, user, body, now) {
   const idx = captainIndex(t, user.bt);
   if (idx < 0 || !['registration', 'upcoming', 'running'].includes(t.status)) throw new ApiError(403, 'forbidden');
   const team = t.teams[idx], key = lc(user.bt), d = t.draft;
+  // The admin makes the teams alone: no ready, no rolls, no picks.
+  if (t.adminTeams && ['resign', 'ready', 'roll', 'draftpick'].includes(body.op)) throw new ApiError(400, 'admin_teams');
   if (body.op === 'resign') {
     // The captain steps down: the team lets go of all its slots and waits for a new captain from the admin;
     // the rolls start over, the other teams keep only their captains.
@@ -376,7 +378,7 @@ export function teamCommand(t, user, body, now) {
 export function teamView(t, user, now = Date.now()) {
   const idx = user ? teamIndex(t, user.bt) : -1, d = t.draft;
   return {
-    regEnd: t.regEnd || null, count: teamCount(t), now,
+    regEnd: t.regEnd || null, count: teamCount(t), now, adminTeams: !!t.adminTeams,
     teams: (t.teams || []).map((team, i) => ({ name: team.name, captain: team.captain, members: team.members.slice(),
       ready: !!t.ready?.[lc(team.captain)],
       rolls: d?.rolls?.[lc(team.captain)] || [], needsRoll: d?.phase === 'roll' && needsRoll(d, lc(team.captain)) })),

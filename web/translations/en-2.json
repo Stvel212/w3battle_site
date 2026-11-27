@@ -176,6 +176,7 @@
       "subadd": "Substitute added",
       "assign": "Player put into a team",
       "unassign": "Player taken out of a team",
+      "adminteams": "Admin-made teams mode",
       "subremove": "Substitute removed",
       "subsopen": "Substitutes list changed",
       "confirmteams": "Teams confirmed, the rest went to the reserve"
@@ -215,6 +216,7 @@
       "few_players": "At least 2 players are needed.",
       "has_results": "Results exist — cannot undo the start.",
       "team_full": "The team already has 3 players.",
+      "admin_teams": "The admin makes the teams: rolls, picks and the captains form are off.",
       "played": "The player has already played a match for this team — swap him instead.",
       "bad_places": "Places must be unique: 1, 2, 3, 4.",
       "next_has_results": "The next round already has results — reset them first.",
@@ -227,6 +229,7 @@
       "no_teams": "Name 4 captains first, and let each take 2 players.",
       "bad_teams": "4 different captains from the applicants are needed; a team has at most 3 players and a player is in one team only.",
       "team_full": "The team already has 3 players.",
+      "admin_teams": "The admin makes the teams: rolls, picks and the captains form are off.",
       "bad_team_name": "Team names are required and must differ.",
       "not_captain": "Only the captain can pick the representative.",
       "bad_mode": "Invalid tournament type.",
@@ -368,7 +371,10 @@
       "assignTitle": "Team rosters (admin)",
       "assignHint": "Put any registered player (or a substitute) into a team with a free place, or take a player back to the applicants. The first one put into a team without a captain becomes its captain. Not available while the captains roll and pick.",
       "assignAdd": "Add a player…",
-      "assignOut": "Take out of the team"
+      "assignOut": "Take out of the team",
+      "adminOnly": "Only the admin makes the teams (no rolls or picks)",
+      "adminOnlyOn": "On: the captains do not press Ready, roll or pick — the teams are as the admin set them. Can be switched off at any time.",
+      "adminOnlyOff": "Off: the captains make their teams themselves — Ready, rolls, picks. The players the admin already put in stay."
     },
     "toursN": "{n} rounds",
     "lobbyK": "{k}-player lobbies",

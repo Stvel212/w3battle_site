@@ -1,8 +1,8 @@
-// The seasons of the rating, as src/seasons.js has them: season 0 is all history before
-// the first reset; at each later season's start (midnight UTC) every rating goes back to
-// the initial one with placement games again. After the last one listed it stays current.
+// The seasons of the rating, as src/seasons.js has them: season 0, the test one, is all
+// history before 1 December 2026; each later season starts at midnight UTC. After the last
+// one listed it stays the current one.
 const SEASONS = [
-  { no: 0, from: null, to: Date.UTC(2026, 11, 1) },
+  { no: 0, from: null, to: Date.UTC(2026, 11, 1), name: "test" },
   { no: 1, from: Date.UTC(2026, 11, 1), to: Date.UTC(2027, 2, 1), name: "winter" },
 ];
 function seasonOf(ts) {
@@ -14,7 +14,7 @@ function seasonRange(no) {
   const s = SEASONS[no];
   return { from: s.from ?? 0, to: s.to };
 }
-// Its name: "Season 1 «Winter»", or "Season 0".
+// Its name: "Season 0 «Test»", "Season 1 «Winter»".
 function seasonTitle(no) {
   const name = SEASONS[no]?.name;
   return name ? t("season.titled", { q: no, name: t("season.names." + name) }) : t("season.name", { q: no });

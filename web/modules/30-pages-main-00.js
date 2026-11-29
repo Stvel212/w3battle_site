@@ -17,7 +17,6 @@ pages.home = async function(poolOnly = false) {
   <div class="wrap"><main class="page">
     ${snapNote()}
     <div id="h-me"></div>
-    ${homeTournamentBanner()}
     <div class="grid2">
       <section><div class="sec-h"><h2>${t("home.top")}</h2><a href="/ladder">${t("home.all")} →</a></div>${poolSwitch()}
         <div class="panel tablewrap" id="h-top">${loadingBox()}</div></section>

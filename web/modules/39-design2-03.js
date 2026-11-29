@@ -20,7 +20,6 @@ function d2ModernHomeShell() {
     <div class="wrap"><main class="page d2home">
       ${snapNote()}
       <div id="h-me"></div>
-      ${homeTournamentBanner()}
       <div class="d2chat">${chatPanel()}</div>
     </main></div>`;
 }

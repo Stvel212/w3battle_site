@@ -48,7 +48,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   bar.innerHTML=`<div class="preview-topbar-start"><button type="button" class="preview-menu-button" aria-haspopup="dialog" aria-controls="preview-all-menu" aria-expanded="false">${menuIcon}<span>Меню</span></button><a class="preview-top-discord" href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener" aria-label="Наш Discord" title="Наш Discord">${top.querySelector('.brand-discord')?.outerHTML || ""}</a></div><div class="preview-topbar-actions"><a class="preview-account" href="/me">${accountIcon}<span>Личный кабинет</span></a></div>`;
   top.append(bar);menuButton=bar.querySelector('.preview-menu-button');
   dialog=document.createElement('div');dialog.id='preview-all-menu';dialog.className='preview-all-menu';dialog.popover='auto';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-label','Все разделы сайта');
-  dialog.innerHTML='<nav class="preview-all-sections" aria-label="Все разделы сайта"></nav><a class="preview-menu-promo" href="/tournament/5"><span class="preview-promo-date">29 НОЯБРЯ · 2026</span><div><span class="preview-promo-tag">ТУРНИР СООБЩЕСТВА</span><strong>SURVIVAL<br>CHAOS</strong><p>Призовой фонд<br><b>30 000 ₽</b></p><span class="preview-promo-action">Участвовать <b>→</b></span></div></a>';
+  dialog.innerHTML='<nav class="preview-all-sections" aria-label="Все разделы сайта"></nav>';
   document.body.append(dialog);
   hoverPanel(menuButton,dialog);
   menuButton.setAttribute('popovertarget',dialog.id);
@@ -166,10 +166,6 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   document.querySelectorAll('[data-preview-group]').forEach(el=>set(el,groups[el.dataset.previewGroup]));
   document.querySelectorAll('#nav a[data-k],.preview-all-sections a[data-k]').forEach(a=>{firstText(a.querySelector('span'),names[a.dataset.k]);const hint=a.querySelector('[data-preview-desc]');if(hint)a.title=(names[a.dataset.k]||a.querySelector('span')?.textContent)+' — '+hint.textContent;});
   const discord=document.querySelector('.preview-top-discord');if(discord){discord.title=copy.discord;discord.setAttribute('aria-label',copy.discord);}
-  set(document.querySelector('.preview-promo-tag'),copy.tourBadge);
-  firstText(document.querySelector('.preview-menu-promo p'),copy.prize);
-  firstText(document.querySelector('.preview-promo-action'),copy.participate+' ');
-  set(document.querySelector('.preview-promo-date'),new Intl.DateTimeFormat(locale,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date('2026-11-29T12:00:00Z')).toLocaleUpperCase(locale));
   document.querySelector('#preview-all-menu')?.setAttribute('aria-label',copy.allSections);
   document.getElementById('preview-guest-bell')?.setAttribute('aria-label',copy.notification);
   document.getElementById('preview-guest-notifications')?.setAttribute('aria-label',copy.notification);

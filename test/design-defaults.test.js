@@ -6,7 +6,7 @@ import { fixture, webRequest } from './web-auth-helpers.js';
 import { webPage } from '../src/web-page.js';
 import { client } from './web-client-helpers.js';
 
-test('the page tells a visitor who is not signed in, and only the home page asks for its banner', async t => {
+test('the page tells a visitor who is not signed in, and only the home page asks for its pictures', async t => {
   const env = await fixture(t);
   const template = await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8');
   env.ASSETS = { fetch: async () => new Response(template) };
@@ -16,8 +16,8 @@ test('the page tells a visitor who is not signed in, and only the home page asks
   assert.doesNotMatch(await page('/', 'alice'), /data-signed-out/);
   // A lookup that failed says nothing: the page then asks /auth/me itself.
   assert.doesNotMatch(await (await webPage(webRequest('/', {user:'alice'}), {...env, DB:{prepare(){throw Error('down');}}})).text(), /data-signed-out/);
-  const preload = home.match(/<link rel="preload" as="image" data-home-only href="([^"]+)" imagesrcset="([^"]+)" imagesizes="([^"]+)"/);
-  assert.ok(preload, 'the home page asks for its banner with the page');
+  assert.doesNotMatch(home, /imagesrcset=/, 'the tournament banner is gone, and nothing asks for it');
+  assert.match(home, /data-home-only/, 'the home page asks for its top with the page');
   assert.doesNotMatch(ladder, /data-home-only/);
   assert.doesNotMatch(ladder, /rel="preload"/, 'another page asks for none of the home page\'s pictures');
   assert.match(ladder, /w3battle_favicon\.ico/, 'the rest of the head is left as it is');
@@ -29,13 +29,8 @@ test('the page tells a visitor who is not signed in, and only the home page asks
   assert.ok(styles.match(/html\.d2 \.hero\.d2hero::before \{[^}]*\}/)[0].includes('url(' + tops[0][1] + ')'));
   assert.ok(styles.includes('@media (max-width: 760px) { html.d2 .hero.d2hero::before { background-image: url(' + tops[1][1] + '); } }'));
   await fs.access(new URL('../public' + tops[1][1], import.meta.url));
-  assert.equal(home.match(/rel="preload"/g).length, 4);
+  assert.equal(home.match(/rel="preload"/g).length, 3);
   assert.doesNotMatch(home, /href="[^"]*\/hero\.webp"/, 'not the background of the earlier home page, which is drawn nowhere');
-  // The banner drawn by the page is the one asked for: a banner changed in one place only would be downloaded twice.
-  const banner = await fs.readFile(new URL('../web/modules/29-home-banner.js', import.meta.url), 'utf8');
-  assert.ok(banner.includes(`src="${preload[1]}" srcset="${preload[2]}" sizes="${preload[3]}"`));
-  for (const file of preload[2].split(', ').map(part => part.split(' ')[0]))
-    await fs.access(new URL('../public' + file, import.meta.url));
 });
 
 test('the home page carries the top that the code will draw, and no other page does', async t => {

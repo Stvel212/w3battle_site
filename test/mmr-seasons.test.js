@@ -10,7 +10,7 @@ import { planRebuild } from "../tools/rebuild-history.mjs";
 import { environment, request, send } from "./helpers.js";
 
 const tags = ["Alpha#1234", "Beta#1234", "Gamma#1234", "Delta#1234"];
-const DEC1 = Date.UTC(2026, 11, 1);
+const DEC1 = Date.UTC(2026, 10, 30, 21);
 const since = "2026-10-25T12:00:00.000Z";
 const at = (minutes) => new Date(Date.parse(since) + minutes * 60000).toISOString();
 const w3cMatch = (n, start, winner) => ({
@@ -46,8 +46,7 @@ async function ladderGame(env, id, winner) {
 async function seasonEnvironment(t) {
   const env = await environment(t);
   // The helpers take the seasons out so no other test depends on the day it runs; put them back.
-  const migration = readFileSync(new URL("../migrations/0104_mmr_seasons.sql", import.meta.url), "utf8");
-  const [, start] = migration.match(/INSERT INTO mmr_seasons\(id,starts_at\) VALUES\(1,'([^']+)'\)/);
+  const start = seasonStarts[0];
   env.db.prepare("INSERT INTO mmr_seasons(id,starts_at) VALUES(1,?)").run(start);
   env.db.prepare("UPDATE mmr_policy SET model='winner-pair-v3',initial=1500 WHERE id=1").run();
   return { env, setClock: clock(env) };
@@ -63,7 +62,7 @@ async function seasonZero(env, setClock) {
       Date.parse(at(100000)));
     await settle(env);
   }
-  setClock(Date.UTC(2026, 10, 30, 23, 59, 59));
+  setClock(DEC1 - 1000);
   await ladderGame(env, "match-season0-00001", 3);
   await ladderGame(env, "match-season0-00002", 3);
   await ladderGame(env, "match-season0-00003", 0);
@@ -71,12 +70,13 @@ async function seasonZero(env, setClock) {
 
 test("the seasons: 0 until 30 November, 1 «winter» from 1 December 2026 for three months, as the migration starts them", () => {
   assert.equal(SEASONS[0].no, 0);
-  assert.equal(new Date(SEASONS[0].to).toISOString(), "2026-12-01T00:00:00.000Z");
-  assert.deepEqual({ ...SEASONS[1] }, { no: 1, from: DEC1, to: Date.UTC(2027, 2, 1), name: "winter" });
+  assert.equal(new Date(SEASONS[0].to).toISOString(), "2026-11-30T21:00:00.000Z");
+  assert.deepEqual({ ...SEASONS[1] }, { no: 1, from: DEC1, to: Date.UTC(2027, 1, 28, 21), name: "winter" });
   assert.equal(seasonAt(DEC1 - 1), 0);
   assert.equal(seasonAt(DEC1), 1);
   const migration = readFileSync(new URL("../migrations/0104_mmr_seasons.sql", import.meta.url), "utf8");
-  assert.deepEqual([...migration.matchAll(/VALUES\((\d+),'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)'\)/g)].map((m) => m[2]), seasonStarts);
+  const update=readFileSync(new URL('../migrations/0106_season_moscow_records.sql',import.meta.url),'utf8');
+  assert.ok(update.includes("starts_at='"+seasonStarts[0]+"'"));
 });
 
 test("on 1 December every rating of both pools goes back to 1500 with placement games, once", async (t) => {
@@ -207,7 +207,7 @@ test("the winter season's table is the reset rating; season 0 keeps all history 
   const table = async (query) => (await worker.fetch(request("/season/standings?" + query), env)).json();
   const winter = await table("season=1");
   assert.equal(winter.season, 1); assert.equal(winter.name, "winter");
-  assert.equal(winter.from, DEC1); assert.equal(winter.to, Date.UTC(2027, 2, 1));
+  assert.equal(winter.from, DEC1); assert.equal(winter.to, Date.UTC(2027, 1, 28, 21));
   assert.equal(winter.matches, 1);
   for (const p of winter.players) assert.equal(p.pts, Math.round(live[p.tag].mmr * 10) / 10, p.tag);
   const zero = await table("season=0");
@@ -218,4 +218,78 @@ test("the winter season's table is the reset rating; season 0 keeps all history 
   assert.equal((await table("season=1&pool=w3c")).matches, 0);
   for (const bad of ["season=2", "season=-1", "season=x", "season=1.5"])
     assert.equal((await worker.fetch(request("/season/standings?" + bad), env)).status, 400, bad);
+});
+
+test('the first API request at Moscow midnight resets both pools and their visible records without erasing history',async t=>{
+  const {env,setClock}=await seasonEnvironment(t);
+  await seasonZero(env,setClock);
+  const total=env.db.prepare('SELECT COUNT(*) n FROM mmr_events').get().n;
+  const allTime=env.db.prepare('SELECT wins,losses,w3c_wins,w3c_losses FROM players ORDER BY battletag').all();
+  t.mock.timers.enable({apis:['Date'],now:DEC1-1});
+  const get=async path=>{const r=await worker.fetch(request(path),env);assert.equal(r.status,200,await r.clone().text());return r.json();};
+  assert.notEqual((await get('/v1/players?battletag=Alpha%231234')).mmr_exact,1500);
+  t.mock.timers.setTime(DEC1);
+  const p=await get('/v1/players?battletag=Alpha%231234');
+  assert.deepEqual([p.mmr_exact,p.mmr_games,p.wins,p.losses],[1500,0,0,0]);
+  assert.deepEqual([p.w3c.mmr_exact,p.w3c.mmr_games,p.w3c.wins,p.w3c.losses],[1500,0,0,0]);
+  const qs=new URLSearchParams({rating:'mmr'});for(const tag of tags)qs.append('battletag',tag);
+  const roster=await get('/v1/profiles?'+qs);
+  assert.ok(roster.players.every(p=>p.mmr===1500&&p.mmr_games===0&&p.wins===0&&p.losses===0));
+  const contract=await get('/v1/reporting');
+  assert.equal(contract.policy.season,1);assert.deepEqual(contract.policy.mmr.placement,[[3,3]]);
+  assert.equal(contract.policy.scheduled_season.starts_at,'2026-11-30T21:00:00.000Z');
+  assert.equal(env.db.prepare('SELECT COUNT(*) n FROM mmr_events').get().n,total);
+  assert.deepEqual(env.db.prepare('SELECT wins,losses,w3c_wins,w3c_losses FROM players ORDER BY battletag').all(),allTime);
+  assert.ok(p.matches.length>=3);
+});
+
+test('only the first three games of a new season use placement, records and rebuild agree after game four',async t=>{
+  const {env,setClock}=await seasonEnvironment(t);
+  await seasonZero(env,setClock);await advanceSeason(env.DB,DEC1);
+  for(let i=0;i<4;i++){
+    setClock(DEC1+(i+1)*60000);await ladderGame(env,'season-calibration-'+i,i);
+    const values=JSON.parse(env.db.prepare('SELECT updates FROM mmr_settlements WHERE match_id=?').get('season-calibration-'+i).updates);
+    assert.ok(values.every(p=>p.placement===(i<3?3:1)),String(i));
+  }
+  const stats=env.db.prepare('SELECT mmr_games,mmr_season_wins,mmr_season_losses FROM players').all();
+  assert.ok(stats.every(p=>p.mmr_games===4&&p.mmr_season_wins===1&&p.mmr_season_losses===3));
+  const before=ratings(env);await rebuildPools(env.DB,{now:DEC1+3600000,actor:null,game:'global'});
+  assert.deepEqual(ratings(env),before);
+  assert.deepEqual(env.db.prepare('SELECT mmr_games,mmr_season_wins,mmr_season_losses FROM players').all(),stats);
+  // A recovered old result must not leak into the new season's records.
+  setClock(DEC1-1000);await ladderGame(env,'season-prior-recovered',0);
+  assert.deepEqual(env.db.prepare('SELECT mmr_games,mmr_season_wins,mmr_season_losses FROM players').all(),stats);
+});
+
+test('a lobby packet refreshes at the boundary while its result ticket remains valid for the normal reporting window',async t=>{
+  const {env,setClock}=await seasonEnvironment(t);
+  await seasonZero(env,setClock);
+  env.db.exec("INSERT OR REPLACE INTO ranked_maps(name,versions,session) VALUES('Survival Chaos Reforged 1.59a Ranked','1.59a','mmr')");
+  t.mock.timers.enable({apis:['Date'],now:DEC1-600000});
+  const body={match_id:'season-packet-before',map_name:'Survival Chaos Reforged 1.59a Ranked',map_version:'1.59a',packet_version:4,players:tags.map((battletag,slot)=>({slot,battletag}))};
+  const r=await send(env,'/v1/ladder/sessions',body);assert.equal(r.status,201,await r.clone().text());const old=await r.json();
+  assert.equal(old.expires_at-3600,DEC1/1000,'the installed bot uses a one-hour preparation margin');
+  assert.equal(old.rating_season,0);
+  const stored=env.db.prepare('SELECT expires_at FROM ladder_sessions WHERE ticket=?').get(old.ticket);
+  assert.ok(stored.expires_at>DEC1/1000+3600,'receipts of games already running do not expire at midnight');
+  t.mock.timers.setTime(DEC1);
+  const fresh=await send(env,'/v1/ladder/sessions',{...body,match_id:'season-packet-after'});
+  assert.equal(fresh.status,201,await fresh.clone().text());const next=await fresh.json();
+  assert.equal(next.rating_season,1);assert.ok(next.players.every(p=>p.mmr===1500&&p.mmr_games===0&&p.wins===0&&p.losses===0));
+});
+
+test('a new W3Champions result counts only its season records and survives a rebuild',async t=>{
+  const {env,setClock}=await seasonEnvironment(t);
+  await seasonZero(env,setClock);await advanceSeason(env.DB,DEC1);
+  setClock(DEC1+60000);
+  const g={...w3cMatch(101,100,1),startTime:new Date(DEC1+1000).toISOString(),endTime:new Date(DEC1+60000).toISOString(),durationInSeconds:59};
+  await importW3Champions(env.DB,async()=>Response.json({matches:[g],count:1}),DEC1+3600000);
+  await settle(env);
+  const columns='mmr,mmr_games,mmr_season_wins,mmr_season_losses,w3c_mmr,w3c_mmr_games,w3c_season_wins,w3c_season_losses';
+  const read=()=>env.db.prepare('SELECT '+columns+' FROM players ORDER BY battletag').all();
+  const before=read();assert.ok(before.every(p=>p.mmr===1500&&p.mmr_games===0&&p.mmr_season_wins===0&&p.mmr_season_losses===0));
+  assert.ok(before.every((p,i)=>p.w3c_mmr_games===1&&p.w3c_season_wins===(i===1?1:0)&&p.w3c_season_losses===(i===1?0:1)));
+  await rebuildPools(env.DB,{now:DEC1+7200000,actor:null,game:'global'});assert.deepEqual(read(),before);
+  const r=await worker.fetch(request('/v1/players?battletag=Beta%231234'),env);assert.equal(r.status,200);const p=await r.json();
+  assert.deepEqual([p.wins,p.losses,p.w3c.wins,p.w3c.losses],[0,0,1,0]);
 });

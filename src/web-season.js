@@ -37,7 +37,7 @@ async function seasonStandings(ctx) {
   const season = bySeason ? ratingSeason(params.get('season')) : null;
   const { from, to } = season ?? seasonRange(year, quarter);
   const at = season ? 'm.finalized_at' : 'COALESCE(h.started_at,m.created_at)';
-  const cacheKey = season ? `season=${season.season}` : `year=${year}&quarter=${quarter}`;
+  const cacheKey = season ? `season=${season.season}&from=${from}` : `year=${year}&quarter=${quarter}`;
   // The season's table is the same for every visitor and the heaviest statement of the site for its
   // size (278,000 rows a read on the live site): the visitors of a data centre share one read a minute.
   // The site itself keeps what it was answered for a minute, so the table is never older than two.
@@ -78,7 +78,7 @@ async function seasonStandings(ctx) {
   for (const p of players) p.rank = p.games >= SEASON_POLICY.minGames ? ++rank : null;
   return JSON.stringify({ ...(season ? { season: season.season, name: season.name } : { year, quarter }), from, to, pool, game: ctx.game, matches: row.matches,
     pendingMatches: row.pendingMatches, computedAt: ctx.now, players,
-    policy: { ...SEASON_POLICY, start: row.initial, model: row.model } });
+    policy: { ...SEASON_POLICY, tzOffsetHours: bySeason ? 3 : SEASON_POLICY.tzOffsetHours, start: row.initial, model: row.model } });
   }));
 }
 

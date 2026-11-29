@@ -41,6 +41,7 @@ import { backupDatabase } from "./backups.js";
 import { exportRoute, refreshExports } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
 import { advanceSeason } from "./mmr-season.js";
+import { SEASONS, seasonAt } from "./seasons.js";
 import { shared } from "./edge-cache.js";
 import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
 import { receiverStatus } from "./receiver-probe.js";
@@ -65,6 +66,7 @@ const primary = (env) => env.DB?.withSession ? env.DB.withSession("first-primary
 // What the search for unrated matches last found, by database binding (src/mmr.js).
 const settledAt = new WeakMap();
 const settledFor = (binding) => settledAt.get(binding) ?? settledAt.set(binding, {}).get(binding);
+const advancedAt = new WeakMap();
 
 export async function handle(request, env, ctx) {
   const url = new URL(request.url);
@@ -92,6 +94,14 @@ export async function handle(request, env, ctx) {
     return webPage(request, env);
   // Reads after a mutation must observe the primary's committed state.
   const db = primary(env);
+  // Requests at the boundary must see the reset even before the minute cron.
+  // Keep the existing no-read cached routes: each worker checks once per season,
+  // and a failed check remains retryable on the next request.
+  const currentSeason=seasonAt(Date.now());
+  if(currentSeason>0&&advancedAt.get(env.DB)!==currentSeason){
+    await advanceSeason(db, Date.now());
+    advancedAt.set(env.DB,currentSeason);
+  }
   const hostBot = await hostBotAgent(request, env, db, url);
   if (hostBot) return hostBot;
   const replay = await replayFile(request, env, db, url);
@@ -110,11 +120,14 @@ export async function handle(request, env, ctx) {
   // kept for the seconds its answer was public already, and every page and region is cut from it.
   if (url.pathname === "/v1/leaderboard" && reading) {
     const asked = ladderRequest(url);
-    const players = JSON.parse(await shared("/v1/leaderboard?pool=" + asked.pool, 15, async () => {
+    const season = seasonAt(Date.now());
+    const players = JSON.parse(await shared("/v1/leaderboard?pool=" + asked.pool + '&season=' + season, 15, async () => {
       await settle();
       return JSON.stringify(await ladderPlayers(db, asked.pool));
     }));
-    return json(ladderPage(players, asked), 200, { "Cache-Control": "public, max-age=15" });
+    const nextBoundary=SEASONS.find(s=>s.from!==null&&s.from>Date.now())?.from;
+    const maxAge=nextBoundary==null?15:Math.min(15,Math.max(0,Math.floor((nextBoundary-Date.now())/1000)));
+    return json(ladderPage(players, asked), 200, { "Cache-Control": `public, max-age=${maxAge}` });
   }
   if (url.pathname.startsWith("/v1/")) await settle();
   // An export settles when it reads the database; an older day's kept document does not.
@@ -206,7 +219,7 @@ export async function handle(request, env, ctx) {
   }
   if (url.pathname === "/v1/reporting") {
     const policy = await db.prepare("SELECT model FROM mmr_policy WHERE id=1").first();
-    return json(reportingContract(policy.model));
+    return json(reportingContract(policy.model, seasonAt(Date.now())));
   }
   if (url.pathname === "/v1/leaderboard")
     return json(await leaderboard(db, url), 200, {

@@ -5,7 +5,7 @@ import { matchTimeline } from "./match-timeline.js";
 import { gameColumns, w3cRating, w3cReplayUrl } from "./match-history.js";
 import { replayUrl } from "./replays.js";
 import { settleMmr } from "./mmr.js";
-import { modelFor } from "./mmr-model.js";
+import { modelFor, placementForSeason } from "./mmr-model.js";
 import { countryColumns } from "./player-country.js";
 import { recoverCorroboratedResults } from "./corroborated-results.js";
 
@@ -256,8 +256,9 @@ export async function submitReport(db, collector, data, source = "collector_mmd"
   };
 }
 
-export function reportingContract(modelId) {
-  const model = modelFor(modelId);
+export function reportingContract(modelId, season = 0) {
+  const base = modelFor(modelId);
+  const model = base.id === 'winner-pair-v3' ? { ...base, placement: placementForSeason(season) } : base;
   return {
   format: "w3mmd",
   version: 1,
@@ -306,9 +307,11 @@ export function reportingContract(modelId) {
     ranking: model.id === "winner-pool-v2"
       ? "winner-only pooled MMR, descending; three identical losses fund the winner; equal exact MMR shares a rank"
       : model.id === "winner-pair-v3"
-      ? "winner-only pairwise MMR, descending; each losing player pays the winner a stake by their two ratings; a player's first 20 games count more for their own rating; equal exact MMR shares a rank"
+      ? `winner-only pairwise MMR, descending; each losing player pays the winner a stake by their two ratings; a player's first ${season > 0 ? 3 : 20} games count more for their own rating; equal exact MMR shares a rank`
       : "winner-only Plackett-Luce MMR, descending; equal exact MMR shares a rank",
     minimum_games: model.provisional_games,
+    season,
+    scheduled_season: { number: 1, starts_at: '2026-11-30T21:00:00.000Z', timezone: 'Europe/Moscow', initial_mmr: 1500, calibration_games: 3, reset_records: true, pools: ['ladder', 'w3c'] },
     mmr: model,
     incomplete: "pending; only confirmed departure losses are counted",
     conflicting: "disputed before finalization; existing departure losses are retained",

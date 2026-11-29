@@ -428,7 +428,7 @@
         },
         "v3": {
           "name": "Pair stakes and placement",
-          "hint": "Each losing player pays the winner by their two ratings: losing to a weaker player costs more, a win over weaker players gives less. A player's first 10 games move their rating three times as fast, games 11–20 twice."
+          "hint": "Each losing player pays the winner by their two ratings: losing to a weaker player costs more, a win over weaker players gives less. From season 1, a player's first 3 games move their rating three times as fast; the ordinary factor applies from game 4."
         }
       }
     },

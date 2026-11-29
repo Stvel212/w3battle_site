@@ -339,6 +339,7 @@
     "err": {
       "forbidden": "You lack the rights for this.",
       "owner_fixed": "Owners can only be changed in the server config.",
+      "higher_rank": "A higher rank gave this punishment: they or higher may change it.",
       "self": "You cannot change your own role.",
       "bad_battletag": "Enter a full BattleTag, e.g. Name#1234.",
       "bad_role": "Unknown role.",

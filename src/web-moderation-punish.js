@@ -1,6 +1,6 @@
 import { ApiError, integer, requirePosting, requireStaff } from './web-common.js';
 import { PERMANENT_MUTE, authority, moderatedWrite } from './web-admin-mutations.js';
-import { authorityRank, ownerIds, roleRank } from './web-auth-identity.js';
+import { authorityRank, ownerIds, roleRank, giverRank, RANK_ROLES, requireOutrank } from './web-auth-identity.js';
 
 // Punishments on reports. The term grows with the player's earlier offences (the owner, 2026-11-23):
 // a warning, then 1, 3, 7, 14 days, 1, 3, 6 months, a year, then for ever. On W3Battle (Battle.net)
@@ -50,7 +50,7 @@ function recommendation(list, platform, without) {
 // player's site mute now, if they have one.
 export async function punishmentsFor(ctx, reports, reach) {
   const ids = JSON.stringify([...new Set(reports.map(r => r.punishment_id).filter(Boolean))]);
-  const given = new Map((await ctx.db.prepare(`SELECT p.*,u.battletag AS by_tag,c.battletag AS cancelled_tag FROM web_mod_punishments p
+  const given = new Map((await ctx.db.prepare(`SELECT p.*,u.battletag AS by_tag,u.id AS by_uid,u.role AS by_role,c.battletag AS cancelled_tag FROM web_mod_punishments p
     LEFT JOIN web_users u ON u.id=p.by_id LEFT JOIN web_users c ON c.id=p.cancelled_by WHERE p.id IN (SELECT value FROM json_each(?))`)
     .bind(ids).all()).results.map(p => [p.id, p]));
   const known = await offences(ctx, reports.map(r => r.target));
@@ -66,7 +66,7 @@ export async function punishmentsFor(ctx, reports, reach) {
   return new Map(reports.map(r => {
     const p = given.get(r.punishment_id);
     const punishment = p ? { id: p.id, days: p.days, step: p.step, auto: p.by_id === null, by: p.by_tag || null, at: p.created_at,
-      muted: p.until > 0 ? p.until : 0, cancelled: p.cancelled_at || null, cancelledBy: p.cancelled_tag || null } : null;
+      muted: p.until > 0 ? p.until : 0, cancelled: p.cancelled_at || null, cancelledBy: p.cancelled_tag || null, lock: lockOf(ctx, p) } : null;
     const rec = !p && r.status !== 'rejected' ? { ...recommendation(known.get(r.target.toLowerCase() + ' ' + r.platform) || [], r.platform, null),
       account: accounts.has(r.target.toLowerCase()), also: others(r) } : null;
     return [r.id, { punishment, rec, muted: accounts.get(r.target.toLowerCase()) || 0 }];
@@ -86,6 +86,12 @@ const muteWrite = (ctx, target, until, why, k, by) => ctx.db.prepare(`UPDATE web
   WHERE id=? AND mute_until=? AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
   .bind(until, why.slice(0, 200), by, ctx.now, target.id, target.mute_until, k);
 const targetRow = (ctx, tag) => ctx.db.prepare('SELECT id,role,mute_until FROM web_users WHERE battletag=?').bind(tag).first();
+
+// The rank that may change a punishment, when the one asking is below it; null when they may.
+function lockOf(ctx, p) {
+  const rank = giverRank(ctx.env, p.by_uid ? { id: p.by_uid, role: p.by_role } : null);
+  return rank > roleRank(ctx.user.role) ? RANK_ROLES[rank] : null;
+}
 
 // A member of the staff punishes on a report: the term recommended or another of the platform's,
 // and the report is resolved with it. One punishment a report, checked inside the write.
@@ -161,6 +167,7 @@ export async function cancelPunishment(ctx, body, reach) {
   if (!p) throw new ApiError(404, 'punishment_not_found');
   if (p.cancelled_at) throw new ApiError(409, 'already_cancelled');
   if (p.days === -1 && !isAdmin(ctx.user)) throw new ApiError(403, 'forbidden');
+  await requireOutrank(ctx, p.by_id);
   await lift(ctx, p, ctx.user.id, 'punish.cancel', `#${p.id}: ${term(p.days)[1]}`, true);
   return { ok: true };
 }

@@ -1,5 +1,5 @@
 import { ApiError, integer, json, requirePosting, requireStaff, textField } from './web-common.js';
-import { authorityRank, ownerIds, roleRank, webIdentity } from './web-auth-identity.js';
+import { authorityRank, ownerIds, requireOutrank, roleRank, webIdentity } from './web-auth-identity.js';
 
 export const PERMANENT_MUTE = 8640000000000000;
 
@@ -70,6 +70,8 @@ export async function changeMute(ctx, body) {
   const minimum = Math.max(roleRank(target.role) + 1,
     minutes === -1 || target.mute_until === PERMANENT_MUTE ? 2 : 1);
   if (authorityRank(ctx.user.role) < minimum) throw new ApiError(403, 'forbidden');
+  // A mute that runs is changed only by one of its giver's rank or higher.
+  if (target.mute_until > ctx.now) await requireOutrank(ctx, target.muted_by);
   const until = minutes === -1 ? PERMANENT_MUTE : minutes === 0 ? 0 : ctx.now + minutes * 60000;
   const guard = authority(ctx, minimum);
   await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_users SET mute_until=?,mute_reason=?,muted_by=?,muted_at=?

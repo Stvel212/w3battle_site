@@ -1,6 +1,6 @@
 import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting, requireStaff, requireUser, textField } from './web-common.js';
 import { authority, moderatedWrite } from './web-admin-mutations.js';
-import { authorityRank, ownerIds, refreshIdentity, modPlatform } from './web-auth-identity.js';
+import { authorityRank, ownerIds, refreshIdentity, modPlatform, requireOutrank } from './web-auth-identity.js';
 import { pastFor, pastImport, pastList } from './web-moderation-history.js';
 import { modStats } from './web-moderation-stats.js';
 import { replayLink, replayView, reportReplayChat, reportReplayFile, stageMoves, stageReplay, takeStage, uploadReportReplay } from './web-moderation-replay.js';
@@ -277,6 +277,11 @@ async function judge(ctx, body) {
   if (await ctx.db.prepare(`SELECT 1 FROM web_audit WHERE actor_id=? AND game_id=? AND action IN ('report.resolved','report.rejected')
     AND (details=? OR substr(details,1,?)=?)`).bind(ctx.user.id, ctx.game, '#' + id, String(id).length + 2, '#' + id + ' ').first())
     throw new ApiError(403, 'same_moderator');
+  // Granting it takes the punishment back: one the judge may change.
+  if (body.decision === 'granted' && row.punishment_id) {
+    const p = await ctx.db.prepare('SELECT by_id FROM web_mod_punishments WHERE id=? AND cancelled_at IS NULL').bind(row.punishment_id).first();
+    if (p) await requireOutrank(ctx, p.by_id);
+  }
   const opened = body.updated == null ? row.updated_at : integer(body.updated, 0, Number.MAX_SAFE_INTEGER, 'bad_report');
   if (opened !== row.updated_at) throw new ApiError(409, 'report_changed');
   const changed = await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_mod_reports SET appeal_status=?,appeal_answer=?,appeal_by=?,

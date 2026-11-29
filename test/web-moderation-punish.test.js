@@ -171,3 +171,40 @@ test('one punishment answers the reports on the same case: the game\'s, or those
   const next = await file(env, 'alice', 'bob#1234', 'g2');
   assert.deepEqual([(await card(env, 'moderator', next.id)).rec.count, (await card(env, 'moderator', next.id)).rec.also], [1, []]);
 });
+
+test('a punishment is changed only by its giver\'s rank or higher: a moderator\'s by a moderator, an admin\'s by an admin, the owner\'s by the owner', async t => {
+  const env = await fixture(t);
+  const byAdmin = await file(env, 'alice', 'bob#1234', null, 'w3c');
+  const byOwner = await file(env, 'moderator', 'bob#1234', null, 'w3c');
+  const byModerator = await file(env, 'owner', 'alice#1234', null, 'w3c');
+  assert.equal((await post(env, 'admin', 'punish', { id: byAdmin.id, days: 1 })).status, 200);
+  assert.equal((await post(env, 'owner', 'punish', { id: byOwner.id, days: 1 })).status, 200);
+  assert.equal((await post(env, 'moderator', 'punish', { id: byModerator.id, days: 1 })).status, 200);
+  const pid = async (user, id) => (await card(env, user, id)).punishment;
+  // The moderator sees the lock on the admin's; the admin on the owner's; the owner on none.
+  assert.equal((await pid('moderator', byAdmin.id)).lock, 'admin');
+  assert.equal((await pid('admin', byAdmin.id)).lock, null);
+  assert.equal((await pid('admin', byOwner.id)).lock, 'owner');
+  assert.equal((await pid('owner', byOwner.id)).lock, null);
+  const cancel = async (user, id) => {
+    const r = await post(env, user, 'punish/cancel', { id: (await pid('owner', id)).id });
+    return r.status === 200 ? 200 : (await r.json()).error;
+  };
+  assert.equal(await cancel('moderator', byAdmin.id), 'higher_rank');
+  assert.equal(await cancel('admin', byOwner.id), 'higher_rank');
+  // An appeal granted would take it back: the same rule.
+  assert.equal((await post(env, 'bob', 'appeal', { id: byAdmin.id, text: 'It was not me, look again.' })).status, 200);
+  const grant = await post(env, 'moderator', 'appeal/decide', { id: byAdmin.id, decision: 'granted', answer: 'Fair.' });
+  assert.equal((await grant.json()).error, 'higher_rank');
+  assert.equal((await card(env, 'owner', byAdmin.id)).appeal.status, 'open', 'nothing was decided');
+  assert.equal(await cancel('admin', byModerator.id), 200, 'the admin takes back the moderator\'s');
+  assert.equal(await cancel('admin', byAdmin.id), 200);
+  assert.equal(await cancel('owner', byOwner.id), 200);
+  // A site mute: the moderator does not lift the admin's.
+  const mute = (user, minutes) => call(env, '/admin/mute', { method: 'POST', user, body: { battletag: 'bob#1234', minutes, reason: 'flood' } });
+  assert.equal((await mute('admin', 60)).status, 200);
+  const lifted = await mute('moderator', 0);
+  assert.equal((await lifted.json()).error, 'higher_rank');
+  assert.equal((await mute('admin', 0)).status, 200);
+  assert.equal((await mute('moderator', 60)).status, 200, 'a mute that does not run is the moderator\'s to give');
+});

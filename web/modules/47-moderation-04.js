@@ -22,7 +22,7 @@ function modRecLine(r) {
     return `<p class="small modgiven${p.cancelled ? " modrec-off" : ""}"><b>${modT("punGiven")}:</b> ${modTerm(p.days)} · ${who}, ${modDay(p.at)}
       ${p.muted ? ` · ${modT("punMuted", { d: esc(fdateFull(p.muted)) })}` : ""}
       ${p.cancelled ? ` · <span class="muted">${modT("punCancelled", { who: esc(String(p.cancelledBy || "").split("#")[0]), d: esc(fdate(p.cancelled)) })}</span>`
-      : ` <button type="button" class="btn ghost" data-uncancel="${p.id}">${modT("punCancel")}</button>`}</p>`;
+      : p.lock ? ` · <span class="muted">${modT("punLocked", { r: roleName(p.lock) })}</span>` : ` <button type="button" class="btn ghost" data-uncancel="${p.id}">${modT("punCancel")}</button>`}</p>`;
   }
   const c = r.rec;
   if (!c || (r.appeal && r.appeal.status === "open")) return "";

@@ -213,6 +213,8 @@ const MOD_COPY = {
   replayFileTip: ["Папка Replays в документах Warcraft III, до 16 МБ", "The Replays folder in your Warcraft III documents, up to 16 MB"],
   replayGone: ["файл удалён через 3 месяца после решения", "the file was removed three months after the decision"],
   sending: ["Отправляем…", "Sending…"],
+  punLocked: ["Изменить может {r} или выше", "{r} or higher may change it"],
+  "e.higher_rank": ["Это наказание выдал старший по рангу: изменить его может он или выше.", "A higher rank gave this punishment: they or higher may change it."],
   modOn: ["Модерирует", "Moderates"],
   modBoth: ["Обе платформы", "Both platforms"],
   modOnly: ["Вы модерируете только {p}.", "You moderate {p} only."],

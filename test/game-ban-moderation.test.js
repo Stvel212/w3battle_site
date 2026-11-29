@@ -112,3 +112,16 @@ test('direct game bans deny ranked registration until the same player is unbanne
   assert.equal((await call(env,command('unban',target))).status,200);
   assert.equal((await send(env,'/v1/matches',match)).status,201);
 });
+
+test('a running game ban is lifted or set again only by its giver\'s rank or higher',async t=>{
+  const env=await fixture(t);
+  assert.equal((await call(env,command('ban','bob#1234'),'admin')).status,200);
+  const refused=await call(env,command('unban','bob#1234'));
+  assert.equal(refused.status,403);
+  assert.equal((await refused.json()).error,'higher_rank');
+  assert.equal((await call(env,command('ban','bob#1234'))).status,403,'not set again either');
+  assert.equal((await list(env)).length,1);
+  assert.equal((await call(env,command('unban','bob#1234'),'admin')).status,200);
+  assert.equal((await call(env,command('ban','bob#1234'))).status,200,'a moderator\'s ban');
+  assert.equal((await call(env,command('unban','bob#1234'),'admin')).status,200,'lifted by the admin');
+});

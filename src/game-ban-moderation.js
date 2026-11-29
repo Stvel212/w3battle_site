@@ -1,7 +1,7 @@
 import {ApiError,digest} from './http.js';
 import {assertMutation,DEFAULT_GAME,requirePosting,requireStaff,textField} from './web-common.js';
 import {authority,moderatedWrite} from './web-admin-mutations.js';
-import {ownerIds,requirePlatform,webIdentity} from './web-auth-identity.js';
+import {ownerIds,requireOutrank,requirePlatform,webIdentity} from './web-auth-identity.js';
 import {activeBans} from './game-bans.js';
 
 const TAG=/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u;
@@ -40,6 +40,9 @@ export async function changeGameBan(ctx,body,source='site') {
   const previous=await ctx.db.prepare('SELECT * FROM web_game_ban_events WHERE id=?').bind(body.id).first();
   if(previous){if(previous.request_hash!==hash) throw new ApiError(409,'request_changed');return {ok:true,battletag:previous.target,until:previous.until};}
   if(source==='site' && body.action==='ban' && requested<=ctx.now)throw new ApiError(400,'bad_expiry');
+  // A ban that runs is lifted or set again only by one of its giver's rank or higher.
+  const running=await ctx.db.prepare("SELECT action,actor_id,until FROM web_game_ban_events WHERE game_id=? AND target=? ORDER BY created_at DESC,rowid DESC LIMIT 1").bind(ctx.game,tag).first();
+  if(running?.action==='ban'&&(running.until==null||running.until>ctx.now))await requireOutrank(ctx,running.actor_id);
   const target=targetGuard(ctx,tag),guard=authority(ctx),until=body.action==='ban'?(source==='lobby'?ctx.now+86400000:requested):null;
   const permanent={sql:`(?='ban' OR ?=1 OR COALESCE((SELECT role FROM web_users WHERE id=?),'')='admin' OR
     NOT EXISTS(SELECT 1 FROM web_mod_punishments p WHERE p.game_id=? AND p.target=? AND p.platform='bnet' AND p.days=-1

@@ -17,6 +17,18 @@ export function webIdentity(row, env) {
   return { ...row, bt: row.battletag, role };
 }
 
+// A punishment is changed (taken back, an appeal on it granted, a mute or a game ban lifted or set
+// again) only by one of the same rank as the one who gave it, or higher: a moderator's by a moderator,
+// an admin, the owner; an admin's by an admin or the owner; the owner's by the owner. The
+// auto-moderation's, and one whose giver is no longer of the staff, by any member of the staff.
+export const giverRank = (env, giver) => !giver?.id ? 0 : ownerIds(env).includes(giver.id) ? 3 : roleRank(giver.role);
+export const RANK_ROLES = ['', 'moderator', 'admin', 'owner'];
+export async function requireOutrank(ctx, giverId) {
+  if (!giverId) return;
+  const giver = await ctx.db.prepare('SELECT id,role FROM web_users WHERE id=?').bind(giverId).first();
+  if (giverRank(ctx.env, giver || { id: giverId }) > roleRank(ctx.user.role)) throw new ApiError(403, 'higher_rank');
+}
+
 // The one platform a member of the staff moderates, or null for both; the owner moderates both.
 export const MOD_PLATFORMS = Object.freeze(['w3c', 'bnet']);
 export const modPlatform = user => user && user.role !== 'owner' && MOD_PLATFORMS.includes(user.mod_platform) ? user.mod_platform : null;

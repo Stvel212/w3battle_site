@@ -43,7 +43,7 @@ function modJudgeBlock(r) {
   if (!r.appeal) return "";
   return modAppealBlock(r.appeal) + (r.appeal.status !== "open" ? "" : r.canJudge
     ? `<label class="sr" for="modja${r.id}">${modT("appealAnswer")}</label><textarea id="modja${r.id}" data-judge-answer rows="2" maxlength="500" placeholder="${esc(modT("appealAnswerPh"))}"></textarea>
-      <div class="modacts"><button type="button" class="btn primary" data-judge="granted">${modT("appealGrant")}</button><button type="button" class="btn ghost" data-judge="denied">${modT("appealDeny")}</button>
+      <div class="modacts">${r.punishment && !r.punishment.cancelled && r.punishment.lock ? `<button type="button" class="btn primary" disabled title="${esc(modT("punLocked", { r: roleName(r.punishment.lock) }))}">${modT("appealGrant")}</button>` : `<button type="button" class="btn primary" data-judge="granted">${modT("appealGrant")}</button>`}<button type="button" class="btn ghost" data-judge="denied">${modT("appealDeny")}</button>
         <a class="btn ghost2" href="/admin/users" data-punish="${esc(r.target)}">${modT("punish")}</a></div>`
     : `<p class="small muted">${modT("appealOther")}</p>`);
 }

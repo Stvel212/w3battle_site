@@ -121,5 +121,7 @@ export const scores = (env) =>
 export function seasonSchema(db) {
   const sql = readFileSync(new URL("../migrations/0104_mmr_seasons.sql", import.meta.url), "utf8");
   db.exec(sql.slice(0, sql.indexOf("DROP TRIGGER")));
+  const records = readFileSync(new URL('../migrations/0106_season_moscow_records.sql',import.meta.url),'utf8');
+  db.exec(records.slice(0,records.indexOf('DROP TRIGGER')));
   db.exec("DELETE FROM mmr_seasons");
 }

@@ -41,10 +41,12 @@ export function calculate(players, winner) {
 }
 
 // How many times a player's own change counts after `games` rated games.
+export const seasonPlacement = Object.freeze([Object.freeze([3, 3])]);
+export const placementForSeason = season => season > 0 ? seasonPlacement : pairModel.placement;
 export const placementFactor = games => pairModel.placement.find(([below]) => games < below)?.[1] ?? 1;
 
 // `games` is each player's count of rated games in this pool before the match.
-export function calculatePair(players, winner) {
+export function calculatePair(players, winner, season = 0) {
   if (!validRoster(players, winner) || players.some(p => !Number.isInteger(p.games) || p.games < 0))
     throw new Error("invalid_mmr_roster");
   const top = players[winner].mmr, unit = pairModel.stake * pairModel.precision;
@@ -52,15 +54,15 @@ export function calculatePair(players, winner) {
     : Math.max(1, Math.round(unit / (1 + 10 ** ((top - p.mmr) / pairModel.scale)))));
   const pot = stakes.reduce((sum, s) => sum + s, 0);
   return players.map((p, slot) => {
-    const stake = slot === winner ? pot : stakes[slot], placement = placementFactor(p.games);
+    const stake = slot === winner ? pot : stakes[slot], placement = placementForSeason(season).find(([below]) => p.games < below)?.[1] ?? 1;
     const delta_milli = (slot === winner ? stake : -stake) * placement;
     return { ...p, slot, stake_milli: stake, placement, delta_milli,
       delta: delta_milli / pairModel.precision, factor: 1, probability: null };
   });
 }
 
-export function calculateFor(id, players, winner) {
+export function calculateFor(id, players, winner, season = 0) {
   modelFor(id);
   return id === model.id ? calculate(players, winner)
-    : id === pairModel.id ? calculatePair(players, winner) : legacyCalculate(players, winner);
+    : id === pairModel.id ? calculatePair(players, winner, season) : legacyCalculate(players, winner);
 }

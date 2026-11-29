@@ -10,6 +10,7 @@ import { receiveTimeline } from "./match-timeline.js";
 import { countryObservation, recordCountry } from "./player-country.js";
 import { rankedSession } from "./ranked-maps.js";
 import { refuseBanned } from "./game-bans.js";
+import { SEASONS, seasonAt } from "./seasons.js";
 
 const events = new Set(["s", "l", "w0", "w1", "w2", "w3", "v"]);
 const bits = (n) => n === 0 ? 0 : Math.floor(Math.log2(n)) + 1;
@@ -71,6 +72,7 @@ export async function createSession(db, collector, data) {
     if (!mmrPacketFits(results)) throw new ApiError(422, "lobby_packet_capacity");
   }
   const random = crypto.getRandomValues(new Uint8Array(8));
+  snapshot.rating_season = seasonAt(Date.now());
   const ticket = [...random].map((v) => v.toString(16).padStart(2, "0")).join("").slice(1);
   const expires = Math.floor(Date.now() / 1000) + 86400;
   await db.batch([db.prepare(`INSERT INTO ladder_sessions(match_id,ticket,snapshot,expires_at)
@@ -85,8 +87,13 @@ function sessionView(row, duplicate) {
   if (row.expires_at <= Math.floor(Date.now() / 1000))
     throw new ApiError(410, "session_expired");
   const snapshot = JSON.parse(row.snapshot);
+  // The installed bot refreshes preparation one hour before expires_at.
+  // Limit that preparation lease at the season boundary; keep the real database
+  // receipt expiry unchanged so games in progress can still report afterwards.
+  const next = SEASONS.find(s => s.no > (snapshot.rating_season ?? 0))?.from;
+  const expires = next == null ? row.expires_at : Math.min(row.expires_at, Math.floor(next / 1000) + 3600);
   return { ...snapshot, version: snapshot.version === 2 ? 3 : 2, match_id: row.match_id,
-    ticket: row.ticket, expires_at: row.expires_at, duplicate };
+    ticket: row.ticket, expires_at: expires, duplicate };
 }
 
 // This is a shared match capability, not cryptographic proof of player identity.

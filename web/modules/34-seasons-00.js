@@ -1,9 +1,9 @@
 // The seasons of the rating, as src/seasons.js has them: season 0, the test one, is all
-// history before 1 December 2026; each later season starts at midnight UTC. After the last
+// history before 1 December 2026; each later season starts at midnight Moscow. After the last
 // one listed it stays the current one.
 const SEASONS = [
-  { no: 0, from: null, to: Date.UTC(2026, 11, 1), name: "test" },
-  { no: 1, from: Date.UTC(2026, 11, 1), to: Date.UTC(2027, 2, 1), name: "winter" },
+  { no: 0, from: null, to: Date.UTC(2026, 10, 30, 21), name: "test" },
+  { no: 1, from: Date.UTC(2026, 10, 30, 21), to: Date.UTC(2027, 1, 28, 21), name: "winter" },
 ];
 function seasonOf(ts) {
   let no = 0;

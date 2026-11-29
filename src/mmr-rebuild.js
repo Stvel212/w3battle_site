@@ -17,7 +17,7 @@ export function replayPools(model, games, starts = []) {
       const state = states.get(key(pool, p.id));
       return { id: p.id, ...(state && state.season >= season ? state : { mmr: model.initial, sigma: model.sigma, games: 0 }) };
     });
-    const updates = calculateFor(model.id, roster, game.winner);
+    const updates = calculateFor(model.id, roster, game.winner, season);
     settlements.push([game.id, updates.map(p => [p.id, p.delta, p.factor, p.probability, p.delta_milli ?? null])]);
     for (const p of updates) states.set(key(pool, p.id), { mmr: model.precision ?
       (Math.round(p.mmr * model.precision) + p.delta_milli) / model.precision : p.mmr + p.delta,

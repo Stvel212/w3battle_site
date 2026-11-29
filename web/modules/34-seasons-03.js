@@ -16,8 +16,8 @@ async function seasonView(box) {
   SV.no == null && (SV.no = cur);
   // Season 0 has no start of its own (it is all history before the first reset): only its countdown is shown.
   const { from, to } = seasonRange(SV.no), state = now < from ? "future" : now >= to ? "past" : "live", pctDone = Math.max(0, Math.min(100, (now - from) / (to - from) * 100)),
-    dfmt = (ts) => new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(ts)),
-    dshort = (ts) => new Intl.DateTimeFormat(loc(), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(ts)),
+    dfmt = (ts) => new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" }).format(new Date(ts)),
+    dshort = (ts) => new Intl.DateTimeFormat(loc(), { day: "numeric", month: "short", timeZone: "Europe/Moscow" }).format(new Date(ts)),
     span = (r, f) => r.from ? `${f(r.from)} — ${f(r.to - 1)}` : t("season.until", { d: f(r.to - 1) });
   // W3Champions on the left half, W3Battle on the right: each with its season block (the places 1-3) over its table.
   const PL = ["w3c", "ladder"], poolName = (p) => t("pool." + p);

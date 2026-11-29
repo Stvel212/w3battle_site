@@ -40,7 +40,7 @@ export async function settleMmr(db, seen) {
     // A season (src/seasons.js) starts every rating again: a player whose rating stands in an
     // older season than the match rates it from the initial rating with no games, and a
     // pregame snapshot taken in an older season than the match is not used.
-    const { results: rows } = await db.prepare(`SELECT mp.slot,p.id,
+    const { results: rows } = await db.prepare(`SELECT mp.slot,p.id,z.season,
       CASE WHEN r.mmr IS NOT NULL AND (SELECT COUNT(*) FROM mmr_seasons
           WHERE starts_at<=replace(substr(m.created_at,1,19),'T',' '))>=z.season
         THEN r.mmr+?-r.initial WHEN ?=1 THEN p.w3c_mmr ELSE p.mmr END AS mmr,
@@ -65,7 +65,7 @@ export async function settleMmr(db, seen) {
     // Placement counts the games settled so far, as a replay does: lobbies
     // imported together are all frozen before the first of them settles.
     for (const p of results) { p.games = p.fresh ? 0 : p.revision; delete p.fresh; }
-    const updates = calculateFor(model.id,results,results.findIndex(p => p.outcome === "WIN"));
+    const updates = calculateFor(model.id,results,results.findIndex(p => p.outcome === "WIN"),rows[0].season);
     // Compare revisions inside the insert, not in a JS read/write gap. Concurrent
     // requests, duplicate DNS receipts and overlapping player rosters cannot
     // overwrite each other's changes or apply a match twice.

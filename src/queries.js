@@ -9,8 +9,8 @@ export { recentMatches } from "./match-history.js";
 // 'w3c' (W3Champions). players.wins/losses count every ranked game; the
 // W3Champions part is kept apart, so the ladder record is the difference.
 export const POOLS = Object.freeze({
-  ladder: { mmr: "mmr", games: "mmr_games", wins: "(wins-w3c_wins)", losses: "(losses-w3c_losses)" },
-  w3c: { mmr: "w3c_mmr", games: "w3c_mmr_games", wins: "w3c_wins", losses: "w3c_losses" },
+  ladder: { mmr: "mmr", games: "mmr_games", wins: "(CASE WHEN mmr_season>0 THEN mmr_season_wins ELSE wins-w3c_wins END)", losses: "(CASE WHEN mmr_season>0 THEN mmr_season_losses ELSE losses-w3c_losses END)" },
+  w3c: { mmr: "w3c_mmr", games: "w3c_mmr_games", wins: "(CASE WHEN w3c_mmr_season>0 THEN w3c_season_wins ELSE w3c_wins END)", losses: "(CASE WHEN w3c_mmr_season>0 THEN w3c_season_losses ELSE w3c_losses END)" },
 });
 export function poolFrom(url) {
   const pool = url.searchParams.get("pool") ?? "ladder";
@@ -129,8 +129,8 @@ export async function profiles(db, url) {
     throw new ApiError(400, "four_unique_battletags_required");
   const { results } = await db.prepare(`WITH standings AS (${ranking}),
     roster(slot,battletag) AS (VALUES(0,?),(1,?),(2,?),(3,?))
-    SELECT r.slot,r.battletag,COALESCE(p.wins-p.w3c_wins,0) AS wins,
-      COALESCE(p.losses-p.w3c_losses,0) AS losses,s.rank
+    SELECT r.slot,r.battletag,COALESCE(CASE WHEN p.mmr_season>0 THEN p.mmr_season_wins ELSE p.wins-p.w3c_wins END,0) AS wins,
+      COALESCE(CASE WHEN p.mmr_season>0 THEN p.mmr_season_losses ELSE p.losses-p.w3c_losses END,0) AS losses,s.rank
       ${mmr ? ",CAST(ROUND(COALESCE(p.mmr,(SELECT initial FROM mmr_policy WHERE id=1))) AS INTEGER) AS mmr,COALESCE(p.mmr_games,0) AS mmr_games" : ""}
     FROM roster r LEFT JOIN players p ON p.battletag=r.battletag COLLATE NOCASE
       LEFT JOIN standings s ON s.id=p.id ORDER BY r.slot`).bind(...tags).all();

@@ -158,7 +158,18 @@ test("a rebuild across the season start gives the live ratings, by the site and 
   setClock(DEC1 + 3600000);
   await ladderGame(env, "match-season1-00001", 2);
   await ladderGame(env, "match-season1-00002", 2);
+  const winter = ratings(env);
+  // A November game whose result is recovered after the reset, with its own past moment
+  // (as src/corroborated-results.js does): it counts for season 0, not for the winter rating.
+  setClock(DEC1 - 3600000);
+  await ladderGame(env, "match-season0-recov1", 1);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM mmr_events WHERE match_id='match-season0-recov1'").get().n, 4);
+  assert.deepEqual(ratings(env), winter);
+  assert.equal((await poolStatus(env.DB)).separated, true);
+  setClock(DEC1 + 3700000);
+  await ladderGame(env, "match-season1-00003", 0);
   const live = ratings(env);
+  assert.equal(live["Alpha#1234"].mmr_games, 3);
   // The admin page's rebuild of the whole history.
   await rebuildPools(env.DB, { now: DEC1 + 7200000, actor: null, game: "global" });
   assert.deepEqual(ratings(env), live);
@@ -166,9 +177,22 @@ test("a rebuild across the season start gives the live ratings, by the site and 
   const plan = planRebuild(env.db, { cutoff: "2026-12-01 03:00:00" });
   const gamma = env.db.prepare("SELECT id FROM players WHERE battletag='Gamma#1234'").get().id;
   assert.equal(plan.states.get(gamma).mmr, live["Gamma#1234"].mmr);
-  assert.equal(plan.states.get(gamma).games, 2);
+  assert.equal(plan.states.get(gamma).games, 3);
   env.db.exec(plan.sql);
   assert.deepEqual(ratings(env), live);
+  assert.equal((await poolStatus(env.DB)).separated, true);
+  // A switch of the rating formula replays everything again: the reset stays.
+  await rebuildPools(env.DB, { now: DEC1 + 7300000, actor: null, game: "global", model: "winner-pool-v2" });
+  const switched = ratings(env);
+  for (const tag of tags) {
+    assert.equal(switched[tag].mmr_games, 3, tag);
+    assert.equal(switched[tag].mmr_season, 1, tag);
+    assert.deepEqual([switched[tag].w3c_mmr, switched[tag].w3c_mmr_games, switched[tag].w3c_mmr_season], [1500, 0, 1], tag);
+  }
+  const sum = env.db.prepare(`SELECT p.battletag,1500+SUM(e.delta_milli)/1000.0 AS mmr FROM mmr_events e
+    JOIN players p ON p.id=e.player_id JOIN matches m ON m.id=e.match_id
+    WHERE m.mmr_pool='ladder' AND m.finalized_at>='2026-12-01 00:00:00' GROUP BY p.id`).all();
+  for (const r of sum) assert.equal(switched[r.battletag].mmr, r.mmr, r.battletag);
   assert.equal((await poolStatus(env.DB)).separated, true);
 });
 

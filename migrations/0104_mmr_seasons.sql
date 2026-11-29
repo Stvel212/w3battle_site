@@ -32,6 +32,10 @@ CREATE VIEW mmr_match_season AS
 
 -- The checks of 0078 unchanged. A player whose rating stands in an older season
 -- than the match's starts it from the initial rating, sigma 80 and no games.
+-- A game of an older season settled after the player's rating moved on (a result
+-- recovered later with its own past moment, src/corroborated-results.js) is recorded,
+-- and counts for its own season's table, but leaves the newer season's rating as it
+-- is: a rebuild replays it in its season, before the reset.
 DROP TRIGGER apply_mmr_settlement;
 CREATE TRIGGER apply_mmr_settlement AFTER INSERT ON mmr_settlements BEGIN
   SELECT CASE WHEN NEW.model<>(SELECT model FROM mmr_policy WHERE id=1)
@@ -89,14 +93,14 @@ CREATE TRIGGER apply_mmr_settlement AFTER INSERT ON mmr_settlements BEGIN
     mmr_games=CASE WHEN mmr_season<(SELECT season FROM mmr_match_season WHERE match_id=NEW.match_id) THEN 0 ELSE mmr_games END+1,
     mmr_season=MAX(mmr_season,(SELECT season FROM mmr_match_season WHERE match_id=NEW.match_id))
     WHERE id IN (SELECT player_id FROM mmr_events WHERE match_id=NEW.match_id)
-      AND (SELECT mmr_pool FROM matches WHERE id=NEW.match_id)='ladder';
+      AND (SELECT mmr_pool FROM matches WHERE id=NEW.match_id)='ladder' AND mmr_season<=(SELECT season FROM mmr_match_season WHERE match_id=NEW.match_id);
   UPDATE players SET
     w3c_mmr=(SELECT mmr_after FROM mmr_events WHERE match_id=NEW.match_id AND player_id=players.id),
     w3c_mmr_sigma=(SELECT sigma_after FROM mmr_events WHERE match_id=NEW.match_id AND player_id=players.id),
     w3c_mmr_games=CASE WHEN w3c_mmr_season<(SELECT season FROM mmr_match_season WHERE match_id=NEW.match_id) THEN 0 ELSE w3c_mmr_games END+1,
     w3c_mmr_season=MAX(w3c_mmr_season,(SELECT season FROM mmr_match_season WHERE match_id=NEW.match_id))
     WHERE id IN (SELECT player_id FROM mmr_events WHERE match_id=NEW.match_id)
-      AND (SELECT mmr_pool FROM matches WHERE id=NEW.match_id)='w3c';
+      AND (SELECT mmr_pool FROM matches WHERE id=NEW.match_id)='w3c' AND w3c_mmr_season<=(SELECT season FROM mmr_match_season WHERE match_id=NEW.match_id);
   UPDATE export_revision SET revision=revision+1 WHERE id=1;
 END;
 

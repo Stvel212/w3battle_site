@@ -8,6 +8,7 @@ import { refreshIdentity } from './web-auth-identity.js';
 import { shared } from './edge-cache.js';
 import { jsonText } from './http.js';
 import { expectedRevision, readEventSettings, saveEventSettings } from './web-tournament-store.js';
+import { SEASONS } from './seasons.js';
 
 export const SEASON_POLICY = Object.freeze({ minGames: 3, tzOffsetHours: 0 });
 export function seasonRange(year, quarter) {
@@ -18,15 +19,29 @@ export function seasonRange(year, quarter) {
     to: Date.UTC(year, quarter * 3, 1) - offset };
 }
 
+// A season of src/seasons.js by its number. Its games are those validated in it, the
+// moment its rating reset counts by, so its table is the rating itself.
+export function ratingSeason(value) {
+  const no = Number(value);
+  integer(no, 0, SEASONS.length - 1, 'bad_season');
+  const s = SEASONS[no];
+  return { season: no, from: s.from ?? 0, to: s.to, name: s.name ?? null };
+}
+
 async function seasonStandings(ctx) {
-  const year = Number(ctx.url.searchParams.get('year')), quarter = Number(ctx.url.searchParams.get('quarter'));
+  const params = ctx.url.searchParams, bySeason = params.has('season');
+  // The calendar quarters of the old pages are still answered, for a page loaded before the seasons.
+  const year = bySeason ? null : Number(params.get('year')), quarter = bySeason ? null : Number(params.get('quarter'));
   // Each rating has its own season: W3Champions games never count for the ladder one.
   const pool = poolFrom(ctx.url);
-  const { from, to } = seasonRange(year, quarter);
+  const season = bySeason ? ratingSeason(params.get('season')) : null;
+  const { from, to } = season ?? seasonRange(year, quarter);
+  const at = season ? 'm.finalized_at' : 'COALESCE(h.started_at,m.created_at)';
+  const cacheKey = season ? `season=${season.season}` : `year=${year}&quarter=${quarter}`;
   // The season's table is the same for every visitor and the heaviest statement of the site for its
   // size (278,000 rows a read on the live site): the visitors of a data centre share one read a minute.
   // The site itself keeps what it was answered for a minute, so the table is never older than two.
-  return jsonText(await shared(`/season/standings?game=${ctx.game}&year=${year}&quarter=${quarter}&pool=${pool}`, 60, async () => {
+  return jsonText(await shared(`/season/standings?game=${ctx.game}&${cacheKey}&pool=${pool}`, 60, async () => {
   // One SQL snapshot includes the policy, complete settlements and match counts.
   // The existing history query supplies actual start time and excludes test games.
   const row = await ctx.db.prepare(`${visibleMatches}, eligible AS (
@@ -34,8 +49,8 @@ async function seasonStandings(ctx) {
     FROM matches m JOIN history h ON h.match_id=m.id
     WHERE m.status='validated' AND m.ranked=1
       AND m.map_name IN ${rankedMapsSql}
-      AND julianday(COALESCE(h.started_at,m.created_at))>=julianday(?)
-      AND julianday(COALESCE(h.started_at,m.created_at))<julianday(?)
+      AND julianday(${at})>=julianday(?)
+      AND julianday(${at})<julianday(?)
       AND m.mmr_pool=? AND NOT ${unratedCustom("m")}
   ), settled AS (
     SELECT e.* FROM eligible e JOIN mmr_settlements s ON s.match_id=e.id
@@ -61,7 +76,7 @@ async function seasonStandings(ctx) {
     b.pts - a.pts || b.wins - a.wins || a.tag.localeCompare(b.tag));
   let rank = 0;
   for (const p of players) p.rank = p.games >= SEASON_POLICY.minGames ? ++rank : null;
-  return JSON.stringify({ year, quarter, from, to, pool, game: ctx.game, matches: row.matches,
+  return JSON.stringify({ ...(season ? { season: season.season, name: season.name } : { year, quarter }), from, to, pool, game: ctx.game, matches: row.matches,
     pendingMatches: row.pendingMatches, computedAt: ctx.now, players,
     policy: { ...SEASON_POLICY, start: row.initial, model: row.model } });
   }));
@@ -97,7 +112,9 @@ export async function seasonRoute(context) {
   const body = await readJson(request);
   const revision = expectedRevision(body);
   const key = body.key;
-  if (typeof key !== 'string' || (key !== 'default' && !/^(20[2-9]\d|2100)-Q[1-4]$/.test(key)))
+  // A season's own prizes are kept under S<number>; the calendar quarters' keys stay readable.
+  if (typeof key !== 'string' || (key !== 'default' && !/^(20[2-9]\d|2100)-Q[1-4]$/.test(key) &&
+      !(/^S(0|[1-9]\d{0,2})$/.test(key) && Number(key.slice(1)) < SEASONS.length)))
     throw new ApiError(400, 'bad_season');
   if (body.reset !== undefined && typeof body.reset !== 'boolean') throw new ApiError(400, 'bad_reset');
   await rateLimit(ctx, 'season-prizes');

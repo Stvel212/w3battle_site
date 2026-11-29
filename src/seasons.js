@@ -1,0 +1,22 @@
+// The seasons of the rating. Season 0, the test one, is all history before 1 December 2026;
+// each later season starts at midnight UTC. web/modules/34-seasons-00.js has the same list
+// for the pages. A season after the last one listed is not planned yet: the last season
+// stays the current one until a new one is added here and there.
+export const SEASONS = Object.freeze([
+  Object.freeze({ no: 0, from: null, to: Date.UTC(2026, 11, 1), name: 'test' }),
+  Object.freeze({ no: 1, from: Date.UTC(2026, 11, 1), to: Date.UTC(2027, 2, 1), name: 'winter' }),
+]);
+
+// A moment as the database writes it ('YYYY-MM-DD HH:MM:SS', UTC).
+export const sqlMoment = (ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+// The later seasons' starts, as the database writes moments.
+export const seasonStarts = SEASONS.filter(s => s.from !== null).map(s => sqlMoment(s.from));
+
+// The season a validation moment (matches.finalized_at) belongs to, by the rule of
+// the season table: the number of season starts at or before it.
+export function seasonOfMoment(moment, starts = seasonStarts) {
+  const at = String(moment ?? '').slice(0, 19).replace('T', ' ');
+  return starts.filter(s => s <= at).length;
+}
+
+export const seasonAt = (ms) => seasonOfMoment(sqlMoment(ms));

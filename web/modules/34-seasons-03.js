@@ -1,22 +1,24 @@
-const SV = { y: null, q: null };
+const SV = { no: null };
 // The places of a season table shown at first: all of them (two columns of hundreds of rows) froze the Ladder page.
 const SEASON_SHOWN = 50;
-function seasonLeaderCards(c, y, q) {
+function seasonLeaderCards(c, no) {
   if (!c.q.length) return `<div class="muted small">${t("season.unqualified", {n:SEASON.MIN_GAMES})}</div>`;
   return c.q.slice(0,3).map(p=>{
-    const reward=prizeInfo(p.rank,y,q),hasReward=reward.text||reward.skin||reward.note;
-    return `<a class="season-leader p${p.rank}" href="${href('player',p.tag)}"><span class="season-leader-place"><span class="medal m${p.rank}">${p.rank}</span><span>${t('season.place',{n:p.rank})}</span></span><span class="season-leader-name">${leagueBadge(c.lpOf(p))}<b>${playerLabel(p.tag)}</b></span><span class="season-leader-score"><b>${Math.round(p.pts)}</b><span>${t('season.pts')}</span></span><span class="season-leader-stats">${t('ladder.games')}: ${p.games} · ${t('ladder.wr')}: ${fmtPct(pct(p.wins,p.games))}</span>${hasReward?`<span class="season-leader-reward">${prizeBody(p.rank,y,q)}</span>`:''}</a>`;
+    const reward=prizeInfo(p.rank,no),hasReward=reward.text||reward.skin||reward.note;
+    return `<a class="season-leader p${p.rank}" href="${href('player',p.tag)}"><span class="season-leader-place"><span class="medal m${p.rank}">${p.rank}</span><span>${t('season.place',{n:p.rank})}</span></span><span class="season-leader-name">${leagueBadge(c.lpOf(p))}<b>${playerLabel(p.tag)}</b></span><span class="season-leader-score"><b>${Math.round(p.pts)}</b><span>${t('season.pts')}</span></span><span class="season-leader-stats">${t('ladder.games')}: ${p.games} · ${t('ladder.wr')}: ${fmtPct(pct(p.wins,p.games))}</span>${hasReward?`<span class="season-leader-reward">${prizeBody(p.rank,no)}</span>`:''}</a>`;
   }).join('');
 }
-// The first season is the fourth quarter of 2026; nothing came before it.
-function seasonNo(y, q) { return (+y - 2026) * 4 + +q - 3; }
 async function seasonView(box) {
   if (!box || !box.isConnected) return;
   const requestVersion = (SV.requestVersion || 0) + 1;
   SV.requestVersion = requestVersion;
   const now = nowRef(), cur = seasonOf(now);
-  SV.y == null && (SV.y = cur.y, SV.q = cur.q);
-  const { from, to } = seasonRange(SV.y, SV.q), state = now < from ? "future" : now >= to ? "past" : "live", pctDone = Math.max(0, Math.min(100, (now - from) / (to - from) * 100)), dfmt = (ts) => new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(ts));
+  SV.no == null && (SV.no = cur);
+  // Season 0 has no start of its own (it is all history before the first reset): only its countdown is shown.
+  const { from, to } = seasonRange(SV.no), state = now < from ? "future" : now >= to ? "past" : "live", pctDone = Math.max(0, Math.min(100, (now - from) / (to - from) * 100)),
+    dfmt = (ts) => new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(ts)),
+    dshort = (ts) => new Intl.DateTimeFormat(loc(), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(ts)),
+    span = (r, f) => r.from ? `${f(r.from)} — ${f(r.to - 1)}` : t("season.until", { d: f(r.to - 1) });
   // W3Champions on the left half, W3Battle on the right: each with its season block (the places 1-3) over its table.
   const PL = ["w3c", "ladder"], poolName = (p) => t("pool." + p);
   const newDesign=!!window.W3_NEW_DESIGN, selectedPool=SV.pool||'ladder';
@@ -28,23 +30,20 @@ async function seasonView(box) {
   });
   const shead = (p) => `<div class="panel shead">
       <div class="shead-t"><span class="eyebrow">${poolName(p)} · ${state === "live" ? t("season.now") : state === "past" ? t("season.finished") : t("season.notYet")}</span>
-        <h2>${t("season.name", { q: seasonNo(SV.y, SV.q) })} · ${SV.y}</h2><span class="muted">${dfmt(from)} — ${dfmt(to - 1)}</span></div>
-      ${state === "live" ? `<div class="sprog"><span class="track big"><i style="width:${pctDone}%"></i></span><div class="sprog-f"><b class="num">${Math.floor(pctDone)}%</b><span class="scd num">${countdown(to - now)}</span></div></div>` : ""}
-      ${newDesign?`<div class="season-leaders" data-season-leaders="${p}">${state==='future'?'':loadingBox()}</div>`:`<div class="prizes vert">${[1, 2, 3].map((n) => `<div class="prize p${n}"><span class="medal m${n}">${n}</span><div class="pbody"><span class="lbl">${t("season.place", { n })}</span>${prizeBody(n, SV.y, SV.q)}</div></div>`).join("")}</div>`}
+        <h2>${esc(seasonTitle(SV.no))}</h2><span class="muted">${span({ from, to }, dfmt)}</span></div>
+      ${state === "live" ? `<div class="sprog">${from ? `<span class="track big"><i style="width:${pctDone}%"></i></span>` : ""}<div class="sprog-f">${from ? `<b class="num">${Math.floor(pctDone)}%</b>` : ""}<span class="scd num">${countdown(to - now)}</span></div></div>` : ""}
+      ${newDesign?`<div class="season-leaders" data-season-leaders="${p}">${state==='future'?'':loadingBox()}</div>`:`<div class="prizes vert">${[1, 2, 3].map((n) => `<div class="prize p${n}"><span class="medal m${n}">${n}</span><div class="pbody"><span class="lbl">${t("season.place", { n })}</span>${prizeBody(n, SV.no)}</div></div>`).join("")}</div>`}
       <p class="muted small srule"></p>
     </div>`;
   if (box.innerHTML = `
-    <div class="seasons">${[1, 2, 3, 4].filter((q2) => seasonNo(SV.y, q2) >= 1).map((q2) => {
-    const r = seasonRange(SV.y, q2), st = now < r.from ? "future" : now >= r.to ? "past" : "live";
-    return `<button type="button" class="sbtn ${st}" data-q="${q2}" aria-pressed="${SV.q === q2}"><b>${t("season.name", { q: seasonNo(SV.y, q2) })}</b><span>${t("season.months." + q2)}</span>${st === "live" ? `<i class="livedot" title="${t("season.now")}"></i>` : ""}</button>`;
-  }).join("")}
-      <span class="syear"><button type="button" class="chipbtn" data-y="-1" aria-label="${SV.y - 1}" ${SV.y <= 2026 ? "disabled" : ""}>‹</button><b class="num">${SV.y}</b><button type="button" class="chipbtn" data-y="1" aria-label="${SV.y + 1}" ${SV.y >= cur.y ? "disabled" : ""}>›</button></span></div>
+    <div class="seasons">${SEASONS.map((s) => {
+    const r = seasonRange(s.no), st = now < r.from ? "future" : now >= r.to ? "past" : "live";
+    return `<button type="button" class="sbtn ${st}" data-s="${s.no}" aria-pressed="${SV.no === s.no}"><b>${esc(seasonTitle(s.no))}</b><span>${span(r, dshort)}</span>${st === "live" ? `<i class="livedot" title="${t("season.now")}"></i>` : ""}</button>`;
+  }).join("")}</div>
     <div id="sbody">${state === "future" ? `<div class="panel empty">${t("season.futureNote", { d: dfmt(from) })}</div>` : ""}</div>
     ${newDesign?`<div class="season-platforms" role="group" aria-label="${esc(t('ladder.title'))}">${['ladder','w3c'].map(p=>`<button type="button" data-season-pool="${p}" aria-pressed="${selectedPool===p}">${poolName(p)}</button>`).join('')}</div>`:''}
-    <div class="scols">${PL.map((p) => `<div class="scol" data-pool-col="${p}"${newDesign&&p!==selectedPool?' hidden':''}>${shead(p)}<div class="sbody-${p}">${state === "future" ? "" : loadingBox()}</div></div>`).join("")}</div>`, box.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => {
-    SV.q = +b.dataset.q, SV.allNq = SV.allQ = !1, seasonView(box);
-  }), box.querySelectorAll("[data-y]").forEach((b) => b.onclick = () => {
-    SV.y += +b.dataset.y, SV.allQ = !1, seasonView(box);
+    <div class="scols">${PL.map((p) => `<div class="scol" data-pool-col="${p}"${newDesign&&p!==selectedPool?' hidden':''}>${shead(p)}<div class="sbody-${p}">${state === "future" ? "" : loadingBox()}</div></div>`).join("")}</div>`, box.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => {
+    SV.no = +b.dataset.s, SV.allNq = SV.allQ = !1, seasonView(box);
   }), bindPools(), clearInterval(SV.timer), state === "live" && (SV.timer = setInterval(() => {
     const els = document.querySelectorAll(".scd");
     if (!els.length || route.current !== "ladder") return clearInterval(SV.timer);
@@ -53,7 +52,7 @@ async function seasonView(box) {
   let data;
   // Drawn from the tables held, the view is drawn again when a newer one arrives.
   const again = () => { box.isConnected && SV.requestVersion === requestVersion && seasonView(box); };
-  try { data = await Promise.all(PL.map(async (p) => { const [res, lp] = await Promise.all([seasonStandings(SV.y, SV.q, p, again), loadLadderPool(p)]); return { p, res, lp }; })); }
+  try { data = await Promise.all(PL.map(async (p) => { const [res, lp] = await Promise.all([seasonStandings(SV.no, p, again), loadLadderPool(p)]); return { p, res, lp }; })); }
   catch { if (box.isConnected && SV.requestVersion === requestVersion) box.querySelector("#sbody").innerHTML = errorBox(); return; }
   if (!box.isConnected || SV.requestVersion !== requestVersion) return;
   const sb = box.querySelector("#sbody");
@@ -84,7 +83,7 @@ async function seasonView(box) {
   };
   ctx.forEach((c) => {
     box.querySelector(".sbody-" + c.p).innerHTML = part(c);
-    if(newDesign)box.querySelector(`[data-season-leaders="${c.p}"]`).innerHTML=seasonLeaderCards(c,SV.y,SV.q);
+    if(newDesign)box.querySelector(`[data-season-leaders="${c.p}"]`).innerHTML=seasonLeaderCards(c,SV.no);
   });
   box.querySelectorAll(".snq").forEach((b) => b.onclick = () => {
     SV.allNq = !0, seasonView(box);

@@ -18,19 +18,19 @@ async function count(env) {
   const data=await response.json();assert.ok(Number.isFinite(Date.parse(data.updated_at)));
   return [data.players,data.matches];
 }
-test('activity counts unique participants of started pending games, excluding prepared and closed games',async t=>{
+test('activity excludes all non-bot games including started pending matches',async t=>{
   const env=await environment(t);
   assert.deepEqual(await count(env),[0,0]);
   const start=await started(env,'activity-game-0001');
   assert.deepEqual(await count(env),[0,0]);
-  await start();assert.deepEqual(await count(env),[4,1]);
+  await start();assert.deepEqual(await count(env),[0,0]);
   await (await started(env,'activity-game-0002'))();
-  assert.deepEqual(await count(env),[4,2]);
+  assert.deepEqual(await count(env),[0,0]);
   await (await started(env,'activity-game-0003','Other'))();
-  assert.deepEqual(await count(env),[8,3]);
+  assert.deepEqual(await count(env),[0,0]);
   env.db.prepare("UPDATE matches SET status='validated' WHERE id='activity-game-0003'").run();
   env.db.prepare("UPDATE matches SET status='void' WHERE id='activity-game-0001'").run();
-  assert.deepEqual(await count(env),[4,1]);
+  assert.deepEqual(await count(env),[0,0]);
   env.db.prepare("UPDATE matches SET status='disputed' WHERE id='activity-game-0002'").run();
   assert.deepEqual(await count(env),[0,0]);
 });
@@ -43,6 +43,11 @@ test('bot roster excludes observers, test games and duplicate linked match roste
   env.db.prepare(`INSERT INTO bot_game_players(game_id,player_id,slot,display_name,role)
     SELECT 'activity-hosted-1',player_id,slot,'Player',CASE WHEN slot=3 THEN 'observer' ELSE 'player' END
     FROM match_players WHERE match_id=?`).run(id);
+  assert.deepEqual(await count(env),[3,1]);
+  const old=new Date(Date.now()-7*3600000).toISOString();
+  env.db.prepare('UPDATE bot_games SET started_at=?').run(old);
+  assert.deepEqual(await count(env),[0,0]);
+  env.db.prepare('UPDATE bot_games SET started_at=?').run(new Date().toISOString());
   assert.deepEqual(await count(env),[3,1]);
   env.db.prepare("UPDATE bot_games SET is_test=1").run();
   assert.deepEqual(await count(env),[0,0]);

@@ -1,15 +1,16 @@
 async function adSeason(box) {
   await loadSeasonPrizes();
-  const cur = seasonOf(nowRef()), keys = ["default"];
-  for (let y = cur.y; y <= cur.y + 1; y++) for (let q = 1; q <= 4; q++) (y > cur.y || q >= cur.q) && keys.push(seasonKey(y, q));
+  // The prizes of the current season and the ones after it; season 0's were kept under 2026-Q4.
+  const cur = seasonOf(nowRef()), keys = ["default", ...SEASONS.filter((s) => s.no >= cur).map((s) => seasonKey(s.no))];
   for (const k of Object.keys(SPZ.data || {})) keys.includes(k) || keys.push(k);
-  AD.pkey = keys.includes(AD.pkey) ? AD.pkey : seasonKey(cur.y, cur.q);
+  AD.pkey = keys.includes(AD.pkey) ? AD.pkey : seasonKey(cur);
+  const keyNo = (k) => /^S\d+$/.test(k) ? +k.slice(1) : k === "2026-Q4" ? 0 : null;
   const keyLabel = (k) => {
     if (k === "default") return t("adm.sp.default");
-    const [y, q] = k.split("-Q");
-    return `${t("season.name", { q: seasonNo(y, q) })} · ${y}${k === seasonKey(cur.y, cur.q) ? " · " + t("season.now").toLowerCase() : ""}${SPZ.data && SPZ.data[k] ? " ✓" : ""}`;
+    const no = keyNo(k);
+    return `${no == null ? k : seasonTitle(no) + (/^S/.test(k) ? "" : " (" + k + ")")}${no === cur && /^S/.test(k) ? " · " + t("season.now").toLowerCase() : ""}${SPZ.data && SPZ.data[k] ? " ✓" : ""}`;
   }, draw = () => {
-    const k = AD.pkey, own = (SPZ.data || {})[k], base = own || k !== "default" && SPZ.data && SPZ.data.default || [], [y, q] = k === "default" ? [null, null] : k.split("-Q").map(Number);
+    const k = AD.pkey, own = (SPZ.data || {})[k], base = own || k !== "default" && SPZ.data && SPZ.data.default || [], no = k === "default" ? null : keyNo(k);
     box.innerHTML = `<div class="sec-h"><h2>${t("adm.sp.title")}</h2></div><p class="muted small">${t("adm.sp.hint", { n: SEASON.MIN_GAMES })}</p>
       <section class="panel mgbox mgsp">
         <label class="tf"><span>${t("adm.sp.for")}</span><select id="spkey">${keys.map((x) => `<option value="${x}"${x === k ? " selected" : ""}>${esc(keyLabel(x))}</option>`).join("")}</select></label>
@@ -25,7 +26,7 @@ async function adSeason(box) {
       </section>` + rewardsTestBox();
     const read = () => [0, 1, 2].map((i) => ({ text: box.querySelector(`[data-tx="${i}"]`).value.trim(), skin: '', note: box.querySelector(`[data-nt="${i}"]`).value.trim() })), pv = () => {
       const places = read(), keep = SPZ.data;
-      SPZ.data = Object.assign({}, keep, { [k]: places }), $("#sppv").innerHTML = [1, 2, 3].map((p) => `<div class="prize p${p}"><span class="medal m${p}">${p}</span><div class="pbody"><span class="lbl">${t("season.place", { n: p })}</span>${prizeBody(p, k === "default" ? null : y, q)}</div></div>`).join(""), SPZ.data = keep;
+      SPZ.data = Object.assign({}, keep, { [k]: places }), $("#sppv").innerHTML = [1, 2, 3].map((p) => `<div class="prize p${p}"><span class="medal m${p}">${p}</span><div class="pbody"><span class="lbl">${t("season.place", { n: p })}</span>${prizeBody(p, no)}</div></div>`).join(""), SPZ.data = keep;
     };
     box.querySelectorAll("input, select").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", pv)), pv(), $("#spkey").onchange = (e) => {
       AD.pkey = e.target.value, draw();

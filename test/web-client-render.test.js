@@ -47,21 +47,21 @@ test('admin and tournament mutations carry the version that was viewed', async (
 });
 test('unconfigured prizes have no fictional fallback', async () => {
   const c=await client();
-  assert.equal(c.get('prizeInfo')(1,2026,4).text,'');
-  assert.doesNotMatch(c.get('prizeBody')(1,2026,4),/3000|N prize|500/);
+  assert.equal(c.get('prizeInfo')(1,0).text,'');
+  assert.doesNotMatch(c.get('prizeBody')(1,0),/3000|N prize|500/);
 });
 
 test('season leader cards use qualified standings and configured rewards only', async () => {
   const c=await client(), render=c.get('seasonLeaderCards');
   const players=Array.from({length:4},(_,i)=>({tag:i===0?'First<&"#123':'Player'+i+'#123',rank:i+1,pts:1800-i*25,games:10,wins:7}));
-  const html=render({q:players,lpOf:()=>undefined},2026,4);
+  const html=render({q:players,lpOf:()=>undefined},0);
   assert.equal((html.match(/class="season-leader p/g)||[]).length,3);
   assert.match(html,/First&lt;&amp;&quot;#123/);
   assert.match(html,/>1800<\/b>/);
   assert.doesNotMatch(html,/Player3|season-leader-reward/);
-  assert.doesNotMatch(render({q:[],lpOf:()=>undefined},2026,4),/class="season-leader p/);
+  assert.doesNotMatch(render({q:[],lpOf:()=>undefined},0),/class="season-leader p/);
   c.run('SPZ.data={"2026-Q4":[{text:"Winner trophy",skin:"",note:""}]}');
-  assert.match(render({q:players,lpOf:()=>undefined},2026,4),/Winner trophy/);
+  assert.match(render({q:players,lpOf:()=>undefined},0),/Winner trophy/);
 });
 
 test('navigation pool selection applies only valid sources in the new design', async () => {
@@ -87,11 +87,11 @@ test('platform links omit the default game and navigate with the requested pool'
 test('explicit empty and note-only seasonal prizes override defaults until reset', async () => {
   const c=await client();
   c.run('SPZ.data={default:[{text:"Default trophy"}],"2026-Q4":[{text:"",skin:"",note:"No cash prize"}]}');
-  assert.equal(c.get('prizeInfo')(1,2026,4).text,'');
-  assert.match(c.get('prizeBody')(1,2026,4),/No cash prize/);
-  assert.doesNotMatch(c.get('prizeBody')(1,2026,4),/Default trophy/);
+  assert.equal(c.get('prizeInfo')(1,0).text,'');
+  assert.match(c.get('prizeBody')(1,0),/No cash prize/);
+  assert.doesNotMatch(c.get('prizeBody')(1,0),/Default trophy/);
   c.run('delete SPZ.data["2026-Q4"]');
-  assert.equal(c.get('prizeInfo')(1,2026,4).text,'Default trophy');
+  assert.equal(c.get('prizeInfo')(1,0).text,'Default trophy');
 });
 
 test('unverified stream platforms remain unknown beside verified Twitch status', async () => {

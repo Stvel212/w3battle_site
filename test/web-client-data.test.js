@@ -76,11 +76,16 @@ test('failed rating fetch is retriable and does not manufacture a rating', async
   assert.equal((await c.get('loadRating')('id'))[0][1],1);
 });
 
-test('season boundaries are UTC, minimum is three, and server ranks survive', async () => {
+test('seasons: 0 until 30 November, 1 «winter» from 1 December UTC for three months; minimum three; server ranks survive', async () => {
   const c = await client();
   assert.equal(c.get('SEASON.MIN_GAMES'),3);
-  assert.deepEqual(plain(c.get('seasonOf')(Date.parse('2026-09-30T23:59:59Z'))),{y:2026,q:3});
-  assert.deepEqual(plain(c.get('seasonRange')(2026,4)),{from:Date.parse('2026-10-01Z'),to:Date.parse('2027-01-01Z')});
+  assert.equal(c.get('seasonOf')(Date.parse('2026-11-30T23:59:59.999Z')),0);
+  assert.equal(c.get('seasonOf')(Date.parse('2026-12-01T00:00:00Z')),1);
+  // After the last season listed it stays the current one: nothing breaks on 1 March.
+  assert.equal(c.get('seasonOf')(Date.parse('2027-03-01T00:00:00Z')),1);
+  assert.deepEqual(plain(c.get('seasonRange')(0)),{from:0,to:Date.parse('2026-12-01Z')});
+  assert.deepEqual(plain(c.get('seasonRange')(1)),{from:Date.parse('2026-12-01Z'),to:Date.parse('2027-03-01Z')});
+  assert.equal(c.get('seasonKey')(1),'S1');
   const players = [{tag:'A#1',pts:1600,games:3,rank:1},{tag:'B#2',pts:1600,games:3,rank:1},{tag:'C#3',pts:1550,games:2}];
   const ranked = c.get('rankSeason')(players);
   assert.deepEqual(plain(ranked.q.map(p=>p.rank)),[1,1]);
@@ -96,15 +101,15 @@ test('season API failure is an error, never a browser reconstruction', async () 
     getJSON:async(url)=>{ calls++; urls.push(url); if(!available) throw Error('offline'); return {json:async()=>({players:[{tag:'A#1',pts:1500.123}],matches:1,computedAt:42,policy:{start:1000,minGames:3,tzOffsetHours:0}})}; },
     loadMatches:()=>{throw Error('must not reconstruct');}
   });
-  await assert.rejects(c.get('seasonStandings')(2026,4),/offline/);
+  await assert.rejects(c.get('seasonStandings')(0),/offline/);
   available=true;
-  assert.equal((await c.get('seasonStandings')(2026,4)).players[0].pts,1500.123);
-  assert.equal((await c.get('seasonStandings')(2026,4)).start,1000);
-  await c.get('seasonStandings')(2026,4); assert.equal(calls,2);
-  now+=60001; await c.get('seasonStandings')(2026,4); assert.equal(calls,3);
+  assert.equal((await c.get('seasonStandings')(0)).players[0].pts,1500.123);
+  assert.equal((await c.get('seasonStandings')(0)).start,1000);
+  await c.get('seasonStandings')(0); assert.equal(calls,2);
+  now+=60001; await c.get('seasonStandings')(0); assert.equal(calls,3);
   // Each rating has its own season table and its own cache entry.
-  assert.match(urls[2],/year=2026&quarter=4&pool=ladder$/);
-  POOL.cur='w3c'; await c.get('seasonStandings')(2026,4); assert.equal(calls,4);
+  assert.match(urls[2],/season=0&pool=ladder$/);
+  POOL.cur='w3c'; await c.get('seasonStandings')(0); assert.equal(calls,4);
   assert.match(urls[3],/&pool=w3c$/);
 });
 
@@ -363,20 +368,20 @@ test("a season's table held is given at once, read once behind the page, and the
     SEASON:{TZ_OFFSET_HOURS:0}, Date:class extends Date {static now(){return now;}}, POOL:{cur:'ladder'},
     getJSON:async()=>{ const pts = 1500 + ++calls; await null;
       return {json:async()=>({players:[{tag:'A#1',pts}],matches:1,computedAt:42,policy:{start:1000,minGames:3,tzOffsetHours:0}})}; }});
-  const standings = c.get('seasonStandings'), [a, b] = await Promise.all([standings(2026,4), standings(2026,4)]);
+  const standings = c.get('seasonStandings'), [a, b] = await Promise.all([standings(0), standings(0)]);
   assert.equal(calls, 1, 'two callers at once share one reading');
   assert.ok(a === b);
   now += 61000;
-  const arrived = [], given = await standings(2026, 4, 'ladder', table => arrived.push(table));
+  const arrived = [], given = await standings(0, 'ladder', table => arrived.push(table));
   assert.equal(given.players[0].pts, 1501, 'the table held');
-  await standings(2026, 4);
+  await standings(0);
   assert.equal(calls, 2, 'one reading behind the page');
   await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(arrived.length, 1);
   assert.equal(arrived[0].players[0].pts, 1502);
-  assert.equal((await standings(2026, 4)).players[0].pts, 1502);
+  assert.equal((await standings(0)).players[0].pts, 1502);
   now += 61000; calls--;
-  await standings(2026, 4, 'ladder', table => arrived.push(table));
+  await standings(0, 'ladder', table => arrived.push(table));
   await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(arrived.length, 1, 'a newer table that says the same is not drawn again');
 });

@@ -591,17 +591,16 @@
     "now": "In progress",
     "finished": "Finished",
     "notYet": "Not started",
-    "months": {
-      "1": "January – March",
-      "2": "April – June",
-      "3": "July – September",
-      "4": "October – December"
+    "titled": "Season {q}: {name}",
+    "names": {
+      "winter": "Winter"
     },
+    "until": "until {d}",
     "left": "{d}d {h}:{m}:{s} left",
     "place": "{n} place",
     "pts": "Points",
     "counting": "Counting the season: {a} of {b} matches…",
-    "rule": "Season points start at {s}. At least {n} games are required. Seasons follow UTC quarters. Standings are calculated by the server.",
+    "rule": "Season points start at {s}. At least {n} games are required. A season starts at midnight UTC: every rating goes back to the start and the first games are placement games again. A game counts for the season it was confirmed in. Season 0 is all history before the first reset. Standings are calculated by the server.",
     "futureNote": "The season starts on {d}.",
     "noGames": "No confirmed games this season yet.",
     "needMore": "{n} more games to qualify",

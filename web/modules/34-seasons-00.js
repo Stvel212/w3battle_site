@@ -1,9 +1,22 @@
+// The seasons of the rating, as src/seasons.js has them: season 0 is all history before
+// the first reset; at each later season's start (midnight UTC) every rating goes back to
+// the initial one with placement games again. After the last one listed it stays current.
+const SEASONS = [
+  { no: 0, from: null, to: Date.UTC(2026, 11, 1) },
+  { no: 1, from: Date.UTC(2026, 11, 1), to: Date.UTC(2027, 2, 1), name: "winter" },
+];
 function seasonOf(ts) {
-  const d = new Date(ts + SEASON.TZ_OFFSET_HOURS * 36e5);
-  return { y: d.getUTCFullYear(), q: Math.floor(d.getUTCMonth() / 3) + 1 };
+  let no = 0;
+  for (const s of SEASONS) if (s.from !== null && ts >= s.from) no = s.no;
+  return no;
 }
-function seasonRange(y, q) {
-  const off = SEASON.TZ_OFFSET_HOURS * 36e5;
-  return { from: Date.UTC(y, (q - 1) * 3, 1) - off, to: Date.UTC(q === 4 ? y + 1 : y, q === 4 ? 0 : q * 3, 1) - off };
+function seasonRange(no) {
+  const s = SEASONS[no];
+  return { from: s.from ?? 0, to: s.to };
 }
-const seasonKey = (y, q) => `${y}-Q${q}`, SS = { cache: /* @__PURE__ */ new Map(), reading: /* @__PURE__ */ new Map() };
+// Its name: "Season 1 «Winter»", or "Season 0".
+function seasonTitle(no) {
+  const name = SEASONS[no]?.name;
+  return name ? t("season.titled", { q: no, name: t("season.names." + name) }) : t("season.name", { q: no });
+}
+const seasonKey = (no) => `S${no}`, SS = { cache: /* @__PURE__ */ new Map(), reading: /* @__PURE__ */ new Map() };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { environment } from "./helpers.js";
+import { environment, seasonSchema } from "./helpers.js";
 import { T0, botGame, botLink, declare, history, receipt, record } from "./custom-games-fixture.js";
 
 const migration = readFileSync(new URL("../migrations/0052_link_verified_bot1_matches.sql", import.meta.url), "utf8");
@@ -14,6 +14,7 @@ async function historical(t) {
   // Add only the newer result metadata it now reads, leaving the repair unapplied.
   for (const file of ['0075_stale_match_closures.sql','0101_corroborated_bot_results.sql'])
     env.db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  seasonSchema(env.db);
   t.mock.timers.enable({apis: ["Date"], now: T0});
   for (const slot of [0, 1]) await declare(env, match, slot, record(match));
   t.mock.timers.setTime(T0 + 60000);

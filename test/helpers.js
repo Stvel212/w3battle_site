@@ -13,6 +13,10 @@ export async function environment(t, { through } = {}) {
     db.exec(
       readFileSync(new URL("../migrations/" + file, import.meta.url), "utf8"),
     );
+  // The rating seasons (migrations/0104_mmr_seasons.sql) start by the real clock, which the
+  // database's own CURRENT_TIMESTAMP follows: a test that needs them puts them back, so no
+  // other test depends on the day it runs.
+  if (!through || through >= "0104") db.exec("DELETE FROM mmr_seasons");
   db.prepare("INSERT INTO ingestion_keys(id,token_hash) VALUES(?,?)").run(
     "test",
     await digest(token),
@@ -111,3 +115,11 @@ export const scores = (env) =>
     )
     .all()
     .map((row) => ({ ...row }));
+
+// For a test of an older migration that runs the current settlement: the season
+// tables, view and columns of 0104, without its triggers and with no season.
+export function seasonSchema(db) {
+  const sql = readFileSync(new URL("../migrations/0104_mmr_seasons.sql", import.meta.url), "utf8");
+  db.exec(sql.slice(0, sql.indexOf("DROP TRIGGER")));
+  db.exec("DELETE FROM mmr_seasons");
+}

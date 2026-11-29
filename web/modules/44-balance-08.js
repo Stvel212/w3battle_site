@@ -35,7 +35,8 @@ const bpWire = (f) => {
   const s = f.querySelector("[data-at]"), sync = () => {
     f.querySelector("[data-ar]").hidden = s.value !== "dmg", f.querySelector("[data-as]").hidden = s.value !== "txt", f.querySelector(".bpnum").hidden = s.value === "txt";
   };
-  s.onchange = sync, sync();
+  // The type picked, the cursor goes to its field: keys typed into the list would pick another type and hide the text field.
+  s.onchange = () => { sync(); const i = f.querySelector(s.value === "txt" ? "[data-as]" : "[data-av]"); i.focus(), i.select && i.select(); }, sync();
   const sg = f.querySelector("[data-sign]");
   sg.onclick = () => (sg.dataset.sign = -sg.dataset.sign, sg.textContent = +sg.dataset.sign > 0 ? "+" : "−");
 };

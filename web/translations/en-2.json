@@ -1696,7 +1696,7 @@
   "bp": {
     "btn": "Patch 1.6: perks",
     "title": "Patch 1.6: race and bonus perks",
-    "sub": "The map's new systems: cold resistance, fire resistance and extra damage to races. Propose a set of perks for a race or a bonus, vote and discuss. Voting has no time limit; the cards show on the developers' board.",
+    "sub": "The map's new systems: cold resistance, fire resistance, extra damage to races — and perks of your own as text. Each helper builds one set a race: perks for the race's card and for each bonus. Votes are for the whole set, with no time limit; the sets show on the developers' board.",
     "author": "Author",
     "perks": "Perks",
     "comment": "Comment",
@@ -1705,10 +1705,8 @@
     "addOk": "Add",
     "remove": "Remove the perk",
     "cancel": "Cancel",
-    "create": "Create card",
-    "newSub": "New card: its first perk",
-    "delete": "Delete card",
-    "deleteConfirm": "Delete this card with its votes and comments?",
+    "delete": "Delete set",
+    "deleteConfirm": "Delete the whole set with its votes and comments?",
     "against": "Against (the reason comes from the Comment field)",
     "reason": "Write the reason for an against vote in the Comment field.",
     "noVotes": "No votes yet",
@@ -1716,14 +1714,22 @@
     "type": {
       "cold": "Cold Resistance",
       "fire": "Fire Resistance",
-      "dmg": "Damage to a race"
+      "dmg": "Damage to a race",
+      "txt": "Own perk (text)"
     },
     "value": "Value, %",
     "race": "Race",
     "err": {
-      "bad_perks": "Check the perks: 1 to 12, of a listed type.",
+      "bad_perks": "Check the perks: up to 12 a card, of a listed type.",
       "bad_perk_value": "The value is a whole number, not zero, from -1000 to 1000.",
-      "bad_perk_race": "Pick the race for the damage."
-    }
+      "bad_perk_race": "Pick the race for the damage.",
+      "bad_perk_text": "Write the perk's text (up to 120 characters).",
+      "perk_set_exists": "You already have a set for this race: add to it."
+    },
+    "noPerks": "No perks",
+    "draft": "Your set: add the first perk to any card",
+    "filled": "Cards filled: {n} of {of}",
+    "sign": "Plus or minus",
+    "txtPh": "For example: Footmen +2 armor"
   }
 }

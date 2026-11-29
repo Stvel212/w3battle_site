@@ -3,7 +3,7 @@ import { balanceAccess, ownerIds, refreshIdentity, webIdentity } from './web-aut
 import { moderatedWrite } from './web-admin-mutations.js';
 import { syncProposal, trelloConnect, trelloStatus, trelloSyncAll } from './web-trello.js';
 import { balanceVersion, setBalanceVersion } from './web-balance-version.js';
-import { cleanPerks, perksText, perksView } from './web-balance-perks.js';
+import { cleanPerkSet, perksText, perksView } from './web-balance-perks.js';
 
 // Balance proposals, for helpers only: a helper proposes a change to a race, one of
 // its bonuses, tower upgrades, heroes or fortress skills, or a shrine or ultimate, as
@@ -68,7 +68,7 @@ function view(ctx, row, ballots, notes = []) {
     verdict: row.verdict ? { mark: row.verdict_ext || row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
     status: row.card_status || null, patch: row.done_patch || '',
     done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at, patch: row.done_patch || '' } : null,
-    trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null, perks: perksView(row.perks),
+    trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null, perks: perksView(row.perks, row.code),
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine && !row.card_status,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
@@ -131,9 +131,12 @@ async function propose(ctx, body) {
   if (shared && body.race != null && body.race !== '') throw new ApiError(400, 'bad_subject');
   const race = shared ? '' : cleanCode(body.race), code = kind === 'race' ? race : cleanCode(body.code);
   if (kind === 'race' && body.code != null && body.code !== race) throw new ApiError(400, 'bad_subject');
-  // A patch 1.6 perk card (a race or one of its bonuses): its text is written from the perks, and it is voted on without a time limit.
-  const perks = body.perks == null ? null : cleanPerks(body.perks);
-  if (perks && !['race', 'bonus'].includes(kind)) throw new ApiError(400, 'bad_subject');
+  // A helper's patch 1.6 set of perks for a race (its card and its bonuses), one a race: its text is written
+  // from the perks, and it is voted on as a whole without a time limit.
+  const perks = body.perks == null ? null : cleanPerkSet(body.perks, race);
+  if (perks && kind !== 'race') throw new ApiError(400, 'bad_subject');
+  if (perks && await ctx.db.prepare(`SELECT 1 FROM web_balance_proposals WHERE game_id=? AND user_id=? AND race=? AND perks IS NOT NULL AND deleted_at IS NULL`)
+    .bind(ctx.game, ctx.user.id, race).first()) throw new ApiError(409, 'perk_set_exists');
   const text = perks ? perksText(perks) : cleanText(body.text, 50000, 'bad_text', 1), before = perks ? '' : cleanText(body.before, 50000, 'bad_text', 0);
   const reason = cleanText(body.reason, 50000, 'bad_text', 0), mode = perks ? 'rebalance' : body.mode ?? 'rebalance', group = perks ? '' : cleanGroup(body.group);
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
@@ -174,10 +177,10 @@ async function edit(ctx, body) {
   return { ok: true, proposal: await one(ctx, row.id) };
 }
 
-// A perk card's perks, added or taken away one at a time ({id, perks}): the text is written again from them.
+// A perk set's perks, added or taken away one at a time ({id, perks: {s, n}}): the text is written again from them.
 // Each click on the page is a call, so these have a rate of their own.
 async function editPerks(ctx, body, row, own) {
-  const perks = cleanPerks(body.perks), text = perksText(perks);
+  const perks = cleanPerkSet(body.perks, row.race), text = perksText(perks);
   await rateLimit(ctx, 'balance-perks', 60);
   const g = guard(ctx, own ? 'helper' : 'developer');
   const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET text=?,perks=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND perks IS NOT NULL AND ${g.sql}`)

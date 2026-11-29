@@ -1,5 +1,5 @@
 import { rankedMapsSql } from './ranked-maps.js';
-import { staleAfter } from './stale-bot-games.js';
+const activityMaxAge = 3 * 3600000;
 import { shared } from './edge-cache.js';
 
 // Only W3Battle bot games. Never infer live presence from custom/W3C history.
@@ -13,7 +13,7 @@ export async function gameActivity(db, now = Date.now()) {
     SELECT DISTINCT gp.player_id FROM pending h JOIN bot_game_players gp ON gp.game_id=h.id
     WHERE gp.role='player'
   ) SELECT (SELECT COUNT(*) FROM participants) AS players,
-    (SELECT COUNT(*) FROM pending) AS matches`).bind(new Date(now-staleAfter).toISOString(),new Date(now).toISOString()).first();
+    (SELECT COUNT(*) FROM pending) AS matches`).bind(new Date(now-activityMaxAge).toISOString(),new Date(now).toISOString()).first();
   return { ...counts, updated_at: new Date(now).toISOString() };
 }
 
@@ -21,13 +21,13 @@ export async function gameActivity(db, now = Date.now()) {
 // (41,000 rows a time on the live site, ten thousand times a day). The minute's sweep now counts
 // once and leaves the answer in the bucket; a request reads it from there, and counts by itself
 // only when the sweep has left nothing for three minutes.
-const kept = 'shared/activity-w3battle-v2.json', keptFor = 3 * 60000;
+const kept = 'shared/activity-w3battle-v3.json', keptFor = 3 * 60000;
 export async function refreshActivity(db, bucket, now = Date.now()) {
   if (!bucket) return;
   await bucket.put(kept, JSON.stringify(await gameActivity(db)),
     { httpMetadata: { contentType: 'application/json' }, customMetadata: { readAt: String(now) } });
 }
-export const activityAnswer = (db, bucket) => shared('/v1/activity-w3battle-v2', 15, async () => {
+export const activityAnswer = (db, bucket) => shared('/v1/activity-w3battle-v3', 15, async () => {
   const object = bucket && await bucket.get(kept).catch(() => null);
   if (object && Date.now() - Number(object.customMetadata?.readAt) < keptFor) return object.text();
   return JSON.stringify(await gameActivity(db));

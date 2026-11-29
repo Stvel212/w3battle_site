@@ -44,7 +44,9 @@ test('bot roster excludes observers, test games and duplicate linked match roste
     SELECT 'activity-hosted-1',player_id,slot,'Player',CASE WHEN slot=3 THEN 'observer' ELSE 'player' END
     FROM match_players WHERE match_id=?`).run(id);
   assert.deepEqual(await count(env),[3,1]);
-  const old=new Date(Date.now()-7*3600000).toISOString();
+  env.db.prepare('UPDATE bot_games SET started_at=?').run(new Date(Date.now()-2*3600000).toISOString());
+  assert.deepEqual(await count(env),[3,1]);
+  const old=new Date(Date.now()-3*3600000).toISOString();
   env.db.prepare('UPDATE bot_games SET started_at=?').run(old);
   assert.deepEqual(await count(env),[0,0]);
   env.db.prepare('UPDATE bot_games SET started_at=?').run(new Date().toISOString());

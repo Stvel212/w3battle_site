@@ -41,8 +41,23 @@ export async function changeRole(ctx, body) {
   const target = await targetUser(ctx, body.battletag);
   lowerTarget(ctx, target);
   const guard = authority(ctx, 2);
-  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_users SET role=? WHERE id=? AND role IS ? AND ${guard.sql}`)
-    .bind(body.role, target.id, target.role, ...guard.values), body.role ? `role.${body.role}` : 'role.remove', target.bt);
+  // Without a role there is no platform to moderate either.
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_users SET role=?,mod_platform=CASE WHEN ? IS NULL THEN NULL ELSE mod_platform END WHERE id=? AND role IS ? AND ${guard.sql}`)
+    .bind(body.role, body.role, target.id, target.role, ...guard.values), body.role ? `role.${body.role}` : 'role.remove', target.bt);
+}
+
+// The platform a moderator or an admin moderates: W3Champions, Battle.net, or both (null).
+// Set by those who may change their role.
+export async function changeModPlatform(ctx, body) {
+  requireStaff(ctx, 'admin');
+  requirePosting(ctx);
+  if (![null, 'w3c', 'bnet'].includes(body?.platform)) throw new ApiError(400, 'bad_platform');
+  const target = await targetUser(ctx, body.battletag);
+  lowerTarget(ctx, target);
+  if (!target.role) throw new ApiError(400, 'not_staff');
+  const guard = authority(ctx, 2);
+  await moderatedWrite(ctx, ctx.db.prepare(`UPDATE web_users SET mod_platform=? WHERE id=? AND role IS ? AND ${guard.sql}`)
+    .bind(body.platform, target.id, target.role, ...guard.values), `modplat.${body.platform || 'all'}`, target.bt, { allowEmpty: true });
 }
 
 export async function changeMute(ctx, body) {

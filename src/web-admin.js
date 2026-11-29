@@ -1,7 +1,7 @@
 import { ApiError, assertMutation, gameFrom, json, readJson, requirePosting, requireStaff } from './web-common.js';
 import { annulledMatches, poolStatus, rebuildPools } from './mmr-rebuild.js';
 import { refreshIdentity } from './web-auth-identity.js';
-import { authority, moderatedWrite, targetUser, changeMute, changeRole, clearChat } from './web-admin-mutations.js';
+import { authority, moderatedWrite, targetUser, changeModPlatform, changeMute, changeRole, clearChat } from './web-admin-mutations.js';
 import { logList, muteView, overview, permissions, staffList, userList } from './web-admin-read.js';
 import { chatMessages } from './web-chat.js';
 import { checkRankedMaps, rankedMaps } from './ranked-maps.js';
@@ -11,7 +11,7 @@ import { getForumSections, setForumSections, recentForumPosts } from './web-foru
 export async function adminRoute(ctx) {
   const path = ctx.url.pathname;
   if (!['/admin/streamer', '/admin/me', '/admin/overview', '/admin/staff', '/admin/users', '/admin/mutes',
-    '/admin/chat', '/admin/log', '/admin/role', '/admin/mute', '/admin/chat/clear',
+    '/admin/chat', '/admin/log', '/admin/role', '/admin/mod-platform', '/admin/mute', '/admin/chat/clear',
     '/admin/sections', '/admin/posts', '/admin/mmr-pools', '/admin/mmr-pools/rebuild', '/admin/mmr-pools/model',
     '/admin/annulments', '/admin/health', '/admin/alerts', '/admin/alerts/test', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
   ctx.game = gameFrom(ctx.url, { global: true });
@@ -51,6 +51,10 @@ export async function adminRoute(ctx) {
   }
   if (path === '/admin/role') {
     await changeRole(ctx, await readJson(ctx.request));
+    return json({ ok: true, staff: await staffList(ctx) });
+  }
+  if (path === '/admin/mod-platform') {
+    await changeModPlatform(ctx, await readJson(ctx.request));
     return json({ ok: true, staff: await staffList(ctx) });
   }
   if (path === '/admin/mute') return changeMute(ctx, await readJson(ctx.request));

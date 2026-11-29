@@ -1,4 +1,5 @@
 import { ApiError, integer, requirePosting, requireStaff } from './web-common.js';
+import { requirePlatform } from './web-auth-identity.js';
 
 // A player's history from before the site's Moderation section: the punishments announced and the
 // reports filed in the Discord channel, as an admin brings them in from a file (the file is made on
@@ -63,6 +64,8 @@ const view = r => {
 // a search by a part of the BattleTag.
 export async function pastList(ctx) {
   requireStaff(ctx);
+  // The history is W3Champions'.
+  requirePlatform(ctx.user, 'w3c');
   const q = ctx.url.searchParams, query = (q.get('q') || '').trim(), raw = q.get('page') || '1';
   if (query.length > 64) throw new ApiError(400, 'invalid_filter');
   if (!/^[1-9]\d{0,8}$/.test(raw)) throw new ApiError(400, 'invalid_page');

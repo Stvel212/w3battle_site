@@ -1,5 +1,5 @@
 import { ApiError } from './web-common.js';
-import { authorityRank, ownerIds, roleRank, webIdentity } from './web-auth-identity.js';
+import { authorityRank, ownerIds, roleRank, webIdentity, modPlatform } from './web-auth-identity.js';
 import { onlineUsers } from './web-chat.js';
 import { PERMANENT_MUTE } from './web-admin-mutations.js';
 
@@ -39,7 +39,7 @@ export async function staffList(ctx) {
     ORDER BY u.battletag`).bind(JSON.stringify(ownerIds(ctx.env))).all();
   return results.map(row => {
     const u = webIdentity(row, ctx.env);
-    return { bt: u.bt, role: u.role, fixed: u.role === 'owner', seen: u.seen_at,
+    return { bt: u.bt, role: u.role, fixed: u.role === 'owner', seen: u.seen_at, modPlatform: modPlatform(u),
       registered: true, by: u.role === 'owner' ? null : u.granted_by,
       at: u.role === 'owner' ? null : u.granted_at };
   }).sort((a, b) => roleRank(b.role) - roleRank(a.role) || a.bt.localeCompare(b.bt));
@@ -75,7 +75,7 @@ export async function userList(ctx) {
 
 // The log's kinds of action, by the actions or the prefixes ("role." etc.) they hold.
 export const LOG_KINDS = Object.freeze({
-  team: ['role.', 'streamer.', 'lobby_admin.'],
+  team: ['role.', 'modplat.', 'streamer.', 'lobby_admin.'],
   moderation: ['mute', 'unmute', 'ban', 'chat.', 'report.', 'appeal.', 'rules.', 'history.', 'punish.', 'game_ban.'],
   balance: ['balance.', 'balance_role.'],
   forum: ['forum.', 'news.', 'changelog.'],

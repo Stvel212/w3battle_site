@@ -28,11 +28,15 @@ function modQueueCard(r) {
     <div class="modacts">${acts.join("")}</div>`}</div></article>`;
 }
 async function adModQueue(box) {
-  const S = MOD.queue, d = await MODAPI(`queue?page=${S.page}&q=${encodeURIComponent(S.q)}${S.status ? "&status=" + S.status : ""}${S.platform ? "&platform=" + S.platform : ""}`);
-  const all = MOD_STATUSES.reduce((n, k) => n + d.counts[k], 0);
+  const S = MOD.queue;
+  // A moderator of one platform has its queue only.
+  MOD.scope && (S.platform = MOD.scope);
+  const d = await MODAPI(`queue?page=${S.page}&q=${encodeURIComponent(S.q)}${S.status ? "&status=" + S.status : ""}${S.platform ? "&platform=" + S.platform : ""}`);
+  if ((d.scope || null) !== (MOD.scope || null)) return MOD.scope = d.scope, adModQueue(box);
+  const all = MOD_STATUSES.reduce((n, k) => n + d.counts[k], 0), only = d.scope;
   box.innerHTML = `<div class="filters seg modkinds">${["", ...MOD_STATUSES, "appeal"].map((k) => `<button type="button" data-status="${k}" aria-pressed="${S.status === k}">${modT("s." + (k || "all"))} <span class="muted">${k ? d.counts[k] : all}</span></button>`).join("")}
-      <span class="modtorules"><a class="btn ghost2" href="/admin/moderation/bans">${uiText('Баны в играх бота','Bot game bans')}</a><a class="btn ghost2" href="/admin/moderation/stats">${modT("stats")}</a><a class="btn ghost2" href="/admin/moderation/history">${modT("past")}</a>${d.canRules ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</span></div>
-    ${modPlatformSwitch(S.platform, !0)}${modAutoSwitch(d.auto)}
+      <span class="modtorules">${only === "w3c" ? "" : `<a class="btn ghost2" href="/admin/moderation/bans">${uiText('Баны в играх бота','Bot game bans')}</a>`}<a class="btn ghost2" href="/admin/moderation/stats">${modT("stats")}</a>${only === "bnet" ? "" : `<a class="btn ghost2" href="/admin/moderation/history">${modT("past")}</a>`}${d.canRules ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</span></div>
+    ${only ? `<p class="small muted">${modT("modOnly", { p: MOD_PLATFORM_NAME[only] })}</p>` : modPlatformSwitch(S.platform, !0)}${modAutoSwitch(d.auto)}
     <div class="filters"><label class="sr" for="modq">${t("adm.search")}</label><input id="modq" type="search" placeholder="${esc(modT("search"))}" value="${esc(S.q)}"><span class="muted small">${t("adm.total", { n: d.total })}</span></div>
     <div class="modlist">${d.reports.map(modQueueCard).join("") || `<div class="panel empty">${modT("queueNone")}</div>`}</div>${fpager(d.page, d.pages, (p) => "/admin/moderation/" + p)}`;
   box.querySelectorAll(".fpager a").forEach((a) => a.onclick = (e) => {

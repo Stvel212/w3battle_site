@@ -213,6 +213,11 @@ const MOD_COPY = {
   replayFileTip: ["Папка Replays в документах Warcraft III, до 16 МБ", "The Replays folder in your Warcraft III documents, up to 16 MB"],
   replayGone: ["файл удалён через 3 месяца после решения", "the file was removed three months after the decision"],
   sending: ["Отправляем…", "Sending…"],
+  modOn: ["Модерирует", "Moderates"],
+  modBoth: ["Обе платформы", "Both platforms"],
+  modOnly: ["Вы модерируете только {p}.", "You moderate {p} only."],
+  modOnSet: ["{n} модерирует: {p}", "{n} moderates: {p}"],
+  "e.other_platform": ["Это другая платформа: вы её не модерируете.", "That is another platform: you do not moderate it."],
   uploading: ["Загружаю реплей…", "Uploading the replay…"],
   chat: ["Чат реплея", "The replay's chat"],
   chatShow: ["Чат реплея ({n})", "The replay's chat ({n})"],
@@ -370,3 +375,6 @@ pages.moderation = async function(tab, target, gameId) {
     here() && ($("#modbody").innerHTML = errorBox());
   }
 };
+// The platform a member of the staff moderates (the Team tab sets it): a name, and its select.
+const modPlatName = (p) => p ? MOD_PLATFORM_NAME[p] : modT("modBoth");
+const modPlatSelect = (on, attrs) => `<select ${attrs}>${["", ...MOD_PLATFORMS].map((p) => `<option value="${p}"${(on || "") === p ? " selected" : ""}>${modPlatName(p)}</option>`).join("")}</select>`;

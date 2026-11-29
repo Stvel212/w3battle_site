@@ -1,12 +1,13 @@
 import {ApiError,digest} from './http.js';
 import {assertMutation,DEFAULT_GAME,requirePosting,requireStaff,textField} from './web-common.js';
 import {authority,moderatedWrite} from './web-admin-mutations.js';
-import {ownerIds,webIdentity} from './web-auth-identity.js';
+import {ownerIds,requirePlatform,webIdentity} from './web-auth-identity.js';
 import {activeBans} from './game-bans.js';
 
 const TAG=/^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u;
+// The bot's games are Battle.net's: a W3Champions moderator has no say in them.
 export async function gameBanList(ctx) {
-  requireStaff(ctx);
+  requireStaff(ctx);requirePlatform(ctx.user,'bnet');
   const {results:history}=await ctx.db.prepare(`SELECT e.id,e.target,e.action,e.until,e.reason,e.source,e.lobby,e.created_at,u.battletag AS by_tag
     FROM web_game_ban_events e JOIN web_users u ON u.id=e.actor_id WHERE e.game_id=? ORDER BY e.rowid DESC LIMIT 100`).bind(ctx.game).all();
   const bot=await ctx.db.prepare("SELECT moderation_seen_at FROM host_bots WHERE id='bot1'").first();
@@ -23,7 +24,7 @@ function targetGuard(ctx,tag) {
 
 export async function changeGameBan(ctx,body,source='site') {
   if(source==='site')assertMutation(ctx.request);
-  requireStaff(ctx);requirePosting(ctx);
+  requireStaff(ctx);requirePosting(ctx);requirePlatform(ctx.user,'bnet');
   if(!body || !['ban','unban'].includes(body.action)) throw new ApiError(400,'bad_action');
   if(typeof body.id!=='string' || !/^[a-f0-9-]{32,36}$/.test(body.id)) throw new ApiError(400,'bad_request_id');
   let tag=textField(body.battletag,64,'bad_battletag');

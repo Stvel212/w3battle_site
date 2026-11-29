@@ -17,6 +17,14 @@ export function webIdentity(row, env) {
   return { ...row, bt: row.battletag, role };
 }
 
+// The one platform a member of the staff moderates, or null for both; the owner moderates both.
+export const MOD_PLATFORMS = Object.freeze(['w3c', 'bnet']);
+export const modPlatform = user => user && user.role !== 'owner' && MOD_PLATFORMS.includes(user.mod_platform) ? user.mod_platform : null;
+export function requirePlatform(user, platform) {
+  const only = modPlatform(user);
+  if (only && only !== platform) throw new ApiError(403, 'other_platform');
+}
+
 // Balance proposals: 'developer' (the map's developer, admins, the owner) or 'helper'.
 export function balanceAccess(user) {
   if (!user) return null;

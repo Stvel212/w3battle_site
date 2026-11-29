@@ -1,6 +1,6 @@
 import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting, requireStaff, requireUser, textField } from './web-common.js';
 import { authority, moderatedWrite } from './web-admin-mutations.js';
-import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js';
+import { authorityRank, ownerIds, refreshIdentity, modPlatform } from './web-auth-identity.js';
 import { pastFor, pastImport, pastList } from './web-moderation-history.js';
 import { modStats } from './web-moderation-stats.js';
 import { replayLink, replayView, reportReplayChat, reportReplayFile, stageMoves, stageReplay, takeStage, uploadReportReplay } from './web-moderation-replay.js';
@@ -178,11 +178,12 @@ async function appeal(ctx, body) {
 
 // What a member of the staff may see and handle: never a report on themselves, and a report
 // on a member of the staff goes to the admins. Evaluated inside the write as well.
+// A member of the staff for one platform sees and decides that platform's reports only.
 function reach(ctx, alias = 'r') {
-  const owners = JSON.stringify(ownerIds(ctx.env));
-  return { sql: `NOT EXISTS(SELECT 1 FROM web_users t WHERE t.battletag=${alias}.target
-      AND (t.id=? OR (?<3 AND (t.role IS NOT NULL OR t.id IN (SELECT value FROM json_each(?))))))`,
-  values: [ctx.user.id, authorityRank(ctx.user.role), owners] };
+  const owners = JSON.stringify(ownerIds(ctx.env)), only = modPlatform(ctx.user);
+  return { sql: `(NOT EXISTS(SELECT 1 FROM web_users t WHERE t.battletag=${alias}.target
+      AND (t.id=? OR (?<3 AND (t.role IS NOT NULL OR t.id IN (SELECT value FROM json_each(?)))))) AND (? IS NULL OR ${alias}.platform=?))`,
+  values: [ctx.user.id, authorityRank(ctx.user.role), owners, only, only] };
 }
 
 const QUEUE = `SELECT r.*,u.battletag AS reporter,h.battletag AS handler,j.battletag AS judge FROM web_mod_reports r
@@ -221,7 +222,7 @@ async function queue(ctx) {
   // And its punishment, or the term the site recommends for it.
   const punished = await punishmentsFor(ctx, results, reach);
   return { reports: results.map(r => ({ ...staffView(r, ctx.user), history: historyOf(r), ...punished.get(r.id) })),
-    counts, total, page, pages, canRules: isAdmin(ctx.user), auto: { ...(await autoSetting(ctx)), canSwitch: isAdmin(ctx.user) } };
+    counts, total, page, pages, canRules: isAdmin(ctx.user), scope: modPlatform(ctx.user), auto: { ...(await autoSetting(ctx)), canSwitch: isAdmin(ctx.user) } };
 }
 
 async function handle(ctx, body) {

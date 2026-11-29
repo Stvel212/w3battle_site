@@ -2290,10 +2290,12 @@ html body .lab .labh, html body .lab .labsub h4, html body .lab .labtitle { font
 /* The side menu's gold group headings in Friz Quadrata too. */
 html body .nglabel { font-family: "Friz Quadrata Cyrillic", "Friz Quadrata", "Palatino Linotype", Georgia, serif; }
 
-/* Upgrade prices: two races per page width */
-#ucout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: clamp(12px, .8vw, 20px); align-items: start; }
+/* Upgrade prices: two races per page width at most, so every column of a race's table fits; one on narrower screens */
+#ucout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(560px, calc(50% - 10px))), 1fr)); gap: clamp(12px, .8vw, 20px); align-items: start; }
 #ucout > .panel { margin: 0; min-width: 0; }
 #ucout > .empty { grid-column: 1 / -1; }
+/* The headings wrap onto two lines, so a race's table fits half the page without scrolling. */
+.uctable th { white-space: normal; vertical-align: bottom; }
 main.ucpage { max-width: none; }
 
 .ucname > span { display: flex; flex-direction: column; line-height: 1.2; }

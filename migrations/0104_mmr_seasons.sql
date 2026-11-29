@@ -12,7 +12,8 @@
 CREATE TABLE mmr_seasons (
   id INTEGER PRIMARY KEY CHECK(id>=1),
   starts_at TEXT NOT NULL UNIQUE
-    CHECK(starts_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]')
+    -- 'YYYY-MM-DD HH:MM:SS', as datetime() writes it (D1 refuses a long GLOB pattern).
+    CHECK(length(starts_at)=19 AND datetime(starts_at) IS starts_at)
 );
 INSERT INTO mmr_seasons(id,starts_at) VALUES(1,'2026-12-01 00:00:00');
 

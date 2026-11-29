@@ -40,6 +40,7 @@ import { mirrorRequest } from "./mirror.js";
 import { backupDatabase } from "./backups.js";
 import { exportRoute, refreshExports } from "./daily-exports.js";
 import { settleMmr } from "./mmr.js";
+import { advanceSeason } from "./mmr-season.js";
 import { shared } from "./edge-cache.js";
 import { parsePendingReplays, replayFile, replayView, uploadReplay } from "./replays.js";
 import { receiverStatus } from "./receiver-probe.js";
@@ -295,6 +296,8 @@ export default {
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);
     if (await recoverCorroboratedResults(primary(env))) await settleMmr(primary(env));
+    // At a season start (src/seasons.js) every rating goes back to the initial one.
+    await advanceSeason(primary(env), Date.now()).catch((e) => console.error("w3ladder_season_reset_failed", String(e && e.message || e).slice(0, 300)));
     // The count of games in progress, so no page's request has to count.
     await refreshActivity(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_activity_refresh_failed"));
     // One older day's export document a minute, so no visitor's request has to read it.

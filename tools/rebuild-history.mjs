@@ -67,7 +67,10 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel 
     games.push({id:match.id,ended:facts.ended,players,winner,pool:match.mmr_pool ?? "ladder"});
   }
   games.sort((a,b) => a.ended.localeCompare(b.ended) || a.id.localeCompare(b.id));
-  const { states, settlements } = replayPools(model, games);
+  // The season starts (migrations/0104_mmr_seasons.sql); a database before them has none.
+  const hasSeasons = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mmr_seasons'").get();
+  const starts = hasSeasons ? db.prepare("SELECT starts_at FROM mmr_seasons ORDER BY id").all().map(r => r.starts_at) : [];
+  const { states, settlements } = replayPools(model, games, starts);
   const plan = {model:model.id,cutoff,previous_settlements:db.prepare("SELECT COUNT(*) n FROM mmr_settlements").get().n,
     recoveries,settlements};
   const baseline = db.prepare("SELECT revision FROM export_revision WHERE id=1").get().revision;

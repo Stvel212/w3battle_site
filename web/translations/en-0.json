@@ -601,7 +601,7 @@
     "place": "{n} place",
     "pts": "Points",
     "counting": "Counting the season: {a} of {b} matches…",
-    "rule": "Season points start at {s}. At least {n} games are required. Season 0 is a test season: it holds all history up to and including 30 November 2026. Seasons start and end at midnight UTC; a game counts for the season it was confirmed in. Standings are calculated by the server.",
+    "rule": "Season points start at {s}. At least {n} games are required. Season 0 is a test season: it holds all history up to and including 30 November 2026. A season starts at midnight UTC: every rating goes back to the start and the first games are placement games again. A game counts for the season it was confirmed in. Standings are calculated by the server.",
     "futureNote": "The season starts on {d}.",
     "noGames": "No confirmed games this season yet.",
     "needMore": "{n} more games to qualify",

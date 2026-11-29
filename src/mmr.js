@@ -37,14 +37,24 @@ export async function settleMmr(db, seen) {
     const model = modelFor(policy?.model);
     // A match rates in its own pool: W3Champions games never move the ladder MMR.
     const w3c = next.mmr_pool === "w3c" ? 1 : 0;
-    const { results } = await db.prepare(`SELECT mp.slot,p.id,
-      CASE WHEN r.mmr IS NOT NULL THEN r.mmr+?-r.initial WHEN ?=1 THEN p.w3c_mmr ELSE p.mmr END AS mmr,
-      COALESCE(r.sigma,CASE WHEN ?=1 THEN p.w3c_mmr_sigma ELSE p.mmr_sigma END) AS sigma,
-      CASE WHEN ?=1 THEN p.w3c_mmr_games ELSE p.mmr_games END AS revision,r.games AS snapshot_games,b.result AS outcome
-      FROM match_players mp JOIN players p ON p.id=mp.player_id
+    // A season (src/seasons.js) starts every rating again: a player whose rating stands in an
+    // older season than the match rates it from the initial rating with no games, and a
+    // pregame snapshot taken in an older season than the match is not used.
+    const { results: rows } = await db.prepare(`SELECT mp.slot,p.id,
+      CASE WHEN r.mmr IS NOT NULL AND (SELECT COUNT(*) FROM mmr_seasons
+          WHERE starts_at<=replace(substr(m.created_at,1,19),'T',' '))>=z.season
+        THEN r.mmr+?-r.initial WHEN ?=1 THEN p.w3c_mmr ELSE p.mmr END AS mmr,
+      CASE WHEN r.mmr IS NOT NULL AND (SELECT COUNT(*) FROM mmr_seasons
+          WHERE starts_at<=replace(substr(m.created_at,1,19),'T',' '))>=z.season
+        THEN r.sigma WHEN ?=1 THEN p.w3c_mmr_sigma ELSE p.mmr_sigma END AS sigma,
+      CASE WHEN ?=1 THEN p.w3c_mmr_games ELSE p.mmr_games END AS revision,r.games AS snapshot_games,b.result AS outcome,
+      CASE WHEN ?=1 THEN p.w3c_mmr_season ELSE p.mmr_season END<z.season AS fresh
+      FROM match_players mp JOIN players p ON p.id=mp.player_id JOIN matches m ON m.id=mp.match_id
+      JOIN mmr_match_season z ON z.match_id=mp.match_id
       JOIN reports b ON b.match_id=mp.match_id AND b.player_id=mp.player_id
       LEFT JOIN mmr_rosters r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
-      WHERE mp.match_id=? ORDER BY mp.slot`).bind(model.initial,w3c,w3c,w3c,next.id).all();
+      WHERE mp.match_id=? ORDER BY mp.slot`).bind(model.initial,w3c,w3c,w3c,w3c,next.id).all();
+    const results = rows.map(({ fresh, ...p }) => fresh ? { ...p, mmr: model.initial, sigma: model.sigma, fresh: 1 } : p);
     if (results.length !== 4 || results.some((p, i) => p.slot !== i) ||
         results.filter(p => p.outcome === "WIN").length !== 1 ||
         results.some(p => !["WIN", "LOSS"].includes(p.outcome)))
@@ -54,7 +64,7 @@ export async function settleMmr(db, seen) {
       throw new Error("partial_mmr_snapshot");
     // Placement counts the games settled so far, as a replay does: lobbies
     // imported together are all frozen before the first of them settles.
-    for (const p of results) p.games = p.revision;
+    for (const p of results) { p.games = p.fresh ? 0 : p.revision; delete p.fresh; }
     const updates = calculateFor(model.id,results,results.findIndex(p => p.outcome === "WIN"));
     // Compare revisions inside the insert, not in a JS read/write gap. Concurrent
     // requests, duplicate DNS receipts and overlapping player rosters cannot

@@ -8,7 +8,7 @@ import { replayPools } from "../src/mmr-rebuild.js";
 import { reportingContract } from "../src/reporting.js";
 import { page } from "../src/site.js";
 import { planRebuild } from "../tools/rebuild-history.mjs";
-import { environment, request, send } from "./helpers.js";
+import { environment, request, seasonSchema, send } from "./helpers.js";
 import { call, fixture } from "./web-auth-helpers.js";
 
 const V2 = "winner-pool-v2", V3 = "winner-pair-v3";
@@ -94,6 +94,7 @@ test("migration 0078 keeps a populated ledger and its ratings as they are", asyn
   const env = await environment(t, { through: "0077_upgrade_price_drafts.sql" });
   // Current reporting reads the additive recovery metadata; keep 0078 unapplied.
   env.db.exec(readFileSync(new URL('../migrations/0101_corroborated_bot_results.sql',import.meta.url),'utf8'));
+  seasonSchema(env.db);
   await history(env);
   const before = { ledger: ledger(env), ratings: ratings(env), policy: policy(env),
     revision: env.db.prepare("SELECT revision FROM export_revision").get().revision };

@@ -1,21 +1,27 @@
 import { calculateFor, modelFor, selectable } from "./mmr-model.js";
 import { ApiError } from "./http.js";
 import { settleMmr, unratedCustom } from "./mmr.js";
+import { seasonOfMoment } from "./seasons.js";
 
 // Chronological replay of validated games from the initial rating. Each pool
 // (ladder, w3c) is replayed on its own: a player's W3Champions games never move
 // their ladder rating, and the reverse. Games must already be sorted.
-export function replayPools(model, games) {
+// starts are the season starts (mmr_seasons): a game of a newer season than a
+// player's rating rates them from the initial rating with no games, as the
+// settlement trigger does.
+export function replayPools(model, games, starts = []) {
   const states = new Map(), settlements = [], key = (pool, id) => pool + ":" + id;
   for (const game of games) {
-    const pool = game.pool ?? "ladder";
-    const roster = game.players.map(p => ({ id: p.id, ...(states.get(key(pool, p.id)) ??
-      { mmr: model.initial, sigma: model.sigma, games: 0 }) }));
+    const pool = game.pool ?? "ladder", season = seasonOfMoment(game.ended, starts);
+    const roster = game.players.map(p => {
+      const state = states.get(key(pool, p.id));
+      return { id: p.id, ...(state && state.season >= season ? state : { mmr: model.initial, sigma: model.sigma, games: 0 }) };
+    });
     const updates = calculateFor(model.id, roster, game.winner);
     settlements.push([game.id, updates.map(p => [p.id, p.delta, p.factor, p.probability, p.delta_milli ?? null])]);
     for (const p of updates) states.set(key(pool, p.id), { mmr: model.precision ?
       (Math.round(p.mmr * model.precision) + p.delta_milli) / model.precision : p.mmr + p.delta,
-      sigma: Math.max(model.sigma_floor, p.sigma * p.factor), games: p.games + 1 });
+      sigma: Math.max(model.sigma_floor, p.sigma * p.factor), games: p.games + 1, season });
   }
   return { states, settlements };
 }
@@ -31,10 +37,16 @@ export async function poolStatus(db) {
     (SELECT COUNT(*) FROM mmr_settlements s JOIN matches m ON m.id=s.match_id WHERE m.mmr_pool='w3c') AS w3c_settled,
     (SELECT COALESCE(SUM(mmr_games),0) FROM players) AS ladder_games,
     (SELECT COALESCE(SUM(w3c_mmr_games),0) FROM players) AS w3c_games,
+    (SELECT COUNT(*) FROM mmr_events e JOIN matches m ON m.id=e.match_id JOIN players p ON p.id=e.player_id
+      JOIN mmr_match_season z ON z.match_id=m.id WHERE m.mmr_pool='ladder' AND z.season>=p.mmr_season) AS ladder_season_games,
+    (SELECT COUNT(*) FROM mmr_events e JOIN matches m ON m.id=e.match_id JOIN players p ON p.id=e.player_id
+      JOIN mmr_match_season z ON z.match_id=m.id WHERE m.mmr_pool='w3c' AND z.season>=p.w3c_mmr_season) AS w3c_season_games,
     (SELECT COUNT(*) FROM players WHERE mmr_games>=3) AS ladder_ranked,
     (SELECT COUNT(*) FROM players WHERE w3c_mmr_games>=3) AS w3c_ranked,
     (SELECT model FROM mmr_policy WHERE id=1) AS model`).first();
-  return { ...row, models: selectable, separated: row.ladder_games === 4 * row.ladder_settled && row.w3c_games === 4 * row.w3c_settled };
+  // A season start resets the game counts: each counts the games of its own season.
+  const { ladder_season_games, w3c_season_games, ...status } = row;
+  return { ...status, models: selectable, separated: row.ladder_games === ladder_season_games && row.w3c_games === w3c_season_games };
 }
 
 const sqlTime = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
@@ -115,7 +127,8 @@ export async function rebuildPools(db, { now, actor, game, change = null, model:
     g.winner = g.players.findIndex(p => p.result === "WIN");
   }
   games.sort((a, b) => a.ended.localeCompare(b.ended) || a.id.localeCompare(b.id));
-  const { settlements } = replayPools(model, games);
+  const starts = (await db.prepare("SELECT starts_at FROM mmr_seasons ORDER BY id").all()).results.map(r => r.starts_at);
+  const { settlements } = replayPools(model, games, starts);
   const plan = { model: model.id, cutoff: sqlTime(now), previous_settlements: head.settled, recoveries: [], settlements };
   const payload = JSON.stringify(plan);
   if (payload.length > 1_900_000) throw new ApiError(409, "rebuild_plan_too_large");

@@ -3,7 +3,7 @@ import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { authorityRank, ownerIds, refreshIdentity } from './web-auth-identity.js';
 import { pastFor, pastImport, pastList } from './web-moderation-history.js';
 import { modStats } from './web-moderation-stats.js';
-import { replayLink, replayView, reportReplayFile, uploadReportReplay } from './web-moderation-replay.js';
+import { replayLink, replayView, reportReplayChat, reportReplayFile, stageMoves, stageReplay, takeStage, uploadReportReplay } from './web-moderation-replay.js';
 import { autoModerate, autoSetting, cancelForReport, cancelPunishment, punish, punishmentsFor, setAuto } from './web-moderation-punish.js';
 import {changeGameBan,gameBanList} from './game-ban-moderation.js';
 
@@ -132,13 +132,15 @@ async function file(ctx, body) {
   if (match && !match.players.has(target.toLowerCase())) throw new ApiError(400, 'target_not_in_game');
   if (await ctx.db.prepare(`SELECT 1 FROM web_mod_reports WHERE reporter_id=? AND game_id=? AND target=?
     AND status IN ('new','work')`).bind(user.id, ctx.game, target).first()) throw new ApiError(409, 'report_open');
+  // The game named decides the platform, whatever the form said. A Battle.net report brings its replay.
+  const platform = match?.platform ?? body.platform;
+  const stage = platform === 'bnet' && ctx.env.REPLAYS ? await takeStage(ctx, user, body.stage) : null;
   await rateLimit(ctx, 'mod_report', REPORTS_A_DAY, DAY);
   const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_mod_reports(game_id,reporter_id,platform,target,reason,text,
-    match_id,replay_link,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
+    match_id,replay_link,replay_key,replay_name,replay_size,replay_chat_n,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
       WHERE reporter_id=? AND game_id=? AND target=? AND status IN ('new','work')) RETURNING *`)
-    // The game named decides the platform, whatever the form said.
-    .bind(ctx.game, user.id, match?.platform ?? body.platform, target, body.reason, text, match?.id ?? null, link, ctx.now, ctx.now,
-      user.id, ctx.game, target)]);
+    .bind(ctx.game, user.id, platform, target, body.reason, text, match?.id ?? null, link, stage?.key ?? null, stage?.name ?? null,
+      stage?.size ?? null, stage?.chat_n ?? null, ctx.now, ctx.now, user.id, ctx.game, target), ...(stage ? stageMoves(ctx.db, stage, user) : [])]);
   if (!result.results.length) throw new ApiError(409, 'report_open');
   // A W3Battle report may complete what the auto-moderation waits for (src/web-moderation-punish.js).
   const report = result.results[0], auto = report.platform === 'bnet' ? await autoModerate(ctx, target) : null;
@@ -346,14 +348,15 @@ export async function moderationRoute(context) {
     if (name === 'history') return json(await pastList(ctx));
     if (name === 'count') return json(await waiting(ctx));
     if (name === 'stats') return json(await modStats(ctx));
-    const replay = /^replay\/(\d{1,15})$/.exec(name);
-    if (replay) return reportReplayFile(ctx, Number(replay[1]), reach);
+    const replay = /^replay\/(\d{1,15})(\/chat)?$/.exec(name);
+    if (replay) return replay[2] ? json(await reportReplayChat(ctx, Number(replay[1]), reach)) : reportReplayFile(ctx, Number(replay[1]), reach);
     throw new ApiError(404, 'not_found');
   }
   if(name==='game-bans')return json(await changeGameBan(ctx,await readJson(ctx.request)));
   if (name === 'rules') return json(await saveRules(ctx, await readJson(ctx.request, 262144)));
   // The replay's bytes, not JSON.
   if (name === 'report/replay') return json(await uploadReportReplay(ctx));
+  if (name === 'replay/stage') return json(await stageReplay(ctx));
   if (name === 'report') return json(await file(ctx, await readJson(ctx.request)));
   if (name === 'handle') return json(await handle(ctx, await readJson(ctx.request)));
   if (name === 'appeal') return json(await appeal(ctx, await readJson(ctx.request)));

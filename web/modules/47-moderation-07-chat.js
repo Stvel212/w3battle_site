@@ -1,0 +1,55 @@
+// The replay's chat on a report (src/web-moderation-replay.js): every message at the game's time it
+// was said, its author with the colour of their slot, and to whom it went; the reported player's lines
+// marked, with a switch to see only theirs. Loaded when its button under the replay is pressed.
+const MOD_COLORS = ["#ff0303", "#0042ff", "#1ce6b9", "#540081", "#fffc00", "#fe8a0e", "#20c000", "#e55bb0", "#959697", "#7ebff1", "#106246", "#4a2a04",
+  "#9b0000", "#0000c3", "#00eaff", "#be00fe", "#ebcd87", "#f8a48b", "#bfff80", "#dcb9eb", "#282828", "#ebf0ff", "#00781e", "#a46f33"];
+const modClock = (ms) => {
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
+};
+// A replay may name a player with their BattleTag or with the name alone.
+const modSameName = (a, b) => {
+  const x = String(a || "").toLowerCase(), y = String(b || "").toLowerCase();
+  return x === y || ((!x.includes("#") || !y.includes("#")) && x.split("#")[0] === y.split("#")[0]);
+};
+const modShort = (name) => esc(String(name || "?").split("#")[0]);
+function modChatHtml(d, only) {
+  const by = new Map(d.players.map((p) => [p.id, p])), bySlot = new Map(d.players.map((p) => [p.slot, p]));
+  const target = d.players.find((p) => modSameName(p.name, d.target)), theirs = target ? d.chat.filter((m) => m[1] === target.id).length : 0;
+  const to = (n) => n === 0 ? modT("chatAll") : n === 1 ? modT("chatAllies") : n === 2 ? modT("chatObs") : modT("chatTo", { p: modShort((bySlot.get(n - 3) || {}).name) });
+  const lines = d.chat.filter((m) => !only || (target && m[1] === target.id));
+  return `<div class="modchat-bar"><div class="filters seg" role="group" aria-label="${esc(modT("chat"))}"><button type="button" data-chatonly="0" aria-pressed="${!only}">${modT("chatEvery", { n: d.chat.length })}</button>${target ? `<button type="button" data-chatonly="1" aria-pressed="${only}">${modT("chatOnly", { p: modShort(target.name), n: theirs })}</button>` : ""}</div>
+      ${target ? "" : `<span class="small modwarn">${modT("chatNoTarget", { p: esc(d.target) })}</span>`}</div>
+    <ol class="modchat-list">${lines.map(([ms, id, n, text]) => {
+      const p = by.get(id) || {};
+      return `<li${target && id === target.id ? ' class="me"' : ""}><time>${modClock(ms)}</time><span class="modchat-who"><i style="background:${MOD_COLORS[p.color] || "#888"}"></i>${modShort(p.name)}</span><span class="modchat-to">${to(n)}</span><span class="modchat-x">${esc(text)}</span></li>`;
+    }).join("") || `<li class="muted">${modT("chatNone")}</li>`}</ol>
+    ${d.cut ? `<p class="small muted">${modT("chatCut")}</p>` : ""}`;
+}
+// The button opens the chat under the replay's line, and closes it again; it is loaded once.
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-chat]");
+  if (!b) return;
+  const host = b.closest("p") || b.parentElement, next = host.nextElementSibling;
+  if (next && next.classList.contains("modchat")) {
+    next.hidden = !next.hidden, b.setAttribute("aria-expanded", String(!next.hidden));
+    return;
+  }
+  b.disabled = !0;
+  const box = document.createElement("div");
+  box.className = "modchat";
+  try {
+    const d = await MODAPI(`replay/${b.dataset.chat}/chat`);
+    let only = !1;
+    const draw = () => {
+      box.innerHTML = modChatHtml(d, only);
+      box.querySelectorAll("[data-chatonly]").forEach((x) => x.onclick = () => {
+        only = x.dataset.chatonly === "1", draw();
+      });
+    };
+    draw();
+  } catch (err) {
+    box.innerHTML = `<p class="small modwarn">${MODERR(err)}</p>`;
+  }
+  host.after(box), b.setAttribute("aria-expanded", "true"), b.disabled = !1;
+});

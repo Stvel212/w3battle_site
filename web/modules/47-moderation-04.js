@@ -81,27 +81,34 @@ function modReplay(r, tag = "span") {
   if (!p) return "";
   const what = p.file ? p.file.gone ? `${esc(p.file.name)} <span class="muted">(${modT("replayGone")})</span>` : `<a href="/moderation/replay/${r.id}" download>${esc(p.file.name)}</a> <span class="muted">(${modSize(p.file.size)})</span>`
     : `<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(p.link.replace(/^https:\/\//, "").slice(0, 60))}</a>`;
-  return `<${tag} class="small modreplay">${modT("replay")}: ${what}</${tag}>`;
+  // The chat read from the file: a button to it, or a word that it is empty.
+  const chat = p.file && p.chat != null ? p.chat ? ` <button type="button" class="btn ghost modchatbtn" data-chat="${r.id}" aria-expanded="false">${modT("chatShow", { n: p.chat })}</button>` : ` <span class="muted">· ${modT("chatNone")}</span>` : "";
+  return `<${tag} class="small modreplay">${modT("replay")}: ${what}${chat}</${tag}>`;
 }
-// The form's replay field follows the platform chosen: a link for W3Champions, a file for Battle.net.
+// The form's replay field follows the platform chosen: a link for W3Champions, a file for Battle.net, which it needs.
 function modReplayField(form) {
-  const show = () => form.querySelectorAll("[data-rp]").forEach((l) => l.hidden = l.dataset.rp !== form.elements.platform.value);
+  const show = () => form.querySelectorAll("[data-rp]").forEach((l) => {
+    l.hidden = l.dataset.rp !== form.elements.platform.value;
+    l.dataset.rp === "bnet" && (form.elements.replayfile.required = !l.hidden);
+  });
   form.elements.platform.addEventListener("change", show), form.addEventListener("reset", () => setTimeout(show)), show();
 }
-// After the report is filed: its .w3g, if one was chosen. A replay that does not go leaves the report as it is.
-async function modReplayUpload(form, report) {
-  const file = form.elements.replayfile.files[0];
-  if (!file || report.platform !== "bnet") return "";
-  if (file.size > MOD_REPLAY_MAX) return modT("e.replay_too_large");
+// Before a Battle.net report is filed: its .w3g goes up, and the report names what came back.
+async function modReplayStage(form) {
+  const file = form.elements.replayfile.files[0], fail = (code) => {
+    throw new Error(code);
+  };
+  if (!file) fail("replay_required");
+  if (file.size > MOD_REPLAY_MAX) fail("replay_too_large");
+  let r, j = null;
   try {
-    const r = await fetch(`/moderation/report/replay?id=${report.id}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Accept: "application/json" }, body: file });
-    const j = await r.json().catch(() => null);
-    if (!r.ok || !j) return MODERR({ message: j && j.error });
-    report.replay = j.replay;
-    return "";
+    r = await fetch(`/moderation/replay/stage?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Accept: "application/json" }, body: file });
+    j = await r.json().catch(() => null);
   } catch {
-    return modT("e.other");
+    fail("other");
   }
+  if (!r.ok || !j) fail(j && j.error || "other");
+  return j.stage;
 }
 // The admin panel's Moderation tab carries the number of reports waiting: new ones and appeals.
 // A badge over the tab's corner, so nothing moves when it comes.

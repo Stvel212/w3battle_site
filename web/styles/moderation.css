@@ -135,3 +135,20 @@ html .modlist > .panel.modcard.st-rejected { border-left: 4px solid var(--line);
 .modstat th:first-child, .modstat td:first-child { text-align: left; }
 .modstat th { font-size: .75rem; color: var(--muted); font-weight: 600; white-space: normal; }
 .modstat-sum { margin: 0; }
+/* The replay's chat under the replay's line: time, author with the slot's colour, to whom, the text. */
+.modchatbtn { margin-left: 6px; padding: 2px 10px; font-size: .8rem; }
+.modchat { display: grid; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.modchat-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.modchat-bar .modwarn { color: var(--bad); }
+.modchat-list { margin: 0; padding: 0; list-style: none; max-height: 360px; overflow: auto; font-size: .85rem; }
+.modchat-list li { display: grid; grid-template-columns: 4em minmax(0, 9em) 7em minmax(0, 1fr); gap: 8px; padding: 3px 6px; border-radius: 4px; }
+.modchat-list li.me { background: rgba(238, 106, 85, .16); }
+.modchat-list time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.modchat-who { display: flex; gap: 6px; align-items: center; min-width: 0; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.modchat-who i { flex: none; width: 9px; height: 9px; border-radius: 2px; }
+.modchat-to { color: var(--muted); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modchat-x { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .modchat-list li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px; }
+  .modchat-x { grid-column: 1 / -1; }
+}

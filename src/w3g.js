@@ -1,6 +1,7 @@
 // Warcraft III .w3g replay reader: header, lobby, players, leaves, chat counts,
 // per-player actions (APM) and the W3MMD messages the map synced into the game.
-// Chat text is never returned: a summary is public, private ally chat is not.
+// Chat text is returned only when asked for (`{ chat: true }`): a summary is public, private ally
+// chat is not. The moderation asks for it, for the staff to read a reported game's chat.
 // Unknown actions end only their own command block, so a newer client action
 // costs precision (`unknown_actions`), not the whole replay.
 
@@ -8,6 +9,7 @@ const MAGIC = "Warcraft III recorded game\x1a\0";
 const BLOCK_SIZE = 8192;
 const MAX_DATA = 64 * 1024 * 1024;
 const MAX_MMD = 4096;
+export const MAX_CHAT = 2000, MAX_CHAT_TEXT = 255;
 
 export class ReplayError extends Error {}
 export const ascii = (bytes) => String.fromCharCode(...bytes);
@@ -181,7 +183,7 @@ const NOT_APM = new Set([0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x1a, 0x6b, 0
 
 const LEAVE_RESULTS = { 0x07: "left", 0x08: "lost", 0x09: "won", 0x0a: "draw", 0x0b: "observer_left" };
 
-export function parseData(data, header) {
+export function parseData(data, header, { chat: withChat = false } = {}) {
   const reader = new Reader(data);
   reader.skip(4);
   const host = playerRecord(reader);
@@ -230,6 +232,7 @@ export function parseData(data, header) {
   }
   const mmd = new Map();
   let time = 0, unknownActions = 0, truncated = false;
+  const chat = [];
 
   const actions = (player, block) => {
     const r = new Reader(block);
@@ -272,10 +275,18 @@ export function parseData(data, header) {
         }
         reader.offset = end;
       } else if (kind === 0x20) {
-        const id = reader.u8(), length = reader.u16();
-        reader.skip(length);
+        const id = reader.u8(), length = reader.u16(), block = reader.take(length);
         const player = players.get(id);
         if (player) player.chat_messages++;
+        // Flags 0x20: a message in the game, its audience next (0 all, 1 allies, 2 observers,
+        // 3 + n the player in slot n); 0x10: one before the game started, to all.
+        if (withChat && chat.length < MAX_CHAT && length > 1) {
+          const r = new Reader(block), flags = r.u8(), to = flags === 0x20 && r.left() > 4 ? r.u32() : 0;
+          try {
+            const text = r.string().replace(/[ -]/g, " ").trim().slice(0, MAX_CHAT_TEXT);
+            if (text) chat.push([time, id, to, text]);
+          } catch { /* a message cut short is left out */ }
+        }
       } else if (kind === 0x22) reader.skip(reader.u8());
       else if (kind === 0x23) reader.skip(10);
       else if (kind === 0x2f) reader.skip(8);
@@ -299,10 +310,11 @@ export function parseData(data, header) {
     players: [...players.values()].sort((a, b) => a.slot - b.slot),
     mmd: [...mmd.entries()].sort((a, b) => +a[0].slice(4) - +b[0].slice(4)).map(([, message]) => message),
     unknown_actions: unknownActions, truncated,
+    ...(withChat ? { chat } : {}),
   };
 }
 
-export async function parseReplay(bytes) {
+export async function parseReplay(bytes, options) {
   const header = readHeader(bytes);
-  return parseData(await decompress(bytes, header), header);
+  return parseData(await decompress(bytes, header), header, options);
 }

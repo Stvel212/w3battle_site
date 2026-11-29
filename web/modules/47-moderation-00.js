@@ -209,11 +209,24 @@ const MOD_COPY = {
   autoTurnedOff: ["Автомодерация W3Battle выключена.", "The W3Battle auto-moderation is off."],
   replay: ["Реплей", "Replay"],
   replayLink: ["Ссылка на реплей W3Champions (необязательно)", "A link to the W3Champions replay (optional)"],
-  replayFile: ["Реплей игры, файл .w3g (необязательно)", "The game's replay, a .w3g file (optional)"],
+  replayFile: ["Реплей игры, файл .w3g (обязательно)", "The game's replay, a .w3g file (required)"],
   replayFileTip: ["Папка Replays в документах Warcraft III, до 16 МБ", "The Replays folder in your Warcraft III documents, up to 16 MB"],
   replayGone: ["файл удалён через 3 месяца после решения", "the file was removed three months after the decision"],
   sending: ["Отправляем…", "Sending…"],
-  sentNoReplay: ["Репорт отправлен, но реплей не загрузился: {e}", "The report is sent, but the replay did not upload: {e}"],
+  uploading: ["Загружаю реплей…", "Uploading the replay…"],
+  chat: ["Чат реплея", "The replay's chat"],
+  chatShow: ["Чат реплея ({n})", "The replay's chat ({n})"],
+  chatNone: ["в чате нет сообщений", "no messages in the chat"],
+  chatEvery: ["Все сообщения ({n})", "All messages ({n})"],
+  chatOnly: ["Только {p} ({n})", "Only {p} ({n})"],
+  chatNoTarget: ["Игрока {p} в реплее нет: проверьте, тот ли это реплей.", "{p} is not in this replay: check it is the right one."],
+  chatAll: ["Всем", "To all"],
+  chatAllies: ["Союзникам", "To allies"],
+  chatObs: ["Наблюдателям", "To observers"],
+  chatTo: ["Лично {p}", "To {p}"],
+  chatCut: ["Чат очень длинный: показано его начало.", "The chat is very long: its beginning is shown."],
+  "e.replay_required": ["Для игры на Battle.net приложите реплей (.w3g).", "A Battle.net game needs its replay (.w3g)."],
+  "e.replay_bad": ["Реплей повреждён или не читается.", "The replay is damaged or cannot be read."],
   "e.bad_replay_link": ["Нужна ссылка https на w3champions.com.", "A https link to w3champions.com is needed."],
   "e.replay_type": ["Это не реплей Warcraft III (.w3g).", "This is not a Warcraft III replay (.w3g)."],
   "e.replay_too_large": ["Реплей больше 16 МБ.", "The replay is over 16 MB."],
@@ -329,10 +342,12 @@ async function modReportTab(box, here, target, gameId) {
     const f = form.elements, button = form.querySelector("[type=submit]");
     button.disabled = !0, msg.textContent = "", msg.className = "modmsg";
     try {
-      const r = await MODAPI("report", { battletag: f.battletag.value.trim(), platform: f.platform.value, reason: f.reason.value, text: f.text.value, match: f.match.value.trim(), replay: f.platform.value === "w3c" ? f.replay.value.trim() : "" });
-      msg.textContent = modT("sending");
-      const failed = await modReplayUpload(form, r.report);
-      d.reports.unshift(r.report), drawMine(), form.reset(), game || (f.battletag.value = ""), msg.textContent = failed ? modT("sentNoReplay", { e: failed }) : modT("sent"), msg.className = "modmsg ok";
+      // A Battle.net report's replay goes up first; the report names it.
+      const bnet = f.platform.value === "bnet";
+      bnet && (msg.textContent = modT("uploading"));
+      const stage = bnet ? await modReplayStage(form) : null;
+      const r = await MODAPI("report", { battletag: f.battletag.value.trim(), platform: f.platform.value, reason: f.reason.value, text: f.text.value, match: f.match.value.trim(), replay: f.platform.value === "w3c" ? f.replay.value.trim() : "", stage });
+      d.reports.unshift(r.report), drawMine(), form.reset(), game || (f.battletag.value = ""), msg.textContent = modT("sent"), msg.className = "modmsg ok";
     } catch (err) {
       msg.textContent = MODERR(err);
     }

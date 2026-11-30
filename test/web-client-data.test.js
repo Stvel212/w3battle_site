@@ -76,15 +76,16 @@ test('failed rating fetch is retriable and does not manufacture a rating', async
   assert.equal((await c.get('loadRating')('id'))[0][1],1);
 });
 
-test('seasons: 0 until 30 November, 1 «winter» from 1 December Moscow for three months; minimum three; server ranks survive', async () => {
+test('seasons: 0 until 30 November UTC, 1 «winter» from 1 December 03:00 Moscow; minimum three; server ranks survive', async () => {
   const c = await client();
   assert.equal(c.get('SEASON.MIN_GAMES'),3);
-  assert.equal(c.get('seasonOf')(Date.parse('2026-11-30T20:59:59.999Z')),0);
-  assert.equal(c.get('seasonOf')(Date.parse('2026-11-30T21:00:00Z')),1);
+  assert.equal(c.get('seasonOf')(Date.parse('2026-11-30T21:00:00Z')),0);
+  assert.equal(c.get('seasonOf')(Date.parse('2026-11-30T23:59:59.999Z')),0);
+  assert.equal(c.get('seasonOf')(Date.parse('2026-12-01T00:00:00Z')),1);
   // After the last season listed it stays the current one: nothing breaks on 1 March.
   assert.equal(c.get('seasonOf')(Date.parse('2027-03-01T00:00:00Z')),1);
-  assert.deepEqual(plain(c.get('seasonRange')(0)),{from:0,to:Date.parse('2026-11-30T21:00:00Z')});
-  assert.deepEqual(plain(c.get('seasonRange')(1)),{from:Date.parse('2026-11-30T21:00:00Z'),to:Date.parse('2027-02-28T21:00:00Z')});
+  assert.deepEqual(plain(c.get('seasonRange')(0)),{from:0,to:Date.parse('2026-12-01T00:00:00Z')});
+  assert.deepEqual(plain(c.get('seasonRange')(1)),{from:Date.parse('2026-12-01T00:00:00Z'),to:Date.parse('2027-02-28T21:00:00Z')});
   assert.equal(c.get('seasonKey')(1),'S1');
   const players = [{tag:'A#1',pts:1600,games:3,rank:1},{tag:'B#2',pts:1600,games:3,rank:1},{tag:'C#3',pts:1550,games:2}];
   const ranked = c.get('rankSeason')(players);

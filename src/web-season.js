@@ -20,7 +20,8 @@ export function seasonRange(year, quarter) {
 }
 
 // A season of src/seasons.js by its number. Its games are those validated in it, the
-// moment its rating reset counts by, so its table is the rating itself.
+// moment the host-bot rating reset counts by. W3Champions keeps its continuous
+// rating; its calendar table still shows points earned within the selected period.
 export function ratingSeason(value) {
   const no = Number(value);
   integer(no, 0, SEASONS.length - 1, 'bad_season');

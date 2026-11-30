@@ -6,13 +6,14 @@ import { seasonOfMoment } from "./seasons.js";
 // Chronological replay of validated games from the initial rating. Each pool
 // (ladder, w3c) is replayed on its own: a player's W3Champions games never move
 // their ladder rating, and the reverse. Games must already be sorted.
-// starts are the season starts (mmr_seasons): a game of a newer season than a
+// starts are the host-bot season starts (mmr_seasons). W3Champions keeps its
+// continuous season-0 rating and original placement rules. A game of a newer season than a
 // player's rating rates them from the initial rating with no games, as the
 // settlement trigger does.
 export function replayPools(model, games, starts = []) {
   const states = new Map(), settlements = [], key = (pool, id) => pool + ":" + id;
   for (const game of games) {
-    const pool = game.pool ?? "ladder", season = seasonOfMoment(game.ended, starts);
+    const pool = game.pool ?? "ladder", season = pool === "w3c" ? 0 : seasonOfMoment(game.ended, starts);
     const roster = game.players.map(p => {
       const state = states.get(key(pool, p.id));
       return { id: p.id, ...(state && state.season >= season ? state : { mmr: model.initial, sigma: model.sigma, games: 0 }) };

@@ -1,8 +1,9 @@
 // The seasons of the rating. Season 0, the test one, is all history before 1 December 2026;
 // each later season starts at midnight Moscow (UTC+3). web/modules/34-seasons-00.js has the same list
-// for the pages. At each later season's start every rating of both pools goes back to the
-// initial one with placement games again (migrations/0104_mmr_seasons.sql holds the same
-// starts in mmr_seasons). A season after the last one listed is not planned yet: the last season
+// for the pages. At each later season's start only the host-bot ladder rating goes back to the
+// initial one with placement games again. W3Champions retains its rating and record
+// (migrations/0107_bot_only_season.sql excludes it from rating resets). The database
+// holds the same starts in mmr_seasons. A season after the last one listed is not planned yet: the last season
 // stays the current one until a new one is added here and there.
 export const SEASONS = Object.freeze([
   Object.freeze({ no: 0, from: null, to: Date.UTC(2026, 10, 30, 21), name: 'test' }),

@@ -37,7 +37,8 @@ export async function settleMmr(db, seen) {
     const model = modelFor(policy?.model);
     // A match rates in its own pool: W3Champions games never move the ladder MMR.
     const w3c = next.mmr_pool === "w3c" ? 1 : 0;
-    // A season (src/seasons.js) starts every rating again: a player whose rating stands in an
+    // A host-bot season starts its ladder rating again (W3Champions remains in
+    // season 0 in mmr_match_season): a player whose rating stands in an
     // older season than the match rates it from the initial rating with no games, and a
     // pregame snapshot taken in an older season than the match is not used.
     const { results: rows } = await db.prepare(`SELECT mp.slot,p.id,z.season,

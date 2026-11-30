@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { environment, send, registration, request } from './helpers.js';
 import worker from '../src/worker.js';
+import {gameActivity,refreshActivity} from '../src/game-activity.js';
 
 async function started(env, id, prefix='') {
   const input=registration(id);
@@ -33,6 +34,47 @@ test('activity excludes all non-bot games including started pending matches',asy
   assert.deepEqual(await count(env),[0,0]);
   env.db.prepare("UPDATE matches SET status='disputed' WHERE id='activity-game-0002'").run();
   assert.deepEqual(await count(env),[0,0]);
+});
+
+test('activity history counts started bot games by Moscow calendar days, fills gaps and excludes tests and future starts',async t=>{
+  const env=await environment(t),now=Date.parse('2026-11-30T12:00:00Z');
+  env.db.exec("INSERT INTO bots(id,name,collector_id) VALUES('history-bot','Activity','test')");
+  const put=(id,at,test=0,map='Survival Chaos Reforged Rank')=>env.db.prepare(`INSERT INTO bot_games(id,bot_id,game_name,map_name,started_at,payload_hash,is_test)
+    VALUES(?,'history-bot','Game',?,?,?,?)`).run(id,map,at,'0'.repeat(64),test);
+  put('too-old','2026-11-23T20:59:59Z');put('week-first','2026-11-23T21:00:00Z');
+  put('yesterday','2026-11-29T20:59:59Z');put('today-first','2026-11-29T21:00:00Z');
+  put('today-second','2026-11-30T11:00:00Z');put('future','2026-11-30T12:00:01Z');
+  put('test','2026-11-30T11:00:00Z',1);put('other-map','2026-11-30T11:00:00Z',0,'Another map');
+  const d=await gameActivity(env.DB,now);
+  assert.deepEqual(d.history,{timezone:'Europe/Moscow',today:2,yesterday:1,week:4,days:[
+    {date:'2026-11-24',games:1},{date:'2026-11-25',games:0},{date:'2026-11-26',games:0},
+    {date:'2026-11-27',games:0},{date:'2026-11-28',games:0},{date:'2026-11-29',games:1},{date:'2026-11-30',games:2}]});
+  assert.equal(d.players,0);assert.equal(d.matches,0);
+});
+
+test('lobby counts require a fresh host heartbeat and the public activity response exposes no agent internals',async t=>{
+  const env=await environment(t),now=Date.parse('2026-11-30T12:00:00Z');
+  const report={status:'Lobby open',humans:3,map_title:'Survival Chaos Reborn 1.59c Ranked',build:'private-build',previous:{name:'private-path'}};
+  env.db.prepare("UPDATE host_bots SET seen_at=?,token_hash='private-key-hash',report=? WHERE id='bot1'").run(now,JSON.stringify(report));
+  const d=await gameActivity(env.DB,now);
+  assert.deepEqual([d.lobby_players,d.online,d.map_title],[3,3,report.map_title]);
+  assert.equal(d.lobby_updated_at,new Date(now).toISOString());
+  assert.doesNotMatch(JSON.stringify(d),/private-|token_hash|previous|build/);
+  const stale=await gameActivity(env.DB,now+120000);
+  assert.deepEqual([stale.lobby_players,stale.online,stale.map_title,stale.lobby_updated_at],[null,null,null,null]);
+  report.status='Starting in 5 s';env.db.prepare("UPDATE host_bots SET report=? WHERE id='bot1'").run(JSON.stringify(report));
+  assert.equal((await gameActivity(env.DB,now)).lobby_players,3);
+  report.status='Stopped';env.db.prepare("UPDATE host_bots SET report=? WHERE id='bot1'").run(JSON.stringify(report));
+  assert.equal((await gameActivity(env.DB,now)).lobby_players,0);
+});
+
+test('the background activity cache uses the supplied clock and stores the complete popover statistics',async t=>{
+  const env=await environment(t),now=Date.parse('2026-11-30T12:00:00Z');let stored;
+  await refreshActivity(env.DB,{put:async(key,value,metadata)=>{stored={key,data:JSON.parse(value),metadata};}},now);
+  assert.equal(stored.data.updated_at,new Date(now).toISOString());
+  assert.equal(stored.data.history.days[6].date,'2026-11-30');
+  assert.equal(stored.metadata.customMetadata.readAt,String(now));
+  assert.equal(stored.data.history.days.length,7);
 });
 test('bot roster excludes observers, test games and duplicate linked match rosters',async t=>{
   const env=await environment(t), id='activity-bot-00001';

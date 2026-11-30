@@ -1,4 +1,9 @@
 .game-activity {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
   display: grid;
   grid-template-columns: 8px auto;
   justify-content: center;
@@ -17,3 +22,57 @@
 .game-activity small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; line-height: 1.25; }
 html.d2 .nsocial .game-activity { flex: 0 0 100%; }
 .mobile-menu-group .game-activity { margin-top: 8px; }
+.game-activity:focus-visible { outline:2px solid #54d7b1; outline-offset:3px; }
+.activity-popover,.activity-popover * { box-sizing:border-box; }
+.activity-popover {
+  position:fixed; z-index:12000; width:352px; max-width:calc(100vw - 16px);
+  max-height:calc(100dvh - 16px); overflow:auto;
+  padding:8px; border:1px solid #ffffff12; border-radius:22px;
+  background:#191c24; color:#f7faf9; box-shadow:0 20px 60px #0008,0 3px 12px #0004;
+  font:14px/1.4 system-ui,sans-serif; text-align:left; animation:activity-reveal .12s ease-out;
+}
+.activity-popover[hidden],.activity-chart-tip[hidden] { display:none!important; }
+/* The classic page scales its root on desktop; keep this viewport overlay at
+   its readable screen size and position it in the same coordinates as its trigger. */
+html.d2:not(.new-design) .activity-popover { zoom:calc(1 / var(--z,1)); }
+.activity-popover-head { display:flex; align-items:center; gap:8px; min-height:42px; padding:0 2px 6px 10px; }
+.activity-brand { flex:1; font-size:14px; font-weight:900; font-style:italic; letter-spacing:.35px; white-space:nowrap; }
+.activity-brand span { color:#42c7a0; }
+.activity-online { display:flex; align-items:center; justify-content:center; gap:7px; padding:7px 10px; border-radius:13px; background:#279f7c; color:white; white-space:nowrap; font-size:13px; font-weight:800; }
+.activity-online i { width:9px; height:9px; border-radius:50%; background:#fff; box-shadow:0 0 0 4px #ffffff2e; }
+.activity-close { display:grid; place-items:center; flex:none; width:21px; height:28px; padding:0; border:0; background:none; color:#a3abb5; font:22px/1 system-ui,sans-serif; cursor:pointer; }
+.activity-close:hover { color:white; }
+.activity-live { border-radius:15px; padding:16px 15px 9px; background:linear-gradient(115deg,#1c7c63,#269f7d); }
+.activity-current { display:flex; justify-content:space-between; gap:20px; }
+.activity-current>div { display:grid; gap:1px; }
+.activity-current>div:last-child { text-align:right; }
+.activity-current strong { color:#fff; font-size:38px; font-weight:850; line-height:1.1; font-variant-numeric:tabular-nums; }
+.activity-current span,.activity-waiting { color:#d4eee5; font-size:13px; font-weight:650; }
+.activity-waiting { min-height:20px; margin-top:2px; }
+.activity-chart { position:relative; margin-top:1px; }
+.activity-chart svg { display:block; width:100%; height:67px; overflow:visible; }
+.activity-chart-area { fill:#fff; opacity:.12; }
+.activity-chart-line { fill:none; stroke:#ecfff7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.activity-chart-line.is-today { stroke-dasharray:3 4; }
+.activity-point { cursor:crosshair; outline:none; }
+.activity-point-hit { fill:transparent; }
+.activity-point-dot { fill:#fff; stroke:#fff; stroke-width:1.5; }
+.activity-point-dot.is-today { fill:#299a79; }
+.activity-point:hover .activity-point-dot,.activity-point:focus .activity-point-dot { stroke-width:3; }
+.activity-point:focus-visible .activity-point-dot { stroke:#fff; filter:drop-shadow(0 0 3px #fff8); }
+.activity-chart-tip { position:absolute; z-index:2; max-width:100%; padding:5px 8px; border:1px solid #d4dce1; border-radius:4px; background:#f7f9fb; color:#172831; box-shadow:0 2px 7px #0003; font:12px/1.4 system-ui,sans-serif; white-space:nowrap; pointer-events:none; }
+.activity-chart-caption { margin-top:3px; color:#c3e7da; font-size:10px; text-align:right; }
+.activity-chart-empty { display:grid; place-items:center; min-height:67px; margin:0; font-size:12px; color:#d4eee5; }
+.activity-map { display:flex; justify-content:center; align-items:baseline; flex-wrap:wrap; gap:4px 6px; margin:21px 8px 19px; }
+.activity-map strong { font-size:15px; letter-spacing:.35px; font-weight:850; }
+.activity-map>span { color:#4ed3aa; font-size:16px; font-weight:800; }
+.activity-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; text-align:center; margin:0 5px 18px; }
+.activity-totals>div { display:grid; gap:3px; }
+.activity-totals strong { color:#99dfc8; font-size:21px; font-weight:750; line-height:1.25; font-variant-numeric:tabular-nums; }
+.activity-totals span { color:#9399a6; font-size:11px; }
+.activity-popover .activity-map-link { display:block; width:fit-content; max-width:100%; margin:0 auto 9px; color:#a4a9b4; text-decoration:none; font-size:12px; }
+.activity-popover .activity-map-link:hover { color:#87e2c3; }
+.activity-popover :is(button,a):focus-visible { outline:2px solid #65dbb6; outline-offset:3px; border-radius:4px; }
+@keyframes activity-reveal { from { opacity:0; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .activity-popover { animation:none; } }
+@media(max-width:374px) { .activity-popover-head { gap:5px; padding-left:5px; } .activity-brand { font-size:12px; } .activity-online { font-size:12px; padding:7px 8px; } }

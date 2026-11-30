@@ -311,7 +311,7 @@ export function reportingContract(modelId, season = 0) {
       : "winner-only Plackett-Luce MMR, descending; equal exact MMR shares a rank",
     minimum_games: model.provisional_games,
     season,
-    scheduled_season: { number: 1, starts_at: '2026-11-30T21:00:00.000Z', timezone: 'Europe/Moscow', initial_mmr: 1500, calibration_games: 3, reset_records: true, pools: ['ladder', 'w3c'] },
+    scheduled_season: { number: 1, starts_at: '2026-12-01T00:00:00.000Z', timezone: 'Europe/Moscow', initial_mmr: 1500, calibration_games: 3, reset_records: true, pools: ['ladder', 'w3c'] },
     mmr: model,
     incomplete: "pending; only confirmed departure losses are counted",
     conflicting: "disputed before finalization; existing departure losses are retained",

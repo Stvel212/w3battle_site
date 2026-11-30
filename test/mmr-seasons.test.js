@@ -10,7 +10,7 @@ import { planRebuild } from "../tools/rebuild-history.mjs";
 import { environment, request, send } from "./helpers.js";
 
 const tags = ["Alpha#1234", "Beta#1234", "Gamma#1234", "Delta#1234"];
-const DEC1 = Date.UTC(2026, 10, 30, 21);
+const DEC1 = Date.UTC(2026, 11, 1);
 const since = "2026-10-25T12:00:00.000Z";
 const at = (minutes) => new Date(Date.parse(since) + minutes * 60000).toISOString();
 const w3cMatch = (n, start, winner) => ({
@@ -70,13 +70,26 @@ async function seasonZero(env, setClock) {
 
 test("the seasons: 0 until 30 November, 1 «winter» from 1 December 2026 for three months, as the migration starts them", () => {
   assert.equal(SEASONS[0].no, 0);
-  assert.equal(new Date(SEASONS[0].to).toISOString(), "2026-11-30T21:00:00.000Z");
+  assert.equal(new Date(SEASONS[0].to).toISOString(), "2026-12-01T00:00:00.000Z");
   assert.deepEqual({ ...SEASONS[1] }, { no: 1, from: DEC1, to: Date.UTC(2027, 1, 28, 21), name: "winter" });
   assert.equal(seasonAt(DEC1 - 1), 0);
   assert.equal(seasonAt(DEC1), 1);
   const migration = readFileSync(new URL("../migrations/0104_mmr_seasons.sql", import.meta.url), "utf8");
-  const update=readFileSync(new URL('../migrations/0106_season_moscow_records.sql',import.meta.url),'utf8');
+  const update=readFileSync(new URL('../migrations/0107_season_start_utc.sql',import.meta.url),'utf8');
   assert.ok(update.includes("starts_at='"+seasonStarts[0]+"'"));
+});
+
+test('installing the UTC correction reschedules the old Moscow boundary without changing current ratings', async t => {
+  const env=await environment(t,{through:'0106_season_moscow_records.sql'});
+  env.db.exec(`INSERT INTO mmr_seasons(id,starts_at) VALUES(1,'2026-11-30 21:00:00');
+    INSERT INTO players(id,battletag,mmr,mmr_games,w3c_mmr,w3c_mmr_games)
+    VALUES(1,'Alpha#1234',1916.711,54,1800,24)`);
+  const before=ratings(env);
+  env.db.exec(readFileSync(new URL('../migrations/0107_season_start_utc.sql',import.meta.url),'utf8'));
+  assert.equal(env.db.prepare('SELECT starts_at FROM mmr_seasons WHERE id=1').get().starts_at,seasonStarts[0]);
+  assert.deepEqual(ratings(env),before);
+  assert.equal(await advanceSeason(env.DB,DEC1-3*3600000),false);
+  assert.deepEqual(ratings(env),before,'the former midnight Moscow boundary must not reset anyone');
 });
 
 test("on 1 December every rating of both pools goes back to 1500 with placement games, once", async (t) => {
@@ -86,6 +99,7 @@ test("on 1 December every rating of both pools goes back to 1500 with placement 
   assert.ok(Object.values(november).every((p) => p.mmr !== 1500 && p.w3c_mmr !== 1500 && p.mmr_games === 3 && p.w3c_mmr_games === 3));
   assert.ok(Object.values(november).every((p) => p.mmr_season === 0 && p.w3c_mmr_season === 0));
   // The last minute of November changes nothing.
+  assert.equal(await advanceSeason(env.DB, DEC1 - 3*3600000), false,'no reset at the former Moscow-midnight boundary');
   assert.equal(await advanceSeason(env.DB, DEC1 - 1000), false);
   assert.deepEqual(ratings(env), november);
   // A game validated in the last second of November but not settled yet belongs to season 0.
@@ -220,7 +234,7 @@ test("the winter season's table is the reset rating; season 0 keeps all history 
     assert.equal((await worker.fetch(request("/season/standings?" + bad), env)).status, 400, bad);
 });
 
-test('the first API request at Moscow midnight resets both pools and their visible records without erasing history',async t=>{
+test('the first API request at UTC midnight (03:00 Moscow) resets both pools and their visible records without erasing history',async t=>{
   const {env,setClock}=await seasonEnvironment(t);
   await seasonZero(env,setClock);
   const total=env.db.prepare('SELECT COUNT(*) n FROM mmr_events').get().n;
@@ -237,7 +251,7 @@ test('the first API request at Moscow midnight resets both pools and their visib
   assert.ok(roster.players.every(p=>p.mmr===1500&&p.mmr_games===0&&p.wins===0&&p.losses===0));
   const contract=await get('/v1/reporting');
   assert.equal(contract.policy.season,1);assert.deepEqual(contract.policy.mmr.placement,[[3,3]]);
-  assert.equal(contract.policy.scheduled_season.starts_at,'2026-11-30T21:00:00.000Z');
+  assert.equal(contract.policy.scheduled_season.starts_at,'2026-12-01T00:00:00.000Z');
   assert.equal(env.db.prepare('SELECT COUNT(*) n FROM mmr_events').get().n,total);
   assert.deepEqual(env.db.prepare('SELECT wins,losses,w3c_wins,w3c_losses FROM players ORDER BY battletag').all(),allTime);
   assert.ok(p.matches.length>=3);

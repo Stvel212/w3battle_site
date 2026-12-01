@@ -101,6 +101,8 @@ const MOD_COPY = {
   search: ["Игрок, автор или текст", "Player, author or text"],
   from: ["от {who}", "from {who}"],
   on: ["на {who}", "on {who}"],
+  reportOn: ["Репорт на игрока", "Report on"],
+  yourText: ["Что вы написали", "What you wrote"],
   handled: ["{who}, {d}", "{who}, {d}"],
   answerPh: ["Решение по репорту: его увидят автор репорта и, если репорт решён, игрок, на которого он подан", "The decision on the report: its author sees it, and so does the reported player once it is resolved"],
   take: ["Взять в работу", "Take in work"],
@@ -286,12 +288,15 @@ const modGameReport = (m) => `<a class="rpbtn hmreport" href="${href("moderation
 // The rules in the visitor's language: Russian for Russian, English for every other; the other one when that is empty.
 const modRulesText = (rules) => lang === "ru" ? rules.ru || rules.en : rules.en || rules.ru;
 // A report as its author sees it.
+// The player reported first and large with the status beside it, then the report's details in one quiet line,
+// what the author wrote and the staff's answer each under its own heading; a stripe in the status' colour.
 function modOwnCard(r) {
-  return `<article class="modcard"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
-      ${modReason(r.reason)}<span class="muted small modcard-d">${modDay(r.created)}</span></div>
-    <p class="modtext">${esc(r.text)}</p>
-    ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}${modReplay(r, "p")}
-    ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}
+  return `<article class="modcard modown st-${esc(r.status)}">
+    <div class="modown-top"><div class="modown-who"><span class="modown-cap">${modT("reportOn")}</span><span class="modown-name">${modPlayer(r.target)}</span></div>${modStatus(r.status)}</div>
+    <div class="modown-meta"><span class="muted">#${r.id}</span>${modPlatform(r.platform)}${modReason(r.reason)}<span class="muted modcard-d">${modDay(r.created)}</span></div>
+    <div class="modown-part"><span class="modown-cap">${modT("yourText")}</span><p class="modtext">${esc(r.text)}</p>
+    ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}${modReplay(r, "p")}</div>
+    ${r.answer ? `<div class="modown-part modown-answer"><span class="modown-cap">${modT("answer")}</span><p>${esc(r.answer)}</p></div>` : ""}
     ${r.overturned ? `<p class="small muted">${modT("overturned")}</p>` : ""}</article>`;
 }
 // Both platforms' rules come in one answer: the switch draws the other one from it, without asking again.

@@ -160,3 +160,22 @@ html .modlist > .panel.modcard.st-rejected { border-left: 4px solid var(--line);
 .modfile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modfile:has(.modfile-in:focus-visible) { border-color: var(--ember); box-shadow: 0 0 0 3px var(--ember-soft); }
 .modfile:hover .modfile-btn { border-color: var(--ember); }
+
+/* A report as its author sees it (My reports): the player and the status on top, the details in one line, then the text and the answer. */
+#modmine .modcard.modown { gap: 12px; padding: 16px 18px; border-left-width: 4px; }
+#modmine .modown.st-new { border-left-color: var(--bad); }
+#modmine .modown.st-work { border-left-color: var(--gold); }
+#modmine .modown.st-resolved { border-left-color: var(--good, #4cc38a); }
+#modmine .modown.st-rejected { border-left-color: var(--line); }
+.modown-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.modown-who { display: grid; gap: 2px; min-width: 0; }
+.modown-cap { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.modown-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 1.15rem; font-weight: 700; }
+.modown-name .fwho { overflow-wrap: anywhere; }
+.modown-top .modst { flex: none; }
+.modown-meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; font-size: .85rem; }
+.modown-meta .modcard-d { margin-left: auto; }
+.modown-part { display: grid; gap: 6px; }
+.modown-part p { margin: 0; overflow-wrap: anywhere; }
+.modown-answer { padding: 10px 14px; border-left: 3px solid var(--ember); border-radius: 0 8px 8px 0; background: var(--surface-2); }
+@media (max-width: 600px) { .modown-meta .modcard-d { margin-left: 0; } }

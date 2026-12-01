@@ -33,6 +33,8 @@ export function chatReplay(messages = [], { durationMs = 600000, names = ['alice
     for (let step = Math.max(0, ms - time); ticks.length === 0 || step > 0; step -= Math.min(step, 60000))
       ticks.push(0x1f, ...u16(2), ...u16(Math.min(step, 60000)));
     time = ms;
+    // [ms, id, { leave: [reason, result] }]: the player leaves the game then.
+    if (to && to.leave) return [...ticks, 0x17, ...u32(to.leave[0]), id, ...u32(to.leave[1]), ...u32(0)];
     const body = [0x20, ...u32(to), ...z(text)];
     return [...ticks, 0x20, id, ...u16(body.length), ...body];
   });

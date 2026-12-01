@@ -197,3 +197,24 @@ test('a W3Champions report\'s chat comes from the game\'s replay on W3Champions,
   assert.equal((await call(env, `/moderation/replay/${b.id}/chat`, { user: 'moderator' })).status, 404);
   assert.equal(asked.length, 2);
 });
+
+test('the chat shows when and how each player left, and the real start of the game when the report names a known game', async t => {
+  const env = await fixture(t);
+  env.REPLAYS = bucket();
+  const r = await fileWith(env, 'alice', report, chatReplay([[5000, 3, 0, 'bye'], [6000, 3, { leave: [1, 7] }], [9000, 2, { leave: [12, 8] }]]));
+  const chat = await (await call(env, `/moderation/replay/${r.id}/chat`, { user: 'moderator' })).json();
+  assert.deepEqual(chat.players.map(p => [p.name, p.left, p.leave]), [['alice#1234', 9000, 'lost'], ['bob#1234', 6000, 'disconnected']]);
+  assert.equal(chat.start, undefined, 'no game named');
+  // A W3Champions game known here: its start, and its replay downloaded from W3Champions.
+  env.db.exec('PRAGMA foreign_keys=OFF'); // the import alone: the match itself is not read here
+  env.db.prepare("INSERT INTO w3c_imports(w3c_id,match_id,number,started_at,ended_at,imported_at) VALUES('6745a1b2c3d4e5f6a7b8c9d1','w3c-chat-game',7,'2026-12-01T10:00:00.000Z','2026-12-01T11:00:00.000Z',0)").run();
+  const w = (await (await post(env, 'admin', 'report', { ...report, platform: 'w3c' })).json()).report;
+  env.db.prepare("UPDATE web_mod_reports SET match_id='w3c-chat-game' WHERE id=?").run(w.id);
+  t.mock.method(globalThis, 'fetch', async () => new Response(chatReplay([[1000, 2, 0, 'hi']]), { status: 200 }));
+  const wc = await (await call(env, `/moderation/replay/${w.id}/chat`, { user: 'moderator' })).json();
+  assert.equal(wc.start, Date.parse('2026-12-01T10:00:00.000Z'));
+  const file = await call(env, `/moderation/replay/${w.id}`, { user: 'moderator' });
+  assert.equal(file.status, 302);
+  assert.equal(file.headers.get('Location'), 'https://website-backend.w3champions.com/api/replays/6745a1b2c3d4e5f6a7b8c9d1');
+  assert.equal((await call(env, `/moderation/replay/${w.id}`, { user: 'bob' })).status, 404);
+});

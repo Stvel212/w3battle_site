@@ -81,6 +81,9 @@ async function readBody(request) {
 async function readReplay(ctx) {
   return replayChat(await readBody(ctx.request));
 }
+// How a player left: the game's result for them, or a lost connection (reason 1) when it gives none.
+const leaveKind = p => p.observer || p.leave_result === 'observer_left' ? 'observer'
+  : ['lost', 'won', 'draw'].includes(p.leave_result) ? p.leave_result : p.leave_reason === 1 ? 'disconnected' : 'left';
 async function replayChat(bytes) {
   if (bytes.length < 68 || new TextDecoder('latin1').decode(bytes.subarray(0, MAGIC.length)) !== MAGIC) throw new ApiError(415, 'replay_type');
   let game;
@@ -90,7 +93,8 @@ async function replayChat(bytes) {
     if (error instanceof ReplayError) throw new ApiError(415, 'replay_bad');
     throw error;
   }
-  const players = game.players.map(p => ({ id: p.id, name: p.battletag || p.name || '', slot: p.slot, team: p.team, color: p.color, obs: p.observer || undefined }));
+  const players = game.players.map(p => ({ id: p.id, name: p.battletag || p.name || '', slot: p.slot, team: p.team, color: p.color, obs: p.observer || undefined,
+    ...(p.left_at_ms == null ? {} : { left: p.left_at_ms, leave: leaveKind(p) }) }));
   const chat = game.chat;
   let text = JSON.stringify({ players, chat, duration: game.duration_ms });
   // A very long chat keeps its beginning, under the database's limit.
@@ -166,12 +170,18 @@ async function seenReport(ctx, id, reach, columns) {
 // (its import) or the one its link points to.
 export const W3C_REPLAYS = 'https://website-backend.w3champions.com/api/replays/';
 const W3C_TRIES_AN_HOUR = 30;
+const REPORT_GAME = `r.id,r.target,r.platform,r.replay_link,r.replay_key,
+    (SELECT w.w3c_id FROM w3c_imports w WHERE w.match_id=r.match_id) AS w3c_id,
+    COALESCE((SELECT w.started_at FROM w3c_imports w WHERE w.match_id=r.match_id),
+      (SELECT g.started_at FROM bot_games g WHERE g.id=r.match_id OR g.ladder_match_id=r.match_id LIMIT 1)) AS started`;
+const w3cGame = row => row && row.platform === 'w3c' && !row.replay_key
+  && (row.w3c_id || /(?:^|[/=])([0-9a-f]{24})(?:$|[/?#&])/i.exec(row.replay_link || '')?.[1]?.toLowerCase()) || null;
+// The game's start, when the report names a game known here: the chat's real time.
+const chatView = (row, chat) => ({ target: row.target, ...(Date.parse(row.started) ? { start: Date.parse(row.started) } : {}), ...JSON.parse(chat) });
 export async function reportReplayChat(ctx, id, reach) {
-  const row = await seenReport(ctx, id, reach, `r.id,r.target,r.platform,r.replay_link,r.replay_key,
-    (SELECT w.w3c_id FROM w3c_imports w WHERE w.match_id=r.match_id) AS w3c_id,(SELECT chat FROM web_mod_replay_chats WHERE report_id=r.id) AS chat`);
-  if (row?.chat) return { target: row.target, ...JSON.parse(row.chat) };
-  const w3c = row && row.platform === 'w3c' && !row.replay_key
-    && (row.w3c_id || /(?:^|[/=])([0-9a-f]{24})(?:$|[/?#&])/i.exec(row.replay_link || '')?.[1]?.toLowerCase());
+  const row = await seenReport(ctx, id, reach, `${REPORT_GAME},(SELECT chat FROM web_mod_replay_chats WHERE report_id=r.id) AS chat`);
+  if (row?.chat) return chatView(row, row.chat);
+  const w3c = w3cGame(row);
   if (!w3c) throw new ApiError(404, 'replay_not_found');
   await rateLimit(ctx, 'mod_w3c_replay', W3C_TRIES_AN_HOUR, 3600000);
   let response;
@@ -188,12 +198,14 @@ export async function reportReplayChat(ctx, id, reach) {
   if (bytes.length > REPORT_REPLAY_MAX) throw new ApiError(404, 'replay_not_found');
   const { chat } = await replayChat(bytes);
   await ctx.db.batch([ctx.db.prepare('INSERT OR IGNORE INTO web_mod_replay_chats(report_id,chat) VALUES(?,?)').bind(row.id, chat)]);
-  return { target: row.target, ...JSON.parse(chat) };
+  return chatView(row, chat);
 }
 
-// GET /moderation/replay/N: the file, to the staff who may see the report and to its author.
+// GET /moderation/replay/N: the file, to the staff who may see the report and to its author;
+// a W3Champions game's replay is downloaded from W3Champions itself.
 export async function reportReplayFile(ctx, id, reach) {
-  const row = await seenReport(ctx, id, reach, 'r.replay_key,r.replay_name');
+  const row = await seenReport(ctx, id, reach, `${REPORT_GAME},r.replay_name`), w3c = w3cGame(row);
+  if (w3c) return new Response(null, { status: 302, headers: { Location: W3C_REPLAYS + w3c, 'Cache-Control': 'private, no-store' } });
   const object = row?.replay_key && ctx.env.REPLAYS ? await ctx.env.REPLAYS.get(row.replay_key) : null;
   if (!object) throw new ApiError(404, 'replay_not_found');
   // A name in any language: plain letters for old browsers, the whole one encoded for the others.

@@ -1,9 +1,50 @@
 // The Data tab: how the games come in. By source (the bot's lobbies, W3Champions, custom
-// games): the latest game, the games of a day and a week, and a bar an hour for the week,
-// a source silent longer than it should be in red; games by status, those pending for
-// hours; whether the Discord warning is set up (the secret DISCORD_ALERT_WEBHOOK).
+// games): the latest game, the games of a day and a week, a source silent longer than it
+// should be in red; games by status, those pending for hours; and a chart of the games by
+// day (60 days) or by hour (7 days). The Discord warnings and the bell's messages keep
+// running on the server, without their blocks here (the owner, 2026-12-01).
 const AD_SRC = { bot: "Bot", w3c: "W3Champions", custom: "Custom" };
+const AD_COL = { all: "#5aa9e6", bot: "#e0b44c", w3c: "#3fbf8f", custom: "#c06bd8" }, AD_MORE = ["#e06c6c", "#7f8cf0", "#9ccf5a"];
+// The games of each day for the last 60 days, as W3Champions draws its statistics: a line for
+// each source and one for all of them, a legend that hides and shows a line, and on hover the
+// day with each line's games. Drawn as wide as its box is.
+function adLines(box, d, srcs, hidden) {
+  const series = [{ k: "all", name: t("adm.hl.all"), v: d.days.map((_, i) => srcs.reduce((n, k) => n + (d.sources[k].daily[i] || 0), 0)) },
+    ...srcs.map((k, j) => ({ k, name: AD_SRC[k] || k, v: d.sources[k].daily }))];
+  series.forEach((s, j) => s.c = AD_COL[s.k] || AD_MORE[j % AD_MORE.length]);
+  const shown = series.filter((s) => !hidden.has(s.k)), n = d.days.length;
+  const W = Math.max(320, Math.round(box.clientWidth || 900)), H = W < 600 ? 220 : 280, L = 40, R = 12, T = 12, B = 28;
+  const most = Math.max(1, ...shown.flatMap((s) => s.v)), raw = most / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw), top = Math.ceil(most / step) * step;
+  const x = (i) => L + i * (W - L - R) / Math.max(1, n - 1), y = (v) => T + (H - T - B) * (1 - v / top);
+  const dayF = new Intl.DateTimeFormat(loc(), { day: "numeric", month: "short", timeZone: "UTC" }), longF = new Intl.DateTimeFormat(loc(), { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" });
+  const date = (i) => new Date(d.days[i] + "T00:00:00Z"), every = Math.ceil(n / Math.max(2, Math.floor((W - L) / 70)));
+  const grid = Array.from({ length: Math.round(top / step) + 1 }, (_, j) => j * step).map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="hlgrid"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmtInt(v)}</text>`).join("");
+  const ticks = d.days.map((_, i) => (n - 1 - i) % every ? "" : `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" class="hlgrid v"/><text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(dayF.format(date(i)))}</text>`).join("");
+  const path = (s) => s.v.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const lines = shown.map((s) => `${s.k === "all" ? `<path d="${path(s)}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z" fill="${s.c}" opacity=".14"/>` : ""}<path d="${path(s)}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/>
+    ${n <= 90 ? s.v.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.4" fill="${s.c}"/>`).join("") : ""}`).join("");
+  box.innerHTML = `<div class="hllegend">${series.map((s) => `<button type="button" data-line="${esc(s.k)}" aria-pressed="${!hidden.has(s.k)}"><i style="background:${s.c}"></i>${esc(s.name)}</button>`).join("")}</div>
+    <div class="hlchart"><svg class="hllines" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(t("adm.hl.daily"))}">${grid}${ticks}${lines}
+      <line class="hlguide" y1="${T}" y2="${H - B}" x1="-9" x2="-9"/><g class="hldots"></g><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg><div class="hltip" hidden></div></div>`;
+  box.querySelectorAll("[data-line]").forEach((b) => b.onclick = () => {
+    const k = b.dataset.line;
+    hidden.has(k) ? hidden.delete(k) : shown.length > 1 && hidden.add(k);
+    adLines(box, d, srcs, hidden);
+  });
+  const svg = box.querySelector("svg"), tip = box.querySelector(".hltip"), guide = svg.querySelector(".hlguide"), dots = svg.querySelector(".hldots");
+  svg.onmousemove = (e) => {
+    const r = zRect(svg), i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX / pageZoom() - r.left) * W / r.width - L) / ((W - L - R) / Math.max(1, n - 1)))));
+    guide.setAttribute("x1", x(i)), guide.setAttribute("x2", x(i));
+    dots.innerHTML = shown.map((s) => `<circle cx="${x(i)}" cy="${y(s.v[i])}" r="4.5" fill="${s.c}" stroke="var(--bg)" stroke-width="1.5"/>`).join("");
+    tip.innerHTML = `<b>${esc(longF.format(date(i)))}</b>${shown.map((s) => `<br><i class="hlsw" style="background:${s.c}"></i>${esc(s.name)}: <b>${fmtInt(s.v[i])}</b>`).join("")}`;
+    tip.hidden = !1;
+    const px = x(i) * r.width / W, w = tip.offsetWidth;
+    tip.style.left = (px + 14 + w > r.width ? px - 14 - w : px + 14) + "px", tip.style.top = "8px", tip.style.bottom = "auto";
+  };
+  svg.onmouseleave = () => (tip.hidden = !0, dots.innerHTML = "", guide.setAttribute("x1", -9), guide.setAttribute("x2", -9));
+}
 async function adData(box) {
+  const mode = store.get("hlmode") === "hour" ? "hour" : "day";
   const d = await AAPI("health"), H = 3600000, srcs = Object.keys(d.sources).sort((a, b) => (d.sources[b].week || 0) - (d.sources[a].week || 0));
   const ago = (ms) => ms ? `${fdate(ms)} · ${t("adm.hl.ago", { h: Math.max(0, Math.floor((d.now - ms) / H)) })}` : "—";
   // The bars grouped by day (Moscow time, as the site's dates): each day under its bars
@@ -27,7 +68,8 @@ async function adData(box) {
   };
   const hover = (e) => {
     const bar = e.target.closest(".hlbars i"), chart = e.target.closest(".hlchart");
-    if (!chart) return;
+    // The chart by day has its own hover (adLines).
+    if (!chart || chart.querySelector("svg")) return;
     const tip = chart.querySelector(".hltip");
     if (!bar) { tip.hidden = !0; return; }
     const at = +bar.dataset.at, day = bar.parentNode;
@@ -43,49 +85,11 @@ async function adData(box) {
       ${s.silence ? `<small class="muted">${t("adm.hl.silence", { h: s.silence })}</small>` : ""}</div>`;
   }).join("")}
     <div class="panel mgstat${d.stuck ? " bad" : ""}"><b class="num">${fmtInt(d.stuck)}</b><span>${t("adm.hl.stuck")}</span><small class="muted">${Object.entries(d.status).map(([k, n]) => `${esc(k)} ${fmtInt(n)}`).join(" · ")}</small></div></div>
-    ${srcs.map((k) => `<section class="panel mgbox"><div class="sec-h"><h2>${esc(AD_SRC[k] || k)}</h2><span class="muted small">${t("adm.hl.hourly")}</span></div>${bars(d.sources[k])}</section>`).join("")}
-    <section class="panel mgbox"><h2>${t("adm.hl.alerts")}</h2>
-      <p>${d.alerts.configured ? `✅ ${t("adm.hl.alertsOn")}` : `⚪ ${t("adm.hl.alertsOff")}`}</p>
-      ${Object.keys(d.alerts.state || {}).length ? `<p class="hlwarn">${t("adm.hl.silentNow", { s: Object.keys(d.alerts.state).map((k) => AD_SRC[k] || k).join(", ") })}</p>` : ""}
-      ${d.w3cSince ? `<p class="muted small">${t("adm.hl.w3cSince", { at: fdateFull(d.w3cSince) })}</p>` : ""}</section>
-    <section class="panel mgbox" id="hldm"></section>
-    <section class="panel mgbox"><h2>${t("adm.hl.notify")}</h2>${d.notify && d.notify.error ? `<p class="hlwarn">${t("adm.hl.notifyErr", { at: fdateFull(d.notify.at) })}</p><pre class="small">${esc(d.notify.error)}</pre>` : d.notify && d.notify.running ? `<p class="hlwarn">${t("adm.hl.notifyRunning", { at: fdateFull(d.notify.at) })}</p>` : d.notify ? `<p>${t("adm.hl.notifyRun", { at: fdateFull(d.notify.at), on: d.notify.on, news: d.notify.news, sent: d.notify.sent })}</p>
-      ${(d.notify.failed || []).length ? `<ul class="hlppl">${d.notify.failed.map((f) => `<li>${adWho(f.bt)}<span class="hlwarn small">${esc(f.why)}</span></li>`).join("")}</ul><p class="muted small">${t("adm.hl.notifyWhy")}</p>` : ""}`
-      : `<p class="muted">${t("adm.hl.notifyNone")}</p>`}</section>`;
+    <section class="panel mgbox"><div class="sec-h"><h2>${t("adm.hl.chart")}</h2><div class="filters seg" role="group" aria-label="${esc(t("adm.hl.chart"))}">
+      <button type="button" data-hlmode="day" aria-pressed="${mode === "day"}">${t("adm.hl.byDay")}</button><button type="button" data-hlmode="hour" aria-pressed="${mode === "hour"}">${t("adm.hl.byHour")}</button></div></div>
+      <p class="muted small">${t(mode === "day" ? "adm.hl.daily" : "adm.hl.hourly")}</p><div id="hlview">${mode === "hour" ? srcs.map((k) => `<h3>${esc(AD_SRC[k] || k)}</h3>${bars(d.sources[k])}`).join("") : ""}</div></section>`;
   box.onmouseover = hover;
   box.onmouseleave = () => box.querySelectorAll(".hltip").forEach((x) => (x.hidden = !0));
-  adDms($("#hldm"), d.alerts);
-}
-// The people who get the warnings in Discord direct messages: the admins add and remove them
-// and send a test; a person without Discord linked, or who turned them off, is shown so.
-function adDms(box, a) {
-  const admin = (ROLE_RANK[AUTH.user && AUTH.user.role] || 0) >= 2;
-  const why = (p) => p.off ? t("adm.hl.dmOff") : p.discord == null ? t("adm.hl.dmNoDiscord") : "Discord: " + esc(p.discord);
-  box.innerHTML = `<h2>${t("adm.hl.dm")}</h2><p>${a.dm ? "✅ " + t("adm.hl.dmOn") : "⚪ " + t("adm.hl.dmNoBot")}</p>
-    ${a.people.length ? `<ul class="hlppl">${a.people.map((p) => `<li>${adWho(p.bt)}<span class="${p.off || p.discord == null ? "hlwarn" : "muted"} small">${why(p)}</span>${admin ? `<button type="button" class="btn ghost2 small" data-rm="${esc(p.bt)}">${t("adm.hl.dmRemove")}</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted">${t("adm.hl.dmNone")}</p>`}
-    ${admin ? `<div class="hladd"><input id="hlbt" placeholder="${esc(t("adm.hl.dmAddPh"))}" autocomplete="off"><button type="button" class="btn ghost2" id="hladdb">${t("adm.hl.dmAdd")}</button>
-      ${a.dm && a.people.length ? `<button type="button" class="btn ghost2" id="hltest">${t("adm.hl.dmTest")}</button>` : ""}</div>` : ""}<p class="mgerr" role="alert" id="hlerr"></p>`;
-  const say = (e) => {
-    const k = e.message, own = t("adm.hl.err." + k);
-    $("#hlerr").textContent = own !== "adm.hl.err." + k ? own : t("adm.err." + k) !== "adm.err." + k ? t("adm.err." + k) : t("tl.err.other");
-  };
-  const set = async (bt, on) => {
-    try {
-      adDms(box, await AAPI("alerts", { battletag: bt, on }));
-    } catch (e) {
-      say(e);
-    }
-  };
-  box.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => set(b.dataset.rm, !1));
-  $("#hladdb") && ($("#hladdb").onclick = () => $("#hlbt").value.trim() && set($("#hlbt").value.trim(), !0));
-  $("#hltest") && ($("#hltest").onclick = async (e) => {
-    e.target.disabled = !0;
-    try {
-      const r = await AAPI("alerts/test", {});
-      $("#hlerr").textContent = r.people.map((p) => `${p.bt.split("#")[0]}: ${p.ok ? "✅" : "❌ " + t("adm.hl.why." + p.why)}`).join(" · ");
-    } catch (x) {
-      say(x);
-    }
-    e.target.disabled = !1;
-  });
+  mode === "day" && adLines($("#hlview"), d, srcs, new Set());
+  box.querySelectorAll("[data-hlmode]").forEach((b) => b.onclick = () => (store.set("hlmode", b.dataset.hlmode), adData(box)));
 }

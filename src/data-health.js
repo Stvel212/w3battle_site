@@ -8,7 +8,7 @@ import { DEFAULT_GAME } from './web-common.js';
 // secret DISCORD_ALERT_WEBHOOK; without it the page still shows everything.
 export const SILENCE_HOURS = Object.freeze({ w3c: 5, bot: 10 });
 const HOOK = /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,200}$/;
-const DAYS = 7, HOUR = 3600000, STATE_KEY = 'intake_alert';
+const DAYS = 7, DAYS_LONG = 60, HOUR = 3600000, STATE_KEY = 'intake_alert';
 
 export function alertHook(env) {
   const hook = String(env.DISCORD_ALERT_WEBHOOK || '').trim();
@@ -26,12 +26,19 @@ async function lastGames(db) {
 
 export async function dataHealth(db, env, now) {
   const since = new Date(now - DAYS * 86400000).toISOString().slice(0, 19).replace('T', ' ');
-  const [{ results }, last, state, imp] = await Promise.all([
+  // The games of each day (Moscow, as the site's dates) for the last 60 days, for the chart by day.
+  const daySince = new Date(now - (DAYS_LONG + 1) * 86400000).toISOString().slice(0, 19).replace('T', ' ');
+  const [{ results }, last, state, imp, perDay] = await Promise.all([
     db.prepare(`${visibleMatches}
       SELECT source,status,COALESCE(started_at,created_at) AS at FROM history
       WHERE REPLACE(REPLACE(COALESCE(started_at,created_at),'T',' '),'Z','')>=?`).bind(since).all(),
     lastGames(db), readState(db),
-    db.prepare('SELECT since FROM w3c_import_state WHERE id=1').first().catch(() => null)]);
+    db.prepare('SELECT since FROM w3c_import_state WHERE id=1').first().catch(() => null),
+    db.prepare(`${visibleMatches}
+      SELECT source,date(REPLACE(REPLACE(COALESCE(started_at,created_at),'T',' '),'Z',''),'+3 hours') AS day,COUNT(*) AS n FROM history
+      WHERE REPLACE(REPLACE(COALESCE(started_at,created_at),'T',' '),'Z','')>=? GROUP BY source,day`).bind(daySince).all()]);
+  const firstDay = new Date(now + 3 * HOUR - (DAYS_LONG - 1) * 86400000).toISOString().slice(0, 10);
+  const days = Array.from({ length: DAYS_LONG }, (_, i) => new Date(Date.parse(firstDay) + i * 86400000).toISOString().slice(0, 10));
   const start = Math.floor((now - DAYS * 86400000) / HOUR) * HOUR, hours = DAYS * 24 + 1;
   const sources = {}, status = {};
   let stuck = 0;
@@ -45,8 +52,15 @@ export async function dataHealth(db, env, now) {
     r.status === 'pending' && at < now - 6 * HOUR && stuck++;
   }
   for (const [k, at] of Object.entries(last)) (sources[k] ||= { hourly: Array(hours).fill(0), day: 0, week: 0 }).last = at;
+  for (const r of perDay.results) {
+    const i = days.indexOf(r.day);
+    if (i < 0) continue;
+    const s = sources[r.source] ||= { hourly: Array(hours).fill(0), day: 0, week: 0 };
+    (s.daily ||= Array(DAYS_LONG).fill(0))[i] = r.n;
+  }
+  for (const s of Object.values(sources)) s.daily ||= Array(DAYS_LONG).fill(0);
   for (const [k, s] of Object.entries(sources)) s.silence = SILENCE_HOURS[k] ?? null, s.silent = !!(s.silence && s.last && now - s.last > s.silence * HOUR);
-  return { now, start, hours, sources, status, stuck, w3cSince: imp?.since ? iso(imp.since) : null,
+  return { now, start, hours, days, sources, status, stuck, w3cSince: imp?.since ? iso(imp.since) : null,
     alerts: { configured: !!alertHook(env), dm: !!botToken(env), people: (await alertPeople(db)).map(({ discordId, ...p }) => p), state },
     notify: await readSetting(db, 'discord_notify_run', null) };
 }

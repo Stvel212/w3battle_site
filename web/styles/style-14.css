@@ -156,6 +156,16 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .hlaxis span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
 .hlaxis span.hlmax b{color:var(--ember)}
 .hltip{position:absolute;bottom:100%;z-index:5;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:12px;line-height:1.45;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.hllines{display:block;width:100%;height:auto;overflow:visible}
+.hllines text{fill:var(--muted);font-size:11px}
+.hllines .hlgrid{stroke:var(--line);stroke-width:1;opacity:.7}
+.hllines .hlgrid.v{stroke-dasharray:3 4;opacity:.45}
+.hllines .hlguide{stroke:var(--fg);stroke-width:1;opacity:.35}
+.hllegend{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.hllegend button{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--fg);font:inherit;font-size:12px;cursor:pointer}
+.hllegend button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.hllegend i,.hltip .hlsw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.hllegend i{margin:0}
 .mgstat.bad{border-color:var(--bad)}
 .hlwarn{color:var(--bad)}
 .bdcst{margin:6px 0 0;color:var(--fg)}

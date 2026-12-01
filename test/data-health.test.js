@@ -21,6 +21,10 @@ test("the staff see how the games come in, and Discord hears when a source goes 
   assert.deepEqual([h.sources.bot.week, h.sources.bot.day, h.sources.w3c.week, h.sources.w3c.day], [2, 1, 1, 1], "only the last week counted");
   assert.deepEqual([h.sources.bot.silent, h.sources.w3c.silent, h.alerts.configured], [true, false, false]);
   assert.equal(h.sources.bot.hourly.reduce((a, b) => a + b, 0), 2);
+  // By day for 60 days (Moscow): the older W3Champions game is in it too, each on its own day.
+  assert.equal(h.days.length, 60);
+  assert.equal(h.days.at(-1), "2026-11-10");
+  assert.deepEqual([h.sources.bot.daily.at(-1), h.sources.bot.daily.at(-2), h.sources.w3c.daily.reduce((a, b) => a + b, 0), h.sources.w3c.daily.at(-9)], [1, 1, 2, 1]);
 
   const sent = [], send = async (url, text) => sent.push([url, text]);
   assert.deepEqual(await checkIntake(e.DB, {}, now, send), [], "no webhook, no message");

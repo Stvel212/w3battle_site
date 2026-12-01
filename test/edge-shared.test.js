@@ -7,7 +7,8 @@ import { environment, request } from "./helpers.js";
 // and a count of the statements the database is asked to run.
 async function shared(t) {
   const store = new Map(), previous = globalThis.caches, clock = Date.now;
-  let now = clock();
+  // Before the first season: from 1 December the site checks for a new season on a request, a read these tests do not count.
+  let now = Date.UTC(2026, 10, 28, 12);
   globalThis.caches = { default: {
     match: async (key) => store.get(key.url)?.clone(),
     put: async (key, response) => { store.set(key.url, response); },

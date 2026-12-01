@@ -5,6 +5,8 @@ import { digest } from '../src/http.js';
 import { forumEnvironment } from './web-forum-fixture.js';
 
 test('forum contracts work through the Worker, verified sessions and fresh request contexts', async t => {
+  // Before the first season, whose check on a request needs tables the forum's database leaves out.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 28, 12) });
   const env = await forumEnvironment(t);
   const token = 'forum-integration-session'.padEnd(43, '_');
   env.db.prepare('INSERT INTO web_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)')

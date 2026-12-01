@@ -44,6 +44,8 @@ async function ladderGame(env, id, winner) {
 }
 
 async function seasonEnvironment(t) {
+  // The site checks for a new season on every request by the real clock: the tests start on 28 November.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 10, 28, 12) });
   const env = await environment(t);
   // The helpers take the seasons out so no other test depends on the day it runs; put them back.
   const start = seasonStarts[0];
@@ -239,7 +241,7 @@ test('the first API request at UTC midnight (03:00 Moscow) resets both pools and
   await seasonZero(env,setClock);
   const total=env.db.prepare('SELECT COUNT(*) n FROM mmr_events').get().n;
   const allTime=env.db.prepare('SELECT wins,losses,w3c_wins,w3c_losses FROM players ORDER BY battletag').all();
-  t.mock.timers.enable({apis:['Date'],now:DEC1-1});
+  t.mock.timers.setTime(DEC1-1);
   const get=async path=>{const r=await worker.fetch(request(path),env);assert.equal(r.status,200,await r.clone().text());return r.json();};
   assert.notEqual((await get('/v1/players?battletag=Alpha%231234')).mmr_exact,1500);
   t.mock.timers.setTime(DEC1);
@@ -279,7 +281,7 @@ test('a lobby packet refreshes at the boundary while its result ticket remains v
   const {env,setClock}=await seasonEnvironment(t);
   await seasonZero(env,setClock);
   env.db.exec("INSERT OR REPLACE INTO ranked_maps(name,versions,session) VALUES('Survival Chaos Reforged 1.59a Ranked','1.59a','mmr')");
-  t.mock.timers.enable({apis:['Date'],now:DEC1-600000});
+  t.mock.timers.setTime(DEC1-600000);
   const body={match_id:'season-packet-before',map_name:'Survival Chaos Reforged 1.59a Ranked',map_version:'1.59a',packet_version:4,players:tags.map((battletag,slot)=>({slot,battletag}))};
   const r=await send(env,'/v1/ladder/sessions',body);assert.equal(r.status,201,await r.clone().text());const old=await r.json();
   assert.equal(old.expires_at-3600,DEC1/1000,'the installed bot uses a one-hour preparation margin');

@@ -105,10 +105,10 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .modalso label { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .modmuted { margin: 0; color: var(--bad); }
 /* The queue's card: a stripe in the status' colour; its parts under small headings. */
-html .modlist > .panel.modcard.st-new { border-left: 4px solid var(--bad); }
-html .modlist > .panel.modcard.st-work { border-left: 4px solid var(--gold); }
-html .modlist > .panel.modcard.st-resolved { border-left: 4px solid var(--good, #4cc38a); }
-html .modlist > .panel.modcard.st-rejected { border-left: 4px solid var(--line); }
+html .modlist > .panel.modcard.mst-new { border-left: 4px solid var(--bad); }
+html .modlist > .panel.modcard.mst-work { border-left: 4px solid var(--gold); }
+html .modlist > .panel.modcard.mst-resolved { border-left: 4px solid var(--good, #4cc38a); }
+html .modlist > .panel.modcard.mst-rejected { border-left: 4px solid var(--line); }
 .modsec { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .modsec-h { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .modsec > p { margin: 0; }
@@ -159,10 +159,10 @@ html .modlist > .panel.modcard.st-rejected { border-left: 4px solid var(--line);
 
 /* A report as its author sees it (My reports): the player and the status on top, the details in one line, then the text and the answer. */
 #modmine .modcard.modown { gap: 12px; padding: 16px 18px; border-left-width: 4px; }
-#modmine .modown.st-new { border-left-color: var(--bad); }
-#modmine .modown.st-work { border-left-color: var(--gold); }
-#modmine .modown.st-resolved { border-left-color: var(--good, #4cc38a); }
-#modmine .modown.st-rejected { border-left-color: var(--line); }
+#modmine .modown.mst-new { border-left-color: var(--bad); }
+#modmine .modown.mst-work { border-left-color: var(--gold); }
+#modmine .modown.mst-resolved { border-left-color: var(--good, #4cc38a); }
+#modmine .modown.mst-rejected { border-left-color: var(--line); }
 .modown-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .modown-who { display: grid; gap: 2px; min-width: 0; }
 .modown-cap { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }

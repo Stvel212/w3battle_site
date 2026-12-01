@@ -307,7 +307,7 @@ const modRulesText = (rules) => lang === "ru" ? rules.ru || rules.en : rules.en 
 // The player reported first and large with the status beside it, then the report's details in one quiet line,
 // what the author wrote and the staff's answer each under its own heading; a stripe in the status' colour.
 function modOwnCard(r) {
-  return `<article class="modcard modown st-${esc(r.status)}">
+  return `<article class="modcard modown mst-${esc(r.status)}">
     <div class="modown-top"><div class="modown-who"><span class="modown-cap">${modT("reportOn")}</span><span class="modown-name">${modPlayer(r.target)}</span></div>${modStatus(r.status)}</div>
     <div class="modown-meta"><span class="muted">#${r.id}</span>${modPlatform(r.platform)}${modReason(r.reason)}<span class="muted modcard-d">${modDay(r.created)}</span></div>
     <div class="modown-part"><span class="modown-cap">${modT("yourText")}</span><p class="modtext">${esc(r.text)}</p>

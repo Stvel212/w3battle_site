@@ -91,7 +91,13 @@ function modReplayField(form) {
     l.hidden = l.dataset.rp !== form.elements.platform.value;
     l.dataset.rp === "bnet" && (form.elements.replayfile.required = !l.hidden);
   });
-  form.elements.platform.addEventListener("change", show), form.addEventListener("reset", () => setTimeout(show)), show();
+  // The chosen file's name in the site's language, in place of the browser's own words.
+  const file = form.elements.replayfile, name = form.querySelector(".modfile-name"), named = () => {
+    const chosen = file.files[0];
+    name.textContent = chosen ? chosen.name : modT("noFile"), name.classList.toggle("muted", !chosen);
+  };
+  file.addEventListener("change", named);
+  form.elements.platform.addEventListener("change", show), form.addEventListener("reset", () => setTimeout(() => (show(), named()))), show();
 }
 // Before a Battle.net report is filed: its .w3g goes up, and the report names what came back.
 async function modReplayStage(form) {

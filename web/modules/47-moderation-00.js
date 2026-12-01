@@ -210,6 +210,8 @@ const MOD_COPY = {
   replay: ["Реплей", "Replay"],
   replayLink: ["Ссылка на реплей W3Champions (необязательно)", "A link to the W3Champions replay (optional)"],
   replayFile: ["Реплей игры, файл .w3g (обязательно)", "The game's replay, a .w3g file (required)"],
+  pickFile: ["Выбрать файл", "Choose file"],
+  noFile: ["Файл не выбран", "No file chosen"],
   replayFileTip: ["Папка Replays в документах Warcraft III, до 16 МБ", "The Replays folder in your Warcraft III documents, up to 16 MB"],
   replayGone: ["файл удалён через 3 месяца после решения", "the file was removed three months after the decision"],
   sending: ["Отправляем…", "Sending…"],
@@ -336,7 +338,7 @@ async function modReportTab(box, here, target, gameId) {
         <label class="tf"><span>${modT("reason")}</span><select name="reason" required><option value="">${modT("choose")}</option>${MOD_REASONS.map((k) => `<option value="${k}"${k === asked ? " selected" : ""}>${modT("r." + k)}</option>`).join("")}</select></label>
         <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}" value="${esc(outsider ? "" : gameId || "")}"></label>
         <label class="tf modwide" data-rp="w3c"><span>${modT("replayLink")}</span><input name="replay" type="url" maxlength="500" autocomplete="off" placeholder="https://w3champions.com/match/…"></label>
-        <label class="tf modwide" data-rp="bnet"><span>${modT("replayFile")}</span><input name="replayfile" type="file" accept=".w3g"><small class="muted">${modT("replayFileTip")}</small></label>
+        <label class="tf modwide" data-rp="bnet"><span>${modT("replayFile")}</span><span class="modfile"><input name="replayfile" type="file" accept=".w3g" class="modfile-in"><span class="btn ghost2 small modfile-btn" aria-hidden="true">${modT("pickFile")}</span><span class="modfile-name muted">${modT("noFile")}</span></span><small class="muted">${modT("replayFileTip")}</small></label>
         <label class="tf modwide"><span>${modT("text")}</span><textarea name="text" rows="5" minlength="10" maxlength="2000" required placeholder="${esc(modT("textPh"))}"></textarea></label>
         <div class="modsend modwide"><span class="muted small">${modT("limit", { n: d.perDay })}</span><p class="modmsg" role="status"></p><button type="submit" class="btn primary">${modT("send")}</button></div>
       </form></section>

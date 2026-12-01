@@ -79,7 +79,9 @@ async function readBody(request) {
 
 // The file's bytes, checked as a replay and read: its players and its chat, as JSON for the database.
 async function readReplay(ctx) {
-  const bytes = await readBody(ctx.request);
+  return replayChat(await readBody(ctx.request));
+}
+async function replayChat(bytes) {
   if (bytes.length < 68 || new TextDecoder('latin1').decode(bytes.subarray(0, MAGIC.length)) !== MAGIC) throw new ApiError(415, 'replay_type');
   let game;
   try {
@@ -159,10 +161,34 @@ async function seenReport(ctx, id, reach, columns) {
 }
 
 // GET /moderation/replay/N/chat: the replay's chat, to those who may see the report; it stays when the file is gone.
+// A W3Champions report without a file: the chat of the game's replay, which W3Champions keeps, read once
+// when it is first asked for and kept with the report from then on. The game is the one the report names
+// (its import) or the one its link points to.
+export const W3C_REPLAYS = 'https://website-backend.w3champions.com/api/replays/';
+const W3C_TRIES_AN_HOUR = 30;
 export async function reportReplayChat(ctx, id, reach) {
-  const row = await seenReport(ctx, id, reach, 'r.target,(SELECT chat FROM web_mod_replay_chats WHERE report_id=r.id) AS chat');
-  if (!row?.chat) throw new ApiError(404, 'replay_not_found');
-  return { target: row.target, ...JSON.parse(row.chat) };
+  const row = await seenReport(ctx, id, reach, `r.id,r.target,r.platform,r.replay_link,r.replay_key,
+    (SELECT w.w3c_id FROM w3c_imports w WHERE w.match_id=r.match_id) AS w3c_id,(SELECT chat FROM web_mod_replay_chats WHERE report_id=r.id) AS chat`);
+  if (row?.chat) return { target: row.target, ...JSON.parse(row.chat) };
+  const w3c = row && row.platform === 'w3c' && !row.replay_key
+    && (row.w3c_id || /(?:^|[/=])([0-9a-f]{24})(?:$|[/?#&])/i.exec(row.replay_link || '')?.[1]?.toLowerCase());
+  if (!w3c) throw new ApiError(404, 'replay_not_found');
+  await rateLimit(ctx, 'mod_w3c_replay', W3C_TRIES_AN_HOUR, 3600000);
+  let response;
+  try {
+    response = await fetch(W3C_REPLAYS + w3c, { headers: { 'User-Agent': 'w3battle-site' } });
+  } catch {
+    throw new ApiError(404, 'replay_not_found');
+  }
+  if (!response.ok || Number(response.headers.get('Content-Length')) > REPORT_REPLAY_MAX) {
+    await response.body?.cancel().catch(() => {});
+    throw new ApiError(404, 'replay_not_found');
+  }
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length > REPORT_REPLAY_MAX) throw new ApiError(404, 'replay_not_found');
+  const { chat } = await replayChat(bytes);
+  await ctx.db.batch([ctx.db.prepare('INSERT OR IGNORE INTO web_mod_replay_chats(report_id,chat) VALUES(?,?)').bind(row.id, chat)]);
+  return { target: row.target, ...JSON.parse(chat) };
 }
 
 // GET /moderation/replay/N: the file, to the staff who may see the report and to its author.

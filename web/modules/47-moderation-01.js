@@ -13,7 +13,7 @@ function modQueueCard(r) {
     rejected: [b("rejected", "saveAnswer", "ghost"), b("new", "reopen", "ghost")] }[r.status];
   // The card in parts under small headings: the report, what proves it, the player's past, the decision.
   // A stripe on the left in the status' colour.
-  const proof = `${r.match ? `${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a>` : ""}${modReplay(r)}`;
+  const proof = `${r.match ? `<span>${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a> <button type="button" class="btn ghost modchatbtn" data-modgame="${esc(r.match)}" aria-expanded="false">${modT("gameShow")}</button></span>` : ""}${modReplay(r)}${modW3cChat(r)}`;
   return `<article class="panel modcard st-${esc(r.status)}" data-id="${r.id}">
     <div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
       ${modReason(r.reason)}<span class="small">${modT("from", { who: modPlayer(r.by) })}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>

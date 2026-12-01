@@ -31,7 +31,9 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-chat]");
   if (!b) return;
   const host = b.closest("p") || b.parentElement, next = host.nextElementSibling;
-  if (next && next.classList.contains("modchat")) {
+  // A chat that did not load (W3Champions without the file yet) is asked for again.
+  next && next.classList.contains("modchat") && next.dataset.failed && next.remove();
+  if (next && next.isConnected && next.classList.contains("modchat")) {
     next.hidden = !next.hidden, b.setAttribute("aria-expanded", String(!next.hidden));
     return;
   }
@@ -49,7 +51,32 @@ document.addEventListener("click", async (e) => {
     };
     draw();
   } catch (err) {
-    box.innerHTML = `<p class="small modwarn">${MODERR(err)}</p>`;
+    box.innerHTML = `<p class="small modwarn">${MODERR(err)}</p>`, box.dataset.failed = "1";
   }
   host.after(box), b.setAttribute("aria-expanded", "true"), b.disabled = !1;
+});
+
+// The reported game opened in the card: when and how long, the version and the status, and the players' table of its page.
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-modgame]");
+  if (!b) return;
+  const host = b.closest(".modsec") || b.parentElement, open = host.querySelector(".modgame");
+  if (open) {
+    open.hidden = !open.hidden, b.setAttribute("aria-expanded", String(!open.hidden)), b.textContent = modT(open.hidden ? "gameShow" : "gameHide");
+    return;
+  }
+  b.disabled = !0;
+  const box = document.createElement("div"), id = b.dataset.modgame;
+  box.className = "modgame";
+  try {
+    await loadMatches();
+    let m = MS.list.find((x) => x.id === id);
+    !m && !MS.done && (await loadMatches(!0), m = MS.list.find((x) => x.id === id));
+    const rc = m && m.status === "validated" ? await loadRating(m.id).catch(() => null) : null;
+    box.innerHTML = m ? `<div class="modgame-kv small"><span>${fmtDate(m.start)}</span><span>${fmtDur(m.dur, m.durApprox)}</span><span>v${esc(verLabel(m.ver))}</span>${statusPill(m.status)}<a href="${href("match", m.id)}">${modT("gameOpen")}</a></div>
+      ${m.hasStats ? "" : `<p class="small muted">${t("match.noStats")}</p>`}${matchPlayersTable(m, rc)}` : `<p class="small muted">${modT("gameMissing")}</p>`;
+  } catch (err) {
+    box.innerHTML = `<p class="small modwarn">${MODERR(err)}</p>`;
+  }
+  host.append(box), b.setAttribute("aria-expanded", "true"), b.textContent = modT("gameHide"), b.disabled = !1;
 });

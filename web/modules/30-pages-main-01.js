@@ -177,19 +177,7 @@ pages.matches = async function() {
     return;
   }
   matchPool(m) === "w3c" && await loadLadderPool("w3c").catch(() => null);
-  const mmr = lobbyMmr(m), rc = m.status === "validated" ? await loadRating(m.id) : null, rcCell = (p) => {
-    const v = rc && rc[p.slot];
-    return v ? `<span class="mmrcell"><span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}</span>` : `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`;
-  }, rows = m.players.map((p) => `<tr data-go="${href("player", p.tag)}" tabindex="0">
-    <td data-label="${esc(t("match.place"))}">${placeBadge(p.place)}</td>
-    <td data-label="${esc(t("match.player"))}"><span class="who"><b>${playerLabel(p.tag)}</b><span class="tag">${tagNum(p.tag)}</span></span><div class="muted small">${esc(t("regions." + regionKey(p.region)))}${poolLb(m) ? ((r) => r ? ` · MMR ${r.mmr}` : "")(poolLb(m).find((x) => sameTag(x.tag, p.tag))) : ""}</div></td>
-    <td data-label="${esc(t("match.race"))}">${p.race ? `<span class="who">${icon(p.race, 32)}<span>${esc(codeName(p.race))}${p.rerolls ? `<div class="muted small">${t("match.from", { r: esc(codeName(p.initRace)) })}</div>` : ""}</span></span>` : "—"}</td>
-    <td data-label="${esc(t("match.bonus"))}"><div class="named">${p.bonus.length ? p.bonus.map((b, i) => b ? `<span class="nm">${icon(b, 32, bonusTitle(b, i))}<span>${esc(codeName(b))}<div class="muted small">${bonusHow(i)}</div></span></span>` : "").join("") : "—"}</div></td>
-    <td data-label="${esc(t("match.aura"))}">${p.aura ? `<span class="nm">${icon(p.aura, 32)}<span>${esc(codeName(p.aura))}</span></span>` : "—"}</td>
-    <td data-label="${esc(t("match.ult"))}">${p.ult ? `<span class="nm">${icon(p.ult, 32)}<span>${esc(codeName(p.ult))}</span></span>` : `<span class="muted small">${t("lo.noUlt")}</span>`}</td>
-    <td class="n num hide-sm" data-label="${esc(t("match.alive"))}">${p.alive ? fmtDur(p.alive) : "—"}</td>
-    <td data-label="${esc(t("match.result"))}"><div class="rescell">${p.result === "WIN" ? `<span class="res-w">${t("match.win")}</span>` : p.result === "LOSS" ? `<span class="res-l">${t("match.loss")}</span>` : "—"}${rcCell(p)}${w3cBadge(p.w3c)}</div></td>
-  </tr>`).join(""), lifeMax = Math.max(...m.players.map((p) => p.alive || 0), m.dur || 0), life = m.hasStats && lifeMax ? `<section><div class="sec-h"><h2>${t("match.life")}</h2></div><div class="panel life">${m.players.map((p) => `
+  const mmr = lobbyMmr(m), rc = m.status === "validated" ? await loadRating(m.id) : null, lifeMax = Math.max(...m.players.map((p) => p.alive || 0), m.dur || 0), life = m.hasStats && lifeMax ? `<section><div class="sec-h"><h2>${t("match.life")}</h2></div><div class="panel life">${m.players.map((p) => `
     <div class="lrow"><span class="lname">${placeBadge(p.place)}${p.race ? icon(p.race, 24) : ""}<b>${playerLabel(p.tag)}</b></span>
       <span class="ltrack"><i style="width:${(p.alive || 0) / lifeMax * 100}%"></i></span><span class="num muted">${fmtDur(p.alive)}</span></div>`).join("")}</div></section>` : "";
   app.innerHTML = `<div class="wrap"><main class="page">
@@ -204,12 +192,30 @@ pages.matches = async function() {
     </div>
     <div id="mannul"></div>
     ${m.hasStats ? "" : `<p class="note">${t("match.noStats")}</p>`}
-    <div class="panel tablewrap match-players"><table class="mtable"><thead><tr>
-      <th>${t("match.place")}</th><th>${t("match.player")}</th><th>${t("match.race")}</th><th>${t("match.bonus")}</th><th>${t("match.aura")}</th><th>${t("match.ult")}</th>
-      <th class="n hide-sm">${t("match.alive")}</th><th>${t("match.result")} · MMR</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${matchPlayersTable(m, rc)}
     ${life}
   </main></div>`, matchAnnulPanel(m);
 };
+// The players of a game in a table: place, race, bonuses, aura, ultimate, time alive, result and the rating's change.
+// On the game's page and under a report in the moderation queue (web/modules/47-moderation-01.js).
+function matchPlayersTable(m, rc) {
+  const rcCell = (p) => {
+    const v = rc && rc[p.slot];
+    return v ? `<span class="mmrcell"><span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}</span>` : `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`;
+  }, rows = m.players.map((p) => `<tr data-go="${href("player", p.tag)}" tabindex="0">
+    <td data-label="${esc(t("match.place"))}">${placeBadge(p.place)}</td>
+    <td data-label="${esc(t("match.player"))}"><span class="who"><b>${playerLabel(p.tag)}</b><span class="tag">${tagNum(p.tag)}</span></span><div class="muted small">${esc(t("regions." + regionKey(p.region)))}${poolLb(m) ? ((r) => r ? ` · MMR ${r.mmr}` : "")(poolLb(m).find((x) => sameTag(x.tag, p.tag))) : ""}</div></td>
+    <td data-label="${esc(t("match.race"))}">${p.race ? `<span class="who">${icon(p.race, 32)}<span>${esc(codeName(p.race))}${p.rerolls ? `<div class="muted small">${t("match.from", { r: esc(codeName(p.initRace)) })}</div>` : ""}</span></span>` : "—"}</td>
+    <td data-label="${esc(t("match.bonus"))}"><div class="named">${p.bonus.length ? p.bonus.map((b, i) => b ? `<span class="nm">${icon(b, 32, bonusTitle(b, i))}<span>${esc(codeName(b))}<div class="muted small">${bonusHow(i)}</div></span></span>` : "").join("") : "—"}</div></td>
+    <td data-label="${esc(t("match.aura"))}">${p.aura ? `<span class="nm">${icon(p.aura, 32)}<span>${esc(codeName(p.aura))}</span></span>` : "—"}</td>
+    <td data-label="${esc(t("match.ult"))}">${p.ult ? `<span class="nm">${icon(p.ult, 32)}<span>${esc(codeName(p.ult))}</span></span>` : `<span class="muted small">${t("lo.noUlt")}</span>`}</td>
+    <td class="n num hide-sm" data-label="${esc(t("match.alive"))}">${p.alive ? fmtDur(p.alive) : "—"}</td>
+    <td data-label="${esc(t("match.result"))}"><div class="rescell">${p.result === "WIN" ? `<span class="res-w">${t("match.win")}</span>` : p.result === "LOSS" ? `<span class="res-l">${t("match.loss")}</span>` : "—"}${rcCell(p)}${w3cBadge(p.w3c)}</div></td>
+  </tr>`).join("");
+  return `<div class="panel tablewrap match-players"><table class="mtable"><thead><tr>
+      <th>${t("match.place")}</th><th>${t("match.player")}</th><th>${t("match.race")}</th><th>${t("match.bonus")}</th><th>${t("match.aura")}</th><th>${t("match.ult")}</th>
+      <th class="n hide-sm">${t("match.alive")}</th><th>${t("match.result")} · MMR</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function timeline(m) {
   const KEY = /* @__PURE__ */ new Set(["INITIAL_RACE", "REPICK_RACE", "RACE_BAN", "PICK_BONUS", "PICK_AURA", "PICK_ULTIMATE", "USE_ULTIMATE", "HERO_BUY", "UP_FORT2", "UP_FORT3", "UP_BARRACK2", "UP_BARRACK3", "UP_BARRACK4"]), slotTag = {};
   m.players.forEach((p) => slotTag[p.slot] = p.tag);

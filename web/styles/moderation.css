@@ -179,3 +179,9 @@ html .modlist > .panel.modcard.st-rejected { border-left: 4px solid var(--line);
 .modown-part p { margin: 0; overflow-wrap: anywhere; }
 .modown-answer { padding: 10px 14px; border-left: 3px solid var(--ember); border-radius: 0 8px 8px 0; background: var(--surface-2); }
 @media (max-width: 600px) { .modown-meta .modcard-d { margin-left: 0; } }
+
+/* The reported game opened under the evidence: its facts in a line and the players' table of its page. */
+.modgame { display: grid; gap: 8px; margin-top: 8px; }
+.modgame-kv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--muted); }
+.modgame-kv a { margin-left: auto; }
+.modgame .match-players { margin: 0; }

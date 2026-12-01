@@ -169,3 +169,31 @@ test('the staff\'s statistics: decisions, punishments, appeals answered and over
   assert.deepEqual(d.auto, { given: 0, cancelled: 0 });
   assert.equal((await stats('admin', '?days=0')).days, 0);
 });
+
+test('a W3Champions report\'s chat comes from the game\'s replay on W3Champions, read once and kept', async t => {
+  const env = await fixture(t);
+  const id = '6745a1b2c3d4e5f6a7b8c9d0', said = [[1000, 3, 0, 'gg noobs']];
+  const asked = [];
+  let answer = () => new Response(chatReplay(said), { status: 200 });
+  t.mock.method(globalThis, 'fetch', async (url, init) => (asked.push([String(url), init.headers['User-Agent']]), answer()));
+  const r = (await (await post(env, 'alice', 'report', { ...report, platform: 'w3c', replay: `https://w3champions.com/match/${id}` })).json()).report;
+  // W3Champions without the file yet: nothing kept, asked again later.
+  answer = () => new Response('', { status: 404 });
+  const missing = await call(env, `/moderation/replay/${r.id}/chat`, { user: 'moderator' });
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).error, 'replay_not_found');
+  answer = () => new Response(chatReplay(said), { status: 200 });
+  const chat = await (await call(env, `/moderation/replay/${r.id}/chat`, { user: 'moderator' })).json();
+  assert.deepEqual(chat.chat, [[1000, 3, 0, 'gg noobs']]);
+  assert.equal(chat.target, 'bob#1234');
+  assert.deepEqual(asked, [[`https://website-backend.w3champions.com/api/replays/${id}`, 'w3battle-site'],
+    [`https://website-backend.w3champions.com/api/replays/${id}`, 'w3battle-site']]);
+  assert.equal((await call(env, `/moderation/replay/${r.id}/chat`, { user: 'alice' })).status, 200);
+  assert.equal(asked.length, 2, 'kept with the report');
+  assert.equal((await call(env, `/moderation/replay/${r.id}/chat`, { user: 'bob' })).status, 404);
+  assert.equal(asked.length, 2, 'not fetched for one who may not see the report');
+  // A report naming neither the game nor its link has no replay to ask for.
+  const b = (await (await post(env, 'admin', 'report', { ...report, platform: 'w3c' })).json()).report;
+  assert.equal((await call(env, `/moderation/replay/${b.id}/chat`, { user: 'moderator' })).status, 404);
+  assert.equal(asked.length, 2);
+});

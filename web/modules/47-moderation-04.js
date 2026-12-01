@@ -85,6 +85,10 @@ function modReplay(r, tag = "span") {
   const chat = p.file && p.chat != null ? p.chat ? ` <button type="button" class="btn ghost modchatbtn" data-chat="${r.id}" aria-expanded="false">${modT("chatShow", { n: p.chat })}</button>` : ` <span class="muted">· ${modT("chatNone")}</span>` : "";
   return `<${tag} class="small modreplay">${modT("replay")}: ${what}${chat}</${tag}>`;
 }
+// A W3Champions game keeps its replay there: its chat is read from it when the button asks (a Battle.net
+// report brings its own file, whose chat stands by the file).
+const modW3cChat = (r) => r.platform === "w3c" && !(r.replay && r.replay.file) && (r.match || r.replay && r.replay.link)
+  ? `<span class="small">${modT("chat")}: <button type="button" class="btn ghost modchatbtn" data-chat="${r.id}" aria-expanded="false">${modT("chatW3c")}</button></span>` : "";
 // The form's replay field follows the platform chosen: a link for W3Champions, a file for Battle.net, which it needs.
 function modReplayField(form) {
   const show = () => form.querySelectorAll("[data-rp]").forEach((l) => {

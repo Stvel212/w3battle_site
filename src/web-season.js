@@ -78,7 +78,7 @@ async function seasonStandings(ctx) {
   for (const p of players) p.rank = p.games >= SEASON_POLICY.minGames ? ++rank : null;
   return JSON.stringify({ ...(season ? { season: season.season, name: season.name } : { year, quarter }), from, to, pool, game: ctx.game, matches: row.matches,
     pendingMatches: row.pendingMatches, computedAt: ctx.now, players,
-    policy: { ...SEASON_POLICY, tzOffsetHours: bySeason ? 3 : SEASON_POLICY.tzOffsetHours, start: row.initial, model: row.model } });
+    policy: { ...SEASON_POLICY, start: row.initial, model: row.model } });
   }));
 }
 

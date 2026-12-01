@@ -100,6 +100,8 @@ test('seasons by number: 0, the test one, is all history validated before 1 Dece
   assert.equal(zero.body.matches, 2);
   const one = await call(env, '/season/standings?season=1');
   assert.equal(one.body.name, 'winter'); assert.equal(one.body.matches, 1);
+  // The page refuses any other policy (web/modules/34-seasons-00-api.js): the season's table showed an error on 1.12.
+  assert.deepEqual([one.body.policy.minGames, one.body.policy.tzOffsetHours], [3, 0]);
   assert.equal(one.body.from, Date.UTC(2026, 11, 1)); assert.equal(one.body.to, Date.UTC(2027, 1, 28, 21));
   for (const bad of ['season=2', 'season=-1', 'season=x', 'season=1.5'])
     assert.equal((await call(env, '/season/standings?' + bad)).status, 400, bad);

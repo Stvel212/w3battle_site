@@ -8,11 +8,13 @@ function racePickerPanel(sel, onPick) {
 }
 pages.matches = async function() {
   clearInterval(matchRefreshTimer);
+  // W3Champions has no custom games here: its rating shows its games only, without the switch.
+  POOL.cur === "w3c" && MF.kind === "custom" && (MF.kind = "games");
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("matches.title")}</h1><p>${t("matches.sub")}</p></header>
     ${snapNote()}<div id="mnote"></div>
     ${poolSwitch()}
-    <div class="poolbar"><span class="seg" id="mkind" role="tablist">${["games", "custom"].map((k) => `<button type="button" role="tab" data-k="${k}" aria-selected="${MF.kind === k}" aria-pressed="${MF.kind === k}">${t("matches.kinds." + k)}</button>`).join("")}</span></div>
+    <div class="poolbar"${POOL.cur === "w3c" ? " hidden" : ""}><span class="seg" id="mkind" role="tablist">${["games", "custom"].map((k) => `<button type="button" role="tab" data-k="${k}" aria-selected="${MF.kind === k}" aria-pressed="${MF.kind === k}">${t("matches.kinds." + k)}</button>`).join("")}</span></div>
     ${MF.kind === "custom" ? `<p class="muted small">${t("matches.customNote")}</p>` : ""}
     <section class="panel mfilter">
       <div class="mf-row">

@@ -87,6 +87,8 @@ function labRaceBody(code, pack, R, B, A, S) {
     if (un && bn.length > un.length && bn.toLowerCase().endsWith(un.toLowerCase()) && (ic[x.id] || ic[x.id + "-1"])) return { ...x.unit, id: x.id, icon: x.id, name: bn, by: x };
     return ic[x.unit.id] || ic[x.unit.id + "-1"] ? { ...x.unit, by: x } : { ...x.unit, id: x.id, icon: x.unit.id, by: x };
   });
+  // The units a unique bonus brings (Vulpera's Altar of Gold: the Golden Gargantuan), after them.
+  (d.bonuses || []).forEach((x) => (x.units || []).forEach((u) => extra.push({ ...u, by: x, unique: !0 })));
   // A hero a bonus brings stands among the bonus units, not the race's heroes, and
   // names the hero it replaces (Nefarian replaces Ashmaw, Maxnar's title).
   const brought = new Set((d.bonuses || []).map((x) => x.unit && x.unit.id).filter(Boolean)), ownHeroes = (d.heroes || []).filter((h) => !brought.has(h.id));
@@ -119,7 +121,7 @@ function labRaceBody(code, pack, R, B, A, S) {
     return names.map((w) => byName.get(w)).filter(Boolean);
   };
   (d.bonuses || []).forEach((x) => LAB.rel[x.id] = [x.id, ...new Set([...(x.relatedID || []), ...usedUps(x),
-    ...(x.unit ? [x.unit.id, ...(x.unit.upgrades || [])] : []), ...dops.filter((u) => (x.relatedID || []).includes(u.research)).map((u) => u.id)])]);
+    ...(x.unit ? [x.unit.id, ...(x.unit.upgrades || [])] : []), ...(x.units || []).map((u) => u.id), ...dops.filter((u) => (x.relatedID || []).includes(u.research)).map((u) => u.id)])]);
   // Draconid's Dragon Aspects (1.59 on): the pick decides the Special Unit and one Tower
   // upgrade, and each lights the other two.
   const aspects = d.aspects || [], sus = aspects.filter((a) => a.unit).map((a) => ({ ...a.unit, aspect: a }));
@@ -161,8 +163,9 @@ function labRaceBody(code, pack, R, B, A, S) {
           const by = upAll.find((x) => x.id === u.research);
           return labIco(pack, u, unit(u) + `<p class="note">${t(by ? "lab.extraBy" : "lab.extra", { u: esc(kbName(by || {})) })}</p>`, LAB_ICO, i ? "" : "W");
         })]],
-      [t("lab.bonusUnits"), extra.map((u) => labIco(pack, u, /^[A-Z]/.test(u.icon || u.id) ? kbHeroCard(pack, u) +
-        (u.replaces ? `<p class="note">${t("lab.replacesHero", { n: esc(u.replaces.fullName ? w3Plain(u.replaces.fullName) : kbName(u.replaces)) })}</p>` : "") : unit(u), LAB_ICO, ""))],
+      [t("lab.bonusUnits"), extra.map((u) => labIco(pack, u, (/^[A-Z]/.test(u.icon || u.id) ? kbHeroCard(pack, u) +
+        (u.replaces ? `<p class="note">${t("lab.replacesHero", { n: esc(u.replaces.fullName ? w3Plain(u.replaces.fullName) : kbName(u.replaces)) })}</p>` : "") : unit(u)) +
+        (u.unique ? `<p class="note">${t("lab.uniqueBy", { u: esc(kbName(u.by)) })}</p>` : ""), LAB_ICO, ""))],
       [t("kb.h.heroes"), ownHeroes.map((h) => labIco(pack, h, kbHeroCard(pack, h)))],
       ...sus.length ? [[t("lab.su"), [...sus.map((h, i) => labIco(pack, h, kbHeroCard(pack, h) + `<p class="note" style="color:#${esc(h.aspect.color || "")}">${t("lab.aspectSu", { a: esc(kbName(h.aspect)) })}</p>`, LAB_ICO, LAB_KEYS[i])),
         ...suBonus.map(suBonusIco)]]] : []])

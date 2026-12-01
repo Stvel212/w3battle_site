@@ -204,6 +204,10 @@ async function build(name, mapFile, races) {
 const map = path.resolve(mapFile);
 const ref = REFERENCES.find(([label]) => label === from), fromMap = ref && path.join(refsDir, ref[1]);
 const built = await build(version, map, await structureOf(dirOf(from), map, fromMap));
+// The icons fixed by hand (tools/kb-icon-pins.json) carried to the new version by race and
+// name and put back on its sprites; then each picture that differs from the committed one.
+run('kb-icon-pins.mjs', 'carry', from, version);
+run('kb-icon-pins.mjs', 'changed', version);
 // The new map is the one played: Races opens on it ("latest"); web/kb stays the base the
 // rest of the site reads (Misc, Balance, tier lists), listed as its own version.
 await addVersions([version], { latest: version });

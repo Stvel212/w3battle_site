@@ -1,0 +1,58 @@
+[
+  {
+    "race": "draconid",
+    "name": "Blue Aspect",
+    "file": "draconid/Blue_Aspect.png",
+    "ids": {
+      "1.59c": "RM0n"
+    }
+  },
+  {
+    "race": "draconid",
+    "name": "Black Aspect",
+    "file": "draconid/Black_Aspect.png",
+    "ids": {
+      "1.59c": "RM0o"
+    }
+  },
+  {
+    "race": "draconid",
+    "name": "Green Aspect",
+    "file": "draconid/Green_Aspect.png",
+    "ids": {
+      "1.59c": "RM0p"
+    }
+  },
+  {
+    "race": "venthyr",
+    "name": "Blood Champion",
+    "file": "venthyr/Blood_Champion.png",
+    "ids": {
+      "1.59c": "O05N"
+    }
+  },
+  {
+    "race": "vulpera",
+    "name": "Golden Gargantuan",
+    "file": "vulpera/Golden_Gargantuan.png",
+    "ids": {
+      "1.59c": "U00D"
+    }
+  },
+  {
+    "race": "blood_elf",
+    "name": "Phoenix Fire",
+    "file": "blood_elf/Phoenix_Fire.png",
+    "ids": {
+      "1.59c": "A15Z"
+    }
+  },
+  {
+    "race": "troll",
+    "name": "Phoenix Fire",
+    "file": "troll/Phoenix_Fire.png",
+    "ids": {
+      "1.59c": "A26M"
+    }
+  }
+]

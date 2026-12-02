@@ -43,3 +43,16 @@ test('the per-account ignore limit is atomic while duplicates and removals stay 
   assert.equal((await call(env,'alice',{action:'add',battletag:'PLAYER0#1234'})).status,200);
   for(let i=0;i<2;i++)assert.equal((await call(env,'alice',{action:'remove',battletag:'Player0#1234'})).status,200);
 });
+
+test('staff use their own lists and cannot edit another account through moderator privileges',async t=>{
+  const env=await fixture(t);
+  await call(env,'alice',{action:'add',battletag:'Player#1234'});
+  for(const user of ['moderator','admin','owner']){
+    assert.deepEqual((await(await call(env,user)).json()).items,[]);
+    await call(env,user,{action:'remove',battletag:'Player#1234',user_id:'104'});
+    await call(env,user,{action:'add',battletag:'Other#1234',user_id:'104'});
+    const items=(await(await call(env,user)).json()).items;
+    assert.deepEqual(items.map(x=>x.battletag),['Other#1234']);
+  }
+  assert.deepEqual((await(await call(env,'alice')).json()).items.map(x=>x.battletag),['Player#1234']);
+});

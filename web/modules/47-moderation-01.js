@@ -41,7 +41,7 @@ async function adModQueue(box) {
   if ((d.scope || null) !== (MOD.scope || null)) return MOD.scope = d.scope, adModQueue(box);
   const all = MOD_STATUSES.reduce((n, k) => n + d.counts[k], 0), only = d.scope;
   box.innerHTML = `<div class="filters seg modkinds">${["", ...MOD_STATUSES, "appeal"].map((k) => `<button type="button" data-status="${k}" aria-pressed="${S.status === k}">${modT("s." + (k || "all"))} <span class="muted">${k ? d.counts[k] : all}</span></button>`).join("")}
-      <span class="modtorules">${only === "w3c" ? "" : `<a class="btn ghost2" href="/admin/moderation/bans">${uiText('Баны в играх бота','Bot game bans')}</a>`}<a class="btn ghost2" href="/admin/moderation/stats">${modT("stats")}</a>${only === "bnet" ? "" : `<a class="btn ghost2" href="/admin/moderation/history">${modT("past")}</a>`}${d.canRules ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</span></div>
+      <span class="modtorules"><a class="btn ghost2" href="/admin/moderation/ignore">${uiText('Мут','Mute')}</a>${only === "w3c" ? "" : `<a class="btn ghost2" href="/admin/moderation/bans">${uiText('Баны в играх бота','Bot game bans')}</a>`}<a class="btn ghost2" href="/admin/moderation/stats">${modT("stats")}</a>${only === "bnet" ? "" : `<a class="btn ghost2" href="/admin/moderation/history">${modT("past")}</a>`}${d.canRules ? `<a class="btn ghost2" href="/admin/moderation/rules">${modT("rulesEdit")}</a>` : ""}</span></div>
     ${only ? `<p class="small muted">${modT("modOnly", { p: MOD_PLATFORM_NAME[only] })}</p>` : modPlatformSwitch(S.platform, !0)}${modAutoSwitch(d.auto)}
     <div class="filters"><label class="sr" for="modq">${t("adm.search")}</label><input id="modq" type="search" placeholder="${esc(modT("search"))}" value="${esc(S.q)}"><span class="muted small">${t("adm.total", { n: d.total })}</span></div>
     <div class="modlist">${d.reports.map(modQueueCard).join("") || `<div class="panel empty">${modT("queueNone")}</div>`}</div>${fpager(d.page, d.pages, (p) => "/admin/moderation/" + p)}`;
@@ -154,7 +154,13 @@ async function adModRules(box) {
   };
   draw();
 }
+async function adModPersonalIgnore(box) {
+  box.innerHTML = `<section class="panel modbox"><div class="modfoot"><h2>${uiText('Мут','Mute')}</h2><a class="btn ghost2" href="/admin/moderation">${modT("toQueue")}</a></div><div data-mod-personal-ignore></div></section>`;
+  // The same account-owned list as in the profile, available to staff of either platform.
+  return renderPersonalIgnore(box.querySelector('[data-mod-personal-ignore]'));
+}
 async function adModeration(box) {
+  if (AD.sub === 'ignore') return adModPersonalIgnore(box);
   if (AD.sub === 'bans') return adModGameBans(box);
   if (AD.sub === "rules") return adModRules(box);
   if (AD.sub === "history") return adModHistory(box);

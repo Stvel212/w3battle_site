@@ -1,0 +1,26 @@
+.warcraft-ignore { min-width:0; }
+.ignore-note { max-width:76ch; color:var(--muted); line-height:1.6; margin:0 0 20px; }
+.ignore-form,.ignore-command { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end; margin:0 0 16px; }
+.ignore-form label,.ignore-command label { display:grid; gap:6px; min-width:0; font-size:14px; }
+.ignore-form input,.ignore-command input { width:100%; min-width:0; }
+.ignore-command[hidden] { display:none!important; }
+.ignore-command input { font:14px/1.5 ui-monospace,monospace; }
+.ignore-status { min-height:1.5em; margin:10px 0 18px; font-size:14px; color:var(--muted); overflow-wrap:anywhere; }
+.ignore-list-head h3 { margin:0 0 14px; }
+.ignore-list-head span { font-size:14px; font-weight:400; color:var(--muted); margin-left:8px; }
+.ignore-list { list-style:none; margin:0; padding:0; max-height:650px; overflow:auto; }
+.ignore-row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:16px 0; border-top:1px solid var(--line); }
+.ignore-row>a { overflow-wrap:anywhere; min-width:0; }
+.ignore-row-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.warcraft-ignore .ignore-row-actions .btn { font-size:12px; padding:7px 10px; white-space:normal; }
+.personal-ignore-quick { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+.personal-ignore-quick .ignore-command { grid-template-columns:minmax(0,1fr); margin-top:14px; }
+.personal-ignore-quick [data-ignore-status]:empty { display:none; }
+.personal-ignore-quick [data-ignore-status] { font-size:12px; margin-bottom:8px; }
+.personal-ignore-quick>a { display:inline-block; margin-top:8px; }
+@media(max-width:600px){
+ .ignore-form,.ignore-command { grid-template-columns:minmax(0,1fr); }
+ .ignore-row { display:grid; grid-template-columns:minmax(0,1fr); }
+ .ignore-row-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .ignore-row-actions [data-ignore-action=remove] { grid-column:1/-1; }
+}

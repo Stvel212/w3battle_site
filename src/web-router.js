@@ -1,5 +1,6 @@
 import {accountProfileRoute} from './web-account-profile.js';
 import {profileSocialRoute} from './web-profile-social.js';
+import {personalIgnoreRoute} from './web-personal-ignore.js';
 import {communityRoute} from './web-community.js';
 import {storeRoute} from './web-store.js';
 import {winterDropRoute} from './web-winter-drop.js';
@@ -39,7 +40,7 @@ export async function webRoute(request, env, db, url) {
   const hostMap = await hostBotAdmin(ctx);
   if (hostMap) return hostMap;
   // The feature owners handle their administrative routes before the general admin router.
-  for (const route of [storeRoute, communityRoute, profileSocialRoute, winterDropRoute, accountProfileRoute, mapRoute, moderationRoute, tierListRoute, raceBuildRoute, balanceRoute, devBoardRoute, notifyRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, seasonRewardsRoute, adminRoute]) {
+  for (const route of [storeRoute, communityRoute, personalIgnoreRoute, profileSocialRoute, winterDropRoute, accountProfileRoute, mapRoute, moderationRoute, tierListRoute, raceBuildRoute, balanceRoute, devBoardRoute, notifyRoute, streamsRoute, seasonRoute, tournamentRoute, forumRoute, chatRoute, seasonRewardsRoute, adminRoute]) {
     const response = await route(ctx);
     if (response) return response;
   }

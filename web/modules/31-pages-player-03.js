@@ -60,8 +60,9 @@ pages.player = async function(tag) {
     : `<small class="muted">${uiText("Нет завершённых игр","No completed games")}</small>`}</div>`;
   const [kw, kl, kwr, kg] = rec ? [rec.wins, rec.losses, fmtPct(rec.wr), rec.games] : isW3 ? ["—", "—", "—", "—"]
     : [cnt("WIN"), cnt("LOSS"), a.form.length ? fmtPct(pct(cnt("WIN"), a.rows.filter((x) => x.p.result).length)) : "—", a.mine.length];
-  const profileTabs=["history","stats","rivals",...(!window.W3_NEW_DESIGN?["friends"]:[])];
-  if(!window.W3_NEW_DESIGN&&new URLSearchParams(location.search).get('tab')==='friends')PF.tab='friends';
+  const profileTabs=["history","stats","rivals",...(!window.W3_NEW_DESIGN?["friends",...(isMe?["ignore"]:[])]:[])];
+  const profileTabQuery=new URLSearchParams(location.search).get('tab');
+  if(!window.W3_NEW_DESIGN&&['friends','ignore'].includes(profileTabQuery)&&profileTabs.includes(profileTabQuery))PF.tab=profileTabQuery;
   const nw = Number(kw) || 0, nl = Number(kl) || 0, tabKey = profileTabs.includes(PF.tab) ? PF.tab : "history";
   PF.tab = tabKey;
   // What the "More info" tab held, as a short list under the record.
@@ -90,7 +91,7 @@ pages.player = async function(tag) {
       <section class="pmain">
         ${none ? `<div class="panel empty">${uiText("Нет игр","No games")}</div>` : `${profileCareerShowcase(a, pool, both)}
         ${isMe && p && !isW3 ? progressBlock(p, LB || [], a) : ""}`}
-        ${!none||!window.W3_NEW_DESIGN?`<div class="ptabs" role="tablist">${profileTabs.map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${k==='friends'?uiText('Друзья','Friends'):t("player.tabs." + k)}</button>`).join("")}</div><div id="ptab"></div>`:''}
+        ${!none||!window.W3_NEW_DESIGN?`<div class="ptabs" role="tablist">${profileTabs.map((k) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PF.tab === k}">${k==='friends'?uiText('Друзья','Friends'):k==='ignore'?uiText('Личный игнор','Personal ignore'):t("player.tabs." + k)}</button>`).join("")}</div><div id="ptab"></div>`:''}
       </section>
     </div>
   </main></div>`;
@@ -159,9 +160,13 @@ pages.player = async function(tag) {
   const tabs = { history: historyTab, stats: statsTab, rivals: rivalsTab, friends:()=>{
     const target=$("#ptab");target.innerHTML='<section class="panel classic-profile-friends"></section>';
     renderClassicProfileFriends(target.firstElementChild,realTag);
+  }, ignore:()=>{
+    if(!isMe)return;
+    const target=$("#ptab");target.innerHTML='<section class="panel classic-profile-ignore"><h2>'+uiText('Личный игнор Warcraft','Personal Warcraft ignore')+'</h2><div data-personal-ignore></div></section>';
+    renderPersonalIgnore(target.querySelector('[data-personal-ignore]'));
   } };
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => {
-    if(!window.W3_NEW_DESIGN){const url=new URL(location.href);if(b.dataset.tab==='friends')url.searchParams.set('tab','friends');else url.searchParams.delete('tab');history.replaceState(history.state,'',url);}
+    if(!window.W3_NEW_DESIGN){const url=new URL(location.href);if(['friends','ignore'].includes(b.dataset.tab))url.searchParams.set('tab',b.dataset.tab);else url.searchParams.delete('tab');history.replaceState(history.state,'',url);}
     PF.tab = b.dataset.tab, app.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)), tabs[PF.tab]();
   }), (!none||!window.W3_NEW_DESIGN)&&tabs[PF.tab]();
   app.querySelectorAll("[data-profile-pool]").forEach((b) => b.onclick = () => {
@@ -170,6 +175,7 @@ pages.player = async function(tag) {
   if(window.W3_NEW_DESIGN)mountNewProfile({tag:realTag,isMe:!!isMe,rec,games:kg,winRate:kwr,platform,pool});
   else if(!none)mountFavoriteRotation();
   const editorReady=mountAccountProfile(realTag, !!isMe);
+  mountPersonalIgnoreAction(realTag,!!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);
   isMe && discordWire();

@@ -116,36 +116,57 @@ const mayJudge = (r, user) => r.appeal_status === 'open' && r.handled_by !== use
 const staffView = (r, user) => ({ ...ownView(r), by: r.reporter, handler: r.handler || null, handled: r.handled_at || null,
   updated: r.updated_at, appeal: r.appeal_at ? { ...appealView(r), judge: r.judge || null } : null, canJudge: mayJudge(r, user) });
 
+// One form may report several players of one game, each for their own reason: `reports`, up to
+// MAX_TOGETHER of them, share the platform, the game and the replay; each becomes a report of its own,
+// decided and punished on its own. A form with one player may give it at the top level, as before.
+const MAX_TOGETHER = 4;
 async function file(ctx, body) {
   const user = requireUser(ctx);
   requirePosting(ctx);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'bad_report');
-  if (!REASONS.includes(body.reason)) throw new ApiError(400, 'bad_reason');
+  const many = body.reports !== undefined;
+  if (many && (!Array.isArray(body.reports) || !body.reports.length || body.reports.length > MAX_TOGETHER)) throw new ApiError(400, 'bad_report');
+  const items = many ? body.reports : [body];
   if (!PLATFORMS.includes(body.platform)) throw new ApiError(400, 'bad_platform');
-  const text = cleanText(body.text, MAX_TEXT, 'bad_text');
-  if (text.length < 10) throw new ApiError(400, 'bad_text');
-  const target = await reportedPlayer(ctx, body.battletag);
-  if (target.toLowerCase() === user.bt.toLowerCase()) throw new ApiError(400, 'self');
   const match = await reportedMatch(ctx, body.match), link = replayLink(body.replay);
   // A report from a game is its player's, on another of its players.
   if (match && !match.players.has(user.bt.toLowerCase())) throw new ApiError(403, 'not_in_game');
-  if (match && !match.players.has(target.toLowerCase())) throw new ApiError(400, 'target_not_in_game');
-  if (await ctx.db.prepare(`SELECT 1 FROM web_mod_reports WHERE reporter_id=? AND game_id=? AND target=?
-    AND status IN ('new','work')`).bind(user.id, ctx.game, target).first()) throw new ApiError(409, 'report_open');
-  // The game named decides the platform, whatever the form said. A Battle.net report brings its replay.
+  const wanted = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) throw new ApiError(400, 'bad_report');
+    if (!REASONS.includes(item.reason)) throw new ApiError(400, 'bad_reason');
+    const text = cleanText(item.text, MAX_TEXT, 'bad_text');
+    if (text.length < 10) throw new ApiError(400, 'bad_text');
+    const target = await reportedPlayer(ctx, item.battletag);
+    if (target.toLowerCase() === user.bt.toLowerCase()) throw new ApiError(400, 'self');
+    if (match && !match.players.has(target.toLowerCase())) throw new ApiError(400, 'target_not_in_game');
+    if (wanted.some(w => w.target.toLowerCase() === target.toLowerCase())) throw new ApiError(400, 'same_player_twice');
+    if (await ctx.db.prepare(`SELECT 1 FROM web_mod_reports WHERE reporter_id=? AND game_id=? AND target=?
+      AND status IN ('new','work')`).bind(user.id, ctx.game, target).first()) throw new ApiError(409, 'report_open');
+    wanted.push({ target, reason: item.reason, text });
+  }
+  // The game named decides the platform, whatever the form said. A Battle.net report brings its replay,
+  // one file for all the players of the form.
   const platform = match?.platform ?? body.platform;
   const stage = platform === 'bnet' && ctx.env.REPLAYS ? await takeStage(ctx, user, body.stage) : null;
-  await rateLimit(ctx, 'mod_report', REPORTS_A_DAY, DAY);
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_mod_reports(game_id,reporter_id,platform,target,reason,text,
+  // The day's reports count each player: all of them go, or none.
+  const used = await ctx.db.prepare('SELECT count,bucket FROM web_limits WHERE key=?').bind(`mod_report:${ctx.game}:${user.id}`).first();
+  if ((used && used.bucket === Math.floor(ctx.now / DAY) ? used.count : 0) + wanted.length > REPORTS_A_DAY) throw new ApiError(429, 'rate_limited');
+  for (let i = 0; i < wanted.length; i++) await rateLimit(ctx, 'mod_report', REPORTS_A_DAY, DAY);
+  const results = await ctx.db.batch([...wanted.map(w => ctx.db.prepare(`INSERT INTO web_mod_reports(game_id,reporter_id,platform,target,reason,text,
     match_id,replay_link,replay_key,replay_name,replay_size,replay_chat_n,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
       WHERE reporter_id=? AND game_id=? AND target=? AND status IN ('new','work')) RETURNING *`)
-    .bind(ctx.game, user.id, platform, target, body.reason, text, match?.id ?? null, link, stage?.key ?? null, stage?.name ?? null,
-      stage?.size ?? null, stage?.chat_n ?? null, ctx.now, ctx.now, user.id, ctx.game, target), ...(stage ? stageMoves(ctx.db, stage, user) : [])]);
-  if (!result.results.length) throw new ApiError(409, 'report_open');
+    .bind(ctx.game, user.id, platform, w.target, w.reason, w.text, match?.id ?? null, link, stage?.key ?? null, stage?.name ?? null,
+      stage?.size ?? null, stage?.chat_n ?? null, ctx.now, ctx.now, user.id, ctx.game, w.target)), ...(stage ? stageMoves(ctx.db, stage, user) : [])]);
+  const made = results.slice(0, wanted.length).map(r => r.results[0]).filter(Boolean);
+  if (!made.length) throw new ApiError(409, 'report_open');
   // A W3Battle report may complete what the auto-moderation waits for (src/web-moderation-punish.js).
-  const report = result.results[0], auto = report.platform === 'bnet' ? await autoModerate(ctx, target) : null;
-  const now = auto ? await ctx.db.prepare('SELECT * FROM web_mod_reports WHERE id=?').bind(report.id).first() : report;
-  return { ok: true, report: ownView(now) };
+  const out = [];
+  for (const report of made) {
+    const auto = report.platform === 'bnet' ? await autoModerate(ctx, report.target) : null;
+    out.push(ownView(auto ? await ctx.db.prepare('SELECT * FROM web_mod_reports WHERE id=?').bind(report.id).first() : report));
+  }
+  return { ok: true, report: out[0], reports: out };
 }
 
 async function mine(ctx) {

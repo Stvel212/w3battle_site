@@ -34,9 +34,10 @@ export async function sweepReportReplays(db, bucket, now = Date.now()) {
   if (!bucket) return 0;
   const { results } = await db.prepare(`SELECT id,replay_key FROM web_mod_reports WHERE replay_key IS NOT NULL AND status IN ('resolved','rejected')
     AND appeal_status IS NOT 'open' AND MAX(COALESCE(handled_at,0),COALESCE(appeal_decided_at,0))<? ORDER BY id LIMIT 25`).bind(now - REPLAY_KEEP).all();
+  // A file the reports of one form share stays while another of them keeps it.
   for (const row of results) {
-    await bucket.delete(row.replay_key);
     await db.batch([db.prepare('UPDATE web_mod_reports SET replay_key=NULL WHERE id=? AND replay_key=?').bind(row.id, row.replay_key)]);
+    if (!(await db.prepare('SELECT 1 FROM web_mod_reports WHERE replay_key=? LIMIT 1').bind(row.replay_key).first())) await bucket.delete(row.replay_key);
   }
   // The files put up for a report that never came.
   const stale = (await db.prepare('SELECT id,key FROM web_mod_replay_stage WHERE created_at<? ORDER BY id LIMIT 25').bind(now - STAGE_KEEP).all()).results;

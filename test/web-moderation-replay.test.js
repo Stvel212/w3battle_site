@@ -218,3 +218,37 @@ test('the chat shows when and how each player left, and the real start of the ga
   assert.equal(file.headers.get('Location'), 'https://website-backend.w3champions.com/api/replays/6745a1b2c3d4e5f6a7b8c9d1');
   assert.equal((await call(env, `/moderation/replay/${w.id}`, { user: 'bob' })).status, 404);
 });
+
+test('one form reports several players of one game: a report each, the game and the replay shared, the file kept while one of them needs it', async t => {
+  const env = await fixture(t);
+  env.REPLAYS = bucket();
+  const up = await (await stage(env, 'owner', w3g())).json();
+  const two = [{ battletag: 'bob#1234', reason: 'leave', text: 'Left the game in minute five.' }, { battletag: 'alice#1234', reason: 'insult', text: 'Insulted everyone in the chat.' }];
+  assert.equal((await post(env, 'owner', 'report', { platform: 'bnet', reports: [two[0], { ...two[0], reason: 'insult' }], stage: up.stage })).status, 400, 'one player twice');
+  assert.equal((await post(env, 'owner', 'report', { platform: 'bnet', reports: [], stage: up.stage })).status, 400);
+  assert.equal((await post(env, 'owner', 'report', { platform: 'bnet', reports: Array(5).fill(two[0]), stage: up.stage })).status, 400);
+  const r = await (await post(env, 'owner', 'report', { platform: 'bnet', reports: two, stage: up.stage })).json();
+  assert.deepEqual(r.reports.map(x => [x.target, x.reason, x.replay.file.name, x.replay.chat]), [['bob#1234', 'leave', 'game.w3g', 0], ['alice#1234', 'insult', 'game.w3g', 0]]);
+  assert.equal(r.report.id, r.reports[0].id);
+  const keys = env.db.prepare('SELECT replay_key FROM web_mod_reports WHERE id IN (?,?)').all(r.reports[0].id, r.reports[1].id).map(x => x.replay_key);
+  assert.equal(new Set(keys).size, 1, 'one file');
+  assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM web_mod_replay_chats WHERE report_id IN (?,?)').get(r.reports[0].id, r.reports[1].id).n, 2);
+  for (const x of r.reports) assert.equal((await call(env, `/moderation/replay/${x.id}`, { user: 'moderator' })).status, 200);
+  // The file stays while the second report waits, and goes after it.
+  await post(env, 'moderator', 'handle', { id: r.reports[0].id, status: 'rejected' });
+  const later = Date.now() + REPLAY_KEEP + 60000;
+  assert.equal(await sweepReportReplays(env.DB, env.REPLAYS, later), 1);
+  assert.equal(env.REPLAYS.objects.size, 1, 'kept for the other report');
+  assert.equal((await call(env, `/moderation/replay/${r.reports[1].id}`, { user: 'moderator' })).status, 200);
+  await post(env, 'moderator', 'handle', { id: r.reports[1].id, status: 'rejected' });
+  assert.equal(await sweepReportReplays(env.DB, env.REPLAYS, later), 1);
+  assert.equal(env.REPLAYS.objects.size, 0);
+  // The day's limit counts every player of the form: all go, or none.
+  const many = ['moderator#1234', 'admin#1234'].map(battletag => ({ battletag, reason: 'other', text: 'Something else happened here.' }));
+  const w = (n) => post(env, 'owner', 'report', { platform: 'w3c', reports: many.slice(0, n) });
+  assert.equal((await w(2)).status, 200, 'four of five');
+  const over = await post(env, 'owner', 'report', { platform: 'w3c', reports: two });
+  assert.equal(over.status, 429, 'two more would be six');
+  assert.equal(env.db.prepare("SELECT COUNT(*) AS n FROM web_mod_reports WHERE platform='w3c'").get().n, 2, 'none of them');
+  assert.equal((await post(env, 'owner', 'report', { platform: 'w3c', reports: [two[0]] })).status, 200, 'the fifth');
+});

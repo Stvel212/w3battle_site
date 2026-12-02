@@ -230,6 +230,12 @@ const MOD_COPY = {
   modOnly: ["Вы модерируете только {p}.", "You moderate {p} only."],
   modOnSet: ["{n} модерирует: {p}", "{n} moderates: {p}"],
   "e.other_platform": ["Это другая платформа: вы её не модерируете.", "That is another platform: you do not moderate it."],
+  more: ["+ Ещё игрок", "+ Another player"],
+  moreTip: ["Нарушили двое из этой же игры? Добавьте второго: на каждого будет свой репорт, игра и реплей общие.", "Two players of the same game? Add the other: each gets a report of its own, the game and the replay are shared."],
+  moreTitle: ["Игрок {n}", "Player {n}"],
+  moreRemove: ["Убрать", "Remove"],
+  sentMany: ["Отправлено репортов: {n}. Статус появится в списке ниже.", "{n} reports sent. Their status will show in the list below."],
+  "e.same_player_twice": ["Один и тот же игрок указан дважды.", "The same player is given twice."],
   uploading: ["Загружаю реплей…", "Uploading the replay…"],
   chat: ["Чат реплея", "The replay's chat"],
   chatW3c: ["Загрузить с W3Champions", "Load from W3Champions"],
@@ -367,12 +373,13 @@ async function modReportTab(box, here, target, gameId) {
         <label class="tf modwide" data-rp="w3c"><span>${modT("replayLink")}</span><input name="replay" type="url" maxlength="500" autocomplete="off" placeholder="https://w3champions.com/match/…"></label>
         <label class="tf modwide" data-rp="bnet"><span>${modT("replayFile")}</span><span class="modfile"><input name="replayfile" type="file" accept=".w3g" class="modfile-in"><span class="btn ghost2 small modfile-btn" aria-hidden="true">${modT("pickFile")}</span><span class="modfile-name muted">${modT("noFile")}</span></span><small class="muted">${modT("replayFileTip")}</small></label>
         <label class="tf modwide"><span>${modT("text")}</span><textarea name="text" rows="5" minlength="10" maxlength="2000" required placeholder="${esc(modT("textPh"))}"></textarea></label>
+        <div class="modwide modmore"><button type="button" class="btn ghost2" data-more>${modT("more")}</button><span class="muted small">${modT("moreTip")}</span></div>
         <div class="modsend modwide"><span class="muted small">${modT("limit", { n: d.perDay })}</span><p class="modmsg" role="status"></p><button type="submit" class="btn primary">${modT("send")}</button></div>
       </form></section>
     <section class="panel modbox"><h2>${modT("mine")}</h2><div id="modmine"></div></section>`;
   const list = $("#modmine"), form = $("#modform"), msg = form.querySelector(".modmsg");
   const drawMine = () => list.innerHTML = d.reports.length ? d.reports.map(modOwnCard).join("") : `<div class="empty">${modT("mineNone")}</div>`;
-  drawMine(), d.against.length && modAgainst($("#modagainst"), d.against), modReplayField(form);
+  drawMine(), d.against.length && modAgainst($("#modagainst"), d.against), modReplayField(form), modMoreWire(form, others);
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = form.elements, button = form.querySelector("[type=submit]");
@@ -382,8 +389,11 @@ async function modReportTab(box, here, target, gameId) {
       const bnet = f.platform.value === "bnet";
       bnet && (msg.textContent = modT("uploading"));
       const stage = bnet ? await modReplayStage(form) : null;
-      const r = await MODAPI("report", { battletag: f.battletag.value.trim(), platform: f.platform.value, reason: f.reason.value, text: f.text.value, match: f.match.value.trim(), replay: f.platform.value === "w3c" ? f.replay.value.trim() : "", stage });
-      d.reports.unshift(r.report), drawMine(), form.reset(), game || (f.battletag.value = ""), msg.textContent = modT("sent"), msg.className = "modmsg ok";
+      // The other players of the form go with the first, each a report of its own.
+      const first = { battletag: f.battletag.value.trim(), reason: f.reason.value, text: f.text.value }, more = modMoreItems(form);
+      const r = await MODAPI("report", { ...(more.length ? { reports: [first, ...more] } : first), platform: f.platform.value, match: f.match.value.trim(), replay: f.platform.value === "w3c" ? f.replay.value.trim() : "", stage });
+      const made = r.reports || [r.report];
+      d.reports.unshift(...made.slice().reverse()), drawMine(), form.reset(), modMoreClear(form), game || (f.battletag.value = ""), msg.textContent = made.length > 1 ? modT("sentMany", { n: made.length }) : modT("sent"), msg.className = "modmsg ok";
     } catch (err) {
       msg.textContent = MODERR(err);
     }

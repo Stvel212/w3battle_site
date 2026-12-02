@@ -352,5 +352,8 @@ test('the Moderation page has an address of its own, apart from its API', () => 
   assert.equal(page('/moderation'), true);
   assert.equal(page('/moderation/w3c'), true);
   assert.equal(page('/moderation/report'), true);
+  // A report's replay is a file, downloaded by a link the browser opens as a page.
+  assert.equal(page('/moderation/replay/7'), false);
+  assert.equal(isPageRequest(new Request('https://w3battle.net/moderation/replay/7', { headers: { Accept: 'text/html,*/*' } }), new URL('https://w3battle.net/moderation/replay/7')), false);
   assert.equal(isPageRequest(new Request('https://w3battle.net/moderation/rules', { headers: { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors' } }), new URL('https://w3battle.net/moderation/rules')), false);
 });

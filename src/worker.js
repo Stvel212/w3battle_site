@@ -57,6 +57,8 @@ export function isPageRequest(request, url) {
   if (!PAGE_ROOTS.has(url.pathname.split("/")[1])) return false;
   // The map's files download under /map/.
   if (url.pathname.startsWith("/map/file/")) return false;
+  // A report's replay downloads under /moderation/replay/: a link opened in the browser asks for HTML first.
+  if (/^\/moderation\/replay\/\d/.test(url.pathname)) return false;
   const dest = request.headers.get("Sec-Fetch-Dest"), mode = request.headers.get("Sec-Fetch-Mode");
   if (dest || mode) return dest === "document" && mode === "navigate";
   return /\btext\/html\b/.test(request.headers.get("Accept") || "");

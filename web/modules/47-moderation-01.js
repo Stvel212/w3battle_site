@@ -14,9 +14,15 @@ function modQueueCard(r) {
   // The card in parts under small headings: the report, what proves it, the player's past, the decision.
   // A stripe on the left in the status' colour.
   const proof = `${r.match ? `<span>${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a> <button type="button" class="btn ghost modchatbtn" data-modgame="${esc(r.match)}" aria-expanded="false">${modT("gameShow")}</button></span>` : ""}${modReplay(r)}${modW3cChat(r)}`;
-  return `<article class="panel modcard mst-${esc(r.status)}" data-id="${r.id}">
-    <div class="modcard-h"><span class="muted small">#${r.id}</span>${modStatus(r.status)}${modPlatform(r.platform)}<span>${modT("on", { who: modPlayer(r.target) })}</span>
-      ${modReason(r.reason)}<span class="small">${modT("from", { who: modPlayer(r.by) })}</span><span class="muted small modcard-d">${modDay(r.created)}</span></div>
+  // Closed, a report is one line: what it is, the game, who reported whom, when; its button opens the rest.
+  const open = MOD.opened.has(r.id), appeal = r.appeal && r.appeal.status === "open";
+  const game = r.match ? `<a class="small modcard-g" href="${href("match", r.match)}" title="${esc(r.match)}">${modT("game")} ${esc(r.match.length > 14 ? r.match.slice(0, 12) + "…" : r.match)}</a>` : `<span class="small muted modcard-g">${modT("noGame")}</span>`;
+  return `<article class="panel modcard mst-${esc(r.status)}${open ? " open" : ""}" data-id="${r.id}">
+    <div class="modcard-h" data-toggle><span class="muted small">#${r.id}</span>${modStatus(r.status)}${appeal ? `<span class="pill modst ms-appeal">${modT("appealPill")}</span>` : ""}${modPlatform(r.platform)}${modReason(r.reason)}
+      <span class="modcard-who">${modPlayer(r.by)}<span class="muted" aria-label="${esc(modT("reportedOn"))}">→</span>${modPlayer(r.target)}</span>${game}
+      <span class="muted small modcard-d">${modDay(r.created)}</span>
+      <button type="button" class="btn ghost modopen" data-open aria-expanded="${open}" aria-controls="modb${r.id}">${modT(open ? "cardClose" : "cardOpen")}</button></div>
+    <div class="modcard-b" id="modb${r.id}"${open ? "" : " hidden"}>
     <p class="modtext">${esc(r.text)}</p>
     ${r.handler ? `<p class="small muted">${modT("s." + r.status)}: ${modT("handled", { who: esc(r.handler.split("#")[0]), d: esc(fdateFull(r.handled)) })}</p>` : ""}
     ${modSec("secProof", proof ? `<p class="small modmeta">${proof}</p>` : `<p class="small muted">${modT("noProof")}</p>`)}
@@ -25,7 +31,7 @@ function modQueueCard(r) {
     ${r.appeal && r.appeal.status === "open" ? `${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}${modJudgeBlock(r)}<p class="small muted">${modT("appealWaits")}</p>`
     : `${modJudgeBlock(r)}${modTplRow(r)}<label class="sr" for="modans${r.id}">${modT("answer")}</label>
     <textarea id="modans${r.id}" data-answer rows="2" maxlength="500" placeholder="${esc(modT("answerPh"))}">${esc(r.answer || "")}</textarea>
-    <div class="modacts">${acts.join("")}</div>`}</div></article>`;
+    <div class="modacts">${acts.join("")}</div>`}</div></div></article>`;
 }
 async function adModQueue(box) {
   const S = MOD.queue;
@@ -58,6 +64,18 @@ async function adModQueue(box) {
   });
   modPunishWire(box, d, () => adModQueue(box).catch(() => {
   })), modTplWire(box);
+  // A report opens and closes by its button or a click on its line; it stays open while the list is drawn again.
+  box.querySelectorAll(".modcard").forEach((card) => {
+    const id = +card.dataset.id, body = card.querySelector(".modcard-b"), btn = card.querySelector("[data-open]");
+    const toggle = () => {
+      const open = body.hidden;
+      body.hidden = !open, card.classList.toggle("open", open), btn.setAttribute("aria-expanded", String(open)), btn.textContent = modT(open ? "cardClose" : "cardOpen");
+      open ? MOD.opened.add(id) : MOD.opened.delete(id);
+    };
+    card.querySelector("[data-toggle]").onclick = (e) => {
+      (e.target.closest("[data-open]") || !e.target.closest("a,button,input,select,textarea")) && toggle();
+    };
+  });
   box.querySelectorAll(".modcard").forEach((card) => {
     const r = d.reports.find((x) => x.id === +card.dataset.id);
     card.querySelectorAll("[data-set]").forEach((b) => b.onclick = async () => {

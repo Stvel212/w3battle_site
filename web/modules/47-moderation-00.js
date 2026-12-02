@@ -4,7 +4,8 @@
 // (/admin/moderation, web/modules/47-moderation-01.js).
 const MOD_PLATFORMS = ["w3c", "bnet"], MOD_PLATFORM_NAME = { w3c: "W3Champions", bnet: "Battle.net" };
 // The platform last looked at is kept for the visitor; W3Champions until one is chosen.
-const MOD = { queue: { status: "new", platform: "", q: "", page: 1 }, platform: MOD_PLATFORMS.includes(store.get("modpf")) ? store.get("modpf") : "w3c" };
+// opened: the reports opened in the queue, by id; they stay open while it is drawn again.
+const MOD = { opened: new Set(), queue: { status: "new", platform: "", q: "", page: 1 }, platform: MOD_PLATFORMS.includes(store.get("modpf")) ? store.get("modpf") : "w3c" };
 // The section's phrases, Russian and English; the other languages take the English one through the
 // catalogue where it holds it. The section's own name is the menu's (nav.moderation, below).
 const MOD_COPY = {
@@ -82,6 +83,11 @@ const MOD_COPY = {
   pastMore: ["подробнее", "more"],
   answer: ["Ответ команды", "The staff's answer"],
   game: ["Игра", "Game"],
+  noGame: ["без игры", "no game"],
+  reportedOn: ["пожаловался на", "reported"],
+  appealPill: ["Апелляция", "Appeal"],
+  cardOpen: ["Открыть", "Open"],
+  cardClose: ["Свернуть", "Close"],
   // A reason by the rules' section (§): each a tag of its own colour (web/styles/moderation.css).
   "r.manipulation": ["§2 Манипуляция", "§2 Manipulation"],
   "r.teaming": ["§3 Тиминг, снайпинг", "§3 Preteaming, sniping"],

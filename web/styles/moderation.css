@@ -25,7 +25,7 @@
 .modcard textarea:focus { border-color: var(--ember); outline: none; box-shadow: 0 0 0 3px var(--ember-soft); }
 .modacts { display: flex; gap: 8px; flex-wrap: wrap; }
 .modacts [data-punish] { margin-left: auto; }
-.modlist { display: grid; gap: 12px; }
+.modlist { display: grid; gap: 8px; }
 .modkinds { align-items: center; }
 .modkinds .modtorules { margin-left: auto; }
 .pill.modst { border-color: transparent; }
@@ -181,3 +181,13 @@ html .modlist > .panel.modcard.mst-rejected { border-left: 4px solid var(--line)
 .modgame-kv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--muted); }
 .modgame-kv a { margin-left: auto; }
 .modgame .match-players { margin: 0; }
+/* The queue's report, closed: one line, its button on the right; opened, the rest under it. */
+.modcard-h[data-toggle] { cursor: pointer; }
+.modcard-who { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.modcard-g { white-space: nowrap; }
+.modopen { padding: 4px 12px; font-size: .82rem; }
+.modcard-b { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.modcard-b[hidden] { display: none; }
+.modcard-b > p { margin: 0; }
+.modlist .modcard:not(.open) { padding-top: 10px; padding-bottom: 10px; }
+@media (max-width: 600px) { .modcard-h .modcard-d { margin-left: 0; } .modopen { margin-left: auto; } }

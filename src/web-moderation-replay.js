@@ -181,8 +181,9 @@ const w3cGame = row => row && row.platform === 'w3c' && !row.replay_key
 const chatView = (row, chat) => ({ target: row.target, ...(Date.parse(row.started) ? { start: Date.parse(row.started) } : {}), ...JSON.parse(chat) });
 export async function reportReplayChat(ctx, id, reach) {
   const row = await seenReport(ctx, id, reach, `${REPORT_GAME},(SELECT chat FROM web_mod_replay_chats WHERE report_id=r.id) AS chat`);
-  if (row?.chat) return chatView(row, row.chat);
   const w3c = w3cGame(row);
+  // A W3Champions game read before its Flo chat was understood kept no messages: it is read again.
+  if (row?.chat && !(w3c && !JSON.parse(row.chat).chat?.length)) return chatView(row, row.chat);
   if (!w3c) throw new ApiError(404, 'replay_not_found');
   await rateLimit(ctx, 'mod_w3c_replay', W3C_TRIES_AN_HOUR, 3600000);
   let response;
@@ -198,7 +199,7 @@ export async function reportReplayChat(ctx, id, reach) {
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length > REPORT_REPLAY_MAX) throw new ApiError(404, 'replay_not_found');
   const { chat } = await replayChat(bytes);
-  await ctx.db.batch([ctx.db.prepare('INSERT OR IGNORE INTO web_mod_replay_chats(report_id,chat) VALUES(?,?)').bind(row.id, chat)]);
+  await ctx.db.batch([ctx.db.prepare('INSERT OR REPLACE INTO web_mod_replay_chats(report_id,chat) VALUES(?,?)').bind(row.id, chat)]);
   return chatView(row, chat);
 }
 

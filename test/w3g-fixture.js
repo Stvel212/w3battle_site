@@ -35,6 +35,12 @@ export function chatReplay(messages = [], { durationMs = 600000, names = ['alice
     time = ms;
     // [ms, id, { leave: [reason, result] }]: the player leaves the game then.
     if (to && to.leave) return [...ticks, 0x17, ...u32(to.leave[0]), id, ...u32(to.leave[1]), ...u32(0)];
+    // [ms, id, { flo: n }, text]: said in a game hosted by Flo, which writes no chat block: only the
+    // chat event the map listens to (action 0x60), n copies of it.
+    if (to && to.flo) {
+      const acts = Array.from({ length: to.flo }, (_, k) => [0x60, ...u32(0x7dab + k), ...u32(0x7dae + k), ...z(text)]).flat();
+      return [...ticks, 0x1f, ...u16(2 + 3 + acts.length), ...u16(0), id, ...u16(acts.length), ...acts];
+    }
     const body = [0x20, ...u32(to), ...z(text)];
     return [...ticks, 0x20, id, ...u16(body.length), ...body];
   });

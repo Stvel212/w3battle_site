@@ -233,11 +233,21 @@ export function parseData(data, header, { chat: withChat = false } = {}) {
   const mmd = new Map();
   let time = 0, unknownActions = 0, truncated = false;
   const chat = [];
+  // A W3Champions game hosted by Flo writes no chat blocks: its messages are only in the actions, as the
+  // chat events the map's triggers listen to (0x60), one copy for each event, with no audience. Those
+  // are the chat when the replay has no other.
+  const heard = [];
 
   const actions = (player, block) => {
     const r = new Reader(block);
     while (r.left()) {
       const id = r.u8();
+      if (id === 0x60 && withChat && player) {
+        r.skip(8);
+        const text = r.string().replace(/[ -]/g, " ").trim().slice(0, MAX_CHAT_TEXT), last = heard.at(-1);
+        if (text && heard.length < MAX_CHAT && !(last && last[0] === time && last[1] === player.id && last[3] === text)) heard.push([time, player.id, -1, text]);
+        continue;
+      }
       if (id === 0x6b) {
         const file = r.string(), group = r.string(), key = r.string();
         r.skip(4);
@@ -310,7 +320,7 @@ export function parseData(data, header, { chat: withChat = false } = {}) {
     players: [...players.values()].sort((a, b) => a.slot - b.slot),
     mmd: [...mmd.entries()].sort((a, b) => +a[0].slice(4) - +b[0].slice(4)).map(([, message]) => message),
     unknown_actions: unknownActions, truncated,
-    ...(withChat ? { chat } : {}),
+    ...(withChat ? { chat: chat.length ? chat : heard } : {}),
   };
 }
 

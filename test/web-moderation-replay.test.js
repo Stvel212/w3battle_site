@@ -198,6 +198,24 @@ test('a W3Champions report\'s chat comes from the game\'s replay on W3Champions,
   assert.equal(asked.length, 2);
 });
 
+test('a W3Champions game hosted by Flo has its chat only as the map\x27s chat events: read from them, once each, with no audience', async t => {
+  const env = await fixture(t);
+  const id = '6b11a9d329a47ff1bf5108ed';
+  let said = [];
+  t.mock.method(globalThis, 'fetch', async () => new Response(chatReplay(said), { status: 200 }));
+  const r = (await (await post(env, 'alice', 'report', { ...report, platform: 'w3c', replay: `https://w3champions.com/match/${id}` })).json()).report;
+  // Read before the Flo chat was understood: kept with no messages, so read again.
+  const first = await (await call(env, `/moderation/replay/${r.id}/chat`, { user: 'moderator' })).json();
+  assert.deepEqual(first.chat, []);
+  said = [[2884000, 3, { flo: 3 }, ':O'], [2891000, 2, { flo: 3 }, '10 fps('], [3216000, 3, { flo: 3 }, 'free win be'], [3357000, 2, { flo: 1 }, '-end']];
+  const chat = await (await call(env, `/moderation/replay/${r.id}/chat`, { user: 'moderator' })).json();
+  assert.deepEqual(chat.chat, [[2884000, 3, -1, ':O'], [2891000, 2, -1, '10 fps('], [3216000, 3, -1, 'free win be'], [3357000, 2, -1, '-end']]);
+  // A replay with chat blocks keeps them, and the chat events are not added to them.
+  said = [[1000, 3, 0, 'gg'], [2000, 2, { flo: 2 }, '-afk']];
+  const { parseReplay } = await import('../src/w3g.js');
+  assert.deepEqual((await parseReplay(chatReplay(said), { chat: true })).chat, [[1000, 3, 0, 'gg']]);
+});
+
 test('the chat shows when and how each player left, and the real start of the game when the report names a known game', async t => {
   const env = await fixture(t);
   env.REPLAYS = bucket();

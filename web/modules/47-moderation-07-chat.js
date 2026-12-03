@@ -1,5 +1,5 @@
 // The replay's chat on a report (src/web-moderation-replay.js): every message at the game's time it
-// was said, its author with the colour of their slot, and to whom it went; the reported player's lines
+// was said, its author with the colour of their slot, and to whom it went (a Flo game's replay does not say); the reported player's lines
 // marked, with a switch to see only theirs. Loaded when its button under the replay is pressed.
 const MOD_COLORS = ["#ff0303", "#0042ff", "#1ce6b9", "#540081", "#fffc00", "#fe8a0e", "#20c000", "#e55bb0", "#959697", "#7ebff1", "#106246", "#4a2a04",
   "#9b0000", "#0000c3", "#00eaff", "#be00fe", "#ebcd87", "#f8a48b", "#bfff80", "#dcb9eb", "#282828", "#ebf0ff", "#00781e", "#a46f33"];
@@ -21,7 +21,7 @@ function modChatHtml(d, only, real) {
   const to = (n) => n === 0 ? modT("chatAll") : n === 1 ? modT("chatAllies") : n === 2 ? modT("chatObs") : modT("chatTo", { p: modShort((bySlot.get(n - 3) || {}).name) });
   const clock = (ms) => real && d.start ? new Intl.DateTimeFormat(loc(), { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Moscow" }).format(new Date(d.start + ms)) : modClock(ms);
   const name = (p) => `<b class="modchat-who" style="--pc:${MOD_COLORS[p.color] || "#888"}">${esc(String(p.name || "?"))}</b>`;
-  const said = d.chat.map(([ms, id, n, text]) => ({ ms, id, html: `${name(by.get(id) || {})} <span class="modchat-to">(${to(n)}):</span> <span class="modchat-x">${esc(text)}</span>` }));
+  const said = d.chat.map(([ms, id, n, text]) => ({ ms, id, html: `${name(by.get(id) || {})}${n < 0 ? ":" : ` <span class="modchat-to">(${to(n)}):</span>`} <span class="modchat-x">${esc(text)}</span>` }));
   const left = d.players.filter((p) => p.left != null).map((p) => ({ ms: p.left, id: p.id, leave: !0,
     html: `<span class="modchat-left">⟵ ${esc(String(p.name || "?"))} ${modT("chatLeft")} (${modT("leave." + (p.leave || "left"))})</span>` }));
   const lines = [...said, ...left].sort((a, b) => a.ms - b.ms || !!a.leave - !!b.leave).filter((m) => !only || (target && m.id === target.id));

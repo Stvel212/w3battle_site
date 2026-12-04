@@ -79,3 +79,23 @@ test('a report in the queue shows what is known of the player: from the file and
   assert.deepEqual(history['bob#1234 new bnet'], { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 3, siteResolved: 1 }, 'the history is of W3Champions alone');
   assert.deepEqual(history['admin#1234 new'], { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 1, siteResolved: 0 }, 'the site\'s own count without a file');
 });
+
+test('the W3Champions punishments given on the site join the history, those taken back do not', async t => {
+  const env = await fixture(t);
+  await bring(env, 'admin');
+  const report = (await (await post(env, 'alice', 'report', { battletag: 'BOB#1234', platform: 'w3c', reason: 'insult', text: 'Insulted the team.' })).json()).report;
+  const give = (key, target, days, at, cancelled = null, platform = 'w3c') => env.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,by_id,until,created_at,cancelled_at)
+    VALUES(?,'survival-chaos',?,?,1,?,(SELECT id FROM web_users WHERE battletag='moderator#1234'),?,?,?)`).run(key, platform, target, days, at + 1, at, cancelled);
+  const at = Date.parse('2026-08-04T10:00:00Z');
+  give('a', 'BOB#1234', 90, at);
+  env.db.prepare('UPDATE web_mod_reports SET punishment_id=(SELECT id FROM web_mod_punishments WHERE key=\'a\') WHERE id=?').run(report.id);
+  give('b', 'bob#1234', 7, at + 1000, at + 2000), give('c', 'bob#1234', 30, at + 3000, null, 'bnet'), give('d', 'Newbie#4321', 0, at);
+  const mute = { date: '2026-08-04', text: '3 months mute — §6 Toxicity', by: 'moderator', site: true,
+    report: { date: new Date(env.db.prepare('SELECT created_at FROM web_mod_reports WHERE id=?').get(report.id).created_at).toISOString().slice(0, 10), by: 'alice', text: 'Insulted the team.', files: [] } };
+  const history = (await get(env, 'owner', 'queue')).reports.find(r => r.target.toLowerCase() === 'bob#1234').history;
+  assert.deepEqual(history.punishments, [mute, ...players[1].punishments], 'newest first, beside the file\'s');
+  const all = await get(env, 'moderator', 'history');
+  assert.deepEqual(all.players.map(p => [p.battletag, p.punishments.length]), [['bob#1234', 2], ['Leaver#1234', 1], ['Newbie#4321', 1]]);
+  assert.deepEqual(all.players[2].punishments.map(p => p.text), ['Warning'], 'a player punished on the site alone is listed');
+  assert.equal(all.players[0].last, '2026-08-04');
+});

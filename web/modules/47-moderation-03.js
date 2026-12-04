@@ -1,6 +1,6 @@
 // The players' earlier history (the admin panel's /admin/moderation/history): the punishments announced
-// and the reports filed in the Discord channel before the site had its Moderation section. An admin
-// brings it in from a file made on the owner's computer (tools/discord-reports-build.mjs); every member
+// and the reports filed in the Discord channel before the site had its Moderation section (brought in
+// once from the owner's computer), with the W3Champions punishments given on the site since; every member
 // of the staff reads the list, and sees a player's line of it beside a report on them in the queue.
 MOD.history = { q: "", page: 1 };
 const MOD_PAST_SOURCE = "discord-w3c-reports", MOD_PAST_TAG = /^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u;
@@ -30,16 +30,6 @@ function modPastParts(players) {
     part.push(p), size += n;
   }
   return part.length && parts.push(part), parts;
-}
-async function modPastImport(file, say) {
-  const all = modPastPayload(JSON.parse(await file.text())), ok = all.filter((p) => MOD_PAST_TAG.test(p.battletag));
-  if (!ok.length) throw new Error("bad_history");
-  let done = 0;
-  for (const [i, part] of modPastParts(ok).entries()) {
-    await MODAPI("history/import", { source: MOD_PAST_SOURCE, reset: i === 0, total: ok.length, players: part });
-    say(modT("pastProgress", { n: done += part.length, all: ok.length }));
-  }
-  return { saved: ok.length, skipped: all.length - ok.length };
 }
 // A message's text, its line breaks kept; a link to a player's W3Champions page reads as their BattleTag.
 function modPastText(s) {
@@ -86,29 +76,12 @@ function modPastLine(r) {
 }
 async function adModHistory(box) {
   const S = MOD.history, d = await MODAPI(`history?page=${S.page}&q=${encodeURIComponent(S.q)}`);
-  const loaded = d.imports.map((i) => modT("pastLoaded", { n: i.players, p: i.punished, d: esc(fdateFull(i.at)), who: esc(String(i.by || "").split("#")[0]) })).join(" ") || modT("pastNothing");
   box.innerHTML = `<div class="sec-h"><h2>${modT("past")}</h2><a href="/admin/moderation">← ${modT("toQueue")}</a></div>
     <p class="muted small">${modT("pastLead")}</p>
-    ${d.canImport ? `<section class="panel mgbox modimport"><b>${modT("pastImport")}</b><p class="muted small">${modT("pastImportHint")}</p>
-      <div class="modsend"><label class="sr" for="modpastfile">${modT("pastImport")}</label><input type="file" id="modpastfile" accept=".json,application/json">
-        <p class="modmsg ok" role="status">${loaded}</p><button type="button" class="btn primary" id="modpastgo">${modT("pastImportGo")}</button></div></section>`
-    : `<p class="muted small">${loaded}</p>`}
     <div class="filters"><label class="sr" for="modpq">${t("adm.search")}</label><input id="modpq" type="search" placeholder="${esc(modT("playerPh"))}" value="${esc(S.q)}"><span class="muted small">${t("adm.total", { n: d.total })}</span></div>
     <div class="modlist">${d.players.map((p) => modPastCard(p, d.players.length === 1)).join("") || `<div class="panel empty">${modT(S.q ? "pastNone" : "pastNothing")}</div>`}</div>${fpager(d.page, d.pages, (p) => "/admin/moderation/history/" + p)}`;
   box.querySelectorAll(".fpager a").forEach((a) => a.onclick = (e) => {
     e.preventDefault(), S.page = +a.getAttribute("href").split("/").pop(), adModHistory(box);
-  });
-  const go = $("#modpastgo");
-  go && (go.onclick = async () => {
-    const file = $("#modpastfile").files[0], msg = box.querySelector(".modimport .modmsg"), say = (text, ok) => (msg.textContent = text, msg.className = "modmsg" + (ok ? " ok" : ""));
-    if (!file) return void say(modT("pastChoose"));
-    go.disabled = !0, say(modT("pastProgress", { n: 0, all: "…" }), !0);
-    try {
-      const r = await modPastImport(file, (text) => say(text, !0));
-      adminToast(modT("pastDone", { n: r.saved }) + (r.skipped ? " " + modT("pastSkipped", { n: r.skipped }) : "")), S.page = 1, await adModHistory(box);
-    } catch (e) {
-      say(e instanceof SyntaxError || e.message === "bad_history" ? modT("e.bad_history") : MODERR(e)), go.disabled = !1;
-    }
   });
   let tmr;
   $("#modpq").oninput = (e) => {

@@ -71,6 +71,9 @@ html.d2 .nav .nsocial a[data-k="moderation"] { flex: 0 0 100%; }
 .modpast { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 .modhist { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line); background: var(--surface-2); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
 .modhist .modpastp { color: var(--bad); }
+.modhist p { margin: 4px 0 0; }
+.modhist-l { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 3px; line-height: 1.45; }
+.modw3c { font-size: 12px; font-weight: 600; margin-left: 2px; }
 .modimport { display: grid; gap: 8px; }
 .modimport > p { margin: 0; }
 .modimport input[type=file] { max-width: 100%; }

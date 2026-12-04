@@ -16,8 +16,13 @@ const isAdmin = user => ['admin', 'owner'].includes(user?.role);
 
 export const termsFor = platform => platform === 'bnet' ? LADDER.filter(d => d >= 0 && d <= BNET_MAX) : LADDER;
 const daysAt = (platform, step) => platform === 'bnet' ? (LADDER[step] === -1 ? BNET_MAX : Math.min(LADDER[step], BNET_MAX)) : LADDER[step];
-const term = days => days === 0 ? ['предупреждение', 'a warning'] : days === -1 ? ['бан навсегда', 'a permanent ban']
-  : [`бан ${days} дн.`, `a ${days}-day ban`];
+// A chat offence is punished with a mute, an offence in the game with a ban (the rules' §1).
+const CHAT_OFFENCES = new Set(['insult', 'manipulation']);
+const term = (days, reason) => {
+  const [ru, en] = CHAT_OFFENCES.has(reason) ? ['мут', 'mute'] : ['бан', 'ban'];
+  return days === 0 ? ['предупреждение', 'a warning'] : days === -1 ? [`${ru} навсегда`, `a permanent ${en}`]
+    : [`${ru} ${days} дн.`, `a ${days}-day ${en}`];
+};
 const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
 const key = () => crypto.randomUUID();
 
@@ -129,7 +134,7 @@ export async function punish(ctx, body, reach, read) {
       SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM web_mod_reports WHERE id=? AND game_id=? AND updated_at=? AND punishment_id IS NULL
         AND appeal_status IS NOT 'open' AND ${inWrite.sql}) AND ${guard.sql}`)
       .bind(k, ctx.game, row.platform, row.target, step, days, ctx.user.id, until, ctx.now, id, ctx.game, opened, ...inWrite.values, ...guard.values),
-    ...(until ? [muteWrite(ctx, target, until, `#${id}: ${term(days)[1]}`, k, ctx.user.id)] : []),
+    ...(until ? [muteWrite(ctx, target, until, `#${id}: ${term(days, row.reason)[1]}`, k, ctx.user.id)] : []),
     ctx.db.prepare(`UPDATE web_mod_reports SET status='resolved',resolution=?,handled_by=?,handled_at=?,updated_at=MAX(?,updated_at+1),
       punishment_id=(SELECT id FROM web_mod_punishments WHERE key=?) WHERE id=? AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
       .bind(answer, ctx.user.id, ctx.now, ctx.now, k, id, k),
@@ -139,7 +144,7 @@ export async function punish(ctx, body, reach, read) {
       .bind(answer, ctx.user.id, ctx.now, ctx.now, k, JSON.stringify(also), ctx.game, ...inWrite.values, k)] : []),
     ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT ?,?,?,?,?,?
       WHERE EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
-      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id}${also.map(x => ', #' + x).join('')} ${row.platform}: ${term(days)[1]}${until ? ', muted' : ''}`, ctx.now, k),
+      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id}${also.map(x => ', #' + x).join('')} ${row.platform}: ${term(days, row.reason)[1]}${until ? ', muted' : ''}`, ctx.now, k),
   ]);
   if (!made.meta.changes) throw new ApiError(409, 'report_changed');
   return { ok: true };

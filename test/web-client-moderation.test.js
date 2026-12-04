@@ -111,13 +111,21 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   assert.equal(line(null), '');
   assert.equal(line({ punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 1, siteResolved: 0 }), '', 'the only report on the site says nothing new');
   const known = line({ punishments: [{ text: '<i>ban</i>', date: '2026-02-03' }], reports: 3, reporters: 2, passedOn: 0, site: 2, siteResolved: 1 });
-  assert.match(known, /punishments: 1: &lt;i&gt;ban&lt;\/i&gt; \(2026-02-03\)[^]*reports in Discord: 3 from 2 players · reports on the site: 2, resolved 1/);
-  // A moderator's "Report <tag>" line: "Punished" in the card; under a report, the three latest with the moderator.
-  const marks = Array.from({ length: 5 }, (_, i) => ({ text: 'punished', date: '2026-0' + (5 - i) + '-01', by: 'Ag<b>enie' }));
+  // One punishment a line: what it was, then the rule, the day and the moderator.
+  assert.match(known, /punishments: 1<\/b>[^]*<li><b class="modpastp">&lt;i&gt;ban&lt;\/i&gt;<\/b> <span class="muted">2026-02-03<\/span><\/li>[^]*reports in Discord: 3 from 2 players · reports on the site: 2, resolved 1/);
+  assert.match(line({ punishments: [{ text: '1 month mute — §6 Toxicity', date: '2026-08-04', by: 'ERS' }], reports: 0, reporters: 0, passedOn: 0, site: 1, siteResolved: 0 }),
+    /<li><b class="modpastp">1 month mute<\/b> — §6 Toxicity <span class="muted">2026-08-04 · ERS<\/span><\/li>/);
+  // A moderator's "Report <tag>" line: "Punished" in the card; under a report, the five latest with the moderator.
+  const marks = Array.from({ length: 7 }, (_, i) => ({ text: 'punished', date: '2026-0' + (5 - i) + '-01', by: 'Ag<b>enie' }));
   assert.match(c.run('modPastCard(' + JSON.stringify({ ...payload[0], punishments: marks.slice(0, 1) }) + ')'), /<li><b>Punished<\/b> <span class="muted small">2026-05-01 · Ag&lt;b&gt;enie/);
   assert.match(line({ punishments: marks, reports: 0, reporters: 0, passedOn: 0, site: 1, siteResolved: 0 }),
-    /punishments: 5: \(2026-05-01, Ag&lt;b&gt;enie\); \(2026-04-01, Ag&lt;b&gt;enie\); \(2026-03-01, Ag&lt;b&gt;enie\); …<\/b>/);
+    /punishments: 7<\/b>[^]*(<li><b class="modpastp">Punished<\/b> <span class="muted">2026-0\d-01 · Ag&lt;b&gt;enie<\/span><\/li>){5}<li class="muted">and 2 more<\/li>/);
   assert.match(known, /data-history="Bob#1234"/);
   assert.match(line({ punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 3, siteResolved: 0 }), /^(?![^]*data-history)[^]*reports on the site: 3/, 'no link where the file knows nothing');
   assert.doesNotMatch(line({ punishments: [], reports: 4, reporters: 2, passedOn: 1, site: 1, siteResolved: 0 }), /data-history/, 'the history lists only the punished');
+  // A chat offence is a mute, an offence in the game a ban; a warning and "other" say only the term.
+  assert.deepEqual([...c.run('[modTermFor(90, "insult"), modTermFor(-1, "manipulation"), modTermFor(7, "leave"), modTermFor(0, "insult"), modTermFor(30, "other")]')],
+    ['3 months mute', 'permanent mute', '7 days ban', 'a warning', '1 month']);
+  // The player's page on W3Champions, where the punishment is given.
+  assert.match(c.run('modW3c("Herkamen#2642")'), /href="https:\/\/w3champions\.com\/player\/Herkamen%232642" target="_blank"/);
 });

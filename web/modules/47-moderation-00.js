@@ -76,7 +76,7 @@ const MOD_COPY = {
   pastFiles: ["Файлы", "Files"],
   pastAnswer: ["В ответ на репорт:", "In answer to the report:"],
   pastBefore: ["Раньше", "Before"],
-  pastWasN: ["наказаний в W3C {n}", "W3C punishments: {n}"],
+  pastWasN: ["Наказаний в W3C: {n}", "W3C punishments: {n}"],
   pastPunishedOne: ["Наказан", "Punished"],
   pastDiscord: ["в Discord репортов: {n} от {k} игроков", "reports in Discord: {n} from {k} players"],
   pastSite: ["на сайте репортов: {n}, решено {r}", "reports on the site: {n}, resolved {r}"],
@@ -168,6 +168,8 @@ const MOD_COPY = {
   punBefore: ["раньше", "before"],
   punTerm: ["Срок наказания", "The term"],
   punGive: ["Наказать", "Punish"],
+  w3cProfile: ["Профиль на W3Champions", "W3Champions profile"],
+  pastShown: ["и ещё {n}", "and {n} more"],
   punW3c: ["Выдаётся на W3Champions, сайт только записывает.", "Given on W3Champions; the site records it."],
   punBnet: ["Мут на сайте: чат, форум, турниры. Играть не запрещает.", "A site mute: chat, forum, tournaments. It does not stop them playing."],
   punNoAccount: ["У игрока нет аккаунта на сайте: наказание только записывается.", "The player has no account on the site: the punishment is only recorded."],
@@ -295,6 +297,8 @@ const modPlatformSwitch = (on, all) => `<div class="filters seg modpfs" role="gr
 const modReason = (k) => `<span class="pill modrs mr-${esc(k)}">${modT("r." + k)}</span>`;
 const modStatus = (s) => `<span class="pill modst ms-${esc(s)}">${modT("s." + s)}</span>`;
 const modDay = (ms) => `<span title="${esc(fdateFull(ms))}">${fdate(ms)}</span>`;
+// The player's page on W3Champions, where a W3Champions punishment is given (asked by ERS, 2026-12-04).
+const modW3c = (bt, cls = "modw3c") => `<a class="${cls}" href="https://w3champions.com/player/${encodeURIComponent(bt)}" target="_blank" rel="noopener noreferrer" title="${esc(modT("w3cProfile"))}">${cls === "modw3c" ? "W3C" : esc(modT("w3cProfile"))} ↗</a>`;
 const modPlayer = (bt) => `<a href="${href("player", bt)}" class="fwho">${playerLabel(bt)}</a><span class="muted small">${esc(tagNum(bt))}</span>`;
 async function MODAPI(pathq, body) {
   const r = await fetch("/moderation/" + pathq, body ? { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) } : { headers: { Accept: "application/json" }, cache: "no-store" });

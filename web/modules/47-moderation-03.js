@@ -72,12 +72,17 @@ function modPastCard(p, open) {
 function modPastLine(r) {
   const h = r.history, parts = [];
   if (!h) return "";
-  // The three latest punishments (the file lists them newest first), with the day and the moderator.
-  const n = h.punishments.length, when = (x) => [x.date, x.by].filter(Boolean).map(esc).join(", ");
-  n && parts.push(`<b class="modpastp">${modT("pastWasN", { n })}: ${h.punishments.slice(0, 3).map((x) => (x.text === "punished" ? "" : esc(x.text) + " ") + (when(x) ? "(" + when(x) + ")" : "")).join("; ")}${n > 3 ? "; …" : ""}</b>`);
+  // The latest punishments (the file lists them newest first), one a line: the punishment, the rule,
+  // then the day and the moderator; the rest behind the link.
+  const n = h.punishments.length, when = (x) => [x.date, x.by].filter(Boolean).map(esc).join(" · ");
+  const line = (x) => {
+    const [what, ...why] = x.text === "punished" ? [modT("pastPunishedOne")] : String(x.text).split(" — ");
+    return `<li><b class="modpastp">${esc(what)}</b>${why.length ? ` — ${esc(why.join(" — "))}` : ""}${when(x) ? ` <span class="muted">${when(x)}</span>` : ""}</li>`;
+  };
+  const list = n ? `<div class="modhist-h"><b>${modT("pastWasN", { n })}</b></div><ul class="modhist-l">${h.punishments.slice(0, 5).map(line).join("")}${n > 5 ? `<li class="muted">${modT("pastShown", { n: n - 5 })}</li>` : ""}</ul>` : "";
   (h.reports || h.passedOn) && parts.push(modT("pastDiscord", { n: h.reports, k: h.reporters }) + (h.passedOn ? ", " + modT("pastPassed", { n: h.passedOn }) : ""));
   (h.site > 1 || h.siteResolved > 0) && parts.push(modT("pastSite", { n: h.site, r: h.siteResolved }));
-  return parts.length ? `<p class="small modhist">${modT("pastBefore")}: ${parts.join(" · ")}${h.punishments.length ? ` <a href="/admin/moderation/history" data-history="${esc(r.target)}">${modT("pastMore")}</a>` : ""}</p>` : "";
+  return list || parts.length ? `<div class="small modhist">${list}${parts.length || n ? `<p class="muted">${n ? "" : modT("pastBefore") + ": "}${parts.join(" · ")}${n ? `${parts.length ? " · " : ""}<a href="/admin/moderation/history" data-history="${esc(r.target)}">${modT("pastMore")}</a>` : ""}</p>` : ""}</div>` : "";
 }
 async function adModHistory(box) {
   const S = MOD.history, d = await MODAPI(`history?page=${S.page}&q=${encodeURIComponent(S.q)}`);

@@ -42,8 +42,9 @@ async function shPage(arg) {
     return here() && (box.innerHTML = e.status === 403 ? `<div class="panel empty">${t("bal.noAccess")}</div>` : errorBox());
   }
   if (!here() || curPath() !== at) return;
-  // The effect now is the latest map version's (Balkron: 1.59c); its pack lists no shrines, which have not changed since the one /lab/misc shows.
-  const ver = vers.latest || vers.current || "", byC = new Map(items.map((x) => [x.c, x]));
+  // The effect now is the one /lab/misc shows: the base pack's shrines. A newer map version's pack (1.59c) holds the races only, so
+  // the label names the version the shrines come from.
+  const ver = vers.current || "", byC = new Map(items.map((x) => [x.c, x]));
   const goto = /^#p(\d+)$/.exec(location.hash), hashed = goto && SH.list.find((p) => p.id === +goto[1]);
   const pick = (s) => items.find((x) => x.slug === String(s).toLowerCase() || x.c === s);
   SH.sel = hashed && byC.has(hashed.code) ? hashed.code : (pick(arg) || {}).c || "", SH.form = null;
@@ -93,6 +94,8 @@ async function shPage(arg) {
   // The form's rows as typed, as many as the number of levels says (1 to 9).
   const rowsOf = (ff) => [...ff.querySelectorAll("[data-row]")].map((x) => x.value);
   sel.addEventListener("input", (e) => {
+    // The text typed is kept in the form, so a redraw (a vote or a comment on another card) does not lose it.
+    if (e.target.matches("[data-row]") && SH.form) return SH.form.rows[+e.target.dataset.row] = e.target.value;
     if (!e.target.matches("[data-lvn]")) return;
     const n = Math.round(+e.target.value);
     if (!(n >= 1 && n <= 9)) return;

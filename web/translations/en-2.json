@@ -1748,9 +1748,19 @@
     "level": "Level {n}",
     "levelPh": "The level's description and effect",
     "publish": "Publish",
+    "newTitle": "New abilities",
+    "newBtn": "New ability",
+    "newNone": "No new abilities proposed yet.",
+    "name": "Name",
+    "namePh": "The new ability's name",
+    "icon": "Pick an icon",
+    "tier": "Tier",
     "deleteConfirm": "Delete the card with its votes and comments?",
     "err": {
       "bad_levels": "Set 1 to 9 levels.",
+      "bad_name": "Write the ability's name (up to 80 characters).",
+      "bad_icon": "Pick an icon.",
+      "bad_tier": "Pick a tier.",
       "bad_level_text": "Write a text for one level at least (up to 1000 characters a line)."
     }
   }

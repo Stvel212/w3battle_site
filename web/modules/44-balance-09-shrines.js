@@ -4,27 +4,35 @@
 // levels (1 to 9). A click on an ability shows its original card with the cards made for it beside it; the others
 // vote ▲/▼ for a card (▼ with its reason, from the comment field) and discuss it; its author and the developers
 // (admins and the owner too) edit or delete it. A card is a balance proposal with no time limit, so the
-// developers' board shows it as well.
-const SH = { list: [], sel: "", form: null };
+// developers' board shows it as well. "New abilities" (/balance/shrine-abilities/new) holds the cards for abilities the
+// map does not have: a name of the helper's own, an icon picked from the shrines' and a tier, then the levels.
+const SH = { list: [], sel: "", form: null }, SH_NEW = "NEW0";
 const shErr = (e) => t("sh.err." + e) !== "sh.err." + e ? t("sh.err." + e) : BLERR(e);
 // The level rows of the form: as many as the levels, the text typed kept when their number changes.
 const shRows = (rows) => rows.map((v, i) => `<li><label><span class="blcmph">${t("sh.level", { n: i + 1 })}</span><textarea class="bdsn" rows="2" maxlength="1000" data-row="${i}" placeholder="${esc(t("sh.levelPh"))}">${esc(v)}</textarea></label></li>`).join("");
-const shHead = (it, name) => `<span class="bpbig">${it ? it.ico(48) : ""}</span><h3>${esc(name)}</h3>`;
-function shForm(it, f, ver) {
-  return `<article class="panel bpset shcard shform" data-form="${f.id || 0}"><header class="bphead">${shHead(it, it ? it.name : f.code)}</header>
-    <div class="shnow"><span class="blcmph">${t("sh.now", { v: esc(ver) })}</span><div class="w3txt">${fmtW3(f.before)}</div></div>
+const shHead = (ico, name) => `<span class="bpbig">${ico}</span><h3>${esc(name)}</h3>`;
+const shTier = (n) => t("kb.h.tier", { n }) + " [" + "QEW"[n - 1] + "] " + String(LAB_SHRINE_MIN[n]).padStart(2, "0") + ":00";
+// A new ability's head in the form: the icon (a click opens the shrines' icons to pick from), the name and the tier.
+const shNewHead = (pack, f) => `<div class="shnewh"><button type="button" class="bpbig shico" data-fico aria-label="${esc(t("sh.icon"))}" title="${esc(t("sh.icon"))}">${kbIcon(pack, f.i, 48, f.n || "")}</button>
+  <label class="shnamef"><span class="blcmph">${t("sh.name")}</span><input class="bdsn" data-fname maxlength="80" value="${esc(f.n)}" placeholder="${esc(t("sh.namePh"))}"></label>
+  <label><span class="blcmph">${t("sh.tier")}</span><select class="bdsn" data-ftier>${[1, 2, 3].map((n) => `<option value="${n}"${n === f.t ? " selected" : ""}>${esc(shTier(n))}</option>`).join("")}</select></label></div>
+  ${f.pick ? `<div class="shicons">${(pack.data.shrines || []).map((x) => `<button type="button" data-fi="${esc(x.id)}" class="${x.id === f.i ? "on" : ""}" title="${esc(kbName(x))}">${kbIcon(pack, x.id, 36, kbName(x))}</button>`).join("")}</div>` : ""}`;
+function shForm(it, f, ver, pack) {
+  return `<article class="panel bpset shcard shform" data-form="${f.id || 0}">${f.code === SH_NEW ? shNewHead(pack, f) : `<header class="bphead">${shHead(it.ico(48), it.name)}</header>
+    <div class="shnow"><span class="blcmph">${t("sh.now", { v: esc(ver) })}</span><div class="w3txt">${fmtW3(f.before)}</div></div>`}
     <label class="shlvn"><span class="blcmph">${t("sh.levels")}</span><input class="bdsn" type="number" min="1" max="9" step="1" inputmode="numeric" data-lvn value="${f.rows.length}"></label>
     <ol class="shlevels">${shRows(f.rows)}</ol>
     <p class="bpfoot"><span class="mgerr" role="alert"></span><button type="button" class="btn ghost2" data-fcancel>${t("bal.cancel")}</button><button type="button" class="btn primary" data-fsave>${t(f.id ? "bal.save" : "sh.publish")}</button></p></article>`;
 }
 // A card: the ability, its author, the votes, its effect then, its levels, the discussion, and Edit and Delete for whom they are.
-function shCard(p, it) {
-  const dis = p.canVote ? "" : " disabled", lv = (p.shrine && p.shrine.l) || [];
+function shCard(p, it, pack) {
+  const dis = p.canVote ? "" : " disabled", lv = (p.shrine && p.shrine.l) || [], nw = p.shrine && p.shrine.i;
+  const name = (p.shrine && p.shrine.n) || (it ? it.name : p.code), ico = nw ? kbIcon(pack, p.shrine.i, 48, name) : it ? it.ico(48) : "";
   const voters = p.ballots.length ? `<p class="bpvoters">${p.ballots.map((b) => `<a class="bpvn ${b.vote}" href="${href("player", b.by)}"${b.comment ? ` title="${esc(b.comment)}"` : ""}>${esc(b.by.split("#")[0])}</a>`).join("")}</p>` : `<p class="bpvoters muted small">${t("bp.noVotes")}</p>`;
   const notes = p.notes.length ? `<ul class="bpnotes">${p.notes.map((n) => `<li><a class="blvn" href="${href("player", n.by)}">${esc(n.by.split("#")[0])}</a> ${esc(n.text)}${n.canDelete ? ` <button type="button" class="bpnx" data-nx="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}</li>`).join("")}</ul>` : "";
-  return `<article class="panel bpset shcard" id="p${p.id}" data-id="${p.id}"><header class="bpsh"><div class="bphead">${shHead(it, (p.shrine && p.shrine.n) || (it ? it.name : p.code))}</div>
+  return `<article class="panel bpset shcard" id="p${p.id}" data-id="${p.id}"><header class="bpsh"><div class="bphead">${shHead(ico, name)}</div>
       <div class="bpvw"><div class="bpvotes"><button type="button" class="bpv up${p.myVote === "for" ? " on" : ""}" data-v="for" title="${esc(t("bal.for"))}"${dis}>▲ <b>${p.votes.for}</b></button><button type="button" class="bpv down${p.myVote === "against" ? " on" : ""}" data-v="against" title="${esc(t("bp.against"))}"${dis}>▼ <b>${p.votes.against}</b></button></div>${voters}</div></header>
-    <p class="muted small shby">${t("sh.author")}: <a class="blvn" href="${href("player", p.by)}">${esc(p.by.split("#")[0])}</a> · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}${p.verdict ? ` <span class="blsv st-${p.verdict.mark}">${t("bal.verdict." + p.verdict.mark)}</span>` : ""}${p.patch ? ` <span class="blpatch">${esc(p.patch)}</span>` : ""}</p>
+    <p class="muted small shby">${nw ? `<span class="shtierl">${esc(shTier(p.shrine.t))}</span> · ` : ""}${t("sh.author")}: <a class="blvn" href="${href("player", p.by)}">${esc(p.by.split("#")[0])}</a> · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}${p.verdict ? ` <span class="blsv st-${p.verdict.mark}">${t("bal.verdict." + p.verdict.mark)}</span>` : ""}${p.patch ? ` <span class="blpatch">${esc(p.patch)}</span>` : ""}</p>
     ${p.before ? `<details class="shnow"><summary class="blcmph">${t("sh.nowThen")}</summary><div class="w3txt">${fmtW3(p.before)}</div></details>` : ""}
     <ol class="shlevels shview">${lv.map((s, i) => `<li><b>${t("sh.level", { n: i + 1 })}</b><p>${s ? esc(s) : "—"}</p></li>`).join("")}</ol>
     ${notes}<div class="bpcom"><input class="bdsn" data-com maxlength="1000" placeholder="${esc(t("bp.comment"))}" aria-label="${esc(t("bp.comment"))}"><button type="button" class="btn ghost2" data-send>${t("bp.send")}</button></div>
@@ -45,14 +53,16 @@ async function shPage(arg) {
   // The effect now is the one /lab/misc shows: the base pack's shrines. A newer map version's pack (1.59c) holds the races only, so
   // the label names the version the shrines come from.
   const ver = vers.current || "", byC = new Map(items.map((x) => [x.c, x]));
+  byC.set(SH_NEW, { c: SH_NEW, slug: "new", name: t("sh.newTitle"), ico: () => "" });
   const goto = /^#p(\d+)$/.exec(location.hash), hashed = goto && SH.list.find((p) => p.id === +goto[1]);
-  const pick = (s) => items.find((x) => x.slug === String(s).toLowerCase() || x.c === s);
+  const pick = (s) => [...byC.values()].find((x) => x.slug === String(s).toLowerCase() || x.c === s);
   SH.sel = hashed && byC.has(hashed.code) ? hashed.code : (pick(arg) || {}).c || "", SH.form = null;
   const count = (c) => SH.list.filter((p) => p.code === c).length;
   LAB.tips = [], LAB.rel = {}, LAB.pinned = null;
   box.innerHTML = `<header class="panel thead"><span class="thead-i tlhico">${blSvg}</span><div><h1>${t("sh.title")}</h1><p>${t("sh.sub")}</p></div></header>
     <div class="shlayout"><section class="labcard shlist"><h2 class="labh">${t("kb.h.shrines")}</h2>${labShrineTiers((pack.data.shrines || []).filter((s) => byC.has(s.id)), (s) =>
-      `<span class="shcell" data-c="${esc(s.id)}">${labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)), 45)}<span class="shn" data-n="${esc(s.id)}">${count(s.id) || ""}</span><button type="button" class="shadd" data-add="${esc(s.id)}" aria-label="${esc(t("sh.add", { name: byC.get(s.id).name }))}" title="${esc(t("sh.add", { name: byC.get(s.id).name }))}">+</button></span>`)}</section>
+      `<span class="shcell" data-c="${esc(s.id)}">${labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)), 45)}<span class="shn" data-n="${esc(s.id)}">${count(s.id) || ""}</span><button type="button" class="shadd" data-add="${esc(s.id)}" aria-label="${esc(t("sh.add", { name: byC.get(s.id).name }))}" title="${esc(t("sh.add", { name: byC.get(s.id).name }))}">+</button></span>`)}
+      <div class="shnew shcell" data-c="${SH_NEW}"><button type="button" class="btn ghost2" data-show="${SH_NEW}">${t("sh.newTitle")} <span class="shn">${count(SH_NEW) || ""}</span></button><button type="button" class="btn primary" data-add="${SH_NEW}">+ ${t("sh.newBtn")}</button></div></section>
     <section class="shsel" id="shsel" aria-live="polite"></section></div>`;
   labTipWire(box);
   const sel = $("#shsel");
@@ -61,24 +71,25 @@ async function shPage(arg) {
     const it = byC.get(SH.sel);
     if (!it) return sel.innerHTML = `<div class="panel empty">${t("sh.pick")}</div>`;
     const ps = SH.list.filter((p) => p.code === it.c).sort((a, b) => (b.votes.for - b.votes.against) - (a.votes.for - a.votes.against) || a.at - b.at);
-    const f = SH.form, newForm = f && !f.id ? shForm(it, f, ver) : "";
-    sel.innerHTML = `<h2 class="shselh">${it.ico(32)}<span>${esc(it.name)}</span><button type="button" class="btn primary" data-add="${esc(it.c)}">+ ${t("sh.addBtn")}</button></h2>
-      <div class="shgrid"><div class="shorig"><span class="blcmph">${t("sh.now", { v: esc(ver) })}</span>${kbCard(pack, it.raw, kbSpellMeta(it.raw))}</div>${newForm}${ps.map((p) => f && f.id === p.id ? shForm(it, f, ver) : shCard(p, it)).join("") || (newForm ? "" : `<p class="muted shnone">${t("sh.none")}</p>`)}</div>`;
+    const f = SH.form, nw = it.c === SH_NEW, newForm = f && !f.id ? shForm(it, f, ver, pack) : "";
+    sel.innerHTML = `<h2 class="shselh">${it.ico(32)}<span>${esc(it.name)}</span><button type="button" class="btn primary" data-add="${esc(it.c)}">+ ${t(nw ? "sh.newBtn" : "sh.addBtn")}</button></h2>
+      <div class="shgrid">${nw ? "" : `<div class="shorig"><span class="blcmph">${t("sh.now", { v: esc(ver) })}</span>${kbCard(pack, it.raw, kbSpellMeta(it.raw))}</div>`}${newForm}${ps.map((p) => f && f.id === p.id ? shForm(it, f, ver, pack) : shCard(p, it, pack)).join("") || (newForm ? "" : `<p class="muted shnone">${t(nw ? "sh.newNone" : "sh.none")}</p>`)}</div>`;
     const ff = sel.querySelector(".shform");
-    ff && ff.querySelector(f.id ? "[data-row]" : "[data-lvn]").focus();
+    ff && !f.pick && ff.querySelector(f.code === SH_NEW && !f.n ? "[data-fname]" : f.id ? "[data-row]" : "[data-lvn]").focus();
   };
   // A click on an ability shows it; its address follows, so a link or a reload opens it again.
   const choose = (c, form) => {
     const it = byC.get(c);
     if (!it) return;
-    SH.sel = c, SH.form = form ? { code: c, before: it.desc, rows: [""] } : null, draw();
+    const first = (pack.data.shrines || [])[0] || {};
+    SH.sel = c, SH.form = form ? c === SH_NEW ? { code: c, before: "", n: "", i: first.id || "", t: 1, rows: [""] } : { code: c, before: it.desc, rows: [""] } : null, draw();
     const path = "/balance/shrine-abilities/" + it.slug;
     curPath() !== path && history.replaceState(history.state, "", path);
     // On a phone the cards are under the long list: go to them.
     matchMedia("(max-width: 860px)").matches && requestAnimationFrame(() => sel.scrollIntoView({ block: "start" }));
   };
   box.querySelectorAll(".shlist .labico").forEach((b) => b.onclick = (e) => (e.stopPropagation(), choose(b.closest(".shcell").dataset.c)));
-  box.querySelector(".shlist").addEventListener("click", (e) => { const b = e.target.closest("[data-add]"); b && choose(b.dataset.add, !0); });
+  box.querySelector(".shlist").addEventListener("click", (e) => { const b = e.target.closest("[data-add], [data-show]"); b && choose(b.dataset.add || b.dataset.show, !!b.dataset.add); });
   const put = (p) => { const i = SH.list.findIndex((x) => x.id === p.id); i < 0 ? SH.list.unshift(p) : SH.list[i] = p; };
   const run = async (sec, btn, path, body, after) => {
     const err = sec.querySelector(".mgerr");
@@ -96,12 +107,14 @@ async function shPage(arg) {
   sel.addEventListener("input", (e) => {
     // The text typed is kept in the form, so a redraw (a vote or a comment on another card) does not lose it.
     if (e.target.matches("[data-row]") && SH.form) return SH.form.rows[+e.target.dataset.row] = e.target.value;
+    if (e.target.matches("[data-fname]") && SH.form) return SH.form.n = e.target.value;
     if (!e.target.matches("[data-lvn]")) return;
     const n = Math.round(+e.target.value);
     if (!(n >= 1 && n <= 9)) return;
     const ff = e.target.closest(".shform"), rows = rowsOf(ff);
     SH.form.rows = Array.from({ length: n }, (_, i) => rows[i] || ""), ff.querySelector(".shlevels").innerHTML = shRows(SH.form.rows);
   });
+  sel.addEventListener("change", (e) => e.target.matches("[data-ftier]") && SH.form && (SH.form.t = +e.target.value));
   sel.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -109,8 +122,11 @@ async function shPage(arg) {
     const ff = b.closest(".shform");
     if (ff) {
       if (b.matches("[data-fcancel]")) return SH.form = null, draw();
+      if (b.matches("[data-fico]")) return SH.form.pick = !SH.form.pick, draw();
+      if (b.dataset.fi) return SH.form.i = b.dataset.fi, SH.form.pick = !1, draw();
       if (!b.matches("[data-fsave]")) return;
-      const rows = rowsOf(ff).map((s) => s.trim()), it = byC.get(SH.sel), shrine = { n: it.name, l: rows };
+      const rows = rowsOf(ff).map((s) => s.trim()), it = byC.get(SH.sel), f = SH.form, nw = f.code === SH_NEW, shrine = nw ? { n: f.n.trim(), i: f.i, t: f.t, l: rows } : { n: it.name, l: rows };
+      if (nw && !shrine.n) return ff.querySelector(".mgerr").textContent = t("sh.err.bad_name"), ff.querySelector("[data-fname]").focus();
       if (!rows.some(Boolean)) return ff.querySelector(".mgerr").textContent = t("sh.err.bad_level_text");
       return SH.form.id ? run(ff, b, "edit", { id: SH.form.id, shrine }, (d) => (put(d.proposal), SH.form = null))
         : run(ff, b, "propose", { kind: "shrine", code: it.c, before: SH.form.before, shrine }, (d) => (put(d.proposal), SH.form = null));
@@ -128,7 +144,7 @@ async function shPage(arg) {
       return text && run(sec, b, "comment", { id: p.id, text });
     }
     if (b.dataset.nx) return run(sec, b, "uncomment", { id: +b.dataset.nx });
-    if (b.matches("[data-edit]")) return SH.form = { id: p.id, code: p.code, before: p.before, rows: [...((p.shrine && p.shrine.l) || [""])] }, draw();
+    if (b.matches("[data-edit]")) return SH.form = { id: p.id, code: p.code, before: p.before, rows: [...((p.shrine && p.shrine.l) || [""])], ...(p.code === SH_NEW ? { n: p.shrine.n, i: p.shrine.i, t: p.shrine.t } : {}) }, draw();
     if (b.matches("[data-del]")) return confirm(t("sh.deleteConfirm")) && run(sec, b, "delete", { id: p.id }, () => SH.list = SH.list.filter((x) => x.id !== p.id));
   });
   sel.addEventListener("keydown", (e) => e.key === "Enter" && e.target.matches("[data-com]") && e.target.closest(".shcard").querySelector("[data-send]").click());

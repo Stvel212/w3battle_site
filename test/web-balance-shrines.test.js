@@ -100,3 +100,25 @@ test('only the card\'s author and the developers (admins and the owner too) edit
   assert.equal((await post(env, 'admin', 'delete', { id: q.id })).status, 200);
   assert.equal((await read(env, 'alice', '?shrines=1')).proposals.length, 0);
 });
+
+test('a new shrine ability: a name of the helper\'s own, an icon and a tier, its levels; edited and deleted as any card', async t => {
+  const env = await fixture(t);
+  await grant(env, 'owner', 'alice#1234', 'helper');
+  await grant(env, 'owner', 'bob#1234', 'helper');
+  const nova = { kind: 'shrine', code: 'NEW0', shrine: { n: 'Frost  Nova', i: 'A37V', t: 2, l: ['Deals 100 damage', 'Deals 200 damage'] } };
+  for (const shrine of [{ ...nova.shrine, i: 'toolong' }, { ...nova.shrine, i: undefined }, { ...nova.shrine, t: 4 }, { ...nova.shrine, t: '2' }, { ...nova.shrine, n: ' ' }])
+    assert.equal((await post(env, 'alice', 'propose', { ...nova, shrine })).status, 400, JSON.stringify(shrine));
+  const p = (await (await post(env, 'alice', 'propose', nova)).json()).proposal;
+  assert.deepEqual(p.shrine, { n: 'Frost Nova', i: 'A37V', t: 2, l: ['Deals 100 damage', 'Deals 200 damage'] });
+  assert.equal(p.text, '{{{"n":"Frost Nova","i":"A37V"}}}\nNew E shrine ability: Frost Nova\nLevel 1: Deals 100 damage\nLevel 2: Deals 200 damage');
+  assert.equal(p.closes, UNLIMITED);
+  // An ability the map has keeps its own name and takes no icon or tier.
+  const own = (await (await post(env, 'bob', 'propose', { ...card, shrine: { ...card.shrine, i: 'A37W', t: 3 } })).json()).proposal;
+  assert.deepEqual(Object.keys(own.shrine), ['n', 'l']);
+  assert.equal((await post(env, 'bob', 'edit', { id: p.id, shrine: { ...nova.shrine, n: 'Mine' } })).status, 403);
+  const edited = (await (await post(env, 'alice', 'edit', { id: p.id, shrine: { ...nova.shrine, n: 'Ice Nova', i: 'A37W', t: 3 } })).json()).proposal;
+  assert.deepEqual([edited.shrine.n, edited.shrine.i, edited.shrine.t], ['Ice Nova', 'A37W', 3]);
+  assert.equal((await post(env, 'alice', 'edit', { id: p.id, shrine: { n: 'Ice Nova', l: ['x'] } })).status, 400, 'a new ability keeps its icon and tier');
+  assert.equal((await read(env, 'bob', '?shrines=1')).proposals.filter(x => x.code === 'NEW0').length, 1);
+  assert.equal((await post(env, 'admin', 'delete', { id: p.id })).status, 200);
+});

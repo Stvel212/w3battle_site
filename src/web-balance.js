@@ -181,7 +181,7 @@ async function edit(ctx, body) {
 // A perk set's perks, added or taken away one at a time ({id, perks: {s, n}}): the text is written again from them.
 // Each click on the page is a call, so these have a rate of their own. A shrine card's levels ({id, shrine}) the same way.
 async function editPerks(ctx, body, row, own) {
-  const col = row.shrine != null ? 'shrine' : 'perks', value = row.shrine != null ? cleanShrineCard(body.shrine) : cleanPerkSet(body.perks, row.race), text = row.shrine != null ? shrineText(value) : perksText(value);
+  const col = row.shrine != null ? 'shrine' : 'perks', value = row.shrine != null ? cleanShrineCard(body.shrine, row.code) : cleanPerkSet(body.perks, row.race), text = row.shrine != null ? shrineText(value) : perksText(value);
   await rateLimit(ctx, 'balance-perks', 60);
   const g = guard(ctx, own ? 'helper' : 'developer');
   const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET text=?,${col}=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${col} IS NOT NULL AND ${g.sql}`)

@@ -66,7 +66,7 @@ async function cardRecord(ctx, id) {
 // Rejected, won't-fix and other patches' done proposals stay on the Balance page.
 async function proposals(ctx, patch) {
   const { results } = await ctx.db.prepare(`SELECT * FROM (SELECT p.id,p.kind,p.mode,p.race,p.code,p.before,p.text,p.reason,p.grp,
-      p.created_at,p.closes_at,p.verdict,p.verdict_note,p.done_at,p.done_patch,p.trello_card,p.perks,u.battletag,o.battletag AS owner,
+      p.created_at,p.closes_at,p.verdict,p.verdict_note,p.done_at,p.done_patch,p.trello_card,p.perks,p.shrine,u.battletag,o.battletag AS owner,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=1) AS yes,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=-1) AS no
     FROM web_balance_proposals p JOIN web_users u ON u.id=p.user_id LEFT JOIN web_users o ON o.id=p.owner_id WHERE p.game_id=? AND p.deleted_at IS NULL) p
@@ -78,7 +78,7 @@ async function proposals(ctx, patch) {
     return { id: r.id, kind: r.kind, mode: r.mode, race: r.race, code: r.code, before: r.before, text: r.text, reason: r.reason,
       group: r.grp || '', by: r.battletag, at: r.created_at, closes: r.closes_at, open, votes: { for: r.yes, against: r.no },
       result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict || null, note: r.verdict_note || '',
-      patch: r.done_patch || '', done: r.done_at ?? null, owner: r.owner ?? null, trello: r.trello_card ? 'https://trello.com/c/' + r.trello_card : null, perks: r.perks != null };
+      patch: r.done_patch || '', done: r.done_at ?? null, owner: r.owner ?? null, trello: r.trello_card ? 'https://trello.com/c/' + r.trello_card : null, perks: r.perks != null, shrine: r.shrine != null };
   });
 }
 

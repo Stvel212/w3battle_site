@@ -4,6 +4,7 @@ import { moderatedWrite } from './web-admin-mutations.js';
 import { syncProposal, trelloConnect, trelloStatus, trelloSyncAll } from './web-trello.js';
 import { balanceVersion, setBalanceVersion } from './web-balance-version.js';
 import { cleanPerkSet, perksText, perksView } from './web-balance-perks.js';
+import { cleanShrineCard, proposedShrine, shrineText, shrineView } from './web-balance-shrines.js';
 
 // Balance proposals, for helpers only: a helper proposes a change to a race, one of
 // its bonuses, tower upgrades, heroes or fortress skills, or a shrine or ultimate, as
@@ -68,7 +69,7 @@ function view(ctx, row, ballots, notes = []) {
     verdict: row.verdict ? { mark: row.verdict_ext || row.verdict, note: row.verdict_note, by: row.verdict_tag ?? null, at: row.verdict_at } : null,
     status: row.card_status || null, patch: row.done_patch || '',
     done: row.done_at ? { by: row.done_tag ?? null, at: row.done_at, patch: row.done_patch || '' } : null,
-    trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null, perks: perksView(row.perks, row.code),
+    trello: row.trello_card ? 'https://trello.com/c/' + row.trello_card : null, perks: perksView(row.perks, row.code), shrine: shrineView(row.shrine),
     ballots: ballots.map(b => ({ by: b.battletag, access: balanceAccess({ role: b.urole, balance_role: b.brole }), vote: b.vote === 1 ? 'for' : 'against', comment: b.comment, at: b.updated_at })),
     myVote: own ? (own.vote === 1 ? 'for' : 'against') : null, mine, canVote: open && !mine && !row.card_status,
     canDelete: access === 'developer' || (mine && open), canEdit: access === 'developer' || (mine && open), edited: row.edited_at ?? null,
@@ -112,8 +113,8 @@ async function list(ctx) {
   const race = q.get('race'), code = q.get('code'), state = q.get('state') || 'all';
   if (race) { where.push('p.race=?'); values.push(cleanCode(race)); }
   if (code) { where.push('p.code=?'); values.push(cleanCode(code)); }
-  // The patch 1.6 perk cards have a tab of their own (perks=1); the other pages leave them out.
-  where.push(q.get('perks') === '1' ? 'p.perks IS NOT NULL' : 'p.perks IS NULL');
+  // The patch 1.6 perk cards (perks=1) and the shrine ability cards (shrines=1) have tabs of their own; the other pages leave them out.
+  where.push(q.get('perks') === '1' ? 'p.perks IS NOT NULL' : q.get('shrines') === '1' ? 'p.shrine IS NOT NULL' : 'p.perks IS NULL AND p.shrine IS NULL');
   if (state === 'open') { where.push('p.closes_at>?'); values.push(ctx.now); }
   else if (state === 'closed') { where.push('p.closes_at<=?'); values.push(ctx.now); }
   else if (state !== 'all') throw new ApiError(400, 'bad_state');
@@ -133,18 +134,18 @@ async function propose(ctx, body) {
   if (kind === 'race' && body.code != null && body.code !== race) throw new ApiError(400, 'bad_subject');
   // A helper's patch 1.6 set of perks for a race (its card and its bonuses), one a race: its text is written
   // from the perks, and it is voted on as a whole without a time limit.
-  const perks = body.perks == null ? null : cleanPerkSet(body.perks, race);
+  const perks = body.perks == null ? null : cleanPerkSet(body.perks, race), shrine = proposedShrine(body, kind, perks);
   if (perks && kind !== 'race') throw new ApiError(400, 'bad_subject');
   if (perks && await ctx.db.prepare(`SELECT 1 FROM web_balance_proposals WHERE game_id=? AND user_id=? AND race=? AND perks IS NOT NULL AND deleted_at IS NULL`)
     .bind(ctx.game, ctx.user.id, race).first()) throw new ApiError(409, 'perk_set_exists');
-  const text = perks ? perksText(perks) : cleanText(body.text, 50000, 'bad_text', 1), before = perks ? '' : cleanText(body.before, 50000, 'bad_text', 0);
-  const reason = cleanText(body.reason, 50000, 'bad_text', 0), mode = perks ? 'rebalance' : body.mode ?? 'rebalance', group = perks ? '' : cleanGroup(body.group);
+  const card = perks || shrine, text = perks ? perksText(perks) : shrine ? shrineText(shrine) : cleanText(body.text, 50000, 'bad_text', 1), before = perks ? '' : cleanText(body.before, 50000, 'bad_text', 0);
+  const reason = cleanText(body.reason, 50000, 'bad_text', 0), mode = card ? 'rebalance' : body.mode ?? 'rebalance', group = card ? '' : cleanGroup(body.group);
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
   await rateLimit(ctx, 'balance', 10);
   const g = guard(ctx);
-  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,mode,grp,created_at,closes_at,perks)
-    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
-    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, mode, group, ctx.now, perks ? UNLIMITED : ctx.now + VOTING_MS, perks && JSON.stringify(perks), ...g.values)]);
+  const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_balance_proposals(game_id,user_id,kind,race,code,before,text,reason,mode,grp,created_at,closes_at,perks,shrine)
+    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${g.sql} RETURNING id`)
+    .bind(ctx.game, ctx.user.id, kind, race, code, before, text, reason, mode, group, ctx.now, card ? UNLIMITED : ctx.now + VOTING_MS, perks && JSON.stringify(perks), shrine && JSON.stringify(shrine), ...g.values)]);
   if (!result.results.length) throw new ApiError(403, 'forbidden');
   return { ok: true, proposal: await one(ctx, result.results[0].id) };
 }
@@ -155,7 +156,7 @@ async function edit(ctx, body) {
   const row = await record(ctx, integer(body.id, 1, Number.MAX_SAFE_INTEGER)), own = row.user_id === ctx.user.id, dev = balanceAccess(ctx.user) === 'developer';
   if (!own && !dev) throw new ApiError(403, 'forbidden');
   if (!dev && ctx.now >= row.closes_at) throw new ApiError(409, 'voting_closed');
-  if (row.perks != null) return editPerks(ctx, body, row, own);
+  if (row.perks != null || row.shrine != null) return editPerks(ctx, body, row, own);
   const text = cleanText(body.text, 50000, 'bad_text', 1), before = cleanText(body.before, 50000, 'bad_text', 0), reason = cleanText(body.reason, 50000, 'bad_text', 0);
   const mode = body.mode == null ? row.mode : body.mode;
   if (!MODES.includes(mode)) throw new ApiError(400, 'bad_mode');
@@ -178,13 +179,13 @@ async function edit(ctx, body) {
 }
 
 // A perk set's perks, added or taken away one at a time ({id, perks: {s, n}}): the text is written again from them.
-// Each click on the page is a call, so these have a rate of their own.
+// Each click on the page is a call, so these have a rate of their own. A shrine card's levels ({id, shrine}) the same way.
 async function editPerks(ctx, body, row, own) {
-  const perks = cleanPerkSet(body.perks, row.race), text = perksText(perks);
+  const col = row.shrine != null ? 'shrine' : 'perks', value = row.shrine != null ? cleanShrineCard(body.shrine) : cleanPerkSet(body.perks, row.race), text = row.shrine != null ? shrineText(value) : perksText(value);
   await rateLimit(ctx, 'balance-perks', 60);
   const g = guard(ctx, own ? 'helper' : 'developer');
-  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET text=?,perks=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND perks IS NOT NULL AND ${g.sql}`)
-    .bind(text, JSON.stringify(perks), ctx.now, row.id, ...g.values);
+  const statement = ctx.db.prepare(`UPDATE web_balance_proposals SET text=?,${col}=?,edited_at=? WHERE id=? AND deleted_at IS NULL AND ${col} IS NOT NULL AND ${g.sql}`)
+    .bind(text, JSON.stringify(value), ctx.now, row.id, ...g.values);
   if (own) {
     const [result] = await ctx.db.batch([statement]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
@@ -416,7 +417,7 @@ async function remove(ctx, body) {
 async function comments(ctx) {
   const page = Math.max(1, Math.min(1000, Number.parseInt(ctx.url.searchParams.get('page') || '1', 10) || 1));
   const { results } = await ctx.db.prepare(`SELECT c.*,u.battletag,
-      p.kind,p.mode,p.race,p.code,p.text,p.perks,p.closes_at,p.verdict,a.battletag AS author,
+      p.kind,p.mode,p.race,p.code,p.text,p.perks,p.shrine,p.closes_at,p.verdict,a.battletag AS author,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=1) AS yes,
       (SELECT COUNT(*) FROM web_balance_votes x WHERE x.proposal_id=p.id AND x.vote=-1) AS no
     FROM (SELECT proposal_id,user_id,vote,comment,updated_at FROM web_balance_votes WHERE comment<>''
@@ -429,7 +430,7 @@ async function comments(ctx) {
     const open = ctx.now < r.closes_at;
     return { by: r.battletag, vote: r.vote == null ? null : r.vote === 1 ? 'for' : 'against', comment: r.comment, at: r.updated_at,
       proposal: { id: r.proposal_id, kind: r.kind, mode: r.mode, race: r.race, code: r.code, text: r.text, by: r.author, open,
-        result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict, perks: r.perks != null } };
+        result: open ? null : r.yes > r.no ? 'accepted' : 'rejected', verdict: r.verdict, perks: r.perks != null, shrine: r.shrine != null } };
   }), page, more: results.length > COMMENTS_PAGE };
 }
 

@@ -244,3 +244,35 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .bpfoot { display: flex; align-items: center; gap: 8px; margin: 0; }
 .bpfoot .bpdel { margin-left: auto; padding: 2px 10px; font-size: .8rem; }
 .bpgo { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Balance: Shrine Abilities (/balance/shrine-abilities): the shrine list as on /lab/misc, the chosen ability's cards beside it. */
+.shlayout { display: grid; grid-template-columns: minmax(260px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .shlayout { grid-template-columns: minmax(0, 1fr); } }
+.shlist { margin: 0; }
+.shcell { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+.shcell.on .labico .kbi { box-shadow: 0 0 0 2px var(--lab-gold); }
+.shn { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--lab-gold); color: #111; font: 700 .7rem/18px var(--f-body, inherit); text-align: center; pointer-events: none; }
+.shn:empty { display: none; }
+.shadd { width: 24px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--lab-gold); font: 700 1rem/1 var(--f-body, inherit); cursor: pointer; }
+.shadd:hover, .shadd:focus-visible { border-color: var(--lab-gold); }
+.shsel { min-width: 0; }
+.shselh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1.2rem; }
+.shselh .btn { margin-left: auto; }
+.shgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: start; }
+.shorig { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.shorig .kbcard { margin: 0; border: 1px solid color-mix(in srgb, var(--lab-gold) 55%, transparent); }
+.shcard { margin: 0; }
+.shby { margin: 0; }
+.shnow summary { cursor: pointer; }
+.shnow .w3txt { font-size: .9rem; }
+.shlvn { display: flex; align-items: center; gap: 8px; }
+.shlvn input { width: 5em; }
+.shlevels { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.shlevels label { display: flex; flex-direction: column; gap: 4px; }
+.shlevels textarea { width: 100%; resize: vertical; }
+.shview li { padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.shview b { color: var(--gold); font-size: .85rem; }
+.shview p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.shnone { margin: 8px 0; }
+.shcard .bpfoot .btn:first-of-type { margin-left: auto; }
+.shcard .bpfoot .btn + .bpdel { margin-left: 0; }
+.shcard:not(.shform) .bpfoot .btn { padding: 2px 10px; font-size: .8rem; }

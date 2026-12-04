@@ -16,7 +16,7 @@ async function blComments() {
     if (!here()) return;
     const html = d.comments.map((c) => {
       const p = c.proposal, item = p.kind === "race" ? null : (maps.get(blScopeOf(p)) || new Map()).get(p.code);
-      const href = p.perks ? bpPath(p) : p.race ? "/balance/" + raceSlug(p.race) + (item ? "/" + item.slug : p.kind === "race" ? "" : "/" + p.code) : "/balance/" + p.kind + "s/" + (item ? item.slug : p.code);
+      const href = p.perks ? bpPath(p) : p.shrine ? blLink(p) : p.race ? "/balance/" + raceSlug(p.race) + (item ? "/" + item.slug : p.kind === "race" ? "" : "/" + p.code) : "/balance/" + p.kind + "s/" + (item ? item.slug : p.code);
       const subj = p.kind === "race" ? `${icon(p.race, 28)}<b>${esc(codeName(p.race))}</b>`
         : `${item ? item.ico(28) : p.race ? icon(p.race, 28) : ""}<b>${esc(item ? item.name : p.code)}</b><span class="muted small">${p.race ? esc(codeName(p.race)) + " · " : ""}${t("bal.kind." + (item && item.group || p.kind))}</span>`;
       const state = p.open ? `<span class="blstate open">${t("bal.voting")}</span>` : `<span class="blstate ${p.result}">${t("bal.result." + p.result)}</span>`;

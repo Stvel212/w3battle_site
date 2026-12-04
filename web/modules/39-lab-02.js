@@ -2,6 +2,12 @@
 // late-game triggers, neutral buildings and shrines, from the map version chosen
 // by ?v= (the latest has no parameter). /lab/misc
 const LAB_SHRINE_MIN = { 1: 0, 2: 20, 3: 40 };
+// The shrine abilities by tier, as this page lays them out; cell(s) draws one ability. Balance's Shrine Abilities tab shows them so too.
+function labShrineTiers(shrines, cell) {
+  const tier = { Q: 1, E: 2, W: 3 };
+  return [1, 2, 3].map((n) => [n, Object.keys(tier).find((k) => tier[k] === n), shrines.filter((s) => tier[kbKey(s)] === n)]).filter(([, , list]) => list.length).map(([n, k, list]) =>
+    `<div class="labtier"><span class="labtierh">${t("kb.h.tier", { n })} [${k}]<b>${String(LAB_SHRINE_MIN[n]).padStart(2, "0")}:00</b></span><div class="labicons">${list.map(cell).join("")}</div></div>`).join("");
+}
 function labMiscBody(pack) {
   const d = pack.data, dmg = d.damage || {};
   LAB.tips = [], LAB.rel = {};
@@ -33,11 +39,8 @@ function labMiscBody(pack) {
   // Each neutral building with the skills it offers, as icons with their tooltips.
   const neutrals = (d.neutrals || []).map((x) => `<div class="labneutral"><div class="labnhead">${labIco(pack, x, kbCard(pack, x), 40)}<h3>${esc(kbName(x))}</h3></div><div class="labicons">${
     [...(x.skills || []).filter((s) => s && (s.name || s.description)).map((s) => labIco(pack, s, labTipSkill(pack, s), 40))].join("")}</div></div>`).join("");
-  const tier = { Q: 1, E: 2, W: 3 }, shrines = d.shrines || [];
-  const tiers = [1, 2, 3].map((n) => [n, Object.keys(tier).find((k) => tier[k] === n), shrines.filter((s) => tier[kbKey(s)] === n)]);
   const shrineCard = `<section class="labcard"><h2 class="labh">${t("kb.h.shrines")}</h2><div class="labshrines">
-    <div>${tiers.filter(([, , list]) => list.length).map(([n, k, list]) =>
-      `<div class="labtier"><span class="labtierh">${t("kb.h.tier", { n })} [${k}]<b>${String(LAB_SHRINE_MIN[n]).padStart(2, "0")}:00</b></span><div class="labicons">${list.map((s) => labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)), 45)).join("")}</div></div>`).join("")}</div></div></section>`;
+    <div>${labShrineTiers(d.shrines || [], (s) => labIco(pack, s, kbCard(pack, s, kbSpellMeta(s)), 45))}</div></div></section>`;
   return `<div class="labmisc">${damage}${bountyCard}${triggers}</div>
     <div class="labnsh">${neutrals ? `<section class="labcard"><h2 class="labh">${t("kb.h.neutrals")}</h2><div class="labneutrals">${neutrals}</div></section>` : "<div></div>"}${shrineCard}</div>`;
 }

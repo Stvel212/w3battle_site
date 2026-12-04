@@ -1732,5 +1732,26 @@
     "filled": "Cards filled: {n} of {of}",
     "sign": "Plus or minus",
     "txtPh": "For example: Footmen +2 armor"
+  },
+  "sh": {
+    "btn": "Shrine Abilities",
+    "title": "Shrine Abilities",
+    "sub": "Every shrine ability, as on the Misc page. Click an ability to see its cards beside the original, or + to make your own: the number of levels and a text for each. Cards are voted on and discussed like Balance proposals, with no time limit; their author and the developers edit or delete them.",
+    "add": "Add a card: {name}",
+    "addBtn": "Add",
+    "pick": "Pick an ability in the list on the left: its cards show here.",
+    "none": "No cards for this ability yet.",
+    "now": "Current effect ({v})",
+    "author": "Author",
+    "nowThen": "The effect when the card was made",
+    "levels": "Number of levels (1–9)",
+    "level": "Level {n}",
+    "levelPh": "The level's description and effect",
+    "publish": "Publish",
+    "deleteConfirm": "Delete the card with its votes and comments?",
+    "err": {
+      "bad_levels": "Set 1 to 9 levels.",
+      "bad_level_text": "Write a text for one level at least (up to 1000 characters a line)."
+    }
   }
 }

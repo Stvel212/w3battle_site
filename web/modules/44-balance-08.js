@@ -6,7 +6,7 @@
 // developers' board shows it as well.
 const BP = { list: [] }, BP_TYPES = ["cold", "fire", "dmg", "txt"];
 // Where a perk set is: its race on this tab; any other proposal is on the Balance page.
-const bpPath = (p) => "/balance/perks/" + raceSlug(p.race), blLink = (p) => p.perks ? bpPath(p) + "#p" + p.id : "/balance#p" + p.id;
+const bpPath = (p) => "/balance/perks/" + raceSlug(p.race), blLink = (p) => p.perks ? bpPath(p) + "#p" + p.id : p.shrine ? "/balance/shrine-abilities#p" + p.id : "/balance#p" + p.id;
 const bpErr = (e) => t("bp.err." + e) !== "bp.err." + e ? t("bp.err." + e) : BLERR(e);
 const bpRaceEn = (c) => G.races[c] ? G.races[c].en : c;
 const BP_SYM = {

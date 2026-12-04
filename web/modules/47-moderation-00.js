@@ -167,6 +167,7 @@ const MOD_COPY = {
   punNth: ["нарушение №{n}", "offence no. {n}"],
   punBefore: ["раньше", "before"],
   punTerm: ["Срок наказания", "The term"],
+  punKind: ["Мут или бан", "Mute or ban"],
   punGive: ["Наказать", "Punish"],
   w3cProfile: ["Профиль на W3Champions", "W3Champions profile"],
   pastShown: ["и ещё {n}", "and {n} more"],

@@ -16,10 +16,13 @@ const isAdmin = user => ['admin', 'owner'].includes(user?.role);
 
 export const termsFor = platform => platform === 'bnet' ? LADDER.filter(d => d >= 0 && d <= BNET_MAX) : LADDER;
 const daysAt = (platform, step) => platform === 'bnet' ? (LADDER[step] === -1 ? BNET_MAX : Math.min(LADDER[step], BNET_MAX)) : LADDER[step];
-// A chat offence is punished with a mute, an offence in the game with a ban (the rules' §1).
+// A chat offence is punished with a mute, an offence in the game with a ban (the rules' §1); for
+// manipulation (§2) the rules say "a mute or a ban", and the moderator chooses on W3Champions.
 const CHAT_OFFENCES = new Set(['insult', 'manipulation']);
-const term = (days, reason) => {
-  const [ru, en] = CHAT_OFFENCES.has(reason) ? ['мут', 'mute'] : ['бан', 'ban'];
+export const EITHER_KIND = new Set(['manipulation']);
+export const kindOf = (reason, kind) => kind === 'mute' || kind === 'ban' ? kind : CHAT_OFFENCES.has(reason) ? 'mute' : 'ban';
+const term = (days, reason, kind) => {
+  const [ru, en] = kindOf(reason, kind) === 'mute' ? ['мут', 'mute'] : ['бан', 'ban'];
   return days === 0 ? ['предупреждение', 'a warning'] : days === -1 ? [`${ru} навсегда`, `a permanent ${en}`]
     : [`${ru} ${days} дн.`, `a ${days}-day ${en}`];
 };
@@ -70,7 +73,7 @@ export async function punishmentsFor(ctx, reports, reach) {
       same: !!(r.match_id && o.match_id === r.match_id) || Math.abs(o.created_at - r.created_at) < DAY }));
   return new Map(reports.map(r => {
     const p = given.get(r.punishment_id);
-    const punishment = p ? { id: p.id, days: p.days, step: p.step, auto: p.by_id === null, by: p.by_tag || null, at: p.created_at,
+    const punishment = p ? { id: p.id, days: p.days, kind: p.kind || null, step: p.step, auto: p.by_id === null, by: p.by_tag || null, at: p.created_at,
       muted: p.until > 0 ? p.until : 0, cancelled: p.cancelled_at || null, cancelledBy: p.cancelled_tag || null, lock: lockOf(ctx, p) } : null;
     const rec = !p && r.status !== 'rejected' ? { ...recommendation(known.get(r.target.toLowerCase() + ' ' + r.platform) || [], r.platform, null),
       account: accounts.has(r.target.toLowerCase()), also: others(r) } : null;
@@ -104,6 +107,7 @@ export async function punish(ctx, body, reach, read) {
   requireStaff(ctx);
   requirePosting(ctx);
   const id = integer(body?.id, 1, Number.MAX_SAFE_INTEGER);
+  if (body.kind != null && !['mute', 'ban'].includes(body.kind)) throw new ApiError(400, 'bad_term');
   const row = await read(id);
   if (!row) throw new ApiError(404, 'report_not_found');
   if (row.punishment_id) throw new ApiError(409, 'already_punished');
@@ -118,6 +122,7 @@ export async function punish(ctx, body, reach, read) {
   const answer = typeof body.answer === 'string' ? body.answer.replace(/\r\n?/g, '\n').trim() : '';
   if (answer.length > MAX_ANSWER || /[\x00-\x08\x0b-\x1f\x7f]/.test(answer)) throw new ApiError(400, 'bad_answer');
   const step = days === rec.days ? rec.step : LADDER.indexOf(days);
+  const kind = row.platform === 'w3c' && EITHER_KIND.has(row.reason) && days !== 0 ? body.kind || null : null;
   // The other reports on the same case this punishment answers too: the player's, on the platform, waiting.
   if (body.also != null && (!Array.isArray(body.also) || body.also.length > 20)) throw new ApiError(400, 'bad_report');
   const also = [...new Set((body.also || []).map(x => integer(x, 1, Number.MAX_SAFE_INTEGER, 'bad_report')))].filter(x => x !== id);
@@ -130,11 +135,11 @@ export async function punish(ctx, body, reach, read) {
   const until = row.platform === 'bnet' ? muteOf(ctx, target, days, authorityRank(ctx.user.role)) : 0;
   const k = key(), inWrite = reach(ctx, 'web_mod_reports'), guard = authority(ctx);
   const [made] = await ctx.db.batch([
-    ctx.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,by_id,until,created_at)
-      SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM web_mod_reports WHERE id=? AND game_id=? AND updated_at=? AND punishment_id IS NULL
+    ctx.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,by_id,until,created_at,kind)
+      SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM web_mod_reports WHERE id=? AND game_id=? AND updated_at=? AND punishment_id IS NULL
         AND appeal_status IS NOT 'open' AND ${inWrite.sql}) AND ${guard.sql}`)
-      .bind(k, ctx.game, row.platform, row.target, step, days, ctx.user.id, until, ctx.now, id, ctx.game, opened, ...inWrite.values, ...guard.values),
-    ...(until ? [muteWrite(ctx, target, until, `#${id}: ${term(days, row.reason)[1]}`, k, ctx.user.id)] : []),
+      .bind(k, ctx.game, row.platform, row.target, step, days, ctx.user.id, until, ctx.now, kind, id, ctx.game, opened, ...inWrite.values, ...guard.values),
+    ...(until ? [muteWrite(ctx, target, until, `#${id}: ${term(days, row.reason, kind)[1]}`, k, ctx.user.id)] : []),
     ctx.db.prepare(`UPDATE web_mod_reports SET status='resolved',resolution=?,handled_by=?,handled_at=?,updated_at=MAX(?,updated_at+1),
       punishment_id=(SELECT id FROM web_mod_punishments WHERE key=?) WHERE id=? AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
       .bind(answer, ctx.user.id, ctx.now, ctx.now, k, id, k),
@@ -144,7 +149,7 @@ export async function punish(ctx, body, reach, read) {
       .bind(answer, ctx.user.id, ctx.now, ctx.now, k, JSON.stringify(also), ctx.game, ...inWrite.values, k)] : []),
     ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT ?,?,?,?,?,?
       WHERE EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
-      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id}${also.map(x => ', #' + x).join('')} ${row.platform}: ${term(days, row.reason)[1]}${until ? ', muted' : ''}`, ctx.now, k),
+      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id}${also.map(x => ', #' + x).join('')} ${row.platform}: ${term(days, row.reason, kind)[1]}${until ? ', muted' : ''}`, ctx.now, k),
   ]);
   if (!made.meta.changes) throw new ApiError(409, 'report_changed');
   return { ok: true };

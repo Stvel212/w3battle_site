@@ -126,6 +126,7 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   // A chat offence is a mute, an offence in the game a ban; a warning and "other" say only the term.
   assert.deepEqual([...c.run('[modTermFor(90, "insult"), modTermFor(-1, "manipulation"), modTermFor(7, "leave"), modTermFor(0, "insult"), modTermFor(30, "other")]')],
     ['3 months mute', 'permanent mute', '7 days ban', 'a warning', '1 month']);
+  assert.equal(c.run('modTermFor(1, "manipulation", "ban")'), '1 day ban', 'for manipulation the moderator chose a ban');
   // The player's page on W3Champions, where the punishment is given.
   assert.match(c.run('modW3c("Herkamen#2642")'), /href="https:\/\/w3champions\.com\/player\/Herkamen%232642" target="_blank"/);
 });

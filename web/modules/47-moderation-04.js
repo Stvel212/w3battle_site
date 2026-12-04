@@ -7,11 +7,13 @@ const MOD_TERMS = { 0: ["предупреждение", "a warning"], 1: ["1 д�
   30: ["1 месяц", "1 month"], 90: ["3 месяца", "3 months"], 180: ["6 месяцев", "6 months"], 365: ["1 год", "1 year"], "-1": ["навсегда", "permanent"] };
 const modTerm = (days) => MOD_TERMS[days] ? uiText(MOD_TERMS[days][0], MOD_TERMS[days][1]) : esc(String(days));
 // A chat offence is punished with a mute, an offence in the game with a ban (the rules' §1): the term says
-// which, so a player muted is not taken for banned. A warning, and "other", say only the term.
-const MOD_MUTE = new Set(["insult", "manipulation"]), MOD_BAN = new Set(["leave", "teaming", "remake", "smurf", "pause", "cheat"]);
-const modKind = (reason) => MOD_MUTE.has(reason) ? "mute" : MOD_BAN.has(reason) ? "ban" : "";
-function modTermFor(days, reason) {
-  const k = days ? modKind(reason) : "";
+// which, so a player muted is not taken for banned. A warning, and "other", say only the term. For
+// manipulation (§2) the rules say "a mute or a ban": on W3Champions the moderator chooses, and it is kept.
+const MOD_MUTE = new Set(["insult", "manipulation"]), MOD_BAN = new Set(["leave", "teaming", "remake", "smurf", "pause", "cheat"]), MOD_EITHER = new Set(["manipulation"]);
+const modKind = (reason, kind) => kind === "mute" || kind === "ban" ? kind : MOD_MUTE.has(reason) ? "mute" : MOD_BAN.has(reason) ? "ban" : "";
+const modChooses = (r) => r.platform === "w3c" && MOD_EITHER.has(r.reason);
+function modTermFor(days, reason, kind) {
+  const k = days ? modKind(reason, kind) : "";
   if (!k) return modTerm(days);
   const ru = k === "mute" ? "мут" : "бан", en = k === "mute" ? "mute" : "ban";
   return days === -1 ? uiText(ru + " навсегда", "permanent " + en) : uiText(ru + " на " + MOD_TERMS[days]?.[0], (MOD_TERMS[days]?.[1] || days) + " " + en);
@@ -29,7 +31,7 @@ function modRecLine(r) {
   const p = r.punishment;
   if (p) {
     const who = p.auto ? modT("punAuto") : esc(String(p.by || "").split("#")[0]);
-    return `<p class="small modgiven${p.cancelled ? " modrec-off" : ""}"><b>${modT("punGiven")}:</b> ${modTermFor(p.days, r.reason)} · ${who}, ${modDay(p.at)}
+    return `<p class="small modgiven${p.cancelled ? " modrec-off" : ""}"><b>${modT("punGiven")}:</b> ${modTermFor(p.days, r.reason, p.kind)} · ${who}, ${modDay(p.at)}
       ${p.muted ? ` · ${modT("punMuted", { d: esc(fdateFull(p.muted)) })}` : ""}
       ${p.cancelled ? ` · <span class="muted">${modT("punCancelled", { who: esc(String(p.cancelledBy || "").split("#")[0]), d: esc(fdate(p.cancelled)) })}</span>`
       : p.lock ? ` · <span class="muted">${modT("punLocked", { r: roleName(p.lock) })}</span>` : ` <button type="button" class="btn ghost" data-uncancel="${p.id}">${modT("punCancel")}</button>`}</p>`;
@@ -39,8 +41,8 @@ function modRecLine(r) {
   const note = r.platform === "w3c" ? modT("punW3c") : c.account ? modT("punBnet") : modT("punNoAccount");
   // The player's other reports waiting on the platform: those on the same game or of the same day ticked.
   const also = (c.also || []).length ? `<fieldset class="modalso small"><legend>${modT("punAlso")}</legend>${c.also.map((o) => `<label><input type="checkbox" data-also="${o.id}"${o.same ? " checked" : ""}> #${o.id}${o.match ? ` · ${modT("game")} ${esc(o.match)}` : ""} · ${modDay(o.created)}${o.same ? ` <span class="muted">(${modT(o.match ? "punSameGame" : "punSameDay")})</span>` : ""}</label>`).join("")}</fieldset>` : "";
-  return `<div class="modrec">${r.muted ? `<p class="small modmuted">${modT(r.muted >= 8e15 ? "punMutedNowEver" : "punMutedNow", { d: esc(fdateFull(r.muted)) })}</p>` : ""}<p class="small"><b>${modT("punRec")}:</b> ${modTermFor(c.days, r.reason)} — ${modT("punNth", { n: c.count + 1 })}${c.before.length ? ` (${modT("punBefore")}: ${c.before.map(modOnDay).join(", ")}${c.count > c.before.length ? ", …" : ""})` : ""}</p>${modLadder(c)}${also}
-    <div class="modrecform"><label class="sr" for="modterm${r.id}">${modT("punTerm")}</label><select id="modterm${r.id}" data-term>${c.terms.map((d) => `<option value="${d}"${d === c.days ? " selected" : ""}>${modTermFor(d, r.reason)}${d === c.days ? " ★" : ""}</option>`).join("")}</select>
+  return `<div class="modrec">${r.muted ? `<p class="small modmuted">${modT(r.muted >= 8e15 ? "punMutedNowEver" : "punMutedNow", { d: esc(fdateFull(r.muted)) })}</p>` : ""}<p class="small"><b>${modT("punRec")}:</b> ${modChooses(r) ? modTerm(c.days) : modTermFor(c.days, r.reason)} — ${modT("punNth", { n: c.count + 1 })}${c.before.length ? ` (${modT("punBefore")}: ${c.before.map(modOnDay).join(", ")}${c.count > c.before.length ? ", …" : ""})` : ""}</p>${modLadder(c)}${also}
+    <div class="modrecform"><label class="sr" for="modterm${r.id}">${modT("punTerm")}</label><select id="modterm${r.id}" data-term>${c.terms.map((d) => `<option value="${d}"${d === c.days ? " selected" : ""}>${modChooses(r) ? modTerm(d) : modTermFor(d, r.reason)}${d === c.days ? " ★" : ""}</option>`).join("")}</select>${modChooses(r) ? `<label class="sr" for="modkind${r.id}">${modT("punKind")}</label><select id="modkind${r.id}" data-kind><option value="mute">${uiText("мут", "mute")}</option><option value="ban">${uiText("бан", "ban")}</option></select>` : ""}
       <button type="button" class="btn primary" data-give>${modT("punGive")}</button>${r.platform === "w3c" ? modW3c(r.target, "btn ghost") : ""}<span class="muted small">${note}</span></div></div>`;
 }
 // The switch above the queue: the admins turn it; to the others it says whether it is on.
@@ -77,7 +79,8 @@ function modPunishWire(box, d, reload) {
     give && (give.onclick = () => {
       const answer = card.querySelector("[data-answer]");
       const also = [...card.querySelectorAll("[data-also]:checked")].map((x) => +x.dataset.also);
-      send("punish", { id: r.id, days: +card.querySelector("[data-term]").value, answer: answer ? answer.value : "", updated: r.updated, also });
+      const kind = card.querySelector("[data-kind]");
+      send("punish", { id: r.id, days: +card.querySelector("[data-term]").value, ...(kind ? { kind: kind.value } : {}), answer: answer ? answer.value : "", updated: r.updated, also });
     });
     undo && (undo.onclick = () => confirm(modT("punCancelAsk")) && send("punish/cancel", { id: +undo.dataset.uncancel }));
   });

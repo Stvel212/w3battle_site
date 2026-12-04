@@ -1,5 +1,6 @@
 import { ApiError, integer, requirePosting, requireStaff } from './web-common.js';
 import { requirePlatform } from './web-auth-identity.js';
+import { kindOf } from './web-moderation-punish.js';
 
 // A player's history from before the site's Moderation section: the punishments announced and the
 // reports filed in the Discord channel, as an admin brings them in from a file (the file is made on
@@ -59,13 +60,12 @@ export async function pastImport(ctx, body) {
 const TERM_EN = { 0: 'Warning', 1: '1 day', 3: '3 days', 7: '7 days', 14: '14 days', 30: '1 month', 90: '3 months', 180: '6 months', 365: '1 year', '-1': 'Permanent' };
 const RULE_EN = { manipulation: '§2 Manipulation', teaming: '§3 Preteaming and Sniping', remake: '§4 Remaking', leave: '§5 Leaving',
   insult: '§6 Toxicity', smurf: '§7 Smurfing', pause: '§8 Pausing', cheat: 'Cheats' };
-const CHAT_OFFENCES = new Set(['insult', 'manipulation']);
-export const siteText = (days, reason) => (TERM_EN[days] ?? `${days} days`) + (days === 0 ? '' : CHAT_OFFENCES.has(reason) ? ' mute' : ' ban')
+export const siteText = (days, reason, kind) => (TERM_EN[days] ?? `${days} days`) + (days === 0 ? '' : ' ' + kindOf(reason, kind))
   + (RULE_EN[reason] ? ' — ' + RULE_EN[reason] : '');
 const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
 // By BattleTag in lower case, newest first; tags: those players alone, or null for every one.
 async function sitePunishments(ctx, tags) {
-  const { results } = await ctx.db.prepare(`SELECT p.target,p.days,p.created_at,u.battletag AS by_tag,r.reason,r.text,r.created_at AS reported,ru.battletag AS reporter
+  const { results } = await ctx.db.prepare(`SELECT p.target,p.days,p.kind,p.created_at,u.battletag AS by_tag,r.reason,r.text,r.created_at AS reported,ru.battletag AS reporter
     FROM web_mod_punishments p LEFT JOIN web_users u ON u.id=p.by_id
     LEFT JOIN web_mod_reports r ON r.id=(SELECT MIN(id) FROM web_mod_reports WHERE punishment_id=p.id)
     LEFT JOIN web_users ru ON ru.id=r.reporter_id
@@ -75,7 +75,7 @@ async function sitePunishments(ctx, tags) {
   for (const p of results) {
     const k = p.target.toLowerCase();
     out.has(k) || out.set(k, { battletag: p.target, punishments: [] });
-    out.get(k).punishments.push({ date: isoDay(p.created_at), text: siteText(p.days, p.reason), by: String(p.by_tag || '').split('#')[0], site: true,
+    out.get(k).punishments.push({ date: isoDay(p.created_at), text: siteText(p.days, p.reason, p.kind), by: String(p.by_tag || '').split('#')[0], site: true,
       report: p.text == null ? null : { date: isoDay(p.reported), by: String(p.reporter || '').split('#')[0], text: String(p.text).slice(0, 1200), files: [] } });
   }
   return out;

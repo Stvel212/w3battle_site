@@ -99,3 +99,18 @@ test('the W3Champions punishments given on the site join the history, those take
   assert.deepEqual(all.players[2].punishments.map(p => p.text), ['Warning'], 'a player punished on the site alone is listed');
   assert.equal(all.players[0].last, '2026-08-04');
 });
+
+test('for manipulation on W3Champions the moderator gives a mute or a ban, and the history says which', async t => {
+  const env = await fixture(t);
+  const file = async (battletag, reason) => (await (await post(env, 'alice', 'report', { battletag, platform: 'w3c', reason, text: 'Pushed the team to give up.' })).json()).report;
+  const a = await file('bob#1234', 'manipulation'), b = await file('admin#1234', 'manipulation'), c = await file('moderator#1234', 'insult');
+  assert.equal((await post(env, 'owner', 'punish', { id: a.id, days: 1, kind: 'ban' })).status, 200);
+  assert.equal((await post(env, 'owner', 'punish', { id: b.id, days: 1 })).status, 200);
+  assert.equal((await post(env, 'owner', 'punish', { id: c.id, days: 1, kind: 'ban' })).status, 200);
+  assert.equal((await post(env, 'owner', 'punish', { id: a.id, days: 1, kind: 'jail' })).status, 400);
+  const all = Object.fromEntries((await get(env, 'moderator', 'history')).players.map(p => [p.battletag, p.punishments[0].text]));
+  assert.deepEqual(all, { 'bob#1234': '1 day ban — §2 Manipulation', 'admin#1234': '1 day mute — §2 Manipulation', 'moderator#1234': '1 day mute — §6 Toxicity' },
+    'a toxicity punishment stays a mute whatever is sent');
+  const queue = (await get(env, 'owner', 'queue')).reports;
+  assert.equal(queue.find(r => r.id === a.id).punishment.kind, 'ban');
+});

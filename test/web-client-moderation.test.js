@@ -50,6 +50,11 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   const appeal = { text: 'I was <i>disconnected</i>.', at: Date.UTC(2026, 10, 3), status: 'open', answer: '', decided: null };
   assert.match(c.run('modAgainstCard(' + JSON.stringify(against) + ')'), /<form class="modappealform">[^]*&lt;b&gt;left|&lt;b&gt;left[^]*<form class="modappealform">/);
   const appealed = c.run('modAgainstCard(' + JSON.stringify({ ...against, appeal }) + ')');
+  // Who filed it and the punishment with its term.
+  const shown = c.run('modAgainstCard(' + JSON.stringify({ ...against, reason: 'insult', by: 'Al<i>', punishment: { days: 90, kind: null, cancelled: false } }) + ')');
+  assert.match(shown, /Filed by Al&lt;i&gt;/);
+  assert.match(shown, /<b>Punishment:<\/b> 3 months mute<\/p>/);
+  assert.match(c.run('modAgainstCard(' + JSON.stringify({ ...against, punishment: { days: 1, kind: 'ban', cancelled: true } }) + ')'), /modrec-off[^]*1 day ban · taken back/);
   assert.match(appealed, /class="pill modst ma-open">Waiting</);
   assert.match(appealed, /I was &lt;i&gt;disconnected/);
   assert.doesNotMatch(appealed, /<form|<i>/);

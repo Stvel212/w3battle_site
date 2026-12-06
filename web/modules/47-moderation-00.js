@@ -208,6 +208,8 @@ const MOD_COPY = {
   punMutedNow: ["Сейчас у игрока мут на сайте до {d}", "The player is muted on the site until {d}"],
   punMutedNowEver: ["Сейчас у игрока мут на сайте навсегда", "The player is muted on the site for good"],
   punGiven: ["Наказание", "Punishment"],
+  punTakenBack: ["снято", "taken back"],
+  filedBy: ["Репорт подал: {who}", "Filed by {who}"],
   punAuto: ["автомодерация", "auto-moderation"],
   punMuted: ["мут до {d}", "muted until {d}"],
   punCancel: ["Отменить", "Take back"],

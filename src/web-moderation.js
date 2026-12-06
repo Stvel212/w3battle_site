@@ -108,9 +108,15 @@ const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason
   decided: ['resolved', 'rejected'].includes(r.status) ? r.handled_at : null, overturned: r.appeal_status === 'granted' });
 const appealView = r => r.appeal_at ? { text: r.appeal_text, at: r.appeal_at, status: r.appeal_status, answer: r.appeal_answer,
   decided: r.appeal_decided_at || null } : null;
-// To the player it was decided against: what the report said and the answer, never who filed or decided it.
+// To the player it was decided against: what the report said, who filed it (the owner's choice) and the
+// answer, the punishment it was given with its term, mute or ban; never who decided it.
 const againstView = r => ({ id: r.id, platform: r.platform, reason: r.reason, text: r.text, match: r.match_id || null,
+  by: r.reporter_tag ? String(r.reporter_tag).split('#')[0] : null,
+  punishment: r.pun_days == null ? null : { days: r.pun_days, kind: r.pun_kind || null, cancelled: !!r.pun_cancelled },
   answer: r.resolution, decided: r.handled_at, appeal: appealView(r) });
+// The reports as againstView reads them: with their author's name and their punishment.
+const AGAINST = `SELECT r.*,u.battletag AS reporter_tag,p.days AS pun_days,p.kind AS pun_kind,p.cancelled_at AS pun_cancelled
+  FROM web_mod_reports r LEFT JOIN web_users u ON u.id=r.reporter_id LEFT JOIN web_mod_punishments p ON p.id=r.punishment_id`;
 // Who may answer an appeal: not the one who decided the report, not the one who filed it.
 const mayJudge = (r, user) => r.appeal_status === 'open' && r.handled_by !== user.id && r.reporter_id !== user.id;
 const staffView = (r, user) => ({ ...ownView(r), by: r.reporter, handler: r.handler || null, handled: r.handled_at || null,
@@ -174,8 +180,8 @@ async function mine(ctx) {
   const { results } = await ctx.db.prepare(`SELECT * FROM web_mod_reports WHERE reporter_id=? AND game_id=?
     ORDER BY id DESC LIMIT 50`).bind(user.id, ctx.game).all();
   // Reports resolved against the player, and those they have appealed whatever became of them since.
-  const against = (await ctx.db.prepare(`SELECT * FROM web_mod_reports WHERE target=? AND game_id=?
-    AND (status='resolved' OR appeal_at IS NOT NULL) ORDER BY id DESC LIMIT 50`).bind(user.bt, ctx.game).all()).results;
+  const against = (await ctx.db.prepare(`${AGAINST} WHERE r.target=? AND r.game_id=?
+    AND (r.status='resolved' OR r.appeal_at IS NOT NULL) ORDER BY r.id DESC LIMIT 50`).bind(user.bt, ctx.game).all()).results;
   return { reports: results.map(ownView), against: against.map(againstView), reasons: REASONS, platforms: PLATFORMS, perDay: REPORTS_A_DAY };
 }
 
@@ -194,7 +200,7 @@ async function appeal(ctx, body) {
     updated_at=MAX(?,updated_at+1) WHERE id=? AND game_id=? AND target=? AND status='resolved' AND appeal_at IS NULL RETURNING *`)
     .bind(text, ctx.now, ctx.now, id, ctx.game, user.bt)]);
   if (!result.results.length) throw new ApiError(409, 'appeal_exists');
-  return { ok: true, report: againstView(result.results[0]) };
+  return { ok: true, report: againstView(await ctx.db.prepare(`${AGAINST} WHERE r.id=?`).bind(id).first()) };
 }
 
 // What a member of the staff may see and handle: never a report on themselves, and a report

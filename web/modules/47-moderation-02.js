@@ -1,5 +1,5 @@
 // Appeals (the Moderation page and the staff's queue): the player a report was resolved against sees
-// it under "Reports on me" (what it said and the staff's answer, never who filed or decided it) and
+// it under "Reports on me" (what it said, who filed it, the punishment and the staff's answer, never who decided it) and
 // appeals once. Another member of the staff than the one who decided the report answers the appeal.
 const modAppealStatus = (s) => `<span class="pill modst ma-${esc(s)}">${modT("a." + s)}</span>`;
 // An appeal under its report: its text, where it stands, the answer; `judge` for the staff only.
@@ -12,8 +12,10 @@ function modAppealBlock(a) {
 // A report resolved against the player, with their appeal or the form for one.
 function modAgainstCard(r) {
   return `<article class="modcard" data-against="${r.id}"><div class="modcard-h"><span class="muted small">#${r.id}</span>${modPlatform(r.platform)}${modReason(r.reason)}<span class="muted small modcard-d">${modDay(r.decided)}</span></div>
+    ${r.by ? `<p class="small muted">${modT("filedBy", { who: esc(r.by) })}</p>` : ""}
     <p class="modtext">${esc(r.text)}</p>
     ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}
+    ${r.punishment ? `<p class="small${r.punishment.cancelled ? " modrec-off" : ""}"><b>${modT("punGiven")}:</b> ${modTermFor(r.punishment.days, r.reason, r.punishment.kind)}${r.punishment.cancelled ? ` · ${modT("punTakenBack")}` : ""}</p>` : ""}
     ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}
     ${r.appeal ? modAppealBlock(r.appeal) : `<form class="modappealform"><label class="sr" for="modap${r.id}">${modT("appeal")}</label>
       <textarea id="modap${r.id}" name="text" rows="3" minlength="10" maxlength="2000" required placeholder="${esc(modT("appealPh"))}"></textarea>

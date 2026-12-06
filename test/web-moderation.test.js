@@ -237,7 +237,7 @@ test('the player a report was resolved against sees it and appeals once; another
   await post(env, 'moderator', 'handle', { id: filed.id, status: 'resolved', answer: 'Muted for three days.' });
   const [against] = (await get(env, 'bob', 'mine')).against;
   assert.deepEqual({ ...against, decided: typeof against.decided }, { id: filed.id, platform: 'bnet', reason: 'insult',
-    text: report.text, match: null, answer: 'Muted for three days.', decided: 'number', appeal: null }, 'neither the author nor the moderator');
+    text: report.text, match: null, by: 'alice', punishment: null, answer: 'Muted for three days.', decided: 'number', appeal: null }, 'the author, never the moderator');
   assert.deepEqual((await bell(env, 'bob')).map(i => [i.kind, i.by, i.text, i.report.reason]), [['report_against', null, 'Muted for three days.', 'insult']]);
   assert.deepEqual((await get(env, 'alice', 'mine')).against, [], 'only the one it was decided against');
 

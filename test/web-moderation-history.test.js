@@ -114,3 +114,18 @@ test('for manipulation on W3Champions the moderator gives a mute or a ban, and t
   const queue = (await get(env, 'owner', 'queue')).reports;
   assert.equal(queue.find(r => r.id === a.id).punishment.kind, 'ban');
 });
+
+test('Battle.net has its own history: the punishments given on the site, beside a report and in the list', async t => {
+  const env = await fixture(t);
+  await bring(env, 'admin');
+  const bnet = (await (await post(env, 'alice', 'report', { battletag: 'bob#1234', platform: 'bnet', reason: 'leave', text: 'Left the game in minute five.' })).json()).report;
+  assert.equal((await post(env, 'owner', 'punish', { id: bnet.id, days: 3 })).status, 200);
+  const list = await get(env, 'moderator', 'history?platform=bnet');
+  assert.deepEqual([list.platform, list.players.map(p => [p.battletag, p.punishments.map(x => x.text)])], ['bnet', [['bob#1234', ['3 days ban — §5 Leaving']]]], 'the site\'s alone, not the file\'s');
+  assert.deepEqual((await get(env, 'moderator', 'history')).players.find(p => p.battletag === 'bob#1234').punishments, players[1].punishments, 'W3Champions\' history keeps its own');
+  const again = (await (await post(env, 'alice', 'report', { battletag: 'bob#1234', platform: 'bnet', reason: 'insult', text: 'Insulted the whole team.' })).json()).report;
+  const card = (await get(env, 'owner', 'queue')).reports.find(r => r.id === again.id);
+  assert.deepEqual(card.history.punishments.map(x => x.text), ['3 days ban — §5 Leaving']);
+  assert.equal(card.history.bnet, undefined);
+  assert.equal((await get(env, 'owner', 'history?platform=xbox')).error, 'invalid_filter');
+});

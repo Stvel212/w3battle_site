@@ -2,7 +2,7 @@
 // and the reports filed in the Discord channel before the site had its Moderation section (brought in
 // once from the owner's computer), with the W3Champions punishments given on the site since; every member
 // of the staff reads the list, and sees a player's line of it beside a report on them in the queue.
-MOD.history = { q: "", page: 1 };
+MOD.history = { q: "", page: 1, platform: "" };
 const MOD_PAST_SOURCE = "discord-w3c-reports", MOD_PAST_TAG = /^[^\s\x00-\x1f\x7f#]{1,32}#\d{3,12}$/u;
 // A message of the channel as the server takes it: its day, author, text and the names of its files.
 const modPastSaid = (m) => m && typeof m === "object" && !Array.isArray(m) ? { date: /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? m.date : null,
@@ -49,7 +49,7 @@ const modPastMsg = (m) => `<li class="modpastmsg"><span class="muted small">${es
 const modPastWhat = (x) => x.text === "punished" ? modT("pastPunishedOne") : esc(x.text);
 function modPastCard(p, open) {
   return `<article class="panel modcard"><div class="modcard-h"><span>${modPlayer(p.battletag)}</span>${p.punishments.length ? `<span class="pill modst ms-new">${modT("pastPunished", { n: p.punishments.length })}</span>` : ""}
-      <span class="pill">${modT("pastReports", { n: p.reports, k: p.reporters })}</span>${p.passedOn ? `<span class="pill">${modT("pastPassed", { n: p.passedOn })}</span>` : ""}
+      ${p.reports || p.reporters ? `<span class="pill">${modT("pastReports", { n: p.reports, k: p.reporters })}</span>` : ""}${p.passedOn ? `<span class="pill">${modT("pastPassed", { n: p.passedOn })}</span>` : ""}
       <span class="muted small modcard-d">${esc(p.first || "")}${p.last && p.last !== p.first ? " — " + esc(p.last) : ""}</span></div>
     ${p.punishments.length ? `<ul class="modpast">${p.punishments.map((x) => `<li><b>${modPastWhat(x)}</b> <span class="muted small">${esc(x.date || "")}${x.by ? " · " + esc(x.by) : ""}</span>
       ${x.report ? `<div class="small"><span class="muted">${modT("pastAnswer")}</span><ul class="modpastmsgs">${modPastMsg(x.report)}</ul></div>` : ""}</li>`).join("")}</ul>` : ""}
@@ -69,17 +69,22 @@ function modPastLine(r) {
     const [what, ...why] = x.text === "punished" ? [modT("pastPunishedOne")] : String(x.text).split(" — ");
     return `<li><b class="modpastp">${esc(what)}</b>${why.length ? ` — ${esc(why.join(" — "))}` : ""}${when(x) ? ` <span class="muted">${when(x)}</span>` : ""}</li>`;
   };
-  const list = n ? `<div class="modhist-h"><b>${modT("pastWasN", { n })}</b></div><ul class="modhist-l">${h.punishments.slice(0, 5).map(line).join("")}${n > 5 ? `<li class="muted">${modT("pastShown", { n: n - 5 })}</li>` : ""}</ul>` : "";
+  const list = n ? `<div class="modhist-h"><b>${modT(r.platform === "bnet" ? "pastWasBnet" : "pastWasN", { n })}</b></div><ul class="modhist-l">${h.punishments.slice(0, 5).map(line).join("")}${n > 5 ? `<li class="muted">${modT("pastShown", { n: n - 5 })}</li>` : ""}</ul>` : "";
   (h.reports || h.passedOn) && parts.push(modT("pastDiscord", { n: h.reports, k: h.reporters }) + (h.passedOn ? ", " + modT("pastPassed", { n: h.passedOn }) : ""));
   (h.site > 1 || h.siteResolved > 0) && parts.push(modT("pastSite", { n: h.site, r: h.siteResolved }));
-  return list || parts.length ? `<div class="small modhist">${list}${parts.length || n ? `<p class="muted">${n ? "" : modT("pastBefore") + ": "}${parts.join(" · ")}${n ? `${parts.length ? " · " : ""}<a href="/admin/moderation/history" data-history="${esc(r.target)}">${modT("pastMore")}</a>` : ""}</p>` : ""}</div>` : "";
+  return list || parts.length ? `<div class="small modhist">${list}${parts.length || n ? `<p class="muted">${n ? "" : modT("pastBefore") + ": "}${parts.join(" · ")}${n ? `${parts.length ? " · " : ""}<a href="/admin/moderation/history" data-history="${esc(r.target)}" data-hplatform="${esc(r.platform)}">${modT("pastMore")}</a>` : ""}</p>` : ""}</div>` : "";
 }
 async function adModHistory(box) {
-  const S = MOD.history, d = await MODAPI(`history?page=${S.page}&q=${encodeURIComponent(S.q)}`);
+  const S = MOD.history, d = await MODAPI(`history?page=${S.page}&q=${encodeURIComponent(S.q)}${S.platform ? "&platform=" + S.platform : ""}`);
+  // W3Champions or Battle.net; a moderator of one platform has its own alone.
+  const tabs = d.scope ? "" : `<div class="filters seg" role="group" aria-label="${esc(modT("past"))}">${MOD_PLATFORMS.map((p) => `<button type="button" data-hplat="${p}" aria-pressed="${d.platform === p}">${MOD_PLATFORM_NAME[p]}</button>`).join("")}</div>`;
   box.innerHTML = `<div class="sec-h"><h2>${modT("past")}</h2><a href="/admin/moderation">← ${modT("toQueue")}</a></div>
-    <p class="muted small">${modT("pastLead")}</p>
+    ${tabs}<p class="muted small">${modT(d.platform === "bnet" ? "pastLeadBnet" : "pastLead")}</p>
     <div class="filters"><label class="sr" for="modpq">${t("adm.search")}</label><input id="modpq" type="search" placeholder="${esc(modT("playerPh"))}" value="${esc(S.q)}"><span class="muted small">${t("adm.total", { n: d.total })}</span></div>
     <div class="modlist">${d.players.map((p) => modPastCard(p, d.players.length === 1)).join("") || `<div class="panel empty">${modT(S.q ? "pastNone" : "pastNothing")}</div>`}</div>${fpager(d.page, d.pages, (p) => "/admin/moderation/history/" + p)}`;
+  box.querySelectorAll("[data-hplat]").forEach((b) => b.onclick = () => {
+    S.platform = b.dataset.hplat, S.page = 1, adModHistory(box);
+  });
   box.querySelectorAll(".fpager a").forEach((a) => a.onclick = (e) => {
     e.preventDefault(), S.page = +a.getAttribute("href").split("/").pop(), adModHistory(box);
   });

@@ -240,11 +240,14 @@ async function queue(ctx) {
   const { results } = await ctx.db.prepare(`${QUEUE} WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`)
     .bind(...filter, PER_PAGE, (page - 1) * PER_PAGE).all();
   // Beside each report, what is known of the player from before and from the site (src/web-moderation-history.js).
-  // The file's history is of W3Champions alone (the owner, 2026-11-23): a Battle.net report has only the site's count.
+  // The file's history is of W3Champions alone (the owner, 2026-11-23): a Battle.net report has the site's
+  // count and the Battle.net punishments given here.
   const known = await pastFor(ctx, results.map(r => r.target));
   const historyOf = r => {
     const h = known.get(r.target.toLowerCase());
-    return !h || r.platform === 'w3c' ? h || null : { ...h, punishments: [], reports: 0, reporters: 0, passedOn: 0 };
+    if (!h) return null;
+    const { bnet, ...rest } = h;
+    return r.platform === 'w3c' ? rest : { ...rest, punishments: bnet, reports: 0, reporters: 0, passedOn: 0 };
   };
   // And its punishment, or the term the site recommends for it.
   const punished = await punishmentsFor(ctx, results, reach);

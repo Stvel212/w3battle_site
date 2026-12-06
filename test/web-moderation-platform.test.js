@@ -40,11 +40,13 @@ test('a moderator of one platform: the owner and the admins set it; its reports 
   assert.notEqual((await post(env, 'moderator', '/moderation/handle', { id: bnet.id, status: 'rejected' })).status, 200);
   assert.notEqual((await post(env, 'moderator', '/moderation/punish', { id: bnet.id, days: 1 })).status, 200);
   assert.equal((await post(env, 'moderator', '/moderation/handle', { id: w3c.id, status: 'rejected' })).status, 200);
-  // The bot's game bans are Battle.net's; the punishments' history is W3Champions'.
+  // The bot's game bans are Battle.net's; the punishments' history is each platform's own.
   assert.equal((await call(env, '/moderation/game-bans', { user: 'moderator' })).status, 403);
   assert.equal((await call(env, '/moderation/history', { user: 'moderator' })).status, 200);
+  assert.equal((await call(env, '/moderation/history?platform=bnet', { user: 'moderator' })).status, 403);
   await setOn('owner', 'moderator#1234', 'bnet');
-  assert.equal((await call(env, '/moderation/history', { user: 'moderator' })).status, 403);
+  assert.equal((await call(env, '/moderation/history?platform=w3c', { user: 'moderator' })).status, 403);
+  assert.equal((await (await call(env, '/moderation/history', { user: 'moderator' })).json()).platform, 'bnet', 'their own platform');
   assert.deepEqual((await queue('moderator')).reports.map(r => r.id), [bnet.id]);
   // Both again; and a role taken away takes the platform with it.
   await setOn('owner', 'moderator#1234', null);

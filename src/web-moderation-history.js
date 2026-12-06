@@ -1,5 +1,5 @@
 import { ApiError, integer, requirePosting, requireStaff } from './web-common.js';
-import { requirePlatform } from './web-auth-identity.js';
+import { modPlatform, requirePlatform } from './web-auth-identity.js';
 import { kindOf } from './web-moderation-punish.js';
 
 // A player's history from before the site's Moderation section: the punishments announced and the
@@ -55,7 +55,7 @@ export async function pastImport(ctx, body) {
   return { ok: true, saved: players.length };
 }
 
-// The W3Champions punishments given on the site, not taken back, as the history writes them: the term,
+// The punishments given on the site on a platform, not taken back, as the history writes them: the term,
 // mute or ban by the offence (the rules' §1), the rule; the day, the moderator's name and the report.
 const TERM_EN = { 0: 'Warning', 1: '1 day', 3: '3 days', 7: '7 days', 14: '14 days', 30: '1 month', 90: '3 months', 180: '6 months', 365: '1 year', '-1': 'Permanent' };
 const RULE_EN = { manipulation: '§2 Manipulation', teaming: '§3 Preteaming and Sniping', remake: '§4 Remaking', leave: '§5 Leaving',
@@ -64,13 +64,13 @@ export const siteText = (days, reason, kind) => (TERM_EN[days] ?? `${days} days`
   + (RULE_EN[reason] ? ' — ' + RULE_EN[reason] : '');
 const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
 // By BattleTag in lower case, newest first; tags: those players alone, or null for every one.
-async function sitePunishments(ctx, tags) {
+async function sitePunishments(ctx, tags, platform = 'w3c') {
   const { results } = await ctx.db.prepare(`SELECT p.target,p.days,p.kind,p.created_at,u.battletag AS by_tag,r.reason,r.text,r.created_at AS reported,ru.battletag AS reporter
     FROM web_mod_punishments p LEFT JOIN web_users u ON u.id=p.by_id
     LEFT JOIN web_mod_reports r ON r.id=(SELECT MIN(id) FROM web_mod_reports WHERE punishment_id=p.id)
     LEFT JOIN web_users ru ON ru.id=r.reporter_id
-    WHERE p.game_id=? AND p.platform='w3c' AND p.cancelled_at IS NULL${tags ? ' AND p.target IN (SELECT value FROM json_each(?))' : ''}
-    ORDER BY p.created_at DESC,p.id DESC`).bind(ctx.game, ...(tags ? [JSON.stringify(tags)] : [])).all();
+    WHERE p.game_id=? AND p.platform=? AND p.cancelled_at IS NULL${tags ? ' AND p.target IN (SELECT value FROM json_each(?))' : ''}
+    ORDER BY p.created_at DESC,p.id DESC`).bind(ctx.game, platform, ...(tags ? [JSON.stringify(tags)] : [])).all();
   const out = new Map();
   for (const p of results) {
     const k = p.target.toLowerCase();
@@ -90,20 +90,22 @@ const view = r => {
 };
 
 // The list: only the players banned or muted there (the owner, 2026-11-23), by the reports on them;
-// a search by a part of the BattleTag.
+// a search by a part of the BattleTag. W3Champions' (the file's and the site's) or Battle.net's (the
+// site's alone), as ?platform= asks; a moderator of one platform reads its own.
 export async function pastList(ctx) {
   requireStaff(ctx);
-  // The history is W3Champions'.
-  requirePlatform(ctx.user, 'w3c');
-  const q = ctx.url.searchParams, query = (q.get('q') || '').trim(), raw = q.get('page') || '1';
+  const q = ctx.url.searchParams, scope = modPlatform(ctx.user), platform = q.get('platform') || scope || 'w3c';
+  if (!['w3c', 'bnet'].includes(platform)) throw new ApiError(400, 'invalid_filter');
+  requirePlatform(ctx.user, platform);
+  const query = (q.get('q') || '').trim(), raw = q.get('page') || '1', file = platform === 'w3c';
   if (query.length > 64) throw new ApiError(400, 'invalid_filter');
   if (!/^[1-9]\d{0,8}$/.test(raw)) throw new ApiError(400, 'invalid_page');
   // The players of the file and those punished on the site, one entry a player: ordered by their punishments,
   // then by the reports on them; the page's players read whole.
   const has = tag => tag.toLowerCase().includes(query.toLowerCase());
-  const site = new Map([...(await sitePunishments(ctx, null))].filter(([, s]) => has(s.battletag)));
+  const site = new Map([...(await sitePunishments(ctx, null, platform))].filter(([, s]) => has(s.battletag)));
   const rows = new Map();
-  for (const r of (await ctx.db.prepare(`SELECT battletag,punished,reports,passed_on FROM web_mod_past
+  for (const r of !file ? [] : (await ctx.db.prepare(`SELECT battletag,punished,reports,passed_on FROM web_mod_past
     WHERE game_id=? AND punished>0 AND instr(lower(battletag),lower(?))>0`).bind(ctx.game, query).all()).results) {
     const e = rows.get(r.battletag.toLowerCase()) || { battletag: r.battletag, punished: 0, reports: 0, passedOn: 0 };
     rows.set(r.battletag.toLowerCase(), { ...e, punished: e.punished + r.punished, reports: e.reports + r.reports, passedOn: e.passedOn + r.passed_on });
@@ -117,7 +119,7 @@ export async function pastList(ctx) {
   const total = ordered.length, pages = Math.max(1, Math.ceil(total / PER_PAGE)), page = Math.min(Number(raw), pages);
   const shown = ordered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const full = new Map();
-  for (const r of (await ctx.db.prepare(`SELECT * FROM web_mod_past WHERE game_id=? AND punished>0
+  for (const r of !file ? [] : (await ctx.db.prepare(`SELECT * FROM web_mod_past WHERE game_id=? AND punished>0
     AND battletag IN (SELECT value FROM json_each(?))`).bind(ctx.game, JSON.stringify(shown.map(p => p.battletag))).all()).results) {
     const v = view(r), had = full.get(r.battletag.toLowerCase());
     full.set(r.battletag.toLowerCase(), had ? { ...had, punishments: [...had.punishments, ...v.punishments], reports: had.reports + v.reports,
@@ -136,16 +138,17 @@ export async function pastList(ctx) {
     (SELECT source,COALESCE(SUM(punished>0),0) AS players,COALESCE(SUM(punished>0),0) AS punished,MAX(imported_at) AS at,MAX(imported_by) AS by_id
       FROM web_mod_past WHERE game_id=? GROUP BY source) g LEFT JOIN web_users u ON u.id=g.by_id ORDER BY g.source`)
     .bind(ctx.game).all()).results;
-  return { players, total, page, pages, imports, canImport: isAdmin(ctx.user) };
+  return { players, total, page, pages, platform, scope, imports, canImport: isAdmin(ctx.user) };
 }
 
 // Beside a report: what is known of each of these players, by BattleTag in lower case. With the
-// file's history goes the site's own: the reports on the player here and how many were resolved.
+// file's history goes the site's own: the reports on the player here and how many were resolved,
+// and the punishments given here; those on Battle.net apart (`bnet`), for a Battle.net report.
 export async function pastFor(ctx, tags) {
   // The tags are compared as the columns compare them (without regard to the case of Latin letters).
   const out = new Map(), wanted = JSON.stringify([...new Set(tags)]);
   if (!tags.length) return out;
-  const of = tag => out.get(tag.toLowerCase()) || out.set(tag.toLowerCase(), { punishments: [], reports: 0, reporters: 0, passedOn: 0, site: 0, siteResolved: 0 }).get(tag.toLowerCase());
+  const of = tag => out.get(tag.toLowerCase()) || out.set(tag.toLowerCase(), { punishments: [], bnet: [], reports: 0, reporters: 0, passedOn: 0, site: 0, siteResolved: 0 }).get(tag.toLowerCase());
   for (const r of (await ctx.db.prepare(`SELECT battletag,punishments,reports,reporters,passed_on FROM web_mod_past
     WHERE game_id=? AND punished>0 AND battletag IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results) {
     const e = of(r.battletag);
@@ -158,5 +161,6 @@ export async function pastFor(ctx, tags) {
     const e = of(s.battletag);
     e.punishments = byDay([...s.punishments, ...e.punishments]);
   }
+  for (const [, s] of await sitePunishments(ctx, [...new Set(tags)], 'bnet')) of(s.battletag).bnet = s.punishments;
   return out;
 }

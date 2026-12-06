@@ -210,10 +210,11 @@ test('a W3Champions game hosted by Flo has its chat only as the map\x27s chat ev
   said = [[2884000, 3, { flo: 3 }, ':O'], [2891000, 2, { flo: 3 }, '10 fps('], [3216000, 3, { flo: 3 }, 'free win be'], [3357000, 2, { flo: 1 }, '-end']];
   const chat = await (await call(env, `/moderation/replay/${r.id}/chat`, { user: 'moderator' })).json();
   assert.deepEqual(chat.chat, [[2884000, 3, -1, ':O'], [2891000, 2, -1, '10 fps('], [3216000, 3, -1, 'free win be'], [3357000, 2, -1, '-end']]);
-  // A replay with chat blocks keeps them, and the chat events are not added to them.
-  said = [[1000, 3, 0, 'gg'], [2000, 2, { flo: 2 }, '-afk']];
+  // A replay with chat blocks keeps them; the chat events add what its owner did not see (another team's
+  // allies' chat, a whisper), once, marked as not to all; what the owner saw is not repeated.
+  said = [[1000, 3, 0, 'gg'], [1500, 3, { flo: 2 }, 'gg'], [2000, 2, { flo: 2 }, 'they are bad, push mid']];
   const { parseReplay } = await import('../src/w3g.js');
-  assert.deepEqual((await parseReplay(chatReplay(said), { chat: true })).chat, [[1000, 3, 0, 'gg']]);
+  assert.deepEqual((await parseReplay(chatReplay(said), { chat: true })).chat, [[1000, 3, 0, 'gg'], [2000, 2, -2, 'they are bad, push mid']]);
 });
 
 test('the chat shows when and how each player left, and the real start of the game when the report names a known game', async t => {
@@ -269,4 +270,14 @@ test('one form reports several players of one game: a report each, the game and 
   assert.equal(over.status, 429, 'two more would be six');
   assert.equal(env.db.prepare("SELECT COUNT(*) AS n FROM web_mod_reports WHERE platform='w3c'").get().n, 2, 'none of them');
   assert.equal((await post(env, 'owner', 'report', { platform: 'w3c', reports: [two[0]] })).status, 200, 'the fifth');
+});
+
+test('a chat kept before the map\x27s chat events were read is read again from the file', async t => {
+  const env = await fixture(t);
+  env.REPLAYS = bucket();
+  const r = await fileWith(env, 'alice', report, chatReplay([[1000, 3, 0, 'gg'], [2000, 2, { flo: 1 }, 'to my allies']]));
+  env.db.prepare('UPDATE web_mod_replay_chats SET chat=? WHERE report_id=?').run(JSON.stringify({ players: [], chat: [[1000, 3, 0, 'gg']], duration: 1 }), r.id);
+  const chat = await (await call(env, `/moderation/replay/${r.id}/chat`, { user: 'moderator' })).json();
+  assert.deepEqual(chat.chat, [[1000, 3, 0, 'gg'], [2000, 2, -2, 'to my allies']]);
+  assert.equal(JSON.parse(env.db.prepare('SELECT chat FROM web_mod_replay_chats WHERE report_id=?').get(r.id).chat).v, 2, 'kept as read now');
 });

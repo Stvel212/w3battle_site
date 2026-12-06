@@ -266,6 +266,7 @@ const MOD_COPY = {
   replayGet: ["Скачать реплей", "Download the replay"],
   chatAllies: ["Союзники", "Allies"],
   chatObs: ["Наблюдатели", "Observers"],
+  chatHidden: ["не всем: союзникам или лично", "not to all: allies or a whisper"],
   chatTo: ["лично {p}", "to {p}"],
   chatCut: ["Чат очень длинный: показано его начало.", "The chat is very long: its beginning is shown."],
   "e.replay_required": ["Для игры на Battle.net приложите реплей (.w3g).", "A Battle.net game needs its replay (.w3g)."],

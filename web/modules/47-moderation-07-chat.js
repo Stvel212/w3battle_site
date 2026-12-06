@@ -18,10 +18,10 @@ const modShort = (name) => esc(String(name || "?").split("#")[0]);
 function modChatHtml(d, only, real) {
   const by = new Map(d.players.map((p) => [p.id, p])), bySlot = new Map(d.players.map((p) => [p.slot, p]));
   const target = d.players.find((p) => modSameName(p.name, d.target)), theirs = target ? d.chat.filter((m) => m[1] === target.id).length : 0;
-  const to = (n) => n === 0 ? modT("chatAll") : n === 1 ? modT("chatAllies") : n === 2 ? modT("chatObs") : modT("chatTo", { p: modShort((bySlot.get(n - 3) || {}).name) });
+  const to = (n) => n === -2 ? modT("chatHidden") : n === 0 ? modT("chatAll") : n === 1 ? modT("chatAllies") : n === 2 ? modT("chatObs") : modT("chatTo", { p: modShort((bySlot.get(n - 3) || {}).name) });
   const clock = (ms) => real && d.start ? new Intl.DateTimeFormat(loc(), { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Moscow" }).format(new Date(d.start + ms)) : modClock(ms);
   const name = (p) => `<b class="modchat-who" style="--pc:${MOD_COLORS[p.color] || "#888"}">${esc(String(p.name || "?"))}</b>`;
-  const said = d.chat.map(([ms, id, n, text]) => ({ ms, id, html: `${name(by.get(id) || {})}${n < 0 ? ":" : ` <span class="modchat-to">(${to(n)}):</span>`} <span class="modchat-x">${esc(text)}</span>` }));
+  const said = d.chat.map(([ms, id, n, text]) => ({ ms, id, html: `${name(by.get(id) || {})}${n === -1 ? ":" : ` <span class="modchat-to">(${to(n)}):</span>`} <span class="modchat-x">${esc(text)}</span>` }));
   const left = d.players.filter((p) => p.left != null).map((p) => ({ ms: p.left, id: p.id, leave: !0,
     html: `<span class="modchat-left">⟵ ${esc(String(p.name || "?"))} ${modT("chatLeft")} (${modT("leave." + (p.leave || "left"))})</span>` }));
   const lines = [...said, ...left].sort((a, b) => a.ms - b.ms || !!a.leave - !!b.leave).filter((m) => !only || (target && m.id === target.id));

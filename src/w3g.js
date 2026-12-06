@@ -235,7 +235,9 @@ export function parseData(data, header, { chat: withChat = false } = {}) {
   const chat = [];
   // A W3Champions game hosted by Flo writes no chat blocks: its messages are only in the actions, as the
   // chat events the map's triggers listen to (0x60), one copy for each event, with no audience. Those
-  // are the chat when the replay has no other.
+  // are the chat when the replay has no other. In a replay with chat blocks they hold what its owner did
+  // not see: the map listens to every message, so another team's words to its allies, or a whisper, are
+  // there too; those are added, their audience -2 (not to all, to whom unknown).
   const heard = [];
 
   const actions = (player, block) => {
@@ -320,8 +322,16 @@ export function parseData(data, header, { chat: withChat = false } = {}) {
     players: [...players.values()].sort((a, b) => a.slot - b.slot),
     mmd: [...mmd.entries()].sort((a, b) => +a[0].slice(4) - +b[0].slice(4)).map(([, message]) => message),
     unknown_actions: unknownActions, truncated,
-    ...(withChat ? { chat: chat.length ? chat : heard } : {}),
+    ...(withChat ? { chat: chat.length ? withUnseen(chat, heard) : heard } : {}),
   };
+}
+
+// The chat events not among the chat blocks: by the same player with the same words, a few seconds apart.
+const SAME_MESSAGE_MS = 3000;
+function withUnseen(chat, heard) {
+  const unseen = heard.filter(([t, id, , text]) => !chat.some(([c, cid, , ctext]) => cid === id && ctext === text && Math.abs(c - t) <= SAME_MESSAGE_MS));
+  if (!unseen.length) return chat;
+  return [...chat, ...unseen.map(([t, id, , text]) => [t, id, -2, text])].sort((a, b) => a[0] - b[0]).slice(0, MAX_CHAT);
 }
 
 export async function parseReplay(bytes, options) {

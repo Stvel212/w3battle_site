@@ -85,6 +85,9 @@ async function readReplay(ctx) {
 // How a player left: the game's result for them, or a lost connection (reason 1) when it gives none.
 const leaveKind = p => p.observer || p.leave_result === 'observer_left' ? 'observer'
   : ['lost', 'won', 'draw'].includes(p.leave_result) ? p.leave_result : p.leave_reason === 1 ? 'disconnected' : 'left';
+// How the chat is read: 2 adds the messages the replay's owner did not see (the map's chat events).
+// A chat read before it is read again from the file, when the file is still kept.
+const CHAT_READ = 2;
 async function replayChat(bytes) {
   if (bytes.length < 68 || new TextDecoder('latin1').decode(bytes.subarray(0, MAGIC.length)) !== MAGIC) throw new ApiError(415, 'replay_type');
   let game;
@@ -97,9 +100,9 @@ async function replayChat(bytes) {
   const players = game.players.map(p => ({ id: p.id, name: p.battletag || p.name || '', slot: p.slot, team: p.team, color: p.color, obs: p.observer || undefined,
     ...(p.left_at_ms == null ? {} : { left: p.left_at_ms, leave: leaveKind(p) }) }));
   const chat = game.chat;
-  let text = JSON.stringify({ players, chat, duration: game.duration_ms });
+  let text = JSON.stringify({ players, chat, duration: game.duration_ms, v: CHAT_READ });
   // A very long chat keeps its beginning, under the database's limit.
-  while (text.length > MAX_CHAT_JSON && chat.length) chat.length = Math.floor(chat.length * 0.9), text = JSON.stringify({ players, chat, duration: game.duration_ms, cut: true });
+  while (text.length > MAX_CHAT_JSON && chat.length) chat.length = Math.floor(chat.length * 0.9), text = JSON.stringify({ players, chat, duration: game.duration_ms, cut: true, v: CHAT_READ });
   return { bytes, chat: text, n: chat.length };
 }
 const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -183,7 +186,14 @@ export async function reportReplayChat(ctx, id, reach) {
   const row = await seenReport(ctx, id, reach, `${REPORT_GAME},(SELECT chat FROM web_mod_replay_chats WHERE report_id=r.id) AS chat`);
   const w3c = w3cGame(row);
   // A W3Champions game read before its Flo chat was understood kept no messages: it is read again.
-  if (row?.chat && !(w3c && !JSON.parse(row.chat).chat?.length)) return chatView(row, row.chat);
+  const kept = row?.chat ? JSON.parse(row.chat) : null;
+  if (kept && !(w3c && !kept.chat?.length)) {
+    const object = !(kept.v >= CHAT_READ) && row.replay_key && ctx.env.REPLAYS ? await ctx.env.REPLAYS.get(row.replay_key) : null;
+    if (!object) return chatView(row, row.chat);
+    const { chat } = await replayChat(new Uint8Array(await new Response(object.body).arrayBuffer()));
+    await ctx.db.batch([ctx.db.prepare('INSERT OR REPLACE INTO web_mod_replay_chats(report_id,chat) VALUES(?,?)').bind(row.id, chat)]);
+    return chatView(row, chat);
+  }
   if (!w3c) throw new ApiError(404, 'replay_not_found');
   await rateLimit(ctx, 'mod_w3c_replay', W3C_TRIES_AN_HOUR, 3600000);
   let response;

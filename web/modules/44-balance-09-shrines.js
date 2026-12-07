@@ -24,18 +24,19 @@ function shForm(it, f, ver, pack) {
     <ol class="shlevels">${shRows(f.rows)}</ol>
     <p class="bpfoot"><span class="mgerr" role="alert"></span><button type="button" class="btn ghost2" data-fcancel>${t("bal.cancel")}</button><button type="button" class="btn primary" data-fsave>${t(f.id ? "bal.save" : "sh.publish")}</button></p></article>`;
 }
-// A card: the ability, its author, the votes, its effect then, its levels, the discussion, and Edit and Delete for whom they are.
+// A card: the ability and its votes in one head line (who wrote it, the tier of a new one, under the name), its effect
+// then, its levels as numbered lines, the discussion, and Edit and Delete for whom they are.
 function shCard(p, it, pack) {
   const dis = p.canVote ? "" : " disabled", lv = (p.shrine && p.shrine.l) || [], nw = p.shrine && p.shrine.i;
   const name = (p.shrine && p.shrine.n) || (it ? it.name : p.code), ico = nw ? kbIcon(pack, p.shrine.i, 48, name) : it ? it.ico(48) : "";
-  const voters = p.ballots.length ? `<p class="bpvoters">${p.ballots.map((b) => `<a class="bpvn ${b.vote}" href="${href("player", b.by)}"${b.comment ? ` title="${esc(b.comment)}"` : ""}>${esc(b.by.split("#")[0])}</a>`).join("")}</p>` : `<p class="bpvoters muted small">${t("bp.noVotes")}</p>`;
-  const notes = p.notes.length ? `<ul class="bpnotes">${p.notes.map((n) => `<li><a class="blvn" href="${href("player", n.by)}">${esc(n.by.split("#")[0])}</a> ${esc(n.text)}${n.canDelete ? ` <button type="button" class="bpnx" data-nx="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}</li>`).join("")}</ul>` : "";
-  return `<article class="panel bpset shcard" id="p${p.id}" data-id="${p.id}"><header class="bpsh"><div class="bphead">${shHead(ico, name)}</div>
-      <div class="bpvw"><div class="bpvotes"><button type="button" class="bpv up${p.myVote === "for" ? " on" : ""}" data-v="for" title="${esc(t("bal.for"))}"${dis}>▲ <b>${p.votes.for}</b></button><button type="button" class="bpv down${p.myVote === "against" ? " on" : ""}" data-v="against" title="${esc(t("bp.against"))}"${dis}>▼ <b>${p.votes.against}</b></button></div>${voters}</div></header>
-    <p class="muted small shby">${nw ? `<span class="shtierl">${esc(shTier(p.shrine.t))}</span> · ` : ""}${t("sh.author")}: <a class="blvn" href="${href("player", p.by)}">${esc(p.by.split("#")[0])}</a> · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")} ${fdate(p.edited)}` : ""}${p.verdict ? ` <span class="blsv st-${p.verdict.mark}">${t("bal.verdict." + p.verdict.mark)}</span>` : ""}${p.patch ? ` <span class="blpatch">${esc(p.patch)}</span>` : ""}</p>
-    ${p.before ? `<details class="shnow"><summary class="blcmph">${t("sh.nowThen")}</summary><div class="w3txt">${fmtW3(p.before)}</div></details>` : ""}
-    <ol class="shlevels shview">${lv.map((s, i) => `<li><b>${t("sh.level", { n: i + 1 })}</b><p>${s ? esc(s) : "—"}</p></li>`).join("")}</ol>
-    ${notes}<div class="bpcom"><input class="bdsn" data-com maxlength="1000" placeholder="${esc(t("bp.comment"))}" aria-label="${esc(t("bp.comment"))}"><button type="button" class="btn ghost2" data-send>${t("bp.send")}</button></div>
+  const voters = p.ballots.length ? `<p class="bpvoters shvoters">${p.ballots.map((b) => `<a class="bpvn ${b.vote}" href="${href("player", b.by)}"${b.comment ? ` title="${esc(b.comment)}"` : ""}>${b.vote === "for" ? "▲" : "▼"} ${esc(b.by.split("#")[0])}</a>`).join("")}</p>` : "";
+  const notes = p.notes.length ? `<ul class="shnotes">${p.notes.map((n) => `<li><span class="shnh"><a class="blvn" href="${href("player", n.by)}">${esc(n.by.split("#")[0])}</a><span class="muted small">${fdate(n.at)}</span>${n.canDelete ? `<button type="button" class="bpnx" data-nx="${n.id}" aria-label="${esc(t("tl.delete"))}">✕</button>` : ""}</span><p>${esc(n.text)}</p></li>`).join("")}</ul>` : "";
+  return `<article class="panel shcard" id="p${p.id}" data-id="${p.id}"><header class="shch"><span class="bpbig">${ico}</span><div class="shct"><h3>${esc(name)}</h3>
+      <p class="muted small shby">${nw ? `<span class="shtierl">${esc(shTier(p.shrine.t))}</span> · ` : ""}<a class="blvn" href="${href("player", p.by)}">${esc(p.by.split("#")[0])}</a> · ${fdate(p.at)}${p.edited ? ` · ${t("bal.edited")}` : ""}${p.verdict ? ` <span class="blsv st-${p.verdict.mark}">${t("bal.verdict." + p.verdict.mark)}</span>` : ""}${p.patch ? ` <span class="blpatch">${esc(p.patch)}</span>` : ""}</p></div>
+      <div class="bpvotes shvotes"><button type="button" class="bpv up${p.myVote === "for" ? " on" : ""}" data-v="for" title="${esc(t("bal.for"))}"${dis}>▲ <b>${p.votes.for}</b></button><button type="button" class="bpv down${p.myVote === "against" ? " on" : ""}" data-v="against" title="${esc(t("bp.against"))}"${dis}>▼ <b>${p.votes.against}</b></button></div></header>
+    ${voters}${p.before ? `<details class="shnow"><summary class="blcmph">${t("sh.nowThen")}</summary><div class="w3txt">${fmtW3(p.before)}</div></details>` : ""}
+    <ol class="shview">${lv.map((x, i) => `<li><span class="shlv" title="${esc(t("sh.level", { n: i + 1 }))}">${i + 1}</span><p>${x ? esc(x) : "—"}</p></li>`).join("")}</ol>
+    ${notes}<div class="bpcom shcom"><input class="bdsn" data-com maxlength="1000" placeholder="${esc(t("bp.comment"))}" aria-label="${esc(t("bp.comment"))}"><button type="button" class="btn ghost2" data-send>${t("bp.send")}</button></div>
     <p class="bpfoot"><span class="mgerr" role="alert"></span>${p.canEdit ? `<button type="button" class="btn ghost2" data-edit>${t("bal.edit")}</button>` : ""}${p.canDelete ? `<button type="button" class="btn ghost2 bpdel" data-del>${t("tl.delete")}</button>` : ""}</p></article>`;
 }
 async function shPage(arg) {

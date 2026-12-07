@@ -187,6 +187,7 @@ test("admins switch the rating model: the history is replayed under it, and back
   assert.equal(policy(env), V2);
   assert.deepEqual(ratings(env).map((x) => [x.battletag, x.mmr, x.w3c_mmr]), original.map((x) => [x.battletag, x.mmr, x.w3c_mmr]));
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM ranking_rebuild_chunks").get().n, 0);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM ranking_rebuild_parts").get().n, 0);
 });
 
 test("a switch planned before a newer settlement is refused: neither the model nor a rating changes", async (t) => {
@@ -201,6 +202,7 @@ test("a switch planned before a newer settlement is refused: neither the model n
   assert.deepEqual(ratings(env), before);
   assert.deepEqual(ledger(env), books);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM ranking_rebuild_chunks").get().n, 0);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM ranking_rebuild_parts").get().n, 0);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM web_audit WHERE action='mmr.model'").get().n, 0);
 });
 

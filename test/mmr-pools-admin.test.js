@@ -76,6 +76,7 @@ test("admins recount a shared history into the W3Ladder and W3Champions ratings 
   const w3c = await (await worker.fetch(request("/v1/leaderboard?pool=w3c"), env)).json();
   assert.equal(w3c.players.length, 4);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM ranking_rebuild_chunks").get().n, 0);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM ranking_rebuild_parts").get().n, 0);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM web_audit WHERE action='mmr.rebuild' AND actor_id='102'").get().n, 1);
 
   // Pressing again replays to the same ratings; a later game settles into its pool.
@@ -95,5 +96,6 @@ test("a recount planned before a newer settlement is refused and changes nothing
   assert.equal((await r.json()).error, "rebuild_stale");
   assert.deepEqual(players(env), before);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM ranking_rebuild_chunks").get().n, 0);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM ranking_rebuild_parts").get().n, 0);
   assert.equal(env.db.prepare("SELECT COUNT(*) n FROM web_audit WHERE action='mmr.rebuild'").get().n, 0);
 });

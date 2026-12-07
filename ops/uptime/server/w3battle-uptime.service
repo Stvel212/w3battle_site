@@ -1,0 +1,17 @@
+[Unit]
+Description=w3battle uptime check (site, API, ru mirror, DNS receiver)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=w3battle-uptime
+# The Discord webhook: W3BATTLE_UPTIME_WEBHOOK=... (the user writes this file, mode 600).
+EnvironmentFile=/etc/w3battle-uptime.env
+ExecStart=/usr/bin/python3 /opt/w3battle-uptime/w3battle-uptime.py
+TimeoutStartSec=50
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

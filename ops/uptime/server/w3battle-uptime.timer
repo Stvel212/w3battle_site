@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the w3battle uptime check every minute
+
+[Timer]
+OnBootSec=2min
+OnCalendar=*-*-* *:*:00
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

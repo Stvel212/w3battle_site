@@ -4,7 +4,7 @@
 Probes the site and its API through Cloudflare, the ru.w3battle.net mirror and the DNS
 result receiver on this server. A check that fails FAILS runs in a row is down; every
 change of the set of down checks is posted to a Discord webhook, once, and posted again
-on the next run until Discord accepts it. `--test` posts one test message and exits;
+on the next run until Discord accepts it. `--test` posts a test card (`--test-colors` also a down and a recovered sample);
 `--check` probes once and prints the results, posting and storing nothing.
 """
 import json
@@ -71,20 +71,34 @@ def dns():
 
 
 CHECKS = [
-    ("site", "Сайт https://w3battle.net/", lambda: http("https://w3battle.net/", page)),
-    ("api", "API /v1/matches", lambda: http("https://w3battle.net/v1/matches?limit=1", matches)),
-    ("ru", "Зеркало https://ru.w3battle.net/", lambda: http("https://ru.w3battle.net/", page)),
-    ("dns", "DNS-приёмник results.w3battle.net (2.29.157.97:53)", dns),
+    ("site", "Сайт", "w3battle.net", lambda: http("https://w3battle.net/", page)),
+    ("api", "API", "w3battle.net/v1/matches", lambda: http("https://w3battle.net/v1/matches?limit=1", matches)),
+    ("ru", "Зеркало", "ru.w3battle.net", lambda: http("https://ru.w3battle.net/", page)),
+    ("dns", "DNS-приёмник", "results.w3battle.net, 2.29.157.97:53", dns),
 ]
 
+TITLE = "🖥️ Hetzner"
+RED, GREEN, ORANGE = 0xE74C3C, 0x2ECC71, 0xE67E22
 
-def post(text):
+
+def embed(heading, items, color, note=""):
+    text = f"**{heading}**\n" + "\n".join(items) + (f"\n-# {note}" if note else "")
+    return {"title": TITLE, "description": text[:4000], "color": color,
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+
+
+def post(embeds, ping=False):
+    # A red card mentions the Discord user whose numeric id is in W3BATTLE_UPTIME_PING.
+    user = os.environ.get("W3BATTLE_UPTIME_PING", "").strip()
+    user = user if user.isdigit() else ""
     hook = os.environ.get("W3BATTLE_UPTIME_WEBHOOK", "").strip()
     if not hook.startswith("https://discord.com/api/webhooks/"):
         print("W3BATTLE_UPTIME_WEBHOOK is not set", file=sys.stderr)
         return False
-    data = json.dumps({"content": text[:1900], "username": "w3battle uptime",
-                       "allowed_mentions": {"parse": []}}).encode()
+    payload = {"username": "w3battle uptime", "embeds": embeds, "allowed_mentions": {"parse": []}}
+    if ping and user:
+        payload["content"], payload["allowed_mentions"] = f"<@{user}>", {"users": [user]}
+    data = json.dumps(payload).encode()
     request = urllib.request.Request(hook, data, {"User-Agent": UA, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
@@ -100,12 +114,17 @@ def minutes(seconds):
 
 def main():
     if "--test" in sys.argv:
-        ok = post(f"🧪 [{SOURCE}] w3battle: тестовое сообщение мониторинга. Проверки: "
-                  + ", ".join(label for _, label, _ in CHECKS) + ".")
+        # --test sends the test card; --test-colors also a sample of the down and recovered cards.
+        cards = [embed("Тест мониторинга", [f"- **{name}**: `{where}`" for _, name, where, _ in CHECKS], ORANGE,
+                       "Проверка раз в минуту; сообщение после 3 неудач подряд.")]
+        if "--test-colors" in sys.argv:
+            cards += [embed("Не отвечает (пример)", ["- **Сайт** `w3battle.net`: HTTP 522, 3 мин"], RED),
+                      embed("Снова работает (пример)", ["- **Сайт** `w3battle.net`: лежал ~5 мин"], GREEN)]
+        ok = post(cards, ping="--test-colors" in sys.argv)
         print("sent" if ok else "not sent")
         return 0 if ok else 1
     if "--check" in sys.argv:  # probe once and print; no state, no Discord
-        results = [(label, run()) for _, label, run in CHECKS]
+        results = [(f"{name} {where}", run()) for _, name, where, run in CHECKS]
         for label, error in results:
             print(("FAIL " if error else "ok   ") + label + (f": {error}" if error else ""))
         return 1 if any(error for _, error in results) else 0
@@ -117,7 +136,7 @@ def main():
     fails, since, errors = state.get("fails", {}), state.get("since", {}), state.get("errors", {})
     told = set(state.get("told", []))
     now = time.time()
-    for key, _, run in CHECKS:
+    for key, _, _, run in CHECKS:
         error = run()
         if error:
             fails[key] = fails.get(key, 0) + 1
@@ -128,20 +147,23 @@ def main():
             if key not in told:
                 since.pop(key, None)
     down = {key for key, n in fails.items() if n >= FAILS}
-    lines = []
-    for key, label, _ in CHECKS:
+    fell, rose = [], []
+    for key, name, where, _ in CHECKS:
         if key in down and key not in told:
-            lines.append(f"🔴 **{label}** не отвечает ({minutes(now - since[key])}): {errors.get(key, '')}")
+            fell.append(f"- **{name}** `{where}`: {errors.get(key, '')}, {minutes(now - since[key])}")
         elif key in told and key not in down:
-            lines.append(f"🟢 **{label}** снова работает (лежал ~{minutes(now - since.get(key, now))})")
-    if lines:
-        if {"site", "api"} & down and "ru" in down:
-            lines.append("-# Зеркало ru проксирует сайт, так что оно падает вместе с ним.")
-        if post(f"[{SOURCE}] w3battle\n" + "\n".join(lines)):
-            told = down
-            for key in list(since):
-                if key not in fails:
-                    since.pop(key)
+            rose.append(f"- **{name}** `{where}`: лежал ~{minutes(now - since.get(key, now))}")
+    cards = []
+    if fell:
+        note = "Зеркало ru проксирует сайт, так что падает вместе с ним." if {"site", "api"} & down and "ru" in down else ""
+        cards.append(embed("Не отвечает", fell, RED, note))
+    if rose:
+        cards.append(embed("Снова работает", rose, GREEN))
+    if cards and post(cards, ping=bool(fell)):
+        told = down
+        for key in list(since):
+            if key not in fails:
+                since.pop(key)
     state = {"fails": fails, "since": since, "errors": {k: v for k, v in errors.items() if k in fails},
              "told": sorted(told)}
     tmp = STATE + ".tmp"

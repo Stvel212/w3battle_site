@@ -11,6 +11,11 @@
 Сервер следит за сайтом; Cloudflare следит за сервером (если сервер выключен целиком, об этом напишет Cloudflare).
 Если Discord не принял сообщение, оно отправляется снова при следующей проверке.
 
+Сообщения — карточки с заголовком 🖥️ Hetzner или ☁️ Cloudflare и цветной полосой:
+- красная — «Не отвечает»; упоминает пользователя Discord, если задан его числовой ID (`W3BATTLE_UPTIME_PING` на сервере, `UPTIME_PING` в `vars` воркера);
+- зелёная — «Снова работает»;
+- оранжевая — тест или запуск, а также у Cloudflare «зеркало не отвечает, но и сам сайт тоже» (о сайте красным пишет Hetzner).
+
 ## Сервер
 
 Установка (из папки `server/` на сервере, под root): `sh install.sh`.
@@ -19,7 +24,7 @@
     W3BATTLE_UPTIME_WEBHOOK=https://discord.com/api/webhooks/...
 
 - Проверить без сообщений: `python3 /opt/w3battle-uptime/w3battle-uptime.py --check`
-- Тестовое сообщение: `systemd-run --wait --pipe -p EnvironmentFile=/etc/w3battle-uptime.env -p DynamicUser=yes /usr/bin/python3 /opt/w3battle-uptime/w3battle-uptime.py --test`
+- Тестовое сообщение: `systemd-run --wait --pipe -p EnvironmentFile=/etc/w3battle-uptime.env -p DynamicUser=yes /usr/bin/python3 /opt/w3battle-uptime/w3battle-uptime.py --test` (с `--test --test-colors` — ещё красный и зелёный образцы)
 - Журнал: `journalctl -u w3battle-uptime.service -n 50`
 
 ## Cloudflare
@@ -29,6 +34,7 @@
 
 Всегда с `-c`: без него wrangler выложит основной сайт. Первая проверка после ввода вебхука
 присылает «мониторинг запущен». Состояние — в KV `w3battle-uptime` (ключ `state`).
+Тест трёх цветов: `npx.cmd wrangler kv key put test 1 --namespace-id=82712bf5a569429fb2bd711524e028ca --remote` — придёт при следующей проверке.
 После первой выкладки cron не запускался, пока триггер не выложили ещё раз:
 `npx.cmd wrangler triggers deploy -c ops/uptime/worker/wrangler.jsonc`.
 

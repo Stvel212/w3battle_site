@@ -130,30 +130,49 @@ export async function rebuildPools(db, { now, actor, game, change = null, model:
   const starts = (await db.prepare("SELECT starts_at FROM mmr_seasons ORDER BY id").all()).results.map(r => r.starts_at);
   const { settlements } = replayPools(model, games, starts);
   const plan = { model: model.id, cutoff: sqlTime(now), previous_settlements: head.settled, recoveries: [], settlements };
-  const payload = JSON.stringify(plan);
-  if (payload.length > 1_900_000) throw new ApiError(409, "rebuild_plan_too_large");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify({ baseline: head.revision, plan })));
   const id = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
-  // D1 caps one statement at 100 KB: the plan is staged in inert chunks and
-  // joined by the final guarded insert, exactly like the command-line tool.
+  // D1 caps one value at 2 MB and one statement at 100 KB, and a whole history
+  // outgrows both: the settlements are staged as parts of whole settlements,
+  // each a JSON array, and the plan row keeps only the header and the part
+  // count. The trigger reads the parts in order and removes them. It all runs
+  // in one batch, so a stale or failed recount leaves no part behind.
+  const parts = splitSettlements(settlements);
+  if (parts.length > MAX_PARTS) throw new ApiError(409, "rebuild_plan_too_large");
+  const header = JSON.stringify({ ...plan, settlements: [], parts: parts.length });
   const statements = [...(adopt ? [adopt] : []), ...(action ? [action] : []),
-    db.prepare("DELETE FROM ranking_rebuild_chunks WHERE id=?").bind(id)];
-  for (let offset = 0; offset < payload.length; offset += 10_000)
-    statements.push(db.prepare("INSERT INTO ranking_rebuild_chunks(id,ordinal,payload) VALUES(?,?,?)")
-      .bind(id, offset / 10_000, payload.slice(offset, offset + 10_000)));
+    db.prepare("DELETE FROM ranking_rebuild_parts WHERE id=?").bind(id)];
+  parts.forEach((part, ordinal) => statements.push(
+    db.prepare("INSERT INTO ranking_rebuild_parts(id,ordinal,payload) VALUES(?,?,?)").bind(id, ordinal, part)));
   statements.push(
     // After an annulment the game's own update has moved the revision; the
     // action row already checked the baseline inside this same transaction.
     db.prepare(`INSERT INTO ranking_rebuilds(id,baseline_revision,plan)
-      SELECT ?,${action ? "(SELECT revision FROM export_revision WHERE id=1)" : "?"},group_concat(payload,'')
-      FROM (SELECT payload FROM ranking_rebuild_chunks WHERE id=? ORDER BY ordinal)
-      WHERE true ON CONFLICT(id) DO NOTHING`).bind(...(action ? [id, id] : [id, head.revision, id])),
-    db.prepare("DELETE FROM ranking_rebuild_chunks WHERE id=?").bind(id),
+      VALUES(?,${action ? "(SELECT revision FROM export_revision WHERE id=1)" : "?"},?)
+      ON CONFLICT(id) DO NOTHING`).bind(...(action ? [id, header] : [id, head.revision, header])),
+    db.prepare("DELETE FROM ranking_rebuild_parts WHERE id=?").bind(id),
     audit(change ? change.reason ?? "" : `${wanted ? head.model + " -> " + model.id + ", " : ""}${games.length} matches, ${games.filter(g => g.pool === "w3c").length} W3Champions`));
   await run(db, statements);
   return { id, ...(change ? { match_id: change.match_id, action: change.action, rated: true } : {}),
     ...(wanted ? { previous_model: head.model } : {}),
     matches: games.length, w3c_matches: games.filter(g => g.pool === "w3c").length, ...(await poolStatus(db)) };
+}
+
+// Settlements joined into JSON arrays of at most PART_BYTES characters each,
+// never splitting one settlement.
+export const PART_BYTES = 10_000;
+const MAX_PARTS = 5_000;
+export function splitSettlements(settlements, limit = PART_BYTES) {
+  const parts = [];
+  let current = [], size = 2;
+  for (const settlement of settlements) {
+    const text = JSON.stringify(settlement);
+    if (current.length && size + text.length + 1 > limit) { parts.push("[" + current.join(",") + "]"); current = []; size = 2; }
+    current.push(text);
+    size += text.length + 1;
+  }
+  if (current.length) parts.push("[" + current.join(",") + "]");
+  return parts;
 }
 
 async function run(db, statements) {

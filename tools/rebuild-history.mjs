@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { modelFor } from "../src/mmr-model.js";
-import { replayPools } from "../src/mmr-rebuild.js";
+import { replayPools, splitSettlements } from "../src/mmr-rebuild.js";
 import { unratedCustom } from "../src/mmr.js";
 
 const poolStates = (states, pool) => new Map([...states].filter(([k]) => k.startsWith(pool + ":"))
@@ -79,10 +79,20 @@ export function planRebuild(db, { inferThreeLosses = false, cutoff, targetModel 
   const table = change ? "mmr_model_changes" : "ranking_rebuilds";
   const payload = JSON.stringify(plan);
   // D1 limits each SQL statement to 100,000 bytes and each row to 2 MB.
-  // Staging chunks are inert; only the final guarded insert mutates ratings.
-  if (Buffer.byteLength(payload) > 1_900_000) throw new Error("rebuild_plan_exceeds_d1_row_limit");
-  let sql = `INSERT INTO ${table}(id,baseline_revision,plan) VALUES(${quote(id)},${baseline},${quote(payload)}) ON CONFLICT(id) DO NOTHING;\n`;
-  if (Buffer.byteLength(sql) > 90_000) {
+  // Staging rows are inert; only the final guarded insert mutates ratings.
+  let sql = `INSERT INTO ${table}(id,baseline_revision,plan) VALUES(${quote(id)},${baseline},${quote(payload)}) ON CONFLICT(id) DO NOTHING;
+`;
+  if (Buffer.byteLength(sql) > 90_000 && !change) {
+    // A recount stages its settlements as parts (migrations/0112): the plan
+    // row keeps the header, the trigger reads the parts and removes them.
+    const parts = splitSettlements(settlements);
+    const header = JSON.stringify({...plan,settlements:[],parts:parts.length});
+    sql = [`DELETE FROM ranking_rebuild_parts WHERE id=${quote(id)};`,
+      ...parts.map((part,ordinal) => `INSERT INTO ranking_rebuild_parts(id,ordinal,payload) VALUES(${quote(id)},${ordinal},${quote(part)});`),
+      `INSERT INTO ${table}(id,baseline_revision,plan) VALUES(${quote(id)},${baseline},${quote(header)}) ON CONFLICT(id) DO NOTHING;`,
+      `DELETE FROM ranking_rebuild_parts WHERE id=${quote(id)};`].join("\n") + "\n";
+  } else if (Buffer.byteLength(sql) > 90_000) {
+    if (Buffer.byteLength(payload) > 1_900_000) throw new Error("rebuild_plan_exceeds_d1_row_limit");
     const statements = [`DELETE FROM ranking_rebuild_chunks WHERE id=${quote(id)};`];
     for (let offset=0; offset<payload.length; offset+=10_000)
       statements.push(`INSERT INTO ranking_rebuild_chunks(id,ordinal,payload) VALUES(${quote(id)},${offset/10_000},${quote(payload.slice(offset,offset+10_000))});`);

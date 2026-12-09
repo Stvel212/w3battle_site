@@ -11,7 +11,11 @@ const modTerm = (days) => MOD_TERMS[days] ? uiText(MOD_TERMS[days][0], MOD_TERMS
 // manipulation (§2) the rules say "a mute or a ban": on W3Champions the moderator chooses, and it is kept.
 const MOD_MUTE = new Set(["insult", "manipulation"]), MOD_BAN = new Set(["leave", "teaming", "remake", "smurf", "pause", "cheat"]), MOD_EITHER = new Set(["manipulation"]);
 const modKind = (reason, kind) => kind === "mute" || kind === "ban" ? kind : MOD_MUTE.has(reason) ? "mute" : MOD_BAN.has(reason) ? "ban" : "";
-const modChooses = (r) => r.platform === "w3c" && MOD_EITHER.has(r.reason);
+// …and where a report names both a chat offence and one in the game.
+const modChooses = (r) => {
+  const all = r.reasons && r.reasons.length ? r.reasons : [r.reason];
+  return r.platform === "w3c" && (all.some((x) => MOD_EITHER.has(x)) || (all.some((x) => MOD_MUTE.has(x)) && all.some((x) => MOD_BAN.has(x))));
+};
 function modTermFor(days, reason, kind) {
   const k = days ? modKind(reason, kind) : "";
   if (!k) return modTerm(days);

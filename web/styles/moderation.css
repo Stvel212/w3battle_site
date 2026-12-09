@@ -201,3 +201,12 @@ html .modlist > .panel.modcard.mst-rejected { border-left: 4px solid var(--line)
 .modmore { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .modmore[hidden], .modmore [hidden] { display: none; }
 @media (max-width: 600px) { .moditem { grid-template-columns: minmax(0, 1fr); } }
+
+/* The report form's offences: ticked pills, one or several. */
+.modreasons { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.modreasons legend { padding: 0; margin-bottom: 6px; font-size: .85em; color: var(--muted); }
+.modrpick { cursor: pointer; display: inline-flex; }
+.modrpick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.modrpick .pill { opacity: .45; }
+.modrpick input:checked + .pill { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
+.modrpick input:focus-visible + .pill { outline: 2px solid currentColor; outline-offset: 2px; }

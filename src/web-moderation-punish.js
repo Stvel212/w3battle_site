@@ -20,7 +20,20 @@ const daysAt = (platform, step) => platform === 'bnet' ? (LADDER[step] === -1 ? 
 // manipulation (§2) the rules say "a mute or a ban", and the moderator chooses on W3Champions.
 const CHAT_OFFENCES = new Set(['insult', 'manipulation']);
 export const EITHER_KIND = new Set(['manipulation']);
+const GAME_OFFENCES = new Set(['leave', 'teaming', 'remake', 'smurf', 'pause', 'cheat']);
 export const kindOf = (reason, kind) => kind === 'mute' || kind === 'ban' ? kind : CHAT_OFFENCES.has(reason) ? 'mute' : 'ban';
+// A report's offences: all it names (`reasons`), or the one of a report filed before there could be more.
+export function reasonsOf(r) {
+  try {
+    const list = JSON.parse(r.reasons);
+    if (Array.isArray(list) && list.length) return list;
+  } catch { /* none kept */ }
+  return [r.reason];
+}
+// The moderator chooses mute or ban on W3Champions where the rules leave it open: manipulation, or a
+// report naming both a chat offence and one in the game.
+export const choosesKind = (platform, reasons) => platform === 'w3c'
+  && (reasons.some(x => EITHER_KIND.has(x)) || (reasons.some(x => CHAT_OFFENCES.has(x)) && reasons.some(x => GAME_OFFENCES.has(x))));
 const term = (days, reason, kind) => {
   const [ru, en] = kindOf(reason, kind) === 'mute' ? ['мут', 'mute'] : ['бан', 'ban'];
   return days === 0 ? ['предупреждение', 'a warning'] : days === -1 ? [`${ru} навсегда`, `a permanent ${en}`]
@@ -122,7 +135,7 @@ export async function punish(ctx, body, reach, read) {
   const answer = typeof body.answer === 'string' ? body.answer.replace(/\r\n?/g, '\n').trim() : '';
   if (answer.length > MAX_ANSWER || /[\x00-\x08\x0b-\x1f\x7f]/.test(answer)) throw new ApiError(400, 'bad_answer');
   const step = days === rec.days ? rec.step : LADDER.indexOf(days);
-  const kind = row.platform === 'w3c' && EITHER_KIND.has(row.reason) && days !== 0 ? body.kind || null : null;
+  const kind = choosesKind(row.platform, reasonsOf(row)) && days !== 0 ? body.kind || null : null;
   // The other reports on the same case this punishment answers too: the player's, on the platform, waiting.
   if (body.also != null && (!Array.isArray(body.also) || body.also.length > 20)) throw new ApiError(400, 'bad_report');
   const also = [...new Set((body.also || []).map(x => integer(x, 1, Number.MAX_SAFE_INTEGER, 'bad_report')))].filter(x => x !== id);

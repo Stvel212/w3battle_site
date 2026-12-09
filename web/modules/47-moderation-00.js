@@ -29,6 +29,7 @@ const MOD_COPY = {
   player: ["Игрок", "Player"],
   playerPh: ["BattleTag, например Name#1234", "BattleTag, for example Name#1234"],
   reason: ["Причина", "Reason"],
+  reasons: ["Нарушения: можно отметить несколько", "Offences: tick one or more"],
   match: ["Игра (необязательно)", "Game (optional)"],
   matchPh: ["Ссылка на страницу своей игры: платформа возьмётся из неё", "A link to the page of a game of yours: the platform is taken from it"],
   notInGame: ["Вы не играли в этой игре: пожаловаться по игре может только её участник.", "You did not play in this game: only a player of a game can report from it."],
@@ -301,6 +302,11 @@ const modPlatform = (p) => `<span class="pill modpf mp-${esc(p)}">${MOD_PLATFORM
 // The platforms' switch, the one shown pressed; `all` adds "All" in front (the staff's queue).
 const modPlatformSwitch = (on, all) => `<div class="filters seg modpfs" role="group" aria-label="${esc(modT("platform"))}">${[...(all ? [""] : []), ...MOD_PLATFORMS].map((p) => `<button type="button" data-platform="${p}" aria-pressed="${on === p}">${p ? MOD_PLATFORM_NAME[p] : modT("s.all")}</button>`).join("")}</div>`;
 const modReason = (k) => `<span class="pill modrs mr-${esc(k)}">${modT("r." + k)}</span>`;
+// Every offence a report names: one, or several (toxicity and leaving, say).
+const modReasons = (r) => (r.reasons && r.reasons.length ? r.reasons : [r.reason]).map(modReason).join("");
+// The form's offences: tick one or several; `asked` comes ticked.
+const modReasonPick = (asked, name) => `<fieldset class="modreasons" data-reasons><legend>${modT("reasons")}</legend>${MOD_REASONS.map((k) => `<label class="modrpick"><input type="checkbox" name="${name}" value="${k}"${k === asked ? " checked" : ""}><span class="pill modrs mr-${k}">${modT("r." + k)}</span></label>`).join("")}</fieldset>`;
+const modPicked = (box) => [...box.querySelectorAll("[data-reasons] input:checked")].map((x) => x.value);
 const modStatus = (s) => `<span class="pill modst ms-${esc(s)}">${modT("s." + s)}</span>`;
 const modDay = (ms) => `<span title="${esc(fdateFull(ms))}">${fdate(ms)}</span>`;
 // The player's page on W3Champions, where a W3Champions punishment is given (asked by ERS, 2026-12-04).
@@ -331,7 +337,7 @@ const modRulesText = (rules) => lang === "ru" ? rules.ru || rules.en : rules.en 
 function modOwnCard(r) {
   return `<article class="modcard modown mst-${esc(r.status)}">
     <div class="modown-top"><div class="modown-who"><span class="modown-cap">${modT("reportOn")}</span><span class="modown-name">${modPlayer(r.target)}</span></div>${modStatus(r.status)}</div>
-    <div class="modown-meta"><span class="muted">#${r.id}</span>${modPlatform(r.platform)}${modReason(r.reason)}<span class="muted modcard-d">${modDay(r.created)}</span></div>
+    <div class="modown-meta"><span class="muted">#${r.id}</span>${modPlatform(r.platform)}${modReasons(r)}<span class="muted modcard-d">${modDay(r.created)}</span></div>
     <div class="modown-part"><span class="modown-cap">${modT("yourText")}</span><p class="modtext">${esc(r.text)}</p>
     ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}${modReplay(r, "p")}</div>
     ${r.answer ? `<div class="modown-part modown-answer"><span class="modown-cap">${modT("answer")}</span><p>${esc(r.answer)}</p></div>` : ""}
@@ -378,7 +384,7 @@ async function modReportTab(box, here, target, gameId) {
         <label class="tf"><span>${modT("player")}</span>${others.length ? `<select name="battletag" required><option value="">${modT("choosePlayer")}</option>${others.map((x) => `<option value="${esc(x.tag)}">${esc(x.tag)}</option>`).join("")}</select>`
           : `<input name="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}" value="${esc(target || "")}">`}</label>
         <label class="tf"><span>${modT("platform")}</span><select name="platform" required><option value="">${modT("choose")}</option>${MOD_PLATFORMS.map((k) => `<option value="${k}"${k === platform ? " selected" : ""}>${MOD_PLATFORM_NAME[k]}</option>`).join("")}</select></label>
-        <label class="tf"><span>${modT("reason")}</span><select name="reason" required><option value="">${modT("choose")}</option>${MOD_REASONS.map((k) => `<option value="${k}"${k === asked ? " selected" : ""}>${modT("r." + k)}</option>`).join("")}</select></label>
+        <div class="tf modwide">${modReasonPick(asked, "reason")}</div>
         <label class="tf"><span>${modT("match")}</span><input name="match" maxlength="300" autocomplete="off" placeholder="${esc(modT("matchPh"))}" value="${esc(outsider ? "" : gameId || "")}"></label>
         <label class="tf modwide" data-rp="w3c"><span>${modT("replayLink")}</span><input name="replay" type="url" maxlength="500" autocomplete="off" placeholder="https://w3champions.com/match/…"></label>
         <label class="tf modwide" data-rp="bnet"><span>${modT("replayFile")}</span><span class="modfile"><input name="replayfile" type="file" accept=".w3g" class="modfile-in"><span class="btn ghost2 small modfile-btn" aria-hidden="true">${modT("pickFile")}</span><span class="modfile-name muted">${modT("noFile")}</span></span><small class="muted">${modT("replayFileTip")}</small></label>
@@ -400,7 +406,9 @@ async function modReportTab(box, here, target, gameId) {
       bnet && (msg.textContent = modT("uploading"));
       const stage = bnet ? await modReplayStage(form) : null;
       // The other players of the form go with the first, each a report of its own.
-      const first = { battletag: f.battletag.value.trim(), reason: f.reason.value, text: f.text.value }, more = modMoreItems(form);
+      const picked = modPicked(form.querySelector(".tf > [data-reasons]").parentElement), more = modMoreItems(form);
+      if (!picked.length || more.some((x) => !x.reasons.length)) throw new Error("bad_reason");
+      const first = { battletag: f.battletag.value.trim(), reason: picked[0], reasons: picked, text: f.text.value };
       const r = await MODAPI("report", { ...(more.length ? { reports: [first, ...more] } : first), platform: f.platform.value, match: f.match.value.trim(), replay: f.platform.value === "w3c" ? f.replay.value.trim() : "", stage });
       const made = r.reports || [r.report];
       d.reports.unshift(...made.slice().reverse()), drawMine(), form.reset(), modMoreClear(form), game || (f.battletag.value = ""), msg.textContent = made.length > 1 ? modT("sentMany", { n: made.length }) : modT("sent"), msg.className = "modmsg ok";

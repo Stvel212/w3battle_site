@@ -2,6 +2,7 @@ import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting,
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { authorityRank, ownerIds, refreshIdentity, modPlatform, requireOutrank } from './web-auth-identity.js';
 import { pastFor, pastImport, pastList } from './web-moderation-history.js';
+import { reasonsOf } from './web-moderation-punish.js';
 import { modStats } from './web-moderation-stats.js';
 import { replayLink, replayView, reportReplayChat, reportReplayFile, stageMoves, stageReplay, takeStage, uploadReportReplay } from './web-moderation-replay.js';
 import { autoModerate, autoSetting, cancelForReport, cancelPunishment, punish, punishmentsFor, setAuto } from './web-moderation-punish.js';
@@ -103,14 +104,14 @@ async function reportedMatch(ctx, value) {
 }
 
 // To its author a report shows its status and whether an appeal overturned the decision, not the appeal itself.
-const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason: r.reason, text: r.text, match: r.match_id || null, replay: replayView(r),
+const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason: r.reason, reasons: reasonsOf(r), text: r.text, match: r.match_id || null, replay: replayView(r),
   status: r.status, answer: r.resolution, created: r.created_at,
   decided: ['resolved', 'rejected'].includes(r.status) ? r.handled_at : null, overturned: r.appeal_status === 'granted' });
 const appealView = r => r.appeal_at ? { text: r.appeal_text, at: r.appeal_at, status: r.appeal_status, answer: r.appeal_answer,
   decided: r.appeal_decided_at || null } : null;
 // To the player it was decided against: what the report said, who filed it (the owner's choice) and the
 // answer, the punishment it was given with its term, mute or ban; never who decided it.
-const againstView = r => ({ id: r.id, platform: r.platform, reason: r.reason, text: r.text, match: r.match_id || null,
+const againstView = r => ({ id: r.id, platform: r.platform, reason: r.reason, reasons: reasonsOf(r), text: r.text, match: r.match_id || null,
   by: r.reporter_tag ? String(r.reporter_tag).split('#')[0] : null,
   punishment: r.pun_days == null ? null : { days: r.pun_days, kind: r.pun_kind || null, cancelled: !!r.pun_cancelled },
   answer: r.resolution, decided: r.handled_at, appeal: appealView(r) });
@@ -140,7 +141,10 @@ async function file(ctx, body) {
   const wanted = [];
   for (const item of items) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new ApiError(400, 'bad_report');
-    if (!REASONS.includes(item.reason)) throw new ApiError(400, 'bad_reason');
+    // One offence or several (toxicity and leaving, say), each once; the first is the report's `reason`.
+    const reasons = item.reasons === undefined ? [item.reason] : item.reasons;
+    if (!Array.isArray(reasons) || !reasons.length || reasons.length > REASONS.length || new Set(reasons).size !== reasons.length
+      || !reasons.every(x => REASONS.includes(x))) throw new ApiError(400, 'bad_reason');
     const text = cleanText(item.text, MAX_TEXT, 'bad_text');
     if (text.length < 10) throw new ApiError(400, 'bad_text');
     const target = await reportedPlayer(ctx, item.battletag);
@@ -149,7 +153,7 @@ async function file(ctx, body) {
     if (wanted.some(w => w.target.toLowerCase() === target.toLowerCase())) throw new ApiError(400, 'same_player_twice');
     if (await ctx.db.prepare(`SELECT 1 FROM web_mod_reports WHERE reporter_id=? AND game_id=? AND target=?
       AND status IN ('new','work')`).bind(user.id, ctx.game, target).first()) throw new ApiError(409, 'report_open');
-    wanted.push({ target, reason: item.reason, text });
+    wanted.push({ target, reason: reasons[0], reasons: reasons.length > 1 ? JSON.stringify(reasons) : null, text });
   }
   // The game named decides the platform, whatever the form said. A Battle.net report brings its replay,
   // one file for all the players of the form.
@@ -159,10 +163,10 @@ async function file(ctx, body) {
   const used = await ctx.db.prepare('SELECT count,bucket FROM web_limits WHERE key=?').bind(`mod_report:${ctx.game}:${user.id}`).first();
   if ((used && used.bucket === Math.floor(ctx.now / DAY) ? used.count : 0) + wanted.length > REPORTS_A_DAY) throw new ApiError(429, 'rate_limited');
   for (let i = 0; i < wanted.length; i++) await rateLimit(ctx, 'mod_report', REPORTS_A_DAY, DAY);
-  const results = await ctx.db.batch([...wanted.map(w => ctx.db.prepare(`INSERT INTO web_mod_reports(game_id,reporter_id,platform,target,reason,text,
-    match_id,replay_link,replay_key,replay_name,replay_size,replay_chat_n,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
+  const results = await ctx.db.batch([...wanted.map(w => ctx.db.prepare(`INSERT INTO web_mod_reports(game_id,reporter_id,platform,target,reason,reasons,text,
+    match_id,replay_link,replay_key,replay_name,replay_size,replay_chat_n,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM web_mod_reports
       WHERE reporter_id=? AND game_id=? AND target=? AND status IN ('new','work')) RETURNING *`)
-    .bind(ctx.game, user.id, platform, w.target, w.reason, w.text, match?.id ?? null, link, stage?.key ?? null, stage?.name ?? null,
+    .bind(ctx.game, user.id, platform, w.target, w.reason, w.reasons, w.text, match?.id ?? null, link, stage?.key ?? null, stage?.name ?? null,
       stage?.size ?? null, stage?.chat_n ?? null, ctx.now, ctx.now, user.id, ctx.game, w.target)), ...(stage ? stageMoves(ctx.db, stage, user) : [])]);
   const made = results.slice(0, wanted.length).map(r => r.results[0]).filter(Boolean);
   if (!made.length) throw new ApiError(409, 'report_open');

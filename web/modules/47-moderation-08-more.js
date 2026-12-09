@@ -8,7 +8,7 @@ function modMoreBlock(n, others) {
     : `<input data-k="battletag" maxlength="64" required autocomplete="off" placeholder="${esc(modT("playerPh"))}">`;
   return `<fieldset class="moditem modwide" data-item><legend>${modT("moreTitle", { n })}</legend>
     <label class="tf"><span>${modT("player")}</span>${player}</label>
-    <label class="tf"><span>${modT("reason")}</span><select data-k="reason" required><option value="">${modT("choose")}</option>${MOD_REASONS.map((k) => `<option value="${k}">${modT("r." + k)}</option>`).join("")}</select></label>
+    <div class="tf modwide">${modReasonPick("", "reason" + n)}</div>
     <label class="tf modwide"><span>${modT("text")}</span><textarea data-k="text" rows="3" minlength="10" maxlength="2000" required placeholder="${esc(modT("textPh"))}"></textarea></label>
     <button type="button" class="linkbtn danger moditem-x" data-less>${modT("moreRemove")}</button></fieldset>`;
 }
@@ -30,7 +30,7 @@ function modMoreWire(form, others) {
   sync();
 }
 const modMoreItems = (form) => [...form.querySelectorAll("[data-item]")].map((b) => ({
-  battletag: b.querySelector("[data-k=battletag]").value.trim(), reason: b.querySelector("[data-k=reason]").value, text: b.querySelector("[data-k=text]").value }));
+  battletag: b.querySelector("[data-k=battletag]").value.trim(), ...((x) => ({ reason: x[0], reasons: x }))(modPicked(b)), text: b.querySelector("[data-k=text]").value }));
 const modMoreClear = (form) => {
   form.querySelectorAll("[data-item]").forEach((b) => b.remove());
   const add = form.querySelector("[data-more]");

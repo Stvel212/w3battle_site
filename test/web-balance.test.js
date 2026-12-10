@@ -392,6 +392,11 @@ test('upgrade price proposals: one per helper and race, seen by every helper', a
   assert.deepEqual(seen.map(d => [d.by, d.race, d.mine]).sort(), [['alice#1234', 'A196', false], ['bob#1234', 'A196', true]]);
   assert.deepEqual(seen.find(d => d.by === 'alice#1234').c, { R000: { st: 120, sp: 50 } });
   assert.deepEqual(seen.find(d => d.by === 'bob#1234').c.R001, { st: 80, sp: 20, ts: 30, tp: 5, keep: 1 });
+  // A tower upgrade's strength, as text; too long or with control characters refused.
+  assert.equal((await post(env, 'bob', 'price', { race: 'A196', c: { R000: { st: 100, sp: 50, pw: ' 15/30/45/60% to do 2.5x damage ' } } })).status, 200);
+  assert.deepEqual((await prices('bob')).find(d => d.mine).c.R000, { st: 100, sp: 50, pw: '15/30/45/60% to do 2.5x damage' });
+  for (const pw of ['x'.repeat(301), 'a\nb', 5])
+    assert.equal((await post(env, 'bob', 'price', { race: 'A196', c: { R000: { st: 100, sp: 50, pw } } })).status, 400);
   assert.equal((await post(env, 'alice', 'price', { race: 'A196', c: null })).status, 200, 'the author removes their own');
   assert.deepEqual((await prices('alice')).map(d => d.by), ['bob#1234']);
 });

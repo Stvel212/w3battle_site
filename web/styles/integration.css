@@ -2915,3 +2915,8 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 .ucedit .ucfhead .uckeep { flex: none; align-self: center; }
 .ucedit .ucfrow input[type=number] { width: 100%; }
 .ucedit .ucfrow .ucfout { grid-column: 1 / -1; min-width: 0; }
+
+/* A tower upgrade's strength: the form's field across its card; a proposal's own in green in the table. */
+.ucedit .ucfrow .ucfpw { grid-column: 1 / -1; }
+.ucedit .ucfrow .ucfpw textarea { width: 100%; resize: vertical; font: inherit; font-size: 12px; }
+.uctable .ucpwnew { display: inline; color: #4ade80; }

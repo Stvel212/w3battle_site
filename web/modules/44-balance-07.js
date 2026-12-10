@@ -24,17 +24,28 @@ const ucCoin = () => kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 
 // levels differ only in their numbers ("10/20/30/40% to do 2.5x damage"), otherwise each level after its number.
 // Shown in a line of its own under the upgrade, across the table, so the table is no wider.
 // Never merged when a level already has a slash between numbers ("+4/12 dmg": melee/ranged).
-function ucPower(desc, n) {
+// As text (the form's field, a proposal's own): the one line, or "1: …; 2: …" a level.
+function ucPowerParts(desc, n) {
   const text = String(desc || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "");
   const lv = [...text.matchAll(/^\s*Lv\s*\d+\s*:\s*(.+?)\s*$/gim)].map((m) => m[1].replace(/\s+/g, " ").trim()).slice(0, n);
-  if (!lv.length) return "";
+  if (!lv.length) return null;
   const NUM = /[+-]?\d+(?:[.,]\d+)?/g, shape = (s) => s.replace(NUM, "#");
   if (lv.length > 1 && !lv.some((s) => /\d\s*\/\s*[+-]?\d/.test(s)) && lv.every((s) => shape(s) === shape(lv[0]))) {
     const nums = lv.map((s) => s.match(NUM) || []), parts = lv[0].split(NUM);
-    return `<span class="ucpow">${esc(parts.map((p, i) => p + (i < nums[0].length ? nums.every((x) => x[i] === nums[0][i]) ? nums[0][i] : nums.map((x) => x[i]).join("/") : "")).join(""))}</span>`;
+    return { one: parts.map((p, i) => p + (i < nums[0].length ? nums.every((x) => x[i] === nums[0][i]) ? nums[0][i] : nums.map((x) => x[i]).join("/") : "")).join(""), lv };
   }
-  return `<span class="ucpow">${lv.map((s, i) => `<span class="ucpowl"><b>${i + 1}:</b> ${esc(s)}</span>`).join("")}</span>`;
+  return { one: "", lv };
 }
+const ucPowerText = (desc, n) => {
+  const p = ucPowerParts(desc, n);
+  return !p ? "" : p.one || p.lv.map((s, i) => `${i + 1}: ${s}`).join("; ");
+};
+function ucPower(desc, n) {
+  const p = ucPowerParts(desc, n);
+  if (!p) return "";
+  return p.one ? `<span class="ucpow">${esc(p.one)}</span>` : `<span class="ucpow">${p.lv.map((s, i) => `<span class="ucpowl"><b>${i + 1}:</b> ${esc(s)}</span>`).join("")}</span>`;
+}
+const ucIsTower = (b) => b.group !== "main" && b.group !== "magic";
 const ucLine =(c) => t("bal.cost") + ": " + c.join(" / ");
 async function ucPage() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage ucpage"><div id="ucbox">${loadingBox()}</div></main></div>`;
@@ -85,9 +96,10 @@ async function ucPage() {
           const cmp = (a, o, x = "") => d && a !== o ? ` class="num${x} ucchg"` : ` class="num${x}"`, tms = d && tm.c.length ? { start: d.ts, step: d.tp } : tm;
           // Every level's research time added up, as shown.
           const ttot = d && tm.c.length ? ucLevels(tms.start, tms.step, tm.c.length).reduce((a, v) => a + v, 0) : tm.total;
-          const same = dr &&(!d || s.start === s0.start && s.step === s0.step && tms.start === tm.start && tms.step === tm.step);
-          // Towers only: their strength by level.
-          const pow = b.group === "main" || b.group === "magic" ? "" : ucPower(b.raw.description, s0.c.length);
+          // Towers only: their strength by level; a proposal's own, in green, with the current one after it.
+          const pw0 = ucIsTower(b) ? ucPowerText(b.raw.description, s0.c.length) : "", pwNew = d && d.pw && d.pw !== pw0 ? d.pw : "";
+          const same = dr &&(!d || s.start === s0.start && s.step === s0.step && tms.start === tm.start && tms.step === tm.step && !pwNew);
+          const pow = !ucIsTower(b) ? "" : pwNew ? `<span class="ucpow ucpwnew">${esc(pwNew)}</span>${pw0 ? ` <span class="muted ucpwold">(${t("uc.powerWas")}: ${esc(pw0)})</span>` : ""}` : ucPower(b.raw.description, s0.c.length);
           return `<tr data-k="${esc(r + ":" + b.c)}"${same ? ' class="ucsame"' : ""}><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
             <td class="num">${s.c.length}</td><td${cmp(s.start, s0.start)}>${ucCoin()}<b>${fmtInt(s.start)}</b></td><td${cmp(s.step, s0.step)}>${ucCoin()}+${fmtInt(s.step)}</td><td${cmp(s.total, s0.total)}>${ucCoin()}${fmtInt(s.total)}</td>
             <td${cmp(tms.start, tm.start, " muted small")}>${tm.c.length ? `${ucClock()}${tms.start}${tms.step ? ` +${tms.step}` : ""} ${t("uc.sec")}` : "—"}</td>
@@ -115,19 +127,21 @@ async function ucPage() {
         tc.some((v) => v < 0) && (bad = !0), tc.some((v, k) => v !== tm.c[k]) && (any = !0);
         const c = ucLevels(st, sp, n.c.length), tot = c.reduce((a, v) => a + v, 0);
         c.some((v) => v < 0) && (bad = !0), c.some((v, k) => v !== n.c[k]) && (any = !0);
+        const pw = f.querySelector(`[data-pw="${i}"]`);
+        pw && !kept && pw.value.trim() !== ucPowerText(b.raw.description, n.c.length) && (any = !0);
         out.innerHTML = `${fmtInt(tot)} <span class="${tot > n.total ? "lpeup" : tot < n.total ? "lpedn" : "muted"}">(${tot > n.total ? "+" : tot < n.total ? "−" : "±"}${fmtInt(Math.abs(tot - n.total))})</span>`;
       });
       save.disabled = !ok;
       f.querySelector(".mgerr").textContent = ok && bad ? t("uc.negative") : ok ? "" : t("uc.fillAll");
       return { ok, bad, any };
     };
-    f.querySelectorAll("input").forEach((i) => i.oninput = calc);
+    f.querySelectorAll("input,textarea[data-pw]").forEach((i) => i.oninput = calc);
     // "Keep as is": the upgrade keeps its price, its two fields are locked; pressed again, they open.
     f.querySelectorAll("[data-keep]").forEach((k) => k.onclick = () => {
       const on = !k.classList.contains("on"), i = k.dataset.keep, n = ucSteps(all[i].raw);
       k.classList.toggle("on", on), k.setAttribute("aria-pressed", on ? "true" : "false");
       const tm = ucSteps({ cost: all[i].raw.timers || [] });
-      [["st", n.start], ["sp", n.step], ["ts", tm.start], ["tp", tm.step]].forEach(([w, v]) => { const inp = f.querySelector(`[data-${w}="${i}"]`); inp && (inp.disabled = on, on && (inp.value = v)); });
+      [["st", n.start], ["sp", n.step], ["ts", tm.start], ["tp", tm.step], ["pw", ucPowerText(all[i].raw.description, n.c.length)]].forEach(([w, v]) => { const inp = f.querySelector(`[data-${w}="${i}"]`); inp && (inp.disabled = on, on && (inp.value = v)); });
       calc();
     });
     calc();
@@ -135,7 +149,13 @@ async function ucPage() {
       const { ok, bad, any } = calc();
       if (!ok || bad) return;
       const c = {};
-      all.forEach((b, i) => { const ts = f.querySelector(`[data-ts="${i}"]`), tp = f.querySelector(`[data-tp="${i}"]`); c[b.c] = { st: Math.max(0, val(f.querySelector(`[data-st="${i}"]`))), sp: val(f.querySelector(`[data-sp="${i}"]`)), ...(ts ? { ts: Math.max(0, val(ts)), tp: val(tp) } : {}), ...(f.querySelector(`[data-keep="${i}"]`).classList.contains("on") ? { keep: 1 } : {}) }; });
+      all.forEach((b, i) => {
+        const ts = f.querySelector(`[data-ts="${i}"]`), tp = f.querySelector(`[data-tp="${i}"]`), kept = f.querySelector(`[data-keep="${i}"]`).classList.contains("on");
+        // The strength is kept only when it differs from the current one.
+        const pwi = f.querySelector(`[data-pw="${i}"]`), pw = pwi && !kept ? pwi.value.replace(/\s+/g, " ").trim() : "";
+        c[b.c] = { st: Math.max(0, val(f.querySelector(`[data-st="${i}"]`))), sp: val(f.querySelector(`[data-sp="${i}"]`)), ...(ts ? { ts: Math.max(0, val(ts)), tp: val(tp) } : {}), ...(kept ? { keep: 1 } : {}),
+          ...(pw && pw !== ucPowerText(b.raw.description, ucSteps(b.raw).c.length) ? { pw } : {}) };
+      });
       // Sent to the server: every helper sees it; prices equal to the current ones remove the proposal.
       send(r, any ? c : null, save, f.querySelector("#ucwhy").value.trim());
     };
@@ -172,6 +192,7 @@ function ucForm(r, all, dr) {
       <label><span class="uclt">${t("uc.step")}</span> <input type="number" step="5" data-sp="${i}" placeholder="${n.step}" value="${d ? d.sp : n.step}"${dis}></label>
       ${tm.c.length ? `<label><span class="uclt">${ucClock()}${t("uc.timeStart")}</span> <input type="number" min="0" step="1" data-ts="${i}" placeholder="${tm.start}" value="${d && d.ts != null ? d.ts : tm.start}"${dis}></label>
       <label><span class="uclt">${ucClock()}${t("uc.timeStep")}</span> <input type="number" step="1" data-tp="${i}" placeholder="${tm.step}" value="${d && d.tp != null ? d.tp : tm.step}"${dis}></label>` : ""}
+      ${ucIsTower(b) ? `<label class="ucfpw"><span class="uclt">${t("uc.power")}</span> <textarea rows="2" maxlength="300" data-pw="${i}"${dis}>${esc(d && d.pw ? d.pw : ucPowerText(b.raw.description, n.c.length))}</textarea></label>` : ""}
       <span class="ucfout small muted" data-out="${i}"></span></div>`;
   }).join("")}</div>
     <label class="ucwhy"><span class="blcmph">${t("bal.reason")}</span><textarea id="ucwhy" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}">${esc(dr ? dr.why || "" : "")}</textarea></label>

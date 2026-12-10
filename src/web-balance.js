@@ -520,6 +520,12 @@ function cleanPrice(value) {
   out.st = num(value.st, 0), out.sp = num(value.sp, -1000000);
   if (value.ts != null || value.tp != null) out.ts = num(value.ts, 0), out.tp = num(value.tp, -1000000);
   if (value.keep) out.keep = 1;
+  // A tower upgrade's strength as the helper proposes it ("10/20/30/40% to do 2.5x damage").
+  if (value.pw != null) {
+    if (typeof value.pw !== 'string' || value.pw.length > 300 || /[\x00-\x1f\x7f]/.test(value.pw)) throw new ApiError(400, 'bad_text');
+    const pw = value.pw.trim();
+    if (pw) out.pw = pw;
+  }
   return out;
 }
 

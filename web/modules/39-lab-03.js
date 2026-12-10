@@ -2,6 +2,7 @@
 // what the icon relates to.
 function labTipWire(root) {
   // The artifacts page has a static card on the right instead of a floating tooltip.
+  let lit = null, drawing = 0;
   const dock = root.querySelector("#labdock"), tip = dock || $("#labtip"), show = (btn) => {
     tip.innerHTML = LAB.tips[+btn.dataset.tip] || "", tip.hidden = !1, tip.scrollTop = 0, place(btn);
   }, place = (btn) => {
@@ -22,17 +23,24 @@ function labTipWire(root) {
       const on = !!rel && rel.length > 1;
       b.classList.toggle("labdim", on && !rel.includes(b.dataset.id)), b.classList.toggle("labrel", on && b !== btn && rel.includes(b.dataset.id));
     });
-    // The artifacts' lines: from the bottom of each recipe to the top of its parts.
+    lit = btn, lines();
+  }, lines = () => {
+    // The artifacts' lines, measured in the next frame (after the classes above are drawn).
     const svg = root.querySelector(".labpath");
-    if (svg) {
-      const box = svg.getBoundingClientRect(), at = (id) => root.querySelector(`.labarts .labico[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
-      svg.innerHTML = (btn && (LAB.edges || {})[btn.dataset.id] || []).map(([a, p]) => {
-        const r = at(a), q = at(p);
-        if (!r || !q) return "";
-        const x1 = r.left + r.width / 2 - box.left, y1 = r.bottom - box.top, x2 = q.left + q.width / 2 - box.left, y2 = q.top - box.top, m = (y1 + y2) / 2;
-        return `<path d="M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}"/>`;
-      }).join("");
-    }
+    svg && !drawing && (drawing = requestAnimationFrame(() => (drawing = 0, drawLines(svg))));
+  }, drawLines = (svg) => {
+    // From the bottom of each recipe to the top of its parts. zRect: on a page scaled by
+    // `zoom` (old design, 1200-1920 px windows) the screen's pixels are not the SVG's.
+    const box = zRect(svg), at = (id) => {
+      const b = root.querySelector(`.labarts .labico[data-id="${CSS.escape(id)}"]`);
+      return b && zRect(b);
+    };
+    svg.innerHTML = (lit && lit.isConnected && (LAB.edges || {})[lit.dataset.id] || []).map(([a, p]) => {
+      const r = at(a), q = at(p);
+      if (!r || !q) return "";
+      const x1 = r.left + r.width / 2 - box.left, y1 = r.bottom - box.top, x2 = q.left + q.width / 2 - box.left, y2 = q.top - box.top, m = (y1 + y2) / 2;
+      return `<path d="M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}"/>`;
+    }).join("");
   }, hide = () => {
     LAB.pinned || (dock ? light(null) : (tip.hidden = !0, light(null)));
   };
@@ -40,6 +48,10 @@ function labTipWire(root) {
   // loaded) moves up to stay in the window, and past the window height it scrolls.
   let placed = null;
   const replace = () => placed && !tip.hidden && place(placed);
+  // The lit artifact's lines follow the icons when the rows reflow: a window resized, a
+  // row wrapped, a font or picture loaded.
+  const arts = root.querySelector(".labarts");
+  arts && typeof ResizeObserver !== "undefined" && new ResizeObserver(() => lit && lines()).observe(arts);
   dock || (tip.addEventListener("toggle", replace, !0), typeof ResizeObserver === "undefined" || new ResizeObserver(replace).observe(tip));
   // A tooltip taller than the window (a bonus hero's items) scrolls under the wheel while
   // the mouse stays on its icon: reaching the tooltip itself would close it. A wheel

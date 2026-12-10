@@ -21,6 +21,7 @@ import { activityAnswer, refreshActivity } from "./game-activity.js";
 import { client } from "./site-client.js";
 import { webPage } from "./web-page.js";
 import { webRoute } from "./web-router.js";
+import { launcherRoute } from "./launcher.js";
 import { lobbyAdmins } from "./web-name-style.js";
 import { banList, refuseBanned } from "./game-bans.js";
 import { recordBotGame } from "./bot-ingest.js";
@@ -92,6 +93,8 @@ export async function handle(request, env, ctx) {
       response.headers.set("Cache-Control", "public, max-age=31536000, immutable");
     return response;
   }
+  if (url.pathname === "/launcher" || url.pathname.startsWith("/launcher/"))
+    return launcherRoute(request, env, primary(env), url);
   if (!url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method) && isPageRequest(request, url))
     return webPage(request, env);
   // Reads after a mutation must observe the primary's committed state.

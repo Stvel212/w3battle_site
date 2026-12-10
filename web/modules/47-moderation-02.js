@@ -15,7 +15,7 @@ function modAgainstCard(r) {
     ${r.by ? `<p class="small muted">${modT("filedBy", { who: esc(r.by) })}</p>` : ""}
     <p class="modtext">${esc(r.text)}</p>
     ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}
-    ${r.punishment ? `<p class="small${r.punishment.cancelled ? " modrec-off" : ""}"><b>${modT("punGiven")}:</b> ${modTermFor(r.punishment.days, r.reason, r.punishment.kind)}${r.punishment.cancelled ? ` · ${modT("punTakenBack")}` : ""}</p>` : ""}
+    ${r.punishment ? `<p class="small${r.punishment.cancelled ? " modrec-off" : ""}"><b>${modT("punGiven")}:</b> ${modGivenTerm(r.punishment, r.reason)}${r.punishment.cancelled ? ` · ${modT("punTakenBack")}` : ""}</p>` : ""}
     ${r.answer ? `<p class="modanswer"><b>${modT("answer")}:</b> ${esc(r.answer)}</p>` : ""}
     ${r.appeal ? modAppealBlock(r.appeal) : `<form class="modappealform"><label class="sr" for="modap${r.id}">${modT("appeal")}</label>
       <textarea id="modap${r.id}" name="text" rows="3" minlength="10" maxlength="2000" required placeholder="${esc(modT("appealPh"))}"></textarea>

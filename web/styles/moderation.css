@@ -210,3 +210,8 @@ html .modlist > .panel.modcard.mst-rejected { border-left: 4px solid var(--line)
 .modrpick .pill { opacity: .45; }
 .modrpick input:checked + .pill { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
 .modrpick input:focus-visible + .pill { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* A report naming a chat and a game offence: the mute's scale and the ban's, one under the other. */
+.modscale + .modscale { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.modscale select { margin-top: 6px; }
+.modscale-h { margin: 0 0 4px; }

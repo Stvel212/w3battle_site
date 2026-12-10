@@ -113,11 +113,14 @@ const appealView = r => r.appeal_at ? { text: r.appeal_text, at: r.appeal_at, st
 // answer, the punishment it was given with its term, mute or ban; never who decided it.
 const againstView = r => ({ id: r.id, platform: r.platform, reason: r.reason, reasons: reasonsOf(r), text: r.text, match: r.match_id || null,
   by: r.reporter_tag ? String(r.reporter_tag).split('#')[0] : null,
-  punishment: r.pun_days == null ? null : { days: r.pun_days, kind: r.pun_kind || null, cancelled: !!r.pun_cancelled },
+  punishment: r.pun_days == null ? null : { days: r.pun_days, kind: r.pun_kind || null, cancelled: !!r.pun_cancelled,
+    ...(r.pun2_days == null ? {} : { second: { days: r.pun2_days, kind: r.pun2_kind || 'ban' } }) },
   answer: r.resolution, decided: r.handled_at, appeal: appealView(r) });
 // The reports as againstView reads them: with their author's name and their punishment.
-const AGAINST = `SELECT r.*,u.battletag AS reporter_tag,p.days AS pun_days,p.kind AS pun_kind,p.cancelled_at AS pun_cancelled
-  FROM web_mod_reports r LEFT JOIN web_users u ON u.id=r.reporter_id LEFT JOIN web_mod_punishments p ON p.id=r.punishment_id`;
+const AGAINST = `SELECT r.*,u.battletag AS reporter_tag,p.days AS pun_days,p.kind AS pun_kind,p.cancelled_at AS pun_cancelled,
+  p2.days AS pun2_days,p2.kind AS pun2_kind
+  FROM web_mod_reports r LEFT JOIN web_users u ON u.id=r.reporter_id LEFT JOIN web_mod_punishments p ON p.id=r.punishment_id
+  LEFT JOIN web_mod_punishments p2 ON p2.id=(SELECT MIN(id) FROM web_mod_punishments WHERE with_id=p.id)`;
 // Who may answer an appeal: not the one who decided the report, not the one who filed it.
 const mayJudge = (r, user) => r.appeal_status === 'open' && r.handled_by !== user.id && r.reporter_id !== user.id;
 const staffView = (r, user) => ({ ...ownView(r), by: r.reporter, handler: r.handler || null, handled: r.handled_at || null,

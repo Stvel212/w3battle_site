@@ -36,11 +36,11 @@ test('a report carries the recommended term: a warning first, then longer with e
   const env = await fixture(t);
   game(env, 'g1', ['alice#1234', 'bob#1234']), game(env, 'g2', ['admin#1234', 'bob#1234']);
   const first = await file(env, 'alice', 'bob#1234', 'g1');
-  const rec = (await card(env, 'moderator', first.id)).rec;
+  const { scales, both, ...rec } = (await card(env, 'moderator', first.id)).rec;
   assert.deepEqual(rec, { step: 0, days: 0, count: 0, before: [], terms: [0, 1, 3, 7], account: true, also: [] }, 'a warning first');
   assert.equal((await post(env, 'alice', 'punish', { id: first.id })).status, 403);
   assert.deepEqual(await (await post(env, 'moderator', 'punish', { id: first.id, answer: 'Warned.' })).json(), { ok: true });
-  assert.deepEqual((await get(env, 'bob', 'mine')).against.map(r => [r.by, r.punishment]), [['alice', { days: 0, kind: null, cancelled: false }]], 'the player sees the term and who filed it');
+  assert.deepEqual((await get(env, 'bob', 'mine')).against.map(r => [r.by, r.punishment]), [['alice', { days: 0, kind: 'ban', cancelled: false }]], 'the player sees the term and who filed it');
   const given = await card(env, 'admin', first.id);
   assert.deepEqual([given.status, given.answer, given.rec, given.punishment.days, given.punishment.by, given.punishment.auto, given.punishment.muted],
     ['resolved', 'Warned.', null, 0, 'moderator#1234', false, 0]);
@@ -62,8 +62,10 @@ test('a report carries the recommended term: a warning first, then longer with e
     punishments: [{ date: '2026-04-10', text: 'punished' }, { date: '2026-04-10', text: 'punished' }, { date: '2026-02-07', text: '1 day mute' }], reports: 3 }] });
   env.db.prepare("INSERT INTO players(id,battletag) VALUES('pl-carl','Carl#1111')").run();
   const w3c = await file(env, 'alice', 'Carl#1111', null, 'w3c', 'insult');
-  assert.deepEqual((await card(env, 'moderator', w3c.id)).rec, { step: 2, days: 3, count: 2, before: ['2026-04-10', '2026-02-07'],
-    terms: [0, 1, 3, 7, 14, 30, 90, 180, 365, -1], account: false, also: [] });
+  const { scales: carlScales, both: carlBoth, ...carl } = (await card(env, 'moderator', w3c.id)).rec;
+  assert.deepEqual(carl, { step: 2, days: 3, count: 2, before: ['2026-04-10', '2026-02-07'],
+    terms: [0, 1, 3, 7, 14, 30, 90, 180, 365, -1], account: false, also: [] }, 'a history line not saying mute or ban counts on both scales');
+  assert.deepEqual([carlScales.mute.count, carlScales.ban.count, carlBoth], [2, 1, false], 'a "1 day mute" counts on the mute scale alone');
   assert.equal((await post(env, 'moderator', 'punish', { id: w3c.id, days: -1 })).status, 403, 'a permanent ban is the admins\'');
   assert.equal((await post(env, 'admin', 'punish', { id: w3c.id, days: 30 })).status, 200, 'recorded: it is given on W3Champions');
   assert.equal(env.db.prepare("SELECT until FROM web_mod_punishments WHERE target='Carl#1111'").get().until, 0);

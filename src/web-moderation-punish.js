@@ -30,10 +30,18 @@ export function reasonsOf(r) {
   } catch { /* none kept */ }
   return [r.reason];
 }
-// The moderator chooses mute or ban on W3Champions where the rules leave it open: manipulation, or a
-// report naming both a chat offence and one in the game.
-export const choosesKind = (platform, reasons) => platform === 'w3c'
-  && (reasons.some(x => EITHER_KIND.has(x)) || (reasons.some(x => CHAT_OFFENCES.has(x)) && reasons.some(x => GAME_OFFENCES.has(x))));
+// The rules keep two scales (§1): chat offences are muted, offences in the game banned, and the first
+// of each is a warning. A report naming both is answered with both, a mute and a ban, in one decision.
+export const bothKinds = reasons => reasons.some(x => CHAT_OFFENCES.has(x)) && reasons.some(x => GAME_OFFENCES.has(x));
+// The moderator chooses mute or ban on W3Champions where the rules leave it open: manipulation alone.
+export const choosesKind = (platform, reasons) => platform === 'w3c' && !bothKinds(reasons) && reasons.some(x => EITHER_KIND.has(x));
+// The offences a punishment of this kind answers, of those the report names (all of them, if none fits).
+export const reasonsFor = (reasons, kind) => {
+  const fit = kind ? reasons.filter(x => CHAT_OFFENCES.has(x) === (kind === 'mute')) : [];
+  return fit.length ? fit : reasons;
+};
+// A punishment from the Discord history: mute or ban by its words, or not known.
+const pastKind = text => /mute|мут/i.test(text || '') ? 'mute' : /ban|бан/i.test(text || '') ? 'ban' : null;
 const term = (days, reason, kind) => {
   const [ru, en] = kindOf(reason, kind) === 'mute' ? ['мут', 'mute'] : ['бан', 'ban'];
   return days === 0 ? ['предупреждение', 'a warning'] : days === -1 ? [`${ru} навсегда`, `a permanent ${en}`]
@@ -43,7 +51,8 @@ const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
 const key = () => crypto.randomUUID();
 
 // The players' earlier offences as days, by lower-case BattleTag and platform: the site's punishments
-// not cancelled, and for W3Champions the channel's history (src/web-moderation-history.js).
+// not cancelled, and for W3Champions the channel's history (src/web-moderation-history.js). Each with
+// its scale (`kind`): as given, or by its report's offence; one not known counts on both.
 async function offences(ctx, tags) {
   const out = new Map(), wanted = JSON.stringify([...new Set(tags.map(t => t.toLowerCase()))]);
   const of = (tag, platform) => {
@@ -51,16 +60,19 @@ async function offences(ctx, tags) {
     return out.get(k) || out.set(k, []).get(k);
   };
   if (!tags.length) return out;
-  for (const r of (await ctx.db.prepare(`SELECT id,target,platform,created_at FROM web_mod_punishments WHERE game_id=? AND cancelled_at IS NULL
-    AND lower(target) IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results)
-    of(r.target, r.platform).push({ day: dayOf(r.created_at), id: r.id });
+  for (const r of (await ctx.db.prepare(`SELECT p.id,p.target,p.platform,p.created_at,p.kind,
+    (SELECT r.reason FROM web_mod_reports r WHERE r.punishment_id=COALESCE(p.with_id,p.id) ORDER BY r.id LIMIT 1) AS reason
+    FROM web_mod_punishments p WHERE p.game_id=? AND p.cancelled_at IS NULL
+    AND lower(p.target) IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results)
+    of(r.target, r.platform).push({ day: dayOf(r.created_at), id: r.id, kind: r.kind || (r.reason ? kindOf(r.reason) : null) });
   for (const r of (await ctx.db.prepare(`SELECT battletag,punishments FROM web_mod_past WHERE game_id=? AND punished>0
     AND lower(battletag) IN (SELECT value FROM json_each(?))`).bind(ctx.game, wanted).all()).results)
-    for (const p of JSON.parse(r.punishments)) p.date && of(r.battletag, 'w3c').push({ day: p.date, id: null });
+    for (const p of JSON.parse(r.punishments)) p.date && of(r.battletag, 'w3c').push({ day: p.date, id: null, kind: pastKind(p.text) });
   return out;
 }
-function recommendation(list, platform, without) {
-  const days = [...new Set(list.filter(o => o.id === null || o.id !== without).map(o => o.day))].sort().reverse();
+// kind: on that scale alone (offences of the other kind left out); none: on all of them.
+function recommendation(list, platform, without, kind) {
+  const days = [...new Set(list.filter(o => (o.id === null || o.id !== without) && (!kind || !o.kind || o.kind === kind)).map(o => o.day))].sort().reverse();
   const step = Math.min(days.length, LADDER.length - 1);
   return { step, days: daysAt(platform, step), count: days.length, before: days.slice(0, 5), terms: termsFor(platform) };
 }
@@ -71,9 +83,10 @@ function recommendation(list, platform, without) {
 // player's site mute now, if they have one.
 export async function punishmentsFor(ctx, reports, reach) {
   const ids = JSON.stringify([...new Set(reports.map(r => r.punishment_id).filter(Boolean))]);
-  const given = new Map((await ctx.db.prepare(`SELECT p.*,u.battletag AS by_tag,u.id AS by_uid,u.role AS by_role,c.battletag AS cancelled_tag FROM web_mod_punishments p
-    LEFT JOIN web_users u ON u.id=p.by_id LEFT JOIN web_users c ON c.id=p.cancelled_by WHERE p.id IN (SELECT value FROM json_each(?))`)
-    .bind(ids).all()).results.map(p => [p.id, p]));
+  const rows = (await ctx.db.prepare(`SELECT p.*,u.battletag AS by_tag,u.id AS by_uid,u.role AS by_role,c.battletag AS cancelled_tag FROM web_mod_punishments p
+    LEFT JOIN web_users u ON u.id=p.by_id LEFT JOIN web_users c ON c.id=p.cancelled_by
+    WHERE p.id IN (SELECT value FROM json_each(?)) OR p.with_id IN (SELECT value FROM json_each(?))`).bind(ids, ids).all()).results;
+  const given = new Map(rows.filter(p => !p.with_id).map(p => [p.id, p])), seconds = new Map(rows.filter(p => p.with_id).map(p => [p.with_id, p]));
   const known = await offences(ctx, reports.map(r => r.target));
   const tags = JSON.stringify([...new Set(reports.map(r => r.target.toLowerCase()))]), seen = reach(ctx, 'o');
   const accounts = new Map((await ctx.db.prepare(`SELECT lower(battletag) AS bt,mute_until FROM web_users WHERE lower(battletag) IN (SELECT value FROM json_each(?))`)
@@ -85,10 +98,14 @@ export async function punishmentsFor(ctx, reports, reach) {
     .map(o => ({ id: o.id, match: o.match_id || null, created: o.created_at,
       same: !!(r.match_id && o.match_id === r.match_id) || Math.abs(o.created_at - r.created_at) < DAY }));
   return new Map(reports.map(r => {
-    const p = given.get(r.punishment_id);
+    const p = given.get(r.punishment_id), two = p && seconds.get(p.id);
     const punishment = p ? { id: p.id, days: p.days, kind: p.kind || null, step: p.step, auto: p.by_id === null, by: p.by_tag || null, at: p.created_at,
-      muted: p.until > 0 ? p.until : 0, cancelled: p.cancelled_at || null, cancelledBy: p.cancelled_tag || null, lock: lockOf(ctx, p) } : null;
-    const rec = !p && r.status !== 'rejected' ? { ...recommendation(known.get(r.target.toLowerCase() + ' ' + r.platform) || [], r.platform, null),
+      muted: Math.max(p.until, two?.until || 0) > 0 ? Math.max(p.until, two?.until || 0) : 0, cancelled: p.cancelled_at || null, cancelledBy: p.cancelled_tag || null,
+      lock: lockOf(ctx, p), ...(two ? { second: { id: two.id, days: two.days, kind: two.kind, step: two.step } } : {}) } : null;
+    // The scale of the report's offence; for a report naming both, both scales, each recommending its own term.
+    const list = known.get(r.target.toLowerCase() + ' ' + r.platform) || [], reasons = reasonsOf(r);
+    const rec = !p && r.status !== 'rejected' ? { ...recommendation(list, r.platform, null, kindOf(reasons[0])),
+      scales: { mute: recommendation(list, r.platform, null, 'mute'), ban: recommendation(list, r.platform, null, 'ban') }, both: bothKinds(reasons),
       account: accounts.has(r.target.toLowerCase()), also: others(r) } : null;
     return [r.id, { punishment, rec, muted: accounts.get(r.target.toLowerCase()) || 0 }];
   }));
@@ -115,7 +132,8 @@ function lockOf(ctx, p) {
 }
 
 // A member of the staff punishes on a report: the term recommended or another of the platform's,
-// and the report is resolved with it. One punishment a report, checked inside the write.
+// and the report is resolved with it. One decision a report, checked inside the write: one punishment,
+// or for a report naming both a chat offence and one in the game a mute (`days`) and a ban (`days2`).
 export async function punish(ctx, body, reach, read) {
   requireStaff(ctx);
   requirePosting(ctx);
@@ -127,15 +145,22 @@ export async function punish(ctx, body, reach, read) {
   if (row.appeal_status === 'open') throw new ApiError(409, 'appeal_open');
   const opened = body.updated == null ? row.updated_at : integer(body.updated, 0, Number.MAX_SAFE_INTEGER, 'bad_report');
   if (opened !== row.updated_at) throw new ApiError(409, 'report_changed');
-  const known = await offences(ctx, [row.target]), rec = recommendation(known.get(row.target.toLowerCase() + ' ' + row.platform) || [], row.platform, null);
-  const days = body.days == null ? rec.days : integer(body.days, -1, 365, 'bad_term');
-  if (!termsFor(row.platform).includes(days)) throw new ApiError(400, 'bad_term');
-  // A permanent ban is the admins'.
-  if (days === -1 && !isAdmin(ctx.user)) throw new ApiError(403, 'forbidden');
+  const reasons = reasonsOf(row), both = bothKinds(reasons);
+  const chosen = choosesKind(row.platform, reasons) && ['mute', 'ban'].includes(body.kind) ? body.kind : null;
+  const kind = both ? 'mute' : chosen || kindOf(reasons[0]);
+  const list = (await offences(ctx, [row.target])).get(row.target.toLowerCase() + ' ' + row.platform) || [];
+  const rec = recommendation(list, row.platform, null, kind), rec2 = both ? recommendation(list, row.platform, null, 'ban') : null;
+  const termOf = (value, r) => {
+    const d = value == null ? r.days : integer(value, -1, 365, 'bad_term');
+    if (!termsFor(row.platform).includes(d)) throw new ApiError(400, 'bad_term');
+    // A permanent ban is the admins'.
+    if (d === -1 && !isAdmin(ctx.user)) throw new ApiError(403, 'forbidden');
+    return d;
+  };
+  const days = termOf(body.days, rec), days2 = both ? termOf(body.days2, rec2) : null;
   const answer = typeof body.answer === 'string' ? body.answer.replace(/\r\n?/g, '\n').trim() : '';
   if (answer.length > MAX_ANSWER || /[\x00-\x08\x0b-\x1f\x7f]/.test(answer)) throw new ApiError(400, 'bad_answer');
-  const step = days === rec.days ? rec.step : LADDER.indexOf(days);
-  const kind = choosesKind(row.platform, reasonsOf(row)) && days !== 0 ? body.kind || null : null;
+  const step = days === rec.days ? rec.step : LADDER.indexOf(days), step2 = both ? (days2 === rec2.days ? rec2.step : LADDER.indexOf(days2)) : null;
   // The other reports on the same case this punishment answers too: the player's, on the platform, waiting.
   if (body.also != null && (!Array.isArray(body.also) || body.also.length > 20)) throw new ApiError(400, 'bad_report');
   const also = [...new Set((body.also || []).map(x => integer(x, 1, Number.MAX_SAFE_INTEGER, 'bad_report')))].filter(x => x !== id);
@@ -144,15 +169,23 @@ export async function punish(ctx, body, reach, read) {
     if (!o || o.target.toLowerCase() !== row.target.toLowerCase() || o.platform !== row.platform || o.punishment_id
       || o.appeal_status === 'open' || !['new', 'work'].includes(o.status)) throw new ApiError(409, 'report_changed');
   }
-  const target = row.platform === 'bnet' ? await targetRow(ctx, row.target) : null;
-  const until = row.platform === 'bnet' ? muteOf(ctx, target, days, authorityRank(ctx.user.role)) : 0;
-  const k = key(), inWrite = reach(ctx, 'web_mod_reports'), guard = authority(ctx);
+  // On W3Battle the site mute is the longer of the two terms; the punishment with it carries it.
+  const target = row.platform === 'bnet' ? await targetRow(ctx, row.target) : null, rank = authorityRank(ctx.user.role);
+  const longer = both && (days2 === -1 || (days !== -1 && days2 > days));
+  const until = row.platform === 'bnet' && !longer ? muteOf(ctx, target, days, rank) : 0;
+  const until2 = row.platform === 'bnet' && longer ? muteOf(ctx, target, days2, rank) : 0;
+  const k = key(), k2 = key(), inWrite = reach(ctx, 'web_mod_reports'), guard = authority(ctx);
+  const said = term(days, reasons[0], kind)[1] + (both ? ' + ' + term(days2, 'leave', 'ban')[1] : '');
   const [made] = await ctx.db.batch([
     ctx.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,by_id,until,created_at,kind)
       SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM web_mod_reports WHERE id=? AND game_id=? AND updated_at=? AND punishment_id IS NULL
         AND appeal_status IS NOT 'open' AND ${inWrite.sql}) AND ${guard.sql}`)
       .bind(k, ctx.game, row.platform, row.target, step, days, ctx.user.id, until, ctx.now, kind, id, ctx.game, opened, ...inWrite.values, ...guard.values),
-    ...(until ? [muteWrite(ctx, target, until, `#${id}: ${term(days, row.reason, kind)[1]}`, k, ctx.user.id)] : []),
+    ...(both ? [ctx.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,by_id,until,created_at,kind,with_id)
+      SELECT ?,?,?,?,?,?,?,?,?,'ban',id FROM web_mod_punishments WHERE key=?`)
+      .bind(k2, ctx.game, row.platform, row.target, step2, days2, ctx.user.id, until2, ctx.now, k)] : []),
+    ...(until ? [muteWrite(ctx, target, until, `#${id}: ${said}`, k, ctx.user.id)] : []),
+    ...(until2 ? [muteWrite(ctx, target, until2, `#${id}: ${said}`, k2, ctx.user.id)] : []),
     ctx.db.prepare(`UPDATE web_mod_reports SET status='resolved',resolution=?,handled_by=?,handled_at=?,updated_at=MAX(?,updated_at+1),
       punishment_id=(SELECT id FROM web_mod_punishments WHERE key=?) WHERE id=? AND EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
       .bind(answer, ctx.user.id, ctx.now, ctx.now, k, id, k),
@@ -162,7 +195,7 @@ export async function punish(ctx, body, reach, read) {
       .bind(answer, ctx.user.id, ctx.now, ctx.now, k, JSON.stringify(also), ctx.game, ...inWrite.values, k)] : []),
     ctx.db.prepare(`INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) SELECT ?,?,?,?,?,?
       WHERE EXISTS(SELECT 1 FROM web_mod_punishments WHERE key=?)`)
-      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id}${also.map(x => ', #' + x).join('')} ${row.platform}: ${term(days, row.reason, kind)[1]}${until ? ', muted' : ''}`, ctx.now, k),
+      .bind(ctx.user.id, ctx.game, 'punish.give', row.target, `#${id}${also.map(x => ', #' + x).join('')} ${row.platform}: ${said}${until || until2 ? ', muted' : ''}`, ctx.now, k),
   ]);
   if (!made.meta.changes) throw new ApiError(409, 'report_changed');
   return { ok: true };
@@ -191,15 +224,22 @@ export async function cancelPunishment(ctx, body, reach) {
   if (p.cancelled_at) throw new ApiError(409, 'already_cancelled');
   if (p.days === -1 && !isAdmin(ctx.user)) throw new ApiError(403, 'forbidden');
   await requireOutrank(ctx, p.by_id);
-  await lift(ctx, p, ctx.user.id, 'punish.cancel', `#${p.id}: ${term(p.days)[1]}`, true);
+  // One decision: its mute and its ban are taken back together, the second first, then the report is free.
+  const lead = p.with_id ? await ctx.db.prepare('SELECT * FROM web_mod_punishments WHERE id=?').bind(p.with_id).first() : p;
+  for (const s of await pairOf(ctx, lead)) await lift(ctx, s, ctx.user.id, 'punish.cancel', `#${s.id}: ${term(s.days, null, s.kind)[1]}`);
+  if (!lead.cancelled_at) await lift(ctx, lead, ctx.user.id, 'punish.cancel', `#${lead.id}: ${term(lead.days, null, lead.kind)[1]}`, true);
   return { ok: true };
 }
 // An appeal granted takes the report's punishment back.
 export async function cancelForReport(ctx, reportId) {
   const p = await ctx.db.prepare(`SELECT p.* FROM web_mod_punishments p JOIN web_mod_reports r ON r.punishment_id=p.id
     WHERE r.id=? AND p.cancelled_at IS NULL`).bind(reportId).first();
-  if (p) await lift(ctx, p, ctx.user.id, 'punish.cancel', `#${p.id}: ${term(p.days)[1]} (appeal #${reportId})`);
+  if (!p) return;
+  for (const s of await pairOf(ctx, p)) await lift(ctx, s, ctx.user.id, 'punish.cancel', `#${s.id}: ${term(s.days, null, s.kind)[1]} (appeal #${reportId})`);
+  await lift(ctx, p, ctx.user.id, 'punish.cancel', `#${p.id}: ${term(p.days, null, p.kind)[1]} (appeal #${reportId})`);
 }
+// The second punishment of a decision, if it has one standing.
+const pairOf = async (ctx, lead) => (await ctx.db.prepare('SELECT * FROM web_mod_punishments WHERE with_id=? AND cancelled_at IS NULL').bind(lead.id).all()).results;
 
 // The W3Battle auto-moderation, when the admins have turned it on: once at least three players,
 // each from a game they played with the reported player, in at least two different games, have

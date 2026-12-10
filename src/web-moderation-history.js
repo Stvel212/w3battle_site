@@ -1,6 +1,6 @@
 import { ApiError, integer, requirePosting, requireStaff } from './web-common.js';
 import { modPlatform, requirePlatform } from './web-auth-identity.js';
-import { kindOf, reasonsOf } from './web-moderation-punish.js';
+import { kindOf, reasonsFor, reasonsOf } from './web-moderation-punish.js';
 
 // A player's history from before the site's Moderation section: the punishments announced and the
 // reports filed in the Discord channel, as an admin brings them in from a file (the file is made on
@@ -70,7 +70,7 @@ const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
 async function sitePunishments(ctx, tags, platform = 'w3c') {
   const { results } = await ctx.db.prepare(`SELECT p.target,p.days,p.kind,p.created_at,u.battletag AS by_tag,r.reason,r.reasons,r.text,r.created_at AS reported,ru.battletag AS reporter
     FROM web_mod_punishments p LEFT JOIN web_users u ON u.id=p.by_id
-    LEFT JOIN web_mod_reports r ON r.id=(SELECT MIN(id) FROM web_mod_reports WHERE punishment_id=p.id)
+    LEFT JOIN web_mod_reports r ON r.id=(SELECT MIN(id) FROM web_mod_reports WHERE punishment_id=COALESCE(p.with_id,p.id))
     LEFT JOIN web_users ru ON ru.id=r.reporter_id
     WHERE p.game_id=? AND p.platform=? AND p.cancelled_at IS NULL${tags ? ' AND p.target IN (SELECT value FROM json_each(?))' : ''}
     ORDER BY p.created_at DESC,p.id DESC`).bind(ctx.game, platform, ...(tags ? [JSON.stringify(tags)] : [])).all();
@@ -78,7 +78,7 @@ async function sitePunishments(ctx, tags, platform = 'w3c') {
   for (const p of results) {
     const k = p.target.toLowerCase();
     out.has(k) || out.set(k, { battletag: p.target, punishments: [] });
-    out.get(k).punishments.push({ date: isoDay(p.created_at), text: siteText(p.days, reasonsOf(p), p.kind), by: String(p.by_tag || '').split('#')[0], site: true,
+    out.get(k).punishments.push({ date: isoDay(p.created_at), text: siteText(p.days, reasonsFor(reasonsOf(p), p.kind), p.kind), by: String(p.by_tag || '').split('#')[0], site: true,
       report: p.text == null ? null : { date: isoDay(p.reported), by: String(p.reporter || '').split('#')[0], text: String(p.text).slice(0, 1200), files: [] } });
   }
   return out;

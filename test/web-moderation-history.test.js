@@ -130,7 +130,7 @@ test('Battle.net has its own history: the punishments given on the site, beside 
   assert.equal((await get(env, 'owner', 'history?platform=xbox')).error, 'invalid_filter');
 });
 
-test('a report names one offence or several; the punishment for both a chat and a game offence is the moderator\'s mute or ban', async t => {
+test('a report names one offence or several; one naming a chat and a game offence is answered with a mute and a ban, each on its own scale', async t => {
   const env = await fixture(t);
   const filed = await post(env, 'alice', 'report', { battletag: 'bob#1234', platform: 'w3c', reasons: ['insult', 'leave'], text: 'Insulted us, then left the game.' });
   const { report } = await filed.json();
@@ -139,7 +139,20 @@ test('a report names one offence or several; the punishment for both a chat and 
     assert.equal((await post(env, 'alice', 'report', { battletag: 'admin#1234', platform: 'w3c', reasons, text: 'Something happened here.' })).status, 400, JSON.stringify(reasons));
   const one = (await (await post(env, 'alice', 'report', { battletag: 'moderator#1234', platform: 'w3c', reason: 'insult', text: 'Insulted the whole team.' })).json()).report;
   assert.deepEqual(one.reasons, ['insult'], 'one offence, as before');
-  assert.equal((await post(env, 'owner', 'punish', { id: report.id, days: 7, kind: 'ban' })).status, 200);
-  assert.deepEqual((await get(env, 'moderator', 'history')).players.map(p => p.punishments[0].text), ['7 days ban — §6 Toxicity, §5 Leaving']);
-  assert.deepEqual((await get(env, 'bob', 'mine')).against[0].reasons, ['insult', 'leave']);
+  assert.equal((await post(env, 'owner', 'punish', { id: report.id, days: 7, days2: 3 })).status, 200);
+  assert.deepEqual((await get(env, 'moderator', 'history')).players.map(p => p.punishments.map(x => x.text).sort()),
+    [['3 days ban — §5 Leaving', '7 days mute — §6 Toxicity']], 'two entries');
+  const mine = (await get(env, 'bob', 'mine')).against[0];
+  assert.deepEqual([mine.reasons, mine.punishment.days, mine.punishment.kind, mine.punishment.second], [['insult', 'leave'], 7, 'mute', { days: 3, kind: 'ban' }]);
+  // Each scale counts its own: the next toxicity is the mute scale's second step, the ban scale stays at its second.
+  const next = (await (await post(env, 'alice', 'report', { battletag: 'bob#1234', platform: 'w3c', reason: 'insult', text: 'Insulted the whole team again.' })).json()).report;
+  const card = (await get(env, 'moderator', 'queue')).reports.find(r => r.id === next.id);
+  assert.deepEqual([card.rec.days, card.rec.scales.mute.count, card.rec.scales.ban.count, card.rec.both], [1, 1, 1, false]);
+  // Taken back from either of its two, the decision is taken back whole, and the report is free again.
+  const first = (await get(env, 'moderator', 'queue')).reports.find(r => r.id === report.id);
+  assert.deepEqual([first.punishment.kind, first.punishment.second.kind, first.punishment.second.days], ['mute', 'ban', 3]);
+  assert.equal((await post(env, 'owner', 'punish/cancel', { id: first.punishment.second.id })).status, 200);
+  assert.deepEqual((await get(env, 'moderator', 'history')).players.length, 0, 'both taken back');
+  const freed = (await get(env, 'moderator', 'queue')).reports.find(r => r.id === report.id);
+  assert.deepEqual([freed.punishment, freed.rec.both, freed.rec.scales.mute.days, freed.rec.scales.ban.days], [null, true, 0, 0]);
 });

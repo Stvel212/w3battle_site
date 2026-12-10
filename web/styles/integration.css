@@ -2905,3 +2905,13 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 .uctable tr:has(+ .ucpowrow) td { border-bottom: 0; padding-bottom: 2px; }
 .uctable .ucpowrow td { white-space: normal; padding-top: 0; font-size: .85em; line-height: 1.4; }
 .uctable .ucpowl { display: inline-block; margin-right: 14px; }
+
+/* The price form: a card per upgrade, as many in a row as the race card holds; nothing wider than it. */
+.ucedit .ucfrows { flex-basis: 100%; min-width: 0; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.ucedit .ucfrow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; align-items: end; padding: 10px 12px;
+  border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 8px; background: rgba(255, 255, 255, .025); }
+.ucedit .ucfhead { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ucedit .ucfhead .ucfname { flex: 1; font-weight: 600; }
+.ucedit .ucfhead .uckeep { flex: none; align-self: center; }
+.ucedit .ucfrow input[type=number] { width: 100%; }
+.ucedit .ucfrow .ucfout { grid-column: 1 / -1; min-width: 0; }

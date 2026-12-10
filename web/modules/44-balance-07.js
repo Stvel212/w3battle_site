@@ -160,17 +160,18 @@ async function ucPage() {
   $("#ucq").oninput = (e) => (UC.q = e.target.value, draw(), $("#ucq").focus());
   draw();
 }
-// The form of a race card: a start price and a markup for every upgrade of the race, filled from the helper's own proposal.
+// The form of a race card: a card per upgrade with its start price, markup and research times, filled with the
+// helper's own proposal or else the current values, so only what changes is typed.
 function ucForm(r, all, dr) {
   const dc = dr ? dr.c || {} : {};
   return `<div class="ucform"><div class="ucedit"><div class="ucfrows">${all.map((b, i) => {
     const n = ucSteps(b.raw), tm = ucSteps({ cost: b.raw.timers || [] }), d = dc[b.c], dis = d && d.keep ? " disabled" : "";
-    return `<div class="ucfrow"><span class="ucfname">${b.ico(24)}<span>${esc(b.name)}</span></span>
-      <label><span class="uclt">${t("uc.start")}</span> <input type="number" min="0" step="5" data-st="${i}" placeholder="${n.start}" value="${d ? d.st : ""}"${d && d.keep ? " disabled" : ""}></label>
-      <label><span class="uclt">${t("uc.step")}</span> <input type="number" step="5" data-sp="${i}" placeholder="${n.step}" value="${d ? d.sp : ""}"${d && d.keep ? " disabled" : ""}></label>
-      ${tm.c.length ? `<label><span class="uclt">${ucClock()}${t("uc.timeStart")}</span> <input type="number" min="0" step="1" data-ts="${i}" placeholder="${tm.start}" value="${d && d.ts != null ? d.ts : ""}"${dis}></label>
-      <label><span class="uclt">${ucClock()}${t("uc.timeStep")}</span> <input type="number" step="1" data-tp="${i}" placeholder="${tm.step}" value="${d && d.tp != null ? d.tp : ""}"${dis}></label>` : `<span></span><span></span>`}
-      <button type="button" class="btn ghost2 sm uckeep${d && d.keep ? " on" : ""}" data-keep="${i}" aria-pressed="${d && d.keep ? "true" : "false"}">${t("uc.keep")}</button>
+    return `<div class="ucfrow"><div class="ucfhead"><span class="ucfname">${b.ico(24)}<span>${esc(b.name)}</span></span>
+      <button type="button" class="btn ghost2 sm uckeep${d && d.keep ? " on" : ""}" data-keep="${i}" aria-pressed="${d && d.keep ? "true" : "false"}">${t("uc.keep")}</button></div>
+      <label><span class="uclt">${t("uc.start")}</span> <input type="number" min="0" step="5" data-st="${i}" placeholder="${n.start}" value="${d ? d.st : n.start}"${dis}></label>
+      <label><span class="uclt">${t("uc.step")}</span> <input type="number" step="5" data-sp="${i}" placeholder="${n.step}" value="${d ? d.sp : n.step}"${dis}></label>
+      ${tm.c.length ? `<label><span class="uclt">${ucClock()}${t("uc.timeStart")}</span> <input type="number" min="0" step="1" data-ts="${i}" placeholder="${tm.start}" value="${d && d.ts != null ? d.ts : tm.start}"${dis}></label>
+      <label><span class="uclt">${ucClock()}${t("uc.timeStep")}</span> <input type="number" step="1" data-tp="${i}" placeholder="${tm.step}" value="${d && d.tp != null ? d.tp : tm.step}"${dis}></label>` : ""}
       <span class="ucfout small muted" data-out="${i}"></span></div>`;
   }).join("")}</div>
     <label class="ucwhy"><span class="blcmph">${t("bal.reason")}</span><textarea id="ucwhy" class="bdsn" rows="2" placeholder="${esc(t("bal.reasonPh"))}">${esc(dr ? dr.why || "" : "")}</textarea></label>

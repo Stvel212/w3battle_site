@@ -89,7 +89,9 @@ export async function handle(request, env, ctx) {
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
     for (const [name, value] of Object.entries(security)) response.headers.set(name, value);
-    if (asset.status === 200)
+    if (url.pathname === "/assets/launcher/release.txt")
+      response.headers.set("Cache-Control", "no-store");
+    else if (asset.status === 200)
       response.headers.set("Cache-Control", "public, max-age=31536000, immutable");
     return response;
   }

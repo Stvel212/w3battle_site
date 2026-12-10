@@ -16,5 +16,5 @@ async function adOverview(box) {
         ${d.log.length ? `<ul class="mgfeed">${d.log.map((e) => {
     return `<li><span>${adWho(e.by)} <b class="mgact a-${esc(e.action.split(".")[0])}">${esc(adActLabel(e.action))}</b> ${e.target ? adTarget(e) : ""}</span><span class="muted small">${fdate(e.at)}${e.details ? " · " + esc(adDetails(e)) : ""}</span></li>`;
   }).join("")}</ul>` : `<p class="muted">${t("adm.logEmpty")}</p>`}</section>
-    </div>`, adPools(box), adRanked(box), adAnnuls(box);
+    </div>`, adManualResults(box), adPools(box), adRanked(box), adAnnuls(box);
 }

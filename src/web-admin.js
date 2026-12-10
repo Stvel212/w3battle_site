@@ -7,17 +7,25 @@ import { chatMessages } from './web-chat.js';
 import { checkRankedMaps, rankedMaps } from './ranked-maps.js';
 import { dataHealth, deliver, setAlertPerson } from './data-health.js';
 import { getForumSections, setForumSections, recentForumPosts } from './web-forum-sections.js';
+import { manualMatchPreview, manualMatchResult } from './manual-match-results.js';
 
 export async function adminRoute(ctx) {
   const path = ctx.url.pathname;
   if (!['/admin/streamer', '/admin/me', '/admin/overview', '/admin/staff', '/admin/users', '/admin/mutes',
     '/admin/chat', '/admin/log', '/admin/role', '/admin/mod-platform', '/admin/mute', '/admin/chat/clear',
     '/admin/sections', '/admin/posts', '/admin/mmr-pools', '/admin/mmr-pools/rebuild', '/admin/mmr-pools/model',
-    '/admin/annulments', '/admin/health', '/admin/alerts', '/admin/alerts/test', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
+    '/admin/annulments', '/admin/health', '/admin/alerts', '/admin/alerts/test', '/admin/matches/manual', '/admin/matches/annul', '/admin/matches/restore', '/admin/ranked-maps'].includes(path)) return null;
   ctx.game = gameFrom(ctx.url, { global: true });
   if (ctx.request.method !== 'GET') assertMutation(ctx.request);
   await refreshIdentity(ctx);
   requireStaff(ctx);
+  if (path === '/admin/matches/manual') {
+    requireStaff(ctx, 'admin');
+    if (ctx.request.method === 'GET') return json(await manualMatchPreview(ctx.db, ctx.url.searchParams.get('q')));
+    if (ctx.request.method !== 'POST') throw new ApiError(405, 'method_not_allowed');
+    requirePosting(ctx);
+    return json(await manualMatchResult(ctx, await readJson(ctx.request)));
+  }
   if (ctx.request.method === 'GET') {
     if (path === '/admin/me') return json({ battletag: ctx.user.bt, perms: permissions(ctx.user) });
     if (path === '/admin/overview') return json(await overview(ctx));

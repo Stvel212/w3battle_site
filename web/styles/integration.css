@@ -2900,3 +2900,8 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 @media (min-width: 1200px) {
   html.d2 #nav .nsocial > a[data-k] { flex: 0 0 100%; }
 }
+
+/* Upgrade prices: a tower upgrade's strength by level, in a line under it across the table. */
+.uctable tr:has(+ .ucpowrow) td { border-bottom: 0; padding-bottom: 2px; }
+.uctable .ucpowrow td { white-space: normal; padding-top: 0; font-size: .85em; line-height: 1.4; }
+.uctable .ucpowl { display: inline-block; margin-right: 14px; }

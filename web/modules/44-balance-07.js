@@ -20,6 +20,21 @@ const ucLevels =(start, step, n) => Array.from({ length: n }, (_, i) => start + 
 // The coin as the Races tab's tooltips draw it.
 const ucCoin = () => kbStatIcon("cost", t("kb.s.gold")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"'),
   ucClock = () => kbStatIcon("time", t("kb.s.researchTime")).replace('class="kbsi"', 'class="kbsi kbsm kbinl"');
+// A tower upgrade's strength by level, from its description's "Lv1: … Lv4: …" lines: one line when the
+// levels differ only in their numbers ("10/20/30/40% to do 2.5x damage"), otherwise each level after its number.
+// Shown in a line of its own under the upgrade, across the table, so the table is no wider.
+// Never merged when a level already has a slash between numbers ("+4/12 dmg": melee/ranged).
+function ucPower(desc, n) {
+  const text = String(desc || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "");
+  const lv = [...text.matchAll(/^\s*Lv\s*\d+\s*:\s*(.+?)\s*$/gim)].map((m) => m[1].replace(/\s+/g, " ").trim()).slice(0, n);
+  if (!lv.length) return "";
+  const NUM = /[+-]?\d+(?:[.,]\d+)?/g, shape = (s) => s.replace(NUM, "#");
+  if (lv.length > 1 && !lv.some((s) => /\d\s*\/\s*[+-]?\d/.test(s)) && lv.every((s) => shape(s) === shape(lv[0]))) {
+    const nums = lv.map((s) => s.match(NUM) || []), parts = lv[0].split(NUM);
+    return `<span class="ucpow">${esc(parts.map((p, i) => p + (i < nums[0].length ? nums.every((x) => x[i] === nums[0][i]) ? nums[0][i] : nums.map((x) => x[i]).join("/") : "")).join(""))}</span>`;
+  }
+  return `<span class="ucpow">${lv.map((s, i) => `<span class="ucpowl"><b>${i + 1}:</b> ${esc(s)}</span>`).join("")}</span>`;
+}
 const ucLine =(c) => t("bal.cost") + ": " + c.join(" / ");
 async function ucPage() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage blpage ucpage"><div id="ucbox">${loadingBox()}</div></main></div>`;
@@ -71,10 +86,12 @@ async function ucPage() {
           // Every level's research time added up, as shown.
           const ttot = d && tm.c.length ? ucLevels(tms.start, tms.step, tm.c.length).reduce((a, v) => a + v, 0) : tm.total;
           const same = dr &&(!d || s.start === s0.start && s.step === s0.step && tms.start === tm.start && tms.step === tm.step);
+          // Towers only: their strength by level.
+          const pow = b.group === "main" || b.group === "magic" ? "" : ucPower(b.raw.description, s0.c.length);
           return `<tr data-k="${esc(r + ":" + b.c)}"${same ? ' class="ucsame"' : ""}><td><a class="ucname" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(w3Plain(b.desc).slice(0, 400))}">${b.ico(28)}<span><small class="ucbld">${esc(b.bld || t("uc.w." + (b.group || b.kind)))}</small>${esc(b.name)}</span></a>${open ? ` <a class="bdn" href="/balance/${raceSlug(r)}/${esc(b.slug)}" title="${esc(t("uc.openN", { n: open }))}">${open}</a>` : ""}</td>
             <td class="num">${s.c.length}</td><td${cmp(s.start, s0.start)}>${ucCoin()}<b>${fmtInt(s.start)}</b></td><td${cmp(s.step, s0.step)}>${ucCoin()}+${fmtInt(s.step)}</td><td${cmp(s.total, s0.total)}>${ucCoin()}${fmtInt(s.total)}</td>
             <td${cmp(tms.start, tm.start, " muted small")}>${tm.c.length ? `${ucClock()}${tms.start}${tms.step ? ` +${tms.step}` : ""} ${t("uc.sec")}` : "—"}</td>
-            <td${cmp(ttot, tm.total, " muted small")}>${tm.c.length ? `${ucClock()}${ucTime(ttot)}` : "—"}</td></tr>`;
+            <td${cmp(ttot, tm.total, " muted small")}>${tm.c.length ? `${ucClock()}${ucTime(ttot)}` : "—"}</td></tr>${pow ? `<tr class="ucpowrow${same ? " ucsame" : ""}"><td colspan="7"><span class="muted">${t("uc.power")}:</span> ${pow}</td></tr>` : ""}`;
         }).join("")}</tbody></table></div>${dr ? `<div class="ucnote"><p class="small muted ucby">${esc(t("uc.byLine", { n: dr.by.split("#")[0], d: fmtDate(new Date(dr.at).toISOString()) }))}</p>${dr.why ? `<p class="blreason ucreason"><span class="blcmph"><b>${t("bal.reason")}</b> <span class="blhint">${uiText("(комментарий, дополнительная информация)","(comment, additional info)")}</span></span>${esc(dr.why)}</p>` : ""}</div>` : ""}</section>`;
     }).join("");
     $("#ucout").innerHTML = html || `<div class="panel empty">${t("uc.none")}</div>`;

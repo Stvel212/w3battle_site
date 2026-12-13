@@ -41,6 +41,8 @@ test('a report carries the recommended term: a warning first, then longer with e
   assert.equal((await post(env, 'alice', 'punish', { id: first.id })).status, 403);
   assert.deepEqual(await (await post(env, 'moderator', 'punish', { id: first.id, answer: 'Warned.' })).json(), { ok: true });
   assert.deepEqual((await get(env, 'bob', 'mine')).against.map(r => [r.by, r.punishment]), [['alice', { days: 0, kind: 'ban', cancelled: false }]], 'the player sees the term and who filed it');
+  const own = (await get(env, 'alice', 'mine')).reports.find(r => r.id === first.id);
+  assert.deepEqual([own.punishment, own.by, own.handler], [{ days: 0, kind: 'ban', cancelled: false }, undefined, undefined], 'its author sees the term, never who gave it');
   const given = await card(env, 'admin', first.id);
   assert.deepEqual([given.status, given.answer, given.rec, given.punishment.days, given.punishment.by, given.punishment.auto, given.punishment.muted],
     ['resolved', 'Warned.', null, 0, 'moderator#1234', false, 0]);

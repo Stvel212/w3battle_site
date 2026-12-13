@@ -104,8 +104,12 @@ async function reportedMatch(ctx, value) {
 }
 
 // To its author a report shows its status and whether an appeal overturned the decision, not the appeal itself.
+// A report's punishment as the players see it: its term, mute or ban, and whether it was taken back; never who gave it.
+const punView = r => r.pun_days == null ? null : { days: r.pun_days, kind: r.pun_kind || null, cancelled: !!r.pun_cancelled,
+  ...(r.pun2_days == null ? {} : { second: { days: r.pun2_days, kind: r.pun2_kind || 'ban' } }) };
+// To its author: the report, the answer and the punishment it was given.
 const ownView = r => ({ id: r.id, platform: r.platform, target: r.target, reason: r.reason, reasons: reasonsOf(r), text: r.text, match: r.match_id || null, replay: replayView(r),
-  status: r.status, answer: r.resolution, created: r.created_at,
+  status: r.status, answer: r.resolution, created: r.created_at, punishment: punView(r),
   decided: ['resolved', 'rejected'].includes(r.status) ? r.handled_at : null, overturned: r.appeal_status === 'granted' });
 const appealView = r => r.appeal_at ? { text: r.appeal_text, at: r.appeal_at, status: r.appeal_status, answer: r.appeal_answer,
   decided: r.appeal_decided_at || null } : null;
@@ -113,9 +117,7 @@ const appealView = r => r.appeal_at ? { text: r.appeal_text, at: r.appeal_at, st
 // answer, the punishment it was given with its term, mute or ban; never who decided it.
 const againstView = r => ({ id: r.id, platform: r.platform, reason: r.reason, reasons: reasonsOf(r), text: r.text, match: r.match_id || null,
   by: r.reporter_tag ? String(r.reporter_tag).split('#')[0] : null,
-  punishment: r.pun_days == null ? null : { days: r.pun_days, kind: r.pun_kind || null, cancelled: !!r.pun_cancelled,
-    ...(r.pun2_days == null ? {} : { second: { days: r.pun2_days, kind: r.pun2_kind || 'ban' } }) },
-  answer: r.resolution, decided: r.handled_at, appeal: appealView(r) });
+  punishment: punView(r), answer: r.resolution, decided: r.handled_at, appeal: appealView(r) });
 // The reports as againstView reads them: with their author's name and their punishment.
 const AGAINST = `SELECT r.*,u.battletag AS reporter_tag,p.days AS pun_days,p.kind AS pun_kind,p.cancelled_at AS pun_cancelled,
   p2.days AS pun2_days,p2.kind AS pun2_kind
@@ -184,8 +186,8 @@ async function file(ctx, body) {
 
 async function mine(ctx) {
   const user = requireUser(ctx);
-  const { results } = await ctx.db.prepare(`SELECT * FROM web_mod_reports WHERE reporter_id=? AND game_id=?
-    ORDER BY id DESC LIMIT 50`).bind(user.id, ctx.game).all();
+  const { results } = await ctx.db.prepare(`${AGAINST} WHERE r.reporter_id=? AND r.game_id=?
+    ORDER BY r.id DESC LIMIT 50`).bind(user.id, ctx.game).all();
   // Reports resolved against the player, and those they have appealed whatever became of them since.
   const against = (await ctx.db.prepare(`${AGAINST} WHERE r.target=? AND r.game_id=?
     AND (r.status='resolved' OR r.appeal_at IS NOT NULL) ORDER BY r.id DESC LIMIT 50`).bind(user.bt, ctx.game).all()).results;

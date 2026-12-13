@@ -334,10 +334,12 @@ const modRulesText = (rules) => lang === "ru" ? rules.ru || rules.en : rules.en 
 // A report as its author sees it.
 // The player reported first and large with the status beside it, then the report's details in one quiet line,
 // what the author wrote and the staff's answer each under its own heading; a stripe in the status' colour.
+// A report's punishment as a pill: the term, mute or ban; struck through once taken back.
+const modTermPill = (r) => r.punishment ? `<span class="pill modterm${r.punishment.cancelled ? " off" : ""}"${r.punishment.cancelled ? ` title="${esc(modT("punTakenBack"))}"` : ""}>${modGivenTerm(r.punishment, r.reason)}</span>` : "";
 function modOwnCard(r) {
   return `<article class="modcard modown mst-${esc(r.status)}">
     <div class="modown-top"><div class="modown-who"><span class="modown-cap">${modT("reportOn")}</span><span class="modown-name">${modPlayer(r.target)}</span></div>${modStatus(r.status)}</div>
-    <div class="modown-meta"><span class="muted">#${r.id}</span>${modPlatform(r.platform)}${modReasons(r)}<span class="muted modcard-d">${modDay(r.created)}</span></div>
+    <div class="modown-meta"><span class="muted">#${r.id}</span>${modPlatform(r.platform)}${modReasons(r)}${modTermPill(r)}<span class="muted modcard-d">${modDay(r.created)}</span></div>
     <div class="modown-part"><span class="modown-cap">${modT("yourText")}</span><p class="modtext">${esc(r.text)}</p>
     ${r.match ? `<p class="small">${modT("game")}: <a href="${href("match", r.match)}">${esc(r.match)}</a></p>` : ""}${modReplay(r, "p")}</div>
     ${r.answer ? `<div class="modown-part modown-answer"><span class="modown-cap">${modT("answer")}</span><p>${esc(r.answer)}</p></div>` : ""}

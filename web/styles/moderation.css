@@ -215,3 +215,7 @@ html .modlist > .panel.modcard.mst-rejected { border-left: 4px solid var(--line)
 .modscale + .modscale { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .modscale select { margin-top: 6px; }
 .modscale-h { margin: 0 0 4px; }
+
+/* A report's punishment beside its offences: the term, mute or ban. */
+.pill.modterm { background: transparent; border: 1.5px solid #f87171; color: #fca5a5; }
+.pill.modterm.off { opacity: .55; text-decoration: line-through; }

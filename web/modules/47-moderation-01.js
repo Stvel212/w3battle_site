@@ -18,7 +18,7 @@ function modQueueCard(r) {
   const open = MOD.opened.has(r.id), appeal = r.appeal && r.appeal.status === "open";
   const game = r.match ? `<a class="small modcard-g" href="${href("match", r.match)}" title="${esc(r.match)}">${modT("game")} ${esc(r.match.length > 14 ? r.match.slice(0, 12) + "…" : r.match)}</a>` : `<span class="small muted modcard-g">${modT("noGame")}</span>`;
   return `<article class="panel modcard mst-${esc(r.status)}${open ? " open" : ""}" data-id="${r.id}">
-    <div class="modcard-h" data-toggle><span class="muted small">#${r.id}</span>${modStatus(r.status)}${appeal ? `<span class="pill modst ms-appeal">${modT("appealPill")}</span>` : ""}${modPlatform(r.platform)}${modReasons(r)}
+    <div class="modcard-h" data-toggle><span class="muted small">#${r.id}</span>${modStatus(r.status)}${appeal ? `<span class="pill modst ms-appeal">${modT("appealPill")}</span>` : ""}${modPlatform(r.platform)}${modReasons(r)}${modTermPill(r)}
       <span class="modcard-who">${modPlayer(r.by)}<span class="muted" aria-label="${esc(modT("reportedOn"))}">→</span>${modPlayer(r.target)}${r.platform === "w3c" ? modW3c(r.target) : ""}</span>${game}
       <span class="muted small modcard-d">${modDay(r.created)}</span>
       <button type="button" class="btn ghost modopen" data-open aria-expanded="${open}" aria-controls="modb${r.id}">${modT(open ? "cardClose" : "cardOpen")}</button></div>

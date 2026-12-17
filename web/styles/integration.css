@@ -1576,6 +1576,9 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; margin-bottom: auto; align
 .tteam h4 { margin: 0 0 6px; }
 .tteam li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tcap { color: #f0c040; font-size: 12px; font-weight: 600; }
+.tdisc { font-size: 12px; color: #a3acff; text-decoration: none; white-space: nowrap; }
+.tdisc:hover { text-decoration: underline; }
+.tping { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
 .tmctl { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .tmctl select { max-width: 170px; min-width: 0; font-size: 13px; }
 

@@ -373,6 +373,7 @@
     "loading": "Загружаем…",
     "error": "Не удалось загрузить данные. Обновите страницу через минуту.",
     "min": "мин",
+    "yourTime": "ваше время, {z}",
     "ago": "назад",
     "footer": "Survival Chaos Reborn создан Stvel. Сайт показывает все игры Survival Chaos Reborn в режиме Ladder.",
     "discord": "Discord сообщества",

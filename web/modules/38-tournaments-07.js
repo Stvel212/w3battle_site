@@ -8,7 +8,7 @@ async function tourManage(x, box) {
   }
   const v = x || { title: "", size: 16, advance: 1, format: "se", lobbySize: 4, points: [3, 2, 1, 0], swissRounds: 3, finalTop: !0, groupGames: 2, groupAdvance: 2, seeding: "mmr", map: "Survival Chaos Reborn 1.59a", prizes: [], sponsors: [], prizeFund: "", desc: "", rules: "", startAt: null, organizer: "", mode: "standard", regEnd: null }, locked = x && !["upcoming", "registration"].includes(x.status), dtl = (ms) => {
     if (!ms) return "";
-    return mskLocal(ms);
+    return ownLocal(ms);
   }, st = x ? x.status : null, btn = (a, label, cls = "ghost2") => `<button type="button" class="btn ${cls} sm" data-ta="${a}">${label}</button>`;
   const chosen = [], spons = (v.sponsors || []).slice(), simg = { id: v.settingsImage || "", blob: null };
   box.innerHTML = `${x ? `<section class="panel tbox tctl"><h3>${t("tour.state")}: ${tstatus(st)}</h3><div class="tctlb">
@@ -28,9 +28,9 @@ async function tourManage(x, box) {
       <div class="tresa"><span class="terr" id="tcrerr" role="alert"></span><button type="button" class="btn primary" id="tcmake">${t("tour.u_addRound")}</button></div>`}</section>` : ""}
     <form class="panel tbox tform" id="tform"><h3>${x ? t("tour.settings") : t("tour.newT")}</h3>
       <label class="tf wide"><span>${t("tour.k.title")}</span><input name="title" maxlength="80" required value="${esc(v.title)}" placeholder="${esc(uiText("Турнир в ноябре №1","Tournament November #1"))}"></label>
-      <label class="tf"><span>${t("tour.start")}</span><input name="startAt" type="datetime-local" value="${dtl(v.startAt)}"></label>
+      <label class="tf"><span>${t("tour.start")} <small class="muted">(${t("common.yourTime", { z: ownOffset() })})</small></span><input name="startAt" type="datetime-local" value="${dtl(v.startAt)}"></label>
       <label class="tf"><span>${t("tour.k.days")}</span><input name="days" maxlength="24" required pattern="\\d{1,2}( ?(-|–|—|/|[Oo][Rr]|или) ?\\d{1,2})?" value="${esc(v.days || "1")}" placeholder="${esc(t("tour.k.daysPh"))}"></label>
-      <label class="tf"><span>${t("tour.team.regEnd")}</span><input name="regEnd" type="datetime-local" value="${dtl(v.regEnd)}"></label>
+      <label class="tf"><span>${t("tour.team.regEnd")} <small class="muted">(${t("common.yourTime", { z: ownOffset() })})</small></span><input name="regEnd" type="datetime-local" value="${dtl(v.regEnd)}"></label>
       <p class="tcdl wide" id="tprev"></p>
       <fieldset class="tfmt wide"${locked || x && x.players.length ? " disabled" : ""}><legend>${t("tour.team.mode")}</legend>${["standard", "team"].map((m) => `<label class="tfo"><input type="radio" name="mode" value="${m}"${(v.mode || "standard") === m ? " checked" : ""}><b>${t("tour.team.mode_" + m)}</b></label>`).join("")}</fieldset>
       <fieldset class="tfmt wide" data-for="se de custom swiss groups"${locked ? " disabled" : ""}><legend>${t("tour.k.format")}</legend>${["se", "de", "custom", "swiss", "groups"].map((f) => `<label class="tfo"><input type="radio" name="format" value="${f}"${(v.format || "se") === f ? " checked" : ""}><b>${t("tour.fmt." + f)}</b><span class="small muted">${t("tour.fmtDesc." + f)}</span></label>`).join("")}</fieldset>
@@ -62,12 +62,12 @@ async function tourManage(x, box) {
     ${x && (st === "upcoming" || st === "registration" || st === "running" && typeof isAdmin === "function" && isAdmin()) ? `<section class="panel tbox"><h3>${t("tour.applications")} · ${x.count}${x.mode === "team" ? "" : ` · ${t("tour.selectedN", { a: x.selected, b: x.size })}`}</h3>
       ${x.mode === "team" ? "" : `<p class="muted small">${t("tour.selectHint", { n: x.size })}</p><div class="mgrow"><button type="button" class="btn ghost2 sm" data-sel="first">${t("tour.selFirst", { n: x.size })}</button><button type="button" class="btn ghost2 sm" data-sel="random">${t("tour.selRandom", { n: x.size })}</button><button type="button" class="btn ghost2 sm" data-sel="none">${t("tour.selNone")}</button></div>`}
       <div class="mgrow" id="tpick2"></div><p class="terr" id="taerr" role="alert"></p>
-      <ul class="tplist">${x.players.map((p) => `<li>${x.mode === "team" ? "" : `<input type="checkbox" class="tselc" data-selp="${esc(p.bt)}"${p.sel ? " checked" : ""} aria-label="${esc(t("tour.selected"))}">`}${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}<span class="muted small">${tdate(p.at)}</span><button type="button" class="linkbtn danger" data-rmp="${esc(p.bt)}">${t("adm.remove")}</button></li>`).join("")}</ul></section>` : ""}
+      <ul class="tplist">${x.players.map((p) => `<li>${x.mode === "team" ? "" : `<input type="checkbox" class="tselc" data-selp="${esc(p.bt)}"${p.sel ? " checked" : ""} aria-label="${esc(t("tour.selected"))}">`}${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}${tdisc(x, p.bt)}<span class="muted small">${tdate(p.at)}</span><button type="button" class="linkbtn danger" data-rmp="${esc(p.bt)}">${t("adm.remove")}</button></li>`).join("")}</ul>${tourPingBox(x, x.players.map((p) => p.bt), t("tour.discord.pingAll"))}</section>` : ""}
     <datalist id="tregs">${[...REG.values()].map((u) => `<option value="${esc(u.bt)}">`).join("")}</datalist>`;
   const go = (id) => {
     nav(`/tournament/${id}/manage`), x && +id === x.id && pages.tournament(String(id), "manage");
   }, fm = $("#tform"), syncForm = () => {
-    const team = (fm.querySelector("[name=mode]:checked") || {}).value === "team", fmt = team ? "team" : (fm.querySelector("[name=format]:checked") || {}).value || "se", k = team ? 4 : +fm.elements.lobbySize.value, sa = mskFromLocal(fm.elements.startAt.value);
+    const team = (fm.querySelector("[name=mode]:checked") || {}).value === "team", fmt = team ? "team" : (fm.querySelector("[name=format]:checked") || {}).value || "se", k = team ? 4 : +fm.elements.lobbySize.value, sa = ownFromLocal(fm.elements.startAt.value);
     $("#tprev").innerHTML = sa > Date.now() ? tourIco("clock") + t("tour.u_startsIn") + ": " + tcd(sa) : "";
     $("#tps") && ($("#tps").textContent = fm.elements.size.value);
     fm.querySelectorAll("[data-for]").forEach((el) => el.hidden = !el.dataset.for.split(" ").includes(fmt));
@@ -92,7 +92,7 @@ async function tourManage(x, box) {
     err.textContent = "";
     const val = (n) => f.elements[n] ? f.elements[n].value : "", fields = {
       title: val("title"),
-      startAt: mskFromLocal(val("startAt")),
+      startAt: ownFromLocal(val("startAt")),
       days: val("days").trim(),
       size: +val("size"),
       advance: +val("advance"),
@@ -100,7 +100,7 @@ async function tourManage(x, box) {
       teamCount: +val("teamCount") || 4,
       teamRounds: 1,
       teamGames: +val("teamGames") || 3,
-      regEnd: mskFromLocal(val("regEnd")),
+      regEnd: ownFromLocal(val("regEnd")),
       format: (f.querySelector("[name=format]:checked") || {}).value || "se",
       lobbySize: (f.querySelector("[name=mode]:checked") || {}).value === "team" ? 4 : +val("lobbySize"),
       swissRounds: +val("swissRounds"),
@@ -266,7 +266,7 @@ async function tourManage(x, box) {
     } catch (er) {
       $("#taerr").textContent = TERR(er);
     }
-  }), box.querySelectorAll("[data-rmp]").forEach((b) => b.onclick = async () => {
+  }), tourPingBind(box), box.querySelectorAll("[data-rmp]").forEach((b) => b.onclick = async () => {
     try {
       await TAPI("action", { id: x.id, action: "remove", battletag: b.dataset.rmp }), pages.tournament(String(x.id), "manage");
     } catch (er) {

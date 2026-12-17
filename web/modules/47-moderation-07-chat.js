@@ -14,12 +14,12 @@ const modSameName = (a, b) => {
 };
 const modShort = (name) => esc(String(name || "?").split("#")[0]);
 // As W3Champions shows it: [time] Name (to whom): text, and the players' leaves among the messages.
-// The time is the game's own, or the real one (Moscow) when the game's start is known.
+// The time is the game's own, or the real one (UTC and the viewer's) when the game's start is known.
 function modChatHtml(d, only, real) {
   const by = new Map(d.players.map((p) => [p.id, p])), bySlot = new Map(d.players.map((p) => [p.slot, p]));
   const target = d.players.find((p) => modSameName(p.name, d.target)), theirs = target ? d.chat.filter((m) => m[1] === target.id).length : 0;
   const to = (n) => n === -2 ? modT("chatHidden") : n === 0 ? modT("chatAll") : n === 1 ? modT("chatAllies") : n === 2 ? modT("chatObs") : modT("chatTo", { p: modShort((bySlot.get(n - 3) || {}).name) });
-  const clock = (ms) => real && d.start ? new Intl.DateTimeFormat(loc(), { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Moscow" }).format(new Date(d.start + ms)) : modClock(ms);
+  const clock = (ms) => real && d.start ? fmtWhen(d.start + ms, { date: false, sec: true }) : modClock(ms);
   const name = (p) => `<b class="modchat-who" style="--pc:${MOD_COLORS[p.color] || "#888"}">${esc(String(p.name || "?"))}</b>`;
   const said = d.chat.map(([ms, id, n, text]) => ({ ms, id, html: `${name(by.get(id) || {})}${n === -1 ? ":" : ` <span class="modchat-to">(${to(n)}):</span>`} <span class="modchat-x">${esc(text)}</span>` }));
   const left = d.players.filter((p) => p.left != null).map((p) => ({ ms: p.left, id: p.id, leave: !0,

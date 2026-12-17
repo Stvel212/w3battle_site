@@ -132,7 +132,7 @@ export function tournamentBrief(t) {
     progress: isTeam(t) ? { done: schedMatches(t).filter(isDone).length, total: schedMatches(t).length } : { done, total: Math.max(done, total) } };
 }
 
-export function tournamentFull(t, user, countries = new Map()) {
+export function tournamentFull(t, user, countries = new Map(), discord = null) {
   const st = standings(t), plan = planned(t);
   const champ = t.status === 'finished' ? st[0]?.bt || null : null;
   const country = bt => ({ country_code: countries.get(bt.toLowerCase()) || null });
@@ -153,7 +153,7 @@ export function tournamentFull(t, user, countries = new Map()) {
     groups: groupTables(t), champion: isTeam(t) && champ ? teamStandings(t)[0]?.name || null : champ,
     championPath: champ && !isTeam(t) ? championPath(t, champ) : [],
     subs: (t.subs || []).map(p => ({ bt: p.bt, at: p.at, ...country(p.bt) })), subsOpen: subsOpen(t),
-    ...(user && (canManage(user) || isOrganizer(t, user)) ? { bench: benchOf(t), field: fieldOf(t) } : {}),
+    ...(user && (canManage(user) || isOrganizer(t, user)) ? { bench: benchOf(t), field: fieldOf(t), discord: discord || {} } : {}),
     log: [...t.log].reverse(), team: isTeam(t) ? teamView(t, user) : null,
     me: user ? { battletag: user.bt, registered: !!member(t, user), sub: !!subOf(t, user), canManage: canManage(user) || isOrganizer(t, user), canDelete: canDelete(user) } : null,
   };

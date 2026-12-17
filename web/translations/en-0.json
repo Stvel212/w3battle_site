@@ -373,6 +373,7 @@
     "loading": "Loading…",
     "error": "Could not load data. Refresh the page in a minute.",
     "min": "min",
+    "yourTime": "your time, {z}",
     "ago": "ago",
     "footer": "Survival Chaos Reborn is made by Stvel. This site tracks every Survival Chaos Reborn game hosted in Ladder mode.",
     "discord": "Community Discord",

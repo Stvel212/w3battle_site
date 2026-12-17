@@ -26,19 +26,32 @@ function wilson(w, n) {
   const z = 1.96, p = w / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
   return [Math.max(0, c - h) * 100, Math.min(1, c + h) * 100];
 }
-// The site shows its time in Moscow (UTC+3, no summer time): dates, clock times, the days of the statistics and the date fields.
+// The days of the statistics, the seasons and the date-only labels are Moscow days (UTC+3, no summer time). A moment
+// (a game, a post, a tournament start) is shown in UTC with the viewer's own time in brackets: see fmtWhen.
 const DAY = 864e5, nowRef = () => Date.now(), MSK = "Europe/Moscow", MSK_OFF = 3 * 36e5, mskShift = (ms) => new Date(ms + MSK_OFF);
 // The Moscow calendar day (YYYY-MM-DD) of a moment given in ms or as a stored time text.
 const mskDay = (v) => { const ms = typeof v === "number" ? v : parseTimeC(v); return isNaN(ms) ? "" : mskShift(ms).toISOString().slice(0, 10); };
-const mskHM = (ms) => mskShift(ms).toISOString().slice(11, 16);
-// A datetime-local field holds Moscow time: the value for a moment, and the moment for a value.
-const mskLocal = (ms) => ms ? mskShift(ms).toISOString().slice(0, 16) : "", mskFromLocal = (s) => s ? Date.parse(s + ":00Z") - MSK_OFF : 0;
-function fmtDateNum(iso) {
-  const ms = parseTimeC(iso);
-  if (isNaN(ms)) return "—";
-  const d = mskShift(ms), z = (n) => String(n).padStart(2, "0");
-  return `${z(d.getUTCDate())}.${z(d.getUTCMonth() + 1)} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`;
+// The viewer's own time zone, as the browser has it.
+const VIEW_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
+// A moment in UTC, and in brackets the viewer's own time; the brackets carry the date when the viewer's day is another,
+// and are left out for a viewer on UTC. opts: date (false: the clock only), year, long (the month in full), sec, num (dd.mm).
+function fmtWhen(ms, opts = {}, tz = VIEW_TZ) {
+  if (ms == null || ms === "" || isNaN(ms)) return "—";
+  const d = new Date(+ms), clock = { hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...(opts.sec ? { second: "2-digit" } : {}) };
+  const day = opts.num ? { day: "2-digit", month: "2-digit" } : { day: "numeric", month: opts.long ? "long" : "short", ...(opts.year ? { year: "numeric" } : {}) };
+  const f = (o, zone) => new Intl.DateTimeFormat(loc(), { ...o, timeZone: zone }).format(d);
+  const utc = f(opts.date === false ? clock : { ...day, ...clock }, "UTC") + " UTC";
+  const key = (zone) => f({ year: "numeric", month: "2-digit", day: "2-digit", ...clock }, zone);
+  if (key(tz) === key("UTC")) return utc;
+  const sameDay = f({ year: "numeric", month: "2-digit", day: "2-digit" }, tz) === f({ year: "numeric", month: "2-digit", day: "2-digit" }, "UTC");
+  return `${utc} (${f(sameDay ? clock : { ...(opts.num ? { day: "2-digit", month: "2-digit" } : { day: "numeric", month: "short" }), ...clock }, tz)})`;
 }
+// A datetime-local field holds the viewer's own time: the value for a moment, and the moment for a value.
+const ownLocal = (ms) => { if (!ms) return ""; const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+const ownFromLocal = (s) => { const ms = s ? new Date(s).getTime() : 0; return isNaN(ms) ? 0 : ms; };
+// The viewer's offset from UTC, as "UTC+3" (for the captions of the time fields).
+const ownOffset = () => { const m = -new Date().getTimezoneOffset(); return "UTC" + (m ? (m > 0 ? "+" : "−") + Math.floor(Math.abs(m) / 60) + (Math.abs(m) % 60 ? ":" + String(Math.abs(m) % 60).padStart(2, "0") : "") : ""); };
+const fmtDateNum = (iso) => fmtWhen(parseTimeC(iso), { num: true });
 function parseTimeC(s) {
   return s ? Date.parse(s.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z")) : NaN;
 }

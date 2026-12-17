@@ -8,7 +8,7 @@ const fmtMin = (ms) => ms ? `${Math.round(ms / 6e4)} ${t("common.min")}` : "—"
 function fmtDate(iso, withTime = !0) {
   if (!iso) return "—";
   const d = /* @__PURE__ */ new Date(iso.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? "" : "Z"));
-  return isNaN(d) ? "—" : new Intl.DateTimeFormat(loc(), withTime ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" } : { day: "numeric", month: "short", timeZone: "Europe/Moscow" }).format(d);
+  return isNaN(d) ? "—" : withTime ? fmtWhen(d.getTime()) : new Intl.DateTimeFormat(loc(), { day: "numeric", month: "short", timeZone: "Europe/Moscow" }).format(d);
 }
 function timeAgo(iso) {
   const d = new Date(iso), s = (Date.now() - d) / 1e3;

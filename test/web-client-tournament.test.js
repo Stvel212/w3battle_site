@@ -34,3 +34,14 @@ test('a team tournament shows GAME 1 … GAME N with the teams of each game and 
   assert.doesNotMatch(html, /tgg-pts/);
   assert.match(html, /2 \/ 6 games played/);
 });
+
+test('a moment is shown in UTC with the viewer\'s own time in brackets, the date there when the day differs', async () => {
+  const c = await client();
+  const when = c.get('fmtWhen'), at = Date.UTC(2026, 11, 17, 18, 5);
+  assert.equal(when(at, {}, 'UTC'), '17 Dec, 18:05 UTC');
+  assert.equal(when(at, {}, 'Europe/Moscow'), '17 Dec, 18:05 UTC (21:05)');
+  assert.equal(when(at, {}, 'Asia/Seoul'), '17 Dec, 18:05 UTC (18 Dec, 03:05)');
+  assert.equal(when(at, { date: false, sec: true }, 'America/New_York'), '18:05:00 UTC (13:05:00)');
+  assert.equal(when(at, { num: true }, 'Asia/Seoul'), '17/12, 18:05 UTC (18/12, 03:05)');
+  assert.equal(when(null), '—');
+});

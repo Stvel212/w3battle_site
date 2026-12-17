@@ -376,6 +376,13 @@
       "adminOnlyOn": "On: the captains do not press Ready, roll or pick — the teams are as the admin set them. Can be switched off at any time.",
       "adminOnlyOff": "Off: the captains make their teams themselves — Ready, rolls, picks. The players the admin already put in stay."
     },
+    "discord": {
+      "open": "Open in Discord",
+      "pingAll": "Copy Discord mentions of the applicants",
+      "pingBench": "Copy Discord mentions of the substitutes",
+      "missing": "{n} without Discord linked",
+      "copied": "Copied: paste into our Discord"
+    },
     "toursN": "{n} rounds",
     "lobbyK": "{k}-player lobbies",
     "finalTopK": "top-{k} final",

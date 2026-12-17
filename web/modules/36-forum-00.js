@@ -8,4 +8,4 @@ const FI = {
   report: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>',
   bug: '<path d="M9 8a3 3 0 0 1 6 0M8 9h8v5a4 4 0 0 1-8 0zM12 9v9M4 12h4M16 12h4M5 7l3 2M19 7l-3 2M5 18l3-2M19 18l-3-2"/>',
   offtop: '<path d="M5 15a7 7 0 0 1 14 0zM4 15h16M9 15v4M15 15v4M12 4v4"/>'
-}, ficon = (k) => `<span class="fico" aria-hidden="true"><svg viewBox="0 0 24 24">${FI[k] || FI.talk}</svg></span>`, fdate = (ms) => timeAgo(new Date(ms).toISOString()), fdateFull = (ms) => new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" }).format(new Date(ms)), FERR = (e) => t("forum.err." + e) !== "forum.err." + e ? t("forum.err." + e) : t("forum.err.other");
+}, ficon = (k) => `<span class="fico" aria-hidden="true"><svg viewBox="0 0 24 24">${FI[k] || FI.talk}</svg></span>`, fdate = (ms) => timeAgo(new Date(ms).toISOString()), fdateFull = (ms) => fmtWhen(ms, { long: true, year: true }), FERR = (e) => t("forum.err." + e) !== "forum.err." + e ? t("forum.err." + e) : t("forum.err.other");

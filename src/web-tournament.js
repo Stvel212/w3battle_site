@@ -27,6 +27,23 @@ async function countries(ctx, t) {
   return new Map(results.map(p => [p.battletag.toLowerCase(), p.country_code]));
 }
 
+// The linked Discord accounts of the applicants and substitutes, for the organizer and the staff only: to reach a
+// player (a ping, a message) when a substitute is needed. By the site account, or by the BattleTag when none is known.
+async function discords(ctx, t) {
+  if (!(canManage(ctx.user) || isOrganizer(t, ctx.user))) return null;
+  const list = [...t.players, ...(t.subs || [])];
+  const { results } = await ctx.db.prepare(`SELECT id,battletag,discord_id,discord_name FROM web_users
+    WHERE discord_id IS NOT NULL AND (id IN (SELECT value FROM json_each(?)) OR lower(battletag) IN (SELECT value FROM json_each(?)))`)
+    .bind(JSON.stringify(list.filter(p => p.uid).map(p => String(p.uid))), JSON.stringify(list.map(p => p.bt.toLowerCase()))).all();
+  const byId = new Map(results.map(r => [String(r.id), r])), byTag = new Map(results.map(r => [String(r.battletag).toLowerCase(), r]));
+  const out = {};
+  for (const p of list) {
+    const r = (p.uid && byId.get(String(p.uid))) || byTag.get(p.bt.toLowerCase());
+    if (r) out[p.bt] = { id: String(r.discord_id), name: r.discord_name || '' };
+  }
+  return out;
+}
+
 async function seedOrder(ctx, t) {
   const tags = participants(t).map(p => p.bt);
   if (t.seeding === 'order') return tags;
@@ -463,7 +480,7 @@ export async function tournamentRoute(context) {
     }
     if (route === 'get') {
       const t = await getTournament(ctx, url.searchParams.get('id'));
-      return json(tournamentFull(t, ctx.user, await countries(ctx, t)));
+      return json(tournamentFull(t, ctx.user, await countries(ctx, t), await discords(ctx, t)));
     }
     throw new ApiError(405, 'method_not_allowed');
   }

@@ -78,7 +78,7 @@ function tdDraw() {
   }
   $("#tdmain").innerHTML = main + (me >= 0 && (phase === "ready" || phase === "roll") ? `<p><button type="button" class="btn ghost2 sm danger" data-resign>${t("tour.team.resign")}</button></p>` : "") + (T.teams.some((tm) => !tm.captain) ? `<p class="muted small">${t("tour.team.noCaptainYet")}</p>` : "");
   const log = $("#tdlog"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
-  log.innerHTML = d ? d.log.map((e) => `<p class="tdl tdk-${e.k}"><span class="muted small">${new Date(e.at).toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Moscow" })}</span> ${tdLine(e)}</p>`).join("") : `<p class="muted small">${t("tour.team.chatWait")}</p>`;
+  log.innerHTML = d ? d.log.map((e) => `<p class="tdl tdk-${e.k}"><span class="muted small">${fmtWhen(e.at, { date: false, sec: true })}</span> ${tdLine(e)}</p>`).join("") : `<p class="muted small">${t("tour.team.chatWait")}</p>`;
   stick && (log.scrollTop = log.scrollHeight);
   $("#tdsay").hidden = !(d && me >= 0);
   $("#tdmain").querySelectorAll("[data-ready]").forEach((b) => b.onclick = () => tdSend({ op: "ready", value: b.dataset.ready === "1", ...(b.dataset.rteam !== undefined ? { team: +b.dataset.rteam } : {}) }, err));

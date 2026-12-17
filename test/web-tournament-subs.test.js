@@ -197,3 +197,17 @@ test('team tournament: the organizer exchanges players of two teams and names an
   assert.equal(view.team.teams[0].captain, bt(2));
   assert.ok(view.log.some(e => e.type === 'captain'));
 });
+
+test('the organizer and the staff see the linked Discord of the applicants and substitutes, nobody else does', async t => {
+  const f = await fixture(t), { id } = await create(f, { size: 4, lobbySize: 2 });
+  await join(f, id, 3);
+  const link = (u, did, name) => f.env.db.prepare('UPDATE web_users SET discord_id=?,discord_name=? WHERE id=?').run(did, name, u.id);
+  link(f.players[1], '111', 'one'); link(f.players[10], '222', 'ten');
+  // A substitute added by the organizer has no site account in the list: found by the BattleTag.
+  assert.equal((await mutate(f, id, 'action', { action: 'subadd', battletag: f.players[10].bt })).status, 200);
+  const view = await see(f, id);
+  assert.deepEqual(view.discord, { [f.players[1].bt]: { id: '111', name: 'one' }, [f.players[10].bt]: { id: '222', name: 'ten' } });
+  assert.equal((await call(f.env, `/tournaments/get?id=${id}`, f.admin)).body.discord[f.players[1].bt].id, '111');
+  assert.equal((await call(f.env, `/tournaments/get?id=${id}`, f.players[1])).body.discord, undefined);
+  assert.equal((await call(f.env, `/tournaments/get?id=${id}`)).body.discord, undefined);
+});

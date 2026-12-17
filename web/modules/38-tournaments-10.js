@@ -8,6 +8,28 @@ function tourField(x) {
   const last = new Set(x.rounds[x.rounds.length - 1].lobbies.flatMap((l) => l.players.map((p) => tlc(p.bt))));
   return list.filter((bt) => last.has(tlc(bt)));
 }
+// The organizer and the staff see the linked Discord of the applicants and substitutes, and copy their mentions at once
+// (a ping in our Discord when a substitute is needed).
+const tdisc = (x, bt) => {
+  const d = x.discord && x.discord[bt];
+  return d ? `<a class="tdisc" href="https://discord.com/users/${esc(d.id)}" target="_blank" rel="noopener" title="${esc(t("tour.discord.open"))}">@${esc(d.name || d.id)}</a>` : "";
+};
+function tourPingBox(x, list, label) {
+  if (!x.discord) return "";
+  const ids = list.map((bt) => x.discord[bt]).filter(Boolean), missing = list.length - ids.length;
+  if (!list.length) return "";
+  return `<div class="tping">${ids.length ? `<button type="button" class="btn ghost2 sm" data-ping="${esc(ids.map((d) => "<@" + d.id + ">").join(" "))}">${label} · ${ids.length}</button>` : ""}<span class="muted small" data-pingmsg>${missing ? t("tour.discord.missing", { n: missing }) : ""}</span></div>`;
+}
+function tourPingBind(box) {
+  box.querySelectorAll("[data-ping]").forEach((b) => b.onclick = async () => {
+    const msg = b.parentNode.querySelector("[data-pingmsg]");
+    try {
+      await navigator.clipboard.writeText(b.dataset.ping), msg.textContent = t("tour.discord.copied");
+    } catch {
+      msg.textContent = b.dataset.ping;
+    }
+  });
+}
 // The organizer's swap: who goes out of the bracket, who comes in.
 function tourSwapBox(x) {
   if (!x.me || !x.me.canManage || !tourLive(x) || !x.bench || x.mode !== "team" && x.status === "running" && x.format !== "se") return "";
@@ -42,7 +64,8 @@ function tourSubs(x, box) {
       <p class="muted small">${t("tour.subs.hint")}</p><p class="small"><b>${state}</b></p>
       <div class="treg">${self}<span class="terr" role="alert" id="tsuberr"></span></div>
       ${manage && live ? `<div class="mgrow"><button type="button" class="btn ghost2 sm" data-subsopen="${x.subsOpen ? 0 : 1}">${x.subsOpen ? t("tour.subs.close") : t("tour.subs.reopen")}</button><div id="tsubpick"></div></div>` : ""}
-      ${x.subs.length ? `<ul class="tplist">${x.subs.map((p) => `<li>${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}<span class="muted small">${tdate(p.at)}</span>${manage && live ? `<button type="button" class="linkbtn danger" data-subrm="${esc(p.bt)}">${t("adm.remove")}</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted">${t("tour.subs.none")}</p>`}</section>
+      ${manage ? tourPingBox(x, x.bench || x.subs.map((p) => p.bt), t("tour.discord.pingBench")) : ""}
+      ${x.subs.length ? `<ul class="tplist">${x.subs.map((p) => `<li>${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}${tdisc(x, p.bt)}<span class="muted small">${tdate(p.at)}</span>${manage && live ? `<button type="button" class="linkbtn danger" data-subrm="${esc(p.bt)}">${t("adm.remove")}</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted">${t("tour.subs.none")}</p>`}</section>
     ${tourSwapBox(x)}`;
   const err = $("#tsuberr"), run = async (path, body) => {
     try {
@@ -57,5 +80,5 @@ function tourSubs(x, box) {
   o && (o.onclick = () => run("action", { action: "subsopen", open: o.dataset.subsopen === "1" }));
   box.querySelectorAll("[data-subrm]").forEach((b) => b.onclick = () => run("action", { action: "subremove", battletag: b.dataset.subrm }));
   $("#tsubpick") && tourPicker($("#tsubpick"), { taken: () => [...x.subs.map((p) => p.bt), ...x.players.map((p) => p.bt)], onPick: (bt) => run("action", { action: "subadd", battletag: bt }) });
-  tourSwapBind(x, box, "subs");
+  tourSwapBind(x, box, "subs"), tourPingBind(box);
 }

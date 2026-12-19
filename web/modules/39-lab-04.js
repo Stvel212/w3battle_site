@@ -105,6 +105,17 @@ function labRaceBody(code, pack, R, B, A, S) {
   // command card leaves free.
   const dops = d.extraUnits || [];
   const unitAll = [...Object.values(units), fort, b.tower, barrack, ...extra, ...dops].filter(Boolean), upAll = [...Object.values(d.baseUpgrades || {}), ...(d.towerUpgrades || []), ...(d.magic || [])];
+  // A tower upgrade works on the units its "Affects:" names, or on every living one
+  // ("All Organic non-Hero units": Dwarf's Shiny Treasure), which the wiki's own lists
+  // of a unit's upgrades leave out. A unit with a mechanical upgrade is mechanical.
+  const affects = (d.towerUpgrades || []).map((u) => [u.id, (/Affects:\s*(.*?)(?=\s(?:Lv\s?\d|\()|$)/i.exec(spaced(u.description)) || [])[1] || ""]),
+    mech = new Set(affects.filter(([, a]) => /mechanical/i.test(a)).map(([id]) => id)), towers = new Set([fort, b.tower, barrack]);
+  unitAll.filter((x) => !towers.has(x) && x.type === "unit").forEach((x) => {
+    const own = x.upgrades || [], organic = !own.some((id) => mech.has(id)), name = String(x.name || "").toLowerCase();
+    const named = (a) => !!name && (" " + a.toLowerCase().replace(/[^a-z' -]/g, " ") + " ").includes(" " + name + " ");
+    const more = affects.filter(([id, a]) => !own.includes(id) && (organic && /\borganic\b/i.test(a) && /non-hero/i.test(a) || named(a))).map(([id]) => id);
+    more.length && (x.upgrades = [...own, ...more]);
+  });
   LAB.rel = {};
   upAll.forEach((u) => LAB.rel[u.id] = [u.id, ...unitAll.filter((x) => (x.upgrades || []).includes(u.id)).map((x) => x.id),
     ...(d.bonuses || []).filter((x) => [...(x.relatedID || []), ...(x.unit && x.unit.upgrades || [])].includes(u.id)).map((x) => x.id)]);

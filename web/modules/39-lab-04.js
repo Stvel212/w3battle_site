@@ -89,6 +89,8 @@ function labRaceBody(code, pack, R, B, A, S) {
   });
   // The units a unique bonus brings (Vulpera's Altar of Gold: the Golden Gargantuan), after them.
   (d.bonuses || []).forEach((x) => (x.units || []).forEach((u) => extra.push({ ...u, by: x, unique: !0 })));
+  // The units a bonus puts in place of the race's own (Dwarf's Wildhammer Clan: Barbarian for the Zealot, …).
+  (d.bonuses || []).forEach((x) => (x.swaps || []).forEach((u) => extra.push({ ...u, by: x, swap: !0 })));
   // A hero a bonus brings stands among the bonus units, not the race's heroes, and
   // names the hero it replaces (Nefarian replaces Ashmaw, Maxnar's title).
   const brought = new Set((d.bonuses || []).map((x) => x.unit && x.unit.id).filter(Boolean)), ownHeroes = (d.heroes || []).filter((h) => !brought.has(h.id));
@@ -165,7 +167,8 @@ function labRaceBody(code, pack, R, B, A, S) {
         })]],
       [t("lab.bonusUnits"), extra.map((u) => labIco(pack, u, (/^[A-Z]/.test(u.icon || u.id) ? kbHeroCard(pack, u) +
         (u.replaces ? `<p class="note">${t("lab.replacesHero", { n: esc(u.replaces.fullName ? w3Plain(u.replaces.fullName) : kbName(u.replaces)) })}</p>` : "") : unit(u)) +
-        (u.unique ? `<p class="note">${t("lab.uniqueBy", { u: esc(kbName(u.by)) })}</p>` : ""), LAB_ICO, ""))],
+        (u.unique ? `<p class="note">${t("lab.uniqueBy", { u: esc(kbName(u.by)) })}</p>` : "") +
+        (u.swap ? `<p class="note">${t("lab.swapBy", { n: esc(u.replaces), u: esc(kbName(u.by)) })}</p>` : ""), LAB_ICO, ""))],
       [t("kb.h.heroes"), ownHeroes.map((h) => labIco(pack, h, kbHeroCard(pack, h)))],
       ...sus.length ? [[t("lab.su"), [...sus.map((h, i) => labIco(pack, h, kbHeroCard(pack, h) + `<p class="note" style="color:#${esc(h.aspect.color || "")}">${t("lab.aspectSu", { a: esc(kbName(h.aspect)) })}</p>`, LAB_ICO, LAB_KEYS[i])),
         ...suBonus.map(suBonusIco)]]] : []])

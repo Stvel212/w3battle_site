@@ -1,5 +1,7 @@
-param([string]$StateDirectory = "$env:LOCALAPPDATA\GHostMapAgent", [switch]$LibraryOnly)
+param([string]$StateDirectory = "$env:LOCALAPPDATA\GHostMapAgent", [switch]$LibraryOnly, [switch]$Bot2Library)
 $ErrorActionPreference = 'Stop'
+if($Bot2Library -and !$LibraryOnly){throw 'Use Bot2Agent.ps1 for the dedicated host.'}
+$script:HostRoute=if($Bot2Library){'/v1/host-bots/bot2'}else{'/v1/host-bots/bot1'}
 Add-Type -AssemblyName System.Security
 Add-Type -AssemblyName System.Net.Http
 if (-not ('HostMapInspection' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'HostMapInspection.cs') }
@@ -9,7 +11,15 @@ $script:MaintenancePath = 'C:\Users\Public\bot1-maintenance'
 function SaveJson([string]$Path, $Value) {
     $temp=$Path+'.new'
     [IO.File]::WriteAllText($temp,($Value | ConvertTo-Json -Depth 20),$script:Utf8)
-    if (Test-Path -LiteralPath $Path) { [IO.File]::Replace($temp,$Path,$Path+'.bak') } else { [IO.File]::Move($temp,$Path) }
+    if (!(Test-Path -LiteralPath $Path)) { [IO.File]::Move($temp,$Path);return }
+    # A short Windows sharing violation must not turn a verified update into a rollback.
+    for($retry=0;;$retry++){
+        try{[IO.File]::Replace($temp,$Path,$Path+'.bak');return}
+        catch [IO.IOException] {
+            if($retry -ge 5 -or ($_.Exception.HResult -band 65535) -notin 32,33){throw}
+            [Threading.Thread]::Sleep(100)
+        }
+    }
 }
 function Log([string]$Text) { Add-Content -LiteralPath (Join-Path $StateDirectory 'agent.log') -Value ((Get-Date -Format o)+' '+$Text) -Encoding UTF8 }
 function FailureCode([string]$Text) {
@@ -35,7 +45,7 @@ function Api([string]$Route, $Body=$null, [string]$File=$null, [long]$Size=0) {
     $client.Timeout=[TimeSpan]::FromSeconds($(if($File){300}else{20}))
     $deadline=[DateTime]::UtcNow.Add($client.Timeout)
     $method=if($null -eq $Body){[Net.Http.HttpMethod]::Get}else{[Net.Http.HttpMethod]::Post}
-    $request=New-Object System.Net.Http.HttpRequestMessage $method,($script:Config.site+'/v1/host-bots/bot1'+$Route)
+    $request=New-Object System.Net.Http.HttpRequestMessage $method,($script:Config.site+$script:HostRoute+$Route)
     if($script:Token) {$request.Headers.Authorization=New-Object Net.Http.Headers.AuthenticationHeaderValue 'Bearer',$script:Token}
     if($null -ne $Body) {$request.Content=[Net.Http.StringContent]::new(($Body|ConvertTo-Json -Depth 12),[Text.Encoding]::UTF8,'application/json')}
     try {

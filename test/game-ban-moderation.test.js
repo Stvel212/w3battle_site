@@ -4,7 +4,7 @@ import worker from '../src/worker.js';
 import {digest} from '../src/http.js';
 import {activeBans} from '../src/game-bans.js';
 import {fixture,webRequest} from './web-auth-helpers.js';
-import {send,registration} from './helpers.js';
+import {send,registration,request} from './helpers.js';
 
 const DAY=86400000;
 const call=(env,body,user='moderator',headers={})=>worker.fetch(webRequest('/moderation/game-bans',{user,method:'POST',body,headers}),env);
@@ -66,7 +66,7 @@ test('a game unban also lifts legacy report-based game denial and preserves its 
 
 test('lobby commands use the paired agent key, validate native actor role, and always give 24 hours',async t=>{
   const env=await fixture(t),key='a'.repeat(64);
-  env.db.prepare('UPDATE host_bots SET token_hash=?').run(await digest(key));
+  env.db.prepare("UPDATE host_bots SET token_hash=? WHERE id='bot1'").run(await digest(key));
   const native=(body,token=key)=>worker.fetch(webRequest('/v1/host-bots/bot1/moderation',{method:body?'POST':'GET',body,headers:{Authorization:'Bearer '+token}}),env);
   assert.equal((await native()).status,200);
   assert.equal((await native(undefined,'b'.repeat(64))).status,401);
@@ -78,6 +78,39 @@ test('lobby commands use the paired agent key, validate native actor role, and a
   assert.equal((await native(body)).status,200,'the same native command is safe to retry');
   assert.equal((await native({...command('unban'),actor:'moderator#1234',lobby:'Next #2'})).status,200);
   assert.deepEqual(await list(env),[]);
+});
+
+test('BOT2 moderation shares enforcement with BOT1, but isolates keys, retry sources, presence and audit',async t=>{
+  const env=await fixture(t),one='a'.repeat(64),two='b'.repeat(64);
+  for(const [id,key] of [['bot1',one],['bot2',two]]){
+    env.db.prepare("UPDATE host_bots SET token_hash=? WHERE id=?").run(await digest(key),id);
+  }
+  const agent=(id,key,body)=>worker.fetch(webRequest('/v1/host-bots/'+id+'/moderation',
+    {method:body?'POST':'GET',body,headers:{Authorization:'Bearer '+key}}),env);
+  const report=async()=>(await worker.fetch(webRequest('/moderation/game-bans',{user:'moderator'}),env)).json();
+  const ban={...command(),actor:'moderator#1234',lobby:'Ranked #1'};
+  assert.equal((await agent('bot2',one,ban)).status,401);
+  assert.equal((await agent('bot2',two,{...ban,actor:'bob#1234'})).status,403);
+  assert.equal((await agent('bot2',two,{...ban,bot_id:'bot1'})).status,400);
+  assert.ok((await (await agent('bot2',two)).json()).moderators.includes(ban.actor));
+  const before=await report();
+  assert.deepEqual(before.bot,{online:false,seen:null});
+  assert.deepEqual(before.bots.map(b=>[b.id,b.online]),[['bot1',false],['bot2',true]]);
+  assert.equal((await agent('bot2',two,ban)).status,200);
+  assert.equal((await agent('bot2',two,ban)).status,200);
+  assert.equal((await agent('bot1',one,ban)).status,409);
+  assert.equal((await (await agent('bot1',one)).json()).bans[0].battletag,ban.battletag);
+  const registrationDenied=await worker.fetch(request('/v1/bans','GET',undefined,true),env);
+  assert.equal((await registrationDenied.json()).bans[0].battletag,ban.battletag);
+  assert.equal((await agent('bot1',one,{...ban,id:crypto.randomUUID(),action:'unban'})).status,200);
+  assert.deepEqual((await (await agent('bot2',two)).json()).bans,[]);
+  assert.equal((await call(env,{...command(),bot_id:'bot2'})).status,200);
+  const after=await report();
+  assert.equal(after.bot.online,true);
+  assert.deepEqual(after.history.map(e=>[e.source,e.bot_id]),[['site',null],['lobby','bot1'],['lobby','bot2']]);
+  assert.doesNotMatch(JSON.stringify(after),/token_hash|request_hash|paired_code_hash/);
+  const audit=env.db.prepare("SELECT details FROM web_audit WHERE action LIKE 'game_ban.%' ORDER BY rowid").all();
+  assert.match(audit[0].details,/^lobby bot2:/);assert.match(audit[1].details,/^lobby bot1:/);
 });
 
 test('role demotion or target promotion during a write cannot bypass game ban permissions',async t=>{

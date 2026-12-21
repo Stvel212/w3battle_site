@@ -37,6 +37,11 @@ $blocked=$false;try{Api '/next'}catch{$blocked=$true};if(!$blocked){throw 'Redir
 $blocked=$false;try{Api '/pair'}catch{$blocked=$true};if(!$blocked){throw 'Oversized JSON accepted'}
 $script:Token='b'*64
 $blocked=$false;try{Api '/heartbeat' @{status='test'}}catch{$blocked=$true};if(!$blocked){throw 'Wrong token accepted'}
+. ${quote(path.join(root,'Bot2Agent.ps1'))} -Action Library
+$script:Config=@{site='http://127.0.0.1:${server.address().port}'}
+$script:Token='a'*64
+if(!(Api '/heartbeat' @{status='test'}).ok){throw 'BOT2 heartbeat failed'}
+$blocked=$false;try{Api '/next'}catch{$blocked=$true};if(!$blocked){throw 'BOT2 redirect followed'}
 'PASS: Windows PowerShell 5 HTTP JSON, streaming download, bearer authentication, response bounds, redirect rejection.'
 `,'utf8');
   const executable=path.join(process.env.WINDIR,'System32','WindowsPowerShell','v1.0','powershell.exe');
@@ -45,4 +50,6 @@ $blocked=$false;try{Api '/heartbeat' @{status='test'}}catch{$blocked=$true};if(!
   try {assert.equal(await new Promise((resolve,reject)=>{child.once('exit',resolve);child.once('error',reject);}),0);}
   finally {clearTimeout(timer);}
   assert.ok(!requests.includes('/must-not-follow'));
+  assert.equal(requests[0],'/v1/host-bots/bot1/heartbeat');
+  assert.deepEqual(requests.slice(-2),['/v1/host-bots/bot2/heartbeat','/v1/host-bots/bot2/next']);
 } finally {await new Promise(resolve=>server.close(resolve));}

@@ -14,16 +14,37 @@ const ACTIVITY_LABELS = {
 const activityText=(ru,en)=>uiText(ru,en);
 const activityCount=n=>Number.isSafeInteger(n)&&n>=0;
 const activityNoun=(n,words)=>words[activityCount(n)&&n%100!==11&&n%10===1?0:activityCount(n)&&!(n%100>=12&&n%100<=14)&&n%10>=2&&n%10<=4?1:2];
-function activityLobby(){
-  const d=GAME_ACTIVITY.data,age=Date.now()-Date.parse(d?.lobby_updated_at);
+function activityHosts(now=Date.now()){
+  const hosts=GAME_ACTIVITY.data?.bots;
+  if(!Array.isArray(hosts))return null;
+  return ['bot1','bot2'].map(id=>{
+    const report=hosts.find(b=>b?.id===id);
+    const age=now-Date.parse(report?.lobby_updated_at);
+    const fresh=report?.online===true&&age>=-30000&&age<120000;
+    const count=fresh&&activityCount(report.lobby_players)&&report.lobby_players<=24?report.lobby_players:null;
+    return {name:id==='bot2'?'BOT2 (1550+)':'BOT1',count,title:fresh?report.map_title:null};
+  });
+}
+function activityLobby(rows=activityHosts(),now=Date.now()){
+  // The legacy lobby_players and online values already include both bots.
+  // With per-host reports, only count each known host once and expire it independently.
+  if(rows){
+    const fresh=rows.filter(b=>b.count!==null);
+    return fresh.length?fresh.reduce((sum,b)=>sum+b.count,0):null;
+  }
+  const d=GAME_ACTIVITY.data,age=now-Date.parse(d?.lobby_updated_at);
   return activityCount(d?.lobby_players)&&age>=-30000&&age<120000?d.lobby_players:null;
+}
+function activityVersion(title){
+  return String(title??'').replace(/\|c[\da-f]{8}|\|r/gi,'').replace(/_/g,' ').match(/\b\d+\.\d+[a-z]?(?:[ -]?fix\d+)?\b/i)?.[0];
 }
 function gameActivityContent(){
   const [label,,unavailable]=ACTIVITY_LABELS[lang]||ACTIVITY_LABELS.en;
-  const fresh=activityCount(GAME_ACTIVITY.players)&&Date.now()-GAME_ACTIVITY.checked<90000;
-  const lobby=activityLobby(),online=fresh&&lobby!==null?GAME_ACTIVITY.players+lobby:null;
+  const now=Date.now(),fresh=activityCount(GAME_ACTIVITY.players)&&now-GAME_ACTIVITY.checked<90000;
+  const bots=fresh?activityHosts(now):null,lobby=fresh?activityLobby(bots,now):null;
+  const online=lobby!==null?GAME_ACTIVITY.players+lobby:null;
   const caption=online===null?label:activityText('онлайн','online'),count=fresh?(online??GAME_ACTIVITY.players):'—';
-  return {fresh,count,caption,title:fresh?activityText('Активность хост-бота · открыть статистику','Host-bot activity · open statistics'):unavailable,
+  return {fresh,count,caption,bots,lobby,title:fresh?activityText('Активность хост-ботов · открыть статистику','Host bot activity · open statistics'):unavailable,
     html:`<i aria-hidden="true"></i><b>${count}</b><small>${esc(caption)}</small>`};
 }
 function gameActivityHtml(){
@@ -48,13 +69,17 @@ function activityChart(h){
     </svg><span class="activity-chart-tip" role="tooltip" hidden></span></div>`;
 }
 function gameActivityPanelContent(){
-  const v=gameActivityContent(),d=GAME_ACTIVITY.data,h=v.fresh?activityHistory():null,lobby=v.fresh?activityLobby():null;
-  const map=v.fresh&&lobby!==null?String(d?.map_title??'').replace(/\|c[\da-f]{8}|\|r/gi,'').replace(/_/g,' '):'';
-  const version=map.match(/\b\d+\.\d+[a-z]?(?:[ -]?fix\d+)?\b/i)?.[0];
+  const v=gameActivityContent(),d=GAME_ACTIVITY.data,h=v.fresh?activityHistory():null,{bots,lobby}=v;
+  const versions=bots?new Set(bots.map(b=>activityVersion(b.title)).filter(Boolean)):null;
+  const version=bots?(versions.size===1?[...versions][0]:null):v.fresh&&lobby!==null?activityVersion(d?.map_title):null;
+  const breakdown=bots?`<div class="activity-bots">${bots.map(b=>{
+    const ver=versions.size>1?activityVersion(b.title):null;
+    return `<span><b>${b.name}</b> · ${b.count??esc(activityText('Нет данных','No data'))}${ver?' · v'+esc(ver):''}</span>`;
+  }).join('')}</div>`:'';
   const players=v.fresh?GAME_ACTIVITY.players:'—',matches=v.fresh&&activityCount(d?.matches)?d.matches:'—';
   const waiting=lobby===null?activityText('Лобби: нет свежих данных','Lobby: no recent data'):activityText(`${lobby} ${lobby===1?'ждёт':'ждут'} в лобби`,`${lobby} waiting in lobby`);
   return `<div class="activity-popover-head"><span class="activity-brand">W3BATTLE<span>.NET</span></span><span class="activity-online"><i aria-hidden="true"></i>${v.count} ${esc(v.caption)}</span><button type="button" class="activity-close" data-activity-close data-activity-focus="close" aria-label="${esc(activityText('Закрыть','Close'))}">×</button></div>
-    <div class="activity-live"><div class="activity-current"><div><strong>${players}</strong><span>${activityText(activityNoun(players,['игрок в игре','игрока в игре','игроков в игре']),'players in game')}</span></div><div><strong>${matches}</strong><span>${activityText(activityNoun(matches,['игра идёт','игры идут','игр идёт']),'games running')}</span></div></div><div class="activity-waiting">${esc(waiting)}</div>${activityChart(h)}<div class="activity-chart-caption">${activityText('Игры за 7 дней · МСК','Games over 7 days · Moscow time')}</div></div>
+    <div class="activity-live"><div class="activity-current"><div><strong>${players}</strong><span>${activityText(activityNoun(players,['игрок в игре','игрока в игре','игроков в игре']),'players in game')}</span></div><div><strong>${matches}</strong><span>${activityText(activityNoun(matches,['игра идёт','игры идут','игр идёт']),'games running')}</span></div></div><div class="activity-waiting">${esc(waiting)}</div>${breakdown}${activityChart(h)}<div class="activity-chart-caption">${activityText('Игры за 7 дней · МСК','Games over 7 days · Moscow time')}</div></div>
     <div class="activity-map"><strong>SURVIVAL CHAOS REBORN</strong>${version?`<span>v${esc(version)}</span>`:''}</div>
     <div class="activity-totals">${[['today',activityText('игр сегодня','games today')],['yesterday',activityText('вчера','yesterday')],['week',activityText('за 7 дней','over 7 days')]].map(([key,label])=>`<div><strong>${h?h[key]:'—'}</strong><span>${label}</span></div>`).join('')}</div>
     <a class="activity-map-link" href="${href('map')}" data-activity-focus="map">${activityText('Карта и обновления','Map & updates')} <span aria-hidden="true">→</span></a>`;

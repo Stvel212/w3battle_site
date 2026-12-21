@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { environment, send, registration, request } from './helpers.js';
 import worker from '../src/worker.js';
 import {gameActivity,refreshActivity} from '../src/game-activity.js';
+import {digest} from '../src/http.js';
+import {fixture,webRequest} from './web-auth-helpers.js';
 
 async function started(env, id, prefix='') {
   const input=registration(id);
@@ -95,4 +97,60 @@ test('bot roster excludes observers, test games and duplicate linked match roste
   assert.deepEqual(await count(env),[3,1]);
   env.db.prepare("UPDATE bot_games SET is_test=1").run();
   assert.deepEqual(await count(env),[0,0]);
+});
+
+test('activity sums distinct match players and fresh lobbies from both bots and retires a started BOT2 lobby',async t=>{
+  const env=await fixture(t),db=env.db;
+  const keys={bot1:'a'.repeat(64),bot2:'b'.repeat(64)};
+  for(const [id,key] of Object.entries(keys)) db.prepare('UPDATE host_bots SET token_hash=? WHERE id=?').run(await digest(key),id);
+  db.prepare("INSERT INTO ingestion_keys(id,token_hash) VALUES('bot2-hsvds',?)").run(await digest('test-only'));
+  db.exec(`INSERT INTO bots(id,name,collector_id) VALUES('ghost-a','BOT1','test'),('ghost-b','BOT2','bot2-hsvds')`);
+  const heartbeat=async (id,extra={})=>{
+    const body={status:'Lobby open',humans:id==='bot1'?2:3,map_title:'Survival Chaos Reborn 1.59c Ranked',...extra};
+    const reply=await worker.fetch(webRequest('/v1/host-bots/'+id+'/heartbeat',
+      {method:'POST',body,headers:{Authorization:'Bearer '+keys[id]}}),env);
+    return reply.json();
+  };
+  const activity=async()=>(await worker.fetch(request('/v1/activity'),env)).json();
+  async function game(id,bot,number,prefix){
+    await (await started(env,id,prefix))();
+    db.prepare(`INSERT INTO bot_games(id,bot_id,game_name,map_name,started_at,payload_hash,ladder_match_id,game_number)
+      VALUES(?,?,'Lobby #1','Survival Chaos Reforged 1.59a Ranked',?,?,?,?)`).run(id,bot,new Date().toISOString(),'0'.repeat(64),id,number);
+    db.prepare(`INSERT INTO bot_game_players(game_id,player_id,slot,display_name,role)
+      SELECT ?,player_id,slot,'Player','player' FROM match_players WHERE match_id=?`).run(id,id);
+  }
+  await game('activity-group-001','ghost-a',101,'');
+  await game('activity-group-002','ghost-b',1000001,'Other');
+  assert.deepEqual(await heartbeat('bot1'),{ok:true});
+  assert.equal((await heartbeat('bot2',{lobby_number:999999})).error,'bad_agent_report');
+  assert.equal((await heartbeat('bot2',{verify_from:0})).error,'bad_agent_report');
+  const next={lobby_number:1000002,status:'Starting in 5 s'};
+  assert.deepEqual(await heartbeat('bot2',{...next,verify_from:1000002}),{ok:true,registered:false});
+  let d=await activity();
+  assert.deepEqual([d.players,d.matches,d.lobby_players,d.online,d.history.week],[8,2,5,13,2]);
+  assert.deepEqual(d.bots.map(bot=>[bot.id,bot.online,bot.lobby_players]),[['bot1',true,2],['bot2',true,3]]);
+  assert.doesNotMatch(JSON.stringify(d),/verify_from|lobby_number|ghost-b|bot2-hsvds/);
+  const adminPanel=await worker.fetch(webRequest('/admin/host-bot/bot2',{user:'admin'}),env);
+  assert.equal(adminPanel.status,200);
+  assert.doesNotMatch(await adminPanel.text(),/verify_from|lobby_number/);
+  assert.doesNotMatch(db.prepare("SELECT report FROM host_bots WHERE id='bot2'").get().report,/verify_from/);
+  // The number alone is insufficient without matching collector, live flag and a ranked registration.
+  db.exec("UPDATE bot_games SET game_number=1000002 WHERE bot_id='ghost-a'");
+  assert.equal((await heartbeat('bot2',{...next,verify_from:1000002})).registered,false);
+  assert.equal((await activity()).online,13);
+  await game('activity-group-003','ghost-b',1000002,'Other');
+  db.exec("UPDATE bot_games SET is_test=1 WHERE id='activity-group-003'");
+  assert.equal((await heartbeat('bot2',{...next,verify_from:1000002})).registered,false);
+  assert.equal((await activity()).online,13);
+  db.exec("UPDATE bot_games SET is_test=0 WHERE id='activity-group-003'");
+  assert.equal((await heartbeat('bot2',{...next,verify_from:1000002})).registered,true);
+  d=await activity();
+  // Same four players appear in two pending matches. The old lobby must not add another three.
+  assert.deepEqual([d.players,d.matches,d.lobby_players,d.online,d.history.week],[8,3,2,10,3]);
+  assert.deepEqual(d.bots.map(bot=>bot.lobby_players),[2,0]);
+  db.exec("UPDATE host_bots SET seen_at=1 WHERE id='bot1'");
+  assert.deepEqual(await heartbeat('bot2',{lobby_number:1000003}),{ok:true});
+  d=await activity();
+  assert.deepEqual(d.bots.map(bot=>bot.lobby_players),[null,3]);
+  assert.deepEqual([d.players,d.matches,d.lobby_players,d.online],[8,3,3,11]);
 });

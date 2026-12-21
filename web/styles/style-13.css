@@ -51,6 +51,15 @@
 .mped { display: flex; flex-direction: column; gap: 10px; }
 .mprow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
 .mpgrow { flex: 1 1 240px; }
+.host-bot-map .sec-h { flex-wrap: wrap; gap: 8px; }
+.host-bot-map [data-hb-view] { min-height: 310px; display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 12px; overflow-wrap: anywhere; }
+.host-bot-map [data-hb-report] { display: grid; gap: 4px; }
+.host-bot-map [data-hb-view] p { margin: 0; }
+.host-bot-map .tf { min-width: 0; max-width: 100%; }
+.host-bot-map .tf :is(select,input) { width: 100%; min-width: 0; box-sizing: border-box; }
+.host-bot-map .hb-policy { padding: 8px 12px; border-inline-start: 3px solid var(--gold); background: var(--surface-2); }
+.host-bot-map summary { cursor: pointer; font-weight: 600; }
+.host-bot-map details[open] > * + * { margin-top: 8px; }
 .mped .tf input, .mped .tf textarea, .mped .tf select { width: 100%; box-sizing: border-box; }
 .mped textarea { font-family: var(--f-data, ui-monospace, monospace); font-size: .88rem; resize: vertical; }
 .mpsecs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px 14px; }

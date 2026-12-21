@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {environment} from './helpers.js';
+import {digest} from '../src/http.js';
 import {fixture,webRequest} from './web-auth-helpers.js';
 import {webRoute} from '../src/web-router.js';
 import worker from '../src/worker.js';
@@ -59,7 +62,7 @@ test('pairing is owner-only, one-time, expires, and does not accept collector to
   const code=await (await admin(env,'/pairing',{},'owner')).json();
   env.db.prepare('UPDATE host_bots SET pairing_until=0').run();
   assert.equal((await machine(env,'/pair',{code:code.code,token:'d'.repeat(64)})).status,403);
-  const row=env.db.prepare('SELECT * FROM host_bots').get();assert.notEqual(row.token_hash,token);assert.equal(row.pairing_hash.length,64);
+  const row=env.db.prepare("SELECT * FROM host_bots WHERE id='bot1'").get();assert.notEqual(row.token_hash,token);assert.equal(row.pairing_hash.length,64);
 });
 test('concurrent requests, stale revisions, stale agents and non-bot files cannot switch the host',async t=>{
   const {env,file}=await setup(t);
@@ -102,4 +105,132 @@ test('role revocation and a second selection during a slow copy cannot publish a
   const result=await admin(env,'/apply',{file_id:file,revision:0,mode:'empty',confirm:true});
   assert.equal(result.status,409);assert.equal(env.db.prepare('SELECT COUNT(*) n FROM host_bot_map_jobs').get().n,0);
   assert.equal(env.REPLAYS.objects.size,1);
+});
+
+const secondKey='b'.repeat(64);
+const second=(env,path,body,key=secondKey)=>call(env,'/v1/host-bots/bot2'+path,{method:body?'POST':'GET',body,headers:{Authorization:'Bearer '+key}});
+const ownerCode=async(env,path='/bot2')=>(await admin(env,path+'/pairing',{},'owner')).json();
+async function pairedHosts(t){
+  const data=await setup(t),{env}=data;
+  const pairing=await ownerCode(env);
+  assert.equal(pairing.bot,'bot2');
+  assert.equal((await second(env,'/pair',{code:pairing.code,token:secondKey})).status,200);
+  assert.equal((await second(env,'/heartbeat',{map:'second.w3x'})).status,200);
+  return data;
+}
+function setHeader(env,title,name='Upload.w3x'){
+  const bytes=new Uint8Array(1024),encoder=new TextEncoder();
+  bytes.set(encoder.encode('HM3W'));
+  bytes.set(encoder.encode(title),8);
+  env.db.prepare("UPDATE web_map_files SET name=?,size=? WHERE r2_key='original'").run(name,bytes.length);
+  env.REPLAYS.objects.set('original',bytes);
+}
+test('0118 preserves a paired BOT1 and attributes only legacy lobby events to BOT1',async t=>{
+  const {db}=await environment(t,{through:'0117_punishment_pairs.sql'});
+  db.exec(`UPDATE host_bots SET token_hash='legacy',revision=9,seen_at=42,moderation_seen_at=43,report='{"humans":3}';
+    INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES('100','Admin#100',1,1);
+    INSERT INTO web_game_ban_events(id,game_id,target,action,reason,actor_id,source,request_hash,created_at)
+    VALUES('1','survival-chaos','Player#100','unban','audit','100','lobby','h1',1),
+          ('2','survival-chaos','Player#100','unban','audit','100','site','h2',2);`);
+  db.exec(readFileSync(new URL('../migrations/0118_bot2_host.sql',import.meta.url),'utf8'));
+  assert.deepEqual(db.prepare('SELECT id,token_hash,revision,seen_at,moderation_seen_at,report FROM host_bots ORDER BY id').all().map(Object.values),
+    [['bot1','legacy',9,42,43,'{"humans":3}'],['bot2',null,0,null,null,'{}']]);
+  assert.deepEqual(db.prepare('SELECT bot_id FROM web_game_ban_events ORDER BY id').all().map(row=>row.bot_id),['bot1',null]);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+test('BOT2 requires a separate owner pairing, a distinct agent key, and an unambiguous route',async t=>{
+  const {env}=await setup(t);
+  assert.equal((await admin(env,'/bot2',null,'moderator')).status,403);
+  assert.equal((await admin(env,'/bot2/pairing',{})).status,403);
+  assert.equal((await admin(env,'/bot2/apply',{},'moderator')).status,403);
+  assert.equal((await admin(env,'/bot2/cancel',{},'alice')).status,403);
+  assert.equal((await admin(env,'/pairing?bot=bot2',{},'owner')).status,400);
+  assert.equal((await admin(env,'/apply',{bot_id:'bot2'})).status,400);
+  for(const path of ['/bot20','/bot3','/bot1','/bot2/bot2','/bot2/pairing/']) {
+    assert.ok((await admin(env,path,{},'owner')).status>=400,path);
+  }
+  const first=await ownerCode(env,''),other=await ownerCode(env);
+  assert.equal(first.bot,'bot1');assert.notEqual(first.code,other.code);
+  assert.equal((await second(env,'/pair',{code:first.code,token:secondKey})).status,403);
+  assert.equal((await second(env,'/pair',{code:other.code,token},token)).status,403);
+  const collector='d'.repeat(64);
+  env.db.prepare("INSERT INTO ingestion_keys(id,token_hash) VALUES('collector-test',?)").run(await digest(collector));
+  assert.equal((await second(env,'/pair',{code:other.code,token:collector},collector)).status,403);
+  const exchange={code:other.code,token:secondKey};
+  assert.equal((await second(env,'/pair',exchange)).status,200);
+  assert.equal((await second(env,'/pair',exchange)).status,200);
+  assert.equal((await second(env,'/pair',{...exchange,code:first.code})).status,403);
+  for(const [path,body] of [['/next'],['/moderation'],['/heartbeat',{map:'wrong.w3x'}],['/jobs/'+crypto.randomUUID()+'/file']]){
+    assert.equal((await second(env,path,body,token)).status,401);
+    assert.equal((await machine(env,path,body,secondKey)).status,401);
+  }
+  const state=await (await admin(env,'/bot2')).json();
+  assert.equal(state.bot,'bot2');assert.equal(state.paired,true);assert.equal(state.online,false);
+  assert.deepEqual(state.report,{});assert.deepEqual(state.history,[]);
+  assert.doesNotMatch(JSON.stringify(state),/token_hash|pairing_hash|paired_code_hash/);
+  assert.equal((await (await admin(env,'')).json()).report.map,'old.w3x');
+});
+test('concurrent host commands use separate revision counters, queues, R2 keys, downloads, histories and audit targets',async t=>{
+  const {env,file}=await pairedHosts(t);
+  setHeader(env,'|cff00ff00Survival Chaos Reborn 1.59b_fix42 Ranked|r');
+  env.db.exec("UPDATE web_map_changelogs SET version='Community release'");
+  const body={file_id:file,revision:0,mode:'empty',confirm:true};
+  const [a,b]=await Promise.all(['','/bot2'].map(async path=>(await admin(env,path+'/apply',body)).json()));
+  assert.deepEqual([a.bot,a.job.revision,b.bot,b.job.revision],['bot1',1,'bot2',1]);
+  assert.notEqual(a.job.id,b.job.id);
+  assert.equal((await (await machine(env,'/next')).json()).job.id,a.job.id);
+  assert.equal((await (await second(env,'/next')).json()).job.id,b.job.id);
+  for(const [client,other,host,job] of [[machine,second,'bot1',a.job],[second,machine,'bot2',b.job]]){
+    const path='/jobs/'+job.id;
+    assert.ok(env.REPLAYS.objects.has('host-bot-maps/'+host+'/'+job.id+'.w3x'));
+    assert.equal((await client(env,path+'/report',{state:'downloading'})).status,200);
+    assert.equal((await other(env,path+'/report',{state:'failed'})).status,404);
+    assert.equal((await other(env,path+'/file')).status,404);
+    assert.equal((await client(env,path+'/file')).status,200);
+  }
+  assert.equal((await admin(env,'/bot2/cancel',{revision:1})).status,200);
+  assert.equal((await admin(env,'/bot2/cancel',{revision:1})).status,409);
+  assert.equal((await admin(env,'/pairing',{},'owner')).status,409);
+  const one=await (await admin(env,'')).json(),two=await (await admin(env,'/bot2')).json();
+  assert.deepEqual(one.history.map(x=>[x.id,x.state]),[[a.job.id,'downloading']]);
+  assert.deepEqual(two.history.map(x=>[x.id,x.state]),[[b.job.id,'cancelled']]);
+  assert.deepEqual(env.db.prepare("SELECT action,target FROM web_audit WHERE action LIKE 'host_bot.%' ORDER BY action,target").all().map(Object.values),
+    [['host_bot.apply','bot1'],['host_bot.apply','bot2'],['host_bot.cancel','bot2'],['host_bot.pairing','bot1'],['host_bot.pairing','bot2']]);
+});
+test('BOT2 inspects the actual header, including fragmented streams, before queuing a map or rollback',async t=>{
+  const {env,file}=await pairedHosts(t);
+  const body={file_id:file,revision:0,mode:'empty',confirm:true};
+  const apply=async()=>admin(env,'/bot2/apply',body);
+  assert.equal((await (await apply()).json()).error,'incompatible_map');
+  const title='Survival Chaos Reborn 1.59c Ranked';
+  setHeader(env,title,'bad.w3m');
+  assert.deepEqual((await (await admin(env,'/bot2')).json()).files,[]);
+  assert.equal((await (await apply()).json()).error,'incompatible_map');
+  env.REPLAYS.get=async key=>{
+    const data=env.REPLAYS.objects.get(key);
+    return {size:data.length,body:new ReadableStream({start(controller){
+      for(let offset=0;offset<data.length;offset+=31)controller.enqueue(data.slice(offset,offset+31));
+      controller.close();
+    }})};
+  };
+  for(const version of ['1.58','1.59b_fix1234','1.59c_fix1','1.59d']){
+    setHeader(env,'Survival Chaos Reborn '+version+' Ranked','Survival_Chaos_Reborn_1_59c_Ranked.w3x');
+    assert.equal((await (await apply()).json()).error,'incompatible_map');
+  }
+  assert.equal(env.REPLAYS.objects.size,1);
+  assert.equal((await (await second(env,'/next')).json()).job,null);
+  const report=async title=>{
+    const previous={name:'previous.w3x',title,sha256:'c'.repeat(64),size:1024};
+    assert.equal((await second(env,'/heartbeat',{previous})).status,200);
+    return (await (await admin(env,'/bot2')).json()).report.previous.compatible;
+  };
+  assert.equal(await report('Survival Chaos Reborn 1.58 Ranked'),false);
+  assert.equal((await (await admin(env,'/bot2/rollback',body)).json()).error,'incompatible_previous_map');
+  assert.equal(await report('Survival Chaos Reborn 1.59b Ranked'),true);
+  assert.equal((await (await admin(env,'/bot2/rollback',body)).json()).job.restore_local,true);
+  assert.equal((await admin(env,'/bot2/cancel',{revision:1})).status,200);
+  setHeader(env,title);
+  body.revision=1;
+  assert.equal((await apply()).status,200);
+  assert.equal((await (await admin(env,'')).json()).revision,0);
 });

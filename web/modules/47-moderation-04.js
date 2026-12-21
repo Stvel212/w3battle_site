@@ -16,6 +16,9 @@ const modKind = (reason, kind) => kind === "mute" || kind === "ban" ? kind : MOD
 const modAll = (r) => r.reasons && r.reasons.length ? r.reasons : [r.reason];
 const modBoth = (r) => modAll(r).some((x) => MOD_MUTE.has(x)) && modAll(r).some((x) => MOD_BAN.has(x));
 const modChooses = (r) => r.platform === "w3c" && !modBoth(r) && modAll(r).some((x) => MOD_EITHER.has(x));
+// Manipulation given as a ban, in a report naming another chat offence too (§2 and §6): that one is
+// muted beside it, in the same decision.
+const modPlusMute = (r) => modChooses(r) && modAll(r).some((x) => MOD_MUTE.has(x) && !MOD_EITHER.has(x));
 // A punishment given: its term, and the second of a decision that gave two.
 const modGivenTerm = (p, reason) => modTermFor(p.days, reason, p.kind) + (p.second ? " + " + modTermFor(p.second.days, "", p.second.kind) : "");
 function modTermFor(days, reason, kind) {
@@ -49,13 +52,17 @@ function modRecLine(r) {
   const also = (c.also || []).length ? `<fieldset class="modalso small"><legend>${modT("punAlso")}</legend>${c.also.map((o) => `<label><input type="checkbox" data-also="${o.id}"${o.same ? " checked" : ""}> #${o.id}${o.match ? ` · ${modT("game")} ${esc(o.match)}` : ""} · ${modDay(o.created)}${o.same ? ` <span class="muted">(${modT(o.match ? "punSameGame" : "punSameDay")})</span>` : ""}</label>`).join("")}</fieldset>` : "";
   const muted = r.muted ? `<p class="small modmuted">${modT(r.muted >= 8e15 ? "punMutedNowEver" : "punMutedNow", { d: esc(fdateFull(r.muted)) })}</p>` : "";
   // One scale: what it recommends, its steps and the term chosen; `kind` names it when there are two.
-  const scale = (s, kind, attr) => {
+  const scale = (s, kind, attr, head) => {
     const word = (d) => kind ? modTermFor(d, "", kind) : modChooses(r) ? modTerm(d) : modTermFor(d, r.reason);
-    return `<div class="modscale" data-scale>${kind ? `<p class="small modscale-h"><b>${uiText(kind === "mute" ? "Мут — нарушения в чате" : "Бан — нарушения в игре", kind === "mute" ? "Mute — offences in the chat" : "Ban — offences in the game")}</b></p>` : ""}<p class="small"><b>${modT("punRec")}:</b> ${word(s.days)} — ${modT("punNth", { n: s.count + 1 })}${s.before.length ? ` (${modT("punBefore")}: ${s.before.map(modOnDay).join(", ")}${s.count > s.before.length ? ", …" : ""})` : ""}</p>${modLadder(s)}
+    return `<div class="modscale" data-scale>${kind ? `<p class="small modscale-h"><b>${head || uiText(kind === "mute" ? "Мут — нарушения в чате" : "Бан — нарушения в игре", kind === "mute" ? "Mute — offences in the chat" : "Ban — offences in the game")}</b></p>` : ""}<p class="small"><b>${modT("punRec")}:</b> ${word(s.days)} — ${modT("punNth", { n: s.count + 1 })}${s.before.length ? ` (${modT("punBefore")}: ${s.before.map(modOnDay).join(", ")}${s.count > s.before.length ? ", …" : ""})` : ""}</p>${modLadder(s)}
       <label class="sr" for="mod${attr}${r.id}">${modT("punTerm")}</label><select id="mod${attr}${r.id}" data-${attr}>${s.terms.map((d) => `<option value="${d}"${d === s.days ? " selected" : ""}>${word(d)}${d === s.days ? " ★" : ""}</option>`).join("")}</select></div>`;
   };
   const both = c.both && c.scales;
-  return `<div class="modrec">${muted}${both ? scale(c.scales.mute, "mute", "term") + scale(c.scales.ban, "ban", "term2") : scale(c, "", "term")}${also}
+  // Mute or ban chosen (§2): each kind's own scale, the one chosen shown; with §6 beside it, a ban
+  // brings a mute's scale under it.
+  const plus = modPlusMute(r) && c.scales, chosen = modChooses(r) && c.scales
+    ? `<div data-forkind="mute">${scale(c.scales.mute, "", "term")}</div><div data-forkind="ban" hidden>${plus ? scale(c.scales.ban, "ban", "termban", uiText("Бан — §2 манипуляция", "Ban — §2 manipulation")) + scale(c.scales.mute, "mute", "termmute", uiText("Мут — §6 токсичность", "Mute — §6 toxicity")) : scale(c.scales.ban, "", "termban")}</div>` : "";
+  return `<div class="modrec">${muted}${both ? scale(c.scales.mute, "mute", "term") + scale(c.scales.ban, "ban", "term2") : chosen || scale(c, "", "term")}${also}
     <div class="modrecform">${modChooses(r) ? `<label class="sr" for="modkind${r.id}">${modT("punKind")}</label><select id="modkind${r.id}" data-kind><option value="mute">${uiText("мут", "mute")}</option><option value="ban">${uiText("бан", "ban")}</option></select>` : ""}
       <button type="button" class="btn primary" data-give>${modT("punGive")}</button>${r.platform === "w3c" ? modW3c(r.target, "btn ghost") : ""}<span class="muted small">${note}</span></div></div>`;
 }
@@ -81,6 +88,9 @@ function modPunishWire(box, d, reload) {
       const term = s.querySelector("select");
       term.onchange = () => s.querySelectorAll(".modladder li").forEach((li) => li.classList.toggle("on", li.dataset.d === term.value));
     });
+    // Mute or ban (§2): the scale of the kind chosen.
+    const kindSel = card.querySelector("[data-kind]");
+    kindSel && (kindSel.onchange = () => card.querySelectorAll("[data-forkind]").forEach((x) => x.hidden = x.dataset.forkind !== kindSel.value));
     const send = async (path, body) => {
       card.querySelectorAll("button,select").forEach((x) => x.disabled = !0);
       try {
@@ -96,8 +106,11 @@ function modPunishWire(box, d, reload) {
     give && (give.onclick = () => {
       const answer = card.querySelector("[data-answer]");
       const also = [...card.querySelectorAll("[data-also]:checked")].map((x) => +x.dataset.also);
-      const kind = card.querySelector("[data-kind]"), ban = card.querySelector("[data-term2]");
-      send("punish", { id: r.id, days: +card.querySelector("[data-term]").value, ...(ban ? { days2: +ban.value } : {}), ...(kind ? { kind: kind.value } : {}), answer: answer ? answer.value : "", updated: r.updated, also });
+      const kind = card.querySelector("[data-kind]"), ban = card.querySelector("[data-term2]"), v = (a) => +card.querySelector(`[data-${a}]`).value;
+      // A ban chosen: its own scale's term; with a mute beside it, the mute first and the ban second, as a report naming both.
+      const banned = kind && kind.value === "ban" && card.querySelector("[data-termban]"), plus = banned && card.querySelector("[data-termmute]");
+      const days = plus ? { days: v("termmute"), days2: v("termban") } : banned ? { days: v("termban") } : { days: v("term"), ...(ban ? { days2: +ban.value } : {}) };
+      send("punish", { id: r.id, ...days, ...(kind ? { kind: kind.value } : {}), answer: answer ? answer.value : "", updated: r.updated, also });
     });
     undo && (undo.onclick = () => confirm(modT("punCancelAsk")) && send("punish/cancel", { id: +undo.dataset.uncancel }));
   });

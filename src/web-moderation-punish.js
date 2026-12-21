@@ -35,10 +35,15 @@ export function reasonsOf(r) {
 export const bothKinds = reasons => reasons.some(x => CHAT_OFFENCES.has(x)) && reasons.some(x => GAME_OFFENCES.has(x));
 // The moderator chooses mute or ban on W3Champions where the rules leave it open: manipulation alone.
 export const choosesKind = (platform, reasons) => platform === 'w3c' && !bothKinds(reasons) && reasons.some(x => EITHER_KIND.has(x));
+// Manipulation given as a ban, in a report naming another chat offence too (§2 and §6): that one is
+// muted beside the ban, in the same decision, as a report naming both kinds.
+export const muteBeside = (reasons, chosen) => chosen === 'ban' && reasons.some(x => CHAT_OFFENCES.has(x) && !EITHER_KIND.has(x));
 // The offences a punishment of this kind answers, of those the report names (all of them, if none fits).
 export const reasonsFor = (reasons, kind) => {
   const fit = kind ? reasons.filter(x => CHAT_OFFENCES.has(x) === (kind === 'mute')) : [];
-  return fit.length ? fit : reasons;
+  // A ban with no game offence: the manipulation it was given for (§2 beside §6).
+  const either = kind === 'ban' ? reasons.filter(x => EITHER_KIND.has(x)) : [];
+  return fit.length ? fit : either.length ? either : reasons;
 };
 // A punishment from the Discord history: mute or ban by its words, or not known.
 const pastKind = text => /mute|мут/i.test(text || '') ? 'mute' : /ban|бан/i.test(text || '') ? 'ban' : null;
@@ -145,8 +150,10 @@ export async function punish(ctx, body, reach, read) {
   if (row.appeal_status === 'open') throw new ApiError(409, 'appeal_open');
   const opened = body.updated == null ? row.updated_at : integer(body.updated, 0, Number.MAX_SAFE_INTEGER, 'bad_report');
   if (opened !== row.updated_at) throw new ApiError(409, 'report_changed');
-  const reasons = reasonsOf(row), both = bothKinds(reasons);
+  const reasons = reasonsOf(row);
   const chosen = choosesKind(row.platform, reasons) && ['mute', 'ban'].includes(body.kind) ? body.kind : null;
+  // A ban for §2 with §6 beside it: the mute is `days`, the ban `days2`.
+  const both = bothKinds(reasons) || (muteBeside(reasons, chosen) && body.days2 != null);
   const kind = both ? 'mute' : chosen || kindOf(reasons[0]);
   const list = (await offences(ctx, [row.target])).get(row.target.toLowerCase() + ' ' + row.platform) || [];
   const rec = recommendation(list, row.platform, null, kind), rec2 = both ? recommendation(list, row.platform, null, 'ban') : null;

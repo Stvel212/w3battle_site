@@ -130,6 +130,21 @@ test('Battle.net has its own history: the punishments given on the site, beside 
   assert.equal((await get(env, 'owner', 'history?platform=xbox')).error, 'invalid_filter');
 });
 
+test('for manipulation with toxicity, a ban for the manipulation brings a mute for the toxicity beside it', async t => {
+  const env = await fixture(t);
+  const file = async (battletag) => (await (await post(env, 'alice', 'report', { battletag, platform: 'w3c', reasons: ['manipulation', 'insult'], text: 'Pushed the team to give up, insulting them.' })).json()).report;
+  const a = await file('bob#1234'), b = await file('admin#1234'), c = await file('moderator#1234');
+  assert.equal((await post(env, 'owner', 'punish', { id: a.id, days: 3, days2: 7, kind: 'ban' })).status, 200);
+  assert.equal((await post(env, 'owner', 'punish', { id: b.id, days: 7, kind: 'ban' })).status, 200, 'a ban alone, as before');
+  assert.equal((await post(env, 'owner', 'punish', { id: c.id, days: 1, days2: 7, kind: 'mute' })).status, 200, 'a mute: one punishment');
+  const queue = (await get(env, 'owner', 'queue')).reports, p = (r) => queue.find(x => x.id === r.id).punishment;
+  assert.deepEqual([p(a).kind, p(a).days, p(a).second], ['mute', 3, { id: p(a).second.id, days: 7, kind: 'ban', step: p(a).second.step }]);
+  assert.deepEqual([p(b).kind, p(b).days, p(b).second], ['ban', 7, undefined]);
+  assert.deepEqual([p(c).kind, p(c).days, p(c).second], ['mute', 1, undefined]);
+  const all = Object.fromEntries((await get(env, 'moderator', 'history')).players.map(x => [x.battletag, x.punishments.map(y => y.text).sort()]));
+  assert.deepEqual(all['bob#1234'], ['3 days mute — §2 Manipulation, §6 Toxicity', '7 days ban — §2 Manipulation']);
+});
+
 test('a report names one offence or several; one naming a chat and a game offence is answered with a mute and a ban, each on its own scale', async t => {
   const env = await fixture(t);
   const filed = await post(env, 'alice', 'report', { battletag: 'bob#1234', platform: 'w3c', reasons: ['insult', 'leave'], text: 'Insulted us, then left the game.' });

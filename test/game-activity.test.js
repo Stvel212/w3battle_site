@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { environment, send, registration, request } from './helpers.js';
 import worker from '../src/worker.js';
-import {gameActivity,refreshActivity} from '../src/game-activity.js';
+import {activityAnswer,gameActivity,refreshActivity} from '../src/game-activity.js';
 import {digest} from '../src/http.js';
 import {fixture,webRequest} from './web-auth-helpers.js';
 
@@ -48,7 +48,12 @@ test('activity history counts started bot games by Moscow calendar days, fills g
   put('today-second','2026-11-30T11:00:00Z');put('future','2026-11-30T12:00:01Z');
   put('test','2026-11-30T11:00:00Z',1);put('other-map','2026-11-30T11:00:00Z',0,'Another map');
   const d=await gameActivity(env.DB,now);
-  assert.deepEqual(d.history,{timezone:'Europe/Moscow',today:2,yesterday:1,week:4,days:[
+  const {series,...legacy}=d.history;
+  assert.equal(series.length,60);
+  assert.equal(series[0].date,'2026-10-02');
+  assert.deepEqual(series.slice(-7).map(({date,games})=>({date,games})),legacy.days);
+  assert.deepEqual(series.at(-1),{date:'2026-11-30',games:2,players:0,avg_minutes:null,long:0,medium:0,short:0});
+  assert.deepEqual(legacy,{timezone:'Europe/Moscow',today:2,yesterday:1,week:4,days:[
     {date:'2026-11-24',games:1},{date:'2026-11-25',games:0},{date:'2026-11-26',games:0},
     {date:'2026-11-27',games:0},{date:'2026-11-28',games:0},{date:'2026-11-29',games:1},{date:'2026-11-30',games:2}]});
   assert.equal(d.players,0);assert.equal(d.matches,0);
@@ -153,4 +158,147 @@ test('activity sums distinct match players and fresh lobbies from both bots and 
   d=await activity();
   assert.deepEqual(d.bots.map(bot=>bot.lobby_players),[null,3]);
   assert.deepEqual([d.players,d.matches,d.lobby_players,d.online],[8,3,3,11]);
+  assert.equal(d.history.series.at(-1).players,8);
+  assert.equal(d.history.series.at(-1).games,3);
+});
+
+test('daily series measures only non-conflicting timed cards from validated ranked bot matches',async t=>{
+  const {db,DB}=await environment(t),now=Date.parse('2026-12-27T18:00:00Z');
+  db.exec(`INSERT INTO bots(id,name,collector_id) VALUES('host','Activity','test');
+    INSERT INTO players(id,battletag) VALUES('p','Player#1234'),('o','Observer#5678')`);
+  let number=0;
+  function add(duration,{other=duration,ranked=1,status='validated',terminal=true,winner=0,
+    at='2026-12-27T10:00:00.000Z'}={}){
+    const id='match-'+(++number),ticket=String(number).padStart(15,'0');
+    db.prepare(`INSERT INTO matches(id,map_version,ranked,status,finalized_at)
+      VALUES(?,'1.59',?,?,'2026-12-27 17:20:00')`).run(id,ranked,status);
+    db.prepare("INSERT INTO match_players(match_id,player_id,slot) VALUES(?,'p',0)").run(id);
+    db.prepare("INSERT INTO reports(match_id,player_id,result) VALUES(?,'p','WIN')").run(id);
+    db.prepare(`INSERT INTO bot_games(id,bot_id,game_name,map_name,started_at,payload_hash,ladder_match_id)
+      VALUES(?,'host','Lobby','Survival Chaos Reforged Rank',?,?,?)`).run(id,at,'0'.repeat(64),id);
+    db.prepare(`INSERT INTO bot_game_players(game_id,player_id,slot,display_name,role)
+      VALUES(?,'p',0,'Player','player'),(?,'o',4,'Host','observer')`).run(id,id);
+    db.prepare("INSERT INTO ladder_sessions(match_id,ticket,snapshot,expires_at) VALUES(?,?,'{}',1800000000)").run(id,ticket);
+    if(duration==null)return;
+    for(const slot of [0,1]){
+      const card={wire_version:slot?8:7,winner_slot:winner,duration_ms:slot?other:duration};
+      db.prepare('INSERT INTO match_statistics(match_id,sender_slot,payload) VALUES(?,?,?)').run(id,slot,JSON.stringify(card));
+      db.prepare("INSERT INTO ladder_receipts(ticket,slot,event) VALUES(?,?,'s')").run(ticket,slot);
+      if(terminal)db.prepare('INSERT INTO ladder_receipts(ticket,slot,event) VALUES(?,?,?)').run(ticket,slot,slot?'l':'w0');
+    }
+  }
+  const min=60000;
+  add(29*min);add(30*min);add(44*min);add(45*min);
+  add(null);add(0);add(86400001);add(12*min,{other:15*min});
+  add(26*min,{ranked:0});add(51*min,{status:'void'});add(50*min,{status:'pending'});
+  add(20*min,{terminal:false});add(55*min,{winner:1});
+  add(5*min,{at:'2026-12-26T20:59:59Z'});add(27*min,{at:'2026-12-26T21:00:00Z'});
+  const {history}=await gameActivity(DB,now);
+  assert.deepEqual(history.series.at(-1),{date:'2026-12-27',games:14,players:1,avg_minutes:35,long:1,medium:2,short:2});
+  assert.deepEqual(history.series.at(-2),{date:'2026-12-26',games:1,players:1,avg_minutes:5,long:0,medium:0,short:1});
+  assert.equal(history.week,15);
+});
+
+function activityBucket() {
+  const objects=new Map();
+  return {
+    async get(key){return objects.get(key);},
+    async put(key,value,options){objects.set(key,{...options,text:async()=>value});},
+  };
+}
+test('a cold visitor only counts live players and the scheduled sweep fills history',async t=>{
+  const {DB}=await environment(t),bucket=activityBucket();
+  const prepare=DB.prepare;
+  let statements=0;
+  DB.prepare=sql=>{++statements;return prepare(sql);};
+  const cold=JSON.parse(await activityAnswer(DB,bucket));
+  assert.equal(cold.history,null);
+  assert.equal(cold.matches,0);
+  assert.equal(statements,1);
+  await refreshActivity(DB,bucket);
+  const afterSweep=statements;
+  const warm=JSON.parse(await activityAnswer(DB,bucket));
+  assert.equal(warm.history.series.length,60);
+  assert.equal(statements,afterSweep);
+});
+
+test('the 60-day R2 chart is reused between sweeps, refreshes short ranges and rolls at Moscow midnight',async t=>{
+  const {db,DB}=await environment(t),bucket=activityBucket(),now=Date.parse('2026-12-27T20:01:00Z');
+  db.exec("INSERT INTO bots(id,name,collector_id) VALUES('host','Activity','test')");
+  const ranges=[],prepare=DB.prepare;
+  DB.prepare=sql=>sql.includes('AS avg_minutes')?{bind:(...args)=>{
+    ranges.push(args.slice(0,2));return prepare(sql).bind(...args);
+  }}:prepare(sql);
+  const add=(id,at)=>db.prepare(`INSERT INTO bot_games(id,bot_id,game_name,map_name,started_at,payload_hash)
+    VALUES(?,'host','Lobby','Survival Chaos Reforged Rank',?,?)`).run(id,at,'0'.repeat(64));
+  add('old','2026-10-28T20:59:59.999Z');add('first','2026-10-28T21:00:00Z');
+  add('first-block-end','2026-11-07T20:59:59.999Z');add('second-block','2026-11-07T21:00:00Z');
+  await refreshActivity(DB,bucket,now);
+  assert.equal(ranges.length,6);
+  const initial=await gameActivity(DB,now+60000,bucket);
+  assert.deepEqual(initial.history.series.slice(0,11).map(d=>d.games),[1,0,0,0,0,0,0,0,0,1,1]);
+  await refreshActivity(DB,bucket,now+120000);
+  assert.equal(ranges.length,6,'the minute sweep does not re-read history');
+  add('yesterday','2026-12-26T20:00:00Z');add('today','2026-12-27T20:02:00Z');
+  const updated=await gameActivity(DB,now+5*60000,bucket);
+  assert.equal(ranges.length,7);assert.equal(ranges.at(-1)[0],'2026-12-26T21:00:00.000Z');
+  assert.equal(updated.history.today,1);assert.equal(updated.history.yesterday,0);
+  const late=await gameActivity(DB,now+30*60000,bucket);
+  assert.equal(ranges.length,8);assert.equal(ranges.at(-1)[0],'2026-12-25T21:00:00.000Z');
+  assert.equal(late.history.yesterday,1);
+  const midnight=await gameActivity(DB,now+59*60000,bucket);
+  assert.equal(midnight.history.today,0);assert.equal(midnight.history.yesterday,1);
+  assert.equal(midnight.history.series[0].date,'2026-10-30');
+  assert.equal(midnight.history.series.at(-1).date,'2026-12-28');
+  assert.equal(ranges.length,14);
+});
+test('a fresh public answer needs no extra D1 query, failed storage and SQL leave live counts available',async t=>{
+  const {db,DB}=await environment(t),bucket=activityBucket(),now=Date.now();
+  db.prepare("UPDATE host_bots SET seen_at=?,report=?").run(now,JSON.stringify({humans:2,status:'Lobby open'}));
+  await refreshActivity(DB,bucket,now);
+  const prepare=DB.prepare;
+  let queries=0;
+  DB.prepare=sql=>{
+    ++queries;
+    if(sql.includes('AS avg_minutes'))throw new Error('D1 chart unavailable');
+    return prepare(sql);
+  };
+  const cached=JSON.parse(await activityAnswer(DB,bucket));
+  assert.equal(cached.online,4);assert.equal(cached.history.series.length,60);
+  assert.equal(queries,0);
+  const failed=JSON.parse(await activityAnswer(DB,{async get(){throw new Error('R2 unavailable');}}));
+  assert.equal(failed.online,4);assert.equal(failed.history,null);
+});
+test('a timed-out history query does not block the counter or start additional historical queries',async t=>{
+  const {db,DB}=await environment(t),now=Date.now();
+  db.prepare("UPDATE host_bots SET seen_at=?,report=? WHERE id='bot2'").run(now,JSON.stringify({humans:3,status:'Lobby open'}));
+  t.mock.timers.enable({apis:['setTimeout']});
+  const prepare=DB.prepare;
+  let calls=0;
+  const started=Promise.withResolvers(),pending=Promise.withResolvers();
+  DB.prepare=sql=>sql.includes('AS avg_minutes')?{bind:()=>({all:()=>{calls++;started.resolve();return pending.promise;}})}:prepare(sql);
+  const answer=gameActivity(DB,now);
+  await started.promise;t.mock.timers.tick(5000);
+  const live=await answer;
+  assert.equal(live.online,3);assert.equal(live.history,null);
+  pending.resolve({results:[]});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,1);
+});
+
+test('a stale snapshot is replaced before the edge can hold it past the 90-second browser limit',async t=>{
+  const {db,DB}=await environment(t),bucket=activityBucket();
+  const now=Date.parse('2026-12-27T13:00:00Z');
+  t.mock.timers.enable({apis:['Date'],now});
+  const status=players=>db.prepare("UPDATE host_bots SET seen_at=?,report=? WHERE id='bot2'")
+    .run(Date.now(),JSON.stringify({humans:players,status:'Lobby open'}));
+  status(1);
+  await refreshActivity(DB,bucket,now);
+  t.mock.timers.tick(74999);
+  status(3);
+  assert.equal(JSON.parse(await activityAnswer(DB,bucket)).online,1);
+  t.mock.timers.tick(1);
+  const fresh=JSON.parse(await activityAnswer(DB,bucket));
+  assert.equal(fresh.online,3);assert.equal(Date.parse(fresh.updated_at),now+75000);
+  assert.equal(fresh.history.series.length,60);
 });

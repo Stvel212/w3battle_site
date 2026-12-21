@@ -52,3 +52,61 @@ test('both navigation menus carry activity and failed refresh clears the prior c
   assert.equal(c.run('GAME_ACTIVITY.players'),null);
   c.run('document.hidden=true');await c.run('gameActivityRefresh()');assert.equal(calls,2);
 });
+
+
+async function withSeries(){
+  const c=await client();
+  c.run(`lang='ru'; GAME_ACTIVITY.players=40; GAME_ACTIVITY.checked=Date.now();
+    const series=Array.from({length:60},(_,i)=>({
+      date:new Date(Date.UTC(2026,10,1+i)).toISOString().slice(0,10),
+      games:100+i,players:300+i,long:12,medium:7,short:3,avg_minutes:45.8
+    }));
+    GAME_ACTIVITY.data={matches:11,lobby_players:4,lobby_updated_at:new Date().toISOString(),history:{series}}`);
+  return c;
+}
+test('7/14/30-day selector aligns previous days, totals, dates and accessible plot markers',async()=>{
+  const c=await withSeries();
+  for(const period of [7,14,30]){
+    c.run(`GAME_ACTIVITY.period=${period}`);
+    const html=c.run('gameActivityPanelContent()');
+    assert.equal((html.match(/data-activity-point=/g)||[]).length,period);
+    assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
+    assert.match(html,/is-previous/);
+    assert.equal(c.run('activityHistory().total'),period*(319-period)/2);
+    assert.equal(c.run('activityHistory().prior'),period*(319-3*period)/2);
+    assert.equal(c.run('activityHistory().today'),159);
+    assert.equal(c.run('activityHistory().yesterday'),158);
+    const day=c.run('activityReadout(gameActivityContent(),activityHistory(),0)');
+    assert.ok(day.includes(`<strong>${160-period}</strong>`));
+    assert.ok(day.includes(`<strong>${360-period}</strong>`));
+    assert.ok(day.includes(`назад ${160-2*period}`));
+    assert.match(day,/игра ~46 мин/);
+    assert.equal(c.run('gameActivityContent().count'),44);
+    assert.match(c.run('activityDurations(activityHistory(),0)'),/<b>12<\/b>.*<b>7<\/b>.*<b>3<\/b>/s);
+    assert.ok(c.run('activityDurations(activityHistory(),-1)').includes(`<b>${12*period}</b>`));
+  }
+});
+test('duration percentages sum to 100 and empty days do not invent a mean or growth',async()=>{
+  const c=await withSeries();
+  assert.equal(c.run("activityDurationParts([{long:1,medium:1,short:1}]).percentages.join(',')"),'34,33,33');
+  assert.equal(c.run("activityDurationParts([{long:4,medium:0,short:0}]).percentages.join(',')"),'100,0,0');
+  c.run('Object.assign(series[59],{long:0,medium:0,short:0,avg_minutes:null});series[52].games=0');
+  assert.equal(c.run('activityDurationParts([series[59]])'),null);
+  assert.match(c.run('activityDurations(activityHistory(),6)'),/Пока нет игр/);
+  const html=c.run('activityReadout(gameActivityContent(),activityHistory(),6)');
+  assert.match(html,/Нет длительности/);
+  assert.doesNotMatch(html,/NaN|Infinity|activity-delta/);
+  assert.match(c.run('activityComparison(100,50)'),/▲ 100%/);
+  assert.match(c.run('activityComparison(0,50)'),/▼ 100%/);
+});
+test('malformed or missing history does not change the live count or inject client markup',async()=>{
+  const c=await withSeries();
+  c.run(`Object.assign(series[59],{players:'<img>',long:'<img>',avg_minutes:'<img>'})`);
+  assert.doesNotMatch(c.run('activityReadout(gameActivityContent(),activityHistory(),6)+activityDurations(activityHistory(),6)'),/<img>/);
+  c.run('series[59].date=series[58].date');
+  assert.equal(c.run('activityHistory()'),null);
+  assert.doesNotMatch(c.run('gameActivityPanelContent()'),/data-activity-point=/);
+  c.run('GAME_ACTIVITY.data.history=null');
+  assert.equal(c.run('gameActivityContent().count'),44);
+  assert.match(c.run('gameActivityPanelContent()'),/Статистика временно недоступна/);
+});

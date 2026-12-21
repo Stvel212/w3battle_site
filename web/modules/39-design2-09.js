@@ -1,4 +1,4 @@
-const GAME_ACTIVITY = {players:null,checked:0,loading:false,started:false,data:null,panel:null,anchor:null,pinned:false,closeTimer:null,suppressFocus:false};
+const GAME_ACTIVITY = {period:7,day:null,players:null,checked:0,loading:false,started:false,data:null,panel:null,anchor:null,pinned:false,closeTimer:null,suppressFocus:false};
 const ACTIVITY_LABELS = {
   ru:['в игре','Игроки в матчах, ожидающих результата','Данные временно недоступны'],
   en:['in game','Players in matches awaiting results','Data temporarily unavailable'],
@@ -51,39 +51,137 @@ function gameActivityHtml(){
   const v=gameActivityContent();
   return `<button type="button" class="game-activity${v.fresh?' is-current':''}" data-game-activity aria-haspopup="dialog" aria-expanded="false" aria-controls="game-activity-popover" aria-label="${esc(v.count+' '+v.caption+' · '+v.title)}">${v.html}</button>`;
 }
-function activityDayLabel(day){
-  return `${new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'long',timeZone:'Europe/Moscow'}).format(new Date(day.date+'T12:00:00Z'))}: ${day.games}`;
-}
-function activityHistory(){
+// A 30-day view compares each day with the day 30 days earlier. The day
+// boundaries are set by the server, independently of the visitor's time zone.
+function activityHistory(period=GAME_ACTIVITY.period) {
   const h=GAME_ACTIVITY.data?.history;
-  return h&&['today','yesterday','week'].every(k=>activityCount(h[k]))&&Array.isArray(h.days)&&h.days.length===7&&
-    h.days.every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&Number.isFinite(Date.parse(d.date))&&activityCount(d.games))?h:null;
+  const valid=d=>d && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Date.parse(d.date)) && activityCount(d.games);
+  if(!h || ![7,14,30].includes(period))return null;
+  const series=h.series;
+  if(Array.isArray(series) && series.length===60 && series.every((d,i)=>valid(d) &&
+      (!i || Date.parse(d.date)-Date.parse(series[i-1].date)===86400000))){
+    const days=series.slice(-period),previous=series.slice(-2*period,-period);
+    const sum=rows=>rows.reduce((n,row)=>n+row.games,0);
+    return {period,days,previous,total:sum(days),prior:sum(previous),today:days.at(-1).games,yesterday:days.at(-2).games};
+  }
+  // Old snapshots can still be in cache during a rollout.
+  if(Array.isArray(h.days)&&h.days.length===7&&h.days.every(valid)&&['today','yesterday','week'].every(k=>activityCount(h[k])))
+    return {period:7,days:h.days,previous:[],total:h.week,prior:null,today:h.today,yesterday:h.yesterday};
+  return null;
+}
+const activityFormats=new Map();
+function activityDate(day,options){
+  const locale=loc(),key=locale+JSON.stringify(options);
+  if(!activityFormats.has(key))activityFormats.set(key,new Intl.DateTimeFormat(locale,{...options,timeZone:'Europe/Moscow'}));
+  return activityFormats.get(key).format(new Date(day.date+'T12:00:00Z')).replace(/\.$/,'');
+}
+function activityPeriodLabel(n){
+  return activityText(`за ${n} дней`,`last ${n} days`);
+}
+function activityComparison(value,prior) {
+  if(!activityCount(prior)||!prior)return '';
+  const percent=Math.round((value-prior)*100/prior);
+  if(!percent)return '';
+  return `<span class="activity-delta${percent<0?' is-down':''}">${percent<0?'▼':'▲'} ${Math.abs(percent)}%</span>`;
 }
 function activityChart(h){
-  if(!h)return `<p class="activity-chart-empty">${activityText('Статистика временно недоступна','Statistics temporarily unavailable')}</p>`;
-  const max=Math.max(1,...h.days.map(d=>d.games)),points=h.days.map((d,i)=>({x:7+i*45.5,y:54-d.games/max*40}));
-  const line=points.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
-  return `<div class="activity-chart"><svg viewBox="0 0 287 66" aria-label="${esc(activityText('Начавшиеся игры за 7 дней, по Москве','Games started over 7 days, Moscow time'))}">
-    <path class="activity-chart-area" d="M${line.join(' L')} L280,64 L7,64 Z"/><polyline class="activity-chart-line" points="${line.slice(0,6).join(' ')}"/><polyline class="activity-chart-line is-today" points="${line.slice(5).join(' ')}"/>
-    ${points.map((p,i)=>`<g tabindex="0" role="img" class="activity-point" data-activity-point="${i}" data-activity-focus="day-${i}" data-label="${esc(activityDayLabel(h.days[i]))}" aria-label="${esc(activityDayLabel(h.days[i]))}"><circle class="activity-point-hit" cx="${p.x}" cy="${p.y}" r="13"/><circle class="activity-point-dot${i===6?' is-today':''}" cx="${p.x}" cy="${p.y}" r="3"/></g>`).join('')}
-    </svg><span class="activity-chart-tip" role="tooltip" hidden></span></div>`;
+  if(!h)return `<div class="activity-chart-empty">${activityText('Статистика временно недоступна','Statistics temporarily unavailable')}</div>`;
+  const {days,previous,period:n}=h;
+  const peak=Math.max(1,...days.concat(previous).map(d=>d.games));
+  const step=292/(n-1),x=i=>+(6+i*step).toFixed(2),y=d=>+(61-51*d.games/peak).toFixed(2);
+  const pts=rows=>rows.map((d,i)=>x(i)+','+y(d));
+  const line=pts(days),label=activityText('Начавшиеся игры по дням, МСК. Пунктиром показан предыдущий период.','Game starts by day, Moscow time. Dashed line shows the previous period.');
+  return `<div class="activity-chart"><svg viewBox="0 0 304 83" preserveAspectRatio="none" role="group" aria-label="${esc(label)}">
+    <path class="activity-chart-area" d="M${line.join(' L')} L298,61 L6,61 Z"/>
+    ${previous.length?`<polyline class="activity-chart-line is-previous" points="${pts(previous).join(' ')}"/>`:''}
+    <polyline class="activity-chart-line" points="${line.slice(0,-1).join(' ')}"/>
+    <polyline class="activity-chart-line is-today" points="${line.slice(-2).join(' ')}"/>
+    ${days.map((d,i)=>{
+      const cx=x(i),cy=y(d),last=i===n-1,showTick=n===7 || last || (n===14?i%2===1:i%7===1);
+      const tick=n===7?activityDate(d,{weekday:'short'}):String(+d.date.slice(-2));
+      const left=i?cx-step/2:0,right=last?304:cx+step/2;
+      const desc=activityDate(d,{weekday:'short',day:'numeric',month:'long'})+': '+d.games;
+      return `<g tabindex="${last?0:-1}" role="button" class="activity-point${last?' is-today':''}" data-activity-point="${i}" data-activity-focus="day-${i}" aria-label="${esc(desc)}">
+        <line x1="${cx}" x2="${cx}" y1="${cy}" y2="62"/>
+        <circle class="activity-point-dot" cx="${cx}" cy="${cy}" r="${last?3.5:n===7?3:n===14?2.6:1.9}"/>
+        ${showTick?`<text class="activity-tick" x="${cx}" y="77">${esc(tick[0].toLocaleUpperCase()+tick.slice(1))}</text>`:''}
+        ${n>7?`<text class="activity-date" x="${Math.max(28,Math.min(cx,276))}" y="77">${esc(activityDate(d,{day:'numeric',month:'short'}))}</text>`:''}
+        <rect x="${left}" y="0" width="${right-left}" height="83" fill="transparent"/>
+      </g>`;
+    }).join('')}
+  </svg></div>`;
+}
+function activityReadout(v,h,index){
+  const day=h?.days[index];
+  if(day){
+    const games=activityText(activityNoun(day.games,['игра','игры','игр']),day.games===1?'game':'games');
+    const people=activityCount(day.players)?day.players:'—',prior=h.previous[index]?.games;
+    const when=activityText(({7:'неделю назад',14:'2 недели назад',30:'30 дней назад'})[h.period],h.period+'d ago');
+    const mean=Number.isFinite(day.avg_minutes)&&day.avg_minutes>0?Math.max(1,Math.round(day.avg_minutes)):null;
+    const date=activityDate(day,{weekday:'short',day:'numeric',month:'short'});
+    return `<div class="activity-current"><div><strong>${day.games}</strong><span>${games} · ${esc(date)}</span></div>
+      <div><strong>${people}</strong><span>${activityText(activityNoun(people,['игрок','игрока','игроков']),people===1?'player':'players')}</span></div></div>
+      <div class="activity-info"><span>${activityComparison(day.games,prior)}${when} ${prior??'—'}</span><span>${mean?activityText(`игра ~${mean} мин`,`~${mean} min/game`):activityText('Нет длительности','No duration')}</span></div>`;
+  }
+  const players=v.fresh?GAME_ACTIVITY.players:'—',count=GAME_ACTIVITY.data?.matches;
+  const games=v.fresh&&activityCount(count)?count:'—',wait=v.lobby;
+  const waiting=wait===null?activityText('Лобби: нет свежих данных','Lobby: no recent data'):
+    activityText(`${wait} ${activityNoun(wait,['ждёт','ждут','ждут'])} в лобби`,`${wait} waiting in lobby`);
+  return `<div class="activity-current"><div><strong>${players}</strong><span>${activityText(activityNoun(players,['игрок в игре','игрока в игре','игроков в игре']),players===1?'player in game':'players in game')}</span></div>
+    <div><strong>${games}</strong><span>${activityText(activityNoun(games,['игра идёт','игры идут','игр идёт']),games===1?'game running':'games running')}</span></div></div>
+    <div class="activity-info"><span>${esc(waiting)}</span></div>`;
+}
+function activityDurationParts(days){
+  const keys=['long','medium','short'];
+  if(!days?.length||!days.every(d=>keys.every(k=>activityCount(d[k]))))return null;
+  const values=keys.map(k=>days.reduce((s,d)=>s+d[k],0)),total=values.reduce((s,v)=>s+v,0);
+  if(!total)return null;
+  // Allocate the remaining percentage points to the largest remainders.
+  const percentages=values.map(v=>Math.floor(100*v/total));
+  const order=[0,1,2].sort((a,b)=>(100*values[b]%total)-(100*values[a]%total));
+  const rest=100-percentages.reduce((s,v)=>s+v,0);
+  for(let i=0;i<rest;i++)percentages[order[i]]++;
+  return {values,total,percentages};
+}
+function activityDurations(h,index){
+  const day=h?.days[index],stats=activityDurationParts(day?[day]:h?.days);
+  const text=day?activityDate(day,{weekday:'short',day:'numeric',month:'short'}):activityPeriodLabel(h?.period||7);
+  const labels=[activityText('Долгие, 45+ мин','Long, 45+ min'),activityText('Средние, 30–45 мин','Medium, 30–45 min'),activityText('Быстрые, до 30 мин','Short, under 30 min')];
+  const note=activityText('Только подтверждённые матчи с известной длительностью','Only confirmed matches with known durations');
+  return `<div class="activity-duration-title" title="${esc(note)}">${activityText('Длина игр','Game length')} · ${esc(text)}</div>
+    <div aria-hidden="true" class="activity-strip">${stats?stats.values.map((n,i)=>n?`<i class="activity-kind-${i}" style="flex-grow:${n}"></i>`:'').join(''):''}</div>
+    ${stats?labels.map((label,i)=>`<div class="activity-length activity-kind-${i}"><i></i><span>${label}</span><b>${stats.values[i]}</b><span>${stats.percentages[i]}%</span></div>`).join(''):
+      `<div class="activity-length-empty">${activityText('Пока нет игр с известной длительностью','No games with a known duration yet')}</div>`}`;
 }
 function gameActivityPanelContent(){
-  const v=gameActivityContent(),d=GAME_ACTIVITY.data,h=v.fresh?activityHistory():null,{bots,lobby}=v;
-  const versions=bots?new Set(bots.map(b=>activityVersion(b.title)).filter(Boolean)):null;
-  const version=bots?(versions.size===1?[...versions][0]:null):v.fresh&&lobby!==null?activityVersion(d?.map_title):null;
-  const breakdown=bots?`<div class="activity-bots">${bots.map(b=>{
+  const v=gameActivityContent(),h=v.fresh?activityHistory():null,{bots,lobby}=v,n=h?.period||7;
+  const versions=new Set(bots?.map(b=>activityVersion(b.title)).filter(Boolean));
+  const version=bots?(versions.size===1?[...versions][0]:null):v.fresh&&lobby!==null?activityVersion(GAME_ACTIVITY.data?.map_title):null;
+  const hosts=bots?`<div class="activity-bots">${bots.map(b=>{
     const ver=versions.size>1?activityVersion(b.title):null;
     return `<span><b>${b.name}</b> · ${b.count??esc(activityText('Нет данных','No data'))}${ver?' · v'+esc(ver):''}</span>`;
   }).join('')}</div>`:'';
-  const players=v.fresh?GAME_ACTIVITY.players:'—',matches=v.fresh&&activityCount(d?.matches)?d.matches:'—';
-  const waiting=lobby===null?activityText('Лобби: нет свежих данных','Lobby: no recent data'):activityText(`${lobby} ${lobby===1?'ждёт':'ждут'} в лобби`,`${lobby} waiting in lobby`);
-  return `<div class="activity-popover-head"><span class="activity-brand">W3BATTLE<span>.NET</span></span><span class="activity-online"><i aria-hidden="true"></i>${v.count} ${esc(v.caption)}</span><button type="button" class="activity-close" data-activity-close data-activity-focus="close" aria-label="${esc(activityText('Закрыть','Close'))}">×</button></div>
-    <div class="activity-live"><div class="activity-current"><div><strong>${players}</strong><span>${activityText(activityNoun(players,['игрок в игре','игрока в игре','игроков в игре']),'players in game')}</span></div><div><strong>${matches}</strong><span>${activityText(activityNoun(matches,['игра идёт','игры идут','игр идёт']),'games running')}</span></div></div><div class="activity-waiting">${esc(waiting)}</div>${breakdown}${activityChart(h)}<div class="activity-chart-caption">${activityText('Игры за 7 дней · МСК','Games over 7 days · Moscow time')}</div></div>
+  const tabs=[7,14,30].map(period=>`<button type="button" data-activity-period="${period}" data-activity-focus="period-${period}"
+    aria-label="${esc(activityPeriodLabel(period))}" aria-pressed="${n===period}"${period>7&&!h?.previous.length?' disabled':''}>${period}${activityText('д','d')}</button>`).join('');
+  const totals=[[h?.today,activityText(activityNoun(h?.today,['игра сегодня','игры сегодня','игр сегодня']),h?.today===1?'game today':'games today')],[h?.yesterday,activityText('вчера','yesterday')],[h?.total,activityPeriodLabel(n)]];
+  return `<div class="activity-live">
+    <svg class="activity-surface" aria-hidden="true" viewBox="0 0 336 240" preserveAspectRatio="none">
+      <defs><linearGradient id="activity-green" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#10352f"/><stop offset=".62" stop-color="#155b49"/><stop offset="1" stop-color="#1c795e"/></linearGradient></defs>
+      <path d="M1 59 Q1 44 16 44 H174 C199 44 196 1 220 1 H320 Q335 1 335 16 V224 Q335 239 320 239 H16 Q1 239 1 224 Z" fill="url(#activity-green)" stroke="#398b78" stroke-width="1.15"/>
+    </svg>
+    <div class="activity-popover-head"><div class="activity-tabs" role="group" aria-label="${activityText('Период','Period')}">${tabs}</div>
+      <button type="button" class="activity-online" data-activity-close data-activity-focus="close" aria-label="${esc(v.count+' '+v.caption+' · '+activityText('Закрыть статистику','Close statistics'))}"><i aria-hidden="true"></i>${v.count} ${esc(v.caption)}</button></div>
+    <div class="activity-readout" aria-live="polite">${activityReadout(v,h,-1)}</div>${activityChart(h)}
+  </div>
+  <div class="activity-summary">
     <div class="activity-map"><strong>SURVIVAL CHAOS REBORN</strong>${version?`<span>v${esc(version)}</span>`:''}</div>
-    <div class="activity-totals">${[['today',activityText('игр сегодня','games today')],['yesterday',activityText('вчера','yesterday')],['week',activityText('за 7 дней','over 7 days')]].map(([key,label])=>`<div><strong>${h?h[key]:'—'}</strong><span>${label}</span></div>`).join('')}</div>
-    <a class="activity-map-link" href="${href('map')}" data-activity-focus="map">${activityText('Карта и обновления','Map & updates')} <span aria-hidden="true">→</span></a>`;
+    <div class="activity-totals">${totals.map(([value,label],i)=>`<div><div><strong>${value??'—'}</strong>${i===2?activityComparison(value,h?.prior):''}</div><span>${label}</span></div>`).join('')}</div>
+    <div class="activity-durations">${activityDurations(h,-1)}</div>
+    ${hosts}
+    <a class="activity-map-link" href="${href('map')}" data-activity-focus="map">${activityText('Карта на W3Battle','Map on W3Battle')} <span aria-hidden="true">→</span></a>
+  </div>`;
 }
+
 function gameActivityPosition(){
   const {panel,anchor}=GAME_ACTIVITY;if(!panel||panel.hidden||!anchor)return;
   if(!anchor.isConnected){gameActivityClose();return;}
@@ -92,26 +190,99 @@ function gameActivityPosition(){
   const top=r.bottom+h+gap<=innerHeight?r.bottom+gap:Math.max(gap,r.top-h-gap);
   panel.style.left=left+'px';panel.style.top=Math.min(top,Math.max(gap,innerHeight-h-gap))+'px';
 }
+function activityCountUp(panel,from=[]){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const items=Array.from(panel.querySelectorAll('strong'),(el,i)=>({el,target:Number(el.textContent),start:from[i]||0}))
+    .filter(({target,start})=>Number.isSafeInteger(target)&&target!==start);
+  if(!items.length)return;
+  const began=performance.now(),ms=from.length?220:480;
+  function tick(now){
+    const t=Math.max(0,Math.min(1,(now-began)/ms)),ease=1-(1-t)**3;
+    if(!panel.isConnected||panel.hidden||!items[0].el.isConnected)return;
+    for(const {el,target,start} of items)el.textContent=String(Math.round(start+(target-start)*ease));
+    if(t<1)requestAnimationFrame(tick);
+  }
+  tick(began);
+}
+function bindActivityChart(panel,h){
+  const graph=panel.querySelector('.activity-chart');
+  if(!graph||!h)return;
+  const points=[...graph.querySelectorAll('[data-activity-point]')],readout=panel.querySelector('.activity-readout');
+  const duration=panel.querySelector('.activity-durations');
+  let chosen=-1,keyboard=false;
+  function show(index,animate=true){
+    if(chosen===index)return;
+    points[chosen]?.classList.remove('is-picked');
+    chosen=index;
+    GAME_ACTIVITY.day=h.days[index]?.date;
+    points[index]?.classList.add('is-picked');
+    graph.classList.toggle('has-picked',index>=0);
+    const from=[...readout.querySelectorAll('strong')].map(el=>Number(el.textContent));
+    readout.innerHTML=activityReadout(gameActivityContent(),h,index);
+    duration.innerHTML=activityDurations(h,index);
+    if(animate)activityCountUp(readout,from);
+  }
+  const index=h.days.findIndex(day=>day.date===GAME_ACTIVITY.day);
+  if(index<0)GAME_ACTIVITY.day=null;
+  show(index,false);
+  const moveFocus=i=>{
+    points.forEach((p,j)=>p.tabIndex=i===j?0:-1);
+    points[i].focus({preventScroll:true});
+  };
+  points.forEach((point,i)=>{
+    point.onpointerenter=e=>{if(e.pointerType!=='touch'){keyboard=false;show(i);}};
+    point.onfocus=()=>{keyboard=point.matches(':focus-visible');show(i);};
+    point.onkeydown=e=>{
+      keyboard=true;
+      const next={ArrowLeft:Math.max(i-1,0),ArrowRight:Math.min(i+1,points.length-1),Home:0,End:points.length-1};
+      if(Object.hasOwn(next,e.key)){e.preventDefault();moveFocus(next[e.key]);}
+      if(e.key===' '||e.key==='Enter'){e.preventDefault();show(chosen===i?-1:i);}
+    };
+  });
+  graph.onfocusout=e=>{if(!graph.contains(e.relatedTarget)){keyboard=false;show(-1);}};
+  graph.onpointerleave=e=>{if(e.pointerType!=='touch'&&!keyboard)show(-1);};
+  function finger(e){
+    if(e.pointerType!=='touch')return;
+    const r=graph.getBoundingClientRect();
+    const i=Math.round(((e.clientX-r.left)*304/r.width-6)*(points.length-1)/292);
+    keyboard=false;show(Math.min(points.length-1,Math.max(0,i)));
+  }
+  graph.onpointerdown=finger;
+  graph.onpointermove=finger;
+  panel.onpointerdown=e=>{if(!graph.contains(e.target))show(-1);};
+}
 function gameActivityRenderPanel(){
-  const p=GAME_ACTIVITY.panel;if(!p||p.hidden)return;const html=gameActivityPanelContent();
-  p.setAttribute('aria-label',activityText('Активность хост-бота','Host-bot activity'));
-  if(p.innerHTML!==html){
-    const key=p.contains(document.activeElement)?document.activeElement.dataset.activityFocus:null;p.innerHTML=html;
+  const p=GAME_ACTIVITY.panel;if(!p||p.hidden)return;
+  p.setAttribute('aria-label',activityText('Активность хост-ботов','Host bot activity'));
+  const html=gameActivityPanelContent();
+  if(p.activityMarkup!==html || p.activityData!==GAME_ACTIVITY.data){
+    const key=p.contains(document.activeElement)?document.activeElement.dataset.activityFocus:null;
+    const opening=!p.activityMarkup,oldPeriod=p.querySelector('[aria-pressed="true"]')?.dataset.activityPeriod;
+    const scroll=p.scrollTop;
+    p.innerHTML=html;p.activityMarkup=html;p.activityData=GAME_ACTIVITY.data;
     p.querySelector('[data-activity-close]').onclick=()=>gameActivityClose(true);
     p.querySelector('.activity-map-link').onclick=()=>gameActivityClose();
-    const tip=p.querySelector('.activity-chart-tip');
-    p.querySelectorAll('[data-activity-point]').forEach(point=>{
-      const show=()=>{tip.textContent=point.dataset.label;tip.hidden=false;
-        const box=point.closest('.activity-chart').getBoundingClientRect(),r=point.getBoundingClientRect();
-        tip.style.left=Math.max(0,Math.min(box.width-tip.offsetWidth,r.x+r.width/2-box.x-tip.offsetWidth/2))+'px';tip.style.top=(r.bottom-box.top+8)+'px';};
-      point.onpointerenter=show;point.onfocus=show;point.onpointerleave=()=>tip.hidden=true;point.onblur=()=>tip.hidden=true;
+    p.querySelectorAll('[data-activity-period]').forEach(button=>button.onclick=()=>{
+      const period=Number(button.dataset.activityPeriod);
+      if(![7,14,30].includes(period))return;
+      GAME_ACTIVITY.period=period;GAME_ACTIVITY.day=null;
+      gameActivityRenderPanel();
     });
-    if(key)p.querySelector(`[data-activity-focus="${key}"]`)?.focus();
-  }gameActivityPosition();
+    p.onpointerdown=null;
+    bindActivityChart(p,activityHistory());
+    if(opening||oldPeriod!==String(GAME_ACTIVITY.period)){
+      if(!GAME_ACTIVITY.day)activityCountUp(p.querySelector('.activity-readout'));
+      activityCountUp(p.querySelector('.activity-totals'));
+    }
+    if(key)p.querySelector(`[data-activity-focus="${key}"]`)?.focus({preventScroll:true});
+    p.scrollTop=opening?0:scroll;
+  }
+  gameActivityPosition();
 }
+
 function gameActivityClose(restore=false){
   clearTimeout(GAME_ACTIVITY.closeTimer);const anchor=GAME_ACTIVITY.anchor;
-  if(GAME_ACTIVITY.panel)GAME_ACTIVITY.panel.hidden=true;anchor?.setAttribute('aria-expanded','false');GAME_ACTIVITY.anchor=null;GAME_ACTIVITY.pinned=false;
+  GAME_ACTIVITY.day=null;if(GAME_ACTIVITY.panel){GAME_ACTIVITY.panel.hidden=true;GAME_ACTIVITY.panel.activityMarkup=null;}anchor?.setAttribute('aria-expanded','false');GAME_ACTIVITY.anchor=null;GAME_ACTIVITY.pinned=false;
   if(restore&&anchor?.isConnected){GAME_ACTIVITY.suppressFocus=true;anchor.focus();GAME_ACTIVITY.suppressFocus=false;}
 }
 function gameActivityScheduleClose(){

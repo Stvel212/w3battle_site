@@ -508,3 +508,10 @@ test('date formatters are made once for a language, a zone and a set of fields',
   c.run('lang = "de"');
   assert.equal(when(at, {}, 'Europe/Moscow'), '17. Dez., 18:05 UTC (21:05)');
 });
+
+test("the match history's version list names a version once, whoever reported it, newest first, fixes above their patch", async () => {
+  const app = await client();
+  const shown = app.get('verShown')(['1.59a', '3SurvivalChaosRebornv1_59afix7', '1.59b', '3SurvivalChaosRebornv1_59b', '', null, '1.59a_fix5',
+    'vivalChaosRebornv1_59bfix1', '1.59c', '3SurvivalChaosRebornv1_59c', '1.59a fix6', '1.59c']);
+  assert.deepEqual([...shown], ['1.59c', '1.59b fix1', '1.59b', '1.59a fix7', '1.59a fix6', '1.59a fix5', '1.59a']);
+});

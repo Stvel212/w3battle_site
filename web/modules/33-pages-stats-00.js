@@ -23,3 +23,6 @@ function verOptions(list) {
 }
 // Map versions of the knowledge base, newest first; fixes of one patch by their number.
 const verSorted = (list) => [...list].sort((a, b) => verCmp(verKey(a), verKey(b)) || (+(/fix(\d+)/i.exec(b) || [])[1] || 0) - (+(/fix(\d+)/i.exec(a) || [])[1] || 0));
+// The versions of a list of games as they are shown, once each: the bot ("1.59c") and W3Champions
+// ("3SurvivalChaosRebornv1_59c") name the same map differently.
+const verShown = (list) => verSorted(new Set([...new Set(list.filter(Boolean))].map(verLabel)));

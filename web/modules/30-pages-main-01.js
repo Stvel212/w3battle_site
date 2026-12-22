@@ -51,8 +51,8 @@ pages.matches = async function() {
     return;
   }
   function fillVersions() {
-    const vers = [...new Set(MS.list.map((m) => m.ver).filter(Boolean))].sort().reverse();
-    $("#mv").innerHTML = `<option value="">${t("matches.allVer")}</option>` + vers.map((v) => `<option value="${esc(v)}">${esc(verLabel(v))}</option>`).join(""), $("#mv").value = MF.ver;
+    const vers = verShown(MS.list.map((m) => m.ver));
+    $("#mv").innerHTML = `<option value="">${t("matches.allVer")}</option>` + vers.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join(""), $("#mv").value = MF.ver;
   }
   let rMin = 1400, rMax = 1700;
   function setupRange() {
@@ -84,7 +84,7 @@ pages.matches = async function() {
   function filtered() {
     const s = MF.q.trim().toLowerCase(), ref = gameRefOf(s), want = MF.races.filter(Boolean), rows = MS.list.filter((m) => {
       if (MF.kind === "custom" ? m.src !== "custom" : m.src === "custom" || !inPool(m)) return !1;
-      if (MF.status && m.status !== MF.status || MF.ver && m.ver !== MF.ver || MF.stats && !m.hasStats) return !1;
+      if (MF.status && m.status !== MF.status || MF.ver && verLabel(m.ver) !== MF.ver || MF.stats && !m.hasStats) return !1;
       if (want.length) {
         const pool = m.races.slice();
         for (const r of want) {

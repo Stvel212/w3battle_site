@@ -77,9 +77,7 @@ so a fast connection hides what a slow one shows.
   first frame was tried: the phone's first frame came 0.4 s earlier and its score did not change; the
   computer's score fell from 97 to 84 (blocking time 50 -> 280 ms, CLS 0.018 -> 0.062), because the sheet's
   application and the page's filling then happen in front of the visitor and are counted.
-  (On 22 November 2026 that split is still what the site runs: `tools/critical-css.mjs`, the `link data-styles`
-  line and the gate in `web/new-design/bootstrap.js`. Its removal is ready in the branch `perf-styles-revert`
-  and waits for the owner's word. Do not build on the split.)
+  (The split stayed on the site from 22 November until its removal in December 2026.)
 - PageSpeed's "unused CSS 74 KiB" and "unused JavaScript 209 KiB" are other pages' rules and code, not dead
   weight (the home page uses 68 KB of the 401 KB sheet). They stay until code is loaded by page, which means
   rewriting how the modules share one scope. They do not lower the score.

@@ -479,3 +479,32 @@ test("the site's view of a day gives the client the same game as the whole docum
   assert.equal(plain(normFull(view.matches[0])).tl.e.length, 2);
   assert.deepEqual(plain(normFull(view.matches[1])).players[0].w3c, [1503, -10]);
 });
+
+test('the home page\'s numbers over the history are those of a plain count, counted in parts and once for a list', async () => {
+  const c = await client();
+  const vers = ['1.59a', '1.59b', '3SurvivalChaosRebornv1_59afix7', 'vivalChaosRebornv1_59bfix1', '', null];
+  const games = Array.from({ length: 5000 }, (_, i) => ({ ver: vers[i % 6], dur: i % 7 ? 60000 * (20 + i % 30) : null,
+    players: [{ tag: 'Name#' + i % 900 }, { tag: 'NAME#' + i % 900 }, { tag: null }] }));
+  // The clock moves at every look, so the count pauses as often as it can.
+  let now = 0, pauses = 0;
+  c.context.Date = class extends Date { static now() { return now += 100; } };
+  c.context.setTimeout = (run) => { pauses++; return setImmediate(run); };
+  const counting = c.get('homeFacts')(games);
+  assert.ok(counting === c.get('homeFacts')(games), 'the page asks several times as it opens');
+  const facts = plain(await counting), key = c.get('verKey');
+  const inPatch = games.filter(m => key(m.ver) === '1.59b'), timed = inPatch.filter(m => m.dur);
+  assert.deepEqual(facts, { patch: '1.59b', players: 900, games: inPatch.length, average: timed.reduce((a, m) => a + m.dur, 0) / timed.length });
+  assert.equal(pauses, 25);
+  assert.deepEqual(plain(await c.get('homeFacts')([])), { patch: '1.59a', players: 0, games: 0, average: null });
+});
+
+test('date formatters are made once for a language, a zone and a set of fields', async () => {
+  const c = await client();
+  const when = c.get('fmtWhen'), at = Date.UTC(2026, 11, 17, 18, 5);
+  when(at, {}, 'Asia/Seoul');
+  const made = c.get('TIME_FORMATS').size;
+  for (let i = 0; i < 60; i++) when(at + i * 60000, {}, 'Asia/Seoul');
+  assert.equal(c.get('TIME_FORMATS').size, made);
+  c.run('lang = "de"');
+  assert.equal(when(at, {}, 'Europe/Moscow'), '17. Dez., 18:05 UTC (21:05)');
+});

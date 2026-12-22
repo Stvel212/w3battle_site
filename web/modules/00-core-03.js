@@ -33,13 +33,22 @@ const DAY = 864e5, nowRef = () => Date.now(), MSK = "Europe/Moscow", MSK_OFF = 3
 const mskDay = (v) => { const ms = typeof v === "number" ? v : parseTimeC(v); return isNaN(ms) ? "" : mskShift(ms).toISOString().slice(0, 10); };
 // The viewer's own time zone, as the browser has it.
 const VIEW_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
+// Date formatters, one for each language, zone and set of fields. Making one costs far more than using it, and a
+// moment needs up to five: the chat's sixty lines made some 200 at every poll.
+const TIME_FORMATS = new Map();
+function timeFormat(fields, zone) {
+  const key = loc() + "|" + zone + "|" + JSON.stringify(fields);
+  let f = TIME_FORMATS.get(key);
+  if (!f) TIME_FORMATS.set(key, f = new Intl.DateTimeFormat(loc(), { ...fields, timeZone: zone }));
+  return f;
+}
 // A moment in UTC, and in brackets the viewer's own time; the brackets carry the date when the viewer's day is another,
 // and are left out for a viewer on UTC. opts: date (false: the clock only), year, long (the month in full), sec, num (dd.mm).
 function fmtWhen(ms, opts = {}, tz = VIEW_TZ) {
   if (ms == null || ms === "" || isNaN(ms)) return "—";
   const d = new Date(+ms), clock = { hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...(opts.sec ? { second: "2-digit" } : {}) };
   const day = opts.num ? { day: "2-digit", month: "2-digit" } : { day: "numeric", month: opts.long ? "long" : "short", ...(opts.year ? { year: "numeric" } : {}) };
-  const f = (o, zone) => new Intl.DateTimeFormat(loc(), { ...o, timeZone: zone }).format(d);
+  const f = (o, zone) => timeFormat(o, zone).format(d);
   const utc = f(opts.date === false ? clock : { ...day, ...clock }, "UTC") + " UTC";
   const key = (zone) => f({ year: "numeric", month: "2-digit", day: "2-digit", ...clock }, zone);
   if (key(tz) === key("UTC")) return utc;

@@ -46,9 +46,8 @@ async function d2HomeExtras(poolOnly = false) {
     b && (b.innerHTML = errorBox());
   });
   }
-  let ms = [];
   try {
-    ms = (await loadMatches(true)).filter(inPool), await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);
+    await loadMatches(true), await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);
   } catch {
   }
   route.current !== "home" || !D2.on || ((async function seasonBox() {

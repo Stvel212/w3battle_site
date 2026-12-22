@@ -60,6 +60,13 @@ so a fast connection hides what a slow one shows.
 - **The home page works over the whole match history.** Anything done per game there must be linear: a lookup
   in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
   remembered per list).
+- **Linear is not enough: the history grows by some 400 games a day** (7,385 on 22 November 2026, 20,013 a month
+  later). Counting it in one go became the page's longest task (0.4 s on PageSpeed's computer; computer score 79,
+  phone 90). Count over the whole history in short parts with a pause between them (`countHomeFacts`), once for a
+  list, and only for a block that is on the page: the home page counted every player's races and the races' table
+  for blocks the new design does not have.
+- **Do not make `Intl.DateTimeFormat` objects per line.** Use `fmtWhen` / `timeFormat`, which keep them: the chat
+  made some 200 at every poll (45-65 ms on a processor slowed twice).
 - **Do not read the layout right after writing it** (`scrollHeight`, `getBoundingClientRect`, `offsetWidth`
   after `innerHTML`). Measure in `requestAnimationFrame` (`chatToEnd`, `d2FitChat`).
 - **No smooth scrolling when a list is first filled**: PageSpeed could not measure the page at all (NO_LCP).

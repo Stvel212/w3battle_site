@@ -1,4 +1,31 @@
 const pages = {};
+// The numbers at the top of the home page, over the whole history: the current patch (the newest version in the
+// games, fixes counted to their patch), the players of both platforms with at least one game, and the games and
+// their average length in the patch. The history grows by some 400 games a day, and counted in one go it held the
+// page longer every week (a 0.4 s task on PageSpeed's computer at 20,000 games): it is counted in short parts with
+// a pause between them, and once for a list - the page asks several times as it opens.
+const HOME_FACTS = { of: null, facts: null }, HOME_FACTS_PART = 10;
+function homeFacts(games) {
+  if (HOME_FACTS.of !== games) HOME_FACTS.of = games, HOME_FACTS.facts = countHomeFacts(games);
+  return HOME_FACTS.facts;
+}
+async function countHomeFacts(games) {
+  const players = new Set(), versions = new Map(), patches = new Map();
+  let started = Date.now();
+  for (let i = 0; i < games.length; i++) {
+    if (i % 200 === 199 && Date.now() - started >= HOME_FACTS_PART) {
+      await new Promise((next) => setTimeout(next));
+      started = Date.now();
+    }
+    const m = games[i];
+    for (const p of m.players) p.tag && players.add(String(p.tag).toLowerCase());
+    if (!versions.has(m.ver)) versions.set(m.ver, verKey(m.ver));
+    const key = versions.get(m.ver), n = patches.get(key) || { games: 0, timed: 0, sum: 0 };
+    n.games++, m.dur && (n.timed++, n.sum += m.dur), patches.set(key, n);
+  }
+  const patch = verLatest([...versions.keys()]) || "1.59a", n = patches.get(patch);
+  return { patch, players: players.size, games: n ? n.games : 0, average: n && n.timed ? n.sum / n.timed : null };
+}
 pages.home = async function(poolOnly = false) {
   const poolAtStart=POOL.cur;
   if(!poolOnly){
@@ -34,26 +61,23 @@ pages.home = async function(poolOnly = false) {
     D2.on && d2HomeExtras(true);
   }
   try {
-    const [lb, all] = await Promise.all([loadLadderPool(POOL.cur, () => { route.current === "home" && pages.home(true); }), loadMatches(true)]), ms = all.filter(inPool),
-      // Today starts at 00:00 UTC (03:00 in UTC+3) and counts both sources apart.
-      dayStart = Math.floor((Date.now() + MSK_OFF) / DAY) * DAY - MSK_OFF, todays = all.filter((m) => m.t >= dayStart),
-      todayW3c = todays.filter((m) => matchPool(m) === "w3c").length, todayN = `${fmtInt(todayW3c)} · ${fmtInt(todays.length - todayW3c)}`, durs = ms.filter((m) => m.hasStats && m.dur).map((m) => m.dur), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, f = $("#facts");
+    const [lb, all] = await Promise.all([loadLadderPool(POOL.cur, () => { route.current === "home" && pages.home(true); }), loadMatches(true)]), ms = all.filter(inPool);
     if(poolAtStart!==POOL.cur)return;
-    // The current patch (the newest version in the games, fixes counted to their patch), the
-    // players of both platforms with at least one game, and the games and their average length in the patch.
-    const patch = verLatest(all.map((m) => m.ver)) || "1.59a", inPatch = all.filter((m) => verKey(m.ver) === patch), pDurs = inPatch.filter((m) => m.dur).map((m) => m.dur),
-      everyone = new Set(all.flatMap((m) => m.players.map((p) => String(p.tag || "").toLowerCase()).filter(Boolean))).size;
-    f && (f.innerHTML = `
-      <div><b>${esc(patch)}</b><span>${t("hero.f.patch")}</span></div>
-      <div><b>${fmtInt(everyone)}</b><span>${t("hero.f.players")}</span></div>
-      <div><b>${fmtInt(inPatch.length)}</b><span>${t("hero.f.patchGames")}</span></div><div><b>${pDurs.length ? Math.round(pDurs.reduce((a, b) => a + b, 0) / pDurs.length / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
+    const facts = $("#facts") && await homeFacts(all), f = $("#facts");
+    if(poolAtStart!==POOL.cur)return;
+    // A count over an older list may end after that over the newer one: only the newest is written.
+    facts && f && HOME_FACTS.of === all && (f.innerHTML = `
+      <div><b>${esc(facts.patch)}</b><span>${t("hero.f.patch")}</span></div>
+      <div><b>${fmtInt(facts.players)}</b><span>${t("hero.f.players")}</span></div>
+      <div><b>${fmtInt(facts.games)}</b><span>${t("hero.f.patchGames")}</span></div><div><b>${facts.average ? Math.round(facts.average / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
     const top = $("#h-top"), drawTop = () => {
       poolAtStart===POOL.cur && top && top.isConnected && (top.innerHTML = `<table class="lt lt-c">${ladderHead(!0)}<tbody>${ladderRows(lb.slice(0, 10), !0)}</tbody></table>`);
     };
-    drawTop(), loadMatches(!0).then((list) => {
+    // The new design's home page has no such table: the races of every player are not counted for nothing.
+    top && (drawTop(), loadMatches(!0).then((list) => {
       favRaces(list), drawTop();
     }).catch(() => {
-    });
+    }));
     let mode = store.get("hrec") || "stats";
     const recent = () => {
       const rec = $("#h-recent");
@@ -64,7 +88,7 @@ pages.home = async function(poolOnly = false) {
       }), rec.innerHTML = list.map((m) => matchCard(m)).join("") || '<div class="panel empty">—</div>';
     };
     recent();
-    const { R } = raceStats(ms), meta = Object.entries(R).filter(([, r]) => r.picks >= 3).sort((a, b) => b[1].wr - a[1].wr || b[1].picks - a[1].picks).slice(0, 6), mt = $("#h-meta");
+    const mt = $("#h-meta"), meta = !mt ? [] : Object.entries(raceStats(ms).R).filter(([, r]) => r.picks >= 3).sort((a, b) => b[1].wr - a[1].wr || b[1].picks - a[1].picks).slice(0, 6);
     mt && (mt.innerHTML = meta.length ? `<div class="bars">${meta.map(([c, r]) => `
       <a class="bar" href="${href("race", c)}">${icon(c, 24)}<div class="name"><span>${esc(codeName(c))}</span><span class="track"><i style="width:${r.wr}%"></i></span></div><span class="v">${fmtPct(r.wr)}</span></a>`).join("")}</div>` : `<div class="empty">${t("races.fewData")}</div>`);
     const hm = $("#h-me"), mine = POOL.cur === "ladder" && me() && lb.find((p) => sameTag(p.tag, me()));

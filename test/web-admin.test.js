@@ -230,3 +230,47 @@ test('moderators and admins manage streamer badges without granting staff access
   assert.equal((await grant('admin', false)).status, 200);
   assert.equal((await users()).find(u => u.bt === 'alice#1234').streamer, 0);
 });
+
+test('the log marks what the site wrote itself, filters it, and the overview keeps to the team\'s actions', async t => {
+  const env = await fixture(t), id = user => env.db.prepare('SELECT id FROM web_users WHERE battletag=?').get(user + '#1234').id;
+  const add = env.db.prepare('INSERT INTO web_audit(actor_id,game_id,action,target,details,created_at) VALUES(?,?,?,?,?,?)');
+  const put = (actor, action, target = '', details = '') => add.run(actor, 'survival-chaos', action, target, details, 1);
+  env.db.prepare(`INSERT INTO web_tournaments(id,creation_key,game_id,data,updated_at) VALUES(7,'key-7','survival-chaos',?,1)`).run(JSON.stringify({ title: 'Cup' }));
+  put(id('admin'), 'tour.create', 'key-7');
+  put(id('moderator'), 'report.resolved', 'bob#1234', '#1 ok');
+  put(null, 'balance.done', 'bob#1234', '22: trello dev');
+  put(null, 'season.started', '1');
+  for (let i = 0; i < 12; i++) put(null, 'match.corroborated_result', 'f'.repeat(31) + i.toString(16), '{"winner_slot":1}'), put(id('alice'), 'tour.join', '7');
+  const get = async path => (await call(env, '/admin/' + path, { user: 'moderator' })).json();
+  assert.deepEqual((await get('overview')).log.map(e => e.action), ['balance.done', 'report.resolved', 'tour.create']);
+  const all = await get('log');
+  assert.equal(all.total, 28);
+  assert.deepEqual([...new Set(all.log.filter(e => e.auto).map(e => e.action))], ['match.corroborated_result', 'season.started']);
+  assert.deepEqual(all.log.find(e => e.action === 'tour.create').tour, { id: 7, title: 'Cup' });
+  assert.equal(all.log.find(e => e.action === 'tour.join').tour.title, 'Cup');
+  assert.equal(all.log.find(e => e.action.startsWith('match.')).match, undefined, 'a game not found is no error');
+  assert.equal((await get('log?by=auto')).total, 13);
+  assert.equal((await get('log?by=people')).total, 15);
+  assert.equal((await get('log?by=people&kind=games')).total, 0);
+  assert.equal((await get('log?by=auto&kind=games')).total, 13);
+  assert.equal((await call(env, '/admin/log?by=nope', { user: 'moderator' })).status, 400);
+});
+
+test('a game\'s record in the log comes with its number and its players by slot', async t => {
+  const env = await fixture(t), match = 'a'.repeat(32);
+  env.db.exec('PRAGMA foreign_keys=OFF');
+  const row = (table, values) => {
+    // Every column the table insists on, so the record stands whatever else the table holds.
+    const columns = env.db.prepare(`PRAGMA table_info(${table})`).all().filter(c => c.name in values || (c.notnull && c.dflt_value === null && !(c.pk && c.type === 'INTEGER')));
+    env.db.prepare(`INSERT INTO ${table}(${columns.map(c => c.name)}) VALUES(${columns.map(() => '?')})`)
+      .run(...columns.map(c => values[c.name] ?? (c.type === 'INTEGER' ? 0 : 'f'.repeat(64))));
+  };
+  row('bot_games', { id: 'g1', ladder_match_id: match, game_number: 4585 });
+  for (const slot of [0, 1]) {
+    row('players', { id: 'p' + slot, battletag: `P${slot}#1234` });
+    row('match_players', { match_id: match, player_id: 'p' + slot, slot });
+  }
+  env.db.prepare(`INSERT INTO web_audit(action,target,details,created_at) VALUES('match.corroborated_result',?,'{}',1)`).run(match);
+  const { log } = await (await call(env, '/admin/log', { user: 'admin' })).json();
+  assert.deepEqual(log[0].match, { number: 4585, players: { 0: 'P0#1234', 1: 'P1#1234' } });
+});

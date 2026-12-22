@@ -13,8 +13,6 @@ async function adOverview(box) {
       <section class="panel mgbox"><div class="sec-h"><h2>${t("adm.tabs.staff")}</h2><a href="/admin/staff">${t("adm.manage")} →</a></div>
         <ul class="mgteam">${d.staff.map((x) => `<li>${adWho(x.bt)}${rolePill(x.role)}<span class="muted small">${x.seen ? fdate(x.seen) : ""}</span></li>`).join("")}</ul></section>
       <section class="panel mgbox"><div class="sec-h"><h2>${t("adm.lastActions")}</h2><a href="/admin/log">${t("adm.tabs.log")} →</a></div>
-        ${d.log.length ? `<ul class="mgfeed">${d.log.map((e) => {
-    return `<li><span>${adWho(e.by)} <b class="mgact a-${esc(e.action.split(".")[0])}">${esc(adActLabel(e.action))}</b> ${e.target ? adTarget(e) : ""}</span><span class="muted small">${fdate(e.at)}${e.details ? " · " + esc(adDetails(e)) : ""}</span></li>`;
-  }).join("")}</ul>` : `<p class="muted">${t("adm.logEmpty")}</p>`}</section>
+        ${logFeed(d.log)}</section>
     </div>`, adManualResults(box), adPools(box), adRanked(box), adAnnuls(box);
 }

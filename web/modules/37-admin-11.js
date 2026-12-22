@@ -1,15 +1,6 @@
 // Annulled games. Moderators and admins annul a game on its match page (with a reason) and
 // restore it there or from the list on the admin overview. The server replays
 // both ratings without the game, so cached ratings and match lists reload.
-// A logged game action names a match, a tournament's its tournament, a store item's edit the
-// item (its title is in the details), a Trello one the board, a changelog's the map version,
-// the auto-moderation's switch the platform,
-// the rules' edit the rules page, every other action (a report's too: the player reported) a player.
-const adTarget = (e) => e.action.startsWith("match.") ? `<a href="${href("match", e.target)}">${esc(e.target)}</a>`
-  : e.action.startsWith("tour.") ? `<a href="/tournament/${encodeURIComponent(e.target)}">#${esc(e.target)}</a>`
-  : /^store\.(create|edit)$/.test(e.action) ? `<a href="/admin/store">→</a>`
-  : /^(balance\.trello|changelog\.|punish\.auto_o)/.test(e.action) ? `<b>${esc(e.target)}</b>`
-  : e.action === "rules.save" ? `<a href="/moderation">→</a>` : e.action === "history.import" ? `<a href="/admin/moderation/history">→</a>` : adWho(e.target);
 const isAdmin = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.admin), canAnnul = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.moderator);
 function annulRefresh() {
   LB = null, POOL.lb = {};

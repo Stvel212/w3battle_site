@@ -737,7 +737,30 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .mgact.a-balance, .mgact.a-balance_role { color: #6cb6ff; }
 .mgact.a-name, .mgact.a-streamer, .mgact.a-lobby_admin { color: #c792ea; }
 .mgact.a-tierlist, .mgact.a-tiercard, .mgact.a-build { color: #7fd1b9; }
-.mgact.a-tour, .mgact.a-season_prizes { color: var(--gold); }
+.mgact.a-tour, .mgact.a-season { color: var(--gold); }
+.lgsys { color: var(--muted); font-weight: 600; }
+/* A record's details: each with its name, a moderator's answer on lines of its own with what it quotes set apart */
+.lgd { display: flex; flex-wrap: wrap; gap: 2px 14px; overflow-wrap: anywhere; }
+.lgp { min-width: 0; }
+.lgk, .lgt { color: var(--muted); }
+.lgans { flex-basis: 100%; }
+.lgans > span:not(.lgk) { white-space: pre-line; }
+.lgans .lgk { margin-right: 4px; }
+.lgq { display: block; quotes: none; margin-top: 3px; padding-left: 10px; border-left: 2px solid var(--line); color: var(--muted); }
+.lgq b { font-weight: 600; }
+.lgc { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; }
+.lgtable .mgwrap { max-width: 480px; }
+/* On a phone a record is one block, not a row to scroll sideways: who, what and whom in a line, the details under it */
+@media (max-width: 700px) {
+  .lgtable, .lgtable tbody { display: block; }
+  .lgtable thead { display: none; }
+  .lgtable tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .lgtable tr:last-child { border-bottom: 0; }
+  .lgtable td, html.d2 .lgtable td { padding: 0; border: 0; }
+  .lgtable td:empty { display: none; }
+  .lgtable td:first-child { flex-basis: 100%; color: var(--muted); }
+  .lgtable td.mgwrap { flex-basis: 100%; max-width: none; }
+}
 /* Artifacts: a row per level, the crafting path drawn over them */
 .labartsgrid { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 14px; align-items: start; }
 .labdock { position: sticky; top: 12px; width: auto; min-height: 120px; box-shadow: none; max-height: calc(100vh - 24px); }

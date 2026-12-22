@@ -15,6 +15,13 @@ function palette() {
   }).catch(() => {
   }), loadLadder().then(draw).catch(() => {
   });
+  // Games are found by their number in the match history. Only the pages that show games have read it: elsewhere it
+  // is read when a number is first typed.
+  let gamesAsked = !1;
+  const askGames = () => {
+    if (gamesAsked || !gameRefOf(input.value)) return;
+    gamesAsked = !0, loadMatches(!0).then(() => PAL && PAL.input === input && draw()).catch(() => { gamesAsked = !1; });
+  };
   function collect(q) {
     const s = q.trim().toLowerCase(), out = [], pagesL = ["home", "ladder", "matches", "races", "stats", "guide"].map((k) => ({ g: "page", label: t("nav." + k), href: "/" + (k === "home" ? "" : k) }));
     isStaff() && pagesL.push({ g: "page", label: t("adm.title"), href: "/admin" });
@@ -39,7 +46,7 @@ function palette() {
     wrap.remove(), PAL = null, prev && prev.focus && prev.focus();
   }
   input.addEventListener("input", () => {
-    sel = 0, draw();
+    sel = 0, draw(), askGames();
   }), input.addEventListener("keydown", (e) => {
     e.key === "ArrowDown" ? (e.preventDefault(), sel = Math.min(items.length - 1, sel + 1), draw()) : e.key === "ArrowUp" ? (e.preventDefault(), sel = Math.max(0, sel - 1), draw()) : e.key === "Enter" ? (e.preventDefault(), go(sel)) : e.key === "Escape" ? (e.preventDefault(), close()) : e.key === "Tab" && e.preventDefault();
   }), ul.addEventListener("click", (e) => {

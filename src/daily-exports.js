@@ -6,6 +6,7 @@ import { standIn, withScreborn } from "./screborn.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
 import { keepDay, keepSiteDay, keptDay, keptSiteDay, olderDay, refreshKeptDay } from "./export-store.js";
 import { siteView } from "./export-site-view.js";
+import { refreshHomeFacts } from "./home-facts.js";
 
 const history = `${visibleMatches}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
@@ -143,6 +144,10 @@ const revisionNow = async (db) => (await db.prepare("SELECT revision FROM export
 // The background refresh of the older days' kept documents (src/export-store.js): one day a call.
 export const refreshExports = (db, bucket) => refreshKeptDay(db, bucket,
   { index: () => index(db), day: async (day) => JSON.stringify(await daily(db, day)) });
+
+// The numbers at the top of the home page (src/home-facts.js), from the kept documents and the two newest days'.
+export const refreshFacts = (db, bucket) => refreshHomeFacts(bucket, { revision: () => revisionNow(db), index: () => index(db),
+  day: (day) => cached(db, new URL(exportRoot + day + ".json"), async () => JSON.stringify(await daily(db, day))) });
 
 // Today's and yesterday's documents are read at the current revision. An older day's comes from the
 // bucket as the refresh last left it, with no database read; a request that names a revision

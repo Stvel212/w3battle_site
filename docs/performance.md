@@ -57,14 +57,16 @@ so a fast connection hides what a slow one shows.
 
 ## 4. Code
 
-- **The home page works over the whole match history.** Anything done per game there must be linear: a lookup
-  in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
-  remembered per list).
-- **Linear is not enough: the history grows by some 400 games a day** (7,385 on 22 November 2026, 20,013 a month
-  later). Counting it in one go became the page's longest task (0.4 s on PageSpeed's computer; computer score 79,
-  phone 90). Count over the whole history in short parts with a pause between them (`countHomeFacts`), once for a
-  list, and only for a block that is on the page: the home page counted every player's races and the races' table
-  for blocks the new design does not have.
+- **The home page and the header do not read the match history** (`loadMatches`). It grows by some 400 games a day
+  (7,385 on 22 November 2026, 20,013 a month later), and for the four numbers of the page's top every visitor
+  downloaded all of it: 53 files, 4.3 MB, and the count was the page's longest task. The server counts them
+  (`/v1/home-facts`, `src/home-facts.js`: in the minute's sweep, once in ten minutes, from the days' stored
+  documents) and answers with a few hundred bytes. A number over the history that a page needs at open is counted there
+  the same way. The history is loaded by the pages that show games, and elsewhere on the visitor's action: the
+  first player's card under the mouse (`hoverCard`), a game's number typed in the search (`palette`).
+- **Pages that work over the whole history** (matches, ladder, statistics): anything done per game must be linear,
+  a lookup in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
+  remembered per list), and only for a block that is on the page.
 - **Do not make `Intl.DateTimeFormat` objects per line.** Use `fmtWhen` / `timeFormat`, which keep them: the chat
   made some 200 at every poll (45-65 ms on a processor slowed twice).
 - **Do not read the layout right after writing it** (`scrollHeight`, `getBoundingClientRect`, `offsetWidth`

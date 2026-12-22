@@ -1,5 +1,14 @@
 const HC = { el: null, timer: 0, link: null };
+// The card's last games and favourite races come from the match history. A page that does not show games has not
+// read it: it is read when the first card is asked for, and the card is drawn again with them.
 function hoverCard(a) {
+  drawCard(a);
+  if (MS.done && FAV) return;
+  loadMatches(true).then((list) => {
+    favRaces(list), HC.link === a && a.isConnected && drawCard(a);
+  }).catch(() => {});
+}
+function drawCard(a) {
   const tag = (() => {
     try {
       return decodeURIComponent((a.getAttribute("href") || a.dataset.go || "").split("/")[2] || "");

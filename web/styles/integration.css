@@ -615,8 +615,7 @@ html.d2 .d2home .d2newsrow { grid-template-columns: repeat(auto-fit, minmax(min(
 html.d2 .d2home .d2ncard { padding: 16px; }
 
 /* Show only the top three entries in homepage hero summaries. */
-html.d2 .d2hero #d2season .d2top > li:nth-child(n+4),
-html.d2 .d2hero #h-meta .bars > .bar:nth-child(n+4) { display: none; }
+html.d2 .d2hero #d2season .d2top > li:nth-child(n+4) { display: none; }
 
 /* Arena journal: layered artwork, player seal, and editorial section cards. */
 

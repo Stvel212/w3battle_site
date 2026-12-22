@@ -62,6 +62,17 @@ export async function keepSiteDay(bucket, day, body, of) {
   return { body, etag };
 }
 
+// The records of the kept documents, by day. A listing that carries them may come in several pages.
+export async function keptDays(bucket) {
+  const kept = new Map();
+  for (let cursor; ;) {
+    const page = await bucket.list({ prefix, include: ["customMetadata"], cursor });
+    for (const o of page.objects) kept.set(o.key.slice(prefix.length, -".json".length), o.customMetadata || {});
+    if (!page.truncated) return kept;
+    cursor = page.cursor;
+  }
+}
+
 // What the last pass learnt, by bucket: the index of a revision and date (asked for once, not every
 // minute), and whether every copy was at that revision, when the next pass asks for the revision alone.
 const passes = new WeakMap();
@@ -77,14 +88,7 @@ export async function refreshKeptDay(db, bucket, read, now = Date.now()) {
   if (pass?.state !== state) passes.set(bucket, pass = { state, days: (await read.index()).days.filter((d) => olderDay(d.date, now)), settled: false });
   if (pass.settled) return null;
   const days = pass.days;
-  // A listing that carries the copies' records may come in several pages.
-  const kept = new Map();
-  for (let cursor; ;) {
-    const page = await bucket.list({ prefix, include: ["customMetadata"], cursor });
-    for (const o of page.objects) kept.set(o.key.slice(prefix.length, -".json".length), o.customMetadata || {});
-    if (!page.truncated) break;
-    cursor = page.cursor;
-  }
+  const kept = await keptDays(bucket);
   // A copy of a day that has no games any more would be served for hours.
   const gone = [...kept.keys()].find((day) => !days.some((d) => d.date === day));
   if (gone) {

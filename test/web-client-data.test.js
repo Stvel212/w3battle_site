@@ -288,17 +288,28 @@ test('unavailable uncached daily data produces an error instead of an empty hist
   await assert.rejects(c.get('loadMatches')(true),/match_data_unavailable/);
 });
 
-test('homepage totals and last battle wait for complete history, not the first arriving day',async()=>{
-  const c=await client();
-  c.context.window.matchLoadModes=[];
-  c.run('loadMatches=async full=>{window.matchLoadModes.push(full);return []}; loadLadder=async()=>[]; chatStart=()=>{}; D2.on=false;');
+test('the home page takes its numbers from the server\'s count and never reads the match history', async () => {
+  const asked = [], facts = { innerHTML: '' };
+  const fetcher = async url => { asked.push(String(url)); return String(url).includes('/v1/home-facts')
+    ? { ok: true, status: 200, json: async () => ({ visitors: { patch: '1.59c', players: 3330, games: 11610, average_ms: 3010453.8 }, staff: { patch: '1.59c', players: 3377, games: 12111, average_ms: null } }) }
+    : { ok: true, status: 200, headers: new Headers(), json: async () => ({ players: [], pagination: { total_pages: 1 } }) }; };
+  const c = await client({ fetcher });
+  // Only the blocks the page really has.
+  c.context.document.querySelector = selector => selector === '#facts' ? facts : null;
+  c.run('chatStart=()=>{}; newsHome=()=>{}; streamsPanel=async()=>{}; communityTreeBannerLoad=()=>{}; loadMatches=()=>{throw Error("the history was asked for")};');
   await c.get('pages.home')();
-  assert.ok(c.context.window.matchLoadModes.length>0);
-  assert.ok(c.context.window.matchLoadModes.every(full=>full===true));
-  c.context.window.matchLoadModes.length=0;
-  c.run('streamsPanel=async()=>{}; route.current="elsewhere";');
-  await c.get('d2HomeExtras')();
-  assert.deepEqual(plain(c.context.window.matchLoadModes),[true]);
+  for (let i = 0; i < 20; i++) await new Promise(setImmediate);
+  const shown = () => [...facts.innerHTML.matchAll(/<b>(.*?)<\/b>/g)].map(m => m[1].replace(/\D(?=\d{3}$)/, ''));
+  assert.deepEqual(shown(), ['1.59c', '3330', '11610', '50']);
+  assert.ok(!asked.some(url => url.includes('/exports/')), asked.join());
+  const readings = asked.filter(url => url.includes('/v1/home-facts')).length;
+  assert.equal(readings, 1);
+  // The page drawn again for a moderator, once the sign-in is known: the numbers held, those of a reader of every game.
+  c.run('AUTH.user={role:"moderator",battletag:"M#1"}');
+  await c.get('pages.home')();
+  for (let i = 0; i < 20; i++) await new Promise(setImmediate);
+  assert.deepEqual(shown(), ['1.59c', '3377', '12111', '—']);
+  assert.equal(asked.filter(url => url.includes('/v1/home-facts')).length, readings);
 });
 
 test('callers asking for the ladder at once share one request for its pages', async () => {
@@ -478,24 +489,6 @@ test("the site's view of a day gives the client the same game as the whole docum
   whole.matches.forEach((m, i) => assert.deepEqual(plain(normFull(view.matches[i])), plain(normFull(m))));
   assert.equal(plain(normFull(view.matches[0])).tl.e.length, 2);
   assert.deepEqual(plain(normFull(view.matches[1])).players[0].w3c, [1503, -10]);
-});
-
-test('the home page\'s numbers over the history are those of a plain count, counted in parts and once for a list', async () => {
-  const c = await client();
-  const vers = ['1.59a', '1.59b', '3SurvivalChaosRebornv1_59afix7', 'vivalChaosRebornv1_59bfix1', '', null];
-  const games = Array.from({ length: 5000 }, (_, i) => ({ ver: vers[i % 6], dur: i % 7 ? 60000 * (20 + i % 30) : null,
-    players: [{ tag: 'Name#' + i % 900 }, { tag: 'NAME#' + i % 900 }, { tag: null }] }));
-  // The clock moves at every look, so the count pauses as often as it can.
-  let now = 0, pauses = 0;
-  c.context.Date = class extends Date { static now() { return now += 100; } };
-  c.context.setTimeout = (run) => { pauses++; return setImmediate(run); };
-  const counting = c.get('homeFacts')(games);
-  assert.ok(counting === c.get('homeFacts')(games), 'the page asks several times as it opens');
-  const facts = plain(await counting), key = c.get('verKey');
-  const inPatch = games.filter(m => key(m.ver) === '1.59b'), timed = inPatch.filter(m => m.dur);
-  assert.deepEqual(facts, { patch: '1.59b', players: 900, games: inPatch.length, average: timed.reduce((a, m) => a + m.dur, 0) / timed.length });
-  assert.equal(pauses, 25);
-  assert.deepEqual(plain(await c.get('homeFacts')([])), { patch: '1.59a', players: 0, games: 0, average: null });
 });
 
 test('date formatters are made once for a language, a zone and a set of fields', async () => {

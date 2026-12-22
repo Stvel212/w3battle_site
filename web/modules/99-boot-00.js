@@ -112,12 +112,15 @@ new MutationObserver(() => {
   }));
 }).observe(document.body, { childList: !0, subtree: !0 }), setInterval(() => {
   if (loadReplays(), !document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
-    if (MS.loading && !MS.done) return;
-    MS.loading = null;
+    // The match history is read for the matches page only: the home page shows nothing of it.
+    if (route.current === "matches") {
+      MS.loading && !MS.done || (MS.loading = null, loadMatches().catch(() => {}));
+      return;
+    }
     // The ladder held stays for the visitor's next click: dropping it here made that click wait for a new
     // one. On the home page a new one is read first, so that its numbers are drawn once.
     // The numbers are drawn into the page as it stands: building the page again restarted the chat and the stream's player.
-    Promise.all([loadMatches(), route.current === "home" ? readLadders().catch(() => null) : null]).then(() => {
+    readLadders().catch(() => null).then(() => {
       route.current === "home" && pages.home(true);
     }).catch(() => {
     });
@@ -126,7 +129,6 @@ new MutationObserver(() => {
   shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
 }), setTimeout(() => {
   loadLadder().catch(() => {
-  }), loadMatches().catch(() => {
   });
 }, 300);
 

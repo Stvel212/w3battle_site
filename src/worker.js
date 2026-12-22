@@ -39,7 +39,8 @@ import { fillW3cCountries } from "./w3c-countries.js";
 import { fillScrebornStatistics } from "./screborn.js";
 import { mirrorRequest } from "./mirror.js";
 import { backupDatabase } from "./backups.js";
-import { exportRoute, refreshExports } from "./daily-exports.js";
+import { exportRoute, refreshExports, refreshFacts } from "./daily-exports.js";
+import { homeFactsAnswer } from "./home-facts.js";
 import { settleMmr } from "./mmr.js";
 import { advanceSeason } from "./mmr-season.js";
 import { SEASONS, seasonAt } from "./seasons.js";
@@ -123,6 +124,9 @@ export async function handle(request, env, ctx) {
   // A frequently refreshed read-only snapshot does not need to settle ratings.
   if (url.pathname === "/v1/activity" && reading)
     return jsonText(await activityAnswer(db, env.REPLAYS), { "Cache-Control": "public, max-age=15" });
+  // The numbers at the top of the home page, counted by the minute's sweep: no database read.
+  if (url.pathname === "/v1/home-facts" && reading)
+    return jsonText(await homeFactsAnswer(env.REPLAYS), { "Cache-Control": "public, max-age=60" });
   // The ladder is asked for page by page by every visitor: the whole ranking of a rating is read once and
   // kept for the seconds its answer was public already, and every page and region is cut from it.
   if (url.pathname === "/v1/leaderboard" && reading) {
@@ -322,6 +326,8 @@ export default {
     await refreshActivity(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_activity_refresh_failed"));
     // One older day's export document a minute, so no visitor's request has to read it.
     await refreshExports(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_export_refresh_failed"));
+    // The home page's numbers, once in ten minutes, from the documents just looked after.
+    await refreshFacts(primary(env), env.REPLAYS).catch((e) => console.error("w3ladder_home_facts_failed", String(e && e.message || e).slice(0, 300)));
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));
       await closeStaleBotGames(primary(env)).catch(() => console.error("w3ladder_stale_close_failed"));

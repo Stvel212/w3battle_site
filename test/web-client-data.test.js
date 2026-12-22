@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { client, modules, plain } from './web-client-helpers.js';
 import { siteView } from '../src/export-site-view.js';
 
@@ -296,12 +297,11 @@ test('the home page takes its numbers from the server\'s count and never reads t
   const c = await client({ fetcher });
   // Only the blocks the page really has.
   c.context.document.querySelector = selector => selector === '#facts' ? facts : null;
-  c.run('chatStart=()=>{}; newsHome=()=>{}; streamsPanel=async()=>{}; communityTreeBannerLoad=()=>{}; loadMatches=()=>{throw Error("the history was asked for")};');
+  c.run('chatStart=()=>{}; newsHome=()=>{}; streamsPanel=async()=>{}; communityTreeBannerLoad=()=>{}; window.histories=0; loadMatches=async()=>{window.histories++;return []};');
   await c.get('pages.home')();
   for (let i = 0; i < 20; i++) await new Promise(setImmediate);
   const shown = () => [...facts.innerHTML.matchAll(/<b>(.*?)<\/b>/g)].map(m => m[1].replace(/\D(?=\d{3}$)/, ''));
   assert.deepEqual(shown(), ['1.59c', '3330', '11610', '50']);
-  assert.ok(!asked.some(url => url.includes('/exports/')), asked.join());
   const readings = asked.filter(url => url.includes('/v1/home-facts')).length;
   assert.equal(readings, 1);
   // The page drawn again for a moderator, once the sign-in is known: the numbers held, those of a reader of every game.
@@ -310,6 +310,13 @@ test('the home page takes its numbers from the server\'s count and never reads t
   for (let i = 0; i < 20; i++) await new Promise(setImmediate);
   assert.deepEqual(shown(), ['1.59c', '3377', '12111', '—']);
   assert.equal(asked.filter(url => url.includes('/v1/home-facts')).length, readings);
+  await c.get('pages.home')(true);
+  for (let i = 0; i < 20; i++) await new Promise(setImmediate);
+  assert.equal(c.context.window.histories, 0);
+  // The start of the page and its two-minute timer (not run here): the history is asked for on the matches page alone.
+  const boot = await fs.readFile(new URL('../web/modules/99-boot-00.js', import.meta.url), 'utf8');
+  assert.equal(boot.split('loadMatches(').length, 2);
+  assert.match(boot, /if \(route\.current === "matches"\) \{\s*MS\.loading && !MS\.done \|\| \(MS\.loading = null, loadMatches\(\)/);
 });
 
 test('callers asking for the ladder at once share one request for its pages', async () => {

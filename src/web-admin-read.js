@@ -89,8 +89,8 @@ export const LOG_KINDS = Object.freeze({
 // Written by the site itself, with nobody behind it (the auto-moderation, a result proven by two
 // cards, a season's start). A Trello webhook has no account either, but a person moved the card.
 const AUTOMATIC = "(a.actor_id IS NULL AND substr(a.action,1,8)<>'balance.')";
-// What players do for themselves, in numbers when a tournament opens: not the team's actions.
-const PLAYERS_OWN = "a.action IN ('tour.join','tour.leave','tour.vote')";
+// What players do for themselves and tournaments' organizers on their own, in numbers while one goes on: not the team's actions.
+const PLAYERS_OWN = "(a.action IN ('tour.join','tour.leave','tour.vote') OR substr(a.action,1,9)='tour.org.')";
 const LOG_AUTHORS = Object.freeze({ '': '', people: ` AND NOT ${AUTOMATIC}`, auto: ` AND ${AUTOMATIC}`,
   team: ` AND NOT ${AUTOMATIC} AND NOT ${PLAYERS_OWN}` });
 
@@ -125,11 +125,11 @@ async function logNames(ctx, rows) {
 export async function logList(ctx, limit) {
   const query = search(ctx), kind = ctx.url.searchParams.get('kind') || '';
   if (kind && !LOG_KINDS[kind]) throw new ApiError(400, 'invalid_kind');
-  const by = ctx.url.searchParams.get('by') || '';
-  if (!['', 'people', 'auto'].includes(by)) throw new ApiError(400, 'invalid_author');
+  const by = limit ? 'team' : ctx.url.searchParams.get('by') || '';
+  if (!limit && !['', 'people', 'auto'].includes(by)) throw new ApiError(400, 'invalid_author');
   const prefixes = LOG_KINDS[kind] || [];
   const where = `a.game_id=? AND instr(lower(COALESCE(u.battletag,'')||' '||a.action||' '||a.target||' '||a.details),lower(?))>0`
-    + (prefixes.length ? ` AND (${prefixes.map((p) => p.endsWith('.') ? 'substr(a.action,1,?)=?' : 'a.action=?').join(' OR ')})` : '') + LOG_AUTHORS[limit ? 'team' : by];
+    + (prefixes.length ? ` AND (${prefixes.map((p) => p.endsWith('.') ? 'substr(a.action,1,?)=?' : 'a.action=?').join(' OR ')})` : '') + LOG_AUTHORS[by];
   const values = [ctx.game, query, ...prefixes.flatMap((p) => p.endsWith('.') ? [p.length, p] : [p])];
   const { total } = await ctx.db.prepare(`SELECT COUNT(*) AS total FROM web_audit a
     LEFT JOIN web_users u ON u.id=a.actor_id WHERE ${where}`).bind(...values).first();

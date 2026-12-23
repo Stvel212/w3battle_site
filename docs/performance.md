@@ -133,6 +133,9 @@ draws it.
   `html.d2.new-design[data-design-theme=light]`: with less in front it loses to the skins' rules (`html.d2.red ...`)
   and leaves dark text on a dark block, as the header had until December 2026. A colour that comes with the data
   goes through `ownInk()` or `.w3c`. Text faded by `opacity` reads on a dark page only: give it `--muted` in the light one.
+  The header (`.top`: the bar, the left column, the phone's top) stays dark in the light theme: `light.css` gives it the
+  dark theme's colours by name, so a new button there needs nothing either. A new name in the light theme needs its
+  dark value in that rule as well (`test/new-design-light-theme.test.js`).
 - Buttons are at least 24 px in both directions and do not lie over one another (the menu's collapse button
   once covered the language button's arrow and took its clicks). Nothing inside the new design's top bar may be
   `position: fixed`: the bar's `backdrop-filter` makes the bar, not the window, what it is fixed to (the switch to

@@ -7,38 +7,33 @@
    inside :is() gives its weight to the whole list, states included. Text needs a contrast of 4.5:1 also on the
    darkest page the palette's sliders make (#edeff4), an icon 3:1. The names below stand for the shades that mark
    something: a platform, a tag, a section. */
-html.d2.new-design[data-design-theme=light] { --ink-blue:#0a5fa8; --ink-violet:#7434c4; --ink-orange:#9a4400; --ink-teal:#0a656d; --ink-olive:#4c6310; --ink-pink:#a32366; --lab-gold:var(--gold); }
+html.d2.new-design[data-design-theme=light] { --ink-blue:#0a5fa8; --ink-violet:#7434c4; --ink-orange:#9a4400; --ink-teal:#0a656d; --ink-olive:#4c6310; --ink-pink:#a32366; --lab-gold:var(--gold); --page-accent:var(--preview-accent); }
 
-/* The header, the menu at the left, the phone's dock and the menus they open. */
-html.d2.new-design[data-design-theme=light] :is(.top,.preview-rail-footer) { background:var(--preview-card); border-color:var(--line); box-shadow:none; }
-html.d2.new-design[data-design-theme=light] .brand::before { opacity:.25; }
-html.d2.new-design[data-design-theme=light] .brand b span { text-shadow:none; }
-html.d2.new-design[data-design-theme=light] .preview-topbar { background:color-mix(in srgb,var(--preview-card) 95%,transparent); border-color:var(--line); box-shadow:0 4px 20px #26344b0d; }
-html.d2.new-design[data-design-theme=light] #nav .ngroup::after { background:var(--line); }
-html.d2.new-design[data-design-theme=light] #nav a[data-k]:hover { background:var(--surface-2); }
-html.d2.new-design[data-design-theme=light] #nav a[data-k][aria-current=page] svg { color:var(--preview-accent); filter:none; }
-html.d2.new-design[data-design-theme=light] #nav a[data-k][aria-current=page]::before { background:var(--preview-accent); box-shadow:none; }
-html.d2.new-design[data-design-theme=light] .nbeta { color:var(--gold); background:color-mix(in srgb,var(--gold) 7%,var(--preview-card)); }
-html.d2.new-design[data-design-theme=light] :is(.preview-top-discord,.preview-palette-button,.preview-menu-button):not(:hover,[aria-expanded=true]) { border-color:var(--line); }
-html.d2.new-design[data-design-theme=light] .top .tools > :is(#bellbtn,#preview-guest-bell,#d2search:not(:hover)) { border-color:var(--line); }
-html.d2.new-design[data-design-theme=light] :is(.preview-all-menu h2,.preview-all-menu h3,.preview-account:not(:hover),.preview-menu-button:not([aria-expanded=true]),.preview-section-link) { color:var(--fg); }
+/* The header - the bar above, the column at the left, the phone's top - stays dark in this theme. It is given the dark
+   theme's colours by name, so it needs no other rules; a colour added to the light theme's names (in
+   style-appearance.css or in the palette's script) is given its dark value here too. A rule meant for the page and the
+   menus leaves the header out by :not(.top *). The accent is light enough for a dark ground, only the bell's counter,
+   white on red, keeps the page's darker one. The logo's glow is wider than the phone's header and would lie on the page. */
+html.d2.new-design[data-design-theme=light] .top { color-scheme:dark; color:var(--fg); --fg:#f4f4f7; --muted:#a0a1ad; --bg:#0f0f13; --rail:#0f0f13; --surface:#202027; --surface-2:#292930; --line:#3d3d43; --preview-ink:#f4f4f7; --preview-muted:#a0a1ad; --preview-bg:#0f0f13; --preview-card:#202027; --preview-accent:var(--preview-accent-vivid,#ff2d46); --ember:var(--preview-accent); --ember-soft:color-mix(in srgb,var(--preview-accent) 12%,transparent); --red:var(--preview-accent); --orange:var(--preview-accent); --gold:#ffb020; --warn:#ffb020; --good:#3fd84a; --bad:#ff5145; --silver:#c7c9cf; --bronze:#d0814a; --ash:#6c6e75; --shadow:0 0 0 1px #00000059,0 14px 30px #00000073; }
+html.d2.new-design[data-design-theme=light] .top .bellc { background:var(--page-accent); }
+@media(max-width:760px) {
+  html.d2.new-design[data-design-theme=light] .top .brand::before { display:none; }
+}
+
+/* The menus that the header opens and the phone's dock: light, like the page. */
+html.d2.new-design[data-design-theme=light] .nbeta:not(.top *) { color:var(--gold); background:color-mix(in srgb,var(--gold) 7%,var(--preview-card)); }
+html.d2.new-design[data-design-theme=light] :is(.preview-all-menu h2,.preview-all-menu h3,.preview-section-link) { color:var(--fg); }
 html.d2.new-design[data-design-theme=light] :is(.preview-all-menu,.preview-all-menu > header) { background:var(--preview-card); border-color:var(--line); }
 html.d2.new-design[data-design-theme=light] .preview-all-menu { box-shadow:0 25px 70px #26344b30; }
 html.d2.new-design[data-design-theme=light] :is(.preview-all-menu,#preview-palette)::backdrop { background:#27354b35; }
 html.d2.new-design[data-design-theme=light] .preview-section-icon { color:color-mix(in srgb,var(--section-accent) 55%,var(--fg)); }
-html.d2.new-design[data-design-theme=light] .preview-rail-footer .game-activity { background:var(--surface-2); border-color:var(--line); }
-html.d2.new-design[data-design-theme=light] .game-activity i { color:var(--muted); filter:none; }
-html.d2.new-design[data-design-theme=light] .game-activity.is-current i { color:var(--preview-accent); }
-html.d2.new-design[data-design-theme=light] .preview-newyear { background:#edf6ee; color:#244937; }
-html.d2.new-design[data-design-theme=light] .preview-newyear b { color:#7d5000; }
-html.d2.new-design[data-design-theme=light] .preview-newyear svg { color:#12805a; }
+html.d2.new-design[data-design-theme=light] .game-activity:not(.top *) i { color:var(--muted); filter:none; }
+html.d2.new-design[data-design-theme=light] .game-activity.is-current:not(.top *) i { color:var(--preview-accent); }
 html.d2.new-design[data-design-theme=light] #new-account-menu .new-account-signout { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] #language-menu { background:var(--preview-card); color:var(--fg); border-color:var(--line); box-shadow:0 8px 28px #26344b30; }
 html.d2.new-design[data-design-theme=light] #language-menu button:is(:hover,:focus-visible,[aria-pressed=true]) { background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); }
 html.d2.new-design[data-design-theme=light] :is(.preview-platform-menu,#new-account-menu,#preview-palette,#preview-guest-notifications,.newspop,.hcard,.pal,.emopop,.fxpop,.labtip:not(.labdock),.labct,.hictip,.hltip,.blpickp,.blstatlist,.tpicklist,.dvownpick,.chat [data-social-grid]) { box-shadow:0 10px 32px #26344b2e; }
 html.d2.new-design[data-design-theme=light] .blstatlist { background:var(--preview-card); }
-html.d2.new-design[data-design-theme=light] .d2search { background:var(--surface-2); border-color:var(--line); }
-html.d2.new-design[data-design-theme=light] .d2search:hover { border-color:var(--preview-accent); box-shadow:none; }
 html.d2.new-design[data-design-theme=light] .mobile-dock { box-shadow:0 -4px 20px #26344b1a; }
 html.d2.new-design[data-design-theme=light] :is(.mobile-menu-shade,.pal-wrap) { background:#27354b80; }
 html.d2.new-design[data-design-theme=light] .shop-dialog::backdrop { background:#27354b80; }
@@ -59,7 +54,7 @@ html.d2.new-design[data-design-theme=light] .preview-snow i { background:#71839b
 html.d2.new-design[data-design-theme=light] .preview-snow-notice { background:var(--preview-card); border-color:var(--line); box-shadow:0 10px 32px #26344b2e; }
 
 /* Controls and headings that every page has. */
-html.d2.new-design[data-design-theme=light] :is(.btn.ghost,.chipbtn,select,input:not([type=range]):not([type=checkbox]),textarea,.ptabs button,.sbtn,.tab,.seg button) { background-color:var(--preview-card); color:var(--fg); border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] :is(.btn.ghost,.chipbtn:not(.top *),select,input:not([type=range]):not([type=checkbox]),textarea,.ptabs button,.sbtn,.tab,.seg button) { background-color:var(--preview-card); color:var(--fg); border-color:var(--line); }
 /* A state that only recolours such a control loses to the rule above, so it is said again here. */
 html.d2.new-design[data-design-theme=light] :is(.btn.ghost,.chipbtn):hover:not(:disabled) { border-color:var(--preview-accent); }
 html.d2.new-design[data-design-theme=light] .chipbtn.danger:hover:not(:disabled) { color:var(--bad); border-color:var(--bad); }

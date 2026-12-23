@@ -70,6 +70,7 @@ html.d2:not(.new-design) .host-panel { zoom:calc(1 / var(--z,1)); }
 .host-roster { flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:1px 8px; color:#eeeef1; font-weight:600; }
 .host-roster bdi { min-width:0; overflow-wrap:anywhere; }
 .host-roster bdi:not(:last-child)::after { content:"·"; margin-left:7px; color:#ff7866; }
+.host-pending { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .host-version { margin-left:auto; }
 .host-check { font-size:11.5px; min-height:31px; padding-left:2px; letter-spacing:.01em; color:#bbbdc4; font-variant-numeric:tabular-nums; }
 .host-check button { width:28px; height:28px; border-radius:7px; color:#d4d5dd; }

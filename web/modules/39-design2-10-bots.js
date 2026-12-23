@@ -1,5 +1,6 @@
 // Public EU hosts. Visibility and the last host report are separate signals.
-const HOST_PANEL={root:null,visible:false,data:null,timer:0,expiry:0,request:null};
+const HOST_PANEL={root:null,visible:false,data:null,timer:0,expiry:0,request:null,offset:0};
+const hostNow=()=>Date.now()+HOST_PANEL.offset;
 const botText=(ru,en)=>uiText(ru,en);
 const hostSvg=paths=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const hostCloseIcon=hostSvg('<path d="M5 5l14 14M5 19 19 5"/>');
@@ -77,10 +78,21 @@ function publishedRoom(row,mmr){
   const name=row?.lobby_name;
   return row?.listed===true&&typeof name==='string'&&name.startsWith('[MMR>'+mmr+']SurvChaos #')&&/^\[MMR>(?:1000|1550)\]SurvChaos #[1-9]\d{0,9}$/.test(name);
 }
-// BOT1 runs each minute. BOT2 sends a heartbeat about every 25 seconds.
-const hostNamesTTL=id=>id==='bot1'?70000:45000;
-function publicLobbyNames(row,players,listed,age){
-  if(!listed||row.state!=='lobby'||!(age>=-5000&&age<hostNamesTTL(row.id))||!players)return [];
+// A fast roster expires independently of the map agent, especially during countdown.
+// Never fall back to the longer legacy deadline for a bad or expired fast report.
+function hostRosterDeadline(row,now){
+  if(!row?.nicknames?.length)return 0;
+  if(row.roster_until!==undefined){
+    if(!['lobby','countdown'].includes(row.state)||typeof row.roster_until!=='string'||
+       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(row.roster_until))return 0;
+    const until=Date.parse(row.roster_until);
+    return until>now&&until<=now+25000?until:0;
+  }
+  const seen=Date.parse(row.seen_at),until=seen+(row.id==='bot1'?70000:45000);
+  return row.state==='lobby'&&seen<=now+5000&&until>now?until:0;
+}
+function publicLobbyNames(row,players,listed,now){
+  if(!listed||!players||!hostRosterDeadline(row,now))return [];
   const names=row.nicknames;
   if(!Array.isArray(names)||names.length!==players||
     !names.every(n=>typeof n==='string'&&/^[\p{L}\p{Nd}_.-]{1,24}$/u.test(n)))return [];
@@ -93,24 +105,24 @@ function hostCard(index,row,loading,now){
   const listed=publishedRoom(row,mmr);
   const [tone,status]=hostState(row,listed,fresh,loading);
   const players=(listed||fresh&&['lobby','countdown'].includes(row.state))&&activityCount(row.players)&&row.players<=4?row.players:null;
-  const names=publicLobbyNames(row,players,listed,age);
+  const names=publicLobbyNames(row,players,listed,now);
+  const pending=listed&&players>0&&row.state==='lobby'&&!names.length;
   const version=fresh&&activityVersion(row.map_title);
   const nick=typeof row?.nickname==='string'?row.nickname.split('#')[0].slice(0,32):'—';
   const unavailable=loading?'…':!row?'—':row.listed===false?botText('Нет в списке EU','Not listed in EU'):
     botText('Лобби не подтверждено','Lobby unconfirmed');
-  const [unit,scale]=age<120000?['second',1000]:age<3600000?['minute',60000]:age<86400000?['hour',3600000]:['day',86400000];
-  const signal=Number.isFinite(age)&&age>=-5000?new Intl.RelativeTimeFormat(loc(),{style:'short'}).format(-Math.max(1,Math.floor(age/scale)),unit):'—';
   return `<article class="host-row" data-tone="${tone}">
     <div class="host-top">
       ${hostHelm(index)}<div><small>BOT${index} <span>·</span> ${mmr}+ MMR</small><h3>${esc(nick)}</h3></div>
       <div class="host-detail"><span class="host-badge">${esc(status)}</span>
-        <span class="host-seen${fresh?' is-fresh':''}">${esc(botText('Связь','Signal'))} · ${esc(signal)}</span></div>
+        <span class="host-seen${fresh?' is-fresh':''}"></span></div>
     </div>
     <div class="host-room">${listed?`<span>${esc(name)}</span>
         <button type="button" data-host-copy="${esc(name)}" aria-label="${esc(botText('Скопировать название лобби','Copy lobby name'))} BOT${index}">${hostCopyIcon}</button>`:`<span class="host-unlisted">${esc(unavailable)}</span>`}</div>
     <div class="host-meta">
       <span class="host-players" title="${esc(botText('Игроки в лобби','Players in lobby'))}">${hostSvg('<circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1m0-16c4 1 4 6 0 7m2 3q4 1 4 6"/>')}${players===null?'—':players+' / 4'}</span>
       ${names.length?`<span class="host-roster">${names.map(n=>`<bdi>${esc(n)}</bdi>`).join('')}</span>`:''}
+      ${pending?`<span class="host-pending">${esc(botText('Уточняем состав…','Checking…'))}</span>`:''}
       <span class="host-version">${version?'v'+esc(version):'—'}</span>
     </div>
   </article>`;
@@ -119,50 +131,81 @@ function hostCard(index,row,loading,now){
 function hostSnapshot(data,now){
   const age=now-Date.parse(data?.updated_at);
   if(!(age>=-30000&&age<60000&&Array.isArray(data?.bots)))return null;
-  if(data.directory==='ok')return data;
-  return {...data,bots:data.bots.map(row=>({...row,listed:null,lobby_name:null}))};
+  return {...data,bots:data.bots.map(row=>{
+    if(data.directory!=='ok')return {...row,listed:null,lobby_name:null,nicknames:null};
+    return row?.nicknames&&!hostRosterDeadline(row,now)?{...row,nicknames:null}:row;
+  })};
+}
+function hostSignal(row,now){
+  const age=now-Date.parse(row?.seen_at);
+  const [unit,scale]=age<120000?['second',1000]:age<3600000?['minute',60000]:age<86400000?['hour',3600000]:['day',86400000];
+  const p=HOST_PANEL,locale=loc();
+  if(p.locale!==locale||!p.relative){
+    p.locale=locale;p.relative=new Intl.RelativeTimeFormat(locale,{style:'short'});
+  }
+  const signal=Number.isFinite(age)&&age>=-5000?p.relative.format(-Math.max(1,Math.floor(age/scale)),unit):'—';
+  return botText('Связь','Signal')+' · '+signal;
 }
 function drawHostPanel(){
-  const p=HOST_PANEL,now=Date.now(),data=hostSnapshot(p.data,now),loading=!!p.request&&!data;
+  const p=HOST_PANEL,now=hostNow(),data=hostSnapshot(p.data,now),loading=!!p.request&&!data;
   clearTimeout(p.expiry);
   if(data){
     // Expire names even when the next refresh is delayed or returns the same room.
-    const expiry=data.bots.filter(b=>b?.nicknames?.length).map(b=>Date.parse(b.seen_at)+hostNamesTTL(b.id)-now)
-      .filter(ms=>ms>0&&ms<=75000);
-    if(expiry.length)p.expiry=setTimeout(()=>{if(p.visible)drawHostPanel();},Math.min(...expiry)+1);
+    const expiry=data.bots.map(b=>hostRosterDeadline(b,now)-now).filter(ms=>ms>0);
+    if(expiry.length)p.expiry=setTimeout(()=>{if(p.visible)drawHostPanel();},Math.min(...expiry));
   }
   const list=$('.host-cards',p.root),active=list.contains(document.activeElement)?document.activeElement.dataset.hostCopy:null;
-  const html=[1,2].map(n=>hostCard(n,data?.bots.find(b=>b?.id==='bot'+n),loading,now)).join('');
+  const rows=[1,2].map(n=>data?.bots.find(b=>b?.id==='bot'+n));
+  const html=rows.map((row,i)=>hostCard(i+1,row,loading,now)).join('');
   if(html!==p.html){
     list.innerHTML=html;p.html=html;
     if(active) ([...list.querySelectorAll('button')].find(el=>el.dataset.hostCopy===active)||$('.host-dismiss',p.root)).focus({preventScroll:true});
   }
+  // Keep the copy buttons, focus and selected text intact when only the clock advances.
+  list.querySelectorAll('.host-seen').forEach((el,i)=>{
+    const text=hostSignal(rows[i],now);
+    if(el.textContent!==text)el.textContent=text;
+  });
   $('[data-host-refresh]',p.root).setAttribute('aria-disabled',String(!!p.request));
   const msg=loading?botText('Проверяем…','Checking…'):!data?botText('Не удалось обновить','Refresh failed'):
     data.directory==='ok'?'WC3Stats · '+hostTime(data.updated_at):botText('Список EU недоступен','EU list unavailable');
   const label=$('.host-check span',p.root);
   if(label.textContent!==msg)label.textContent=msg;
 }
-async function refreshHostPanel(){
+async function refreshHostPanel(automatic=false,retry=false){
   const p=HOST_PANEL;
   if(!p.visible||p.request||document.hidden)return;
-  const req=p.request=new AbortController();
+  clearTimeout(p.timer);
+  const req=p.request=new AbortController(),started=Date.now();
   const timeout=setTimeout(()=>req.abort(),8000);
-  drawHostPanel();
+  if(!automatic||!p.data)drawHostPanel();
   try{
-    const response=await getJSON('/v1/bots',{cache:'no-cache',signal:req.signal});
+    const response=await getJSON('/v1/bots',{cache:'no-store',signal:req.signal});
+    const received=Date.now(),server=Date.parse(response.headers?.get('Date'));
     const data=await response.json();
-    if(p.request===req)p.data=hostSnapshot(data,Date.now());
+    if(p.request===req){
+      // The directory timestamp can be cached. Use the response clock instead,
+      // rounding HTTP-date up to avoid keeping names past a countdown.
+      p.offset=Number.isFinite(server)?server+1000-received:0;
+      p.data=hostSnapshot(data,hostNow());
+    }
   }catch{if(p.request===req)p.data=null;}
   finally{
     clearTimeout(timeout);
-    if(p.request===req){p.request=null;drawHostPanel();}
+    if(p.request===req){
+      p.request=null;drawHostPanel();
+      if(p.visible&&!document.hidden){
+        const quick=!retry&&(!p.data||p.data.directory!=='ok');
+        const delay=quick?1000:Math.max(500,5000-(Date.now()-started));
+        p.timer=setTimeout(()=>refreshHostPanel(true,quick),delay);
+      }
+    }
   }
 }
 function closeHostPanel(restore=false){
   const p=HOST_PANEL;
   if(!p.visible)return;
-  p.visible=false;clearInterval(p.timer);clearTimeout(p.expiry);p.request?.abort();p.request=null;
+  p.visible=false;clearTimeout(p.timer);clearTimeout(p.expiry);p.request?.abort();p.request=null;
   p.data=null;p.html=null;$('.host-cards',p.root).replaceChildren();
   $('#host-list',p.root).hidden=true;
   const trigger=$('.host-trigger',p.root);
@@ -184,12 +227,11 @@ function openHostPanel(){
   panel.hidden=false;panel.scrollTop=0;
   $('.host-dismiss',panel).focus({preventScroll:true});
   refreshHostPanel();
-  p.timer=setInterval(refreshHostPanel,15000);
 }
 async function hostCopy(button){
   const label=$('.host-check span',HOST_PANEL.root);
   const name=button.dataset.hostCopy;
-  const data=hostSnapshot(HOST_PANEL.data,Date.now());
+  const data=hostSnapshot(HOST_PANEL.data,hostNow());
   if(!data?.bots.some(b=>b?.lobby_name===name&&publishedRoom(b,b.id==='bot1'?1000:b.id==='bot2'?1550:0))){refreshHostPanel();return;}
   try{
     await navigator.clipboard.writeText(name);
@@ -224,7 +266,7 @@ function hostPanelRoute(page){
     document.addEventListener('visibilitychange',()=>{
       if(!p.visible)return;
       if(document.hidden){
-        p.request?.abort();p.request=null;p.data=null;drawHostPanel();
+        clearTimeout(p.timer);p.request?.abort();p.request=null;p.data=null;drawHostPanel();
       }else refreshHostPanel();
     });
   }

@@ -4,7 +4,7 @@ import { refreshIdentity } from './web-auth-identity.js';
 import { authority } from './web-admin-mutations.js';
 import { bot2Title, pinHostMap } from './host-bot-files.js';
 import {botGameBanState,lobbyGameBan} from './game-ban-moderation.js';
-import { validPublicRoster } from './bot-status.js';
+import { validPublicRoster, liveRoster } from './bot-status.js';
 
 const GAME = 'survival-chaos';
 const ACTIVE = ['queued','downloading','waiting','applying','verifying','rolling_back'];
@@ -77,6 +77,7 @@ export async function hostBotAdmin(ctx) {
     delete report.lobby_number;
     delete report.public_lobby;
     delete report.public_names;
+    delete report.roster;
     if(BOT==='bot2'&&report.previous)report.previous.compatible=bot2Previous(report.previous);
     return json({bot:BOT, paired:!!b.token_hash, revision:b.revision, seen:b.seen_at,
       online:online(b,ctx.now), report, files:BOT==='bot2'?files.filter(bot2File):files,
@@ -177,10 +178,27 @@ export async function hostBotAgent(request,env,db,url) {
   if (!b?.token_hash || await digest(header.slice(7))!==b.token_hash) throw new ApiError(401,'invalid_agent_key');
   if(action==='/moderation' && request.method==='GET')return json(await botGameBanState(env,db,b,now));
   if(action==='/moderation' && request.method==='POST')return json(await lobbyGameBan(request,env,db,b,await hostBody(request),now));
+  if (action==='/roster' && request.method==='POST') {
+    const snapshot=liveRoster(BOT,await hostBody(request),now);
+    if (!snapshot) throw new ApiError(400,'bad_lobby_roster');
+    // Keep the map agent's independent status, timestamp and rollback metadata.
+    // Do not let a delayed write overwrite a more recent snapshot.
+    const [updated]=await db.batch([db.prepare(`UPDATE host_bots
+      SET report=json_set(report,'$.roster',json(?))
+      WHERE id=? AND token_hash=? AND coalesce(json_extract(report,'$.roster.at'),0)<=?`)
+      .bind(JSON.stringify(snapshot),BOT,b.token_hash,now)]);
+    if (!updated.meta.changes) throw new ApiError(409,'agent_changed');
+    return json({ok:true});
+  }
   if (action==='/heartbeat' && request.method==='POST') {
     const body=await hostBody(request),report=cleanReport(body,BOT);
     const from=BOT==='bot2'&&body.verify_from!=null?integer(body.verify_from,1000000,4294967295,'bad_agent_report'):null;
-    const [updated]=await db.batch([db.prepare('UPDATE host_bots SET seen_at=?,report=? WHERE id=? AND token_hash=?').bind(now,JSON.stringify(report),BOT,b.token_hash)]);
+    // Merge under the write lock, including any concurrent /roster update.
+    const encoded=JSON.stringify(report);
+    const [updated]=await db.batch([db.prepare(`UPDATE host_bots SET seen_at=?,
+      report=CASE WHEN json_extract(report,'$.roster.at')>?
+        THEN json_set(?,'$.roster',json_extract(report,'$.roster')) ELSE ? END
+      WHERE id=? AND token_hash=?`).bind(now,now-120000,encoded,encoded,BOT,b.token_hash)]);
     if (!updated.meta.changes) throw new ApiError(401,'invalid_agent_key');
     if (from!==null) {
       // The ranked collector reports its canonical map name. It need not match the map file title.

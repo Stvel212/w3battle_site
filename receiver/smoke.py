@@ -67,7 +67,8 @@ def run(folder):
                             sock.settimeout(3)
                             sock.sendto(query, service.udp.server_address)
                             response = sock.recv(4096)
-                    assert struct.unpack("!H", response[2:4])[0] & 15 == 3
+                    flags, _, answers = struct.unpack("!3H", response[2:8])
+                    assert (flags & 15, answers) == (0, 1)
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             match = api("/v1/matches/" + match_id, key)

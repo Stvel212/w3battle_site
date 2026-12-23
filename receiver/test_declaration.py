@@ -18,7 +18,7 @@ import outbox
 from outbox import Outbox
 import serve
 from serve import Service
-from test_receiver import query, ZONE, TICKET
+from test_receiver import EMPTY, answer, query, ZONE, TICKET
 
 
 GAME = "g" + TICKET
@@ -242,13 +242,13 @@ class DeclarationTest(unittest.TestCase):
         self.authority = Authority(ZONE, "ns1.w3battle.net")
 
     def rcode(self, host, kind=1, events=None):
-        return self.authority.reply(query(host, kind), (events if events is not None else []).append)[3] & 15
+        return answer(self.authority.reply(query(host, kind), (events if events is not None else []).append))
 
     def assert_reports(self, ticket):
         for prefix, receipt in reports(ticket).items():
             for kind in (1, 28):
                 events = []
-                self.assertEqual(self.rcode(f"{prefix}.{ZONE}", kind, events), 3)
+                self.assertEqual(self.rcode(f"{prefix}.{ZONE}", kind, events), EMPTY)
                 self.assertEqual(events, [receipt])
             labels = prefix.split(".")
             for start in range(len(labels)):
@@ -264,12 +264,13 @@ class DeclarationTest(unittest.TestCase):
 
     def test_bot_tickets_accept_and_reject_exactly_as_before(self):
         self.assert_reports(TICKET)
-        soa = name("ns1.w3battle.net") + name("hostmaster." + ZONE) + struct.pack("!5I", 1, 3600, 600, 86400, 0)
-        for host, kind, rcode in ((f"r1-0-s-0.{TICKET}.{ZONE}", 1, 3), (f"{TICKET}.{ZONE}", 2, 0)):
+        # The empty parent may be remembered for five minutes, the report's own name not at all.
+        for host, kind, ttl in ((f"r1-0-s-0.{TICKET}.{ZONE}", 2, 0), (f"{TICKET}.{ZONE}", 2, 300), (f"{TICKET}.{ZONE}", 1, 300)):
             packet = query(host, kind)
+            soa = name("ns1.w3battle.net") + name("hostmaster." + ZONE) + struct.pack("!5I", 1, 3600, 600, 86400, ttl)
             self.assertEqual(self.authority.reply(packet, [].append),
-                             struct.pack("!6H", 123, 0x8500 | rcode, 1, 0, 1, 0) + packet[12:] +
-                             name(ZONE) + struct.pack("!HHIH", 6, 1, 0, len(soa)) + soa)
+                             struct.pack("!6H", 123, 0x8500, 1, 0, 1, 0) + packet[12:] +
+                             name(ZONE) + struct.pack("!HHIH", 6, 1, ttl, len(soa)) + soa)
         # A bot ticket never carries a declaration, so those names and their
         # parents stay unknown; the bare ticket remains the only shared parent.
         for host in declaration(RECORD, game=TICKET):
@@ -285,7 +286,7 @@ class DeclarationTest(unittest.TestCase):
     def test_game_ids_reuse_every_result_grammar_and_its_dns_parents(self):
         self.assert_reports(GAME)
         events = []
-        self.assertEqual(self.rcode(f"R1-0-S-0.{GAME.upper()}.{ZONE}", 1, events), 3)
+        self.assertEqual(self.rcode(f"R1-0-S-0.{GAME.upper()}.{ZONE}", 1, events), EMPTY)
         self.assertEqual(events, [{"ticket": GAME, "slot": 0, "event": "s"}])
 
     def test_declaration_receipts_fold_case_and_deduplicate_retries(self):
@@ -297,7 +298,8 @@ class DeclarationTest(unittest.TestCase):
                         for host in declaration(RECORD, sender=2, attempt=attempt):
                             response = self.authority.reply(query(host.upper(), kind), q.add)
                             ident, flags, qd, an, ns, ar = struct.unpack("!6H", response[:12])
-                            self.assertEqual((ident, flags & 0x40f, qd, an, ns, ar), (123, 0x403, 1, 0, 1, 0))
+                            self.assertEqual((ident, flags & 0x40f, qd, an, ns, ar), (123, 0x400, 1, 1, 0, 0))
+                            self.assertEqual(answer(response), EMPTY)
                 bodies = [row[0] for row in q.db.execute("SELECT body FROM queue ORDER BY json_extract(body,'$.part')")]
                 self.assertEqual(bodies, [json.dumps({"ticket": GAME, "slot": 2, "event": "declaration",
                     "version": 7, "part": part, "header": "3", "payload": RECORD[part * 180:part * 180 + 180]},
@@ -314,7 +316,7 @@ class DeclarationTest(unittest.TestCase):
         events = []
         for host in (*hosts, longest):
             self.assertTrue(all(len(label) <= 60 for label in host.split(".")))
-            self.assertEqual(self.rcode(host, 28, events), 3)
+            self.assertEqual(self.rcode(host, 28, events), EMPTY)
         self.assertEqual("".join(e["payload"] for e in events[:3]), RECORD)
         self.assertEqual([(e["part"], e["header"]) for e in events], [(0, "3"), (1, "3"), (2, "3"), (3, "4")])
         events = []
@@ -341,7 +343,7 @@ class DeclarationTest(unittest.TestCase):
                f"r7-0-0-1.{short}", "r7-0-0-1-0"]
         for prefix, payload in good.items():
             events = []
-            self.assertEqual(self.rcode(f"{prefix}.{GAME}.{ZONE}", 1, events), 3)
+            self.assertEqual(self.rcode(f"{prefix}.{GAME}.{ZONE}", 1, events), EMPTY)
             self.assertEqual([e["payload"] for e in events], [payload])
         for prefix in bad:
             for kind in (1, 28, 2):
@@ -393,10 +395,10 @@ class DeclarationTest(unittest.TestCase):
             f"r7-{sender}-0-1-0.{B32[:8]}.{GAME}.{ZONE}" for sender in range(2)]
         bot = [f"r6-0-0.{i:014}.{B32[:52]}.{B32[:52]}.{B32[:52]}.{TICKET}.{ZONE}" for i in range(10)] + [
             f"r1-{slot}-s-0.{TICKET}.{ZONE}" for slot in range(2)]
-        expected = [3] * 9 + [2, 3, 2]
+        expected = [EMPTY] * 9 + [2, EMPTY, 2]
 
         def rcodes(q, hosts):
-            return [self.authority.reply(query(host), q.add)[3] & 15 for host in hosts]
+            return [answer(self.authority.reply(query(host), q.add)) for host in hosts]
         for first, second in ((game, bot), (bot, game)):
             with tempfile.TemporaryDirectory() as tmp:
                 q = Outbox(Path(tmp) / "budget.sqlite", capacity=10)
@@ -623,7 +625,7 @@ class DeclarationTest(unittest.TestCase):
                         udp.settimeout(2)
                         udp.sendto(packet, address)
                         expected = udp.recv(4096)
-                    self.assertEqual(expected[3] & 15, 3)
+                    self.assertEqual(answer(expected), EMPTY)
                     with socket.create_connection(address, timeout=2) as tcp:
                         wire = struct.pack("!H", len(packet)) + packet
                         tcp.sendall(wire[:7])
@@ -650,7 +652,7 @@ class ShortDeclarationTest(unittest.TestCase):
             try:
                 for host in hosts:
                     for kind in kinds:
-                        self.assertEqual(self.authority.reply(query(host, kind), q.add)[3] & 15, 3, host)
+                        self.assertEqual(answer(self.authority.reply(query(host, kind), q.add)), EMPTY, host)
                 return [json.loads(row[0]) for row in
                         q.db.execute("SELECT body FROM queue ORDER BY json_extract(body,'$.part')")]
             finally:
@@ -706,7 +708,7 @@ class ShortDeclarationTest(unittest.TestCase):
             raise RuntimeError("disk unavailable")
         hosts = short_declaration(RECORD[:80])
         for host in hosts[:-1]:
-            self.assertEqual(self.authority.reply(query(host), fail)[3] & 15, 3)
+            self.assertEqual(answer(self.authority.reply(query(host), fail)), EMPTY)
         self.assertEqual(self.authority.reply(query(hosts[-1]), fail)[3] & 15, 2)
         events = []
         self.authority.reply(query(short_declaration(RECORD[:80], attempt=1)[0]), events.append)

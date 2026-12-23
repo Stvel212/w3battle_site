@@ -18,8 +18,26 @@ ZONE = "results.w3battle.net"
 TICKET = "0123456789abcde"
 
 
+# What answer() gives for an accepted report.
+EMPTY = "empty address"
+
+
 def query(host, kind=1):
     return struct.pack("!6H", 123, 0x100, 1, 0, 0, 0) + name(host) + struct.pack("!HH", kind, 1)
+
+
+def answer(response):
+    """The response code, or EMPTY for the one record that ends a report's lookup: 0.0.0.0 or ::."""
+    flags, _, answers, authority = struct.unpack("!4H", response[2:10])
+    if not answers:
+        return flags & 15
+    at = response.index(b"\0", 12) + 5
+    kind = struct.unpack("!H", response[at-4:at-2])[0]
+    size = {1: 4, 28: 16}[kind]
+    record = b"\xc0\x0c" + struct.pack("!HHIH", kind, 1, 60, size) + bytes(size)
+    if (flags & 15, answers, authority) != (0, 1, 0) or response[at:at+len(record)] != record:
+        raise AssertionError(f"not the answer of a report: {response!r}")
+    return EMPTY
 
 
 class ReceiverTest(unittest.TestCase):
@@ -71,10 +89,10 @@ class ReceiverTest(unittest.TestCase):
         for kind in (1, 28):
             response = a.reply(query(f"R1-3-W2-0.{TICKET.upper()}.{ZONE}", kind), events.append)
             ident, flags, qd, an, ns, ar = struct.unpack("!6H", response[:12])
-            self.assertEqual((ident, qd, an, ns, ar), (123, 1, 0, 1, 0))
-            self.assertEqual(flags & 15, 3)
+            self.assertEqual((ident, qd, an, ns, ar), (123, 1, 1, 0, 0))
+            self.assertEqual(answer(response), EMPTY)
             self.assertFalse(flags & 128, "not a recursive resolver")
-            self.assertEqual(response[-4:], b"\0\0\0\0", "negative cache TTL is zero")
+            self.assertTrue(flags & 1024, "authoritative")
         self.assertEqual(events, [{"ticket": TICKET, "slot": 3, "event": "w2"}] * 2)
         for host in ("google.com", "r1-4-w0-0."+TICKET+"."+ZONE,
                      "r1-0-w0-9."+TICKET+"."+ZONE, "r1-0-w0-0."+TICKET+"."+ZONE+".evil"):
@@ -87,6 +105,41 @@ class ReceiverTest(unittest.TestCase):
         self.assertEqual(len(events), 2, "ancestor and NS queries do not manufacture reports")
         with self.assertRaises(ValueError):
             question(b"\0" * 12 + b"\xc0\x0c")
+
+    def test_an_accepted_report_gets_the_empty_address(self):
+        # Without an answer a PC with a VPN asks on for 11 s, and the game stands still.
+        a, events = Authority(ZONE, "ns1.w3battle.net"), []
+        for host in (f"r1-3-w2-0.{TICKET}.{ZONE}", f"R1-3-W2-1.{TICKET.upper()}.{ZONE.upper()}"):
+            for kind, address in ((1, bytes(4)), (28, bytes(16))):
+                packet = query(host, kind)
+                # The question comes back byte for byte: a resolver may check its case.
+                self.assertEqual(a.reply(packet, events.append), struct.pack("!6H", 123, 0x8500, 1, 1, 0, 0)
+                                 + packet[12:] + b"\xc0\x0c" + struct.pack("!HHIH", kind, 1, 60, len(address)) + address)
+            # Any other type: the name exists and has nothing of it. No report.
+            for kind in (2, 5, 6, 16, 33, 64, 65, 255):
+                response = a.reply(query(host, kind), events.append)
+                self.assertEqual((answer(response), struct.unpack("!H", response[8:10])[0]), (0, 1))
+        self.assertEqual(len(events), 4)
+
+    def test_the_name_for_timing_a_lookup_is_answered_and_kept_nowhere(self):
+        a, events = Authority(ZONE, "ns1.w3battle.net"), []
+        for host in (f"r0-0-00000.{ZONE}", f"R0-3-F09AB.{ZONE}"):
+            self.assertEqual([answer(a.reply(query(host, kind), events.append)) for kind in (1, 28, 2)], [EMPTY, EMPTY, 0])
+        for prefix in ("r0-4-00000", "r0-0-0000", "r0-0-000000", "r0-0-0000g", "r0-0", f"r0-0-00000.{TICKET}"):
+            self.assertEqual([answer(a.reply(query(f"{prefix}.{ZONE}", kind), events.append)) for kind in (1, 28, 2)],
+                             [3, 3, 3], prefix)
+        self.assertEqual(events, [])
+
+    def test_an_unknown_name_still_proves_that_the_receiver_answers(self):
+        # The uptime checks and /health of the site wait for "no such name" with the SOA of the zone.
+        a = Authority(ZONE, "ns1.w3battle.net")
+        soa = name("ns1.w3battle.net") + name("hostmaster." + ZONE) + struct.pack("!5I", 1, 3600, 600, 86400, 0)
+        for prefix in ("hc-0123456789abcdef", "uptime-0123456789"):
+            for kind in (1, 28, 6):
+                packet = query(f"{prefix}.{ZONE}", kind)
+                self.assertEqual(a.reply(packet, lambda _: self.fail("not a report")),
+                                 struct.pack("!6H", 123, 0x8503, 1, 0, 1, 0) + packet[12:]
+                                 + name(ZONE) + struct.pack("!HHIH", 6, 1, 0, len(soa)) + soa)
 
     def test_queue_is_durable_deduplicated_and_bounded(self):
         with tempfile.TemporaryDirectory() as tmp:

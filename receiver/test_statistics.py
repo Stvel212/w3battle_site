@@ -9,7 +9,7 @@ import unittest
 from dnswire import Authority
 from outbox import Outbox
 from serve import Service
-from test_receiver import query, ZONE, TICKET
+from test_receiver import EMPTY, answer, query, ZONE, TICKET
 
 
 def host(part, attempt=0, payload=None):
@@ -53,7 +53,7 @@ class StatisticsTest(unittest.TestCase):
                     for attempt in range(3):
                         for kind in (1, 28):
                             response = a.reply(query(host(part, attempt).upper(), kind), q.add)
-                            self.assertEqual(response[3] & 15, 3)
+                            self.assertEqual(answer(response), EMPTY)
                 rows = q.db.execute("SELECT body FROM queue").fetchall()
                 self.assertEqual(len(rows), 3)
                 parsed = [json.loads(r[0]) for r in rows]

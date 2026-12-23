@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from dnswire import Authority
 from outbox import Outbox
-from test_receiver import query, ZONE, TICKET
+from test_receiver import EMPTY, answer, query, ZONE, TICKET
 
 def host(attempt=0):
     return f"r5-0-{attempt}.{'0'*14}.{'a'*55}.{'b'*55}.{'c'*55}.{TICKET}.{ZONE}"
@@ -28,7 +28,7 @@ class TimelineTest(unittest.TestCase):
             q=Outbox(path)
             for attempt in range(2):
                 for kind in (1,28):
-                    self.assertEqual(authority.reply(query(host(attempt).upper(),kind),q.add)[3]&15,3)
+                    self.assertEqual(answer(authority.reply(query(host(attempt).upper(),kind),q.add)),EMPTY)
             self.assertEqual(q.db.execute('SELECT count(*) FROM queue').fetchone()[0],1)
             q.close()
             q=Outbox(path)

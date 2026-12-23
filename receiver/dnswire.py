@@ -127,7 +127,11 @@ class Authority:
                          or int(fragment[5]) > 8 or (int(fragment[4]) < int(fragment[5]) - 1 and len(fragment[7]) != 25)):
             fragment = None
         match = match or departure
-        if (match or statistics or final or timeline or declaration or card or fragment) and kind in (1, 28):
+        report = match or statistics or final or timeline or declaration or card or fragment
+        # A name to time one lookup with (a player with a VPN, a check after an update):
+        # answered like a report, kept nowhere.
+        probe = re.fullmatch(r"r0-[0-3]-[0-9a-f]{5}", prefix)
+        if report and kind in (1, 28):
             try:
                 if fragment:
                     receipt = self._declaration_part(fragment[8], int(fragment[1]), int(fragment[2]), int(fragment[3]),
@@ -159,13 +163,23 @@ class Authority:
             except (OSError, RuntimeError):
                 # Never acknowledge a receipt that could not be durably queued.
                 return struct.pack("!6H", ident, 0x8402 | (flags & 0x100), 1, 0, 0, 0) + query
-        soa = name(self.nameserver) + name("hostmaster." + self.zone) + struct.pack("!5I", 1, 3600, 600, 86400, 0)
+        if (report or probe) and kind in (1, 28):
+            # The game stands still until Windows has given up on the name. "No such name"
+            # does not end that on a PC with a VPN: Windows then asks the name servers of the
+            # other network adapters too, and where the VPN blocks them it waits 11 s, for
+            # every report. An address ends the search. It has to be 0.0.0.0 (:: for IPv6):
+            # Windows takes it for "no address" and gives up without sending a packet, while
+            # any other address costs 11 s (refused) or 21 s (no reply) of connecting.
+            address = bytes(4 if kind == 1 else 16)
+            rr = b"\xc0\x0c" + struct.pack("!HHIH", kind, 1, 60, len(address)) + address
+            return struct.pack("!6H", ident, 0x8400 | (flags & 0x100), 1, 1, 0, 0) + query + rr
+        def soa(minimum):
+            return (name(self.nameserver) + name("hostmaster." + self.zone)
+                    + struct.pack("!5I", 1, 3600, 600, 86400, minimum))
         if host == self.zone and kind in (2, 6):
-            data = name(self.nameserver) if kind == 2 else soa
+            data = name(self.nameserver) if kind == 2 else soa(0)
             rr = name(self.zone) + struct.pack("!HHIH", kind, 1, 60, len(data)) + data
             return struct.pack("!6H", ident, 0x8400 | (flags & 0x100), 1, 1, 0, 0) + query + rr
-        # TTL and SOA minimum are zero. No file, address or SMB server is returned.
-        authority = name(self.zone) + struct.pack("!HHIH", 6, 1, 0, len(soa)) + soa
         # QNAME-minimizing resolvers first ask about ticket.<zone>. That empty
         # nonterminal must exist, or they may never send the complete report name.
         # Declaration parents exist only below a game id, never below a bot ticket.
@@ -176,5 +190,10 @@ class Authority:
             r"(?:[0-9a-v]{14}\.)?(?:[0-9a-v]{52}\.){1,3}g?[0-9a-f]{15}", prefix) or re.fullmatch(
             r"(?:[0-9a-v]{60}\.){0,2}[0-9a-v]{1,60}\.g[0-9a-f]{15}", prefix) or re.fullmatch(
             r"z[0-9a-v]{1,25}\.g?[0-9a-f]{15}", prefix)
-        rcode = 0 if host == self.zone or parent or ((match or statistics or final or timeline or declaration or card or fragment) and kind not in (1, 28)) else 3
+        rcode = 0 if host == self.zone or parent or report or probe else 3
+        # Resolvers may remember for five minutes that a parent exists and is empty: one
+        # question less in front of every further report. Nothing else is remembered.
+        ttl = 300 if parent else 0
+        data = soa(ttl)
+        authority = name(self.zone) + struct.pack("!HHIH", 6, 1, ttl, len(data)) + data
         return struct.pack("!6H", ident, 0x8400 | (flags & 0x100) | rcode, 1, 0, 1, 0) + query + authority

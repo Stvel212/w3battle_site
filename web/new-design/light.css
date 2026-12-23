@@ -20,7 +20,8 @@ html.d2.new-design[data-design-theme=light] .top .bellc { background:var(--page-
   html.d2.new-design[data-design-theme=light] .top .brand::before { display:none; }
 }
 
-/* The menus that the header opens and the phone's dock: light, like the page. */
+/* The menus that the header opens and the phone's dock: light, like the page. The panel of the games being played,
+   which the column's counter opens, is dark in both themes, as the host bots' is (style-game-activity.css). */
 html.d2.new-design[data-design-theme=light] .nbeta:not(.top *) { color:var(--gold); background:color-mix(in srgb,var(--gold) 7%,var(--preview-card)); }
 html.d2.new-design[data-design-theme=light] :is(.preview-all-menu h2,.preview-all-menu h3,.preview-section-link) { color:var(--fg); }
 html.d2.new-design[data-design-theme=light] :is(.preview-all-menu,.preview-all-menu > header) { background:var(--preview-card); border-color:var(--line); }

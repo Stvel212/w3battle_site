@@ -186,6 +186,7 @@ html.d2.new-design[data-design-theme=light] .profile-save-status { color:var(--f
 html.d2.new-design[data-design-theme=light] .account-wall-post [data-delete] { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] .rgame.win .rg-wl { color:var(--good); }
 html.d2.new-design[data-design-theme=light] .rgame.loss .rg-wl { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .rgame.loss { background:linear-gradient(100deg,#e8412f24,#e8412f0a); }
 html.d2.new-design[data-design-theme=light] .account-profile #plogout { color:var(--bad); }
 
 /* The races and the statistics. */
@@ -228,6 +229,7 @@ html.d2.new-design[data-design-theme=light] .mpdc-msg { --fg:#dbdee1; --muted:#9
 html.d2.new-design[data-design-theme=light] :is(.tcap,.tdbig > b,.tdk-roll b,.tdk-turn,.ttrack.t-F) { color:var(--gold); }
 html.d2.new-design[data-design-theme=light] .tdbig > i.low { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] .tdisc { color:#4650b8; }
+html.d2.new-design[data-design-theme=light] .tcup { opacity:.75; }
 html.d2.new-design[data-design-theme=light] .tpill.ts-registration { color:var(--ink-orange); }
 html.d2.new-design[data-design-theme=light] :is(.tcdl-start,.tcdl-start .tico,.ts-upcoming,.ts-soon) { color:var(--ink-blue); }
 html.d2.new-design[data-design-theme=light] .ttrack.t-W { color:var(--good); border-color:var(--good); }

@@ -5,13 +5,39 @@ import { client, modules } from './web-client-helpers.js';
 test('external fonts stay non-blocking when pending or unavailable and apply after loading', async () => {
   let loaded;
   const link={media:'print',sheet:null,addEventListener:(event,callback)=>{if(event==='load')loaded=callback;}};
-  await modules(['00-font-loading.js'],{document:{querySelector:()=>link}});
+  await modules(['00-font-loading.js'],{lang:'en',document:{querySelector:()=>link}});
   assert.equal(link.media,'print');
   loaded();assert.equal(link.media,'all');
   const cached={media:'print',sheet:{}};
-  await modules(['00-font-loading.js'],{document:{querySelector:()=>cached}});
+  await modules(['00-font-loading.js'],{lang:'ru',document:{querySelector:()=>cached}});
   assert.equal(cached.media,'all');
-  await modules(['00-font-loading.js'],{document:{querySelector:()=>null}});
+  await modules(['00-font-loading.js'],{lang:'en',document:{querySelector:()=>null}});
+});
+
+test('Cyrillic pages name the main font only when both of its files are here', async () => {
+  const open=async lang=>{
+    const page={root:{dataset:{}},link:{media:'print',sheet:{}},files:[]};
+    await modules(['00-font-loading.js'],{lang,setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
+      document:{documentElement:page.root,querySelector:()=>page.link,
+        fonts:{load:(font,text)=>new Promise((come,fail)=>page.files.push({font,text,come,fail}))}}});
+    assert.equal(page.link.media,'all');
+    return page;
+  };
+  const settled=()=>new Promise(resolve=>setImmediate(resolve));
+  for(const lang of ['ru','uk','sr']) {
+    const page=await open(lang);
+    assert.deepEqual(page.files.map(file=>file.font+' '+file.text),
+      ['400','600','700'].flatMap(weight=>['a','я'].map(text=>weight+' 16px "IBM Plex Sans" '+text)));
+    assert.equal(page.root.dataset.fonts,'wait');
+    page.files.slice(1).forEach(file=>file.come());await settled();assert.equal(page.root.dataset.fonts,'wait');
+    page.files[0].come();await settled();assert.equal('fonts' in page.root.dataset,false);
+  }
+  const failed=await open('ru');
+  failed.files[0].fail(new Error('offline'));await settled();assert.equal('fonts' in failed.root.dataset,false);
+  const slow=await open('ru');
+  assert.equal(slow.ms,3000);slow.late();assert.equal('fonts' in slow.root.dataset,false);
+  const english=await open('en');
+  assert.equal(english.files.length,0);assert.equal('fonts' in english.root.dataset,false);
 });
 
 test('original player templates carry explicit escaped player labels in every surface', async () => {
@@ -152,6 +178,24 @@ test("the match history says nothing of a failure while its days are still read"
   assert.equal(c.get('loadingNote')(),'');
   c.run('MS.stale=false');
   assert.equal(c.get('loadNote')(),'');
+});
+
+test('the match history draws its race slots with the page, and they answer before the games have come', async () => {
+  // Each part of the page by itself, with the buttons its markup has.
+  const parts=new Map(), part=selector=>parts.get(selector)||parts.set(selector,{innerHTML:'',dataset:{designDefault:'classic'},style:{},
+    setAttribute(){},removeAttribute(){},addEventListener(){},classList:{toggle(){},add(){},remove(){}},
+    querySelectorAll(wanted){const name=wanted.slice(6,-1);
+      return this[name]=[...this.innerHTML.matchAll(new RegExp(`data-${name}="([^"]*)"`,'g'))].map(found=>({dataset:{[name]:found[1]}}));}}).get(selector);
+  const c=await client({document:{querySelector:part,querySelectorAll:()=>[],addEventListener(){},documentElement:part('html'),body:part('body'),hidden:false}});
+  const opened=c.get('pages.matches')();
+  assert.equal(c.run('MS.list'),null);
+  assert.equal(part('#slots').slot.length,4);
+  part('#slots').slot[1].onclick();
+  const race=part('#pickwrap').race.find(button=>button.dataset.race);
+  race.onclick();
+  assert.deepEqual(c.run('MF.races.join()'),','+race.dataset.race+',,');
+  assert.match(part('#slots').innerHTML,/data-slot="1"[^>]*>(?!<span class="ic blank">)/);
+  await opened;
 });
 
 test('the complete guide is bundled and renders with the authoritative MMR rules', async () => {

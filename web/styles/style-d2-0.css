@@ -1,3 +1,60 @@
+/* The main font, IBM Plex Sans at its narrow width, comes after the page has been drawn (web/index.html). Until
+   then its letters are drawn by a font of the visitor's own device, set to the main font's width and line
+   height: lines break where they will break, and nothing moves when the main font replaces it. Arial is on
+   Windows, macOS and iOS (Liberation Sans and Arimo have its widths), Roboto on Android. The sizes are the main
+   font's width over the other's, chosen on the site's own pages (docs/performance.md); Arial's Latin and Cyrillic
+   letters need one each. Only letters, digits and signs that the main font has are named: everything else is
+   drawn as before, by the fonts after these. */
+@font-face {
+  font-family: "Plex Stand-in";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+  font-weight: 400 500;
+  size-adjust: 91%;
+  ascent-override: 112.6%;
+  descent-override: 30.2%;
+  line-gap-override: 0%;
+  unicode-range: U+20-7E, U+A0-17F, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2116, U+2122;
+}
+@font-face {
+  font-family: "Plex Stand-in";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+  font-weight: 400 500;
+  size-adjust: 92.6%;
+  ascent-override: 110.7%;
+  descent-override: 29.7%;
+  line-gap-override: 0%;
+  unicode-range: U+400-45F, U+490-491;
+}
+@font-face {
+  font-family: "Plex Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Arimo Bold");
+  font-weight: 600 700;
+  size-adjust: 89%;
+  ascent-override: 115.2%;
+  descent-override: 30.9%;
+  line-gap-override: 0%;
+  unicode-range: U+20-7E, U+A0-17F, U+400-45F, U+490-491, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2116, U+2122;
+}
+@font-face {
+  font-family: "Plex Stand-in Android";
+  src: local("Roboto"), local("Roboto-Regular");
+  font-weight: 400 500;
+  size-adjust: 91%;
+  ascent-override: 112.6%;
+  descent-override: 30.2%;
+  line-gap-override: 0%;
+  unicode-range: U+20-7E, U+A0-17F, U+400-45F, U+490-491, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2116, U+2122;
+}
+@font-face {
+  font-family: "Plex Stand-in Android";
+  src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"), local("Roboto-Regular");
+  font-weight: 600 700;
+  size-adjust: 95%;
+  ascent-override: 107.9%;
+  descent-override: 28.9%;
+  line-gap-override: 0%;
+  unicode-range: U+20-7E, U+A0-17F, U+400-45F, U+490-491, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2116, U+2122;
+}
 html.d2 {
   --bg: #0f1c26;
   --surface: #13263a;
@@ -23,19 +80,40 @@ html.d2 {
     Georgia,
     serif;
   --f-body:
-    "IBM Plex Sans Condensed",
+    "IBM Plex Sans",
+    "Plex Stand-in",
+    "Plex Stand-in Android",
     "Roboto Condensed",
     "Arial Narrow",
     system-ui,
     sans-serif;
   --f-data:
-    "IBM Plex Sans Condensed",
+    "IBM Plex Sans",
+    "Plex Stand-in",
+    "Plex Stand-in Android",
     "Roboto Condensed",
     system-ui,
     sans-serif;
   --r: 4px;
   --rail-w: 248px;
   color-scheme: dark;
+}
+/* The same lists without the main font, while its two files for Cyrillic text are on their way
+   (web/modules/00-font-loading.js). */
+html.d2[data-fonts="wait"] {
+  --f-body:
+    "Plex Stand-in",
+    "Plex Stand-in Android",
+    "Roboto Condensed",
+    "Arial Narrow",
+    system-ui,
+    sans-serif;
+  --f-data:
+    "Plex Stand-in",
+    "Plex Stand-in Android",
+    "Roboto Condensed",
+    system-ui,
+    sans-serif;
 }
 html.d2 body {
   font-size: 15px;

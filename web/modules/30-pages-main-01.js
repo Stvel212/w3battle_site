@@ -40,6 +40,8 @@ pages.matches = async function() {
     <div class="found" id="mfound"></div>
     <div id="ml">${loadingBox()}</div><nav class="pager pages" id="mm" aria-label="${t("matches.pages")}"></nav>
   </main></div>`, $("#mq").value = MF.q, $("#ms").value = MF.status, $("#mo").value = MF.sort, $("#mst").checked = MF.stats;
+  // Drawn with the page: when they came after the games, the four slots pushed the filters under them down.
+  slots();
   const update=async()=>{try{const pending=refreshMatches();await pending;}catch{}finally{if(route.current==="matches"){if(MS.list)MS.onUpdate?.();}}};
   matchRefreshTimer=setInterval(()=>{if(route.current!=="matches"){clearInterval(matchRefreshTimer);return;}if(!document.hidden&&!MS.refreshing)update();},60000);
   
@@ -78,7 +80,7 @@ pages.matches = async function() {
     });
     const pw = $("#pickwrap");
     pw.innerHTML = MF.pick >= 0 ? racePickerPanel(MF.races[MF.pick]) : "", pw.querySelectorAll("[data-race]").forEach((b) => b.onclick = () => {
-      MF.races[MF.pick] = b.dataset.race || null, MF.pick = -1, MF.page = 1, slots(), render();
+      MF.races[MF.pick] = b.dataset.race || null, MF.pick = -1, MF.page = 1, slots(), MS.list && render();
     });
   }
   function filtered() {
@@ -164,7 +166,7 @@ pages.matches = async function() {
     Object.assign(MF, { q: "", races: [null, null, null, null], status: "", ver: "", stats: !1, sort: "new", pick: -1, page: 1, lo: null, hi: null }), pages.matches();
   }, MS.onUpdate = () => {
     route.current === "matches" && (fillVersions(), setupRange(), render());
-  }, fillVersions(), setupRange(), slots(), render();
+  }, fillVersions(), setupRange(), render();
 }, pages.match = async function(id) {
   app.innerHTML = `<div class="wrap"><main class="page">${loadingBox()}</main></div>`;
   try {

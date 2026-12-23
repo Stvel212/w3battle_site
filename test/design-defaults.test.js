@@ -62,6 +62,17 @@ test('the home page carries the top that the code will draw, and no other page d
   assert.ok(head.includes("root.classList.add('no-home-shell')"));
 });
 
+test('where the old design is drawn smaller, the scroll bar has its place and a page that waits shows no footer', async () => {
+  // 100vh shrinks with the scale, so there #app's height alone does not keep the page still (docs/performance.md, section 1).
+  const read = name => fs.readFile(new URL('../web/styles/' + name, import.meta.url), 'utf8');
+  const scale = (await read('style-d2-3.css')).match(/@supports (\([^{]*\)) \{\s*@media \(min-width: (\d+)px\) \{\s*html\.d2:not\(\.new-design\) \{\s*--z: clamp\([^;]*?(\d+)px\), 1\);/);
+  const still = (await read('integration.css')).match(/@supports (\([^{]*\)) \{\s*@media \(min-width: (\d+)px\) and \(max-width: ([\d.]+)px\) \{\s*html\.d2:not\(\.new-design\) body \{ overflow-y: scroll; \}\s*html\.d2:not\(\.new-design\) #app:is\(([^{]*)\) \+ footer \{ animation: footer-waits /);
+  assert.deepEqual(still.slice(1, 3), scale.slice(1, 3), 'in the same browsers and from the same width as the scale');
+  assert.equal(Math.ceil(still[3]), Number(scale[3]), 'up to the width that is drawn at its own size');
+  assert.match(still[4], /\.loading\b/);
+  assert.match((await client()).run('loadingBox()'), /class="loading"/, 'the box by which a page says that it waits');
+});
+
 test('the home page is sent its data and code as two lines to start from, every other page as deferred scripts', async t => {
   const env = await fixture(t);
   const scripts = '<script src="/assets/site-v1/data-0123456789abcdef.js" defer></script>\n<script src="/assets/site-v1/app-fedcba9876543210.js" defer></script>';

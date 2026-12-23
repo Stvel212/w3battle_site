@@ -16,6 +16,8 @@ test('production build uses original content-addressed artwork and external scri
   const fonts=html.match(/<link[^>]*id="web-fonts"[^>]*>/)?.[0];
   assert.ok(fonts);
   assert.match(fonts,/media="print"/);
+  // The narrow width of IBM Plex Sans: the separate family IBM Plex Sans Condensed has no Cyrillic letters.
+  assert.match(fonts,/family=IBM\+Plex\+Sans:wdth,wght@75,400\.\.700&/);
   assert.doesNotMatch(html,/#\/shop|data-k="shop"/);
   const js=await fs.readFile(new URL('public/assets/site-v1/'+build.jsFile,root));
   const hash=createHash('sha256').update(js).digest('hex').slice(0,16);
@@ -59,6 +61,8 @@ test('production build uses original content-addressed artwork and external scri
   const kept=(await fs.readdir(new URL('public/assets/site-v1/',root))).filter(name=>name.startsWith('i18n-'));
   assert.equal(kept.length,8,'packs of earlier builds are removed');
   const css=await fs.readFile(new URL('public/assets/site-v1/'+build.cssFile,root),'utf8');
+  assert.match(css,/--f-body:\s*"IBM Plex Sans",\s*"Plex Stand-in"/);
+  assert.doesNotMatch(css,/Sans Condensed/);
   assert.match(css,/\.d2\.red/);
   assert.match(css,/@media/);
   assert.match(css,/focus-visible/);

@@ -24,6 +24,16 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **`#app { min-height: 100vh }` stays.** It keeps the footer below the window and the scroll bar present from
   the first frame. Without it a page shorter than the window gets its scroll bar when the data arrives and
   everything jumps 7 px sideways: one shift of 0.79 on a 1920x1080 screen. Laptop-size windows do not show this.
+- **The main font arrives after the page is drawn, and until then a stand-in of the same width holds its place.**
+  IBM Plex Sans is applied when the code starts (`web/modules/00-font-loading.js`). Before that the text is set in
+  `Plex Stand-in` (`web/styles/style-d2-0.css`): the visitor's own Arial or Roboto, scaled to the main font's width
+  and line height, so that lines break where they will break. Six pages in four languages at 19 widths: the shifts
+  add up to 11.0 without the stand-in and to 1.4 with it. Name the font by `var(--f-body)` or `var(--f-data)`, never
+  directly. Another main font needs its own scale, measured on real pages, and must have Cyrillic letters: Google's
+  separate family IBM Plex Sans Condensed has none, and Russian text was left to whatever font the visitor had.
+- **Cyrillic text gets its two font files together.** The letters come in one file, the spaces, digits and signs in
+  the other. With only one of them here the ladder's first line in Russian was too long for a 390 px phone and broke
+  in two for a moment (CLS 0.036), so `html[data-fonts="wait"]` keeps the stand-in until both have come.
 - **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
   element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
 - **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03

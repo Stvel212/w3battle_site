@@ -127,6 +127,12 @@ draws it.
 - A button that shows only an icon has an `aria-label`.
 - Text has a contrast of 4.5:1 or more. Colours settled for that: chat time `#9498a5` on the dark panel,
   Battle.net button `#0074e0` (hover `#0067c8`), the phone menu's button `#df3020` under white text.
+- The new design has a light theme as well. `--fg`, `--muted`, `--line`, `--surface`, `--gold`, `--good`, `--bad` change
+  with it by themselves (`web/styles/style-appearance.css`), so a block made of them needs nothing. A colour or a
+  background written out for a dark page needs its light one in `web/new-design/light.css`, after
+  `html.d2.new-design[data-design-theme=light]`: with less in front it loses to the skins' rules (`html.d2.red ...`)
+  and leaves dark text on a dark block, as the header had until December 2026. A colour that comes with the data
+  goes through `ownInk()` or `.w3c`. Text faded by `opacity` reads on a dark page only: give it `--muted` in the light one.
 - Buttons are at least 24 px in both directions and do not lie over one another (the menu's collapse button
   once covered the language button's arrow and took its clicks). Nothing inside the new design's top bar may be
   `position: fixed`: the bar's `backdrop-filter` makes the bar, not the window, what it is fixed to (the switch to
@@ -136,6 +142,7 @@ draws it.
 
 1. `npm run build`, then `npm test`.
 2. Open the changed page directly at 412, 800, 1366 and 1920 px: nothing moves once shown, the console is clean.
+   Look at it in the new design's light theme too (the palette button in the header).
 3. After the deploy run https://pagespeed.web.dev for the home page, phone and computer, and compare with the
    baseline above. One run can differ by a few points; a live stream on the home page changes the result.
    A Lighthouse run on your own machine gives lower and less steady numbers and is not a comparison.

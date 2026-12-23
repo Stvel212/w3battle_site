@@ -5,6 +5,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { buildWeb } from '../tools/build-web.mjs';
 const root=new URL('../',import.meta.url);
+const LIGHT='html.d2.new-design[data-design-theme=light]';
+const rules=css=>[...css.replace(/\/\*[\s\S]*?\*\//g,'').replace(/@(?:supports|media)[^{]*\{/g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([,selector,body])=>[selector.trim(),body]);
 test('production build uses original content-addressed artwork and external scripts', async () => {
   const build=await buildWeb();
   const html=await fs.readFile(new URL('public/index.html',root),'utf8');
@@ -67,6 +69,31 @@ test('production build uses original content-addressed artwork and external scri
   assert.match(css,/@media/);
   assert.match(css,/focus-visible/);
   assert.doesNotMatch(css,/__SITE_ASSETS__/);
+  // The new design's sheet comes after the main one, and its light theme stands at its very end.
+  const mode=await fs.readFile(new URL('public'+head,root),'utf8');
+  const design=await fs.readFile(new URL('public'+mode.match(/\/assets\/site-v1\/new-design-[a-f0-9]{16}\.css/)[0],root),'utf8');
+  assert.ok(design.indexOf(LIGHT)>0);
+  assert.ok(rules(design.slice(design.indexOf(LIGHT))).every(([selector])=>selector.startsWith(LIGHT)));
+});
+test("the light theme's rules outweigh the skins' and its colours are readable as text", async () => {
+  // A light rule with less in front of it loses to the skin's (html.d2.red ...), which is written for a dark page:
+  // the block stays dark under the light theme's dark text.
+  const light=rules(await fs.readFile(new URL('web/new-design/light.css',root),'utf8'));
+  assert.ok(light.length>100);
+  // One selector to a rule: the second one of a list would stand without the prefix and paint the dark theme as well.
+  const bare=selector=>{let left=selector,before;do{before=left;left=left.replace(/\([^()]*\)|\[[^\]]*\]/g,'');}while(left!==before);return left;};
+  for(const [selector] of light)assert.ok(selector.startsWith(LIGHT)&&!bare(selector).includes(','),selector);
+  // And no light rule in another sheet, where it would lose without a word. These four are meant to be there.
+  const elsewhere=new Set([LIGHT,LIGHT+' body','html.new-design-loading[data-design-theme=light]','html[data-design-theme=light] .shop-dialog']);
+  for(const dir of ['web/styles/','web/new-design/'])for(const name of await fs.readdir(new URL(dir,root)))if(name.endsWith('.css')&&name!=='light.css')
+    for(const [selector] of rules(await fs.readFile(new URL(dir+name,root),'utf8')))if(selector.includes('data-design-theme'))assert.ok(elsewhere.has(selector),name+': '+selector);
+  const tokens=rules(await fs.readFile(new URL('web/styles/style-appearance.css',root),'utf8')).find(([selector])=>selector===LIGHT)[1];
+  const colours=Object.fromEntries([...(tokens+';'+light.find(([selector])=>selector===LIGHT)[1]).matchAll(/--([\w-]+):\s*#([0-9a-f]{6})\b/g)].map(([,name,hex])=>[name,hex]));
+  const luminance=hex=>hex.match(/../g).map(pair=>parseInt(pair,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+  // The darkest pages of the palette's sliders (web/modules/48-site-appearance.js): "depth" at its most, "tone" cold, in between and warm.
+  for(const page of ['e9f0fa','edeff4','f7eee7'])
+    for(const name of ['fg','muted','gold','warn','good','bad','silver','bronze','ash','ink-blue','ink-violet','ink-orange','ink-teal','ink-olive','ink-pink'])
+      assert.ok((luminance(page)+.05)/(luminance(colours[name])+.05)>=4.5,'--'+name+' #'+colours[name]+' on #'+page);
 });
 test('all adapted modules remain editable, compile, and omit fictional behavior', async () => {
   const dir=new URL('web/modules/',root), names=(await fs.readdir(dir)).sort();

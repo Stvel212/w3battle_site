@@ -1,6 +1,8 @@
 // Draconid's Dragon Aspects (map 1.59b cards on), in the map's order, in their own colours.
 const ASPECT_COLOR = ["", "1E90FF", "B22222", "00C000"];
-const aspectLabel = (p) => p.aspect ? `<b style="color:#${ASPECT_COLOR[p.aspect]}">${t("lo.aspect" + p.aspect)}</b>${p.aspectRnd ? ` (${t("lo.aspectRnd")})` : ""}` : "";
+// A text in a colour that comes with the data, with class "own-ink": the light theme takes it darker (new-design/light.css).
+const ownInk = (hex) => hex ? `--c:#${hex};color:var(--c)` : "";
+const aspectLabel = (p) => p.aspect ? `<b class="own-ink" style="${ownInk(ASPECT_COLOR[p.aspect])}">${t("lo.aspect" + p.aspect)}</b>${p.aspectRnd ? ` (${t("lo.aspectRnd")})` : ""}` : "";
 function loadoutText(p) {
   if (!p.race) return "";
   const parts = [];

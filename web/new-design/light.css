@@ -1,0 +1,302 @@
+/* The new design's light theme. Its colours and the page's background are in web/styles/style-appearance.css,
+   the loading page's in style-design-switch.css, the shop dialog's scheme in store.css, everything else is here. The
+   file is put after design.css, the last of all the sheets, and every rule starts with
+   html.d2.new-design[data-design-theme=light]: that outweighs the skins' rules (html.d2.red ...) and the new design's
+   own (html.d2.rail-preview ...), both written for a dark page. Without it a light rule loses quietly, and dark text
+   is left on a dark block. A rule with an id, with !important or with more classes still wins: look at the page. An id
+   inside :is() gives its weight to the whole list, states included. Text needs a contrast of 4.5:1 also on the
+   darkest page the palette's sliders make (#edeff4), an icon 3:1. The names below stand for the shades that mark
+   something: a platform, a tag, a section. */
+html.d2.new-design[data-design-theme=light] { --ink-blue:#0a5fa8; --ink-violet:#7434c4; --ink-orange:#9a4400; --ink-teal:#0a656d; --ink-olive:#4c6310; --ink-pink:#a32366; --lab-gold:var(--gold); }
+
+/* The header, the menu at the left, the phone's dock and the menus they open. */
+html.d2.new-design[data-design-theme=light] :is(.top,.preview-rail-footer) { background:var(--preview-card); border-color:var(--line); box-shadow:none; }
+html.d2.new-design[data-design-theme=light] .brand::before { opacity:.25; }
+html.d2.new-design[data-design-theme=light] .brand b span { text-shadow:none; }
+html.d2.new-design[data-design-theme=light] .preview-topbar { background:color-mix(in srgb,var(--preview-card) 95%,transparent); border-color:var(--line); box-shadow:0 4px 20px #26344b0d; }
+html.d2.new-design[data-design-theme=light] #nav .ngroup::after { background:var(--line); }
+html.d2.new-design[data-design-theme=light] #nav a[data-k]:hover { background:var(--surface-2); }
+html.d2.new-design[data-design-theme=light] #nav a[data-k][aria-current=page] svg { color:var(--preview-accent); filter:none; }
+html.d2.new-design[data-design-theme=light] #nav a[data-k][aria-current=page]::before { background:var(--preview-accent); box-shadow:none; }
+html.d2.new-design[data-design-theme=light] .nbeta { color:var(--gold); background:color-mix(in srgb,var(--gold) 7%,var(--preview-card)); }
+html.d2.new-design[data-design-theme=light] :is(.preview-top-discord,.preview-palette-button,.preview-menu-button):not(:hover,[aria-expanded=true]) { border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] .top .tools > :is(#bellbtn,#preview-guest-bell,#d2search:not(:hover)) { border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] :is(.preview-all-menu h2,.preview-all-menu h3,.preview-account:not(:hover),.preview-menu-button:not([aria-expanded=true]),.preview-section-link) { color:var(--fg); }
+html.d2.new-design[data-design-theme=light] :is(.preview-all-menu,.preview-all-menu > header) { background:var(--preview-card); border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] .preview-all-menu { box-shadow:0 25px 70px #26344b30; }
+html.d2.new-design[data-design-theme=light] :is(.preview-all-menu,#preview-palette)::backdrop { background:#27354b35; }
+html.d2.new-design[data-design-theme=light] .preview-section-icon { color:color-mix(in srgb,var(--section-accent) 55%,var(--fg)); }
+html.d2.new-design[data-design-theme=light] .preview-rail-footer .game-activity { background:var(--surface-2); border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] .game-activity i { color:var(--muted); filter:none; }
+html.d2.new-design[data-design-theme=light] .game-activity.is-current i { color:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] .preview-newyear { background:#edf6ee; color:#244937; }
+html.d2.new-design[data-design-theme=light] .preview-newyear b { color:#7d5000; }
+html.d2.new-design[data-design-theme=light] .preview-newyear svg { color:#12805a; }
+html.d2.new-design[data-design-theme=light] #new-account-menu .new-account-signout { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] #language-menu { background:var(--preview-card); color:var(--fg); border-color:var(--line); box-shadow:0 8px 28px #26344b30; }
+html.d2.new-design[data-design-theme=light] #language-menu button:is(:hover,:focus-visible,[aria-pressed=true]) { background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); }
+html.d2.new-design[data-design-theme=light] :is(.preview-platform-menu,#new-account-menu,#preview-palette,#preview-guest-notifications,.newspop,.hcard,.pal,.emopop,.fxpop,.labtip:not(.labdock),.labct,.hictip,.hltip,.blpickp,.blstatlist,.tpicklist,.dvownpick,.chat [data-social-grid]) { box-shadow:0 10px 32px #26344b2e; }
+html.d2.new-design[data-design-theme=light] .blstatlist { background:var(--preview-card); }
+html.d2.new-design[data-design-theme=light] .d2search { background:var(--surface-2); border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] .d2search:hover { border-color:var(--preview-accent); box-shadow:none; }
+html.d2.new-design[data-design-theme=light] .mobile-dock { box-shadow:0 -4px 20px #26344b1a; }
+html.d2.new-design[data-design-theme=light] :is(.mobile-menu-shade,.pal-wrap) { background:#27354b80; }
+html.d2.new-design[data-design-theme=light] .shop-dialog::backdrop { background:#27354b80; }
+html.d2.new-design[data-design-theme=light] .mobile-menu-panel { box-shadow:0 20px 70px #26344b40; }
+
+/* The palette. */
+html.d2.new-design[data-design-theme=light] :is(#preview-palette,.palette-presets button,.palette-presets i,.palette-radii,.palette-effects label,#preview-guest-notifications) { background:var(--preview-card); border-color:var(--line); color:var(--fg); }
+html.d2.new-design[data-design-theme=light] :is(.palette-close,.palette-radii button[aria-pressed=true],.palette-presets i b) { background:var(--surface-2); color:var(--fg); }
+html.d2.new-design[data-design-theme=light] #preview-palette :is(footer,footer button) { border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] .palette-effects input:not(:checked) { background:#7d8798; }
+html.d2.new-design[data-design-theme=light] .palette-slider input { background:linear-gradient(90deg,#fff,#b9c3d3); box-shadow:0 0 0 1px var(--line); }
+html.d2.new-design[data-design-theme=light] .palette-slider input[data-palette=tone] { background:linear-gradient(90deg,#c3d8f7,#f7d9c0); }
+html.d2.new-design[data-design-theme=light] .palette-slider input[data-palette=brightness] { background:linear-gradient(90deg,#08090d,var(--preview-accent),#fff); }
+html.d2.new-design[data-design-theme=light] .palette-slider input::-webkit-slider-thumb { background:var(--preview-card); box-shadow:0 0 0 3px var(--preview-card); }
+html.d2.new-design[data-design-theme=light] .palette-slider input::-moz-range-thumb { background:var(--preview-card); }
+html.d2.new-design[data-design-theme=light] .palette-accents button[aria-pressed=true] { box-shadow:inset 0 0 0 3px var(--preview-card); }
+html.d2.new-design[data-design-theme=light] .preview-snow i { background:#71839b99; }
+html.d2.new-design[data-design-theme=light] .preview-snow-notice { background:var(--preview-card); border-color:var(--line); box-shadow:0 10px 32px #26344b2e; }
+
+/* Controls and headings that every page has. */
+html.d2.new-design[data-design-theme=light] :is(.btn.ghost,.chipbtn,select,input:not([type=range]):not([type=checkbox]),textarea,.ptabs button,.sbtn,.tab,.seg button) { background-color:var(--preview-card); color:var(--fg); border-color:var(--line); }
+/* A state that only recolours such a control loses to the rule above, so it is said again here. */
+html.d2.new-design[data-design-theme=light] :is(.btn.ghost,.chipbtn):hover:not(:disabled) { border-color:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] .chipbtn.danger:hover:not(:disabled) { color:var(--bad); border-color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .mgmuteform label.chipbtn:has(input:checked) { border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); color:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] :is(select,textarea,input:not([type=range]):not([type=checkbox])):focus:not(.bad) { border-color:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] :is(.mped,.mpdc) input.bad { border-color:var(--bad); }
+html.d2.new-design[data-design-theme=light] :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
+html.d2.new-design[data-design-theme=light] :is(.ptabs button[aria-selected=true],.sbtn[aria-pressed=true],.seg button[aria-pressed=true]) { border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); }
+html.d2.new-design[data-design-theme=light] .btn.primary { color:#fff; }
+html.d2.new-design[data-design-theme=light] .btn.primary:hover { background:color-mix(in srgb,var(--preview-accent) 88%,#000); }
+html.d2.new-design[data-design-theme=light] .tfilter > .btn.primary[aria-selected=true] { background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); color:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] :is(.panel,.labcard,.chat .chatbox) { box-shadow:0 3px 16px #26344b0c; }
+html.d2.new-design[data-design-theme=light] .sec-h { box-shadow:none; }
+html.d2.new-design[data-design-theme=light] :is(.note,.mgmodel.on) { background:color-mix(in srgb,var(--preview-accent) 7%,transparent); }
+html.d2.new-design[data-design-theme=light] :is(.track,.ltrack,.durbar,.ci,.pbar,.labbar) { background:var(--line); }
+html.d2.new-design[data-design-theme=light] :is(.track,.ltrack) { --gold:#c98a12; }
+/* Green and red as a fill (won and lost games, the rating's range, the mark of what is on now) need not be as dark as a text. */
+html.d2.new-design[data-design-theme=light] :is(.pst-bar,.formbar,.dual-fill,.livedot) { --good:#1ea557; --bad:#d63a4e; }
+html.d2.new-design[data-design-theme=light] :is(.mpdraft,.mppub,.bdn,.shn,.kdmissb,.tpn,.tplc.p1,.tplc.p2,.pz2 .tpl) { color:#fff; }
+/* What the dark theme fades by opacity (a player not ranked yet, a finished game, a card that is done) takes the muted
+   colour here: a muted text that is faded as well can't be read on a light page. */
+html.d2.new-design[data-design-theme=light] :is(tr.unq,.modrec-off,.tfmt[disabled] .tfo,.sbtn.future,.tlm.done,.tlob:is(.ghost,.bye),.dvcard.done,.bdstats .bdkv.few,.bdcst.few,.ucrace tr.ucsame) { --fg:var(--muted); color:var(--muted); opacity:1; }
+html.d2.new-design[data-design-theme=light] :is(tr.unq td,.dvcheck li.on span,.bellpop q,.blreason .blhint,.rpbtn.big small,.bdexc,.blbefore p,.tpw em,.modladder li.off,.lablegend button[aria-pressed=false],.hllegend button[aria-pressed=false]) { opacity:1; }
+html.d2.new-design[data-design-theme=light] .ucrace tr.ucsame :is(td,td *) { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] :is(.sec-h h2,.lhead h1,.page>header h1,.labh,.drop-heading h2) { color:var(--fg); }
+
+/* A colour that comes with the data (the game's own texts, players' and spells' colours) is made for a dark page:
+   it keeps its hue here and is taken darker. A browser without relative colours mixes it with the text's. */
+html.d2.new-design[data-design-theme=light] .w3c { color:color-mix(in srgb,var(--c) 30%,var(--fg)); }
+html.d2.new-design[data-design-theme=light] .own-ink { color:color-mix(in srgb,var(--c) 30%,var(--fg))!important; }
+html.d2.new-design[data-design-theme=light] .modchat-who { color:color-mix(in srgb,var(--pc) 30%,var(--fg)); }
+html.d2.new-design[data-design-theme=light] :is(.nfx[style],.nfx-neon,.nfx-shadow) { color:color-mix(in srgb,var(--nc) 30%,var(--fg)); }
+@supports (color:oklch(from red l c h)) {
+  html.d2.new-design[data-design-theme=light] .w3c { color:oklch(from var(--c) min(l,.48) c h); }
+  html.d2.new-design[data-design-theme=light] .own-ink { color:oklch(from var(--c) min(l,.48) c h)!important; }
+  html.d2.new-design[data-design-theme=light] .modchat-who { color:oklch(from var(--pc) min(l,.48) c h); }
+  html.d2.new-design[data-design-theme=light] :is(.nfx[style],.nfx-neon,.nfx-shadow) { color:oklch(from var(--nc) min(l,.48) c h); }
+}
+
+/* The home page: its banner stays dark, so the texts on it keep the dark theme's colours and the palette's own accent. */
+html.d2.new-design[data-design-theme=light] .d2intro { --preview-ink:#f5f5f8; --preview-muted:#a6a8b8; }
+html.d2.new-design[data-design-theme=light] :is(.preview-home-eyebrow,.d2title .d2t2) { color:var(--preview-accent-vivid,var(--preview-accent)); }
+html.d2.new-design[data-design-theme=light] .d2streams { background:transparent; }
+html.d2.new-design[data-design-theme=light] .strst { color:var(--bad); }
+
+/* The chat, the names' effects and the tags beside a name. */
+html.d2.new-design[data-design-theme=light] .chat { background:transparent; }
+html.d2.new-design[data-design-theme=light] :is(.chlist,.chform,.chside,.chatbox,.chat [data-social-grid]) { background:var(--preview-card); color:var(--fg); border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] :is(.chatbox .cx,.chat .cn,.chat .chside-n,.chat .chtools > button) { color:var(--fg); }
+html.d2.new-design[data-design-theme=light] .chat :is(.cdel,[data-chat-reply],.ct,.cr,.cfx) { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .chat .cfx { opacity:1; }
+html.d2.new-design[data-design-theme=light] .chat .cm button:hover { background:var(--surface-2); color:var(--fg); }
+html.d2.new-design[data-design-theme=light] :is(.chat .chform #chin,.reply-draft,.attachment-draft,.emopop) { background:var(--surface-2); border-color:var(--line); color:var(--fg); }
+html.d2.new-design[data-design-theme=light] :is(.reply-draft,.attachment-draft) > button { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .chat .chemobtn { color:#8a5a00; }
+html.d2.new-design[data-design-theme=light] .chat .chemobtn:is(:hover,[aria-expanded=true]) { color:#6b4300; }
+html.d2.new-design[data-design-theme=light] .chat .chtools > [data-social-stickers] { color:#5b46a8; }
+html.d2.new-design[data-design-theme=light] .chat .chtools > [data-social-stickers]:is(:hover,[aria-expanded=true]) { color:#46348a; }
+html.d2.new-design[data-design-theme=light] .chat-quote { background:var(--surface-2); border-color:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] :is(.chat-quote b,.chat-file) { color:#8a461f; }
+html.d2.new-design[data-design-theme=light] .chat-quote span { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .player-label[data-player-tag="Deadnoobs#21401" i]:hover .player-name { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .nfx-glow { text-shadow:0 0 8px color-mix(in srgb,var(--nc) 40%,transparent); }
+html.d2.new-design[data-design-theme=light] .nfx-neon { text-shadow:0 0 5px color-mix(in srgb,var(--nc) 55%,transparent),0 0 14px color-mix(in srgb,var(--nc) 35%,transparent); }
+html.d2.new-design[data-design-theme=light] .nfx-shadow { text-shadow:0 1px 4px #3b0a5c4d; }
+html.d2.new-design[data-design-theme=light] :is(.nfx-rainbow,.nfx-fire,.nfx-ice,.nfx-gold,.nfx-role) { filter:none; }
+html.d2.new-design[data-design-theme=light] .nfx-rainbow { background-image:linear-gradient(90deg,#c81e1e,#9a4a00,#6b5e00,#0f7a35,#0a659e,#7a2fd0,#c81e1e); }
+html.d2.new-design[data-design-theme=light] .nfx-fire { background-image:linear-gradient(90deg,#8a5500,#ad4300,#c21b00,#ad4300,#8a5500); }
+html.d2.new-design[data-design-theme=light] .nfx-ice { background-image:linear-gradient(90deg,#0a656d,#0a659e,#0b4fb3,#0a659e,#0a656d); }
+html.d2.new-design[data-design-theme=light] .nfx-gold { background-image:linear-gradient(90deg,#6b4300,#8f5c00,#7a4c00,#8f5c00,#6b4300); }
+html.d2.new-design[data-design-theme=light] .nfx-owner { background-image:linear-gradient(90deg,#c21515,#a34500,#865400,#a34500,#c21515); }
+html.d2.new-design[data-design-theme=light] .nfx-admin { background-image:linear-gradient(90deg,#a84000,#865400,#6b4300,#865400,#a84000); }
+html.d2.new-design[data-design-theme=light] .nfx-mod { background-image:linear-gradient(90deg,#0f6a38,#0a656d,#0f6a38); }
+html.d2.new-design[data-design-theme=light] :is(.fxc,.blsw) { box-shadow:0 0 0 1px #26344b40; }
+html.d2.new-design[data-design-theme=light] .ntag-streamer { color:var(--ink-violet); }
+html.d2.new-design[data-design-theme=light] .ntag-caster { color:var(--ink-orange); }
+html.d2.new-design[data-design-theme=light] .ntag-champion { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] :is(.ntag-vip,.ntag-helper) { color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .ntag-veteran { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .ntag-mapmaker { color:var(--good); }
+html.d2.new-design[data-design-theme=light] .ntag-tester { color:var(--ink-pink); }
+
+/* The winter game: the field stays dark, the lists beside it are light. */
+html.d2.new-design[data-design-theme=light] .drop-heading p { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] :is(.drop-lives,.drop-rules span) { color:var(--preview-accent-vivid,var(--preview-accent)); }
+html.d2.new-design[data-design-theme=light] .drop-sidebar :is(h3,p,li span,.drop-empty) { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .drop-sidebar :is(li a,li b,.drop-personal b) { color:var(--fg); }
+html.d2.new-design[data-design-theme=light] .drop-history li { background:var(--surface-2); }
+html.d2.new-design[data-design-theme=light] .drop-record { background:linear-gradient(135deg,#fff5d5,var(--preview-card)); }
+html.d2.new-design[data-design-theme=light] :is(.drop-record > b,.drop-crown) { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .drop-network { color:var(--gold); }
+
+/* The rating: the season's first three, the leagues, the mark of an account signed in here. */
+html.d2.new-design[data-design-theme=light] .season-leader { --podium-color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .season-leader.p2 { --podium-color:var(--silver); }
+html.d2.new-design[data-design-theme=light] .season-leader.p3 { --podium-color:var(--bronze); }
+html.d2.new-design[data-design-theme=light] .mmr-league-icon { mix-blend-mode:normal; background-color:#171923; border-radius:6px; }
+html.d2.new-design[data-design-theme=light] [data-league=bronze] { --league-color:var(--bronze); }
+html.d2.new-design[data-design-theme=light] [data-league=silver] { --league-color:var(--silver); }
+html.d2.new-design[data-design-theme=light] [data-league=gold] { --league-color:var(--gold); }
+html.d2.new-design[data-design-theme=light] [data-league=platinum] { --league-color:var(--ink-teal); }
+html.d2.new-design[data-design-theme=light] [data-league=diamond] { --league-color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] [data-league=adept] { --league-color:var(--ink-violet); }
+html.d2.new-design[data-design-theme=light] [data-league=master] { --league-color:var(--ink-pink); }
+html.d2.new-design[data-design-theme=light] [data-league=grandmaster] { --league-color:var(--ink-orange); }
+html.d2.new-design[data-design-theme=light] :is(.league-rewards summary small,.league-rewards > p,.league-rewards-grid span:not(.mmr-league-icon),.league-rewards-grid small) { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .vb.ok { color:#0b74d8; }
+html.d2.new-design[data-design-theme=light] :is(.vb.no,.regline.no > svg) { opacity:.8; }
+html.d2.new-design[data-design-theme=light] .regline.yes { color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .regline small { opacity:1; }
+html.d2.new-design[data-design-theme=light] .pskin.epic { color:var(--ink-violet); }
+
+/* A player's page and one's own. */
+html.d2.new-design[data-design-theme=light] .account-profile :is(.htable tr,.hp,.pstats4 .panel) { background:var(--preview-card)!important; color:var(--preview-ink); }
+html.d2.new-design[data-design-theme=light] .account-profile :is(.htable tr.win,.hp.won) { background:color-mix(in srgb,#159a66 6%,var(--preview-card))!important; }
+html.d2.new-design[data-design-theme=light] .account-profile .htable tr.loss { background:color-mix(in srgb,#e3445b 5%,var(--preview-card))!important; }
+html.d2.new-design[data-design-theme=light] .htable.hbig tr.win > td { background:linear-gradient(100deg,#3fbf5a24,#3fbf5a08); }
+html.d2.new-design[data-design-theme=light] .htable.hbig tr.loss > td { background:linear-gradient(100deg,#e8412f1a,#e8412f05); }
+html.d2.new-design[data-design-theme=light] .pst-bar { background:var(--line); }
+html.d2.new-design[data-design-theme=light] .favorite-aura { background:radial-gradient(ellipse,rgba(var(--favorite-rgb),.08),transparent 66%); }
+html.d2.new-design[data-design-theme=light].red .pstats4 .sec-h h2 { color:var(--gold)!important; }
+html.d2.new-design[data-design-theme=light] .unit-status { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .profile-save-status { color:var(--fg); }
+html.d2.new-design[data-design-theme=light] .account-wall-post [data-delete] { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .rgame.win .rg-wl { color:var(--good); }
+html.d2.new-design[data-design-theme=light] .rgame.loss .rg-wl { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .account-profile #plogout { color:var(--bad); }
+
+/* The races and the statistics. */
+html.d2.new-design[data-design-theme=light] .labtotal b { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .hc-f i.fw { background:color-mix(in srgb,var(--good) 18%,transparent); }
+html.d2.new-design[data-design-theme=light] .hc-f i.fl { background:color-mix(in srgb,var(--bad) 16%,transparent); }
+html.d2.new-design[data-design-theme=light] .cl-removed { background:#dc3c3c33; }
+html.d2.new-design[data-design-theme=light] .lab { --lab-gold:var(--gold); }
+html.d2.new-design[data-design-theme=light] .labpk { color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .labrnd { color:var(--ink-orange); }
+html.d2.new-design[data-design-theme=light] .labwp { color:var(--good); }
+html.d2.new-design[data-design-theme=light] .labwn { color:var(--ink-olive); }
+html.d2.new-design[data-design-theme=light] .labpath path { stroke:#0f8a6d; }
+html.d2.new-design[data-design-theme=light] .d-Nightmare { color:var(--ink-violet); }
+html.d2.new-design[data-design-theme=light] .kbbar.hp { background:#2c7a38; }
+html.d2.new-design[data-design-theme=light] .kbbar.mp { background:#1c6cb8; }
+html.d2.new-design[data-design-theme=light] #sact { --gold:#bd8412; }
+html.d2.new-design[data-design-theme=light] .dm.up { background:color-mix(in srgb,var(--good) 10%,transparent); }
+html.d2.new-design[data-design-theme=light] .dm.down { background:color-mix(in srgb,var(--bad) 9%,transparent); }
+html.d2.new-design[data-design-theme=light] .q1 { background:#d39a1c!important; }
+html.d2.new-design[data-design-theme=light] .q2 { background:#93a0b2!important; }
+html.d2.new-design[data-design-theme=light] .q3 { background:#a8622f!important; }
+html.d2.new-design[data-design-theme=light] .q4 { background:#4d5768!important; }
+html.d2.new-design[data-design-theme=light] :is(.mx,.mxlegend) { --good:#3fd84a; --bad:#ff5d4f; }
+html.d2.new-design[data-design-theme=light] .labsw::after { background:#fff; }
+
+/* The map's changelog. */
+html.d2.new-design[data-design-theme=light] :is(.mppage,#mpprev .mpcard) { --mp-global:var(--ink-blue); --mp-buffs:var(--good); --mp-nerfs:var(--bad); --mp-reworks:var(--ink-violet); --mp-races:var(--ink-violet); --mp-fixes:var(--ink-orange); --mp-tech:var(--ink-teal); }
+html.d2.new-design[data-design-theme=light] .mpsecf.mps-global { --c:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .mpsecf.mps-buffs { --c:var(--good); }
+html.d2.new-design[data-design-theme=light] .mpsecf.mps-nerfs { --c:var(--bad); }
+html.d2.new-design[data-design-theme=light] .mpsecf:is(.mps-reworks,.mps-races) { --c:var(--ink-violet); }
+html.d2.new-design[data-design-theme=light] .mpsecf.mps-fixes { --c:var(--ink-orange); }
+html.d2.new-design[data-design-theme=light] .mpsecf.mps-tech { --c:var(--ink-teal); }
+html.d2.new-design[data-design-theme=light] .btn.primary .mpsz { opacity:1; }
+/* Discord's message is dark on its site too: the names inside it are Discord's own. */
+html.d2.new-design[data-design-theme=light] .mpdc-msg { --fg:#dbdee1; --muted:#949ba4; --surface-2:#2b2d31; --line:#4e5058; }
+
+/* The tournaments. */
+html.d2.new-design[data-design-theme=light] :is(.tcap,.tdbig > b,.tdk-roll b,.tdk-turn,.ttrack.t-F) { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .tdbig > i.low { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .tdisc { color:#4650b8; }
+html.d2.new-design[data-design-theme=light] .tpill.ts-registration { color:var(--ink-orange); }
+html.d2.new-design[data-design-theme=light] :is(.tcdl-start,.tcdl-start .tico,.ts-upcoming,.ts-soon) { color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .ttrack.t-W { color:var(--good); border-color:var(--good); }
+html.d2.new-design[data-design-theme=light] .ttrack.t-L { color:var(--bad); border-color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .ttrack.t-F { border-color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .tlob li.mgv { background:color-mix(in srgb,var(--good) 12%,transparent); }
+
+/* The community pages. */
+html.d2.new-design[data-design-theme=light] :is(.members-page .member-identity b,.tree-recent-item b) { color:#07666d; }
+html.d2.new-design[data-design-theme=light] .members-pagination button[aria-current=page] { color:#fff; }
+html.d2.new-design[data-design-theme=light] .tree-join { background:linear-gradient(115deg,#0f7d49,#0b6339)!important; }
+html.d2.new-design[data-design-theme=light] .tree-remove-own { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] :is(.tree-recent-item > i,.tree-shape-picker svg) { background:#16223a; border-radius:3px; box-shadow:0 0 0 5px #16223a; }
+html.d2.new-design[data-design-theme=light] .tree-color-picker button[aria-pressed=true] { border-color:var(--preview-card); box-shadow:0 0 0 2px var(--fg),inset 0 -4px 8px #0003; }
+html.d2.new-design[data-design-theme=light] :is(.tlsaved,.bdtag.new) { color:var(--good); }
+html.d2.new-design[data-design-theme=light] .tlctl button:disabled { opacity:.55; }
+
+/* The rules, the reports and the staff's pages: a tag keeps its hue. */
+html.d2.new-design[data-design-theme=light] .pill:is(.mp-w3c,.rp-moderator) { color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .pill.mr-manipulation { color:var(--ink-pink); }
+html.d2.new-design[data-design-theme=light] .pill.mr-teaming { color:#5b46b8; }
+html.d2.new-design[data-design-theme=light] .pill.mr-remake { color:var(--ink-orange); }
+html.d2.new-design[data-design-theme=light] .pill.mr-smurf { color:var(--ink-teal); }
+html.d2.new-design[data-design-theme=light] .pill.mr-pause { color:var(--ink-olive); }
+html.d2.new-design[data-design-theme=light] .pill.mr-cheat { color:#8a2fc0; }
+html.d2.new-design[data-design-theme=light] .pill.modterm { color:var(--bad); border-color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .pill.modterm.off { color:var(--muted); border-color:var(--line); opacity:1; }
+html.d2.new-design[data-design-theme=light] .modrpick .pill { opacity:1; }
+html.d2.new-design[data-design-theme=light] .modrpick input:not(:checked) + .pill { border-color:color-mix(in srgb,currentColor 35%,transparent); }
+html.d2.new-design[data-design-theme=light] .mgact:is(.a-balance,.a-balance_role) { color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .mgact:is(.a-name,.a-streamer,.a-lobby_admin) { color:var(--ink-violet); }
+html.d2.new-design[data-design-theme=light] .mgact:is(.a-tierlist,.a-tiercard,.a-build) { color:var(--ink-teal); }
+
+/* The balance pages. */
+html.d2.new-design[data-design-theme=light] .blmode.m-rework { color:var(--ink-orange); border-color:var(--ink-orange); }
+html.d2.new-design[data-design-theme=light] .blmode.m-concept { color:var(--ink-blue); border-color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .blabc { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .blabd { color:#6f5220; }
+html.d2.new-design[data-design-theme=light] :is(.blvb.dn,.blag,.blballots.blrow .bl-against,.bl-against .blv,.blnotes li.nv-against .blvn,.blnotes li.nv-against .blri,.bldn) { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] :is(.blup,.ucrace td.ucchg,.ucrace td.ucchg b,.uctable .ucpwnew,.ucfrow .uckeep.on) { color:var(--good); }
+html.d2.new-design[data-design-theme=light] .blgtag { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .blraces a { opacity:1; }
+html.d2.new-design[data-design-theme=light] .blverdict .blpatch { background:color-mix(in srgb,var(--good) 14%,transparent); }
+html.d2.new-design[data-design-theme=light] .shlv { background:color-mix(in srgb,var(--gold) 14%,transparent); }
+html.d2.new-design[data-design-theme=light] .bdtab[aria-selected=true] .muted { color:var(--fg); }
+html.d2.new-design[data-design-theme=light] .st-next { color:var(--good); }
+html.d2.new-design[data-design-theme=light] :is(.st-wontfix,.st-cancel_other,.st-cancel_expired,.st-cancelled,.st-rejected) { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .st-backlog { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .st-none { color:var(--muted); }
+html.d2.new-design[data-design-theme=light] .blverdict.v-backlog { --vc:var(--gold); border-color:var(--gold); }
+html.d2.new-design[data-design-theme=light] :is(.blverdict.v-backlog b,.blsv.v-backlog) { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] :is(.blsd:disabled,.bldays input[type=number]:disabled,.ucfrow input:disabled,.members-pagination button:disabled) { opacity:1; color:var(--muted); -webkit-text-fill-color:var(--muted); background:var(--surface-2); border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] :is(.bpv.up,.bpvn.for) { color:var(--good); }
+html.d2.new-design[data-design-theme=light] :is(.bpv.down,.bpvn.against,.bpx,.bpnx) { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .bph.dmg { color:var(--gold); }
+html.d2.new-design[data-design-theme=light] .bph.cold { color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .bph.fire { color:var(--ink-orange); }
+html.d2.new-design[data-design-theme=light] .bpsym.cold { background:linear-gradient(135deg,#1f66b0,#2b8fc4); }
+/* A word just painted in the editor has the game's own colour, made for a dark page; a saved one is .w3c. */
+html.d2.new-design[data-design-theme=light] .blw3[contenteditable] { caret-color:var(--fg); }
+html.d2.new-design[data-design-theme=light] .blw3[contenteditable] [style*="color:"] { -webkit-text-fill-color:color-mix(in srgb,currentColor 30%,var(--fg)); }
+@supports (color:oklch(from red l c h)) {
+  html.d2.new-design[data-design-theme=light] .blw3[contenteditable] [style*="color:"] { -webkit-text-fill-color:oklch(from currentColor min(l,.48) c h); }
+}
+
+/* The shop. */
+html.d2.new-design[data-design-theme=light] .shop-state[data-state=active] { color:var(--good); }
+html.d2.new-design[data-design-theme=light] .shop-state[data-state=revoked] { color:var(--bad); }
+html.d2.new-design[data-design-theme=light] .shop-small-icon { color:color-mix(in srgb,var(--service-color) 60%,var(--fg)); }
+html.d2.new-design[data-design-theme=light] :is(.shop-card-art,.shop-detail-art) > span { color:color-mix(in srgb,var(--service-color) 75%,#fff); }
+html.d2.new-design[data-design-theme=light] .shop-ui button:disabled { opacity:1; box-shadow:none; color:var(--muted); background:var(--surface-2); border-color:var(--line); }
+html.d2.new-design[data-design-theme=light] .shop-ui .btn.primary:disabled { background:color-mix(in srgb,var(--preview-accent) 9%,var(--surface-2)); border-color:transparent; }

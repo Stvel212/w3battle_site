@@ -34,6 +34,12 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **Cyrillic text gets its two font files together.** The letters come in one file, the spaces, digits and signs in
   the other. With only one of them here the ladder's first line in Russian was too long for a 390 px phone and broke
   in two for a moment (CLS 0.036), so `html[data-fonts="wait"]` keeps the stand-in until both have come.
+- **The main font's arrival costs processor time, once.** One file holds all its weights, and the browser prepares it
+  anew for every size and weight on the page: the layout after its arrival took 63 ms where the four separate files
+  took 41 (home page, phone, English, 15 loads each); from then on both cost the same. Two ways around it were tried
+  in December 2026 and gave nothing: the old family first and the new one for Cyrillic letters only (English pages
+  show Russian names and chat, so they load both, 87 KB instead of 72), and one swap in every language (what the
+  layout saves, the styles spend). A file a weight from our own server would remove it; Google does not send one.
 - **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
   element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
 - **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03

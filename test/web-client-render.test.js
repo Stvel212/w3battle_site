@@ -26,9 +26,10 @@ test('Cyrillic pages name the main font only when both of its files are here', a
   const settled=()=>new Promise(resolve=>setImmediate(resolve));
   for(const lang of ['ru','uk','sr']) {
     const page=await open(lang);
-    assert.deepEqual(page.files.map(file=>[file.font,file.text]),[['16px "IBM Plex Sans"','a'],['16px "IBM Plex Sans"','я']]);
+    assert.deepEqual(page.files.map(file=>file.font+' '+file.text),
+      ['400','600','700'].flatMap(weight=>['a','я'].map(text=>weight+' 16px "IBM Plex Sans" '+text)));
     assert.equal(page.root.dataset.fonts,'wait');
-    page.files[1].come();await settled();assert.equal(page.root.dataset.fonts,'wait');
+    page.files.slice(1).forEach(file=>file.come());await settled();assert.equal(page.root.dataset.fonts,'wait');
     page.files[0].come();await settled();assert.equal('fonts' in page.root.dataset,false);
   }
   const failed=await open('ru');
@@ -177,6 +178,14 @@ test("the match history says nothing of a failure while its days are still read"
   assert.equal(c.get('loadingNote')(),'');
   c.run('MS.stale=false');
   assert.equal(c.get('loadNote')(),'');
+});
+
+test('the match history draws its four race slots with the page, before the games have come', async () => {
+  const c=await client(), opened=c.get('pages.matches')();
+  const html=c.context.document.querySelector('#app').innerHTML;
+  assert.match(html,/id="ml"/);
+  assert.equal(html.match(/<button type="button" class="slot s\db" data-slot="\d"/g)?.length,4);
+  await opened;
 });
 
 test('the complete guide is bundled and renders with the authoritative MMR rules', async () => {

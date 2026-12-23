@@ -180,11 +180,21 @@ test("the match history says nothing of a failure while its days are still read"
   assert.equal(c.get('loadNote')(),'');
 });
 
-test('the match history draws its four race slots with the page, before the games have come', async () => {
-  const c=await client(), opened=c.get('pages.matches')();
-  const html=c.context.document.querySelector('#app').innerHTML;
-  assert.match(html,/id="ml"/);
-  assert.equal(html.match(/<button type="button" class="slot s\db" data-slot="\d"/g)?.length,4);
+test('the match history draws its race slots with the page, and they answer before the games have come', async () => {
+  // Each part of the page by itself, with the buttons its markup has.
+  const parts=new Map(), part=selector=>parts.get(selector)||parts.set(selector,{innerHTML:'',dataset:{designDefault:'classic'},style:{},
+    setAttribute(){},removeAttribute(){},addEventListener(){},classList:{toggle(){},add(){},remove(){}},
+    querySelectorAll(wanted){const name=wanted.slice(6,-1);
+      return this[name]=[...this.innerHTML.matchAll(new RegExp(`data-${name}="([^"]*)"`,'g'))].map(found=>({dataset:{[name]:found[1]}}));}}).get(selector);
+  const c=await client({document:{querySelector:part,querySelectorAll:()=>[],addEventListener(){},documentElement:part('html'),body:part('body'),hidden:false}});
+  const opened=c.get('pages.matches')();
+  assert.equal(c.run('MS.list'),null);
+  assert.equal(part('#slots').slot.length,4);
+  part('#slots').slot[1].onclick();
+  const race=part('#pickwrap').race.find(button=>button.dataset.race);
+  race.onclick();
+  assert.deepEqual(c.run('MF.races.join()'),','+race.dataset.race+',,');
+  assert.match(part('#slots').innerHTML,/data-slot="1"[^>]*>(?!<span class="ic blank">)/);
   await opened;
 });
 

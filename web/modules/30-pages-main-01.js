@@ -10,8 +10,6 @@ pages.matches = async function() {
   clearInterval(matchRefreshTimer);
   // W3Champions has no custom games here: its rating shows its games only, without the switch.
   POOL.cur === "w3c" && MF.kind === "custom" && (MF.kind = "games");
-  // Drawn with the page: filled only when the games had come, the four slots pushed the filters under them down.
-  const slotButtons = () => MF.races.map((c, i) => `${i ? '<span class="vs">vs</span>' : ""}<button type="button" class="slot s${i}b${MF.pick === i ? " active" : ""}" data-slot="${i}" aria-label="${t("matches.slot", { n: i + 1 })}: ${c ? esc(codeName(c)) : t("matches.anyRace")}">${c ? icon(c, 32) : '<span class="ic blank">?</span>'}</button>`).join("");
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("matches.title")}</h1><p>${t("matches.sub")}</p></header>
     ${snapNote()}<div id="mnote"></div>
@@ -20,7 +18,7 @@ pages.matches = async function() {
     ${MF.kind === "custom" ? `<p class="muted small">${t("matches.customNote")}</p>` : ""}
     <section class="panel mfilter">
       <div class="mf-row">
-        <div class="mf-col"><span class="lbl">${t("matches.matchup")}</span><div class="slots" id="slots">${slotButtons()}</div></div>
+        <div class="mf-col"><span class="lbl">${t("matches.matchup")}</span><div class="slots" id="slots"></div></div>
         <div class="mf-col grow"><label class="lbl" for="mq">${t("matches.filter")}</label><input id="mq" type="search" placeholder="${t("matches.filterPh")}" autocomplete="off" spellcheck="false"></div>
       </div>
       <div id="pickwrap"></div>
@@ -42,6 +40,8 @@ pages.matches = async function() {
     <div class="found" id="mfound"></div>
     <div id="ml">${loadingBox()}</div><nav class="pager pages" id="mm" aria-label="${t("matches.pages")}"></nav>
   </main></div>`, $("#mq").value = MF.q, $("#ms").value = MF.status, $("#mo").value = MF.sort, $("#mst").checked = MF.stats;
+  // Drawn with the page: when they came after the games, the four slots pushed the filters under them down.
+  slots();
   const update=async()=>{try{const pending=refreshMatches();await pending;}catch{}finally{if(route.current==="matches"){if(MS.list)MS.onUpdate?.();}}};
   matchRefreshTimer=setInterval(()=>{if(route.current!=="matches"){clearInterval(matchRefreshTimer);return;}if(!document.hidden&&!MS.refreshing)update();},60000);
   
@@ -74,13 +74,13 @@ pages.matches = async function() {
     MF.lo = lo > rMin ? lo : null, MF.hi = hi < rMax ? hi : null, MF.page = 1, rangeLabel(), render();
   }
   function slots() {
-    $("#slots").innerHTML = slotButtons(), $("#slots").querySelectorAll("[data-slot]").forEach((b) => b.onclick = () => {
+    $("#slots").innerHTML = MF.races.map((c, i) => `${i ? '<span class="vs">vs</span>' : ""}<button type="button" class="slot s${i}b${MF.pick === i ? " active" : ""}" data-slot="${i}" aria-label="${t("matches.slot", { n: i + 1 })}: ${c ? esc(codeName(c)) : t("matches.anyRace")}">${c ? icon(c, 32) : '<span class="ic blank">?</span>'}</button>`).join(""), $("#slots").querySelectorAll("[data-slot]").forEach((b) => b.onclick = () => {
       const i = +b.dataset.slot;
       MF.pick = MF.pick === i ? -1 : i, slots();
     });
     const pw = $("#pickwrap");
     pw.innerHTML = MF.pick >= 0 ? racePickerPanel(MF.races[MF.pick]) : "", pw.querySelectorAll("[data-race]").forEach((b) => b.onclick = () => {
-      MF.races[MF.pick] = b.dataset.race || null, MF.pick = -1, MF.page = 1, slots(), render();
+      MF.races[MF.pick] = b.dataset.race || null, MF.pick = -1, MF.page = 1, slots(), MS.list && render();
     });
   }
   function filtered() {
@@ -166,7 +166,7 @@ pages.matches = async function() {
     Object.assign(MF, { q: "", races: [null, null, null, null], status: "", ver: "", stats: !1, sort: "new", pick: -1, page: 1, lo: null, hi: null }), pages.matches();
   }, MS.onUpdate = () => {
     route.current === "matches" && (fillVersions(), setupRange(), render());
-  }, fillVersions(), setupRange(), slots(), render();
+  }, fillVersions(), setupRange(), render();
 }, pages.match = async function(id) {
   app.innerHTML = `<div class="wrap"><main class="page">${loadingBox()}</main></div>`;
   try {

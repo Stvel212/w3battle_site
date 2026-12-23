@@ -79,7 +79,7 @@ async function seasonStandings(ctx) {
   return JSON.stringify({ ...(season ? { season: season.season, name: season.name } : { year, quarter }), from, to, pool, game: ctx.game, matches: row.matches,
     pendingMatches: row.pendingMatches, computedAt: ctx.now, players,
     policy: { ...SEASON_POLICY, start: row.initial, model: row.model } });
-  }));
+  }, ctx.execution));
 }
 
 function prizePlaces(places) {

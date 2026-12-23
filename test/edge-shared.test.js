@@ -1,20 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
+import { shared as here } from "../src/edge-cache.js";
 import { environment, request } from "./helpers.js";
+// Another instance of the worker in the same data centre: a memory of its own, the same edge.
+const { shared: there } = await import("../src/edge-cache.js?another-instance");
 
-// The edge cache as the runtime gives it (responses by URL), a clock the test moves,
-// and a count of the statements the database is asked to run.
-async function shared(t) {
-  const store = new Map(), previous = globalThis.caches, clock = Date.now;
-  // Before the first season: from 1 December the site checks for a new season on a request, a read these tests do not count.
-  let now = Date.UTC(2026, 10, 28, 12);
+// The edge cache as the runtime gives it: responses by URL.
+function edge(t) {
+  const store = new Map(), previous = globalThis.caches;
   globalThis.caches = { default: {
     match: async (key) => store.get(key.url)?.clone(),
     put: async (key, response) => { store.set(key.url, response); },
+    delete: async (key) => store.delete(key.url),
   } };
+  t.after(() => { globalThis.caches = previous; });
+  return store;
+}
+// With it a clock the test moves, and a count of the statements the database is asked to run.
+async function shared(t) {
+  const store = edge(t), clock = Date.now;
+  // Before the first season: from 1 December the site checks for a new season on a request, a read these tests do not count.
+  let now = Date.UTC(2026, 10, 28, 12);
   Date.now = () => now;
-  t.after(() => { globalThis.caches = previous; Date.now = clock; });
+  t.after(() => { Date.now = clock; });
   const e = await environment(t), prepare = e.DB.prepare;
   let statements = 0;
   e.DB.prepare = (sql) => { statements++; return prepare(sql); };
@@ -71,11 +80,115 @@ test("one look at the ladder, every page of it, is one read of the ranking", asy
   assert.deepEqual(pages[0].body.pagination, { page: 1, limit: 100, total: 250, total_pages: 3 });
   assert.equal(pages[2].body.players.at(-1).rank, 250);
   assert.equal(pages[1].body.players[0].rank, 101);
-  // The first page reads; the others, asked for at the same moment, may each read once, and from then on none does.
-  const before = ranking;
+  // One page reads; the others, asked for at the same moment, wait for what it reads.
+  assert.equal(ranking, 1);
   await Promise.all([1, 2, 3].map((page) => read("/v1/leaderboard?limit=100&page=" + page)));
-  assert.equal(ranking, before);
-  assert.ok(before <= 3);
+  assert.equal(ranking, 1);
+});
+
+// What the ladder and the match history ask for, alike for every visitor, with the statement that reads it.
+const today = new Date(Date.UTC(2026, 10, 28)).toISOString().slice(0, 10), heavy = [
+  ["/v1/leaderboard?limit=100&page=1", /RANK\(\) OVER/],
+  ["/season/standings?game=survival-chaos&season=0", /settled AS \(/],
+  ["/exports/daily/index.json", /days AS \(/],
+  [`/exports/daily/${today}.json?view=site`, /selected AS \(/],
+];
+
+// Each visitor of a moment made all of these reads: with eight of them the database refused the
+// whole site for seconds, and every page got 503 (24 December 2026).
+test("eight visitors at one moment share one read of everything that is alike for all", async (t) => {
+  const { e, read } = await shared(t), prepare = e.DB.prepare, asked = [];
+  rated(e, "First#1", 1600);
+  e.DB.prepare = (sql) => { asked.push(sql); return prepare(sql); };
+  const visit = () => Promise.all(heavy.map(([path]) => read(path)));
+  const visits = await Promise.all(Array.from({ length: 8 }, visit));
+  for (const answers of visits) {
+    assert.deepEqual(answers.map((a) => a.response.status), [200, 200, 200, 200]);
+    assert.deepEqual(answers.map((a) => a.body), visits[0].map((a) => a.body));
+  }
+  for (const [path, statement] of heavy)
+    assert.equal(asked.filter((sql) => statement.test(sql)).length, 1, path);
+  // All four settle the ratings first: at one revision one search for an unrated match does for everybody.
+  assert.equal(asked.filter((sql) => /NOT EXISTS\(SELECT 1 FROM mmr_settlements/.test(sql)).length, 1);
+});
+
+test("a read is finished for the others even if its own visitor leaves", async (t) => {
+  const { e } = await shared(t);
+  await worker.fetch(request("/v1/summary"), e);
+  for (const [path] of heavy) {
+    const finished = [];
+    assert.equal((await worker.fetch(request(path), e, { waitUntil: (work) => finished.push(work) })).status, 200);
+    assert.ok(finished.length > 0, path);
+  }
+});
+
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+// A read that ends when the test lets it.
+function held(answer) {
+  let end;
+  const until = new Promise((done) => { end = done; });
+  const read = async () => { read.count++; await until; return answer(read.count); };
+  read.count = 0;
+  return { read, end };
+}
+
+test("who comes during a read waits for its answer, in the reader's instance of the worker and in another", async (t) => {
+  edge(t);
+  const { read, end } = held(() => "answer");
+  const first = here("/table", 15, read);
+  await pause(5);
+  const others = [here("/table", 15, read), there("/table", 15, read), there("/table", 15, read)];
+  // Another table is nobody's to wait for.
+  assert.equal(await there("/other", 15, async () => "at once"), "at once");
+  await pause(60);
+  end();
+  assert.deepEqual(await Promise.all([first, ...others]), ["answer", "answer", "answer", "answer"]);
+  assert.equal(read.count, 1);
+});
+
+test("a read that failed is the error of its own visitor: the others read again, once in an instance", async (t) => {
+  edge(t);
+  const { read, end } = held((count) => { if (count === 1) throw new Error("D1 DB is overloaded"); return "answer"; });
+  const first = here("/table", 15, read);
+  await pause(5);
+  const others = [here("/table", 15, read), here("/table", 15, read), there("/table", 15, read), there("/table", 15, read)];
+  end();
+  await assert.rejects(first, /overloaded/);
+  assert.deepEqual(await Promise.all(others), ["answer", "answer", "answer", "answer"]);
+  assert.ok(read.count <= 3, "the failed read and one in each instance: " + read.count);
+});
+
+test("the mark of a finished read does not hold up the next one, however short the answer is kept", async (t) => {
+  edge(t);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 10, 28, 12) });
+  let reads = 0;
+  const began = performance.now(), ask = (instance) => instance("/table", 2, async () => "answer " + ++reads);
+  assert.equal(await ask(here), "answer 1");
+  t.mock.timers.tick(1999);
+  assert.equal(await ask(there), "answer 1");
+  t.mock.timers.tick(1);
+  assert.equal(await ask(there), "answer 2");
+  assert.equal(await ask(here), "answer 2");
+  assert.ok(performance.now() - began < 1000, "nobody waited");
+});
+
+test("a reader that is gone without a word holds the others up for ten seconds and no longer", async (t) => {
+  edge(t);
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.UTC(2026, 10, 28, 12) });
+  const pass = async (ms) => {
+    for (let gone = 0; gone < ms; gone += 50) {
+      t.mock.timers.tick(50);
+      await new Promise((done) => setImmediate(done));
+    }
+  };
+  here("/table", 15, () => new Promise(() => {}));
+  await pass(50);
+  const got = [];
+  for (const ask of [here, here, there, there]) ask("/table", 15, async () => "own").then((body) => got.push(body));
+  await pass(9000);
+  assert.deepEqual(got, []);
+  await pass(2000);
+  assert.deepEqual(got, ["own", "own", "own", "own"]);
 });
 
 test("the count of games in progress is read once in fifteen seconds", async (t) => {

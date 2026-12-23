@@ -40,6 +40,19 @@ test("a game validated by its reports is rated, and the reads after it search on
   assert.equal(count.taken(), 0);
 });
 
+test("a match opened from the history searches for unrated matches only after a write", async (t) => {
+  const e = await environment(t), count = searches(e), match = registration();
+  await send(e, "/v1/matches", match);
+  const open = async () => assert.equal((await worker.fetch(request("/v1/matches/" + match.match_id), e)).status, 200);
+  await open();
+  count.taken();
+  await open(); await open();
+  assert.equal(count.taken(), 0);
+  e.db.exec("INSERT INTO matches(id,map_version,ranked) VALUES('later','1.59a',1)");
+  await open();
+  assert.equal(count.taken(), 1);
+});
+
 test("a caller that keeps no record of the revision searches every time", async (t) => {
   const e = await environment(t), count = searches(e);
   await settleMmr(e.DB);

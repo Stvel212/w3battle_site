@@ -115,23 +115,26 @@ export async function handle(request, env, ctx) {
   if (hostBot) return hostBot;
   const replay = await replayFile(request, env, db, url);
   if (replay) return replay;
-  const community = await webRoute(request, env, db, url);
+  const community = await webRoute(request, env, db, url, ctx);
   if (community) return community;
   const reading = ["GET", "HEAD"].includes(request.method);
+  // A request that writes waits for nobody else's search.
+  const rate = () => settleMmr(db, env.DB && settledFor(env.DB),
+    reading && ((name, search) => shared(name, 60, search, ctx)));
   const settle = async () => {
     await settleCustomGames(db);
-    await settleMmr(db, env.DB && settledFor(env.DB));
+    await rate();
   };
   // A frequently refreshed read-only snapshot does not need to settle ratings.
   if (url.pathname === "/v1/bots") {
     if (!reading) return json({ error: "method_not_allowed" }, 405, { Allow: "GET, HEAD" });
-    return jsonText(await botStatusAnswer(db), { "Cache-Control": "no-store" });
+    return jsonText(await botStatusAnswer(db, ctx), { "Cache-Control": "no-store" });
   }
   if (url.pathname === "/v1/activity" && reading)
-    return jsonText(await activityAnswer(db, env.REPLAYS), { "Cache-Control": "public, max-age=15" });
+    return jsonText(await activityAnswer(db, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=15" });
   // The numbers at the top of the home page, counted by the minute's sweep: no database read.
   if (url.pathname === "/v1/home-facts" && reading)
-    return jsonText(await homeFactsAnswer(env.REPLAYS), { "Cache-Control": "public, max-age=60" });
+    return jsonText(await homeFactsAnswer(env.REPLAYS, ctx), { "Cache-Control": "public, max-age=60" });
   // The ladder is asked for page by page by every visitor: the whole ranking of a rating is read once and
   // kept for the seconds its answer was public already, and every page and region is cut from it.
   if (url.pathname === "/v1/leaderboard" && reading) {
@@ -140,14 +143,14 @@ export async function handle(request, env, ctx) {
     const players = JSON.parse(await shared("/v1/leaderboard?pool=" + asked.pool + '&season=' + season, 15, async () => {
       await settle();
       return JSON.stringify(await ladderPlayers(db, asked.pool));
-    }));
+    }, ctx));
     const nextBoundary=SEASONS.find(s=>s.from!==null&&s.from>Date.now())?.from;
     const maxAge=nextBoundary==null?15:Math.min(15,Math.max(0,Math.floor((nextBoundary-Date.now())/1000)));
     return json(ladderPage(players, asked), 200, { "Cache-Control": `public, max-age=${maxAge}` });
   }
   if (url.pathname.startsWith("/v1/")) await settle();
   // An export settles when it reads the database; an older day's kept document does not.
-  const exported = await exportRoute(request, db, url, settle, env.REPLAYS);
+  const exported = await exportRoute(request, db, url, settle, env.REPLAYS, ctx);
   if (exported) return exported;
   const canaryResponse = await canaryRoute(request, db, url, ctx);
   if (canaryResponse) return canaryResponse;
@@ -264,7 +267,7 @@ export async function handle(request, env, ctx) {
       if (collector !== match.collector_id)
         throw new ApiError(404, "match_not_found");
     }
-    return json(await matchView(db, id));
+    return json(await matchView(db, id, rate));
   }
   if (url.pathname === "/robots.txt")
     return new Response("User-agent: *\nAllow: /\nDisallow: /v1/\n", {

@@ -85,6 +85,15 @@ so a fast connection hides what a slow one shows.
   documents) and answers with a few hundred bytes. A number over the history that a page needs at open is counted there
   the same way. The history is loaded by the pages that show games, and elsewhere on the visitor's action: the
   first player's card under the mouse (`hoverCard`), a game's number typed in the search (`palette`).
+- **What is read whole and is alike for every visitor goes through `shared()`** (`src/edge-cache.js`): the ranking, the
+  season's table, the days of the history, the search for matches not yet rated. The answer is kept for its seconds, and
+  whoever asks while it is being read waits for that one read. The database runs one statement at a time and refuses
+  everybody for seconds when too much is asked of it ("D1 DB is overloaded"). Eight pages of the ladder and the match
+  history opened together did that until December 2026: each read all of these for itself, and half of the visits lost data
+  to 503. Count what a page costs in milliseconds of the database (`npx wrangler d1 insights w3rank-production`),
+  times the visitors of one moment. A request made many times by one page must not search a whole table: each of the
+  matches opened with the match history looked through all of them for one not yet rated, 13,500 of the 33,700 such
+  searches a day, and those were the largest load the database had.
 - **Pages that work over the whole history** (matches, ladder, statistics): anything done per game must be linear,
   a lookup in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
   remembered per list), and only for a block that is on the page.

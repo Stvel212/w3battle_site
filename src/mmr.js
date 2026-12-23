@@ -22,17 +22,23 @@ const pending = `SELECT m.id,m.mmr_pool FROM matches m
 // statement. A match becomes unrated by a write to the matches, a rebuild or a hosted game,
 // and each of those moves the export revision. So a caller that reads on every request passes
 // seen, a holder that lives as long as its database binding, and the search is skipped while
-// the revision stands where the last search that found nothing left it.
-export async function settleMmr(db, seen) {
+// the revision stands where the last search that found nothing left it. The holder is known to
+// one instance of the worker only, and is filled when the search ends: together (src/edge-cache.js)
+// lets those who come meanwhile, and the other instances, share the one search of a revision.
+export async function settleMmr(db, seen, together) {
+  if (!seen) return settleAll(db);
   // Read before the search: a write that lands during it only makes the next call search again.
-  const revision = seen && (await db.prepare("SELECT revision FROM export_revision WHERE id=1").first()).revision;
-  if (seen && seen.revision === revision) return;
+  const { revision } = await db.prepare("SELECT revision FROM export_revision WHERE id=1").first();
+  if (seen.revision === revision) return;
+  const search = async () => { await settleAll(db); return ""; };
+  await (together ? together("/settled?revision=" + revision, search) : search());
+  seen.revision = revision;
+}
+
+async function settleAll(db) {
   for (let attempt = 0; attempt < 100; attempt++) {
     const next = await db.prepare(pending).first();
-    if (!next) {
-      if (seen) seen.revision = revision;
-      return;
-    }
+    if (!next) return;
     const policy = await db.prepare("SELECT model FROM mmr_policy WHERE id=1").first();
     const model = modelFor(policy?.model);
     // A match rates in its own pool: W3Champions games never move the ladder MMR.

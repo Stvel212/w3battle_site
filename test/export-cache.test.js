@@ -3,15 +3,16 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { environment, request } from "./helpers.js";
 
-// The edge cache as the runtime gives it: responses by URL.
+// The edge cache as the runtime gives it: responses by URL. Its size here is the documents kept.
 function edgeCache(t) {
   const store = new Map(), previous = globalThis.caches;
   globalThis.caches = { default: {
     match: async (key) => store.get(key.url)?.clone(),
     put: async (key, response) => { store.set(key.url, response); },
+    delete: async (key) => store.delete(key.url),
   } };
   t.after(() => { globalThis.caches = previous; });
-  return store;
+  return { get size() { return [...store.keys()].filter((url) => url.includes("/shared-answers/exports/")).length; } };
 }
 // A W3Champions game of the given day, by its number.
 const game = (e, day, number) => e.db.exec(`INSERT INTO matches(id,map_version,map_name,ranked) VALUES('w${number}','1.59a','Survival Chaos Reborn',1);
@@ -40,6 +41,28 @@ test("the export of today or yesterday is read once per revision and never serve
     assert.deepEqual(await numbers(e, path), [first, first + 1]);
     assert.equal(store.size, before + 2);
   }
+});
+
+test("who asks after a write does not wait for, or get, the answer of a read begun before it", async (t) => {
+  edgeCache(t);
+  const e = await environment(t), path = "/exports/daily/2026-11-01.json", prepare = e.DB.prepare;
+  let end, reads = 0;
+  const held = new Promise((done) => { end = done; });
+  e.DB.prepare = (sql) => {
+    const statement = prepare(sql);
+    return !/selected AS/.test(sql) || reads++ ? statement : { bind: (...values) => ({ all: async () => {
+      const read = await statement.bind(...values).all();
+      await held;
+      return read;
+    } }) };
+  };
+  game(e, "2026-11-01", 1);
+  const before = numbers(e, path);
+  while (!reads) await new Promise((done) => setImmediate(done));
+  game(e, "2026-11-01", 2);
+  assert.deepEqual(await numbers(e, path), [1, 2]);
+  end();
+  assert.deepEqual(await before, [1]);
 });
 
 test("without a bucket to keep them in, an older day's export follows the revision like the newest", async (t) => {

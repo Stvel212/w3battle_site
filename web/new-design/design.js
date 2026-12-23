@@ -100,6 +100,8 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
    nav.replaceChildren(compact);['ladder','matches'].forEach(key=>{const link=compact.querySelector(`a[data-k="${key}"]`);if(link)platformMenu(link,key);});markMenu();
   }
   const tools=document.querySelector('.top .tools'),actions=bar.querySelector('.preview-topbar-actions');if(tools&&tools.parentElement!==actions)actions.prepend(tools);
+  // The rail has no room for the search: it stands in the top bar, before the bell.
+  const search=document.getElementById('d2search');if(search&&tools&&search.parentElement!==tools)tools.prepend(search);
   const skin=document.getElementById('skin');if(skin&&tools&&skin.parentElement!==tools)tools.prepend(skin);
   observer.observe(document.querySelector('.top'),{childList:true,subtree:true});busy=false;
  }
@@ -108,7 +110,8 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   closeMenu();
   if(!wide.matches){
    const wrap=document.querySelector('.top .wrap'),bar=document.querySelector('.preview-topbar');
-   const tools=bar?.querySelector('.tools'),language=document.getElementById('lang');
+   const tools=bar?.querySelector('.tools'),language=document.getElementById('lang'),search=document.getElementById('d2search');
+   if(search)wrap.insertBefore(search,document.getElementById('nav'));
    if(tools)wrap.append(tools);
    if(language)wrap.querySelector('.brandrow')?.append(language);
    const brand=wrap.querySelector('.brand');if(brand&&originalBrand)brand.innerHTML=originalBrand;
@@ -167,6 +170,7 @@ const PREVIEW_SOLID_ICONS={"matches":"<svg class=\"preview-solid\" aria-hidden=\
   document.querySelectorAll('#nav a[data-k],.preview-all-sections a[data-k]').forEach(a=>{firstText(a.querySelector('span'),names[a.dataset.k]);const hint=a.querySelector('[data-preview-desc]');if(hint)a.title=(names[a.dataset.k]||a.querySelector('span')?.textContent)+' — '+hint.textContent;});
   const discord=document.querySelector('.preview-top-discord');if(discord){discord.title=copy.discord;discord.setAttribute('aria-label',copy.discord);}
   document.querySelector('#preview-all-menu')?.setAttribute('aria-label',copy.allSections);
+  const search=document.getElementById('d2search');if(search)search.title=search.getAttribute('aria-label');
   document.getElementById('preview-guest-bell')?.setAttribute('aria-label',copy.notification);
   document.getElementById('preview-guest-notifications')?.setAttribute('aria-label',copy.notification);
  }

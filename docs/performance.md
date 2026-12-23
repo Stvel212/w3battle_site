@@ -15,6 +15,11 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **Everything that arrives later gets its place from the start.** Pictures carry `width` and `height`. A block
   filled when data comes is given its final height before that (see `.strcover.strwait`: the stream's picture
   stands in the player's own 16:9 box).
+- **The header keeps the account's place while the account is not known yet.** The page tells a visitor who is not
+  signed in from its start (`data-signed-out`, `src/web-page.js`); anyone else is shown the button of the new
+  design at once, empty and as large as it will be (`web/modules/46-new-account.js`). Drawn only when `/auth/me`
+  had answered, it moved the bell and the palette aside and made a phone's header 4 px taller, the whole page
+  with it (CLS 0.13-0.37).
 - **Never put a line above content that is already on the page.** The match history showed a note above its
   filters while the days were read and removed it afterwards; the whole page moved 62 px down and back
   (CLS 0.11-0.14). A status belongs in a line that exists anyway (`loadingNote()` in the line of the count).
@@ -107,7 +112,9 @@ draws it.
 - Text has a contrast of 4.5:1 or more. Colours settled for that: chat time `#9498a5` on the dark panel,
   Battle.net button `#0074e0` (hover `#0067c8`), the phone menu's button `#df3020` under white text.
 - Buttons are at least 24 px in both directions and do not lie over one another (the menu's collapse button
-  once covered the language button's arrow and took its clicks).
+  once covered the language button's arrow and took its clicks). Nothing inside the new design's top bar may be
+  `position: fixed`: the bar's `backdrop-filter` makes the bar, not the window, what it is fixed to (the switch to
+  the old design, meant for the window's corner, lay over the bell and the palette).
 
 ## Before a deploy
 

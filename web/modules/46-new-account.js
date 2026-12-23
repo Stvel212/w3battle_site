@@ -18,11 +18,15 @@
  function close(){if(menu.matches(':popover-open'))menu.hidePopover();}
  function render(){
   const chip=document.getElementById('userchip'),guest=document.querySelector('.preview-account'),signedIn=!!AUTH.user&&!chip?.hidden;
-  if(guest)guest.hidden=signedIn;
-  const parent=document.querySelector('.preview-topbar-actions')||document.querySelector('.top .tools');if(!parent)return;
+  // The page tells a visitor who is not signed in from its start (src/web-page.js). Anyone else gets the button at
+  // once, empty until the account is known: coming later, it pushed the header's other buttons aside.
+  const waiting=!signedIn&&(!!AUTH.user||!AUTH.checked&&!('signedOut' in document.documentElement.dataset));
+  if(guest)guest.hidden=signedIn||waiting;
+  // The top bar is kept, hidden, when a wide window turns as narrow as a phone's (web/new-design/design.js).
+  const bar=document.querySelector('.preview-topbar'),parent=bar&&!bar.hidden?bar.querySelector('.preview-topbar-actions'):document.querySelector('.top .tools');if(!parent)return;
   if(!button){button=document.createElement('button');button.id='new-account-button';button.type='button';button.setAttribute('popovertarget',menu.id);button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');button.innerHTML='<img alt=""><span class="new-account-name"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4Z"/></svg>';}
-  if(button.parentElement!==parent)parent.append(button);button.hidden=!signedIn;
-  if(!signedIn){close();return;}
+  if(button.parentElement!==parent)parent.append(button);button.hidden=!signedIn&&!waiting;button.disabled=waiting;
+  if(!signedIn){close();button.setAttribute('aria-label',t('cab.myProfile'));return;}
   const tag=AUTH.user.battletag,src=chip.querySelector('.uava img')?.getAttribute('src')||'/assets/chaos/w3-avatar-v1.svg',label=chip.querySelector('.player-label'),next=tag+'|'+src+'|'+lang+'|'+AUTH.user.role+'|'+(label?.outerHTML||'');
   if(next===signature)return;signature=next;
   sections.forEach(({link,labels})=>link.querySelector('span').textContent=labels[lang]||labels.en);

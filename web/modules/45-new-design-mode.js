@@ -1,6 +1,7 @@
 // Account defaults are supplied before first paint; explicit choices are scoped to that account.
 (() => {
- const key='w3battle:design',labels={ru:['Новый дизайн','Старый дизайн'],en:['New design','Back to classic design'],uk:['Новий дизайн','Повернутися до старого дизайну'],de:['Neues Design','Zurück zum alten Design'],fr:['Nouveau design','Revenir à l’ancien design'],pl:['Nowy wygląd','Wróć do starego wyglądu'],'pt-BR':['Novo visual','Voltar ao visual antigo'],sr:['Нови дизајн','Врати се на стари дизајн'],ko:['새 디자인','이전 디자인으로 돌아가기'],zh:['新版设计','返回旧版设计']};
+ // The third of each is the second said in two short words, for a top bar with little room.
+ const key='w3battle:design',labels={ru:['Новый дизайн','Старый дизайн','Старый дизайн'],en:['New design','Back to classic design','Classic design'],uk:['Новий дизайн','Повернутися до старого дизайну','Старий дизайн'],de:['Neues Design','Zurück zum alten Design','Altes Design'],fr:['Nouveau design','Revenir à l’ancien design','Ancien design'],pl:['Nowy wygląd','Wróć do starego wyglądu','Stary wygląd'],'pt-BR':['Novo visual','Voltar ao visual antigo','Visual antigo'],sr:['Нови дизајн','Врати се на стари дизајн','Стари дизајн'],ko:['새 디자인','이전 디자인으로 돌아가기','이전 디자인'],zh:['新版设计','返回旧版设计','旧版设计']};
  const preferenceKey=window.__w3DesignSelection?.key||'w3battle:design:v2:'+(document.documentElement.dataset.designScope||'guest');
  let selected=window.__w3DesignSelection?.selected||(document.documentElement.dataset.designDefault==='new'?'new':'classic');
  try{const saved=localStorage.getItem(preferenceKey);if(saved==='new'||saved==='classic')selected=saved;}catch{}
@@ -8,7 +9,7 @@
  if(typeof MutationObserver==='undefined')return;
  document.documentElement.classList.toggle('new-design',window.W3_NEW_DESIGN);
  function decorate(){
-  const label=(labels[document.documentElement.lang]||labels.en)[window.W3_NEW_DESIGN?1:0];
+  const words=labels[document.documentElement.lang]||labels.en,label=words[window.W3_NEW_DESIGN?1:0];
   const corner=window.W3_NEW_DESIGN&&matchMedia('(min-width:761px)').matches&&document.querySelector('.preview-topbar-actions');
   if(corner){
    let button=document.querySelector('[data-design-switch]');
@@ -16,7 +17,7 @@
    if(button.parentElement!==corner)corner.prepend(button);
    document.querySelectorAll('[data-design-switch]').forEach(other=>{if(other!==button)other.remove();});
    if(button.textContent!==label)button.textContent=label;
-   button.title=label;button.setAttribute('aria-pressed','true');
+   button.title=label;button.dataset.short=words[2];button.setAttribute('aria-label',label);button.setAttribute('aria-pressed','true');
    return;
   }
   document.querySelectorAll('[data-game-activity]').forEach(activity=>{

@@ -11,6 +11,7 @@ const ACTIVITY_LABELS = {
   ko:['게임 중','결과를 기다리는 경기의 플레이어','데이터를 일시적으로 사용할 수 없습니다'],
   zh:['游戏中','等待比赛结果的玩家','数据暂时不可用']
 };
+const activityPulse='<i aria-hidden="true"><svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 11H6l3.5-9 5 16 3.5-9h4.5"></path></svg></i>';
 const activityText=(ru,en)=>uiText(ru,en);
 const activityCount=n=>Number.isSafeInteger(n)&&n>=0;
 const activityNoun=(n,words)=>words[activityCount(n)&&n%100!==11&&n%10===1?0:activityCount(n)&&!(n%100>=12&&n%100<=14)&&n%10>=2&&n%10<=4?1:2];
@@ -45,7 +46,7 @@ function gameActivityContent(){
   const online=lobby!==null?GAME_ACTIVITY.players+lobby:null;
   const caption=online===null?label:activityText('онлайн','online'),count=fresh?(online??GAME_ACTIVITY.players):'—';
   return {fresh,count,caption,bots,lobby,title:fresh?activityText('Активность хост-ботов · открыть статистику','Host bot activity · open statistics'):unavailable,
-    html:`<i aria-hidden="true"></i><b>${count}</b><small>${esc(caption)}</small>`};
+    html:`${activityPulse}<b>${count}</b><small>${esc(caption)}</small>`};
 }
 function gameActivityHtml(){
   const v=gameActivityContent();
@@ -165,12 +166,8 @@ function gameActivityPanelContent(){
     aria-label="${esc(activityPeriodLabel(period))}" aria-pressed="${n===period}"${period>7&&!h?.previous.length?' disabled':''}>${period}${activityText('д','d')}</button>`).join('');
   const totals=[[h?.today,activityText(activityNoun(h?.today,['игра сегодня','игры сегодня','игр сегодня']),h?.today===1?'game today':'games today')],[h?.yesterday,activityText('вчера','yesterday')],[h?.total,activityPeriodLabel(n)]];
   return `<div class="activity-live">
-    <svg class="activity-surface" aria-hidden="true" viewBox="0 0 336 240" preserveAspectRatio="none">
-      <defs><linearGradient id="activity-green" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#10352f"/><stop offset=".62" stop-color="#155b49"/><stop offset="1" stop-color="#1c795e"/></linearGradient></defs>
-      <path d="M1 59 Q1 44 16 44 H174 C199 44 196 1 220 1 H320 Q335 1 335 16 V224 Q335 239 320 239 H16 Q1 239 1 224 Z" fill="url(#activity-green)" stroke="#398b78" stroke-width="1.15"/>
-    </svg>
     <div class="activity-popover-head"><div class="activity-tabs" role="group" aria-label="${activityText('Период','Period')}">${tabs}</div>
-      <button type="button" class="activity-online" data-activity-close data-activity-focus="close" aria-label="${esc(v.count+' '+v.caption+' · '+activityText('Закрыть статистику','Close statistics'))}"><i aria-hidden="true"></i>${v.count} ${esc(v.caption)}</button></div>
+      <button type="button" class="activity-online" data-activity-close data-activity-focus="close" aria-label="${esc(v.count+' '+v.caption+' · '+activityText('Закрыть статистику','Close statistics'))}">${activityPulse}${v.count} ${esc(v.caption)}</button></div>
     <div class="activity-readout" aria-live="polite">${activityReadout(v,h,-1)}</div>${activityChart(h)}
   </div>
   <div class="activity-summary">
@@ -178,6 +175,7 @@ function gameActivityPanelContent(){
     <div class="activity-totals">${totals.map(([value,label],i)=>`<div><div><strong>${value??'—'}</strong>${i===2?activityComparison(value,h?.prior):''}</div><span>${label}</span></div>`).join('')}</div>
     <div class="activity-durations">${activityDurations(h,-1)}</div>
     ${hosts}
+    <button type="button" class="activity-hosts-link" data-activity-focus="hosts">${activityText('Хост-боты','Host bots')} <span aria-hidden="true">↗</span></button>
     <a class="activity-map-link" href="${href('map')}" data-activity-focus="map">${activityText('Карта на W3Battle','Map on W3Battle')} <span aria-hidden="true">→</span></a>
   </div>`;
 }
@@ -262,6 +260,7 @@ function gameActivityRenderPanel(){
     p.innerHTML=html;p.activityMarkup=html;p.activityData=GAME_ACTIVITY.data;
     p.querySelector('[data-activity-close]').onclick=()=>gameActivityClose(true);
     p.querySelector('.activity-map-link').onclick=()=>gameActivityClose();
+    p.querySelector('.activity-hosts-link').onclick=()=>{gameActivityClose();mobileMenuClose(false);openHostPanel();};
     p.querySelectorAll('[data-activity-period]').forEach(button=>button.onclick=()=>{
       const period=Number(button.dataset.activityPeriod);
       if(![7,14,30].includes(period))return;
@@ -291,6 +290,7 @@ function gameActivityScheduleClose(){
   },180);
 }
 function gameActivityOpen(anchor){
+  if(HOST_PANEL.visible)closeHostPanel();
   clearTimeout(GAME_ACTIVITY.closeTimer);
   if(GAME_ACTIVITY.anchor&&GAME_ACTIVITY.anchor!==anchor)GAME_ACTIVITY.anchor.setAttribute('aria-expanded','false');
   if(!GAME_ACTIVITY.panel){

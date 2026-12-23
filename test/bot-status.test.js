@@ -1,0 +1,204 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { environment, request } from './helpers.js';
+import { botStatus } from '../src/bot-status.js';
+import worker from '../src/worker.js';
+
+const first = { id: 101, host: 'tigercubtw#2620', server: 'eu', name: '[MMR>1000]SurvChaos #1234',
+  slotsTaken: 2, slotsTotal: 17, created: 1710000000 };
+const second = { ...first, id: 102, host: 'jojoramar58#2534', name: '[MMR>1550]SurvChaos #72', slotsTaken: 5 };
+const other = { ...first, id: 103, name: 'Other', host: 'other#0000' };
+function feed(rooms, headers = {}) {
+  return Response.json({ code: 200, status: 'OK', body: rooms }, { headers: { Date: new Date().toUTCString(), ...headers } });
+}
+function heartbeat(env, id, fields, seen = Date.now()) {
+  const report = { status: 'Lobby open', humans: 2, map_title: 'Survival Chaos Reborn 1.59c Ranked',
+    map: 'private-path', build: 'private-build', previous: { title: 'private-old' }, ...fields };
+  env.db.prepare("UPDATE host_bots SET seen_at=?,report=?,token_hash=? WHERE id=?")
+    .run(seen, JSON.stringify(report), 'private-token-' + id, id);
+}
+
+test('the public API uses exactly two trusted EU hosts, counts guests only and never forwards internal fields', async t => {
+  const env = await environment(t);
+  heartbeat(env, 'bot1', { status: 'private-status' });
+  heartbeat(env, 'bot2', { lobby_number: 1000072, status: 'Starting in 5 s' });
+  const dir = t.mock.method(globalThis, 'fetch', async () => feed([other, first, second]));
+  const response = await worker.fetch(request('/v1/bots?bot_id=bogus'), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Cache-Control'), 'public, max-age=5');
+  const data = await response.json();
+  assert.equal(data.directory, 'ok');
+  assert.ok(Number.isFinite(Date.parse(data.updated_at)));
+  assert.deepEqual(data.bots.map(b => [b.id, b.nickname, b.mmr, b.region, b.state, b.players, b.lobby_name, b.listed]), [
+    ['bot1', 'tigercubtw', 1000, 'EU', 'lobby', 1, first.name, true],
+    ['bot2', 'jojoramar58', 1550, 'EU', 'countdown', 4, second.name, true],
+  ]);
+  assert.ok(data.bots.every(b => b.map_title.includes('1.59c') && Number.isFinite(Date.parse(b.seen_at))));
+  assert.doesNotMatch(JSON.stringify(data), /private|#2620|#2534|other#|1000072|token_hash|previous|build|collector|lobby_number|report/);
+  const [url, options] = dir.mock.calls[0].arguments;
+  assert.equal(url, 'https://api.wc3stats.com/gamelist');
+  assert.deepEqual(options.headers, { Accept: 'application/json' });
+  assert.equal(options.redirect, 'manual');
+  const head = await worker.fetch(request('/v1/bots', 'HEAD'), env);
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  assert.equal((await worker.fetch(request('/v1/bots', 'POST'), env)).status, 405);
+  assert.equal(dir.mock.callCount(), 2);
+});
+
+test('rejects copied room names, a different tag, cross-region listings and ambiguous or invalid rooms', async t => {
+  const env = await environment(t);
+  let rows;
+  t.mock.method(globalThis, 'fetch', async () => feed([other, ...rows]));
+  for (const [cases, expected] of [
+    [[{ host: 'tigercubtw#2621' }, { host: 'tigercubtw' }, { server: 'us' }, { name: second.name },
+      { name: first.name + ' ' }, { name: first.name + 'x' }, { name: '[MMR>1000]SurvChaos #02' }], false],
+    [[{}, { id: 104 }], null], [[{ slotsTaken: 6 }], null], [[{ slotsTotal: 16 }], null],
+    [[{ slotsTaken: 0 }], null], [[{ slotsTaken: '2' }], null], [[{ created: 9999999999 }], null],
+  ]) {
+    rows = cases.map(p => ({ ...first, ...p }));
+    const [a, b] = (await botStatus(env.DB)).bots;
+    assert.deepEqual([a.listed, a.state, a.players, a.lobby_name], [expected, 'unknown', null, null]);
+    assert.equal(b.listed, false);
+  }
+  env.db.exec("DELETE FROM host_bots WHERE id='bot1'");
+  rows = [{ ...first, slotsTaken: 1 }];
+  const a = (await botStatus(env.DB)).bots[0];
+  assert.deepEqual([a.id, a.listed, a.players, a.seen_at], ['bot1', true, 0, null]);
+});
+
+test('bad, expired, oversized and unavailable directory snapshots never turn into a negative room confirmation', async t => {
+  const env = await environment(t);
+  heartbeat(env, 'bot2', { humans: 3, lobby_number: 1000072 });
+  let reply;
+  t.mock.method(globalThis, 'fetch', () => reply());
+  for (reply of [
+    () => feed([]), () => feed([{ ...first, server: 'us' }]), () => feed([second], { Age: '89' }),
+    () => feed([second], { Date: new Date(Date.now() - 90000).toUTCString() }),
+    () => feed([second], { Date: new Date(Date.now() + 30000).toUTCString() }),
+    () => Response.json({ code: 200, status: 'OK', body: [second] }),
+    () => feed([second], { 'Content-Length': '1048577' }),
+    () => new Response('bad', { status: 503 }), () => { throw Error('private-error'); },
+  ]) {
+    const data = await botStatus(env.DB);
+    assert.equal(data.directory, 'unknown');
+    const [a, b] = data.bots;
+    assert.deepEqual([a.listed, a.state, a.players, a.seen_at], [null, 'unknown', null, null]);
+    assert.deepEqual([b.listed, b.state, b.players, b.lobby_name], [null, 'lobby', 3, null]);
+  }
+});
+
+test('the agent expires independently of WC3Stats, and unknown raw states stay private', async t => {
+  const env = await environment(t), now = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now });
+  t.mock.method(globalThis, 'fetch', () => feed([other]));
+  heartbeat(env, 'bot1', { humans: 0 }, now - 119999);
+  heartbeat(env, 'bot2', { humans: 4 }, now + 6000);
+  const [a, b] = (await botStatus(env.DB)).bots;
+  assert.deepEqual([a.state, a.players, a.listed, a.lobby_name], ['lobby', 0, false, null]);
+  assert.deepEqual([b.state, b.players, b.seen_at], ['unknown', null, null]);
+  t.mock.timers.tick(1);
+  const old = (await botStatus(env.DB)).bots[0];
+  assert.deepEqual([old.state, old.players, old.map_title, old.seen_at], ['unknown', null, null, new Date(now - 119999).toISOString()]);
+  for (const [status, state] of [['Game in progress', 'game'], ['Transition', 'transition'], ['Stopped', 'stopped'],
+    ['Error', 'error'], ['Next lobby in 5 s', 'transition'], ['private-path', 'unknown']]) {
+    heartbeat(env, 'bot1', { status });
+    const h = (await botStatus(env.DB)).bots[0];
+    assert.deepEqual([h.state, h.players, h.lobby_name, h.listed], [state, null, null, false]);
+    assert.doesNotMatch(JSON.stringify(h), /private/);
+  }
+});
+
+test('a late directory cannot reopen a room after a newer contradictory signal', async t => {
+  const env = await environment(t), now = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now });
+  let headers;
+  t.mock.method(globalThis, 'fetch', () => feed([first, second], headers));
+  for (headers of [{ Date: new Date(now - 30000).toUTCString() }, { Age: '30' }]) {
+    for (const [status, expected] of [['Game in progress', 'game'], ['Stopped', 'stopped'],
+      ['Error', 'error'], ['Next lobby in 5 s', 'transition']]) {
+      heartbeat(env, 'bot1', { status }, now - 10000);
+      heartbeat(env, 'bot2', { status: 'Transition' }, now - 10000);
+      const { directory, bots: [a, b] } = await botStatus(env.DB);
+      assert.equal(directory, 'ok');
+      assert.deepEqual([a.state, a.listed, a.players, a.lobby_name], [expected, null, null, null]);
+      assert.deepEqual([b.state, b.listed, b.players, b.lobby_name], ['transition', null, null, null]);
+    }
+  }
+  // An actually newer public room can supersede an earlier transition.
+  headers = {};
+  const { bots: [a, b] } = await botStatus(env.DB);
+  assert.deepEqual([a.state, a.listed, a.lobby_name], ['lobby', true, first.name]);
+  assert.deepEqual([b.state, b.listed, b.lobby_name], ['lobby', true, second.name]);
+});
+
+test('BOT2 never offers the prior room after the agent has advanced its counter', async t => {
+  const env = await environment(t), now = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now });
+  t.mock.method(globalThis, 'fetch', () => feed([second]));
+  heartbeat(env, 'bot2', { lobby_number: 1000073, humans: 1 }, now - 5000);
+  const current = (await botStatus(env.DB)).bots[1];
+  assert.deepEqual([current.state, current.listed, current.players, current.lobby_name], ['lobby', null, 1, null]);
+  heartbeat(env, 'bot2', { lobby_number: 1000072, humans: 2 }, now - 5000);
+  const same = (await botStatus(env.DB)).bots[1];
+  assert.deepEqual([same.state, same.listed, same.players, same.lobby_name], ['lobby', true, 4, second.name]);
+});
+
+test('BOT2 retires a started room in both sources without hiding the next room or using a test or foreign match', async t => {
+  const env = await environment(t);
+  let room = second;
+  t.mock.method(globalThis, 'fetch', () => feed([other, room]));
+  const snapshot = async () => (await botStatus(env.DB)).bots[1];
+  heartbeat(env, 'bot2', { lobby_number: 1000072, status: 'Starting in 5 s' });
+  env.db.exec(`INSERT INTO ingestion_keys(id,token_hash) VALUES ('bot2-hsvds',hex(zeroblob(32)));
+    INSERT INTO bots(id,name,collector_id) VALUES('host','Host','test');
+    INSERT INTO bot_games(id,bot_id,game_name,game_number,map_name,started_at,payload_hash)
+      VALUES ('match','host','Game',1000072,'Map',CURRENT_TIMESTAMP,hex(zeroblob(32)))`);
+  assert.equal((await snapshot()).listed, true);
+  env.db.exec("UPDATE bots SET collector_id='bot2-hsvds'; UPDATE bot_games SET is_test=1");
+  assert.equal((await snapshot()).listed, true);
+  env.db.exec('UPDATE bot_games SET is_test=0');
+  const retired = await snapshot();
+  assert.deepEqual([retired.state, retired.listed, retired.players, retired.lobby_name], ['transition', false, null, null]);
+  room = { ...second, name: '[MMR>1550]SurvChaos #73', slotsTaken: 2 };
+  const next = await snapshot();
+  assert.deepEqual([next.state, next.listed, next.players, next.lobby_name], ['lobby', true, 1, room.name]);
+  heartbeat(env, 'bot2', { lobby_number: 1000073, humans: 1 });
+  room = second;
+  const late = await snapshot();
+  assert.deepEqual([late.state, late.listed, late.players, late.lobby_name], ['lobby', false, 1, null]);
+});
+
+test('a hanging directory times out without holding the agent response', async t => {
+  const env = await environment(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  heartbeat(env, 'bot1', { status: 'Stopped' });
+  let signal;
+  t.mock.method(globalThis, 'fetch', (_, options) => { signal = options.signal; return new Promise(() => {}); });
+  const result = botStatus(env.DB);
+  t.mock.timers.tick(2500);
+  assert.equal(signal.aborted, true);
+  const data = await result;
+  assert.equal(data.directory, 'unknown');
+  assert.equal(data.bots[0].state, 'stopped');
+});
+
+test('cached bot status is shared across visitors and queries for only 20 seconds', async t => {
+  const env = await environment(t), cache = new Map();
+  const original = globalThis.caches;
+  t.after(() => { if (original) globalThis.caches = original; else delete globalThis.caches; });
+  globalThis.caches = { default: {
+    match: async req => cache.get(req.url)?.clone(),
+    put: async (req, res) => cache.set(req.url, res),
+  } };
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const dir = t.mock.method(globalThis, 'fetch', () => feed([first]));
+  const run = async path => (await worker.fetch(request(path), env)).json();
+  const originalData = await run('/v1/bots');
+  t.mock.timers.tick(19999);
+  assert.deepEqual(await run('/v1/bots?x=1'), originalData);
+  assert.equal(dir.mock.callCount(), 1);
+  t.mock.timers.tick(1);
+  assert.notEqual((await run('/v1/bots')).updated_at, originalData.updated_at);
+  assert.equal(dir.mock.callCount(), 2);
+});

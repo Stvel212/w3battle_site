@@ -4,6 +4,7 @@ import { refreshIdentity } from './web-auth-identity.js';
 import { authority } from './web-admin-mutations.js';
 import { bot2Title, pinHostMap } from './host-bot-files.js';
 import {botGameBanState,lobbyGameBan} from './game-ban-moderation.js';
+import { validPublicRoster } from './bot-status.js';
 
 const GAME = 'survival-chaos';
 const ACTIVE = ['queued','downloading','waiting','applying','verifying','rolling_back'];
@@ -42,6 +43,10 @@ function cleanReport(value,botId) {
   for (const key of ['map','map_title','build','status']) if (value[key]!=null) out[key]=message(value[key]);
   if (value.humans!=null) out.humans=integer(value.humans,0,24,'bad_agent_report');
   if (botId==='bot2'&&value.lobby_number!=null) out.lobby_number=integer(value.lobby_number,1000000,4294967295,'bad_agent_report');
+  if (validPublicRoster(botId, value)) {
+    out.public_lobby=value.public_lobby;
+    out.public_names=value.public_names;
+  }
   if (value.sha256!=null) {
     if (!/^[a-f0-9]{64}$/.test(value.sha256)) throw new ApiError(400,'bad_agent_report');
     out.sha256=value.sha256;
@@ -70,6 +75,8 @@ export async function hostBotAdmin(ctx) {
     const {results:history}=await ctx.db.prepare('SELECT * FROM host_bot_map_jobs WHERE bot_id=? ORDER BY revision DESC LIMIT 15').bind(BOT).all();
     const report=JSON.parse(b.report);
     delete report.lobby_number;
+    delete report.public_lobby;
+    delete report.public_names;
     if(BOT==='bot2'&&report.previous)report.previous.compatible=bot2Previous(report.previous);
     return json({bot:BOT, paired:!!b.token_hash, revision:b.revision, seen:b.seen_at,
       online:online(b,ctx.now), report, files:BOT==='bot2'?files.filter(bot2File):files,

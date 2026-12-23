@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { environment, request } from './helpers.js';
+import { fixture, webRequest } from './web-auth-helpers.js';
+import { digest } from '../src/http.js';
 import { botStatus } from '../src/bot-status.js';
 import worker from '../src/worker.js';
 
@@ -25,7 +27,7 @@ test('the public API uses exactly two trusted EU hosts, counts guests only and n
   const dir = t.mock.method(globalThis, 'fetch', async () => feed([other, first, second]));
   const response = await worker.fetch(request('/v1/bots?bot_id=bogus'), env);
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('Cache-Control'), 'public, max-age=5');
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
   const data = await response.json();
   assert.equal(data.directory, 'ok');
   assert.ok(Number.isFinite(Date.parse(data.updated_at)));
@@ -201,4 +203,117 @@ test('cached bot status is shared across visitors and queries for only 20 second
   t.mock.timers.tick(1);
   assert.notEqual((await run('/v1/bots')).updated_at, originalData.updated_at);
   assert.equal(dir.mock.callCount(), 2);
+});
+
+const names1 = { status: 'Lobby open', humans: 1, public_lobby: first.name, public_names: ['Forest'] };
+const names2 = { status: 'Lobby open', humans: 4, lobby_number: 1000072, public_lobby: second.name,
+  public_names: ['Север', 'Север', 'W3.水_3', 'Dash-1'] };
+
+async function agents(t) {
+  const env = await fixture(t);
+  const keys = { bot1: 'a'.repeat(64), bot2: 'b'.repeat(64) };
+  for (const [id, key] of Object.entries(keys))
+    env.db.prepare('UPDATE host_bots SET token_hash=? WHERE id=?').run(await digest(key), id);
+  const post = async (id, body) => {
+    const res = await worker.fetch(webRequest('/v1/host-bots/' + id + '/heartbeat', {
+      method: 'POST', body, headers: { Authorization: 'Bearer ' + keys[id] },
+    }), env);
+    assert.deepEqual(await res.json(), { ok: true });
+    return JSON.parse(env.db.prepare('SELECT report FROM host_bots WHERE id=?').get(id).report);
+  };
+  return { env, post };
+}
+
+test('agents can supply short display names, including identical nicknames, only in the public bot status', async t => {
+  const { env, post } = await agents(t);
+  t.mock.method(globalThis, 'fetch', () => feed([first, second]));
+  await post('bot1', names1);
+  await post('bot2', names2);
+  const data = await (await worker.fetch(request('/v1/bots'), env)).json();
+  assert.deepEqual(data.bots.map(row => row.nicknames), [names1.public_names, names2.public_names]);
+  assert.doesNotMatch(JSON.stringify(data), /public_names|public_lobby|lobby_number|1000072|#2620|#2534/);
+  const activity = await worker.fetch(request('/v1/activity'), env);
+  assert.equal(activity.status, 200);
+  assert.doesNotMatch(await activity.text(), /Forest|Север|public_lobby|public_names|nicknames/);
+  for (const path of ['/admin/host-bot', '/admin/host-bot/bot2']) {
+    const admin = await worker.fetch(webRequest(path, { user: 'admin' }), env);
+    assert.equal(admin.status, 200);
+    assert.doesNotMatch(await admin.text(), /Forest|Север|public_lobby|public_names|nicknames/);
+  }
+  await post('bot1', { status: 'Lobby open', humans: 1 });
+  await post('bot2', { ...names2, status: 'Starting in 5 s' });
+  assert.deepEqual((await botStatus(env.DB)).bots.map(b => b.nicknames), [null, null]);
+});
+
+test('bad optional rosters are discarded as a pair, without rejecting the agent heartbeat', async t => {
+  const { post } = await agents(t);
+  for (const public_names of [null, 'Forest', [], [null], [12], [{}], ['one', 'two'], [''], ['Full#1234'],
+    ['<script>'], ['A B'], ['a/b'], ['a\nb'], ['x'.repeat(25)], ['\u202eabc']]) {
+    const stored = await post('bot1', { ...names1, public_names });
+    assert.deepEqual(stored, { status: 'Lobby open', humans: 1 });
+  }
+  for (const patch of [
+    { public_lobby: first.name }, { public_lobby: second.name + ' ' }, { lobby_number: 1000071 },
+    { lobby_number: undefined }, { public_lobby: null }, { humans: 5, public_names: ['a','b','c','d','e'] },
+    { status: 'Starting in 5 s' }, { status: 'Stopped' },
+  ]) {
+    const report = await post('bot2', { ...names2, ...patch });
+    assert.equal(report.status, patch.status ?? 'Lobby open');
+    assert.equal(report.public_names, undefined);
+    assert.equal(report.public_lobby, undefined);
+  }
+  const exact = ['x'.repeat(24)];
+  assert.deepEqual((await post('bot1', { ...names1, public_names: exact })).public_names, exact);
+});
+
+test('never associate names with an unconfirmed room, a different lobby or an inconsistent headcount', async t => {
+  const env = await environment(t);
+  let rows;
+  t.mock.method(globalThis, 'fetch', () => feed(rows));
+  heartbeat(env, 'bot1', names1);
+  heartbeat(env, 'bot2', names2);
+  for (rows of [[], [other], [first, first, second, second],
+    [{ ...first, name: '[MMR>1000]SurvChaos #1235' }, { ...second, name: '[MMR>1550]SurvChaos #73' }],
+    [{ ...first, slotsTaken: 1 }, { ...second, slotsTaken: 4 }]]) {
+    assert.deepEqual((await botStatus(env.DB)).bots.map(b => b.nicknames), [null, null]);
+  }
+  rows = [first, second];
+  // Data already in storage is validated again, even if an old agent wrote it.
+  heartbeat(env, 'bot1', { ...names1, public_names: ['Full#1234'] });
+  heartbeat(env, 'bot2', { ...names2, lobby_number: 1000071 });
+  assert.deepEqual((await botStatus(env.DB)).bots.map(b => b.nicknames), [null, null]);
+  heartbeat(env, 'bot1', { ...names1, public_names: '["NotAnArray"]' });
+  heartbeat(env, 'bot2', { ...names2, status: 'Transition' }, Date.now() - 15000);
+  assert.deepEqual((await botStatus(env.DB)).bots.map(b => b.nicknames), [null, null]);
+});
+
+test('the directory cache retains no player data and does not outlive either roster or a game start', async t => {
+  const env = await environment(t), now = Date.now(), cache = new Map(), original = globalThis.caches;
+  t.after(() => { if (original) globalThis.caches = original; else delete globalThis.caches; });
+  globalThis.caches = { default: {
+    match: async req => cache.get(req.url)?.clone(),
+    put: async (req, res) => cache.set(req.url, res),
+  } };
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const dir = t.mock.method(globalThis, 'fetch', () => feed([first, second, other]));
+  const names = async () => (await (await worker.fetch(request('/v1/bots'), env)).json()).bots.map(b => b.nicknames);
+  heartbeat(env, 'bot1', names1, now - 69999);
+  heartbeat(env, 'bot2', names2, now - 44999);
+  assert.deepEqual(await names(), [names1.public_names, names2.public_names]);
+  assert.equal(cache.size, 1);
+  assert.doesNotMatch(await [...cache.values()][0].clone().text(), /Forest|Север|#2620|#2534|other#|nicknames|public_names/);
+  t.mock.timers.tick(1);
+  assert.deepEqual(await names(), [null, null]);
+  heartbeat(env, 'bot2', { status: 'Lobby open', humans: 0 });
+  assert.deepEqual(await names(), [null, null]);
+  heartbeat(env, 'bot1', { ...names1, public_names: ['Oak'] });
+  heartbeat(env, 'bot2', names2);
+  assert.deepEqual(await names(), [['Oak'], names2.public_names]);
+  env.db.exec(`INSERT INTO ingestion_keys(id,token_hash) VALUES ('bot2-hsvds',hex(zeroblob(32)));
+    INSERT INTO bots(id,name,collector_id) VALUES('a','First','test'),('b','Second','bot2-hsvds')`);
+  for (const [id, room, n] of [['a', first, 1234], ['b', second, 1000072]])
+    env.db.prepare(`INSERT INTO bot_games(id,bot_id,game_name,game_number,map_name,started_at,payload_hash)
+      VALUES (?,?,?,?,'Map',?,hex(zeroblob(32)))`).run(id, id, room.name, n, new Date(now).toISOString());
+  assert.deepEqual(await names(), [null, null]);
+  assert.equal(dir.mock.callCount(), 1);
 });

@@ -115,3 +115,31 @@ test('cards omit personal tag suffixes, escape unexpected data and reject wrong 
     assert.deepEqual(p.copied, []);
   }
 });
+
+test('show only matching nicknames for a fresh public lobby, including names with the same spelling',async()=>{
+  const p=await panel();
+  const row={...bot1(),players:2,nicknames:['Маг','Маг']};
+  const html=await p.refresh(snapshot([row]));
+  assert.match(html,/<bdi>Маг<\/bdi><bdi>Маг<\/bdi>/);
+  for(const patch of [
+    {players:1},{nicknames:['Маг#1234','B']},{nicknames:['<img>','B']},
+    {state:'countdown'},{state:'game'},{seen_at:iso(-70001)},{listed:false},{lobby_name:'other'}
+  ]){
+    const hidden=await p.refresh(snapshot([{...row,...patch}]));
+    assert.doesNotMatch(hidden,/host-roster|Маг|#1234|<img>/);
+  }
+  assert.doesNotMatch(await p.refresh(snapshot([row],{directory:'unknown'})),/host-roster|Маг/);
+});
+
+test('remove nicknames between polls when the agent snapshot expires',async()=>{
+  const p=await panel();
+  let fire;
+  p.c.context.setTimeout=(callback,ms)=>{if(ms>30000&&ms<71000)fire=callback;return 0;};
+  await p.refresh(snapshot([{...bot1(),players:1,nicknames:['Example']}]));
+  assert.match(p.cards.innerHTML,/Example/);
+  assert.equal(typeof fire,'function');
+  p.c.run('HOST_PANEL.data.bots[0].seen_at=new Date(Date.now()-71000).toISOString()');
+  fire();
+  assert.doesNotMatch(p.cards.innerHTML,/Example/);
+  assert.match(p.cards.innerHTML,/Лобби открыто/);
+});

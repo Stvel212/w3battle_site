@@ -125,7 +125,7 @@ export async function handle(request, env, ctx) {
   // A frequently refreshed read-only snapshot does not need to settle ratings.
   if (url.pathname === "/v1/bots") {
     if (!reading) return json({ error: "method_not_allowed" }, 405, { Allow: "GET, HEAD" });
-    return jsonText(await botStatusAnswer(db), { "Cache-Control": "public, max-age=5" });
+    return jsonText(await botStatusAnswer(db), { "Cache-Control": "no-store" });
   }
   if (url.pathname === "/v1/activity" && reading)
     return jsonText(await activityAnswer(db, env.REPLAYS), { "Cache-Control": "public, max-age=15" });

@@ -1,5 +1,5 @@
 // Public EU hosts. Visibility and the last host report are separate signals.
-const HOST_PANEL={root:null,visible:false,data:null,timer:0,request:null};
+const HOST_PANEL={root:null,visible:false,data:null,timer:0,expiry:0,request:null};
 const botText=(ru,en)=>uiText(ru,en);
 const hostSvg=paths=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const hostCloseIcon=hostSvg('<path d="M5 5l14 14M5 19 19 5"/>');
@@ -77,6 +77,15 @@ function publishedRoom(row,mmr){
   const name=row?.lobby_name;
   return row?.listed===true&&typeof name==='string'&&name.startsWith('[MMR>'+mmr+']SurvChaos #')&&/^\[MMR>(?:1000|1550)\]SurvChaos #[1-9]\d{0,9}$/.test(name);
 }
+// BOT1 runs each minute. BOT2 sends a heartbeat about every 25 seconds.
+const hostNamesTTL=id=>id==='bot1'?70000:45000;
+function publicLobbyNames(row,players,listed,age){
+  if(!listed||row.state!=='lobby'||!(age>=-5000&&age<hostNamesTTL(row.id))||!players)return [];
+  const names=row.nicknames;
+  if(!Array.isArray(names)||names.length!==players||
+    !names.every(n=>typeof n==='string'&&/^[\p{L}\p{Nd}_.-]{1,24}$/u.test(n)))return [];
+  return names;
+}
 function hostCard(index,row,loading,now){
   const mmr=index===1?1000:1550;
   const seen=Date.parse(row?.seen_at),age=now-seen,fresh=age>=-5000&&age<120000;
@@ -84,6 +93,7 @@ function hostCard(index,row,loading,now){
   const listed=publishedRoom(row,mmr);
   const [tone,status]=hostState(row,listed,fresh,loading);
   const players=(listed||fresh&&['lobby','countdown'].includes(row.state))&&activityCount(row.players)&&row.players<=4?row.players:null;
+  const names=publicLobbyNames(row,players,listed,age);
   const version=fresh&&activityVersion(row.map_title);
   const nick=typeof row?.nickname==='string'?row.nickname.split('#')[0].slice(0,32):'—';
   const unavailable=loading?'…':!row?'—':row.listed===false?botText('Нет в списке EU','Not listed in EU'):
@@ -93,14 +103,15 @@ function hostCard(index,row,loading,now){
   return `<article class="host-row" data-tone="${tone}">
     <div class="host-top">
       ${hostHelm(index)}<div><small>BOT${index} <span>·</span> ${mmr}+ MMR</small><h3>${esc(nick)}</h3></div>
-      <span class="host-badge">${esc(status)}</span>
+      <div class="host-detail"><span class="host-badge">${esc(status)}</span>
+        <span class="host-seen${fresh?' is-fresh':''}">${esc(botText('Связь','Signal'))} · ${esc(signal)}</span></div>
     </div>
     <div class="host-room">${listed?`<span>${esc(name)}</span>
         <button type="button" data-host-copy="${esc(name)}" aria-label="${esc(botText('Скопировать название лобби','Copy lobby name'))} BOT${index}">${hostCopyIcon}</button>`:`<span class="host-unlisted">${esc(unavailable)}</span>`}</div>
     <div class="host-meta">
       <span class="host-players" title="${esc(botText('Игроки в лобби','Players in lobby'))}">${hostSvg('<circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1m0-16c4 1 4 6 0 7m2 3q4 1 4 6"/>')}${players===null?'—':players+' / 4'}</span>
-      <span>${version?'v'+esc(version):'—'}</span>
-      <span class="host-seen${fresh?' is-fresh':''}">${esc(botText('Связь','Signal'))} · ${esc(signal)}</span>
+      ${names.length?`<span class="host-roster">${names.map(n=>`<bdi>${esc(n)}</bdi>`).join('')}</span>`:''}
+      <span class="host-version">${version?'v'+esc(version):'—'}</span>
     </div>
   </article>`;
 }
@@ -113,6 +124,13 @@ function hostSnapshot(data,now){
 }
 function drawHostPanel(){
   const p=HOST_PANEL,now=Date.now(),data=hostSnapshot(p.data,now),loading=!!p.request&&!data;
+  clearTimeout(p.expiry);
+  if(data){
+    // Expire names even when the next refresh is delayed or returns the same room.
+    const expiry=data.bots.filter(b=>b?.nicknames?.length).map(b=>Date.parse(b.seen_at)+hostNamesTTL(b.id)-now)
+      .filter(ms=>ms>0&&ms<=75000);
+    if(expiry.length)p.expiry=setTimeout(()=>{if(p.visible)drawHostPanel();},Math.min(...expiry)+1);
+  }
   const list=$('.host-cards',p.root),active=list.contains(document.activeElement)?document.activeElement.dataset.hostCopy:null;
   const html=[1,2].map(n=>hostCard(n,data?.bots.find(b=>b?.id==='bot'+n),loading,now)).join('');
   if(html!==p.html){
@@ -144,7 +162,8 @@ async function refreshHostPanel(){
 function closeHostPanel(restore=false){
   const p=HOST_PANEL;
   if(!p.visible)return;
-  p.visible=false;clearInterval(p.timer);p.request?.abort();p.request=null;
+  p.visible=false;clearInterval(p.timer);clearTimeout(p.expiry);p.request?.abort();p.request=null;
+  p.data=null;p.html=null;$('.host-cards',p.root).replaceChildren();
   $('#host-list',p.root).hidden=true;
   const trigger=$('.host-trigger',p.root);
   trigger.setAttribute('aria-expanded','false');
@@ -165,7 +184,7 @@ function openHostPanel(){
   panel.hidden=false;panel.scrollTop=0;
   $('.host-dismiss',panel).focus({preventScroll:true});
   refreshHostPanel();
-  p.timer=setInterval(refreshHostPanel,30000);
+  p.timer=setInterval(refreshHostPanel,15000);
 }
 async function hostCopy(button){
   const label=$('.host-check span',HOST_PANEL.root);
@@ -202,7 +221,12 @@ function hostPanelRoute(page){
     document.addEventListener('keydown',e=>{if(p.visible&&e.key==='Escape'){e.preventDefault();closeHostPanel(true);}});
     document.addEventListener('pointerdown',e=>{if(p.visible&&!root.contains(e.target))closeHostPanel();});
     document.addEventListener('focusin',e=>{if(p.visible&&!root.contains(e.target))closeHostPanel();});
-    document.addEventListener('visibilitychange',()=>{if(p.visible&&!document.hidden)refreshHostPanel();});
+    document.addEventListener('visibilitychange',()=>{
+      if(!p.visible)return;
+      if(document.hidden){
+        p.request?.abort();p.request=null;p.data=null;drawHostPanel();
+      }else refreshHostPanel();
+    });
   }
   if(p.language!==lang){p.root.innerHTML=hostPanelMarkup();p.language=lang;p.html=null;}
   p.pinned=['home','ladder','matches','map','guide'].includes(page);

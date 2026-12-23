@@ -195,6 +195,7 @@ html.d2.preview-palette-active .preview-account:focus-visible { outline-color:va
 @media(min-width:761px) {
  html.d2.rail-preview .preview-topbar .tools { flex:none; overflow:visible; }
  .preview-topbar-start { flex:none; }
+ html.d2[data-design-theme=light] .preview-topbar-actions > .design-switch { background:var(--preview-bg); }
  .preview-topbar-actions > #new-account-button { flex:0 1 auto; width:220px; min-width:110px; }
  .preview-topbar-actions > .preview-account { flex:0 1 auto; min-width:0; }
  .preview-topbar-actions > .preview-account > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -218,15 +219,14 @@ html.d2.preview-palette-active .preview-account:focus-visible { outline-color:va
  html.d2.new-design .top .brand b { width:5.98em; white-space:nowrap; }
  html.d2.new-design .top .tools { flex:0 1 auto; min-width:0; }
  html.d2.new-design .top .tools > :is(#bellbtn,#preview-guest-bell,#preview-palette-button,#new-account-button):not([hidden]) { flex:0 1 auto!important; width:44px!important; height:auto; min-height:0; aspect-ratio:1; justify-content:center; padding:0; }
- html.d2.new-design .top .tools > #new-account-button { order:2; }
-}
-@media(min-width:560.01px) and (max-width:760px) {
- html.d2.new-design .top .tools > #new-account-button:not([hidden]) { flex-shrink:999!important; width:220px!important; height:44px; aspect-ratio:auto; padding:0 12px 0 3px; }
-}
-@media(max-width:560px) {
- #new-account-button { border-radius:50%; }
+ html.d2.new-design .top .tools > #new-account-button { order:2; border-radius:50%; }
  #new-account-button > img { width:calc(100% - 6px); height:auto; aspect-ratio:1; border-radius:50%; }
  #new-account-button > :not(img) { display:none; }
+}
+@media(min-width:561px) and (max-width:760px) {
+ html.d2.new-design .top .tools > #new-account-button:not([hidden]) { flex-shrink:999!important; width:220px!important; height:44px; aspect-ratio:auto; padding:0 12px 0 3px; border-radius:14px; }
+ #new-account-button > img { width:36px; height:36px; border-radius:11px; }
+ #new-account-button > :not(img) { display:block; }
 }
 @media(max-width:440px) {
  html.d2.new-design:not([data-signed-out]) .top .wrap { column-gap:5px; }

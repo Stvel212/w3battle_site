@@ -2677,7 +2677,6 @@ html.d2.new-design .tlpage .thead-i{color:var(--preview-accent);background:color
 html.d2.new-design :is(.tlpage,.changelog-page) :is(.btn,.chipbtn,.clnav a){border:1px solid var(--line);border-radius:12px!important;background:transparent;color:var(--preview-ink);font:650 13px/1.4 system-ui,sans-serif;box-shadow:none}
 html.d2.new-design :is(.tlpage,.changelog-page) .btn{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 html.d2.new-design .tlpage .btn.primary{background:var(--preview-accent);border-color:var(--preview-accent);color:#11131a}
-html.d2.new-design[data-design-theme=light] .tlpage .btn.primary{color:#fff}
 html.d2.new-design :is(.tlpage,.changelog-page) :is(.btn,.chipbtn,.clnav a):hover{border-color:var(--preview-accent)}
 html.d2.new-design .tlpage .tfilter{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--preview-card)}
 html.d2.new-design .tlpage .tfilter button{border:1px solid transparent;border-radius:10px;background:transparent;color:var(--preview-muted);padding:11px 16px;font:650 13px/1.4 system-ui,sans-serif}
@@ -2747,7 +2746,6 @@ html.d2.new-design .tours .tfilter>*{border:1px solid transparent;border-radius:
 html.d2.new-design .tours .tfilter>[aria-selected=true]{border-color:var(--preview-accent);background:var(--ember-soft);color:var(--preview-accent)}
 html.d2.new-design .tours :is(.btn,.chipbtn){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:1px solid var(--line);border-radius:12px!important;background:transparent;color:var(--preview-ink);font:650 13px/1.4 system-ui,sans-serif;box-shadow:none}
 html.d2.new-design .tours .btn.primary{background:var(--preview-accent);border-color:var(--preview-accent);color:#11131a}
-html.d2.new-design[data-design-theme=light] .tours .btn.primary{color:#fff}
 html.d2.new-design .tours :is(.btn,.chipbtn,.tfilter>*):hover{border-color:var(--preview-accent)}
 html.d2.new-design .tours :is(a,button,input,select,textarea):focus-visible{outline:2px solid var(--preview-accent);outline-offset:3px}
 html.d2.new-design .tours :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border:1px solid var(--line);border-radius:10px;background:var(--preview-bg);color:var(--preview-ink);max-width:100%;min-width:0;font:400 14px/1.5 system-ui,sans-serif}

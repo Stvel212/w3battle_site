@@ -147,8 +147,8 @@ function labRaceBody(code, pack, R, B, A, S) {
   const suBonus = sus.length ? (d.bonuses || []).filter((x) => !x.unit && /gets (?:his|her|its) artifacts/i.test(spaced(x.description))) : [];
   suBonus.forEach((x) => LAB.rel[x.id] = [...new Set([...(LAB.rel[x.id] || [x.id]), ...sus.map((h) => h.id)])]);
   const suBonusIco = (x) => labIco(pack, x, kbCard(pack, x, `<p class="note">${t("lab.galakItems")}</p>` + sus.map((h) =>
-    `<p style="color:#${esc(h.aspect.color || "")}"><b>${esc(kbName(h.aspect))}</b>${(h.items || []).length ? "" : " —"}</p>${kbHeroLists(pack, { items: h.items }).replace("<details", "<details open")}`).join("")), LAB_ICO, LAB_KEYS[sus.length]);
-  const named = (a, html) => html.replace("<h3>", `<h3 style="color:#${esc(a.color || "")}">`);
+    `<p class="own-ink" style="${ownInk(esc(h.aspect.color || ""))}"><b>${esc(kbName(h.aspect))}</b>${(h.items || []).length ? "" : " —"}</p>${kbHeroLists(pack, { items: h.items }).replace("<details", "<details open")}`).join("")), LAB_ICO, LAB_KEYS[sus.length]);
+  const named = (a, html) => html.replace("<h3>", `<h3 class="own-ink" style="${ownInk(esc(a.color || ""))}">`);
   const aspectIco = (a) => {
     const tower = upAll.find((u) => u.id === a.tower);
     return statIco(a, S || new Map(), undefined, named(a, kbCard(pack, a, (tower ? `<p class="note">${t("lab.aspectTower", { u: esc(kbName(tower)) })}</p>` : "") +
@@ -181,7 +181,7 @@ function labRaceBody(code, pack, R, B, A, S) {
         (u.unique ? `<p class="note">${t("lab.uniqueBy", { u: esc(kbName(u.by)) })}</p>` : "") +
         (u.swap ? `<p class="note">${t("lab.swapBy", { n: esc(u.replaces), u: esc(kbName(u.by)) })}</p>` : ""), LAB_ICO, ""))],
       [t("kb.h.heroes"), ownHeroes.map((h) => labIco(pack, h, kbHeroCard(pack, h)))],
-      ...sus.length ? [[t("lab.su"), [...sus.map((h, i) => labIco(pack, h, kbHeroCard(pack, h) + `<p class="note" style="color:#${esc(h.aspect.color || "")}">${t("lab.aspectSu", { a: esc(kbName(h.aspect)) })}</p>`, LAB_ICO, LAB_KEYS[i])),
+      ...sus.length ? [[t("lab.su"), [...sus.map((h, i) => labIco(pack, h, kbHeroCard(pack, h) + `<p class="note own-ink" style="${ownInk(esc(h.aspect.color || ""))}">${t("lab.aspectSu", { a: esc(kbName(h.aspect)) })}</p>`, LAB_ICO, LAB_KEYS[i])),
         ...suBonus.map(suBonusIco)]]] : []])
   ];
   return `<div class="labgrid">${left}<div class="labpanels">${panels.join("")}</div></div>`;

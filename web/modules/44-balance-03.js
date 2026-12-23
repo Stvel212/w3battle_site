@@ -13,7 +13,7 @@ function blTextCard(tile, v) {
   const colour = (c) => (BL_ABIL.find(([n]) => n === c) || [])[1] || "inherit";
   return `<article class="kbcard blprev"><span class="bltype on big"><span>${esc(tile)}</span></span><div class="kbbody"><h3>${esc(v.name || t("bal.b.namePh"))}</h3>
       ${v.rep ? `<p class="muted small">${t("bal.b.replaces")}: ${esc(v.rep)}</p>` : ""}${v.stats.length ? `<ul class="blbul">${v.stats.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-      ${v.abil.map((a) => `<div class="blabp"><b style="color:${colour(a.cat)}">${esc(a.name)}</b> <span class="blabc">(${esc(a.cat)})</span>${a.desc ? `<div class="blabd">${esc(a.desc).replace(/\n/g, "<br>")}</div>` : ""}</div>`).join("")}
+      ${v.abil.map((a) => `<div class="blabp"><b class="own-ink" style="--c:${colour(a.cat)};color:var(--c)">${esc(a.name)}</b> <span class="blabc">(${esc(a.cat)})</span>${a.desc ? `<div class="blabd">${esc(a.desc).replace(/\n/g, "<br>")}</div>` : ""}</div>`).join("")}
       ${v.info ? `<p class="blinfo"><span class="blcmph">${t("bal.b.info")}</span><br>${esc(v.info).replace(/\n/g, "<br>")}</p>` : ""}</div></article>`;
 }
 // The section labels of a saved constructor text are written in English; texts saved by the site in Russian are read too,

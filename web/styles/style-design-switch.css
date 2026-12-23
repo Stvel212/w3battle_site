@@ -2,6 +2,7 @@
 .design-switch:hover,.design-switch:focus-visible { color:var(--fg,#fff); border-color:var(--ember,#ff3d56); }
 .design-switch:focus-visible { outline:2px solid var(--ember,#ff3d56); outline-offset:2px; }
 html.new-design-loading { background:#101116; }
+html.new-design-loading[data-design-theme=light] { background:#f6f5f7; }
 html.new-design-loading body { visibility:hidden; }
 .new-design .design-switch { flex:none; max-width:94px; }
 @media(min-width:1200px){

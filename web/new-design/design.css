@@ -387,7 +387,6 @@ html.d2 .account-profile h2 { font:800 21px/1.3 system-ui,sans-serif!important; 
 html.d2 .account-profile h3 { font:700 16px/1.4 system-ui,sans-serif!important; }
 html.d2 .account-profile .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; border:1px solid var(--line); border-radius:12px!important; background:transparent; color:var(--preview-ink); font:650 12px/1.4 system-ui,sans-serif; }
 html.d2 .account-profile .btn.primary { background:var(--preview-accent); border-color:var(--preview-accent); color:#11131a; }
-html.d2[data-design-theme=light] .account-profile .btn.primary { color:#fff; }
 html.d2 .account-profile > .pside { position:relative; display:grid; grid-template-columns:132px minmax(0,1fr) auto; gap:10px 24px; align-items:center; width:100%; padding:52px 30px 28px!important; border:1px solid var(--line)!important; border-radius:var(--preview-radius); background:linear-gradient(125deg,color-mix(in srgb,var(--preview-accent) 14%,var(--preview-card)),var(--preview-card) 65%)!important; overflow:hidden; }
 html.d2 .account-profile > .pside::before { display:block!important; content:''; position:absolute; inset:0 0 auto; height:7px; background:linear-gradient(90deg,var(--preview-accent),transparent); pointer-events:none; }
 html.d2 .account-profile .pname { grid-column:2; grid-row:1; margin:0; }
@@ -472,11 +471,6 @@ html.d2 .account-profile .pmain .ptabs { padding:6px; gap:4px; }
 html.d2 .account-profile .pmain .ptabs button { background:transparent!important; box-shadow:none!important; border:1px solid transparent; border-radius:10px!important; color:var(--preview-muted)!important; font:650 12px/1.5 system-ui,sans-serif; }
 html.d2 .account-profile .pmain .ptabs button[aria-selected=true] { color:var(--preview-accent)!important; border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 8%,transparent)!important; }
 html.d2 .account-profile .hmhead { color:var(--preview-ink); border-color:var(--line); }
-html.d2[data-design-theme=light] .account-profile :is(.htable tr,.hp,.pstats4 .panel) { background:var(--preview-card)!important; color:var(--preview-ink); }
-html.d2[data-design-theme=light] .account-profile :is(.htable tr.win,.hp.won) { background:color-mix(in srgb,#159a66 6%,var(--preview-card))!important; }
-html.d2[data-design-theme=light] .account-profile .htable tr.loss { background:color-mix(in srgb,#e3445b 5%,var(--preview-card))!important; }
-html.d2[data-design-theme=light] .account-profile .rgame.win .rg-wl { color:#147b45; }
-html.d2[data-design-theme=light] .account-profile .rgame.loss .rg-wl { color:#b9283f; }
 @media(max-width:1100px) {
  html.d2 .account-profile > .pside { grid-template-columns:104px minmax(0,1fr); padding:32px 22px 22px!important; gap:12px 20px; }
  html.d2 .account-profile .pside .pident .ava { width:100px!important; height:100px!important; }

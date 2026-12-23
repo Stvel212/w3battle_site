@@ -44,9 +44,11 @@
   const light=state.theme==='light',tone=light?mix('e9f0fa','f7eee7',state.tone/100):mix('101c2d','301911',state.tone/100),bg=light?mix('ffffff',tone.slice(1),.4+state.depth/170):mix('07080c',tone,state.depth/100),surface=light?mix('ffffff',bg.slice(1),state.cards/450):mix(bg,'444451',.13+state.cards/230);
   let accent=state.brightness<=100?mix('000000',state.accent.slice(1),state.brightness/100):mix(state.accent.slice(1),'ffffff',(state.brightness-100)/80);
   const luminance=color=>color.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
-  if(light)for(let i=0;i<20&&(luminance(bg)+.05)/(luminance(accent)+.05)<4.5;i++)accent=mix(accent.slice(1),'000000',.08);
+  const vivid=accent; // for a block that stays dark in the light theme
+  // As text the accent also stands on its own pale tint (a chosen tab, --ember-soft), so it is darkened until it reads there.
+  if(light)for(let i=0;i<25&&(luminance(mix(bg.slice(1),accent.slice(1),.12))+.05)/(luminance(accent)+.05)<4.5;i++)accent=mix(accent.slice(1),'000000',.08);
   const radius={sharp:'2px',soft:'9px',round:'18px'}[state.radius];
-  const vars={'--preview-accent':accent,'--preview-bg':bg,'--preview-card':surface,'--preview-radius':radius,'--preview-ink':light?'#222b3b':'#f4f4f7','--preview-muted':light?'#596477':'#a0a1ad','--fg':light?'#222b3b':'#f4f4f7','--muted':light?'#596477':'#a0a1ad','--bg':bg,'--rail':bg,'--surface':surface,'--surface-2':mix(surface.slice(1),light?'26344b':'ffffff',.04),'--line':mix(surface.slice(1),light?'26344b':'ffffff',light?.19:.13),'--ember':accent,'--ember-soft':accent+'1f','--r':radius};
+  const vars={'--preview-accent':accent,'--preview-accent-vivid':vivid,'--preview-bg':bg,'--preview-card':surface,'--preview-radius':radius,'--preview-ink':light?'#222b3b':'#f4f4f7','--preview-muted':light?'#596477':'#a0a1ad','--fg':light?'#222b3b':'#f4f4f7','--muted':light?'#596477':'#a0a1ad','--bg':bg,'--rail':bg,'--surface':surface,'--surface-2':mix(surface.slice(1),light?'26344b':'ffffff',.04),'--line':mix(surface.slice(1),light?'26344b':'ffffff',light?.19:.13),'--ember':accent,'--ember-soft':accent+'1f','--r':radius};
   root.dataset.designTheme=state.theme;
   Object.entries(vars).forEach(([k,v])=>root.style.setProperty(k,v,'important'));
   root.classList.add('preview-palette-active');root.classList.toggle('preview-reduce-motion',state.lessMotion);snow.hidden=state.noSnow;garland.hidden=state.noGarland;

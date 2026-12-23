@@ -78,52 +78,12 @@ html.d2.red.preview-palette-active .panel { border-color:var(--line); border-top
 html.d2.red.preview-palette-active .sec-h,html.d2.red.preview-palette-active .d2card h2 { border-bottom-color:color-mix(in srgb,var(--preview-accent) 55%,transparent); box-shadow:0 10px 14px -12px color-mix(in srgb,var(--preview-accent) 90%,transparent); }
 html.d2.red.preview-palette-active .btn.primary { background:var(--preview-accent); border-color:var(--preview-accent); box-shadow:0 0 16px color-mix(in srgb,var(--preview-accent) 35%,transparent); color:#11131a; }
 html.d2.red.preview-palette-active .btn.primary:hover { background:color-mix(in srgb,var(--preview-accent) 85%,white); }
-html.d2[data-design-theme=light] { color-scheme:light; --preview-ink:#222b3b; --preview-muted:#596477; --fg:#222b3b; --muted:#596477; --gold:#946000; --good:#157841; --bad:#b82d40; --shadow:0 4px 20px #23344b0c; }
-html.d2[data-design-theme=light] body { color:var(--fg); background:var(--preview-bg,#f2f4f8); }
-html.d2[data-design-theme=light] :is(#preview-palette,.palette-presets button,.palette-presets i,.palette-radii,.palette-effects label,#preview-guest-notifications,.preview-account-menu,.preview-toast) { background:var(--preview-card); border-color:var(--line); color:var(--fg); }
-html.d2[data-design-theme=light] :is(.palette-close,.palette-radii button[aria-pressed=true],.palette-presets i b) { background:var(--surface-2); color:var(--fg); }
-html.d2[data-design-theme=light] :is(.palette-radii,.palette-effects label,#preview-palette footer,#preview-palette footer button,.preview-topbar,.preview-rail-footer,.top) { border-color:var(--line); }
-html.d2[data-design-theme=light] :is(.preview-all-menu h2,.preview-all-menu h3,#nav a[data-k],.preview-shop-item,.preview-account,.preview-menu-button,.preview-section-link,.mobile-dock a,.mobile-dock button) { color:var(--fg); }
-html.d2[data-design-theme=light] :is(#nav a[data-k],.preview-section-link):hover { background:var(--surface-2); }
-html.d2[data-design-theme=light] :is(.btn.ghost,.chipbtn,select,input:not([type=range]):not([type=checkbox]),textarea,.ptabs button,.sbtn,.tab,.seg button) { background-color:var(--preview-card); color:var(--fg); border-color:var(--line); }
-html.d2[data-design-theme=light] :is(.btn.primary,.preview-menu-button[aria-expanded=true]) { color:#fff; }
-html.d2[data-design-theme=light] :is(.sec-h h2,.lhead h1,.page>header h1,.labtitle,.labh,.drop-heading h2) { color:var(--fg); }
-html.d2[data-design-theme=light] :is(.d2stats,.d2stat,.d2stream,.d2streams,.streams-panel,.chat,.chat-box,.chat-compose,.chat-input,.chat-msg,.chat-line) { background-color:var(--preview-card); color:var(--fg); border-color:var(--line); }
-html.d2[data-design-theme=light] .preview-all-menu::backdrop { background:#27354b35; }
-html.d2[data-design-theme=light] .season-leader { --podium-color:#946000; }
-html.d2[data-design-theme=light] .season-leader.p2 { --podium-color:#52637c; }
-html.d2[data-design-theme=light] .season-leader.p3 { --podium-color:#9a5427; }
-html.d2[data-design-theme=light] .preview-snow i { background:#71839b99; }
-html.d2[data-design-theme=light] .preview-rail-footer { box-shadow:none; }
-html.d2[data-design-theme=light] .d2intro { --preview-ink:#f5f5f8; --preview-muted:#a6a8b8; }
-html.d2[data-design-theme=light] .d2intro .btn.primary { color:#fff; }
-html.d2[data-design-theme=light] .d2streams { background:transparent; }
-html.d2[data-design-theme=light] .preview-newyear { background:#edf6ee; color:#244937; }
-html.d2[data-design-theme=light] .preview-newyear b { color:#856000; }
-html.d2[data-design-theme=light] .mmr-league-icon { mix-blend-mode:normal; background-color:#171923; border-radius:6px; }
-html.d2[data-design-theme=light] .league-rewards-grid article { background:#20232c; }
-html.d2[data-design-theme=light] :is(.chlist,.chform,.chside,.chatbox) { background:var(--preview-card); color:var(--fg); border-color:var(--line); }
-html.d2[data-design-theme=light] :is(.chatbox .cx,.chatbox .cr,.chatbox .ct) { color:var(--fg); }
-html.d2.preview-palette-active[data-design-theme=light] .btn.primary { color:#fff; }
-html.d2.preview-palette-active[data-design-theme=light] .panel { box-shadow:0 3px 16px #26344b0c; }
-html.d2[data-design-theme=light] .labrace .w3txt .w3-colored { color:var(--fg)!important; }
-html.d2[data-design-theme=light] :is(.ptabs button[aria-selected=true],.sbtn[aria-pressed=true],.seg button[aria-pressed=true]) { border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); }
-html.d2[data-design-theme=light] .drop-sidebar :is(h3,p,li span,.drop-empty) { color:var(--muted); }
-html.d2[data-design-theme=light] .drop-sidebar :is(li a,li b,.drop-personal b) { color:var(--fg); }
-html.d2[data-design-theme=light] .drop-history li { background:var(--surface-2); }
-html.d2[data-design-theme=light] .drop-record { background:linear-gradient(135deg,#fff5d5,var(--preview-card)); }
-html.d2[data-design-theme=light] :is(.drop-record > b,.drop-crown) { color:#8c6000; }
-html.d2[data-design-theme=light] .drop-network { color:#955000; }
-html.d2[data-design-theme=light] .drop-sidebar .drop-retry { background:var(--preview-card); color:var(--fg); }
-html.d2[data-design-theme=light] .chat { background:transparent; }
-html.d2[data-design-theme=light] .chat-quote { background:var(--surface-2); border-color:var(--preview-accent); }
-html.d2[data-design-theme=light] .chat-quote b { color:#8a461f; }
-html.d2[data-design-theme=light] .chat-quote span { color:var(--muted); }
-html.d2[data-design-theme=light] .chat :is(.cn,.chside-n) { color:var(--fg); }
-html.d2[data-design-theme=light] :is(.chat .chform #chin,.reply-draft,.attachment-draft,.emopop,.sticker-pop) { background:var(--surface-2); border-color:var(--line); color:var(--fg); }
-html.d2[data-design-theme=light] .chat :is(.cdel,[data-chat-reply],.ct,.cr,.cfx) { color:var(--muted); }
-html.d2[data-design-theme=light] #new-account-menu .new-account-signout { color:#b82d40; }
-html.d2[data-design-theme=light] .members-page .member-identity b,html.d2[data-design-theme=light] .tree-recent-item b{color:#087b83}
+/* The light theme, which only the new design has: its colours and the page's background. The rest of it is in
+   web/new-design/light.css. The skins' own colours (html.d2.red) stand after this file, so the rule outweighs them
+   by .new-design. The page's surfaces are set by web/modules/48-site-appearance.js from the palette; these are
+   the palette's first ones. */
+html.d2.new-design[data-design-theme=light] { color-scheme:light; --preview-ink:#222b3b; --preview-muted:#596477; --fg:#222b3b; --muted:#596477; --bg:#f6f5f7; --rail:#f6f5f7; --surface:#fefefe; --surface-2:#f5f6f7; --line:#d5d8dc; --gold:#855400; --warn:#855400; --good:#0f6a38; --bad:#b0283b; --silver:#566173; --bronze:#8f4c22; --ash:#5f6878; --shadow:0 4px 20px #23344b0c; }
+html.d2.new-design[data-design-theme=light] body { color:var(--fg); background:var(--preview-bg,#f6f5f7); }
 
 .palette-design{margin-top:30px}
 html.d2 .preview-palette-button svg.preview-solid,html.d2 #preview-palette h2 svg.preview-solid{fill:currentColor;stroke:none}

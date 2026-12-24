@@ -7,7 +7,7 @@ function userAvatar(uc, tag) {
   const html = (src) => src || window.W3_NEW_DESIGN ? `<span class="uava"><img src="${esc(src || '/assets/chaos/w3-avatar-v1.svg')}" alt=""></span>` : `<span class="uava ini" style="--h:${h}">${esc(initials(String(tag).split("#")[0]))}</span>`;
   if (own !== undefined) return html(own);
   USER_AVA.set(tag, null);
-  fetch("/account-profile?tag=" + encodeURIComponent(tag)).then((r) => r.ok ? r.json() : {}).then((d) => {
+  askProfile("/account-profile", tag).then((d) => {
     const src = d && d.avatar && safeWebUrl(d.avatar);
     if (!src) return;
     USER_AVA.set(tag, src);

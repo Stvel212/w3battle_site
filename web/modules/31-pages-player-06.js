@@ -1,8 +1,17 @@
 const PROFILE_COUNTRIES=["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","XK","YE","YT","ZA","ZM","ZW"];
+// An answer about a player, or null. One request for all who ask for the same while it is on its way: the header and the
+// profile want a player's photo at the same moment, and the browser sends two requests for one address one after the
+// other, so the profile waited for it twice as long.
+const profileAsked=new Map();
+function askProfile(path,tag){
+ const url=path+'?tag='+encodeURIComponent(tag);
+ if(!profileAsked.has(url))profileAsked.set(url,fetch(url,{cache:'no-store'}).then(res=>res.ok?res.json():null).catch(()=>null).finally(()=>profileAsked.delete(url)));
+ return profileAsked.get(url);
+}
 async function mountAccountProfile(tag,isOwner){
  const side=app.querySelector('.pside');if(!side)return;
  const profile=app.querySelector('.profile');profile?.classList.add('dota-profile');
- let data={country:'',bio:'',avatar:null};try{const res=await fetch('/account-profile?tag='+encodeURIComponent(tag));if(res.ok)data=await res.json();}catch{}
+ const data=await askProfile('/account-profile',tag)||{country:'',bio:'',avatar:null};
  if(!side.isConnected)return;
  const originalAvatar=side.querySelector('.ava')?.outerHTML||'';
  function paint(){const ava=side.querySelector('.ava');if(ava&&data.avatar){ava.innerHTML='<img class="custom-profile-photo" src="'+esc(data.avatar)+("\" alt=\""+esc(uiText("Фото игрока"))+"\">");ava.classList.add('custom-avatar');}const name=side.querySelector('.pname h1');if(name){let flag=name.querySelector('.chosen-country');if(!flag){flag=document.createElement('span');flag.className='chosen-country';(name.querySelector('.profile-player-identity')||name).prepend(flag);}flag.innerHTML=data.country?flagImg(data.country):'';if(data.country)name.querySelectorAll('.player-label [data-country-flag]').forEach(e=>e.hidden=true);}

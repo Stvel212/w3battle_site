@@ -99,13 +99,21 @@ test('where the old design is drawn smaller, the scroll bar has its place and a 
 
 test('no rule styles something through a :has() on the block that holds the page', async () => {
   // Each made the browser go through the whole page after every small change in it (docs/performance.md, section 5).
-  // Of a selector's brackets there stays only whether a :has() is in them.
-  const bare = selector => { let now = selector.replaceAll(':has(', '§('), before; do { before = now; now = now.replace(/\(([^()]*)\)/, (_, inside) => inside.includes('§') ? '§' : ''); } while (now !== before); return now; };
-  const refused = selector => /(?:^|[\s>+~,])(?:§|(?:(?:html|body|main|:root|#app|\.page|\.wrap)(?![\w-])[^\s>+~,]*§))[^\s>+~,]*(?:\s*[>+~]\s*|\s+)[^\s,]/.test(bare(selector).trim());
-  for (const wide of ['html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *))) + footer', '#app:has(> [data-shell]) + footer',
-    'html.d2 body:has(#app > [data-shell]) header.top', 'body:has(.mobile-keyboard) .host-panel', 'main.page:has(.loading)>.panel', ':has(.loading) b'])
-    assert.ok(refused(wide), wide);
-  for (const small of ['#app:has(.loading)', '.labtop:has(> #labmmr:empty) > .labmmh', 'html.d2 .kbchip:not(:has(.kbi)) b', 'html.d2 #ml > .panel:has(.hbig) td'])
+  // The block goes by its name, by a class or a mark that only the root has, or by no name: every block is meant then.
+  const page = /^(?:(?:html|body|main|:root|#app|\.page|\.wrap)(?![\w-])|\*?§)|\.(?:d2|new-design|no-home-shell)(?![\w-])|\[data-(?:page|design-theme)/;
+  // The last part of a selector is what gets the style: a :has() there costs nothing.
+  const wide = list => list.split(',').some(one => one.trim().split(/\s*[>+~]\s*|\s+/).slice(0, -1).some(part => part.includes('§') && page.test(part)));
+  // Brackets are read from the inside, and of each there stays only whether a :has() is in it.
+  const refused = selector => {
+    let now = selector.replaceAll(':has(', '§('), before, found = false;
+    do { before = now; now = now.replace(/\(([^()]*)\)/, (_, inside) => { found ||= wide(inside); return inside.includes('§') ? '§' : ''; }); } while (now !== before);
+    return found || wide(now);
+  };
+  for (const bad of ['html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *))) + footer', '#app:has(> [data-shell]) + footer',
+    'html.d2 body:has(#app > [data-shell]) header.top', 'body:has(.mobile-keyboard) .host-panel', 'main.page:has(.loading)>.panel', ':has(.loading) b', '*:has(.loading) b',
+    '.new-design:has(.loading) .panel', '[data-page=ladder]:has(.loading) .panel', 'body:where(:has(.loading) b)', '.panel, html:not(:has(.loading)) .page b'])
+    assert.ok(refused(bad), bad);
+  for (const small of ['#app:has(.loading)', '.labtop:has(> #labmmr:empty) > .labmmh', 'html.d2 .kbchip:not(:has(.kbi)) b', 'html.d2 #ml > .panel:has(.hbig) td', '.tfo:is(.on, :has(input)) b'])
     assert.ok(!refused(small), small);
   for (const folder of ['styles', 'new-design'])
     for (const name of await fs.readdir(new URL('../web/' + folder, import.meta.url))) {

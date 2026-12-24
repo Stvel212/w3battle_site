@@ -217,7 +217,13 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px sol
 .kbbar small { font-size: .85em; font-weight: 700; }
 .kbhdesc { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: start; column-gap: 10px; align-items: start; }
 .kbhrest { margin-top: 1.5em; }
-.kbmline { white-space: nowrap; font-family: var(--f-serif); font-size: .72rem; }
+/* A spell's figures. Every part has room at its left for the dot before it, and the line lies that much to the left: a dot
+   at the beginning of a line falls outside and is cut off. The room is what " · " takes in this font; the dot's own box
+   has the same width, so that another font moves nothing. The pixel at the right is for the many lines that miss their
+   place by a part of one. */
+.kbmline { margin-inline: -.861em -1px; clip-path: inset(-9px -9px -9px .861em); font-family: var(--f-serif); font-size: .72rem; }
+.kbmline > span { display: inline-block; padding-left: .861em; }
+.kbdot { display: inline-block; width: .861em; margin-left: -.861em; text-align: center; font-style: normal; white-space: pre; }
 .labtip .kbmeta.kbmline, .labrace .kbmeta.kbmline { font-size: .9rem; }
 .kbmline + .kbmline { margin-top: 2px; }
 .kbhside { padding-left: 10px; border-left: 1px solid #555a63; }
@@ -395,7 +401,6 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
   .labtip:has(.kbhcols) { width: min(780px, calc(100vw - 16px)); }
   .labtip .kbhcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 18px; align-items: start; }
   .labtip .kbhnums > .kbhs { margin-top: 0; }
-  .labtip .kbhnums .kbmline { white-space: normal; }
 }
 .labtip .labstat { padding: 0 14px 12px; }
 .labbar { height: 8px; margin-top: 8px; background: #3a3e46; border-radius: 4px; overflow: hidden; }
@@ -677,7 +682,9 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .labbunit .kbhs { margin-top: 6px; }
 
 /* Statistics: games of both sources side by side. */
-#sact { display: grid; gap: 12px; margin-bottom: 26px; }
+#sact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 26px; }
+#sact thead th { vertical-align: bottom; }
+#sact thead th:last-child { white-space: normal; text-wrap: balance; }
 .actdot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
 .actdot.ladder { background: var(--ember); }
 .actdot.w3c { background: var(--gold); }
@@ -805,7 +812,6 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .labstats #labrc .labcol { flex-basis: 54px; }
 .labstats #labrc .labcols.k4 .labcol { flex-basis: 72px; }
 .labstats #labrc .labcol > a, .labstats #labrc .labcol > .ic { height: 48px; }
-@media (max-width: 900px) { .labhead3 { grid-template-columns: 1fr; } .labhead3 .labh, .labhint, .labhr { grid-column: 1; grid-row: auto; justify-self: center; } }
 /* Statistics header: filters, title and chart title share the top row */
 .labtop { align-items: center; }
 .labtop #labf { grid-column: 1; grid-row: 1; margin-bottom: 12px; }
@@ -830,6 +836,21 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .labstats #labrc .labchart { margin: 0 -6px 0 -10px; grid-template-columns: 34px minmax(0, 1fr); }
 .labhr .labctl input { box-sizing: border-box; width: 34px; padding: 0 2px; text-align: center; -moz-appearance: textfield; appearance: textfield; }
 .labhr .labctl input::-webkit-inner-spin-button, .labhr .labctl input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* One column: the controls that have no room beside each other go on below, not past both edges of the screen. */
+@media (max-width: 900px) {
+  .labhead3 { grid-template-columns: minmax(0, 1fr); }
+  .labhead3 .labh, .labhint, .labhr { grid-column: 1; grid-row: auto; justify-self: center; }
+  /* On its own: a browser that does not know :has() drops the whole rule it stands in. */
+  .labhead3:not(:has(.labhint)) .labh { grid-column: 1; }
+  .labhr, .labhr .labctl { flex-wrap: wrap; justify-content: center; }
+  .labhr .labctl { white-space: normal; }
+  .labhr label { max-width: 100%; text-align: center; }
+  .labhr select { max-width: 100%; }
+}
+@media (max-width: 640px) {
+  .labtop .labkv.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .labtop .labkv.wide > :last-child { grid-column: 1 / -1; }
+}
 .ic.s43 { width: 43px; height: 43px; border-radius: 5px; }
 .labstats #labrc { --lab-ico: 49px; }
 .labstats #labrc .labcol { flex-basis: 49px; }
@@ -2336,6 +2357,11 @@ main.ucpage { max-width: none; }
 .ucrace .ucnote { margin-top: 12px; }
 .ucrace h2 .ucsum { margin-left: 12px; font-size: 1rem; font-weight: 700; white-space: nowrap; }
 .ucrace h2 .ucsum span { font-size: .85em; }
+/* A phone: the race and its total on the first line, the buttons under them. */
+@media (max-width: 640px) {
+  .ucrace h2 { flex-wrap: wrap; }
+  .ucrace h2 .ucwhos { flex: 1 1 60%; margin-left: 0; }
+}
 .ucrace .ucby { margin: 0 0 8px; }
 .ucrace .ucreason { margin: 0; }
 .ucrace td.ucchg, .ucrace td.ucchg b { color: #4ade80; }
@@ -2634,9 +2660,9 @@ html.d2.new-design .labstats #labsrc button[aria-pressed=true] { background:colo
 html.d2.new-design .labstats .labhead3 { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 20px; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--line); }
 html.d2.new-design .labstats .labhead3 .labh { order:-1; flex:1 1 220px; }
 html.d2.new-design .labstats .labhint { flex:1 1 260px; margin:0; text-align:left; font:11px/1.6 system-ui,sans-serif; }
-html.d2.new-design .labstats .labhr { flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
-html.d2.new-design .labstats .labctl { gap:10px 16px; justify-content:flex-start; align-items:center; margin:0; font:11px/1.6 system-ui,sans-serif; }
-html.d2.new-design .labstats .labctl label { display:inline-flex; flex-wrap:wrap; align-items:center; gap:7px; }
+html.d2.new-design .labstats .labhr { flex:1 1 100%; min-width:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+html.d2.new-design .labstats .labctl { flex-wrap:wrap; gap:10px 16px; justify-content:flex-start; align-items:center; max-width:100%; margin:0; font:11px/1.6 system-ui,sans-serif; }
+html.d2.new-design .labstats .labctl label { display:inline-flex; flex-wrap:wrap; align-items:center; gap:7px; max-width:100%; }
 html.d2.new-design .labstats .labctl input { width:60px; }
 html.d2.new-design .labstats .labswitchw { padding:6px 10px; border:1px solid var(--line); border-radius:var(--preview-radius); background:var(--preview-bg); }
 html.d2.new-design .labstats .labswl { font:600 11px/1.4 system-ui,sans-serif; }
@@ -2664,6 +2690,10 @@ html.d2.new-design .labstats .labbpt { border-radius:calc(var(--preview-radius) 
  html.d2.new-design .labstats .labkv.wide > div { padding:12px; }
  html.d2.new-design .labstats .labhr { align-items:flex-start; }
  html.d2.new-design .labstats .labctl select { max-width:100%; }
+}
+@media(max-width:560px) {
+ /* A field under its name, as many side by side as the phone holds. */
+ html.d2.new-design .labstats .labhr .labctl label { width:min-content; white-space:nowrap; }
 }
 
 /* Tier lists and patch comparisons use the same surfaces and palette as the new shell. */
@@ -2933,8 +2963,11 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 .ucedit .ucfrows { flex-basis: 100%; min-width: 0; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .ucedit .ucfrow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; align-items: end; padding: 10px 12px;
   border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 8px; background: rgba(255, 255, 255, .025); }
-.ucedit .ucfhead { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ucedit .ucfhead .ucfname { flex: 1; font-weight: 600; }
+.ucedit .ucfhead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+/* The button goes under a name it leaves no room for; in the new design always, so that all cards look alike. */
+.ucedit .ucfhead .ucfname { flex: 1; min-width: min-content; font-weight: 600; }
+html.d2.new-design .ucedit .ucfhead .ucfname { flex-basis: 100%; }
+.ucedit .ucfrow .uclt { white-space: normal; }
 .ucedit .ucfhead .uckeep { flex: none; align-self: center; }
 .ucedit .ucfrow input[type=number] { width: 100%; }
 .ucedit .ucfrow .ucfout { grid-column: 1 / -1; min-width: 0; }

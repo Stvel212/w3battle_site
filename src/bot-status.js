@@ -204,7 +204,7 @@ export const botStatus = async db => fromRooms(db, await publicRooms());
 
 // Cache the two directory entries only. Never reuse a previous agent roster
 // after its report has expired, changed, or a match has started.
-export async function botStatusAnswer(db) {
-  const feed = await shared('/v1/bots-rooms-v2', 20, async () => JSON.stringify(await publicRooms()));
+export async function botStatusAnswer(db, ctx) {
+  const feed = await shared('/v1/bots-rooms-v2', 20, async () => JSON.stringify(await publicRooms()), ctx);
   return JSON.stringify(await fromRooms(db, JSON.parse(feed)));
 }

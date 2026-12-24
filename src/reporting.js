@@ -21,9 +21,12 @@ export async function authenticate(request, db) {
   return key.id;
 }
 
-export async function matchView(db, id) {
+// rate settles the ratings after a result this may have recovered. The site opens a dozen matches with the
+// match history, and each looked through every validated match for an unrated one, with nothing written since
+// the last look: a reader passes a rate that knows it (src/worker.js).
+export async function matchView(db, id, rate = () => settleMmr(db)) {
   await recoverCorroboratedResults(db, id);
-  await settleMmr(db);
+  await rate();
   const match = await db
     .prepare(
       `SELECT m.id,m.map_name,m.map_version,m.status,m.ranked,m.created_at,m.finalized_at,${gameColumns("m")},

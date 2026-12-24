@@ -25,7 +25,7 @@ import { assertMutation, gameFrom, json } from './web-common.js';
 import { publicWebRoute } from './web-public.js';
 import { trelloHook } from './web-trello.js';
 
-export async function webRoute(request, env, db, url) {
+export async function webRoute(request, env, db, url, execution) {
   const publicResponse = await publicWebRoute(request, env, db, url);
   if (publicResponse) return publicResponse;
   if (url.pathname.startsWith('/auth/discord/')) return discordRoute(request, env, db, url);
@@ -36,7 +36,7 @@ export async function webRoute(request, env, db, url) {
   if (!['store', 'community', 'profile-social', 'winter-drop', 'chat', 'forum', 'admin', 'tournaments', 'season', 'streams', 'tierlists', 'racebuilds', 'balancevotes', 'devboard', 'notify', 'account-profile', 'map', 'moderation'].includes(area)) return null;
   if (!['GET', 'HEAD'].includes(request.method)) assertMutation(request);
   const game = gameFrom(url, { global: ['chat', 'forum', 'admin'].includes(area) });
-  const ctx = { request, env, db, url, game, now: Date.now(), user: await getWebUser(request, env, db) };
+  const ctx = { request, env, db, url, execution, game, now: Date.now(), user: await getWebUser(request, env, db) };
   const hostMap = await hostBotAdmin(ctx);
   if (hostMap) return hostMap;
   // The feature owners handle their administrative routes before the general admin router.

@@ -7,6 +7,7 @@ import { timelineRows, timelineView } from "./match-timeline.js";
 import { keepDay, keepSiteDay, keptDay, keptSiteDay, olderDay, refreshKeptDay } from "./export-store.js";
 import { siteView } from "./export-site-view.js";
 import { refreshHomeFacts } from "./home-facts.js";
+import { shared } from "./edge-cache.js";
 
 const history = `${visibleMatches}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
@@ -127,19 +128,11 @@ async function daily(db, day) {
 // one database read, and a write is never served stale. A change no trigger counts
 // (an admin's ranked map list) shows within cacheSeconds.
 const cacheSeconds = 600;
-async function cached(db, url, read, view = "") {
-  const edge = globalThis.caches?.default;
-  if (!edge) return read();
-  const { revision } = await db.prepare("SELECT revision FROM export_revision WHERE id=1").first();
-  const key = new Request(`https://w3battle.net${url.pathname}?revision=${revision}${view && "&view=" + view}`);
-  const hit = await edge.match(key);
-  if (hit) return hit.text();
-  const body = await read();
-  await edge.put(key, new Response(body, { headers: { "Cache-Control": `public, max-age=${cacheSeconds}` } }));
-  return body;
-}
-
 const revisionNow = async (db) => (await db.prepare("SELECT revision FROM export_revision WHERE id=1").first()).revision;
+async function cached(db, url, read, { view = "", ctx } = {}) {
+  if (!globalThis.caches?.default) return read(async () => {});
+  return shared(`${url.pathname}?revision=${await revisionNow(db)}${view && "&view=" + view}`, cacheSeconds, read, ctx);
+}
 
 // The background refresh of the older days' kept documents (src/export-store.js): one day a call.
 export const refreshExports = (db, bucket) => refreshKeptDay(db, bucket,
@@ -156,7 +149,7 @@ export const refreshFacts = (db, bucket) => refreshHomeFacts(bucket, { revision:
 // ?view=site asks for the site's view of the day (src/export-site-view.js), made from the document
 // and kept like it: at the edge by revision for the two newest days, in the bucket for the older.
 // settle brings ratings up to date before a read of the database; a kept document needs neither.
-export async function exportRoute(request, db, url, settle = async () => {}, bucket) {
+export async function exportRoute(request, db, url, settle = async () => {}, bucket, ctx) {
   if (!url.pathname.startsWith("/exports/daily")) return null;
   const headers = { ...security, "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -172,8 +165,13 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
     let body, etag;
     if (["/exports/daily", "/exports/daily/"].includes(url.pathname)) body = JSON.stringify(exportContract);
     else if (url.pathname === "/exports/daily/index.json") {
+      // On every request, before the revision names the answer: a custom game whose minute is over
+      // moves the revision only when somebody decides it.
       await settle();
-      body = await cached(db, url, async () => JSON.stringify(await index(db)));
+      body = await cached(db, url, async (alone) => {
+        await alone();
+        return JSON.stringify(await index(db));
+      }, { ctx });
     }
     else {
       const day = /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
@@ -182,9 +180,10 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
       const view = url.searchParams.get("view");
       if (view !== null && view !== "site") throw new ApiError(400, "invalid_export_view");
       // The whole document at the current revision.
-      const current = async () => {
+      const current = async (alone) => {
         await settle();
-        return cached(db, url, async () => JSON.stringify(await daily(db, day)));
+        await alone?.();
+        return cached(db, url, async () => JSON.stringify(await daily(db, day)), { ctx });
       };
       const stored = bucket && olderDay(day);
       const kept = stored && !url.searchParams.has("revision") && await (view ? keptSiteDay(bucket, day, siteView) : keptDay(bucket, day));
@@ -195,7 +194,7 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
         else if (of) ({ body, etag } = await keepSiteDay(bucket, day, siteView(document), of));
         else body = siteView(document);
       }
-      else body = view ? await cached(db, url, async () => siteView(await current()), view) : await current();
+      else body = view ? await cached(db, url, async (alone) => siteView(await current(alone)), { view, ctx }) : await current();
     }
     etag ||= '"' + await digest(body) + '"';
     headers.ETag = etag;

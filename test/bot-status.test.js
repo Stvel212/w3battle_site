@@ -293,6 +293,7 @@ test('the directory cache retains no player data and does not outlive either ros
   globalThis.caches = { default: {
     match: async req => cache.get(req.url)?.clone(),
     put: async (req, res) => cache.set(req.url, res),
+    delete: async req => cache.delete(req.url),
   } };
   t.mock.timers.enable({ apis: ['Date'], now });
   const dir = t.mock.method(globalThis, 'fetch', () => feed([first, second, other]));
@@ -300,8 +301,9 @@ test('the directory cache retains no player data and does not outlive either ros
   heartbeat(env, 'bot1', names1, now - 69999);
   heartbeat(env, 'bot2', names2, now - 44999);
   assert.deepEqual(await names(), [names1.public_names, names2.public_names]);
-  assert.equal(cache.size, 1);
-  assert.doesNotMatch(await [...cache.values()][0].clone().text(), /Forest|Север|#2620|#2534|other#|nicknames|public_names/);
+  const kept = await Promise.all([...cache.values()].map(res => res.clone().text()));
+  assert.equal(kept.filter(Boolean).length, 1, 'the directory, beside the empty mark of its read');
+  assert.doesNotMatch(kept.join(), /Forest|Север|#2620|#2534|other#|nicknames|public_names/);
   t.mock.timers.tick(1);
   assert.deepEqual(await names(), [null, null]);
   heartbeat(env, 'bot2', { status: 'Lobby open', humans: 0 });

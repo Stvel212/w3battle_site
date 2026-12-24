@@ -15,6 +15,16 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **Everything that arrives later gets its place from the start.** Pictures carry `width` and `height`. A block
   filled when data comes is given its final height before that (see `.strcover.strwait`: the stream's picture
   stands in the player's own 16:9 box).
+- **A page that counts over the whole history stands in full before the games come.** `/stats` and `/lab/stats` put
+  their upper blocks in with the data, seconds after the page, and pushed all below them down by 75-706 px (CLS up to
+  0.19; until December 2026). The height of such a block cannot be written down: it is another one at every width and
+  in every language. So the code that draws the block filled draws it at once without the games (`activity()`,
+  `labKpi()`, `labRange()`), and `toCome(like)` stands in for each number: a faint bar as wide as `like`, a value like
+  the one to come. Take a likely one: a date with its time breaks in one line or in three, by the window, the language
+  and the visitor's time zone. The filters stand there from the start as well and keep what is chosen in them, so the
+  games fill them and do not draw them again. When nothing comes, the places are emptied and close (`:empty` in
+  `web/styles/integration.css`): nothing of them may stay, a loading sign least of all. Check the page waiting and
+  filled at one width: every block stands at the same height in both.
 - **The header keeps the account's place while the account is not known yet.** The page tells a visitor who is not
   signed in from its start (`data-signed-out`, `src/web-page.js`); anyone else is shown the button of the new
   design at once, empty and as large as it will be (`web/modules/46-new-account.js`). Drawn only when `/auth/me`
@@ -45,6 +55,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   in December 2026 and gave nothing: the old family first and the new one for Cyrillic letters only (English pages
   show Russian names and chat, so they load both, 87 KB instead of 72), and one swap in every language (what the
   layout saves, the styles spend). A file a weight from our own server would remove it; Google does not send one.
+- **An `<input>` without a width of its own changes it with the font.** The browser counts it from the font's measures:
+  a field for MMR on the statistics was 80 px wide in the stand-in and 63 px in the main font, and its row broke in
+  three lines, then in two. Write the width down (`.smmr input`).
 - **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
   element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
 - **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03

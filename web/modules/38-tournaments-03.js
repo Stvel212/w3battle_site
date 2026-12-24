@@ -4,15 +4,17 @@ pages.tournament = async function(id, tab) {
     nav("/admin/tours/new", !0);
     return;
   }
+  const here = pageHere();
   tab = TTABS.includes(tab) ? tab : "info", app.innerHTML = `<div class="wrap"><main class="page tours">${loadingBox()}</main></div>`;
   let x;
   try {
     [x] = await Promise.all([TAPI("get?id=" + encodeURIComponent(id)), loadMatches(!0).catch(() => null), loadLadder().catch(() => null)]);
   } catch (e) {
+    if (!here()) return;
     $("main").innerHTML = `<a class="back" href="/tournaments">← ${t("tour.all")}</a>` + (e.status === 404 ? `<div class="panel empty">${t("tour.notFound")}</div>` : e.message === "no_service" ? `<div class="panel empty">${t("tour.noService")}</div>` : errorBox());
     return;
   }
-  if (route.current !== "tournament") return;
+  if (!here()) return;
   document.title = `${x.title} — ${t("tour.title")} — W3Battle`;
   const tabs = TTABS.filter((k) => k !== "manage" || x.me && x.me.canManage);
   tabs.includes(tab) || (tab = "info");

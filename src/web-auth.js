@@ -173,12 +173,29 @@ async function callback(request, env, db, url, cfg) {
   }
 }
 
-export async function getWebUser(request, env, db) {
+async function sessionUser(request, env, db, more = '') {
   if (new URL(request.url).protocol !== 'https:') return null;
   const token = readCookie(request, SESSION_COOKIE);
   if (!token) return null;
-  return webIdentity(await db.prepare(`SELECT u.* FROM web_sessions s JOIN web_users u ON u.id=s.user_id
+  return webIdentity(await db.prepare(`SELECT u.*${more} FROM web_sessions s JOIN web_users u ON u.id=s.user_id
     WHERE s.token_hash=? AND s.expires_at>?`).bind(await digest(token), Date.now()).first(), env);
+}
+export const getWebUser = (request, env, db) => sessionUser(request, env, db);
+
+// The signed-in visitor as their own site shows them, or null. The page carries it from its start (src/web-page.js);
+// /auth/me gives the same to a page that could not learn it. The country is read here and not in getWebUser, which
+// every request calls: it is for the flag before the name in the header.
+export async function accountOf(request, env, db) {
+  const user = await sessionUser(request, env, db, `,(SELECT c.country_code FROM players p
+    JOIN player_countries c ON c.player_id=p.id WHERE p.battletag=u.battletag) AS country`);
+  if (!user) return null;
+  // The linked Discord account is shown to its owner only; the link is offered where it can finish (the main host, once configured).
+  let main = '';
+  try { main = new URL(env.BNET_REDIRECT_URI).origin; } catch { /* not configured */ }
+  const discordLink = [env.DISCORD_CLIENT_ID, env.DISCORD_CLIENT_SECRET].every(v => typeof v === 'string' && v.trim())
+    && new URL(request.url).origin === main;
+  return { battletag: user.bt, id: user.id, role: user.role, balance: balanceAccess(user), country: user.country,
+    discord: user.discord_id ? { name: user.discord_name } : null, discordLink };
 }
 
 export async function authRoute(request, env, db, url) {
@@ -198,14 +215,8 @@ export async function authRoute(request, env, db, url) {
   }
   if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
   if (path === '/auth/me') {
-    const user = await getWebUser(request, env, db);
-    // The linked Discord account is shown to its owner only; the link is offered where it can finish (the main host, once configured).
-    let main = '';
-    try { main = new URL(env.BNET_REDIRECT_URI).origin; } catch { /* not configured */ }
-    const discordLink = [env.DISCORD_CLIENT_ID, env.DISCORD_CLIENT_SECRET].every(v => typeof v === 'string' && v.trim()) && url.origin === main;
-    return user ? json({ battletag: user.bt, id: user.id, role: user.role, balance: balanceAccess(user),
-      discord: user.discord_id ? { name: user.discord_name } : null, discordLink })
-      : json({ error: 'not_signed_in' }, 401);
+    const account = await accountOf(request, env, db);
+    return account ? json(account) : json({ error: 'not_signed_in' }, 401);
   }
   const cfg = config(env, url);
   if (cfg.error) return cfg.error;

@@ -1,13 +1,14 @@
 async function forumSection(id, page) {
+  const here = pageHere();
   app.innerHTML = `<div class="wrap"><main class="page forum">${loadingBox()}</main></div>`;
   let d;
   try {
     await loadLadder().catch(() => null), d = await FAPI(`section?id=${encodeURIComponent(id)}&page=${page}`);
   } catch (e) {
-    $("main").innerHTML = fcrumbs() + fNoService(e);
+    here() && ($("main").innerHTML = fcrumbs() + fNoService(e));
     return;
   }
-  if (route.current !== "forum") return;
+  if (!here()) return;
   const canNew = d.me && (!d.section.ro || d.me.admin), mk = (p) => href("forum", "s", id, p), row = (tp) => {
     const pages = Math.ceil((tp.replies + 1) / 20);
     return `<tr data-go="${href("forum", "t", tp.id)}" tabindex="0" class="${tp.pinned ? "fpin" : ""}">

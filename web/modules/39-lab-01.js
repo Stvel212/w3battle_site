@@ -38,7 +38,9 @@ function clRace(p, key, r, code) {
     ${desc ? `<div class="labcard">${desc}</div>` : ""}<div class="labpanels clpanels">${panels}</div></section>`;
 }
 async function labChangelog(name) {
-  const vers = await kbFetch("versions").catch(() => ({ changelogs: [] })), list = vers.changelogs || [];
+  const vers = await labVersions();
+  if (!vers) return;
+  const list = vers.changelogs || [];
   name = list.includes(name) ? name : list[0];
   const path = "/lab/changelog/" + (name || "");
   curPath() !== path && history.replaceState(history.state, "", path + location.search);

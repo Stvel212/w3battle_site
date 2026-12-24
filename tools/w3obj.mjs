@@ -1,6 +1,9 @@
 // Warcraft III object-data files (war3map.w3u/w3t/w3b/w3h without levels,
 // w3a/w3d/w3q with levels), versions 1 to 3: every object's modifications as
-// { id, base, mods: { field: value | [values by level] } }.
+// { id, base, mods: { field: value | [values by level] } }. An ability's own numbers carry the
+// column of the game's table they stand in beside a field id that differs by kind of ability
+// (Htc1, Wrs1): `data` has them by column too, { A: [values by level] }, as a tooltip names
+// them (<AHtc,DataA1>).
 export function parseObjects(buf, leveled, strings = {}) {
   if (!buf || !buf.length) return {};
   let at = 0;
@@ -19,11 +22,12 @@ export function parseObjects(buf, leveled, strings = {}) {
         const count = int();
         for (let m = 0; m < count; m++) {
           const field = id(), type = int();
-          let level = 0;
-          if (leveled) level = int(), int();
+          let level = 0, column = 0;
+          if (leveled) level = int(), column = int();
           const v = type === 0 ? int() : type === 1 || type === 2 ? (at += 4, buf.readFloatLE(at - 4)) : str();
           at += 4;
           const val = typeof v === 'string' && /^TRIGSTR_\d+$/.test(v) ? strings[+v.slice(8)] ?? '' : v;
+          if (column) ((o.data ||= {})['ABCDEFGHI'[column - 1]] ||= [])[Math.max(level, 1) - 1] = val;
           if (leveled && level > 0) (o.mods[field] = Array.isArray(o.mods[field]) ? o.mods[field] : [])[level - 1] = val;
           else o.mods[field] = val;
         }

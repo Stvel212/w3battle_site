@@ -2158,6 +2158,10 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
 @media (min-width: 1200px) {
   html.d2 .top .tools { flex-wrap: nowrap; }
   html.d2 .top .tools > #userchip { flex: 1 1 0; min-width: 0; }
+  /* The row stands above the menu and is as high as with that button (48 px, the row's 12 below it and its line)
+     whoever has opened the page: the few pages that could not learn it (src/web-page.js) ask later, and the button,
+     or the lower one for signing in, then finds its place kept. Visitors known to be guests have their own height. */
+  html.d2:not(.new-design):not([data-signed-out]) .top .tools { min-height: 61px; }
 }
 
 /* Side menu top row: the collapse button beside the language selector, both a little smaller and away from the logo.
@@ -2895,11 +2899,12 @@ html body .tcard .tprog.tstart .track i { background: #3ea2ff !important; backgr
 .blfilters { display: flex; gap: 8px; align-items: center; margin-left: auto; margin-right: 8px; }
 .blfilters select { min-width: 150px; max-width: 260px; }
 
-/* The site's serif text: Friz Quadrata CTT (Cyrillic and Latin), then Friz Quadrata Std. Replaces PT Serif. */
-@font-face { font-family: "FrizQuadrataCTT"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-ctt.ttf) format("truetype"); font-weight: 400 700; font-display: swap; }
+/* The site's serif text: Friz Quadrata Std, its Cyrillic from Friz Quadrata CTT, fetched only for a page that has some. */
 @font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-std.otf) format("opentype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-bold.otf) format("opentype"); font-weight: 700; font-display: swap; }
-:root { --f-serif: "FrizQuadrataCTT", "Friz Quadrata Std", "Palatino Linotype", Georgia, serif; }
+@font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-ctt-cyrillic.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+401-45F, U+490-491, U+2116; }
+@font-face { font-family: "Friz Quadrata Std"; src: url(__SITE_ASSETS__/fonts/friz-quadrata-cyrillic.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+401-45F, U+490-491, U+2116; }
+:root { --f-serif: "Friz Quadrata Std", "Palatino Linotype", Georgia, serif; }
 
 /* Card text as the game's tooltip sets it: lines 1.15 apart (the indent is made in fmtW3). */
 .w3txt { line-height: 1.15; }

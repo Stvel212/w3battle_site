@@ -17,11 +17,55 @@ test('map tooltips keep only line breaks and colors; everything else is escaped'
   assert.equal(fmt('<span class="w3-colored" style="color: red">x</span>'), '&lt;span class=&quot;w3-colored&quot; style=&quot;color: red&quot;&gt;x');
   assert.equal(fmt('<span class="w3-colored" style="color: #00ff00ff">open'), '<span class="w3c" style="--c:#00ff00">open</span>');
   assert.equal(fmt('</span>a<hr/>b'), 'a<hr class="w3hr">b');
+  // A number nobody knows, by its place in the map's data: a share in percent and a made-up id too.
   assert.equal(fmt('dealing <AOw2,DataA1> damage'), 'dealing … damage');
+  assert.equal(fmt('slowing their movement by <AHtc,DataC1,%>% and attack rate by <AMd!,DataD1,%>%'),
+    'slowing their movement by …% and attack rate by …%');
+  assert.equal(c.run('w3Plain')('Lasts <ACs8,Dur1> <span class="w3-bold">seconds</span>, <AHtc,DataC1,%>%'), 'Lasts … seconds, …%');
+  // A colour closed twice: the game shows nothing for the second end.
+  assert.equal(fmt('(<span class="w3-colored" style="color: #ff0000ff">Thunderstorm</span>)|r  <br/>'),
+    '(<span class="w3c" style="--c:#ff0000">Thunderstorm</span>)  <br>');
+  assert.equal(c.run('w3Plain')('50 melee damage|r (900 range)'), '50 melee damage (900 range)');
   assert.equal(c.run('kbName')({ name: 'Templar Order [<span class="w3-colored" style="color: #ffcc00ff">W</span>]' }), 'Templar Order');
   assert.equal(c.run('kbName')({ name: 'Slam - [Level 1]' }), 'Slam');
   assert.equal(c.run('kbLevels')([50, 55, null]), '50 / 55');
   assert.equal(c.run('kbLevels')([45, 45, 45]), '45');
+});
+
+test('a name is shown once, without its levels and its hotkey', async () => {
+  const c = await client(), name = s => c.run('kbName')({ id: 'A000', name: s });
+  const gold = s => `[<span class="w3-colored" style="color: #ffcc00ff">${s}</span>]`;
+  // The names of all the levels run together, and a level before the hotkey.
+  assert.equal(name('Bash - [Level 1],Bash - [Level 2],Bash - [Level 3]'), 'Bash');
+  assert.equal(name('Breath of Fire - [Level 1], Breath of Fire - [Level 2], Breath of Fire - [Level 1], Breath of Fire - [Level 2]'), 'Breath of Fire');
+  assert.equal(name(`Runic Furnace - ${gold('Level 1')} ${gold('A')}`), 'Runic Furnace');
+  // A comma and brackets of the name's own stay, and so does the address Balance makes of it.
+  assert.equal(name('Animate Dead [Cost 150 | CD 300]'), 'Animate Dead [Cost 150 | CD 300]');
+  assert.equal(name(`Bwonsamdi, Loa of Death ${gold('Q')}`), 'Bwonsamdi, Loa of Death');
+  assert.equal(c.run('blSlug')(name(`Bwonsamdi, Loa of Death ${gold('Q')}`)), 'bwonsamdi-loa-of-death');
+});
+
+test('no version of the map has an ability named by its levels, and neither do the lab\'s tooltips', async () => {
+  const c = await client(), kbName = c.run('kbName'), left = new Set(), older = new URL('../public/assets/kb-v1/', import.meta.url);
+  const names = (o, file) => {
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.name === 'string') {
+      const shown = kbName(o), parts = shown.split(/,\s*/);
+      if (/\[Level/i.test(shown) || new Set(parts).size < parts.length) left.add(`${file} ${o.id}: ${shown}`);
+    }
+    Object.values(o).forEach(x => names(x, file));
+  };
+  for (const dir of [kb, ...(await fs.readdir(older)).map(version => new URL(version + '/', older))])
+    for (const file of (await fs.readdir(dir)).filter(f => f.endsWith('.json')))
+      names(JSON.parse(await fs.readFile(new URL(file, dir), 'utf8')), dir.pathname.split('/').at(-2) + '/' + file);
+  assert.deepEqual([...left], []);
+  // The tooltips as the lab draws them, of the current version: the others go through the same code.
+  for (const [code, key] of Object.entries((await load('index')).races)) {
+    c.run('labRaceBody')(code, await load(key), {}, new Map(), new Map(), new Map());
+    const { tips } = c.run('LAB');
+    assert.ok(tips.length > 20, code);
+    for (const tip of tips) assert.doesNotMatch(tip, /\[Level/i, code);
+  }
 });
 
 test('a spell\'s figures are parts a narrow card can put under one another', async () => {

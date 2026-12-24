@@ -25,7 +25,9 @@ function discordBox() {
   return `<div class="pdiscord">${ico}${d ? `<span><b>${esc(d.name)}</b><small class="muted">${t("cab.discordLinked")}</small></span><button type="button" class="btn ghost2 sm" id="pdunlink">${t("cab.discordUnlink")}</button>`
     : `<a class="btn ghost2 wide" id="pdlink" href="/auth/discord/link?return=${encodeURIComponent(location.pathname + location.search.replace(/[?&]discord=[a-z]+/, ""))}">${t("cab.discordLink")}</a>`}</div>`;
 }
-function discordWire() {
+// `card`: what the page has already asked for (web/modules/31-pages-player-07.js); the answers are kept in it, so that a
+// card drawn again shows the boxes as they were left.
+function discordWire(card) {
   const st = new URLSearchParams(location.search).get("discord");
   if (st && ["linked", "taken", "cancelled", "failed"].includes(st)) {
     adminToast(t("cab.discord." + st));
@@ -36,7 +38,7 @@ function discordWire() {
   const a = $("#pdlink");
   a && (a.onclick = (e) => (e.stopPropagation(), e.preventDefault(), location.assign(a.href)));
   const u = $("#pdunlink");
-  u && discordNotify().then(discordAlerts);
+  u && discordNotify(card).then(() => discordAlerts(card));
   u && (u.onclick = async () => {
     if (!confirm(t("cab.discordUnlinkConfirm"))) return;
     u.disabled = !0;
@@ -51,15 +53,10 @@ function discordWire() {
 }
 // The setting: the bell's notifications also in Discord direct messages, from the site's bot.
 // Shown once the bot is set up and Discord is linked; the language is the one the page is in.
-async function discordNotify() {
+async function discordNotify(card) {
   const box = $(".pdiscord");
-  let d;
-  try {
-    d = await (await fetch("/auth/discord/notify", { headers: { Accept: "application/json" }, cache: "no-store" })).json();
-  } catch {
-    return;
-  }
-  if (!d.available || !d.linked || !box || !box.isConnected) return;
+  let d = card.notify ??= await askProfile("/auth/discord/notify");
+  if (!d || !d.available || !d.linked || !box || !box.isConnected) return;
   const paint = () => {
     let el = $("#pdnotify");
     el || (box.insertAdjacentHTML("afterend", '<label class="pdalerts" id="pdnotify"></label>'), el = $("#pdnotify"));
@@ -69,7 +66,7 @@ async function discordNotify() {
       try {
         const r = await fetch("/auth/discord/notify", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ on: e.target.checked, lang }) });
         if (!r.ok) throw new Error();
-        d = await r.json();
+        d = card.notify = await r.json();
       } catch {
         adminToast(t("common.error"));
       }
@@ -79,15 +76,10 @@ async function discordNotify() {
   paint();
 }
 // For a person the admins chose to get the data warnings in Discord direct messages: on or off for them.
-async function discordAlerts() {
+async function discordAlerts(card) {
   const box = $(".pdiscord");
-  let d;
-  try {
-    d = await (await fetch("/auth/discord/alerts", { headers: { Accept: "application/json" }, cache: "no-store" })).json();
-  } catch {
-    return;
-  }
-  if (!d.chosen || !box || !box.isConnected) return;
+  let d = card.alerts ??= await askProfile("/auth/discord/alerts");
+  if (!d || !d.chosen || !box || !box.isConnected) return;
   const paint = () => {
     let el = $("#pdalerts");
     el || (($("#pdnotify") || box).insertAdjacentHTML("afterend", '<label class="pdalerts" id="pdalerts"></label>'), el = $("#pdalerts"));
@@ -97,7 +89,7 @@ async function discordAlerts() {
       try {
         const r = await fetch("/auth/discord/alerts", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ on: e.target.checked }) });
         if (!r.ok) throw new Error();
-        d = await r.json();
+        d = card.alerts = await r.json();
       } catch {
         adminToast(t("common.error"));
       }

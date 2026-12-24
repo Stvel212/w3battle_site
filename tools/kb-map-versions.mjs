@@ -15,6 +15,7 @@ import { openMpq } from './mpq.mjs';
 import { FIELDS, fmt, plain } from './kb-from-map.mjs';
 import { decodeBlp } from './blp.mjs';
 import { addVersions } from './kb-versions-list.mjs';
+import { withCodes } from './kb-text-numbers.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Each version from its last build.
@@ -53,6 +54,8 @@ function identical(kind, o, n) {
 }
 
 // Wiki nodes by id from each reference, kept only where the reference map has the same object.
+// Their texts are read as they were parsed, with the codes of the numbers: a new version that
+// leaves a text at the game's own has its own numbers in it.
 export async function loadRefs(mapDir) {
 const refs = [];
 for (const [label, file, dir] of REFERENCES) {
@@ -60,6 +63,7 @@ for (const [label, file, dir] of REFERENCES) {
   for (const f of (await fs.readdir(path.join(root, dir))).filter((f) => f.endsWith('.json') && !['index.json', 'versions.json', 'archive.json'].includes(f))) {
     const pack = JSON.parse(await fs.readFile(path.join(root, dir, f), 'utf8'));
     if (!pack.icons || !pack.sprite) continue;
+    withCodes(dir, pack);
     const img = path.join(root, dir, 'img', pack.key + '.webp');
     const walk = (v) => {
       if (Array.isArray(v)) return v.forEach(walk);

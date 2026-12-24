@@ -33,6 +33,11 @@ test('the header keeps the account\'s place from its first frame, and gives it u
   const page = await account(), { button } = page;
   assert.deepEqual([button.hidden, button.disabled, page.guest.hidden], [false, true, true]);
   assert.equal(button.querySelector('img').src, undefined, 'no picture is asked for before the account is known');
+  // The hidden header under this design is drawn for the account the page names, before the pages are given it.
+  page.chip.hidden = false;
+  page.draw();
+  assert.deepEqual([button.hidden, button.disabled, page.guest.hidden], [false, true, true], 'still empty, still in its place');
+  page.chip.hidden = true;
   // The account is known: the same button, now to be pressed.
   Object.assign(page.AUTH, { user: { battletag: 'Alice#1234', role: null }, available: true, checked: true });
   page.draw();

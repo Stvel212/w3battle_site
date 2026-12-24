@@ -19,11 +19,12 @@ pages.admin = async function(tab, sub) {
     <div id="mgbody">${loadingBox()}</div></main></div>`, document.title = `${t("adm.title")} — W3Battle`;
   // What waits in the Moderation tab, on its corner (web/modules/47-moderation-04.js).
   modTabCount();
+  const body = $("#mgbody");
   try {
-    await { overview: adOverview, data: adData, tours: adTours, season: adSeason, store: adStore, streams: adStreams, map: adMap, staff: adStaff, users: adUsers, moderation: adModeration, chat: adChat, log: adLog }[AD.tab]($("#mgbody"));
+    await { overview: adOverview, data: adData, tours: adTours, season: adSeason, store: adStore, streams: adStreams, map: adMap, staff: adStaff, users: adUsers, moderation: adModeration, chat: adChat, log: adLog }[AD.tab](body);
   } catch (e) {
-    const b = $("#mgbody");
-    b && (b.innerHTML = e.message === "no_service" ? `<div class="panel empty">${t("adm.noService")}</div>` : e.status === 403 ? `<div class="panel empty">${t("adm.noAccess")}</div>` : errorBox());
+    // Into this tab's own place: the visitor may have another tab open by now.
+    body && (body.innerHTML = e.message === "no_service" ? `<div class="panel empty">${t("adm.noService")}</div>` : e.status === 403 ? `<div class="panel empty">${t("adm.noAccess")}</div>` : errorBox());
   }
 };
 function adIcon(k) {

@@ -22,6 +22,7 @@ function shell() {
   gameSelector();
   const m = me();
   $("#nav").innerHTML = navHtml(["home", "store", "ladder", "matches", "tournaments", "map", "lab", "labstats", "tiers", "builds", "balance", "members", "tree", "moderation", "discord"]), designButtons();
+  $("#nav").setAttribute("aria-label", uiText("Навигация", "Navigation"));
   mobileNavSync();
   gameActivitySync();
   const lb = $("#login"), uc = $("#userchip"), who = visitor();

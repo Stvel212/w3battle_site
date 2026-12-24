@@ -1,6 +1,11 @@
 const MUTE_OPTS = [[15, "15m"], [60, "1h"], [1440, "1d"], [10080, "7d"], [43200, "30d"], [-1, "forever"]];
+// A mute given on a report says which and for how long in English (src/web-moderation-punish.js); a moderator's own words stay as written.
+const muteWhy = (s) => {
+  const m = /^(#\d+|W3Battle auto-moderation): (.+)$/.exec(s);
+  return m ? (m[1][0] === "#" ? m[1] : esc(modT("autoTitle"))) + ": " + logTerm(m[2]) : esc(s);
+};
 async function adUsers(box) {
-  const U = AD.users, qs = `users?q=${encodeURIComponent(U.q)}&filter=${U.filter}&sort=${U.sort}&page=${U.page}`, d = await AAPI(qs), P = adPerms.p = d.perms, my = me(), myRank = P.role === "admin" ? ROLE_RANK.owner : ROLE_RANK[P.role] || 0, status = (u) => u.mute ? `<span class="pill ${u.mute.forever ? "st-ban" : "st-mute"}">${u.mute.forever ? t("adm.banned") : t("adm.mutedUntil", { d: fdateFull(u.mute.until) })}</span>${u.mute.reason ? `<div class="small muted">${esc(u.mute.reason)}</div>` : ""}${u.mute.by ? `<div class="small muted">${t("adm.by")} ${playerLabel(u.mute.by)}</div>` : ""}` : '<span class="muted small">—</span>';
+  const U = AD.users, qs = `users?q=${encodeURIComponent(U.q)}&filter=${U.filter}&sort=${U.sort}&page=${U.page}`, d = await AAPI(qs), P = adPerms.p = d.perms, my = me(), myRank = P.role === "admin" ? ROLE_RANK.owner : ROLE_RANK[P.role] || 0, status = (u) => u.mute ? `<span class="pill ${u.mute.forever ? "st-ban" : "st-mute"}">${u.mute.forever ? t("adm.banned") : t("adm.mutedUntil", { d: fdateFull(u.mute.until) })}</span>${u.mute.reason ? `<div class="small muted">${muteWhy(u.mute.reason)}</div>` : ""}${u.mute.by ? `<div class="small muted">${t("adm.by")} ${playerLabel(u.mute.by)}</div>` : ""}` : '<span class="muted small">—</span>';
   box.innerHTML = `<div class="filters mgfilters">
       <label class="sr" for="auq">${t("adm.search")}</label><input id="auq" type="search" placeholder="${t("adm.search")}" value="${esc(U.q)}" autocomplete="off">
       <span class="seg">${[["", "all"], ["online", "online"], ["staff", "staff"], ["muted", "muted"]].map(([v, k]) => `<button type="button" class="chipbtn" data-uf="${v}" aria-pressed="${U.filter === v}">${t("adm.uf." + k)}</button>`).join("")}</span>

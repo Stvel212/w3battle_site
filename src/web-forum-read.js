@@ -2,7 +2,8 @@ import { ApiError } from './web-common.js';
 import { EDIT_MINUTES, isStaff, userRole, query, rows, pageInfo, recordId } from './web-forum-store.js';
 
 export const me = ctx => ctx.user ? { battletag: ctx.user.bt, admin: isStaff(ctx.user) } : null;
-const language = ctx => ctx.url.searchParams.get('lang') === 'en' ? 'en' : 'ru';
+// The names are kept in Russian and English; the site's other languages translate the English ones.
+const language = ctx => (ctx.url.searchParams.get('lang') || 'ru') === 'ru' ? 'ru' : 'en';
 export function sectionView(ctx, s, full = true) {
   const lang = language(ctx);
   return { id: s.id, title: s[`title_${lang}`], ro: !!s.read_only,

@@ -7,7 +7,7 @@ const ACTIVITY_LABELS = {
   fr:['en jeu','Joueurs dans les matchs en attente de résultat','Données temporairement indisponibles'],
   pl:['w grze','Gracze w meczach oczekujących na wynik','Dane chwilowo niedostępne'],
   'pt-BR':['em jogo','Jogadores em partidas aguardando resultado','Dados temporariamente indisponíveis'],
-  sr:['у игри','Играчи у мечевима који чекају резултат','Подаци тренутно нису доступни'],
+  sr:['у игри','Играчи у утакмицама које чекају резултат','Подаци тренутно нису доступни'],
   ko:['게임 중','결과를 기다리는 경기의 플레이어','데이터를 일시적으로 사용할 수 없습니다'],
   zh:['游戏中','等待比赛结果的玩家','数据暂时不可用']
 };
@@ -77,7 +77,7 @@ function activityDate(day,options){
   return activityFormats.get(key).format(new Date(day.date+'T12:00:00Z')).replace(/\.$/,'');
 }
 function activityPeriodLabel(n){
-  return activityText(`за ${n} дней`,`last ${n} days`);
+  return activityText(`за ${n} дней`,'last {n} days').replace('{n}',n);
 }
 function activityComparison(value,prior) {
   if(!activityCount(prior)||!prior)return '';
@@ -117,17 +117,17 @@ function activityReadout(v,h,index){
   if(day){
     const games=activityText(activityNoun(day.games,['игра','игры','игр']),day.games===1?'game':'games');
     const people=activityCount(day.players)?day.players:'—',prior=h.previous[index]?.games;
-    const when=activityText(({7:'неделю назад',14:'2 недели назад',30:'30 дней назад'})[h.period],h.period+'d ago');
+    const when=activityText(({7:'неделю назад',14:'2 недели назад',30:'30 дней назад'})[h.period],'{n}d ago').replace('{n}',h.period);
     const mean=Number.isFinite(day.avg_minutes)&&day.avg_minutes>0?Math.max(1,Math.round(day.avg_minutes)):null;
     const date=activityDate(day,{weekday:'short',day:'numeric',month:'short'});
     return `<div class="activity-current"><div><strong>${day.games}</strong><span>${games} · ${esc(date)}</span></div>
       <div><strong>${people}</strong><span>${activityText(activityNoun(people,['игрок','игрока','игроков']),people===1?'player':'players')}</span></div></div>
-      <div class="activity-info"><span>${activityComparison(day.games,prior)}${when} ${prior??'—'}</span><span>${mean?activityText(`игра ~${mean} мин`,`~${mean} min/game`):activityText('Нет длительности','No duration')}</span></div>`;
+      <div class="activity-info"><span>${activityComparison(day.games,prior)}${when} ${prior??'—'}</span><span>${mean?activityText(`игра ~${mean} мин`,'~{n} min/game').replace('{n}',mean):activityText('Нет длительности','No duration')}</span></div>`;
   }
   const players=v.fresh?GAME_ACTIVITY.players:'—',count=GAME_ACTIVITY.data?.matches;
   const games=v.fresh&&activityCount(count)?count:'—',wait=v.lobby;
   const waiting=wait===null?activityText('Лобби: нет свежих данных','Lobby: no recent data'):
-    activityText(`${wait} ${activityNoun(wait,['ждёт','ждут','ждут'])} в лобби`,`${wait} waiting in lobby`);
+    activityText(`${wait} ${activityNoun(wait,['ждёт','ждут','ждут'])} в лобби`,'{n} waiting in lobby').replace('{n}',wait);
   return `<div class="activity-current"><div><strong>${players}</strong><span>${activityText(activityNoun(players,['игрок в игре','игрока в игре','игроков в игре']),players===1?'player in game':'players in game')}</span></div>
     <div><strong>${games}</strong><span>${activityText(activityNoun(games,['игра идёт','игры идут','игр идёт']),games===1?'game running':'games running')}</span></div></div>
     <div class="activity-info"><span>${esc(waiting)}</span></div>`;

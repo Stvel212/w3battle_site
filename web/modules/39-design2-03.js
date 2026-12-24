@@ -3,6 +3,8 @@ function d2Title() {
   const w = t("d2.heroTitle").trim().split(/\s+/), last = w.length > 2 ? w.pop() : "";
   return last ? `<span class="d2t1">${esc(w.join(" "))}</span><span class="d2t2">${esc(last)}</span>` : esc(w.join(" "));
 }
+// The archer's `sizes` is the width of the picture as drawn: its box is wider, and it is fitted into the box's height
+// (.newyear-hero-character, web/new-design/design.css). The files are written by tools/home-art.mjs.
 function d2ModernHomeShell() {
   return `<section class="hero d2hero">
       <div class="wrap">
@@ -11,7 +13,7 @@ function d2ModernHomeShell() {
           <p class="lead">${t("d2.heroLead")}</p>
           <div class="cta"><a class="btn primary" href="/guide">${t("nav.guide")}</a><a class="btn ghost" href="/ladder">${t("nav.ladder")}</a><a class="btn ghost" href="/lab/stats">${t("nav.labstats")}</a></div>
           <div class="facts" id="facts"><div><b>—</b><span>${t("hero.f.patch")}</span></div><div><b>—</b><span>${t("hero.f.players")}</span></div><div><b>—</b><span>${t("hero.f.patchGames")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div></div>
-          ${window.W3_NEW_DESIGN?'<img class="newyear-hero-character" src="/assets/chaos/newyear-archer-v1.png" alt="" width="1376" height="1152" decoding="async">':''}
+          ${window.W3_NEW_DESIGN?'<img class="newyear-hero-character" src="/assets/home/newyear-archer-972-v1.webp" srcset="/assets/home/newyear-archer-450-v1.webp 450w,/assets/home/newyear-archer-648-v1.webp 648w,/assets/home/newyear-archer-972-v1.webp 972w" sizes="(max-width:760px) 324px,(max-width:1150px) 39vw,447px" alt="" width="972" height="810" decoding="async">':''}
         </div>
         ${communityTreeBanner()}
         <section class="d2streams" aria-label="${t("str.title")}"><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>

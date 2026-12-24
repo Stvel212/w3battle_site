@@ -43,7 +43,8 @@ const TERR = (e) => {
 // With `bare` the timer is only the number ("5d 05:01:54"), no word after it.
 const tcdBare = (ms) => {
   const s = Math.floor(ms / 1e3), d = Math.floor(s / 86400), z = (n) => String(n).padStart(2, "0");
-  return `${d ? d + (lang === "ru" ? " дн. " : "d ") : ""}${z(Math.floor(s % 86400 / 3600))}:${z(Math.floor(s % 3600 / 60))}:${z(s % 60)}`;
+  const time = `${z(Math.floor(s % 86400 / 3600))}:${z(Math.floor(s % 3600 / 60))}:${z(s % 60)}`;
+  return d ? t("tour.timerDays", { d, time }) : time;
 };
 const tcd = (ms, bare) => ms ? `<span class="tcd"${bare ? " data-bare=\"1\"" : ""} data-end="${ms}">${ms > Date.now() ? (bare ? tcdBare(ms - Date.now()) : countdown(ms - Date.now())) : "0"}</span>` : "";
 setInterval(() => document.querySelectorAll(".tcd").forEach((el) => {

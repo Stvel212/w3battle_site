@@ -90,6 +90,7 @@
     "firstsShort": "1st places",
     "seedL": "seed",
     "daysShort": "d",
+    "timerDays": "{d}d {time}",
     "lasted": "duration",
     "path": "Road to the title",
     "gameN": "game #{n}",

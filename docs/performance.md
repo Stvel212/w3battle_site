@@ -17,16 +17,17 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   stands in the player's own 16:9 box).
 - **A page that counts over the whole history stands in full before the games come.** `/stats` and `/lab/stats` put
   their upper blocks in with the data, seconds after the page, and pushed all below them down by 75-706 px (CLS up to
-  0.19; until December 2026). The height of such a block cannot be written down: it is another one at every width and
-  in every language. So the code that draws the block filled draws it at once without the games (`activity()`,
-  `labKpi()`, `labRange()`), and `toCome(like)` stands in for each number: a faint bar as wide as `like`, a value like
-  the one to come. Take a likely one: a date with its time breaks in one line or in three, by the window, the language
-  and the visitor's time zone. The filters stand there from the start as well and keep what is chosen in them, so the
-  games fill them and do not draw them again. One with nothing to choose yet is `disabled`: a change of language, or a
-  language pack that comes late, draws the page anew and puts back the value of every field that is on (`langSet()`),
-  and "…" put back over the filled list left the field empty. When nothing comes, the places are emptied and close
-  (`:empty` in `web/styles/integration.css`): nothing of them may stay, a loading sign least of all. Check the page
-  waiting and filled at one width: every block stands at the same height in both.
+  0.19, not counting the scroll bar's part told below; until December 2026). The height of such a block cannot be
+  written down: it is another one at every width and in every language. So the code that draws the block filled draws
+  it at once without the games (`activity()`, `labKpi()`, `labRange()`), and `toCome(like)` stands in for each number:
+  a faint bar as wide as `like`, a value like the one to come. Take a likely one: a date with its time breaks in one
+  line or in three, by the window, the language and the visitor's time zone. The filters stand there from the start as
+  well and keep what is chosen in them, so the games fill them and do not draw them again. One with nothing to choose
+  yet is `disabled`: a change of language, or a language pack that comes late, draws the page anew and puts back the
+  value of every field that is on (`langSet()`), and "…" put back over the filled list left the field empty. When
+  nothing comes, the places are emptied and close (`:empty` in `web/styles/integration.css`): nothing of them may
+  stay, a loading sign least of all. Check the page waiting and filled at one width: every block stands at the same
+  height in both.
 - **The page says who has opened it, and the header and the menu are right from their first frame.** The server looks
   the session up for every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or
   `data-account` with what `/auth/me` would say, which is then not asked. Drawn without the account, the classic
@@ -73,8 +74,8 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   everything jumps 7 px sideways: one shift of 0.79 on a 1920x1080 screen.
 - **From 1200 to 1919 px the old design needs more than that.** It is drawn smaller there (`zoom: var(--z)` in
   `web/styles/style-d2-3.css`), and lengths in `vh` shrink with it: `100vh` is 576 px of a 1366x768 window. Since
-  that scale came, on 26 November 2026, the jump was back on these screens: CLS 0.82 on the ladder and the match
-  history, 0.67 on the statistics, 0.26 on the forum. Two rules after `#app` in `web/styles/integration.css` hold it
+  that scale came, on 26 November 2026, the jump was back on these screens: CLS 0.8 on the ladder, the match
+  history and the statistics, 0.26 on the forum. Two rules after `#app` in `web/styles/integration.css` hold it
   (0.01 on the ladder and 0.00 on the other three, the statistics with their blocks kept as above):
   - `overflow-y: scroll` on **`body`** keeps the scroll bar's place on every page. On `html`, or as `scrollbar-gutter`,
     it takes the bar out of `100vw`, which the scale is counted from, and the whole page changes its size;

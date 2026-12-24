@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
-import { call, fixture, webRequest } from './web-auth-helpers.js';
+import { call, fixture, sessionCookie, webRequest } from './web-auth-helpers.js';
 import { webPage } from '../src/web-page.js';
 import { client } from './web-client-helpers.js';
 
@@ -23,8 +23,9 @@ test('the page tells a visitor who is not signed in, and only the home page asks
   assert.match(ladder, /w3battle_favicon\.ico/, 'the rest of the head is left as it is');
   // The picture asked for is the one the home page draws at its top, and no other.
   // The background of the top, the wide one or the phone's by the width of the screen, as the styles draw it.
-  const tops = [...home.matchAll(/<link rel="preload" as="image" data-home-only href="([^"]+)" media="\(([a-z-]+): ([\d.]+)px\)" fetchpriority="high">/g)];
-  assert.deepEqual(tops.map(top => [top[2], top[3]]), [['min-width', '760.01'], ['max-width', '760']], 'between them every width has one');
+  // Exactly one at every width: with 760.01px as the least width of the wide one, a window of 760 px asked for both.
+  const tops = [...home.matchAll(/<link rel="preload" as="image" data-home-only data-old-top href="([^"]+)" media="([^"]+)" fetchpriority="high">/g)];
+  assert.deepEqual(tops.map(top => top[2]), ['not all and (max-width: 760px)', '(max-width: 760px)'], 'the one is asked for where the other is not');
   const styles = await fs.readFile(new URL('../web/styles/integration.css', import.meta.url), 'utf8');
   assert.ok(styles.match(/html\.d2 \.hero\.d2hero::before \{[^}]*\}/)[0].includes('url(' + tops[0][1] + ')'));
   assert.ok(styles.includes('@media (max-width: 760px) { html.d2 .hero.d2hero::before { background-image: url(' + tops[1][1] + '); } }'));
@@ -283,4 +284,117 @@ test('bootstrap defaults to classic and preserves explicit design choices on har
   assert.equal(load({designDefault:'classic'}, {}, true), 'classic');
   assert.equal(load({}, {}, true), 'classic');
   assert.equal(load({}, {'w3battle:design:v2:guest':'new'}), 'new');
+});
+
+// A browser as far as the design's choice goes: what it stores, its cookies, and a page that is opened, asked whose it
+// is, and whose switch is pressed.
+function browser(saved = {}) {
+  const jar = new Map(), happened = [], cookies = () => [...jar].map(([name, value]) => name + '=' + value).join('; ');
+  const sources = Promise.all(['new-design/bootstrap.js', 'modules/45-new-design-mode.js'].map(name => fs.readFile(new URL('../web/' + name, import.meta.url), 'utf8')));
+  return { saved, happened, cookies, async open(scope, { storage = true, cookie = true } = {}) {
+    let press; const classes = new Set(), made = [], node = tag => { const heard = {}, one = { tag, heard, dataset: {}, addEventListener(type, listener) { heard[type] = listener; }, append() {} }; made.push(one); return one; };
+    const classList = { add: (...names) => names.forEach(name => classes.add(name)), remove: name => classes.delete(name), toggle: (name, on) => on ? classes.add(name) : classes.delete(name) };
+    const context = vm.createContext({ window: { addEventListener() {} }, setTimeout() {}, matchMedia: () => ({ matches: false }), MutationObserver: class { observe() {} },
+      location: { hash: '', reload() { happened.push('reload with ' + (cookies() || 'nothing')); } },
+      localStorage: { getItem(key) { if (!storage) throw Error('blocked'); return saved[key] ?? null; }, setItem(key, value) { if (!storage) throw Error('blocked'); saved[key] = value; } },
+      document: { documentElement: { classList, dataset: { designDefault: 'classic', designScope: scope }, lang: 'en' }, head: node(), body: node(), readyState: 'complete', createElement: node,
+        querySelector: () => null, querySelectorAll: () => [], addEventListener(type, listener) { if (type === 'click') press = listener; },
+        set cookie(line) {
+          if (!cookie) throw Error('blocked');
+          const [pair, ...rest] = line.split('; '), [name, value] = pair.split('='), age = rest.find(word => word.startsWith('max-age=')).slice(8);
+          assert.deepEqual(rest.filter(word => !word.startsWith('max-age=')), ['path=/', 'secure', 'samesite=lax']);
+          if (Number(age) > 0) jar.set(name, value); else jar.delete(name);
+        } } });
+    const [bootstrap, mode] = await sources;
+    vm.runInContext(bootstrap.replaceAll('__LANGUAGE_PACKS__', '{}').replaceAll('__LANGUAGES__', '["ru","en"]'), context);
+    vm.runInContext(mode, context);
+    // One of the files the page has asked for arrives, or does not.
+    const file = async (tag, event) => { made.findLast(one => one.tag === tag).heard[event](); await new Promise(setImmediate); };
+    return { modern: context.window.W3_NEW_DESIGN, classes, file, press: () => press({ target: { closest: () => ({}) } }) };
+  } };
+}
+
+test('the home page does not ask for the old design\'s background when the visitor has chosen the new one', async t => {
+  const env = await fixture(t), template = await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8');
+  env.ASSETS = { fetch: async () => new Response(template) };
+  const page = async (path, user, said) => (await webPage(webRequest(path, { cookie: [user && sessionCookie(user), said].filter(Boolean).join('; ') }), env)).text();
+  const scopes = {};
+  for (const user of [undefined, 'alice', 'bob']) {
+    const plain = await page('/', user), scope = scopes[user] = plain.match(/data-design-scope="([^"]+)"/)[1], cookie = 'w3battle_design=' + scope;
+    const modern = await page('/', user, cookie);
+    assert.doesNotMatch(modern, /<link[^>]*hero-bg/, user);
+    assert.equal(modern, plain.replace(/<link [^>]*hero-bg[^>]*>\n/g, ''), 'nothing else is left out: ' + user);
+    assert.equal(plain.split('\n').length - modern.split('\n').length, 2);
+    // The new design writes the site's name in the header of a phone in this font.
+    assert.match(modern, /<link rel="preload" as="font"/);
+    // Whoever has not said so, or not for this account, has the old design, and its page asks for its background.
+    for (const said of ['w3battle_design=', 'w3battle_design=new', cookie + '0', 'x' + cookie, cookie + '; ' + cookie, cookie + '; w3battle_design=classic', cookie.replace('=', ' ='), 'w3battle:design:v2:' + scope + '=new'])
+      assert.equal(await page('/', user, said), plain, said);
+    assert.equal(await page('/ladder', user, cookie), await page('/ladder', user), 'another page asks for none of it anyway');
+  }
+  assert.equal(new Set(Object.values(scopes)).size, 3);
+  assert.equal(await page('/', 'alice', 'w3battle_design=' + scopes.bob), await page('/', 'alice'), 'one account\'s choice says nothing of another\'s');
+  assert.equal(await page('/', 'alice', 'w3battle_design=guest'), await page('/', 'alice'), 'nor a guest\'s');
+  // The styles would ask for it as well, while the new design's own sheet and code are on their way.
+  const read = name => fs.readFile(new URL('../web/' + name, import.meta.url), 'utf8'), styles = await read('styles/integration.css');
+  const guard = styles.indexOf('\nhtml.d2.new-design:not(.new-design-load-error) .hero.d2hero::before { background-image: none; }\n');
+  assert.ok(guard > styles.lastIndexOf('/hero-bg'), 'after both of the rules that draw it');
+  assert.doesNotMatch(await read('new-design/design.css'), /hero-bg/);
+});
+
+test('the page tells the server which design is chosen, at every page and before the switch reloads it', async t => {
+  const env = await fixture(t), template = await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8');
+  env.ASSETS = { fetch: async () => new Response(template) };
+  const asked = async cookie => /hero-bg\.webp/.test((await (await webPage(webRequest('/', { cookie }), env)).text()).match(/<head>[\s\S]*<\/head>/)[0]);
+  const visitor = browser();
+  // Everybody starts with the old design, and nothing is stored for it.
+  let page = await visitor.open('guest');
+  assert.deepEqual([page.modern, visitor.cookies()], [false, '']);
+  assert.equal(await asked(visitor.cookies()), true);
+  // The switch: the server knows before the page is asked for again, so that the very next one is right, both ways.
+  page.press();
+  assert.deepEqual(visitor.happened, ['reload with w3battle_design=guest']);
+  assert.equal(await asked(visitor.cookies()), false);
+  page = await visitor.open('guest');
+  assert.deepEqual([page.modern, visitor.cookies()], [true, 'w3battle_design=guest']);
+  page.press();
+  assert.deepEqual(visitor.happened.slice(1), ['reload with nothing']);
+  assert.equal(await asked(visitor.cookies()), true);
+  assert.equal((await visitor.open('guest')).modern, false);
+  // A choice made before the site had this cookie, and a cookie that has outlived its choice: right from the next page on.
+  const earlier = browser({ 'w3battle:design:v2:guest': 'new' });
+  await earlier.open('guest');
+  assert.equal(earlier.cookies(), 'w3battle_design=guest');
+  delete earlier.saved['w3battle:design:v2:guest'];
+  assert.equal((await earlier.open('guest')).modern, false);
+  assert.equal(earlier.cookies(), '');
+  // Signed in, it is the account's own choice that counts.
+  const signedIn = browser({ 'w3battle:design:v2:guest': 'new', 'w3battle:design:v2:0123456789abcdef01234567': 'classic' });
+  await signedIn.open('guest');
+  await signedIn.open('0123456789abcdef01234567');
+  assert.equal(signedIn.cookies(), '');
+  // A browser that stores nothing, or takes no cookies, opens the site all the same.
+  assert.equal((await browser().open('guest', { storage: false, cookie: false })).modern, false);
+  const without = browser({ 'w3battle:design:v2:guest': 'new' });
+  page = await without.open('guest', { cookie: false });
+  assert.equal(page.modern, true);
+  page.press();
+  assert.deepEqual([without.saved['w3battle:design:v2:guest'], without.happened], ['classic', ['reload with nothing']]);
+});
+
+test('a new design that could not be fetched leaves the old top with its background', async () => {
+  const open = () => browser({ 'w3battle:design:v2:guest': 'new' }).open('guest');
+  const page = await open();
+  assert.deepEqual([...page.classes], ['new-design', 'new-design-loading']);
+  await page.file('link', 'load');
+  await page.file('script', 'load');
+  assert.deepEqual([...page.classes], ['new-design']);
+  // By this class the styles give the background back (html.d2.new-design:not(.new-design-load-error), web/styles/integration.css).
+  const noSheet = await open();
+  await noSheet.file('link', 'error');
+  assert.deepEqual([...noSheet.classes], ['new-design', 'new-design-load-error']);
+  const noCode = await open();
+  await noCode.file('link', 'load');
+  await noCode.file('script', 'error');
+  assert.deepEqual([...noCode.classes], ['new-design', 'new-design-load-error']);
 });

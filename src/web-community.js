@@ -1,11 +1,27 @@
 import {ApiError,json,readJson,requirePosting,requireStaff,assertMutation,rateLimit,textField,integer} from './web-common.js';
 import {webIdentity,ownerIds} from './web-auth-identity.js';
+import {shared,forget} from './edge-cache.js';
 
 export function treeSeason(now) {
   const date=new Date(now+3*3600000);
   const year=date.getUTCFullYear()-(date.getUTCMonth()<10?1:0);
   const closes=Date.UTC(year+1,0,1)-3*3600000;
   return {year,closes,open:now<closes};
+}
+
+// What is kept of the tree for everybody (src/edge-cache.js), by the season's year. A change of the tree takes both away.
+const keptTree=year=>'/community/tree?season='+year,keptSummary=year=>'/community/tree-summary?season='+year;
+const treeChanged=year=>Promise.all([forget(keptTree(year)),forget(keptSummary(year))]);
+
+// What the home page shows of the tree: how many ornaments, until when, and who came last. Every open home page asks for
+// it on a timer, so it is read once a minute for all of them, and answered before the visitor is looked up
+// (src/web-public.js): their session is a read of the database too.
+export async function treeSummary(db,execution) {
+  const season=treeSeason(Date.now());
+  const last=JSON.parse(await shared(keptSummary(season.year),60,async()=>JSON.stringify((await db.prepare(`SELECT u.battletag AS tag,
+    (SELECT count(*) FROM web_tree_ornaments WHERE season=?1) AS total
+    FROM web_tree_ornaments t JOIN web_users u ON u.id=t.user_id WHERE t.season=?1 ORDER BY t.id DESC LIMIT 3`).bind(season.year).all()).results),execution));
+  return {...season,total:last[0]?.total??0,items:last.map(({tag})=>({tag}))};
 }
 
 export async function communityRoute(ctx) {
@@ -50,13 +66,18 @@ export async function communityRoute(ctx) {
   if(action==='tree'&&request.method==='GET') {
     const before=url.searchParams.has('before')?integer(Number(url.searchParams.get('before')),1,Number.MAX_SAFE_INTEGER):Number.MAX_SAFE_INTEGER;
     const fields='t.id,coalesce(t.ornament_character,t.ornament_type,t.shape) AS shape,coalesce(t.ornament_color,t.color) AS color,t.pos_x AS x,t.pos_y AS y,coalesce(t.ornament_wish,t.wish) AS wish,t.created_at AS at,u.battletag AS tag';
-    const [count,items,ornaments,mine]=await Promise.all([
-      db.prepare('SELECT count(*) AS total FROM web_tree_ornaments WHERE season=?').bind(season.year).first(),
-      rows(`SELECT ${fields} FROM web_tree_ornaments t JOIN web_users u ON u.id=t.user_id WHERE t.season=? AND t.id<? ORDER BY t.id DESC LIMIT 31`,season.year,before),
-      rows(`SELECT ${fields} FROM web_tree_ornaments t JOIN web_users u ON u.id=t.user_id WHERE t.season=? ORDER BY t.id DESC`,season.year),
-      user?db.prepare('SELECT id,coalesce(ornament_character,ornament_type,shape) AS shape,coalesce(ornament_color,color) AS color,pos_x AS x,pos_y AS y,coalesce(ornament_wish,wish) AS wish FROM web_tree_ornaments WHERE season=? AND user_id=?').bind(season.year,user.id).first():null
+    const chosen=`SELECT ${fields} FROM web_tree_ornaments t JOIN web_users u ON u.id=t.user_id WHERE t.season=?`;
+    // The ornaments are alike for everybody, and every open tree asks for them each three seconds: one read in ten seconds
+    // does for all. The visitor's own is read for them each time and takes the place of the kept one, so what they have just
+    // hung, moved or taken down is right at once, whatever was kept before it and in whichever data centre.
+    const [kept,mine]=await Promise.all([
+      shared(keptTree(season.year),10,async()=>JSON.stringify(await rows(chosen+' ORDER BY t.id DESC',season.year)),ctx.execution),
+      user?db.prepare(chosen+' AND t.user_id=?').bind(season.year,user.id).first():null
     ]);
-    return json({...season,total:count.total,items:items.slice(0,30),next:items.length>30?items[29].id:null,ornaments,mine});
+    let ornaments=JSON.parse(kept);
+    if(user)ornaments=[...ornaments.filter(o=>o.tag!==user.bt),...mine?[mine]:[]].sort((a,b)=>b.id-a.id);
+    const items=ornaments.filter(o=>o.id<before);
+    return json({...season,total:ornaments.length,items:items.slice(0,30),next:items.length>30?items[29].id:null,ornaments,mine});
   }
   assertMutation(request);requirePosting(ctx);
   const body=await readJson(request);
@@ -67,6 +88,7 @@ export async function communityRoute(ctx) {
     if(item.user_id!==user.id)requireStaff(ctx);
     await rateLimit(ctx,'tree-delete',10);
     await db.batch([db.prepare('DELETE FROM web_tree_ornaments WHERE id=?').bind(id)]);
+    await treeChanged(season.year);
     return json({ok:true});
   }
   if(!season.open)throw new ApiError(409,'tree_closed');
@@ -77,5 +99,6 @@ export async function communityRoute(ctx) {
   await rateLimit(ctx,'tree-save',6);
   await db.batch([db.prepare(`INSERT INTO web_tree_ornaments(season,user_id,shape,color,wish,created_at,ornament_type,ornament_color,pos_x,pos_y,ornament_wish,ornament_character) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(season,user_id) DO UPDATE SET shape=excluded.shape,color=excluded.color,wish=excluded.wish,ornament_type=excluded.ornament_type,ornament_color=excluded.ornament_color,pos_x=coalesce(excluded.pos_x,web_tree_ornaments.pos_x),pos_y=coalesce(excluded.pos_y,web_tree_ornaments.pos_y),ornament_wish=excluded.ornament_wish,ornament_character=excluded.ornament_character`).bind(season.year,user.id,['ball','star','heart','diamond'].includes(body.shape)?body.shape:'ball',body.color==='silver'?'gold':body.color,wish||' ',now,body.shape==='pikachu'?'ball':body.shape,body.color,placed?body.x:null,placed?body.y:null,wish,body.shape==='pikachu'?'pikachu':null)]);
+  await treeChanged(season.year);
   return json({ok:true});
 }

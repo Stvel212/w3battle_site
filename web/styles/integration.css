@@ -1248,6 +1248,10 @@ html.d2 .hero.d2hero::before { display: block; content: ""; position: absolute; 
    the middle 1200 px alone, at the same height (79 KB in place of 149; public/assets/home, cut from web/img/hero-bg.webp).
    web/index.html asks for the one or the other with the page. */
 @media (max-width: 760px) { html.d2 .hero.d2hero::before { background-image: url(/assets/home/hero-bg-phone-v1.webp); } }
+/* The new design has its own top. Its sheet hides this background (.preview-home, web/new-design/design.css), but only
+   once its code has run: until then the browser asked for the picture. Without that sheet or that code the page stays
+   with the old top, and has it. A rule apart: a :not() in the two above would put the wide one over the phone's. */
+html.d2.new-design:not(.new-design-load-error) .hero.d2hero::before { background-image: none; }
 /* The top of the home page that the page itself carries (web/index.html; src/web-page.js leaves it out of every
    other page): the title over the background, shown on a phone as soon as the styles are here, where the code
    then draws them. Before, a phone showed an empty page until the data and the code, 430 KB, had arrived and run.
@@ -2869,8 +2873,14 @@ html.d2.new-design .tours .tlog li{padding:14px 0}
 }
 @media(prefers-reduced-motion:reduce){html.d2.new-design .tours .tcard{transition:none}html.d2.new-design .tours .tcard:hover{transform:none}}
 
-/* The separate landscape and character belong to the new design. */
-html.d2.new-design .d2intro{--home-art:url('/assets/chaos/chaos-keyart.png')}
+/* The separate landscape and character belong to the new design. The right of the landscape is never seen: a computer
+   shows 64.5% of its width, a window under 760 px at most 76%, a phone at most 47%. Each is sent its own part, cut from
+   chaos-keyart.png (1672 x 941) at the same scale by tools/home-art.mjs: 68 to 151 KB in place of 2.9 MB.
+   --home-art-part is how much of the width the computer's file holds: web/new-design/design.css draws the whole picture
+   155% as wide as its block. Under 760 px the picture has the block's height and covers its width. */
+html.d2.new-design .d2intro{--home-art:url('/assets/home/chaos-keyart-wide-v1.webp');--home-art-part:calc(1100/1672)}
+@media(max-width:760px){html.d2.new-design .d2intro{--home-art:url('/assets/home/chaos-keyart-tablet-v1.webp')}}
+@media(max-width:480px){html.d2.new-design .d2intro{--home-art:url('/assets/home/chaos-keyart-phone-v1.webp')}}
 
 .labcard:has(> .labtotal) { position: relative; }
 .labtotal { position: absolute; top: 14px; right: 16px; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }

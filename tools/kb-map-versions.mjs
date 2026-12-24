@@ -15,7 +15,7 @@ import { openMpq } from './mpq.mjs';
 import { FIELDS, fmt, plain } from './kb-from-map.mjs';
 import { decodeBlp } from './blp.mjs';
 import { addVersions } from './kb-versions-list.mjs';
-import { withCodes } from './kb-text-numbers.mjs';
+import { isPlaceholder, withCodes } from './kb-text-numbers.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Each version from its last build.
@@ -45,12 +45,13 @@ const KIND = { unit: 'unit', hero: 'unit', bonus: 'unit', spell: 'ability', aura
 const STOCK_GTIM = { Rune: 15, Redc: 15, Rnsw: 15, Rowt: 15, Rhpt: 15, Rowd: 15, Ruba: 15 };
 const ART = { unit:(m) => m.uico, ability: (m, i) => [].concat(m.aart ?? [])[0], upgrade: (m, i) => Array.isArray(m.gar1) ? m.gar1[i] ?? m.gar1[0] : m.gar1 };
 
-// Is a wiki node the map's object? Its name or tooltip text agrees.
+// Is a wiki node the map's object? Its name or tooltip text agrees, or the map's text is a
+// placeholder, which the node shows with its proper text.
 function identical(kind, o, n) {
   const m = o.mods;
   if (kind === 'unit') return m.unam == null || P(m.unam) === P(n.name) || P(m.utip) === P(n.name) || P(m.utub) === P(n.description);
   const d = [].concat(m.aub1 ?? m.gub1 ?? []).map(P), t = [].concat(m.atp1 ?? m.gtp1 ?? []).map(P), a = P(m.anam ?? m.gnam);
-  return !(m.aub1 ?? m.gub1 ?? m.atp1 ?? m.gtp1 ?? m.anam ?? m.gnam) || d.includes(P(n.description)) || t.includes(P(n.name)) || a === P(n.name);
+  return !(m.aub1 ?? m.gub1 ?? m.atp1 ?? m.gtp1 ?? m.anam ?? m.gnam) || d.includes(P(n.description)) || t.includes(P(n.name)) || a === P(n.name) || d.some((s) => isPlaceholder(n.id, s));
 }
 
 // Wiki nodes by id from each reference, kept only where the reference map has the same object.

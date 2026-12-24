@@ -6,12 +6,13 @@
 <title>W3Battle — Warcraft III community</title>
 <meta name="description" content="Warcraft III community ladders, matches, tournaments and discussions. Survival Chaos is now active.">
 <meta name="theme-color" content="#15110e">
-<!-- The home page's pictures: the background of its top (.hero.d2hero::before, web/styles/integration.css)
-     and the banner (web/modules/29-home-banner.js); on a phone also the title's font, for the top that the
-     page carries below. The server leaves these lines out of every other page. -->
+<!-- The home page's top: on a phone the title's font, for the top that the page carries below (the new design
+     writes the site's name in it there), and the background of the old design's top (.hero.d2hero::before,
+     web/styles/integration.css), one file or the other at every width. The server leaves all of these lines out
+     of every other page, and the last two out of the home page of whoever has chosen the new design. -->
 <link rel="preload" as="font" type="font/otf" data-home-only href="__SITE_ASSETS__/fonts/friz-quadrata-bold.otf" media="(max-width: 600px)" crossorigin>
-<link rel="preload" as="image" data-home-only href="__SITE_ASSETS__/img/hero-bg.webp" media="(min-width: 760.01px)" fetchpriority="high">
-<link rel="preload" as="image" data-home-only href="/assets/home/hero-bg-phone-v1.webp" media="(max-width: 760px)" fetchpriority="high">
+<link rel="preload" as="image" data-home-only data-old-top href="__SITE_ASSETS__/img/hero-bg.webp" media="not all and (max-width: 760px)" fetchpriority="high">
+<link rel="preload" as="image" data-home-only data-old-top href="/assets/home/hero-bg-phone-v1.webp" media="(max-width: 760px)" fetchpriority="high">
 <link rel="icon" href="__SITE_ASSETS__/img/w3battle_favicon.ico" sizes="any">
 <link rel="shortcut icon" href="__SITE_ASSETS__/img/w3battle_favicon.ico" type="image/x-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">

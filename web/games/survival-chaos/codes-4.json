@@ -490,7 +490,7 @@
   "e010": {
     "k": "bonus",
     "n": "Coral Rebellion",
-    "d": "Unlocked upgrades:\n+1 level of MRLGRL Dance\n\nCoral Golem replaces Murloc Catapult\nSiege Unit (Melee)\n+40% attack rate\n+400 HP\nAbilities:\nSecond Breath (Self Spell)\n(when hp drops below 20% restores to full HP)\nDeep Fisting (Passive Skill)\n(20% chance to deal 300 dmg, stun for 3 sec)\nUpgrades used:\nFinmade Weapons\nMurloc Scales\nMRLGRL Dance\n\nType: Late Game Push / Unit Power",
+    "d": "Unlocked upgrades:\n+1 level of MRLGRL Dance\n\nCoral Golem replaces Murloc Catapult\nSiege Unit (Melee)\n+40% attack rate\n+400 HP\nAbilities:\nSecond Breath (Self Spell)\n(when hp drops below 20% restores to full HP)\nHeavy Bash (Passive Skill)\n(20% chance to deal 300 dmg, stun for 3 sec)\nUpgrades used:\nFinmade Weapons\nMurloc Scales\nMRLGRL Dance\n\nType: Late Game Push / Unit Power",
     "i": 602
   },
   "e011": {

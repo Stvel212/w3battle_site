@@ -66,6 +66,55 @@ const SCRIPT = {
   // Nefarian's Ground Slam deals 350 + 50 × level around him; the copied War Stomp only stuns.
   A13W: { DataA: [1, 400] },
 };
+// A placeholder of the map's authors that got out in place of an ability's name and text. The maps
+// released up to 1.59c keep it for good, and a version can be built from its map again; an ability
+// the map has words of its own for is left as it is. By the ability: [the name, the text].
+// - The name is the one the same maps give the ability in the text of its hero, upgrade or bonus;
+//   War Stomp and Tornado Damage, which they name nowhere, have the authors' from after 1.59c.
+// - The text is what the authors put there after 1.59c, with each version's own numbers; they wrote
+//   none for Thunder Hammer, Blinding Shot and the Veteran's Deafening Shriek. What a script does
+//   has its number here where every version does the same (150 damage), and none where they differ:
+//   Soul Drain takes 6% since 1.58 and took 8% before, or 16% from a Hero; Lightning Shield lasts
+//   20 seconds since 1.58a and lasted 30.
+const PLACEHOLDER = /^Fuck You( COCKJOE)?$/;
+const PROPER = {
+  // Blood Elf: In'thul, Liadrin.
+  A02P: ['Rekindle', 'Rejuvenates the target and up to 6 wounded friendly units nearby: each restores <A02P,DataA1> HP over <A02P,Dur1> seconds. Affects organic units only.'],
+  A1C4: ['Eternal Flame', "Allied non-Hero units within <A1C4,Area1> range gain 75 maximum HP, In'thul 2250."],
+  A0NU: ['Resurrection', 'Brings back to life up to <A0NU,DataA1> corpses of friendly units.'],
+  A0TQ: ['Burning Spirit', 'Deals 150 damage to enemy units within 450 range and heals allied units there for 150 HP. Does not affect mechanical units and buildings.'],
+  A1C2: ['Inspiration Aura', 'Friendly units within <A1C2,Area1> range deal <A1C2,DataA1> bonus attack damage.'],
+  // Dwarf: the Dwarven Avatar, the Adventurer (whose shot is a script that casts one of two copies of Cripple).
+  A0NS: ['Thunder Hammer', 'Gives a <A0NS,DataA1>% chance on attack to stun the target for <A0NS,Dur1> seconds (<A0NS,HeroDur1> seconds on Heroes).'],
+  A1E3: ['Blinding Shot', 'Reduces the damage and attack rate of an enemy Hero by <A1E4,DataC1,%>% and burns 10 of its mana per second for <A1E4,Dur1> seconds (<A1E5,Dur1> seconds on Special Units).'],
+  // Fel Orc.
+  A01U: ['Fel Blades', 'Attacks reduce the armor of the target by <A01U,DataB1> for <A01U,Dur1> seconds (<A01U,HeroDur1> seconds on Heroes). Does not affect Special Units.'],
+  A01X: ['Chaotic Attack', 'Gives a <A01X,DataA1>% chance on attack to deal <A01X,DataB1> damage to enemy land units within <A01X,DataC1> range.'],
+  A173: ['Fel Mark', 'Marks an enemy non-Hero unit, which takes <A173,DataA1> damage per second for <A173,Dur1> seconds. If it dies while marked, a Fel Hound appears.'],
+  // Gnoll: the Redridge Shaman.
+  A1G7: ['Covering Mist', 'Friendly units within <A1G7,Area1> range regenerate <A1G7,DataC1> HP per second for <A1G7,Dur1> seconds.'],
+  // Murloc: the Coral Golem, whose skill had its name.
+  A1BD: ['Bash', 'Gives a <A1BD,DataA1>% chance on attack to deal <A1BD,DataC1> bonus damage and stun the target for <A1BD,Dur1> seconds.'],
+  // Tauren: two upgrades, then the abilities of Kodo Celebrities (with the tornado's own, by level).
+  A01B: ['Indomitable Will', 'Gives a <A01B,DataA1>% chance to reduce the damage of an attack by <A01B,DataC1>. An attack still deals at least <A01B,DataB1> damage.'],
+  Awar: ['Pulverize', 'Gives a <Awar,DataA1>% chance on attack to deal <Awar,DataB1> damage to enemy land units within <Awar,DataC1> range.'],
+  A0B2: ['Thick Hide', 'Reduces the damage of every attack against this Hero by <A0B2,DataC1>. An attack still deals at least <A0B2,DataB1> damage.'],
+  A1I3: ['Tornado', 'Summons a Tornado for <A1I3,Dur1> seconds that deals <A1HX,DataA1> damage per second to enemy units within <A1HX,Area1> range and slows their movement by 50%.'],
+  A1HX: ['Tornado Damage', 'Deals <A1HX,DataA1> damage per second to enemy units within <A1HX,Area1> range.'],
+  A1HY: ['Tornado Damage', 'Deals <A1HY,DataA1> damage per second to enemy units within <A1HY,Area1> range.'],
+  A1HZ: ['Tornado Damage', 'Deals <A1HZ,DataA1> damage per second to enemy units within <A1HZ,Area1> range.'],
+  A1I0: ['Tornado Damage', 'Deals <A1I0,DataA1> damage per second to enemy units within <A1I0,Area1> range.'],
+  A1I1: ['Charrrrrrge', 'Charges at a random enemy Hero within 900 range (not a Special Unit), dealing <A25E,DataA1> damage to enemy land units within <A25E,Area1> range and stunning them for <A25E,Dur1> seconds.'],
+  A1I2: ['Lightning Shield', 'Surrounds this Hero with lightning: enemy units within 450 range take 16 damage per second. Does not affect buildings.'],
+  // Venthyr: the Screamer Bat, the Stone Legion Veteran, Sire Denathrius, the Blood Champion.
+  A1ET: ['Deafening Shriek', 'Reduces the damage of enemy non-Hero units within <A1ET,Area1> range by <A1ET,DataA1,%>% for <A1ET,Dur1> seconds.'],
+  A1FZ: ['Deafening Shriek', 'Reduces the damage of enemy non-Hero units within <A1FZ,Area1> range by <A1FZ,DataA1,%>% and applies <A1FZ,DataC1> HP per second to them for <A1FZ,Dur1> seconds.'],
+  A1FF: ['Soul Drain', "Drains a part of the target's maximum HP and heals this Hero by as much. Affects organic Heroes only."],
+  A1HJ: ['War Stomp', 'Deals <A1HJ,DataA1> damage to enemy units within <A1HJ,Area1> range and stuns them for <A1HJ,Dur1> seconds (<A1HJ,HeroDur1> seconds on Heroes).'],
+};
+// One more, inside a text: the murlocs' bonus Coral Rebellion tells of the Golem's Bash by it. By the
+// object: [the words, the ability's name in the maps' data, which the authors put there after 1.59c].
+const WORDS = { e010: ['Deep Fisting', 'Heavy Bash'] };
 
 // The wiki read an earlier build of 1.59a than the map it is compared with, and the ids the
 // map's compiler gives out move from build to build: the vulpera mage's Shockwave.
@@ -122,6 +171,19 @@ export function withNumbers(map, id, text) {
   const numbers = [...firstLevel(text).matchAll(CODE)].map((m) => numberOf(map, id, m));
   if (!numbers.some((v) => v)) return firstLevel(text);
   return firstLevel(text).replace(CODE, (code, ...m) => { const v = numbers.shift(); return v == null ? code : written(v, m[3]); });
+}
+
+// Is this name or text of ability `id` a placeholder? The packs show the proper one there, so a tool
+// that knows an object of a map by them (tools/kb-map-versions.mjs) has to ask.
+export const isPlaceholder = (id, text) => id in PROPER && PLACEHOLDER.test(text);
+// An object of a pack with its proper words where the map has a placeholder. The wiki leaves out a
+// text that only repeats the name, so there the text is missing for the same reason.
+export function proper(map, o) {
+  const [name, text] = PROPER[o.id] ?? [], [words, instead] = WORDS[o.id] ?? [], unnamed = isPlaceholder(o.id, o.name);
+  if (isPlaceholder(o.id, o.description) || (unnamed && !o.description)) o.description = withNumbers(map, o.id, text);
+  if (unnamed) o.name = name;
+  if (words) o.description = o.description.replaceAll(words, instead);
+  return o;
 }
 
 // Every object with a text in a pack, each place it stands in.
@@ -206,7 +268,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (!pack.data) continue;
       const before = JSON.stringify(pack);
       for (const o of nodes(withCodes(dir, pack, codes))) {
-        if (!o.description.match(CODE)) continue;
+        if (!proper(map, o).description.match(CODE)) continue;
         let n = codes.texts.indexOf(o.description);
         if (n < 0) n = codes.texts.push(o.description) - 1;
         (byId[o.id] ||= []).includes(n) || byId[o.id].push(n);

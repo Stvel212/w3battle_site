@@ -144,7 +144,7 @@ async function tlList() {
     <div class="tfilter" role="tablist">${["", ...TL_KINDS].map((v) => `<button type="button" role="tab" data-tlk="${v}" aria-selected="${TL.kind === v}">${v ? tlKindName(v) : t("tl.f.all")}</button>`).join("")}
       <select id="tlverf" aria-label="${esc(t("tl.version"))}"><option value="">${t("tl.allVersions")}</option></select></div>
     <div id="tlpins"></div><div id="tllist">${loadingBox()}</div><div class="tlmore" id="tlmore"></div></main></div>`;
-  const at = curPath(), here = () => route.current === "tiers" && curPath() === at;
+  const here = pageHere();
   let page = 1, n = 0;
   const load = async () => {
     const q = new URLSearchParams({ page: String(page) });

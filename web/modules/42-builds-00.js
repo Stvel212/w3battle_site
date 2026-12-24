@@ -93,7 +93,7 @@ async function bdList() {
       <select id="bdvf" aria-label="${esc(t("tl.version"))}"><option value="">${t("tl.allVersions")}</option></select>
       <select id="bdsf" aria-label="${esc(t("bd.sort.label"))}">${["", "top"].map((k) => `<option value="${k}"${k === BD.sort ? " selected" : ""}>${t("bd.sort." + (k || "new"))}</option>`).join("")}</select></div>
     <div id="bdlist">${loadingBox()}</div><div class="tlmore" id="bdmore"></div></main></div>`;
-  const at = curPath(), here = () => route.current === "builds" && curPath() === at;
+  const here = pageHere();
   let page = 1;
   const load = async () => {
     const q = new URLSearchParams({ page: String(page) });

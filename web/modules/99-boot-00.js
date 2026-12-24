@@ -25,7 +25,7 @@ function shell() {
   $("#nav").setAttribute("aria-label", uiText("Навигация", "Navigation"));
   mobileNavSync();
   gameActivitySync();
-  const lb = $("#login"), uc = $("#userchip"), who = visitor();
+  const lb = $("#login"), uc = $("#userchip"), who = AUTH.user;
   if (lb) {
     const show = !who && (AUTH.available || !1);
     lb.hidden = !show, lb.textContent = t("cab.bnetShort"), lb.href = loginUrl();
@@ -105,7 +105,7 @@ legacyHash(), window.addEventListener("w3l:route", onRoute), window.addEventList
   if (!a || a.target && a.target !== "_self" || a.hasAttribute("download")) return;
   const raw = a.getAttribute("href");
   if (!isPagePath(raw)) return;
-  e.preventDefault(), authFromPage(), nav(raw);
+  e.preventDefault(), nav(raw);
 });
 // The visitor's language pack, when one is on its way (web/modules/06-language-pack.js).
 const languageHold = languageAtStart();
@@ -130,7 +130,11 @@ new MutationObserver(() => {
     });
   }
 }, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes(), languageHold]).then(() => {
-  authFromPage(), shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
+  // The page is drawn again with what has come, from the answers its first drawing was given (web/game-context.js). A
+  // page the visitor writes on, or has already used, stays as it is: what was typed, chosen or opened would be lost.
+  startAnswers.give(), shell(), newsInit();
+  if (touched !== route.generation && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
+  else startAnswers.end();
 }), setTimeout(() => {
   loadLadder().catch(() => {
   });
@@ -140,6 +144,12 @@ document.addEventListener('error', event => {
   const image = event.target;
   if (image?.matches?.('img.cflag')) image.hidden = true;
 }, true);
+// The last drawing of the page in which the visitor has filled something in or opened a closed block. The search in the
+// header is not of the page.
+let touched = 0;
+const touch = (what) => (e) => { if (e.target.closest(what)) touched = route.generation; };
+document.addEventListener("input", touch("#app"), true), document.addEventListener("click", touch("#app summary"), true);
+startAnswers.keep();
 shell();
 // The first draw is not faded in: there is no page before it to fade from, and what is first drawn
 // unseen is not counted as shown - the home page's top counted half a second after the first frame.

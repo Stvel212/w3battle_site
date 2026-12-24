@@ -1,5 +1,5 @@
-// How the site opens for a visitor whose page names the account: the header and the menu are drawn for it at once,
-// the page itself only the second time (web/modules/20-ui-05.js, web/modules/99-boot-00.js).
+// How the site opens for a visitor whose page names the account: the header, the menu and the page itself are drawn for it
+// at once (web/modules/20-ui-05.js), and the page is drawn twice but asks for its data once (web/modules/99-boot-00.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -9,8 +9,8 @@ const boot = await fs.readFile(new URL('../web/modules/99-boot-00.js', import.me
 const account = { battletag: 'Alice#1234', role: 'moderator', balance: 'developer', country: 'DE', discord: null, discordLink: false };
 
 // A page being opened: the parts of the header the start draws, and an answer about the players that comes when told to.
-async function open(dataset, path = '/ladder') {
-  const parts = new Map(), clicks = [], asked = [], events = new EventTarget();
+async function open(dataset, path = '/ladder', { reads } = {}) {
+  const parts = new Map(), clicks = [], inputs = [], asked = [], events = new EventTarget();
   const node = () => ({ innerHTML: '', textContent: '', hidden: false, dataset: {}, style: {}, isConnected: true, setAttribute() {}, removeAttribute() {}, remove() {}, append() {},
     classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, querySelector: () => node(), querySelectorAll: () => [], addEventListener() {}, getAttribute: () => null });
   const part = selector => parts.get(selector) ?? parts.set(selector, node()).get(selector);
@@ -23,11 +23,12 @@ async function open(dataset, path = '/ladder') {
     document: { documentElement: root, body: node(), hidden: false, querySelectorAll: () => [], createElement: node,
       querySelector: selector => ['#app', '#nav', '#login', '#userchip', '#bellbtn', '#lang', '#foot'].includes(selector) ? part(selector) : null,
       getElementById: id => id === 'mobile-navigation' ? part('#' + id) : null,
-      addEventListener: (name, listener) => name === 'click' && clicks.push(listener) },
+      addEventListener: (name, listener) => ({ click: clicks, input: inputs })[name]?.push(listener) },
     fetcher: async url => {
       const { pathname } = new URL(url, 'https://w3battle.net');
       asked.push(pathname);
       if (pathname === '/chat/users') return players;
+      if (pathname.startsWith('/read/')) return reply(200, {});
       return pathname === '/auth/me' ? reply(200, { id: '104', ...account }) : reply(503, { error: 'unavailable' });
     },
     location: place, Event,
@@ -39,11 +40,15 @@ async function open(dataset, path = '/ladder') {
   // Whom each drawing of a page was made for.
   c.context.drawn = [];
   c.run('route=undefined;for(const name of ["ladder","me","admin"])pages[name]=()=>{drawn.push([name,me()]);};');
+  // A page that shows what it has read: the list, and then a thing of the list.
+  c.context.shown = [];
+  if (reads) c.run('pages.ladder=async()=>{const drawing=route.generation;for(const at of ["/read/list","/read/one"])await(await fetch(at)).json();shown.push(drawing);};');
   c.run(boot);
   return { c, asked, header: () => ({ name: !part('#userchip').hidden && /Alice/.test(part('#userchip').innerHTML), flag: /flags-v1\/de\.svg/.test(part('#userchip').innerHTML),
     bell: !part('#bellbtn').hidden, signIn: !part('#login').hidden, staff: /data-k="admin"/.test(part('#nav').innerHTML), board: /data-k="devboard"/.test(part('#nav').innerHTML),
     phone: part('#mobile-navigation').innerHTML.match(/data-mobile-route="me".*?<span>(.*?)<\/span>/s)[1] }),
-    drawn: () => plain(c.context.drawn),
+    drawn: () => plain(c.context.drawn), shown: () => plain(c.context.shown), writes: place => inputs.forEach(listener => listener({ target: { closest: selector => selector === place ? {} : null } })),
+    opens: () => clicks.forEach(listener => listener({ target: { closest: selector => selector === '#app summary' ? {} : null } })),
     async rest() { answer(reply(200, { users: [] })); for (let i = 0; i < 30; i++) await new Promise(setImmediate); },
     click(href) {
       const link = { target: '', hasAttribute: () => false, getAttribute: () => href };
@@ -53,27 +58,23 @@ async function open(dataset, path = '/ladder') {
 const signedIn = { name: true, flag: true, bell: true, signIn: false, staff: true, board: true, phone: 'Profile' };
 const nobody = { name: false, flag: false, bell: false, signIn: true, staff: false, board: false, phone: 'Sign in' };
 
-test('the header and the menu are drawn for the account the page names, before anything has answered', async () => {
+test('the header, the menu and the page are drawn for the account the page names, before anything has answered', async () => {
   const page = await open({ account: JSON.stringify(account) });
   assert.deepEqual(page.header(), signedIn);
-  assert.deepEqual(page.drawn(), [['ladder', null]], 'the page itself is not drawn for the account yet: it is drawn twice, and would ask for the account\'s data twice');
+  assert.deepEqual(page.drawn(), [['ladder', 'Alice#1234']]);
   await page.rest();
-  assert.deepEqual(page.drawn(), [['ladder', null], ['ladder', 'Alice#1234']]);
+  assert.deepEqual(page.drawn(), [['ladder', 'Alice#1234'], ['ladder', 'Alice#1234']]);
   assert.deepEqual(page.header(), signedIn, 'nothing in the header has changed');
   assert.ok(!page.asked.includes('/auth/me'));
 });
 
-test('a click on a link before the site has opened whole draws its page for the account at once', async () => {
-  const page = await open({ account: JSON.stringify(account) });
-  page.click('/me');
-  assert.deepEqual(page.drawn(), [['ladder', null], ['me', 'Alice#1234']]);
-});
-
-test('an address that forwards by itself while the site opens does not draw for the account twice', async () => {
-  const page = await open({ account: JSON.stringify(account) }, '/tournament/new');
-  assert.deepEqual(page.drawn(), [['admin', null]]);
-  await page.rest();
-  assert.deepEqual(page.drawn(), [['admin', null], ['admin', 'Alice#1234']]);
+test('a page opened by a click, or by an address that forwards, while the site opens is drawn for the account too', async () => {
+  const clicked = await open({ account: JSON.stringify(account) });
+  clicked.click('/me');
+  assert.deepEqual(clicked.drawn(), [['ladder', 'Alice#1234'], ['me', 'Alice#1234']]);
+  const forwarded = await open({ account: JSON.stringify(account) }, '/tournament/new');
+  await forwarded.rest();
+  assert.deepEqual(forwarded.drawn(), [['admin', 'Alice#1234'], ['admin', 'Alice#1234']]);
 });
 
 test('a page that names nobody asks who has opened it, and one opened by a guest does not', async () => {
@@ -87,4 +88,31 @@ test('a page that names nobody asks who has opened it, and one opened by a guest
   await guest.rest();
   assert.deepEqual(guest.drawn(), [['ladder', null], ['ladder', null]]);
   assert.ok(!guest.asked.includes('/auth/me'));
+});
+
+test('a page opened directly asks for its data once, though it is drawn twice', async () => {
+  const page = await open({ signedOut: '' }, '/ladder', { reads: true }), times = path => page.asked.filter(at => at === path).length;
+  await page.rest();
+  assert.deepEqual(page.shown(), [1, 2], 'both drawings have shown the data');
+  assert.deepEqual([times('/read/list'), times('/read/one')], [1, 1]);
+});
+
+test('a page the visitor has written on, or opened a block of, is not drawn again', async () => {
+  const page = await open({ signedOut: '' });
+  page.writes('#app');
+  await page.rest();
+  assert.deepEqual(page.drawn(), [['ladder', null]]);
+  const opened = await open({ signedOut: '' });
+  opened.opens();
+  await opened.rest();
+  assert.deepEqual(opened.drawn(), [['ladder', null]]);
+  const searched = await open({ signedOut: '' });
+  searched.writes('.top');
+  await searched.rest();
+  assert.equal(searched.drawn().length, 2, 'the search in the header is not of the page');
+  // One written on before another was opened is no reason to leave that other one without its second drawing.
+  const next = await open({ signedOut: '' });
+  next.writes('#app'), next.click('/me');
+  await next.rest();
+  assert.deepEqual(next.drawn(), [['ladder', null], ['me', null], ['me', null]]);
 });

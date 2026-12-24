@@ -421,23 +421,16 @@ test('a visitor the page says is not signed in is not asked about again', async 
   assert.equal(member.user.battletag, 'A#1');
 });
 
-test('the account the page names is there for the header at once, and for the pages when it is handed over', async () => {
+test('the account the page names is there at once, and is taken from it one time', async () => {
   const dataset = {account:JSON.stringify({battletag:'A#1', role:'admin'})};
   const c = await modules(['20-ui-05.js'], {document:{documentElement:{dataset}}, fetch:async()=>assert.fail('nobody is asked')});
-  const AUTH = c.get('AUTH'), visitor = c.get('visitor'), checkAuth = c.get('checkAuth'), authFromPage = c.get('authFromPage');
-  // Without waiting: the header is drawn in the same run of the code.
-  const checked = checkAuth();
-  assert.equal(visitor().battletag, 'A#1');
-  assert.deepEqual([AUTH.user, AUTH.checked, AUTH.available], [null, false, false], 'a page keeps the places of what depends on the account');
-  assert.ok(!('account' in dataset), 'the page\'s word is taken once: it may be out of date later');
+  const AUTH = c.get('AUTH');
+  // Without waiting: the header and the page are drawn in the same run of the code.
+  const checked = c.get('checkAuth')();
+  assert.deepEqual([AUTH.user.role, AUTH.checked, AUTH.available, c.get('me')()], ['admin', true, true, 'A#1']);
+  assert.ok(!('account' in dataset), 'it may be out of date later');
   await checked;
-  assert.equal(AUTH.user, null);
-  authFromPage();
-  assert.deepEqual([AUTH.user.role, AUTH.checked, AUTH.available, AUTH.page], ['admin', true, true, null]);
-  // Signed out: nobody, and handing over again changes nothing.
-  AUTH.user = null;
-  authFromPage();
-  assert.equal(visitor(), null);
+  assert.equal(AUTH.user.battletag, 'A#1');
 });
 
 test('favourite races are counted once for a list of games, and again for another list', async () => {

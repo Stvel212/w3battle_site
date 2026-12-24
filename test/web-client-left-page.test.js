@@ -50,6 +50,22 @@ test('of a page drawn twice as the site opens, only the last drawing shows its f
   assert.match(app.innerHTML, failure, 'and says when its own data did not come');
 });
 
+test('what each drawing of a page adds to it when it comes stands there once', async () => {
+  for (const [path, filter] of [['/builds', '#bdvf'], ['/tiers', '#tlverf']]) {
+    const { c, open } = await site(), node = c.context.document.querySelector('#app');
+    let select;
+    c.context.document.querySelector = name => name === filter ? select : node;
+    Object.assign(node, { insertAdjacentHTML() {}, querySelector: () => null });
+    c.run('const waiting = []; tlVersions = () => new Promise(ok => waiting.push(ok));');
+    const drawn = () => select = { added: '', insertAdjacentHTML(_, html) { this.added += html; } };
+    drawn(), open(path), await settle();
+    drawn(), open(path), await settle();
+    c.run('waiting.forEach(come => come(["1.59c", "1.58d"]));');
+    await settle();
+    assert.deepEqual(select.added.match(/<option value="[^"]+"/g), ['<option value="1.59c"', '<option value="1.58d"'], path);
+  }
+});
+
 test('a page still open says that its data did not come', async () => {
   const { c, app, open } = await site();
   c.run('pages.stats = async () => { app.innerHTML = "Statistics"; throw new Error("no data"); }');

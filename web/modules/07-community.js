@@ -1,5 +1,6 @@
 const activeGame = gameFromSearch(location.search);
-const fetch = createGameFetch(window.fetch.bind(window), activeGame, location.origin);
+const startAnswers = createStartAnswers(createGameFetch(window.fetch.bind(window), activeGame, location.origin), location.origin);
+const fetch = startAnswers.fetch;
 const countries = createCountryHydrator({ fetcher: fetch, language: () => lang });
 function playerLabel(tag, cc) {
   const known = cc || (LB && LB.find(p => sameTag(p.tag, tag))?.cc) || REG.get(String(tag || '').toLowerCase())?.country_code;

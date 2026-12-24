@@ -28,21 +28,18 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   nothing comes, the places are emptied and close (`:empty` in `web/styles/integration.css`): nothing of them may
   stay, a loading sign least of all. Check the page waiting and filled at one width: every block stands at the same
   height in both.
-- **The page says who has opened it, and the header and the menu are right from their first frame.** The server looks
-  the session up for every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or
-  `data-account` with what `/auth/me` would say, which is then not asked. Drawn without the account, the classic
-  design's left column got its button, the bell and the staff's items after it was shown. On windows from 1200 px the
-  whole menu went down by 36-48 px for everybody signed in and by up to 207 px under the staff's items, on every page.
-  What the header or the menu shows by the account reads `visitor()` (`web/modules/20-ui-05.js`), not `AUTH.user`.
-- **The pages are given that account later.** Opened directly, a page is drawn twice: at once, and again when the list
-  of players and the rest of the start's answers are here (`web/modules/99-boot-00.js`). It gets `AUTH.user` with the
-  second drawing (`authFromPage()`), or by a click on a link before that. Given it for both, `/me`, `/admin`,
-  `/balance` and `/store` asked for the account's data twice.
+- **The page says who has opened it, and all of it is right from its first frame.** The server looks the session up for
+  every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or `data-account` with what
+  `/auth/me` would say, which is then not asked. `AUTH.user` is there before the first drawing (`checkAuth()` in
+  `web/modules/20-ui-05.js`). Drawn without the account, the classic design's left column got its button, the bell and
+  the staff's items after it was shown. On windows from 1200 px the whole menu went down by 36-48 px for everybody
+  signed in and by up to 207 px under the staff's items, on every page. And `/me` asked a player who is signed in to
+  sign in, before it showed their profile.
 - **The header keeps the account's place while the account is not known yet.** When the lookup failed, the page says
   nothing and the code asks `/auth/me`: the classic design keeps the height of the button's row
   (`web/styles/integration.css`), and only the staff's items still come late. The new design shows its button at once,
-  empty and as large as it will be, until the pages are given the account (`web/modules/46-new-account.js`). Drawn only
-  when the answer had come, it moved the bell and the palette aside and made a phone's header 4 px taller, the whole
+  empty and as large as it will be, until the answer comes (`web/modules/46-new-account.js`). Drawn only when it had
+  come, it moved the bell and the palette aside and made a phone's header 4 px taller, the whole
   page with it (CLS 0.13-0.37).
 - **A profile card is drawn with the answers about the player in it**, in both designs. The player's own words and the
   flag come from a request beside the page's data. So do the role, the date of joining and a friend's buttons in the
@@ -176,6 +173,16 @@ so a fast connection hides what a slow one shows.
 - **A request one page makes many times must not search a whole table.** Each of the matches opened with the match
   history looked through all of them for one not yet rated: 13,500 of the 33,700 such searches a day, and those were
   the largest load the database had.
+- **A page opened directly is drawn twice and asks for its data once.** It is drawn at once, and again when the list of
+  players and the rest of the start's answers are here (`web/modules/99-boot-00.js`). Until December 2026 the second
+  drawing asked for everything anew: eleven pages sent their requests again, 0-400 ms after the first ones. Now it is
+  given what the first one was answered, or waits for the answer still on its way (`createStartAnswers()` in
+  `web/game-context.js`). Each answer is given once, and only while the second drawing runs, so a page's polls bring
+  what is new. One that failed is asked for again, and after anything sent to the server nothing is given. What a page
+  sends by itself as it is drawn (the chat's presence, a visit to a profile) is no such change: add any other to
+  `BY_ITSELF` there, or it is sent twice and the kept answers are thrown away. A page on which the visitor has typed,
+  chosen or opened something is not drawn again: that would be lost. To check: every address once in the first two
+  seconds, and the polls as before.
 - **What stands on one page asks for its data on that page only, and only for a visitor who may have it.** The New Year
   game stands on the home page for players who are signed in, but until December 2026 its module asked for the records
   on every page: twice at opening, every 30 seconds after, at every return to the window. Whoever was not signed in got
@@ -213,7 +220,9 @@ so a fast connection hides what a slow one shows.
   (`web/modules/00-core-02.js`), `if (!here()) return;` before it writes into the page, its title or its address.
   Visitors open the next page before the data of this one has come. A game's page then came up over whatever they had
   opened, a page of the lab put its own address back, and the next page, its places written over, said that its data
-  could not be loaded. The router shows a page's failure only while no later drawing has begun.
+  could not be loaded. The router shows a page's failure only while no later drawing has begun. `here()` is false for the
+  first of a page's two drawings too: the filters of the builds and of the tier lists had each version of the map twice,
+  added by both of them.
 - **Take a feature's styles and helpers out with it.** 9 KB of rules and four functions had outlived the code
   that used them. A class name that comes from data (`.pskin.${rarity}`) cannot be found by a search - keep
   those rules.

@@ -110,8 +110,8 @@ function labItemStats(ms, kind) {
 // The map's versions, for the pages that then put their own address right. Nothing once the visitor has gone on, or the page
 // is being drawn again: the address is no longer this drawing's to change.
 async function labVersions() {
-  const here = pageHere(), drawing = route.generation, vers = await kbFetch("versions").catch(() => ({ history: [] }));
-  return here() && route.generation === drawing ? vers : null;
+  const here = pageHere(), vers = await kbFetch("versions").catch(() => ({ history: [] }));
+  return here() ? vers : null;
 }
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();

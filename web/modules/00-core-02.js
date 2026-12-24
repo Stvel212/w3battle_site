@@ -40,10 +40,11 @@ function isPagePath(path) {
   return root === "" || PAGE_ROOTS.includes(root);
 }
 // The visitor may open the next page while this one waits for its data. A page asks for `const here = pageHere();` at its
-// start and after every wait goes on only `if (here())`: a page that was left must not write over the one now shown.
+// start and after every wait goes on only `if (here())`: a page that was left must not write over the one now shown. Nor
+// may the first drawing of a page add its part to the second one's (web/modules/99-boot-00.js): it would stand there twice.
 function pageHere() {
-  const page = route.current, at = curPath();
-  return () => route.current === page && curPath() === at;
+  const page = route.current, at = curPath(), drawing = route.generation;
+  return () => route.current === page && curPath() === at && route.generation === drawing;
 }
 function nav(target, replace) {
   const path = String(target || "/").replace(/^#\/?/, "/");

@@ -38,7 +38,20 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   when the reading has ended (`MS.stale && !MS.refreshing`).
 - **`#app { min-height: 100vh }` stays.** It keeps the footer below the window and the scroll bar present from
   the first frame. Without it a page shorter than the window gets its scroll bar when the data arrives and
-  everything jumps 7 px sideways: one shift of 0.79 on a 1920x1080 screen. Laptop-size windows do not show this.
+  everything jumps 7 px sideways: one shift of 0.79 on a 1920x1080 screen.
+- **From 1200 to 1919 px the old design needs more than that.** It is drawn smaller there (`zoom: var(--z)` in
+  `web/styles/style-d2-3.css`), and lengths in `vh` shrink with it: `100vh` is 576 px of a 1366x768 window. Since
+  that scale came, on 26 November 2026, the jump was back on these screens: CLS 0.82 on the ladder and the match
+  history, 0.67 on the statistics, 0.26 on the forum. Two rules after `#app` in `web/styles/integration.css` hold it
+  (0.01, 0.00, 0.04 and 0.00 with them):
+  - `overflow-y: scroll` on **`body`** keeps the scroll bar's place on every page. On `html`, or as `scrollbar-gutter`,
+    it takes the bar out of `100vw`, which the scale is counted from, and the whole page changes its size;
+  - the footer is not shown while the page waits for its data. So a page or a panel that waits must say so, with
+    `loadingBox()` or `aria-busy="true"`, and must stop saying so when the data or an error has come: a box left
+    waiting keeps the footer away for 20 seconds.
+
+  `min-height: calc(100vh / var(--z))` is shorter and was not taken: every page that fits its window would get a
+  scroll of the footer's height. For any other length in `vh` in the old design keep the same shrinking in mind.
 - **The main font arrives after the page is drawn, and until then a stand-in of the same width holds its place.**
   IBM Plex Sans is applied when the code starts (`web/modules/00-font-loading.js`). Before that the text is set in
   `Plex Stand-in` (`web/styles/style-d2-0.css`): the visitor's own Arial or Roboto, scaled to the main font's width

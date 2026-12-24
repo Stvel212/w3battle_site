@@ -1270,6 +1270,25 @@ html.d2 .hero.d2hero[data-shell] { display: none; }
    left: one shift of 0.79-0.84 (measured at 1920x1080 and 2560x1300 on /ladder and /matches). Visitors' own
    browsers reported it for the whole site: CLS 0.77 at the 75th percentile, 54% of page loads poor. */
 #app { min-height: 100vh; }
+/* On computer screens under 1920 px the classic design is drawn smaller (style-d2-3.css, --z), and 100vh with it:
+   since that scale came, on 26 November 2026, the footer of an empty page stood at 576 px of a 1366x768 window and
+   the scroll bar came with the data again (0.81 on /ladder and /matches, 0.26 on /forum). A full window there,
+   100vh / --z, would make every page that fits its window scroll by the footer's height. So:
+   - the scroll bar has its place at all times. It is asked for on body: held on html, it is taken out of 100vw
+     (Edge 159), which the scale is counted from, and the page is drawn at 0.792 in place of 0.8 at 1536 px;
+   - the footer is not shown under a page that still waits for its data. The data threw a footer already shown far
+     down, and a shift counts all that moved by the longest way: 0.2-0.56 was left with the bar alone. It is an
+     animation of one held value only for the sake of its end: after a failed request a box can say "loading" for
+     ever (the ladder's season does), and the footer comes 20 s later all the same. It moves nothing, so the site's
+     own "less motion" setting must not switch it off: !important.
+   A page that waits says so with loadingBox() or aria-busy. The chat waits on its own, in a box of a set height. */
+@supports (zoom: calc(100vw / 2560px)) {
+  @media (min-width: 1200px) and (max-width: 1919.98px) {
+    html.d2:not(.new-design) body { overflow-y: scroll; }
+    html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *), [aria-busy=true])) + footer { animation: footer-waits 20s !important; }
+  }
+}
+@keyframes footer-waits { from, to { visibility: hidden; } }
 .d2brand { display: inline-block; text-align: center; }
 
 html.d2 .d2hero h1.d2title { margin-top: .25em; }

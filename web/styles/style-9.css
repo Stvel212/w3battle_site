@@ -359,9 +359,12 @@ a.tchip:hover {
   margin: 10px 0 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
+/* What does not fit goes to the next line of the row: a long name used to push its button out of a phone's screen. */
 .tplist li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 7px 0;
@@ -369,6 +372,29 @@ a.tchip:hover {
 }
 .tplist li .muted {
   margin-left: auto;
+}
+/* On a phone a button that went to the next line keeps the right edge, and every row of a list with dates is the same:
+   who it is, and under that the date and the button. */
+@media (max-width: 560px) {
+  .tplist li {
+    row-gap: 2px;
+  }
+  .tdraft .tplist li > .btn {
+    margin-left: auto;
+  }
+  .tpdated li::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+  .tpdated li > .muted,
+  .tpdated li > .linkbtn {
+    order: 2;
+  }
+  .tplist.tpdated li > .muted {
+    flex: 1 1 0;
+    margin-left: 0;
+  }
 }
 #tadd input {
   flex: 1 1 220px;

@@ -49,7 +49,10 @@ function fmtW3(s) {
   return out + seg(s.slice(last)) + "</span>".repeat(open);
 }
 const w3Plain = (s) => String(s ?? "").replace(/\|r/gi, "").replace(/<[!-;=?-~]{4},[A-Za-z0-9]+(?:,%)?>/g, "…").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-const kbName = (o) => w3Plain(o && o.name).replace(/\s*-?\s*\[(?:Level \d+|[^\]]{1,3})\]\s*$/i, "").replace(/\s*\[[^\]]{1,3}\]\s*$/, "").trim() || (o && o.id) || "";
+// A name without its level and hotkey. Some abilities come with the names of all their levels run together
+// ("Bash - [Level 1],Bash - [Level 2],Bash - [Level 3]"): what stands before the first level is the name.
+// Never cut at a comma: a bonus may have one of its own (Bwonsamdi, Loa of Death), and its address in Balance is made of the name.
+const kbName = (o) => w3Plain(o && o.name).replace(/\s*-?\s*\[Level \d+\].*$/i, "").replace(/\s*-?\s*\[[^\]]{1,3}\]\s*$/, "").replace(/\s*\[[^\]]{1,3}\]\s*$/, "").trim() || (o && o.id) || "";
 const kbKey = (o) => o && typeof o.hotkey === "string" && /^[A-Z]$/i.test(o.hotkey.trim()) ? o.hotkey.trim().toUpperCase() : "";
 function kbIconId(pack, id) {
   const ic = pack && pack.icons || {};

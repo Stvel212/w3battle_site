@@ -6,12 +6,13 @@
 <title>W3Battle — Warcraft III community</title>
 <meta name="description" content="Warcraft III community ladders, matches, tournaments and discussions. Survival Chaos is now active.">
 <meta name="theme-color" content="#15110e">
-<!-- The home page's pictures: the background of its top (.hero.d2hero::before, web/styles/integration.css)
-     and the banner (web/modules/29-home-banner.js); on a phone also the title's font, for the top that the
-     page carries below. The server leaves these lines out of every other page. -->
+<!-- The home page's top: on a phone the title's font, for the top that the page carries below (the new design
+     writes the site's name in it there), and the background of the old design's top (.hero.d2hero::before,
+     web/styles/integration.css), one file or the other at every width. The server leaves all of these lines out
+     of every other page, and the last two out of the home page of whoever has chosen the new design. -->
 <link rel="preload" as="font" type="font/otf" data-home-only href="/assets/site-v1/art-ff6ce857dbbefc84/fonts/friz-quadrata-bold.otf" media="(max-width: 600px)" crossorigin>
-<link rel="preload" as="image" data-home-only href="/assets/site-v1/art-ff6ce857dbbefc84/img/hero-bg.webp" media="(min-width: 760.01px)" fetchpriority="high">
-<link rel="preload" as="image" data-home-only href="/assets/home/hero-bg-phone-v1.webp" media="(max-width: 760px)" fetchpriority="high">
+<link rel="preload" as="image" data-home-only data-old-top href="/assets/site-v1/art-ff6ce857dbbefc84/img/hero-bg.webp" media="not all and (max-width: 760px)" fetchpriority="high">
+<link rel="preload" as="image" data-home-only data-old-top href="/assets/home/hero-bg-phone-v1.webp" media="(max-width: 760px)" fetchpriority="high">
 <link rel="icon" href="/assets/site-v1/art-ff6ce857dbbefc84/img/w3battle_favicon.ico" sizes="any">
 <link rel="shortcut icon" href="/assets/site-v1/art-ff6ce857dbbefc84/img/w3battle_favicon.ico" type="image/x-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,8 +20,8 @@
 <!-- Optional fonts must never block parsing or application startup. The main one is IBM Plex Sans at its
      narrow width: Google's separate IBM Plex Sans Condensed has no Cyrillic letters. -->
 <link id="web-fonts" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wdth,wght@75,400..700&display=swap">
-<link rel="stylesheet" href="/assets/site-v1/style-b4e916b365f90b48.css">
-<script src="/assets/site-v1/design-mode-fae20ddbdea98bb5.js"></script>
+<link rel="stylesheet" href="/assets/site-v1/style-125056ec646aa254.css">
+<script src="/assets/site-v1/design-mode-cdadab447fbc898a.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -32,6 +33,6 @@
 <div id="app" aria-live="polite"><!--home--><section class="hero d2hero" data-shell><div class="wrap"><div class="d2intro"><div class="d2brand"><h1 class="d2title"><span class="d2t1">Survival Chaos</span><span class="d2t2">Reborn</span></h1></div></div></div></section><!--/home--></div>
 <footer><div class="wrap" id="foot"></div></footer>
 <script src="/assets/site-v1/data-3049ee1e40670729.js" defer></script>
-<script src="/assets/site-v1/app-69b53297afb63501.js" defer></script>
+<script src="/assets/site-v1/app-7281fdad6fefdef1.js" defer></script>
 </body>
 </html>

@@ -77,8 +77,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   - `overflow-y: scroll` on **`body`** keeps the scroll bar's place on every page. On `html`, or as `scrollbar-gutter`,
     it takes the bar out of `100vw`, which the scale is counted from, and the whole page changes its size;
   - the footer is not shown while the page waits for its data. So a page or a panel that waits must say so, with
-    `loadingBox()` or `aria-busy="true"`, and must stop saying so when the data or an error has come: a box left
-    waiting keeps the footer away for 20 seconds.
+    `loadingBox()` or with `aria-busy="true"` on a block that is still empty, and must stop saying so when the data
+    or an error has come: a box left waiting keeps the footer away for 20 seconds. A block that shows its old content
+    while it is read anew (the players' search) keeps the footer too, or it would blink with every search.
 
   `min-height: calc(100vh / var(--z))` is shorter and was not taken: every page that fits its window would get a
   scroll of the footer's height. For any other length in `vh` in the old design keep the same shrinking in mind.

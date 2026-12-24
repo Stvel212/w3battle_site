@@ -1281,11 +1281,13 @@ html.d2 .hero.d2hero[data-shell] { display: none; }
      animation of one held value only for the sake of its end: after a failed request a box can say "loading" for
      ever (the ladder's season does), and the footer comes 20 s later all the same. It moves nothing, so the site's
      own "less motion" setting must not switch it off: !important.
-   A page that waits says so with loadingBox() or aria-busy. The chat waits on its own, in a box of a set height. */
+   A page that waits says so with loadingBox(), or with aria-busy on a block that is still empty: one that is read
+   anew (the players' search) keeps what it shows meanwhile, and the footer under it with it. The chat waits on its
+   own, in a box of a set height. */
 @supports (zoom: calc(100vw / 2560px)) {
   @media (min-width: 1200px) and (max-width: 1919.98px) {
     html.d2:not(.new-design) body { overflow-y: scroll; }
-    html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *), [aria-busy=true])) + footer { animation: footer-waits 20s !important; }
+    html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *), [aria-busy=true]:empty)) + footer { animation: footer-waits 20s !important; }
   }
 }
 @keyframes footer-waits { from, to { visibility: hidden; } }

@@ -91,6 +91,7 @@ test('where the old design is drawn smaller, the scroll bar has its place and a 
   assert.deepEqual(still.slice(1, 3), scale.slice(1, 3), 'in the same browsers and from the same width as the scale');
   assert.equal(Math.ceil(still[3]), Number(scale[3]), 'up to the width that is drawn at its own size');
   assert.match(still[4], /\.loading\b/);
+  assert.match(still[4], /\[aria-busy=true\]:empty/, 'a list read anew under its old content keeps the footer');
   assert.match((await client()).run('loadingBox()'), /class="loading"/, 'the box by which a page says that it waits');
 });
 

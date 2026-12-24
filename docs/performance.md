@@ -25,7 +25,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   shown, they moved its buttons by 15-157 px, at every opening for a player with a few words about themselves. The
   height of such a text cannot be kept free beforehand, so both are asked for together with the page's data and the
   page waits for them, 1.5 seconds after its data at most (`profileCard()` in `web/modules/31-pages-player-07.js`).
-  They answer sooner than the rating does, so the card is not shown later than before.
+  They answer sooner than the rating does (0.2 s against 0.5 s), so as a rule the card is shown no later than before.
+  When the page's own data is there first, the card waits for them; an answer slower than the limit is still put in
+  late and moves it.
 - **A number still to come keeps the place of the widest one.** The left column's counter of players was 48 px wide
   with its dash, then 40 with one digit or 61 with three. It has room for three digits from its first frame
   (`min-width: 3.2ch` in `web/new-design/design.css`).

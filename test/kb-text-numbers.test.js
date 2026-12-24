@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CODE, abilitiesOf, withCodes, withNumbers, worded } from '../tools/kb-text-numbers.mjs';
+import { CODE, abilitiesOf, isPlaceholder, withCodes, withNumbers, worded } from '../tools/kb-text-numbers.mjs';
 import { parseObjects } from '../tools/w3obj.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -56,6 +56,8 @@ test('a placeholder of the map\'s authors gets its text, with the numbers of tha
   assert.equal(worded(bash(10), 'A1BD', 'Fuck You COCKJOE'), 'Gives a 10% chance on attack to deal 300 bonus damage and stun the target for 3 seconds.');
   // A map that has a text of its own keeps it.
   assert.equal(worded(bash(20), 'A1BD', '25% chance on attack to stun the target.'), '25% chance on attack to stun the target.');
+  // The import of a new version knows the ability by it, and nothing else is taken for it.
+  assert.deepEqual([['A1BD', 'Fuck You COCKJOE'], ['A1BD', 'Bash'], ['A1BD', undefined], ['A1AZ', 'Fuck You COCKJOE'], ['A1AZ', undefined]].map((a) => isPlaceholder(...a)), [true, false, false, false, false]);
 });
 
 test('an ability\'s numbers are read by the column of the game\'s table', () => {

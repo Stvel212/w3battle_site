@@ -131,8 +131,11 @@ export function withNumbers(map, id, text) {
   return firstLevel(text).replace(CODE, (code, ...m) => { const v = numbers.shift(); return v == null ? code : written(v, m[3]); });
 }
 
+// Is the map's text of ability `id` a placeholder? The packs show another there, so a tool that
+// knows an object by its text (tools/kb-map-versions.mjs) has to ask.
+export const isPlaceholder = (id, text) => id in PLACEHOLDER && PLACEHOLDER[id][0] === text;
 // A text of ability `id`, or the one that belongs where a placeholder stands.
-export const worded = (map, id, text) => PLACEHOLDER[id]?.[0] === text ? withNumbers(map, id, PLACEHOLDER[id][1]) : text;
+export const worded = (map, id, text) => isPlaceholder(id, text) ? withNumbers(map, id, PLACEHOLDER[id][1]) : text;
 
 // Every object with a text in a pack, each place it stands in.
 function nodes(pack) {

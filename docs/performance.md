@@ -136,6 +136,16 @@ so a fast connection hides what a slow one shows.
 - A preload in `web/index.html` must name exactly what the page then uses, with the same `srcset` and `sizes`
   as the `<img>`, or the picture is downloaded twice. Preloads of the home page carry `data-home-only`
   (`src/web-page.js` leaves them out of every other page).
+- **One design does not ask for the other's pictures.** Until December 2026 the new design's home page was sent the
+  background of the old one's top, 148 KB on a computer and 77 on a phone, and two things asked for it. The preloads
+  stood in everybody's page: they now carry `data-old-top` too, and the server leaves them out for whoever has chosen
+  the new design. The cookie `w3battle_design` tells it so; the page writes it at every open, and the switch before it
+  reloads (`web/new-design/bootstrap.js`). Without that cookie, as for PageSpeed, the page has them: left out for
+  everybody, the old design's background started 0.6 s into the page in place of 0.05. And the common sheet drew it
+  until the new design's code had hidden it: what one design alone shows needs a rule there that keeps the other from
+  asking for it (`.d2hero::before` in `web/styles/integration.css`).
+- Two preloads that share the widths between them are a condition and its negation: `(max-width: 760px)` and
+  `not all and (max-width: 760px)`. With `(min-width: 760.01px)` for the second, a window of 760 px asked for both.
 - `loading="lazy"` on what is below the first screen; `width` and `height` on every `<img>`.
 - A menu that is closed does not ask for its pictures: the language list is written when it is first opened
   (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an

@@ -182,7 +182,7 @@ html.d2 .rank {
 }
 html.d2 .sec-h a,
 html.d2 .d2more {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 html.d2 .panel {
   border-radius: var(--r);

@@ -52,7 +52,7 @@
   text-transform: inherit;
 }
 .sortb[aria-pressed=true] {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .wrci {
   display: inline-grid;
@@ -342,7 +342,7 @@ footer .links {
 }
 
 .lobby {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 
 .durbar.wide {

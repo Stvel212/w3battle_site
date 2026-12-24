@@ -212,7 +212,7 @@
   color: var(--bad);
 }
 .tpill.ts-running {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .tpill.ts-running::before {
   content: "";

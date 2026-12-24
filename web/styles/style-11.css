@@ -8,7 +8,7 @@
 .tlcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; min-width: 0; }
 .tlcard h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
 .tlcard-a, .tlcard-b { color: inherit; text-decoration: none; }
-.tlcard-a:hover h2 { color: var(--ember); }
+.tlcard-a:hover h2 { color: var(--accent-ink, var(--ember)); }
 .tlmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; }
 .tlmore { display: flex; justify-content: center; margin: 16px 0; }
 .tlboard { display: flex; flex-direction: column; gap: 2px; background: #111; border: 1px solid #111; border-radius: 6px; overflow: hidden; margin: 14px 0; }
@@ -99,7 +99,7 @@
 .tlsec .tlboard { margin-top: 8px; }
 /* Pinned lists and the average tier list. */
 .tlpinned { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
-.tlpin-h { margin: 0; font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ember); }
+.tlpin-h { margin: 0; font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-ink, var(--ember)); }
 .tlpinc { border-color: color-mix(in srgb, var(--ember) 45%, transparent); }
 .tlavgf { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 12px 14px; margin-bottom: 12px; }
 .tlavgf .tf { min-width: 130px; flex: 1 1 130px; }
@@ -123,7 +123,7 @@
 /* Race builds. */
 .bdcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
 .bdcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; color: inherit; text-decoration: none; min-width: 0; }
-.bdcard:hover h2 { color: var(--ember); }
+.bdcard:hover h2 { color: var(--accent-ink, var(--ember)); }
 .bdcard-t { display: flex; gap: 10px; align-items: center; min-width: 0; }
 .bdcard h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
 .bdcard p { margin: 2px 0 0; }
@@ -134,17 +134,17 @@
 .bdbonsec h2, .bdsec h2 { margin: 0 0 10px; font-size: 1rem; }
 .bdbonl { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0; padding-left: 20px; }
 .bdbonl li { display: inline-flex; align-items: center; gap: 8px; }
-.bdbonl li::marker { color: var(--ember); font-weight: 700; }
+.bdbonl li::marker { color: var(--accent-ink, var(--ember)); font-weight: 700; }
 .bdnote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bdline { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
 .bdstage { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; min-width: 0; border-top: 3px solid var(--ember); }
 .bdstage-h { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
 .bdstage-h select { flex: 1; min-width: 0; }
-.bdclock { color: var(--ember); }
+.bdclock { color: var(--accent-ink, var(--ember)); }
 .bditems { display: flex; flex-direction: column; gap: 6px; }
 .bditem { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; }
 .bditem .kbi, .bditem img { grid-row: span 1; }
-.bdlv { grid-column: 3; font-weight: 700; color: var(--ember); font-variant-numeric: tabular-nums; }
+.bdlv { grid-column: 3; font-weight: 700; color: var(--accent-ink, var(--ember)); font-variant-numeric: tabular-nums; }
 .bdname { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
 .bditem.e { grid-template-columns: auto 1fr auto; padding: 4px; border: 1px solid transparent; border-radius: 8px; cursor: grab; }
 .bditem.e:hover { border-color: var(--line); background: var(--surface-2); }

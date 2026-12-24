@@ -35,7 +35,7 @@ a.bar {
   border-radius: 6px;
 }
 a.bar:hover .name span:first-child {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .loading {
   display: flex;
@@ -154,11 +154,11 @@ a.bar:hover .name span:first-child {
 }
 .mebar-n {
   font: 700 1.2rem/1 var(--f-data);
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .mebar .go {
   margin-left: auto;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   font-weight: 600;
 }
 tr.mine td {
@@ -532,7 +532,7 @@ tr.mine td {
 }
 .big-rank b {
   font: 800 3rem/1 var(--f-data);
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .big-rank span:last-child {
   color: var(--muted);

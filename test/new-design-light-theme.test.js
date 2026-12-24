@@ -1,38 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-import vm from 'node:vm';
+import { accents, contrast, mix, palette, styles } from './new-design-theme-helpers.js';
 
 // The light theme of the new design: a light page under a dark header. That every light rule stands in light.css with
 // its whole prefix, and that its named colours are readable, is held by test/web-client-build.test.js.
-const read = path => fs.readFile(new URL('../' + path, import.meta.url), 'utf8');
 const LIGHT = 'html.d2.new-design[data-design-theme=light]', APPEARANCE = 'web/styles/style-appearance.css', SHEET = 'web/new-design/light.css';
-const styles = async path => (await read(path)).replace(/\/\*.*?\*\//gs, '');
 const declared = async (path, selector) => {
   const body = (await styles(path)).split('\n').map(line => line.trim()).find(line => line.startsWith(selector + ' {'));
   assert.ok(body, selector);
   return Object.fromEntries(body.slice(body.indexOf('{') + 1, body.lastIndexOf('}')).split(';').filter(part => part.includes(':')).map(part => [part.slice(0, part.indexOf(':')).trim(), part.slice(part.indexOf(':') + 1).trim()]));
 };
 
-const luminance = color => color.slice(1).match(/../g).map(part => parseInt(part, 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
-const contrast = (one, other) => { const [dark, light] = [luminance(one), luminance(other)].sort((a, b) => a - b); return (light + .05) / (dark + .05); };
-const mix = (one, other, part) => '#' + [1, 3, 5].map(i => Math.round(parseInt(one.slice(i, i + 2), 16) * (1 - part) + parseInt(other.slice(i, i + 2), 16) * part).toString(16).padStart(2, '0')).join('');
-
-// The palette's script on a page that only remembers which colours its root is given.
-const source = read('web/modules/48-site-appearance.js');
-async function palette(saved) {
-  const given = {}, element = () => ({ dataset: {}, style: { setProperty: (name, value) => { given[name] = value; } }, childNodes: [], classList: { add() {}, toggle() {} },
-    append() {}, prepend() {}, setAttribute() {}, addEventListener() {}, querySelector: () => element(), querySelectorAll: () => [] });
-  vm.runInNewContext(await source, { window: { W3_NEW_DESIGN: true }, matchMedia: () => ({ matches: false }), MutationObserver: class { observe() {} },
-    localStorage: { getItem: key => key === 'w3battle:palette:v1' ? JSON.stringify(saved) : null, setItem() {} },
-    document: { documentElement: element(), body: element(), createElement: element, createTextNode: text => text, querySelector: element, getElementById: id => id === 'app' ? element() : null } });
-  return given;
-}
-
 test('the accent is read on the light page and in the dark header, whatever is chosen in the palette', async () => {
-  const accents = (await source).match(/accents=\[([^\]]+)\]/)[1].match(/#[0-9a-f]{6}/g);
-  assert.ok(accents.length >= 12);
-  for (const accent of accents) for (const brightness of [65, 100, 125]) for (const tone of [0, 100]) for (const depth of [0, 100]) for (const cards of [0, 100]) {
+  const all = await accents();
+  assert.ok(all.length >= 12);
+  for (const accent of all) for (const brightness of [65, 100, 125]) for (const tone of [0, 100]) for (const depth of [0, 100]) for (const cards of [0, 100]) {
     const colors = await palette({ theme: 'light', accent, brightness, tone, depth, cards }), said = JSON.stringify({ accent, brightness, tone, depth, cards });
     for (const ground of [colors['--preview-bg'], colors['--preview-card']]) for (const name of ['--fg', '--muted', '--preview-accent']) assert.ok(contrast(colors[name], ground) >= 4.5, `${name} on ${ground}: ${said}`);
     // A pressed tab is written in the accent on a tenth of the accent.

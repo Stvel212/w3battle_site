@@ -287,7 +287,7 @@
   color: var(--gold);
 }
 .d-Advanced {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .d-Expert {
   color: var(--bad);
@@ -370,7 +370,7 @@
   font: 700 .78rem/1 var(--f-body);
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .cols ul {
   margin: 0;
@@ -507,7 +507,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--ember-soft);
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   border: 1px solid var(--ember);
 }
 .dl {
@@ -527,7 +527,7 @@
 .cmd {
   font-family: var(--f-data);
   font-size: .88em;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 @media (max-width: 560px) {
   .dl {

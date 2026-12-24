@@ -37,7 +37,7 @@
   font-size: .92rem;
 }
 .wm-cap a {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 html.d2 .d2row3 {
   display: grid;
@@ -83,7 +83,7 @@ html.d2 .d2card p {
   white-space: nowrap;
 }
 .d2top a:hover {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .d2top b {
   margin-left: auto;

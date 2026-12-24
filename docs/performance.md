@@ -132,10 +132,18 @@ draws it.
   background written out for a dark page needs its light one in `web/new-design/light.css`, after
   `html.d2.new-design[data-design-theme=light]`: with less in front it loses to the skins' rules (`html.d2.red ...`)
   and leaves dark text on a dark block, as the header had until December 2026. A colour that comes with the data
-  goes through `ownInk()` or `.w3c`. Text faded by `opacity` reads on a dark page only: give it `--muted` in the light one.
+  goes through `ownInk()` or `.w3c`.
   The header (`.top`: the bar, the left column, the phone's top) stays dark in the light theme: `light.css` gives it the
   dark theme's colours by name, so a new button there needs nothing either. A new name in the light theme needs its
   dark value in that rule as well (`test/new-design-light-theme.test.js`).
+- The accent is not read everywhere on a dark page: the red has 4.1:1 on a card, and white on it 3.7:1. A word in the
+  accent takes `color:var(--accent-ink,var(--ember))`, a ground under white words `var(--accent-deep,var(--ember))`; the
+  palette's script makes both readable for any accent chosen. Icons and headlines keep the accent itself. The classic
+  design has neither name and keeps its look (`test/new-design-dark-theme.test.js`).
+- What else is faint on a dark page in the shared sheets is put right at the end of `web/new-design/design.css`. Those
+  rules hold for the light theme too: if a light page needs another value, `light.css` says it again.
+- A block with text is not faded by `opacity`: the muted words in it are faded twice and can't be read. It gets a paler
+  `--fg` instead, or `--muted` (a player not ranked yet, a finished game, a card that is done).
 - Buttons are at least 24 px in both directions and do not lie over one another (the menu's collapse button
   once covered the language button's arrow and took its clicks). Nothing inside the new design's top bar may be
   `position: fixed`: the bar's `backdrop-filter` makes the bar, not the window, what it is fixed to (the switch to

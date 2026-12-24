@@ -76,10 +76,10 @@ html.d2.red .brand img {
   box-shadow: 0 0 14px rgba(255, 50, 30, .35);
 }
 html.d2.red .nglabel {
-  color: var(--orange);
+  color: var(--accent-ink, var(--orange));
 }
 html.d2.red .nav a[aria-current=page] {
-  color: var(--orange);
+  color: var(--accent-ink, var(--orange));
   background:
     linear-gradient(
       90deg,
@@ -114,7 +114,7 @@ html.d2.red .sec-h {
 }
 html.d2.red .sec-h h2,
 html.d2.red .d2card h2 {
-  color: var(--orange);
+  color: var(--accent-ink, var(--orange));
 }
 html.d2.red .d2card h2 {
   padding-bottom: 8px;
@@ -122,7 +122,7 @@ html.d2.red .d2card h2 {
   box-shadow: 0 10px 14px -12px rgba(255, 50, 30, .9);
 }
 html.d2.red .eyebrow {
-  color: var(--orange);
+  color: var(--accent-ink, var(--orange));
 }
 html.d2.red .btn.primary {
   background:
@@ -149,7 +149,7 @@ html.d2.red .btn.ghost:hover {
 }
 html.d2.red .tfilter > [aria-selected=true],
 html.d2.red .fpager .on {
-  background: var(--red);
+  background: var(--accent-deep, var(--red));
   color: #fff;
 }
 html.d2.red .tprog .track i {
@@ -183,13 +183,13 @@ html.d2.red .pal {
 }
 html.d2.red .pal-g,
 html.d2.red .pal.keys h2 {
-  color: var(--orange);
+  color: var(--accent-ink, var(--orange));
 }
 html.d2.red .pal-res li[aria-selected=true] {
   box-shadow: inset 2px 0 0 var(--red);
 }
 html.d2.red ::selection {
-  background: var(--red);
+  background: var(--accent-deep, var(--red));
   color: #fff;
 }
 html.d2.red .top .wrap {

@@ -12,10 +12,10 @@ html.d2.new-design[data-design-theme=light] { --ink-blue:#0a5fa8; --ink-violet:#
 /* The header - the bar above, the column at the left, the phone's top - stays dark in this theme. It is given the dark
    theme's colours by name, so it needs no other rules; a colour added to the light theme's names (in
    style-appearance.css or in the palette's script) is given its dark value here too. A rule meant for the page and the
-   menus leaves the header out by :not(.top *). The accent is light enough for a dark ground, only the bell's counter,
-   white on red, keeps the page's darker one. The logo's glow is wider than the phone's header and would lie on the page. */
-html.d2.new-design[data-design-theme=light] .top { color-scheme:dark; color:var(--fg); --fg:#f4f4f7; --muted:#a0a1ad; --bg:#0f0f13; --rail:#0f0f13; --surface:#202027; --surface-2:#292930; --line:#3d3d43; --preview-ink:#f4f4f7; --preview-muted:#a0a1ad; --preview-bg:#0f0f13; --preview-card:#202027; --preview-accent:var(--preview-accent-vivid,#ff2d46); --ember:var(--preview-accent); --ember-soft:color-mix(in srgb,var(--preview-accent) 12%,transparent); --red:var(--preview-accent); --orange:var(--preview-accent); --gold:#ffb020; --warn:#ffb020; --good:#3fd84a; --bad:#ff5145; --silver:#c7c9cf; --bronze:#d0814a; --ash:#6c6e75; --shadow:0 0 0 1px #00000059,0 14px 30px #00000073; }
-html.d2.new-design[data-design-theme=light] .top .bellc { background:var(--page-accent); }
+   menus leaves the header out by :not(.top *). The accent is light enough for a dark ground, only under white words
+   (the bell's counter) it is the page's darker one. The logo's glow is wider than the phone's header and would lie on
+   the page. */
+html.d2.new-design[data-design-theme=light] .top { color-scheme:dark; color:var(--fg); --fg:#f4f4f7; --muted:#a0a1ad; --bg:#0f0f13; --rail:#0f0f13; --surface:#202027; --surface-2:#292930; --line:#3d3d43; --preview-ink:#f4f4f7; --preview-muted:#a0a1ad; --preview-bg:#0f0f13; --preview-card:#202027; --preview-accent:var(--preview-accent-vivid,#ff2d46); --accent-ink:var(--preview-accent); --accent-deep:var(--page-accent); --ember:var(--preview-accent); --ember-soft:color-mix(in srgb,var(--preview-accent) 12%,transparent); --red:var(--preview-accent); --orange:var(--preview-accent); --gold:#ffb020; --warn:#ffb020; --good:#3fd84a; --bad:#ff5145; --silver:#c7c9cf; --bronze:#d0814a; --ash:#6c6e75; --shadow:0 0 0 1px #00000059,0 14px 30px #00000073; }
 @media(max-width:760px) {
   html.d2.new-design[data-design-theme=light] .top .brand::before { display:none; }
 }
@@ -30,7 +30,6 @@ html.d2.new-design[data-design-theme=light] :is(.preview-all-menu,#preview-palet
 html.d2.new-design[data-design-theme=light] .preview-section-icon { color:color-mix(in srgb,var(--section-accent) 55%,var(--fg)); }
 html.d2.new-design[data-design-theme=light] .game-activity:not(.top *) i { color:var(--muted); filter:none; }
 html.d2.new-design[data-design-theme=light] .game-activity.is-current:not(.top *) i { color:var(--preview-accent); }
-html.d2.new-design[data-design-theme=light] #new-account-menu .new-account-signout { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] #language-menu { background:var(--preview-card); color:var(--fg); border-color:var(--line); box-shadow:0 8px 28px #26344b30; }
 html.d2.new-design[data-design-theme=light] #language-menu button:is(:hover,:focus-visible,[aria-pressed=true]) { background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); }
 html.d2.new-design[data-design-theme=light] :is(.preview-platform-menu,#new-account-menu,#preview-palette,#preview-guest-notifications,.newspop,.hcard,.pal,.emopop,.fxpop,.labtip:not(.labdock),.labct,.hictip,.hltip,.blpickp,.blstatlist,.tpicklist,.dvownpick,.chat [data-social-grid]) { box-shadow:0 10px 32px #26344b2e; }
@@ -62,7 +61,6 @@ html.d2.new-design[data-design-theme=light] .chipbtn.danger:hover:not(:disabled)
 html.d2.new-design[data-design-theme=light] .mgmuteform label.chipbtn:has(input:checked) { border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); color:var(--preview-accent); }
 html.d2.new-design[data-design-theme=light] :is(select,textarea,input:not([type=range]):not([type=checkbox])):focus:not(.bad) { border-color:var(--preview-accent); }
 html.d2.new-design[data-design-theme=light] :is(.mped,.mpdc) input.bad { border-color:var(--bad); }
-html.d2.new-design[data-design-theme=light] :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
 html.d2.new-design[data-design-theme=light] :is(.ptabs button[aria-selected=true],.sbtn[aria-pressed=true],.seg button[aria-pressed=true]) { border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); }
 html.d2.new-design[data-design-theme=light] .btn.primary { color:#fff; }
 html.d2.new-design[data-design-theme=light] .btn.primary:hover { background:color-mix(in srgb,var(--preview-accent) 88%,#000); }
@@ -74,9 +72,9 @@ html.d2.new-design[data-design-theme=light] :is(.track,.ltrack,.durbar,.ci,.pbar
 html.d2.new-design[data-design-theme=light] :is(.track,.ltrack) { --gold:#c98a12; }
 /* Green and red as a fill (won and lost games, the rating's range, the mark of what is on now) need not be as dark as a text. */
 html.d2.new-design[data-design-theme=light] :is(.pst-bar,.formbar,.dual-fill,.livedot) { --good:#1ea557; --bad:#d63a4e; }
-html.d2.new-design[data-design-theme=light] :is(.mpdraft,.mppub,.bdn,.shn,.kdmissb,.tpn,.tplc.p1,.tplc.p2,.pz2 .tpl) { color:#fff; }
-/* What the dark theme fades by opacity (a player not ranked yet, a finished game, a card that is done) takes the muted
-   colour here: a muted text that is faded as well can't be read on a light page. */
+html.d2.new-design[data-design-theme=light] :is(.mpdraft,.mppub,.bdn,.shn,.kdmissb,.tpn,.tplc.p1,.tplc.p2,.tplc.p3,.pz2 .tpl,.pz3 .tpl) { color:#fff; }
+/* What the classic design fades by opacity (a player not ranked yet, a finished game, a card that is done) takes the
+   muted colour here: a muted text that is faded as well can't be read on a light page. */
 html.d2.new-design[data-design-theme=light] :is(tr.unq,.modrec-off,.tfmt[disabled] .tfo,.sbtn.future,.tlm.done,.tlob:is(.ghost,.bye),.dvcard.done,.bdstats .bdkv.few,.bdcst.few,.ucrace tr.ucsame) { --fg:var(--muted); color:var(--muted); opacity:1; }
 html.d2.new-design[data-design-theme=light] :is(tr.unq td,.dvcheck li.on span,.bellpop q,.blreason .blhint,.rpbtn.big small,.bdexc,.blbefore p,.tpw em,.modladder li.off,.lablegend button[aria-pressed=false],.hllegend button[aria-pressed=false]) { opacity:1; }
 html.d2.new-design[data-design-theme=light] .ucrace tr.ucsame :is(td,td *) { color:var(--muted); }
@@ -164,8 +162,8 @@ html.d2.new-design[data-design-theme=light] [data-league=grandmaster] { --league
 html.d2.new-design[data-design-theme=light] :is(.league-rewards summary small,.league-rewards > p,.league-rewards-grid span:not(.mmr-league-icon),.league-rewards-grid small) { color:var(--muted); }
 html.d2.new-design[data-design-theme=light] .vb.ok { color:#0b74d8; }
 html.d2.new-design[data-design-theme=light] :is(.vb.no,.regline.no > svg) { opacity:.8; }
+html.d2.new-design[data-design-theme=light] tr.prizezone td { background:color-mix(in srgb,var(--gold) 9%,transparent); }
 html.d2.new-design[data-design-theme=light] .regline.yes { color:var(--ink-blue); }
-html.d2.new-design[data-design-theme=light] .regline small { opacity:1; }
 html.d2.new-design[data-design-theme=light] .pskin.epic { color:var(--ink-violet); }
 
 /* A player's page and one's own. */
@@ -183,7 +181,6 @@ html.d2.new-design[data-design-theme=light] .account-wall-post [data-delete] { c
 html.d2.new-design[data-design-theme=light] .rgame.win .rg-wl { color:var(--good); }
 html.d2.new-design[data-design-theme=light] .rgame.loss .rg-wl { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] .rgame.loss { background:linear-gradient(100deg,#e8412f24,#e8412f0a); }
-html.d2.new-design[data-design-theme=light] .account-profile #plogout { color:var(--bad); }
 
 /* The races and the statistics. */
 html.d2.new-design[data-design-theme=light] .labtotal b { color:var(--gold); }
@@ -207,6 +204,7 @@ html.d2.new-design[data-design-theme=light] .q2 { background:#93a0b2!important; 
 html.d2.new-design[data-design-theme=light] .q3 { background:#a8622f!important; }
 html.d2.new-design[data-design-theme=light] .q4 { background:#4d5768!important; }
 html.d2.new-design[data-design-theme=light] :is(.mx,.mxlegend) { --good:#3fd84a; --bad:#ff5d4f; }
+html.d2.new-design[data-design-theme=light] .mx td { color:var(--fg); }
 html.d2.new-design[data-design-theme=light] .labsw::after { background:#fff; }
 
 /* The map's changelog. */
@@ -217,7 +215,6 @@ html.d2.new-design[data-design-theme=light] .mpsecf.mps-nerfs { --c:var(--bad); 
 html.d2.new-design[data-design-theme=light] .mpsecf:is(.mps-reworks,.mps-races) { --c:var(--ink-violet); }
 html.d2.new-design[data-design-theme=light] .mpsecf.mps-fixes { --c:var(--ink-orange); }
 html.d2.new-design[data-design-theme=light] .mpsecf.mps-tech { --c:var(--ink-teal); }
-html.d2.new-design[data-design-theme=light] .btn.primary .mpsz { opacity:1; }
 /* Discord's message is dark on its site too: the names inside it are Discord's own. */
 html.d2.new-design[data-design-theme=light] .mpdc-msg { --fg:#dbdee1; --muted:#949ba4; --surface-2:#2b2d31; --line:#4e5058; }
 
@@ -226,6 +223,8 @@ html.d2.new-design[data-design-theme=light] :is(.tcap,.tdbig > b,.tdk-roll b,.td
 html.d2.new-design[data-design-theme=light] .tdbig > i.low { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] .tdisc { color:#4650b8; }
 html.d2.new-design[data-design-theme=light] .tcup { opacity:.75; }
+html.d2.new-design[data-design-theme=light] .tours .tcb-main > .eyebrow { color:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] :is(.tpt,.tgg-t):is(.win,.p1) .tpw span { color:var(--muted); }
 html.d2.new-design[data-design-theme=light] .tpill.ts-registration { color:var(--ink-orange); }
 html.d2.new-design[data-design-theme=light] :is(.tcdl-start,.tcdl-start .tico,.ts-upcoming,.ts-soon) { color:var(--ink-blue); }
 html.d2.new-design[data-design-theme=light] .ttrack.t-W { color:var(--good); border-color:var(--good); }
@@ -236,7 +235,7 @@ html.d2.new-design[data-design-theme=light] .tlob li.mgv { background:color-mix(
 /* The community pages. */
 html.d2.new-design[data-design-theme=light] :is(.members-page .member-identity b,.tree-recent-item b) { color:#07666d; }
 html.d2.new-design[data-design-theme=light] .members-pagination button[aria-current=page] { color:#fff; }
-html.d2.new-design[data-design-theme=light] .tree-join { background:linear-gradient(115deg,#0f7d49,#0b6339)!important; }
+html.d2.new-design[data-design-theme=light] .tree-join { background:linear-gradient(115deg,#0f7d49,#0b6339)!important; color:#fff!important; }
 html.d2.new-design[data-design-theme=light] .tree-remove-own { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] :is(.tree-recent-item > i,.tree-shape-picker svg) { background:#16223a; border-radius:3px; box-shadow:0 0 0 5px #16223a; }
 html.d2.new-design[data-design-theme=light] .tree-color-picker button[aria-pressed=true] { border-color:var(--preview-card); box-shadow:0 0 0 2px var(--fg),inset 0 -4px 8px #0003; }
@@ -245,6 +244,7 @@ html.d2.new-design[data-design-theme=light] .tlctl button:disabled { opacity:.55
 
 /* The rules, the reports and the staff's pages: a tag keeps its hue. */
 html.d2.new-design[data-design-theme=light] .pill:is(.mp-w3c,.rp-moderator) { color:var(--ink-blue); }
+html.d2.new-design[data-design-theme=light] .pill.rp-admin { background:rgba(238,106,85,.15); }
 html.d2.new-design[data-design-theme=light] .pill.mr-manipulation { color:var(--ink-pink); }
 html.d2.new-design[data-design-theme=light] .pill.mr-teaming { color:#5b46b8; }
 html.d2.new-design[data-design-theme=light] .pill.mr-remake { color:var(--ink-orange); }
@@ -253,8 +253,6 @@ html.d2.new-design[data-design-theme=light] .pill.mr-pause { color:var(--ink-oli
 html.d2.new-design[data-design-theme=light] .pill.mr-cheat { color:#8a2fc0; }
 html.d2.new-design[data-design-theme=light] .pill.modterm { color:var(--bad); border-color:var(--bad); }
 html.d2.new-design[data-design-theme=light] .pill.modterm.off { color:var(--muted); border-color:var(--line); opacity:1; }
-html.d2.new-design[data-design-theme=light] .modrpick .pill { opacity:1; }
-html.d2.new-design[data-design-theme=light] .modrpick input:not(:checked) + .pill { border-color:color-mix(in srgb,currentColor 35%,transparent); }
 html.d2.new-design[data-design-theme=light] .mgact:is(.a-balance,.a-balance_role) { color:var(--ink-blue); }
 html.d2.new-design[data-design-theme=light] .mgact:is(.a-name,.a-streamer,.a-lobby_admin) { color:var(--ink-violet); }
 html.d2.new-design[data-design-theme=light] .mgact:is(.a-tierlist,.a-tiercard,.a-build) { color:var(--ink-teal); }
@@ -292,6 +290,7 @@ html.d2.new-design[data-design-theme=light] .blw3[contenteditable] [style*="colo
 }
 
 /* The shop. */
+html.d2.new-design[data-design-theme=light] .shop-ui button.btn:not(.primary,:disabled) { background:buttonface; }
 html.d2.new-design[data-design-theme=light] .shop-state[data-state=active] { color:var(--good); }
 html.d2.new-design[data-design-theme=light] .shop-state[data-state=revoked] { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] .shop-small-icon { color:color-mix(in srgb,var(--service-color) 60%,var(--fg)); }

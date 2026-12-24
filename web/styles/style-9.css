@@ -1,5 +1,5 @@
 .tn:hover {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   text-decoration: underline;
 }
 .tnow {
@@ -128,7 +128,7 @@ a.tchip:hover {
   font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: .08em;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .tlob {
   background: var(--surface);
@@ -221,7 +221,7 @@ a.tchip:hover {
 }
 .tgame {
   font-weight: 700;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   text-decoration: none;
 }
 .tlob .linkbtn {
@@ -504,7 +504,7 @@ a.tchip:hover {
   justify-content: space-between;
   align-items: baseline;
   font-size: 1rem;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   text-transform: uppercase;
   letter-spacing: .06em;
 }

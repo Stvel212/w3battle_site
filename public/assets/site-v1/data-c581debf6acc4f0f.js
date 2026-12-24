@@ -5994,7 +5994,7 @@ Siege Unit (Melee)
 Abilities:
 Second Breath (Self Spell)
 (when hp drops below 20% restores to full HP)
-Deep Fisting (Passive Skill)
+Heavy Bash (Passive Skill)
 (20% chance to deal 300 dmg, stun for 3 sec)
 Upgrades used:
 Finmade Weapons

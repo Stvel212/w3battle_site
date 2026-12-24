@@ -36,17 +36,21 @@
  }
  document.addEventListener('click',e=>{
   if(!e.target.closest('[data-design-switch]'))return;
-  try{localStorage.setItem(preferenceKey,window.W3_NEW_DESIGN?'classic':'new');}catch{return;}
+  const design=window.W3_NEW_DESIGN?'classic':'new';
+  try{localStorage.setItem(preferenceKey,design);}catch{return;}
+  window.__w3DesignSelection?.tell?.(design);
   location.reload();
  });
  const observer=new MutationObserver(decorate);observer.observe(document.body,{childList:true,subtree:true});
  new MutationObserver(decorate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});decorate();
  if(window.W3_NEW_DESIGN){
   const root=document.documentElement,done=()=>root.classList.remove('new-design-loading');
+  // Without its sheet or its code the page stays with the old top, and is given the background of it back.
+  const failed=()=>{root.classList.add('new-design-load-error');done();};
   const start=ok=>{
-   if(!ok){root.classList.add('new-design-load-error');done();return;}
+   if(!ok){failed();return;}
    const script=document.createElement('script');script.src='__NEW_DESIGN_JS__';script.defer=true;
-   script.addEventListener('load',done,{once:true});script.addEventListener('error',done,{once:true});document.body.append(script);
+   script.addEventListener('load',done,{once:true});script.addEventListener('error',failed,{once:true});document.body.append(script);
   };
   if(window.__w3DesignStyles)window.__w3DesignStyles.then(start);
   else{

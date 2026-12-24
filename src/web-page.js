@@ -13,6 +13,15 @@ const csp = [
   "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'",
 ].join('; ');
 
+// The design is chosen in the visitor's browser, and the server cannot see it. The page tells by this cookie for whom
+// the new one is chosen there, in the word of data-design-scope (web/new-design/bootstrap.js). Anything else in it -
+// another account's word, two of them - is no answer, and the page is then made for the old design, as for everybody.
+const drawsNewDesign = (request, scope) => {
+  const said = (request.headers.get('Cookie') || '').split(';').map(part => part.trim())
+    .filter(part => part.startsWith('w3battle_design='));
+  return said.length === 1 && said[0] === 'w3battle_design=' + scope;
+};
+
 const attribute = value => value.replace(/[&"<>]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]);
 
 export async function webPage(request, env) {
@@ -41,8 +50,10 @@ export async function webPage(request, env) {
   headers.set('Content-Security-Policy', csp);
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   const html = request.method === 'HEAD' ? null : (await asset.text())
-    // The home page's banner is asked for with the page; other pages do not show it.
+    // What the home page's top is drawn with is asked for with the page; other pages do not show it. The new design
+    // does not show the old one's background either: it was 148 KB of a computer's page and 77 of a phone's.
     .replace(home ? '' : /<link\b[^>]*\bdata-home-only\b[^>]*>\n?/g, '')
+    .replace(drawsNewDesign(request, scope) ? /<link\b[^>]*\bdata-old-top\b[^>]*>\n?/g : '', '')
     // The home page's data and code are asked for with the page and started by the script of its head, after
     // the first frame when the page shows the top it carries (web/new-design/bootstrap.js): for that they are
     // two lines to start from, at the priority of the deferred scripts they stand for. Other pages keep theirs.

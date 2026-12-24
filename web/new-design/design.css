@@ -558,18 +558,18 @@ html.d2.new-design :is(.tplc.p3,.pz3 .tpl) { color:#1a1208; }
 html.d2.new-design .tlob li.mgv { background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
 html.d2.new-design .tours .tcb-main > .eyebrow { color:color-mix(in srgb,var(--accent-ink) 88%,#fff); }
 html.d2.new-design :is(.tpt,.tgg-t):is(.win,.p1) .tpw span { color:var(--fg); }
-html.d2.new-design tr.prizezone td { background:color-mix(in srgb,#8a5a00 12%,transparent); }
+html.d2.new-design tr.prizezone { --prize-ground:color-mix(in srgb,#8a5a00 12%,transparent); }
 html.d2.new-design .mx td { color:#11131a; }
 html.d2.new-design .w3c { color:color-mix(in srgb,var(--c) 68%,var(--fg)); }
 html.d2.new-design .pill.rp-admin { background:rgba(238,106,85,.1); }
-html.d2.new-design .shop-ui button.btn:not(.primary,:disabled) { background:var(--surface-2); }
+html.d2.new-design .shop-ui.community-page button.btn:not(.primary,:disabled) { background:var(--surface-2); }
 html.d2.new-design .nfx-gold { background-image:linear-gradient(90deg,#bd8a1a,#ffd84d,#fff6c8,#ffd84d,#bd8a1a); }
 @supports (color:oklch(from red l c h)) {
  html.d2.new-design .nfx[style]:not(.nfx-neon) { color:oklch(from var(--nc) max(l,.7) c h); }
 }
 /* What the shared sheets fade by opacity (a player not ranked yet, a finished game, a card that is done) is paler here by
    its ink alone, as much as it was: the muted words and the numbers in it were faded twice and couldn't be read. */
-html.d2.new-design :is(tr.unq,.modrec-off,.tfmt[disabled] .tfo,.tlm.done,.tlob.bye,.dvcard.done) { --fg:color-mix(in srgb,var(--preview-ink) 72%,var(--preview-card)); color:var(--fg); opacity:1; }
+html.d2.new-design :is(tr.unq,.modrec-off,.tfmt[disabled] .tfo,.tlm.done,.tlob.bye,.dvcard.done:not(.dvlift)) { --fg:color-mix(in srgb,var(--preview-ink) 72%,var(--preview-card)); color:var(--fg); opacity:1; }
 html.d2.new-design :is(.sbtn.future,.tlob.ghost,.bdstats .bdkv.few,.bdcst.few,.ucrace tr.ucsame) { --fg:var(--muted); color:var(--muted); opacity:1; }
 html.d2.new-design :is(tr.unq td,.dvcard.done .dvcheck li.on span,.blreason .blhint,.rpbtn.big small,.tpw em,.modladder li.off,.lablegend button[aria-pressed=false]) { opacity:1; }
 html.d2.new-design .hllegend button[aria-pressed=false] { opacity:.55; }

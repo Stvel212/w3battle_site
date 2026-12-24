@@ -30,6 +30,7 @@ html.d2.new-design[data-design-theme=light] :is(.preview-all-menu,#preview-palet
 html.d2.new-design[data-design-theme=light] .preview-section-icon { color:color-mix(in srgb,var(--section-accent) 55%,var(--fg)); }
 html.d2.new-design[data-design-theme=light] .game-activity:not(.top *) i { color:var(--muted); filter:none; }
 html.d2.new-design[data-design-theme=light] .game-activity.is-current:not(.top *) i { color:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] #new-account-menu .new-account-signout { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] #language-menu { background:var(--preview-card); color:var(--fg); border-color:var(--line); box-shadow:0 8px 28px #26344b30; }
 html.d2.new-design[data-design-theme=light] #language-menu button:is(:hover,:focus-visible,[aria-pressed=true]) { background:color-mix(in srgb,var(--preview-accent) 10%,var(--preview-card)); }
 html.d2.new-design[data-design-theme=light] :is(.preview-platform-menu,#new-account-menu,#preview-palette,#preview-guest-notifications,.newspop,.hcard,.pal,.emopop,.fxpop,.labtip:not(.labdock),.labct,.hictip,.hltip,.blpickp,.blstatlist,.tpicklist,.dvownpick,.chat [data-social-grid]) { box-shadow:0 10px 32px #26344b2e; }
@@ -162,7 +163,7 @@ html.d2.new-design[data-design-theme=light] [data-league=grandmaster] { --league
 html.d2.new-design[data-design-theme=light] :is(.league-rewards summary small,.league-rewards > p,.league-rewards-grid span:not(.mmr-league-icon),.league-rewards-grid small) { color:var(--muted); }
 html.d2.new-design[data-design-theme=light] .vb.ok { color:#0b74d8; }
 html.d2.new-design[data-design-theme=light] :is(.vb.no,.regline.no > svg) { opacity:.8; }
-html.d2.new-design[data-design-theme=light] tr.prizezone td { background:color-mix(in srgb,var(--gold) 9%,transparent); }
+html.d2.new-design[data-design-theme=light] tr.prizezone { --prize-ground:initial; }
 html.d2.new-design[data-design-theme=light] .regline.yes { color:var(--ink-blue); }
 html.d2.new-design[data-design-theme=light] .pskin.epic { color:var(--ink-violet); }
 
@@ -290,7 +291,7 @@ html.d2.new-design[data-design-theme=light] .blw3[contenteditable] [style*="colo
 }
 
 /* The shop. */
-html.d2.new-design[data-design-theme=light] .shop-ui button.btn:not(.primary,:disabled) { background:buttonface; }
+html.d2.new-design[data-design-theme=light] .shop-ui.community-page button.btn:not(.primary,:disabled) { background:buttonface; }
 html.d2.new-design[data-design-theme=light] .shop-state[data-state=active] { color:var(--good); }
 html.d2.new-design[data-design-theme=light] .shop-state[data-state=revoked] { color:var(--bad); }
 html.d2.new-design[data-design-theme=light] .shop-small-icon { color:color-mix(in srgb,var(--service-color) 60%,var(--fg)); }

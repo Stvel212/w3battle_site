@@ -142,6 +142,9 @@ draws it.
   design has neither name and keeps its look (`test/new-design-dark-theme.test.js`).
 - What else is faint on a dark page in the shared sheets is put right at the end of `web/new-design/design.css`. Those
   rules hold for the light theme too: if a light page needs another value, `light.css` says it again.
+  Both are stronger than the shared rule, so look at every place and state of the element: written that way, the prize
+  rows no longer answered the mouse, and the see-through buttons of "My services" turned grey. Where a rule could reach
+  too far, let the shared one take a name with its old value as the fallback, as `--prize-ground` does.
 - A block with text is not faded by `opacity`: the muted words in it are faded twice and can't be read. It gets a paler
   `--fg` instead, or `--muted` (a player not ranked yet, a finished game, a card that is done).
 - Buttons are at least 24 px in both directions and do not lie over one another (the menu's collapse button

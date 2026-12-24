@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { forumEnvironment, NOW, call, ok, create, context } from './web-forum-fixture.js';
 import { getForumSections, setForumSections, recentForumPosts, forumPostsBy } from '../src/web-forum.js';
+import { client, languagePacks, plain } from './web-client-helpers.js';
 
 test('public index has the contributor categories, locale, empty counters, and no credentials requirement', async t => {
   const e = await forumEnvironment(t);
@@ -20,6 +21,25 @@ test('public index has the contributor categories, locale, empty counters, and n
   for (const locale of ['de', 'pt-BR', 'zh']) assert.deepEqual((await ok(e, 'index?lang=' + locale)).cats, r.body.cats, locale);
   assert.equal((await call(e, 'index', undefined, { method: 'HEAD' })).body, null);
   assert.equal(await call(e, '/unrelated'), null);
+});
+
+test('the page names the sections in the visitor\'s language in every answer and leaves the players\' words as they are', async t => {
+  const e = await forumEnvironment(t), c = await client(), pack = languagePacks.uk;
+  // A topic whose title and text are the English names of sections: a player's words, not the site's.
+  const { topic } = await create(e, { title: 'Rules', text: 'General' });
+  await ok(e, 'reply', { topic, text: 'Community' }, { user: '2', now: NOW + 1 });
+  c.run('lang="uk"');
+  const shown = async path => plain(c.run(`forumNames(${JSON.stringify(await ok(e, path + 'lang=uk'))})`));
+  const said = await ok(e, 'index?lang=en'), index = await shown('index?');
+  const names = d => d.cats.flatMap(x => [x.title, ...x.sections.flatMap(s => [s.title, s.desc])]);
+  assert.deepEqual(names(index), names(said).map(x => pack[x] ?? x));
+  assert.deepEqual(names(said).filter(x => x && !pack[x]), ['Survival Chaos']);
+  assert.deepEqual([index.latest.length, index.latest[0].title, index.cats[0].sections.find(s => s.id === 'talk').last.title], [2, 'Rules', 'Rules']);
+  const talk = said.cats[0].sections.find(s => s.id === 'talk');
+  const section = await shown('section?id=talk&'), page = await shown(`topic?id=${topic}&`), found = await shown('search?q=general&');
+  assert.deepEqual([section.section.title, section.section.desc, section.topics[0].title], [pack[talk.title], pack[talk.desc], 'Rules']);
+  assert.deepEqual([page.section.title, page.topic.title, page.posts.map(p => p.text)], [pack[talk.title], 'Rules', ['General', 'Community']]);
+  assert.deepEqual([found.results[0].secTitle, found.results[0].title, found.results[0].snip], [pack[talk.title], 'Rules', 'General']);
 });
 
 test('topic, reply, edit, and delete preserve exact UI shapes and raw untrusted text', async t => {

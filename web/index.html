@@ -13,8 +13,10 @@
 <link rel="preload" as="font" type="font/otf" data-home-only href="__SITE_ASSETS__/fonts/friz-quadrata-bold.otf" media="(max-width: 600px)" crossorigin>
 <link rel="preload" as="image" data-home-only data-old-top href="__SITE_ASSETS__/img/hero-bg.webp" media="not all and (max-width: 760px)" fetchpriority="high">
 <link rel="preload" as="image" data-home-only data-old-top href="/assets/home/hero-bg-phone-v1.webp" media="(max-width: 760px)" fetchpriority="high">
-<link rel="icon" href="__SITE_ASSETS__/img/w3battle_favicon.ico" sizes="any">
-<link rel="shortcut icon" href="__SITE_ASSETS__/img/w3battle_favicon.ico" type="image/x-icon">
+<!-- The tab's icon must be a light file (tools/tab-icon.mjs): on a phone the browser asks for it before the home page's
+     code has come. The large one is for a phone's start screen; a computer does not ask for it. -->
+<link rel="icon" href="/assets/tab-icon-v1.ico" sizes="16x16 20x20 24x24 32x32 40x40 48x48 64x64" type="image/x-icon">
+<link rel="icon" href="/assets/site-icon-v1.png" sizes="256x256" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Optional fonts must never block parsing or application startup. The main one is IBM Plex Sans at its

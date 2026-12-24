@@ -20,7 +20,7 @@ test('the page tells a visitor who is not signed in, and only the home page asks
   assert.match(home, /data-home-only/, 'the home page asks for its top with the page');
   assert.doesNotMatch(ladder, /data-home-only/);
   assert.doesNotMatch(ladder, /rel="preload"/, 'another page asks for none of the home page\'s pictures');
-  assert.match(ladder, /w3battle_favicon\.ico/, 'the rest of the head is left as it is');
+  assert.match(ladder, /tab-icon-v1\.ico/, 'the rest of the head is left as it is');
   // The picture asked for is the one the home page draws at its top, and no other.
   // The background of the top, the wide one or the phone's by the width of the screen, as the styles draw it.
   // Exactly one at every width: with 760.01px as the least width of the wide one, a window of 760 px asked for both.

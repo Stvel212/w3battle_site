@@ -145,6 +145,10 @@ so a fast connection hides what a slow one shows.
   (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an
   element that is not yet in the page is loaded at once all the same.
 - WebP for photos and art, small avatars at the size they are drawn (128 px, not 300 px PNG).
+- **The tab's icon is a light file**, 13 KB (`tools/tab-icon.mjs`). Browsers ask for it at the page's `load` event, and it
+  goes before the scripts. On a phone the home page has that event before its code comes, because the code waits for the
+  first frame: the former icon, 86 KB and 52 on the way, would have kept the code back by a quarter of a second at
+  1.6 Mbit/s. As long as the page had Google's style sheet, the wait for it put the event off and hid this.
 - **A picture seen in part is cut to that part.** The top of the new design's home page shows 64% of its landscape's
   width on a computer and less than half on a phone, and its New Year archer is 447 px wide at most. Until December 2026
   everybody was sent both drawings whole, as PNGs of 2.9 and 1.6 MB: at 1.6 Mbit/s the page had loaded after 29

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CODE, abilitiesOf, withCodes, withNumbers } from '../tools/kb-text-numbers.mjs';
+import { CODE, abilitiesOf, isPlaceholder, withCodes, withNumbers, worded } from '../tools/kb-text-numbers.mjs';
 import { parseObjects } from '../tools/w3obj.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -49,6 +49,17 @@ test('a number in a unit, in the map\'s script or nowhere', () => {
   assert.equal(text('zzzz', 'dealing <zzzz,DataA1>'), 'dealing <zzzz,DataA1>');
 });
 
+test('a placeholder of the map\'s authors gets its text, with the numbers of that version', () => {
+  const bash = (chance) => abilitiesOf({ objects: { A1BD: { base: 'AHbh', mods: { adur: [3] }, data: { A: [chance], C: [300] } } }, table: {}, units: {} },
+    { ability: { AHbh: { code: 'AHbh', DataA1: 20, DataC1: 25, Dur1: 2 } }, unit: {} });
+  assert.equal(worded(bash(20), 'A1BD', 'Fuck You COCKJOE'), 'Gives a 20% chance on attack to deal 300 bonus damage and stun the target for 3 seconds.');
+  assert.equal(worded(bash(10), 'A1BD', 'Fuck You COCKJOE'), 'Gives a 10% chance on attack to deal 300 bonus damage and stun the target for 3 seconds.');
+  // A map that has a text of its own keeps it.
+  assert.equal(worded(bash(20), 'A1BD', '25% chance on attack to stun the target.'), '25% chance on attack to stun the target.');
+  // The import of a new version knows the ability by it, and nothing else is taken for it.
+  assert.deepEqual([['A1BD', 'Fuck You COCKJOE'], ['A1BD', 'Bash'], ['A1BD', undefined], ['A1AZ', 'Fuck You COCKJOE'], ['A1AZ', undefined]].map((a) => isPlaceholder(...a)), [true, false, false, false, false]);
+});
+
 test('an ability\'s numbers are read by the column of the game\'s table', () => {
   const part = [], int = (n) => part.push(Buffer.from(new Int32Array([n]).buffer)), real = (n) => part.push(Buffer.from(new Float32Array([n]).buffer)), id = (s) => part.push(Buffer.from(s, 'latin1'));
   int(2), int(0), int(1), id('AHtc'), id('A27V'), int(3);
@@ -76,4 +87,12 @@ test('no version of the map has a code left where the number is known, and the c
   // The dwarves' golem stays for good; the taurens' Inner Fire is only a button for a script.
   assert.deepEqual([...left].filter((s) => !/ dsrg <ACs8,Dur1>$| AM\S\S <Ainf,(DataA1,%|DataB1|Dur1)>$/.test(s)), [], 'run tools/kb-text-numbers.mjs after anything that writes the texts anew');
   for (const dir of dirs) assert.deepEqual([...(restored[dir] ?? [])].sort(), Object.keys(versions[dir] ?? {}).sort(), dir);
+});
+
+test('no version of the map and no changelog shows the placeholder', () => {
+  const left = [];
+  for (const dir of ['web/kb', ...fs.readdirSync(new URL('public/assets/kb-v1', root)).map((d) => 'public/assets/kb-v1/' + d)])
+    for (const f of fs.readdirSync(new URL(dir, root)).filter((f) => f.endsWith('.json')))
+      if (/cockjoe/i.test(fs.readFileSync(new URL(`${dir}/${f}`, root), 'utf8'))) left.push(`${dir}/${f}`);
+  assert.deepEqual(left, [], 'run tools/kb-text-numbers.mjs after anything that writes the texts anew');
 });

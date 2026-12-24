@@ -2656,6 +2656,8 @@ html.d2.new-design[data-page=ladder] #sbody:empty { display:none; }
  .season-leader-score { grid-column:2; grid-row:1/span 2; align-self:center; flex-direction:column; gap:4px; }
  .season-leader-stats,.season-leader-reward { grid-column:1/-1; }
 }
+/* Three cards in a row this narrow break a name of eight letters in two: both lines are kept for it beforehand. */
+@media(min-width:761px) and (max-width:920px) { .season-leader-name { min-height:45px; } }
 
 /* Race knowledge base and statistics. Sprite and artwork dimensions stay native. */
 html.d2.new-design .lab:is(.lab-races,.labstats) { --lab-gold:var(--preview-accent); --lab-panel:var(--preview-card); font-family:system-ui,sans-serif; }

@@ -35,6 +35,11 @@ async function seasonView(box) {
   // The rule stands there from the start, or it pushed the tables down by 43-114 px when they came. Its starting points
   // are the site's own (SEASON.START) until the table names them.
   const rule = (start) => t("season.rule", { s: start, n: SEASON.MIN_GAMES });
+  // The podium of a finished season (the classic design), drawn in the same two ways as the cards of seasonLeaderCards.
+  const podium = (c) => newDesign || state !== "past" || c && !c.q.length ? "" : `<div class="podium">${[2, 1, 3].map((n) => {
+    const p = c?.q[n - 1];
+    return c && !p ? "" : `<a class="pod p${n}"${p ? ` href="${href("player", p.tag)}"` : ""}><span class="medal m${n}">${n}</span><b>${p ? playerLabel(p.tag) : toCome("Player name")}</b><span class="num">${p ? Math.round(p.pts) : toCome(1888)}</span><span class="small muted">${esc(prize(n))}</span></a>`;
+  }).join("")}</div>`;
   const shead = (p) => `<div class="panel shead">
       <div class="shead-t"><span class="eyebrow">${poolName(p)} · ${state === "live" ? t("season.now") : state === "past" ? t("season.finished") : t("season.notYet")}</span>
         <h2>${esc(seasonTitle(SV.no))}</h2><span class="muted">${span({ from, to }, dfmt)}</span></div>
@@ -49,7 +54,7 @@ async function seasonView(box) {
   }).join("")}</div>
     <div id="sbody">${state === "future" ? `<div class="panel empty">${t("season.futureNote", { d: dfmt(from) })}</div>` : ""}</div>
     ${newDesign?`<div class="season-platforms" role="group" aria-label="${esc(t('ladder.title'))}">${['ladder','w3c'].map(p=>`<button type="button" data-season-pool="${p}" aria-pressed="${selectedPool===p}">${poolName(p)}</button>`).join('')}</div>`:''}
-    <div class="scols">${PL.map((p) => `<div class="scol" data-pool-col="${p}"${newDesign&&p!==selectedPool?' hidden':''}>${shead(p)}<div class="sbody-${p}">${state === "future" ? "" : loadingBox()}</div></div>`).join("")}</div>`, box.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => {
+    <div class="scols">${PL.map((p) => `<div class="scol" data-pool-col="${p}"${newDesign&&p!==selectedPool?' hidden':''}>${shead(p)}<div class="sbody-${p}">${state === "future" ? "" : podium() + loadingBox()}</div></div>`).join("")}</div>`, box.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => {
     SV.no = +b.dataset.s, SV.allNq = SV.allQ = !1, seasonView(box);
   }), bindPools(), clearInterval(SV.timer), state === "live" && (SV.timer = setInterval(() => {
     const els = document.querySelectorAll(".scd");
@@ -62,7 +67,7 @@ async function seasonView(box) {
   try { data = await Promise.all(PL.map(async (p) => { const [res, lp] = await Promise.all([seasonStandings(SV.no, p, again), loadLadderPool(p)]); return { p, res, lp }; })); }
   catch {
     // Nothing of what was awaited stays: the boxes of both ladders stop saying "loading", the leaders' places close.
-    if (box.isConnected && SV.requestVersion === requestVersion) box.querySelectorAll(".loading,.season-leaders").forEach((el) => el.remove()), box.querySelector("#sbody").innerHTML = errorBox();
+    if (box.isConnected && SV.requestVersion === requestVersion) box.querySelectorAll(".loading,.season-leaders,.podium").forEach((el) => el.remove()), box.querySelector("#sbody").innerHTML = errorBox();
     return;
   }
   if (!box.isConnected || SV.requestVersion !== requestVersion) return;
@@ -86,8 +91,7 @@ async function seasonView(box) {
     <td class="n">${fmtPct(pct(p.wins, p.games))}</td></tr>`;
   const part = (c) => {
     if (!c.q0.length && !c.nq0.length) return `<div class="panel empty">${t("season.noGames")}</div>`;
-    const podium = !newDesign && state === "past" && c.q.length ? `<div class="podium">${[2, 1, 3].map((n) => c.q[n - 1] ? `<a class="pod p${n}" href="${href("player", c.q[n - 1].tag)}"><span class="medal m${n}">${n}</span><b>${playerLabel(c.q[n - 1].tag)}</b><span class="num">${Math.round(c.q[n - 1].pts)}</span><span class="small muted">${esc(prize(n))}</span></a>` : "").join("")}</div>` : "";
-    return `${podium}<div class="panel tablewrap"><table class="stable"><thead><tr><th>#</th><th>${t("ladder.player")}</th><th class="hide-sm">${t("ladder.fav")}</th><th class="n">${t("season.pts")}</th><th class="n" title="${esc(t("season.gainHint", { s: c.start }))}">${t("season.gain")}</th><th class="n hide-sm">${t("ladder.games")}</th><th class="n">${t("ladder.wl")}</th><th class="n">${t("ladder.wr")}</th></tr></thead>
+    return `${podium(c)}<div class="panel tablewrap"><table class="stable"><thead><tr><th>#</th><th>${t("ladder.player")}</th><th class="hide-sm">${t("ladder.fav")}</th><th class="n">${t("season.pts")}</th><th class="n" title="${esc(t("season.gainHint", { s: c.start }))}">${t("season.gain")}</th><th class="n hide-sm">${t("ladder.games")}</th><th class="n">${t("ladder.wl")}</th><th class="n">${t("ladder.wr")}</th></tr></thead>
     <tbody>${!c.q.length && !c.nq.length ? `<tr><td colspan="8" class="empty">${t("ladder.none")}</td></tr>` : ""}${(SV.allQ ? c.q : c.q.filter((p, i) => i < SEASON_SHOWN || me() && sameTag(me(), p.tag))).map(row(c)).join("")}${c.q.length > SEASON_SHOWN && !SV.allQ ? `<tr class="sep-row"><td colspan="8"><button type="button" class="chipbtn sqa">${t("stats.showAll", { n: c.q.length })}</button></td></tr>` : ""}${c.nq.length ? `<tr class="sep-row"><td colspan="8">${t("season.unqualified", { n: SEASON.MIN_GAMES })} · ${c.nq.length}</td></tr>` + c.nq.slice(0, SV.allNq ? c.nq.length : 15).map(row(c)).join("") : ""}</tbody></table>
     ${c.nq.length > 15 && !SV.allNq ? `<div class="pager"><button class="snq">${t("stats.showAll", { n: c.nq.length })}</button></div>` : ""}</div>
     <p class="muted small">${t("season.based", { n: c.res.matches })}</p>`;

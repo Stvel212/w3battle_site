@@ -3,23 +3,28 @@ import assert from 'node:assert/strict';
 import { client } from './web-client-helpers.js';
 
 // The rating page keeps the places of what its tables bring (docs/performance.md, section 1): the season's rule stands
-// over them from the start, and the new design's cards of the first three stand there at their full size.
+// over them from the start, and the first three - the new design's cards, the classic design's podium of a finished
+// season - stand there at their full size.
+
+// The clock stands inside the winter season (number 1), whenever the tests run; season 0 is over by then.
+const NOW = Date.UTC(2026, 11, 24, 12);
+class Clock extends Date { constructor(...given) { given.length ? super(...given) : super(NOW); } static now() { return NOW; } }
 
 // A season's view whose tables have not come yet. The parts the code fills later are found by its own selectors.
-async function season({ newDesign = false } = {}) {
-  const c = await client(), parts = new Map(), answers = [];
-  c.context.window.W3_NEW_DESIGN = newDesign;
-  const part = () => ({ innerHTML: '', textContent: '', gone: false, remove() { this.gone = true; } });
+async function season({ newDesign = false, no = 1 } = {}) {
+  const c = await client({ Date: Clock }), parts = new Map(), answers = [], removed = new Set();
+  c.context.window.W3_NEW_DESIGN = newDesign, c.run(`SV.no = ${no}`);
+  const part = () => ({ innerHTML: '', textContent: '' });
   const all = (selector, count) => parts.get(selector) ?? parts.set(selector, Array.from({ length: count }, part)).get(selector);
   const box = { innerHTML: '', isConnected: true, querySelector: (s) => all(s, 1)[0],
-    querySelectorAll: (s) => s === '.srule' ? all(s, 2) : s.includes('.loading') ? all(s, 4) : [] };
+    querySelectorAll: (s) => s === '.srule' ? all(s, 2) : s.split(',').map((one) => ({ remove: () => removed.add(one) })) };
   c.context.standings = () => new Promise((come, fail) => answers.push({ come, fail }));
   c.run('seasonStandings = () => standings(); loadLadderPool = async () => [{ tag: "First#1", mmr: 1810 }]');
   const settle = () => new Promise((r) => setImmediate(r));
   const player = (tag, i) => ({ tag, rank: i + 1, pts: 1800 - i * 25, games: 10, wins: 7, losses: 3 });
   const table = (start) => ({ start, matches: 40, players: ['First#1', 'Second#2', 'Third#3', 'Fourth#4'].map(player) });
   c.get('seasonView')(box);
-  return { c, box, all, come: async (start = 1500) => { answers.forEach((a) => a.come(table(start))); await settle(); },
+  return { c, box, all, removed, come: async (start = 1500) => { answers.forEach((a) => a.come(table(start))); await settle(); },
     fail: async () => { answers.forEach((a) => a.fail(new Error('no answer'))); await settle(); } };
 }
 const rules = (html) => [...html.matchAll(/<p class="muted small srule">([^<]*)<\/p>/g)].map((m) => m[1]);
@@ -68,7 +73,20 @@ test('when the tables do not come, nothing is left waiting', async () => {
   const s = await season({ newDesign: true });
   await s.fail();
   assert.match(s.all('#sbody')[0].innerHTML, /empty err/);
-  const waited = s.all('.loading,.season-leaders');
-  assert.equal(waited.length, 4);
-  assert.ok(waited.every((el) => el.gone));
+  assert.deepEqual([...s.removed].sort(), ['.loading', '.podium', '.season-leaders']);
+});
+
+test('the podium of a finished season has its full size from the start, and only there', async () => {
+  const s = await season({ no: 0 }), waiting = [...s.box.innerHTML.matchAll(/class="sbody-\w+">(<div class="podium">.*?<\/div>)(.*?)<\/div><\/div>/g)];
+  assert.equal(waiting.length, 2);
+  assert.deepEqual(waiting[0][1].match(/pod p\d/g), ['pod p2', 'pod p1', 'pod p3']);
+  assert.equal(waiting[0][1].match(/class="tocome" aria-hidden="true"/g).length, 6, 'the name and the points of each');
+  assert.doesNotMatch(waiting[0][1], /href=/);
+  assert.match(waiting[0][2], /class="loading"/, 'the table itself is still on its way');
+  await s.come();
+  const filled = s.all('.sbody-ladder')[0].innerHTML.match(/<div class="podium">.*?<\/div>/)[0];
+  assert.match(filled, /href="\/player\/First%231"/);
+  assert.equal(frame(waiting[1][1]), frame(filled));
+  assert.doesNotMatch((await season()).box.innerHTML, /class="podium"/, 'a season that goes on has no podium');
+  assert.doesNotMatch((await season({ no: 0, newDesign: true })).box.innerHTML, /class="podium"/, 'the new design has its cards');
 });

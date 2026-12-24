@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { client } from './web-client-helpers.js';
+import { client, languagePacks } from './web-client-helpers.js';
 
 test('the menu has Moderation for every visitor, named in every language; the admin panel has its tab', async () => {
   const c = await client();
@@ -18,6 +18,23 @@ test('the menu has Moderation for every visitor, named in every language; the ad
   c.run('lang="ru"');
   assert.equal(c.run('adActLabel("report.work")'), 'взял репорт в работу');
   assert.equal(c.run('adActLabel("rules.save")'), 'изменил правила');
+});
+
+test('the staff\'s actions in the log and the terms of punishments are told in the visitor\'s language, also when it comes late', async () => {
+  const c = await client({ languagePacks: { en: languagePacks.en } }), face = c.context.window.W3_INTERFACE;
+  for (const locale of Object.keys(face.navigation)) {
+    face.packs[locale] = languagePacks[locale];
+    face.adopt(locale);
+    c.run('lang=' + JSON.stringify(locale));
+    const said = (text) => { assert.ok(languagePacks[locale][text], locale + ': ' + text); return languagePacks[locale][text]; };
+    assert.equal(c.run('adActLabel("report.resolved")'), said('resolved a report'), locale);
+    assert.equal(c.run('adActLabel("tour.org.add")'), said('as the organizer,') + ' ' + said('added a player to'), locale);
+    assert.equal(c.run('modTermFor(3, "insult")'), said('{t} mute').replace('{t}', said('3 days')), locale);
+    assert.equal(c.run('modTermFor(-1, "leave")'), said('permanent ban'), locale);
+    assert.equal(c.run('muteWhy("#11: a 3-day mute")'), '#11: ' + said('{t} mute').replace('{t}', said('3 days')), locale);
+    assert.equal(c.run('muteWhy("#11: <b>own words</b>")'), '#11: &lt;b&gt;own words&lt;/b&gt;', locale);
+    assert.equal(c.run('forumNames({ cats: [{ title: "General", sections: [{ title: "Off-topic", desc: "x" }] }] }).cats[0].title'), said('General'), locale);
+  }
 });
 
 test('the rules are shown in the visitor\'s language, the other text when theirs is empty', async () => {

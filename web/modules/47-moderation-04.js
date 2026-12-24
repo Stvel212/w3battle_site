@@ -21,11 +21,13 @@ const modChooses = (r) => r.platform === "w3c" && !modBoth(r) && modAll(r).some(
 const modPlusMute = (r) => modChooses(r) && modAll(r).some((x) => MOD_MUTE.has(x) && !MOD_EITHER.has(x));
 // A punishment given: its term, and the second of a decision that gave two.
 const modGivenTerm = (p, reason) => modTermFor(p.days, reason, p.kind) + (p.second ? " + " + modTermFor(p.second.days, "", p.second.kind) : "");
+// The term's place in the phrase is each language's own: "3 days mute", "Sperre: 3 Tage".
+const MOD_KIND_TERM = { mute: [["мут навсегда", "permanent mute"], ["мут на {t}", "{t} mute"]], ban: [["бан навсегда", "permanent ban"], ["бан на {t}", "{t} ban"]] };
 function modTermFor(days, reason, kind) {
   const k = days ? modKind(reason, kind) : "";
   if (!k) return modTerm(days);
-  const ru = k === "mute" ? "мут" : "бан", en = k === "mute" ? "mute" : "ban";
-  return days === -1 ? uiText(ru + " навсегда", "permanent " + en) : uiText(ru + " на " + MOD_TERMS[days]?.[0], (MOD_TERMS[days]?.[1] || days) + " " + en);
+  const [ever, term] = MOD_KIND_TERM[k];
+  return days === -1 ? uiText(...ever) : uiText(...term).replace("{t}", modTerm(days));
 }
 // An earlier offence is a day, not a moment: its date, never "4 hours ago".
 const modOnDay = (d) => esc(new Date(d + "T12:00:00Z").toLocaleDateString(lang === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));

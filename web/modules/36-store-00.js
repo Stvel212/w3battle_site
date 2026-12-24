@@ -14,7 +14,7 @@ const SHOP_COPY={
  sort:['Порядок в каталоге','Catalog order'],defaultDays:['Срок по умолчанию, дней','Default duration, days'],zero:['0 — бессрочно','0 — permanent'],published:['Показывать в каталоге','Show in catalog'],draft:['Скрыта','Hidden'],visible:['Опубликована','Published'],
  grant:['Выдать услугу','Grant service'],recipient:['BattleTag получателя','Recipient BattleTag'],grantDays:['Выдать на срок, дней','Grant for days'],note:['Комментарий для администрации','Staff note'],
  granted:['Услуга выдана','Service granted'],saved:['Услуга сохранена','Service saved'],history:['История выдач','Grant history'],findUser:['Найти по BattleTag','Find by BattleTag'],
- active:['Активна','Active'],expired:['Срок истёк','Expired'],revoked:['Отозвана','Revoked'],since:['Выдана','Granted'],until:['До','Until'],
+ active:['Активна','Active'],expired:['Срок истёк','Expired'],revoked:['Отозвана','Revoked'],since:['Выдана','Issued'],until:['До','Until'],
  revoke:['Отозвать','Revoke'],reason:['Причина отзыва','Revocation reason'],revokeHint:['Услуга перестанет действовать. Запись останется в истории.','The service will become inactive. Its record stays in the history.'],
  myEmpty:['Пока нет выданных услуг','No granted services yet'],myHint:['После выдачи администратором услуги появятся здесь вместе со сроком действия.','Services granted by an administrator appear here with their expiry dates.'],
  login:['Войдите, чтобы посмотреть свои услуги','Sign in to view your services'],retry:['Повторить','Retry'],prev:['Назад','Previous'],next:['Далее','Next'],
@@ -46,7 +46,7 @@ function shopModelPanel(root,item){
   host.querySelector('button').onclick=async()=>{
    host.innerHTML=`<p role="status">${shopText('loading3d')}</p>`;
    try{const {mount}=await import('/assets/store/model-viewer-v2.js');if(!host.isConnected||controller.signal.aborted)return;
-    await mount(host,model.key,{animation:shopText('animation'),rotate:shopText('rotateModel'),pause:shopText('pauseModel'),play:shopText('playModel'),reset:shopText('resetModel'),zoom:shopText('zoomModel'),animations:{'Stand 1':uiText('Ожидание','Idle'),'Stand Ready 1':uiText('Боевая стойка','Battle stance'),'Attack 1':uiText('Атака','Attack'),'Walk 1':uiText('Ходьба','Walk'),'Spell 1':uiText('Заклинание','Spell'),'Stand Channel 1':uiText('Поддержание заклинания','Channel'),'Death 1':uiText('Смерть','Death'),'Dissipate':uiText('Исчезновение','Dissipate')}},controller.signal);
+    await mount(host,model.key,{animation:shopText('animation'),rotate:shopText('rotateModel'),pause:shopText('pauseModel'),play:shopText('playModel'),reset:shopText('resetModel'),zoom:shopText('zoomModel'),animations:{'Stand 1':uiText('Ожидание','Idle'),'Stand Ready 1':uiText('Боевая стойка','Battle stance'),'Attack 1':uiText('Атака','Attack'),'Walk 1':uiText('Ходьба','Walk'),'Spell 1':uiText('Заклинание','Spell'),'Stand Channel 1':uiText('Поддержание заклинания','Channeling'),'Death 1':uiText('Смерть','Death'),'Dissipate':uiText('Исчезновение','Dissipate')}},controller.signal);
    }catch(e){if(host.isConnected&&!controller.signal.aborted)ready(true);}
   };
  }

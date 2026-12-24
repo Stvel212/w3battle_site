@@ -12,7 +12,7 @@ function newsBadge() {
   if (!b) return;
   const n = newsUnread();
   b.querySelector(".nbadge").textContent = n > 9 ? "9+" : n ? String(n) : "", b.classList.toggle("has", n > 0);
-  b.setAttribute("aria-label", n ? t("news.unread", { n }) : t("news.title")), b.title = t("news.title");
+  b.setAttribute("aria-label", n ? t("news.unread", { n }) : t("news.title")), b.title = t("news.title"), $("#newspop")?.setAttribute("aria-label", t("news.title"));
 }
 function newsItem(n, fresh) {
   return `<article class="nitem${fresh ? " fresh" : ""}"><header><b>${esc(n.title)}</b>${newsCanPost() ? `<button type="button" class="cdel" data-ndel="${n.id}" title="${esc(t("news.delete"))}">✕</button>` : ""}</header>

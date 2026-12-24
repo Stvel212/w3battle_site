@@ -4,7 +4,7 @@
     "ladder": "순위",
     "matches": "경기 기록",
     "stats": "통계",
-    "races": "지식 베이스",
+    "races": "지식 기반",
     "guide": "플레이 방법",
     "lab": "종족",
     "labstats": "통계",
@@ -12,7 +12,7 @@
     "me": "내 프로필",
     "forum": "포럼",
     "tournaments": "토너먼트",
-    "discord": "디스코드",
+    "discord": "Discord",
     "builds": "종족 빌드",
     "balance": "밸런스",
     "map": "맵"
@@ -20,25 +20,25 @@
   "zh": {
     "home": "首页",
     "ladder": "排行榜",
-    "matches": "比赛记录",
+    "matches": "比赛历史",
     "stats": "统计",
     "races": "知识库",
     "guide": "游戏指南",
     "lab": "种族",
     "labstats": "统计",
-    "tiers": "强度排行",
+    "tiers": "强度榜",
     "me": "我的主页",
     "forum": "论坛",
     "tournaments": "锦标赛",
     "discord": "Discord 社区",
     "builds": "种族攻略",
-    "balance": "平衡性",
+    "balance": "平衡",
     "map": "地图"
   },
   "de": {
     "home": "Startseite",
     "ladder": "Rangliste",
-    "matches": "Spielarchiv",
+    "matches": "Spielverlauf",
     "stats": "Statistik",
     "races": "Wissensdatenbank",
     "guide": "Spielanleitung",
@@ -56,7 +56,7 @@
   "pl": {
     "home": "Strona główna",
     "ladder": "Ranking",
-    "matches": "Archiwum gier",
+    "matches": "Historia meczów",
     "stats": "Statystyki",
     "races": "Baza wiedzy",
     "guide": "Jak grać",
@@ -74,20 +74,20 @@
   "uk": {
     "home": "Головна",
     "ladder": "Рейтинг",
-    "matches": "Архів ігор",
+    "matches": "Історія матчів",
     "stats": "Статистика",
     "races": "База знань",
     "guide": "Як грати",
     "lab": "Раси",
     "labstats": "Статистика",
-    "tiers": "Тир-листи",
+    "tiers": "Тір-листи",
     "me": "Мій профіль",
     "forum": "Форум",
     "tournaments": "Турніри",
     "discord": "Наш Discord",
     "builds": "Білди рас",
     "balance": "Баланс",
-    "map": "Мапа"
+    "map": "Карта"
   },
   "pt-BR": {
     "home": "Início",
@@ -110,7 +110,7 @@
   "fr": {
     "home": "Accueil",
     "ladder": "Classement",
-    "matches": "Historique des parties",
+    "matches": "Historique des matchs",
     "stats": "Statistiques",
     "races": "Base de connaissances",
     "guide": "Comment jouer",
@@ -128,7 +128,7 @@
   "sr": {
     "home": "Почетна",
     "ladder": "Ранг-листа",
-    "matches": "Архива игара",
+    "matches": "Историја утакмица",
     "stats": "Статистика",
     "races": "База знања",
     "guide": "Како играти",
@@ -139,7 +139,7 @@
     "forum": "Форум",
     "tournaments": "Турнири",
     "discord": "Наш Discord",
-    "builds": "Стратегије раса",
+    "builds": "Билдови раса",
     "balance": "Баланс",
     "map": "Мапа"
   }

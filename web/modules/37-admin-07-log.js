@@ -10,11 +10,11 @@ const LOG_BY = ["", "people", "auto"];
 const LOG_COPY = {
   "by.": ["Все авторы", "Everyone"], "by.people": ["Люди", "People"], "by.auto": ["Система", "System"], byLabel: ["Чьи действия", "Whose actions"],
   system: ["Система", "System"], other: ["другое действие", "another action"], organizer: ["как организатор", "as the organizer,"],
-  report: ["Репорт", "Report"], reports: ["Репорты", "Reports"], punishment: ["Наказание", "Punishment"], byAppeal: ["по апелляции, репорт #{n}", "on an appeal, report #{n}"],
+  report: ["Репорт", "The report"], reports: ["Репорты", "Reports"], punishment: ["Наказание", "Punishment"], byAppeal: ["по апелляции, репорт #{n}", "on an appeal, report #{n}"],
   answer: ["Ответ модератора", "Moderator's answer"], platform: ["Площадка", "Platform"], muted: ["с мутом на сайте", "with a mute on the site"],
   reason: ["Причина", "Reason"], term: ["Срок", "Term"], until: ["До", "Until"], minutes: ["{n} мин", "{n} min"], fromLobby: ["Из лобби", "From the lobby of"], bot: ["бота {n}", "bot {n}"],
   message: ["Сообщение", "Message"], topic: ["Тема", "Topic"], toSection: ["В раздел", "To section"], sections: ["Категорий: {a}, разделов: {b}", "Categories: {a}, sections: {b}"],
-  title: ["Название", "Title"], item: ["Товар", "Item"], forever: ["бессрочно", "permanent"], days: ["{n} дн.", "{n} days"],
+  title: ["Название", "Title"], item: ["Товар", "Store item"], forever: ["бессрочно", "permanent"], days: ["{n} дн.", "{n} days"],
   proposals: ["Предложений", "Proposals"], group: ["Группа", "Group"], noGroup: ["без группы", "no group"], patch: ["Патч", "Patch"], voting: ["Голосование", "Voting"],
   noLimit: ["без срока", "no time limit"], closed: ["закрыто", "closed"], viaTrello: ["через Trello", "through Trello"],
   winner: ["Победитель", "Winner"], player: ["игрок {n}", "player {n}"], previous: ["До этого", "Before that"],
@@ -33,9 +33,10 @@ const logT = (key, vars) => {
   return vars ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "") : s;
 };
 // An action in words. The organizer's own actions on a tournament are "tour.org.…"; one not known says so, with its code.
+// The Moderation section adds its actions to every dictionary in English (MOD_ACTS): those are translated here.
 const adActLabel = (action) => {
-  const own = action.startsWith("tour.org."), k = "adm.act." + (own ? action.replace("org.", "") : action).replaceAll(".", "_");
-  return t(k) !== k ? (own ? logT("organizer") + " " : "") + t(k) : `${logT("other")} (${action})`;
+  const own = action.startsWith("tour.org."), k = "adm.act." + (own ? action.replace("org.", "") : action).replaceAll(".", "_"), s = t(k);
+  return s !== k ? (own ? logT("organizer") + " " : "") + uiText(s, s) : `${logT("other")} (${action})`;
 };
 // Details as recorded, a balance proposal's number shown as one ("22: text" -> "#22 · text"),
 // its card line ({{{"n": title, "i": icon}}}) as the title and its tooltip markup as text.

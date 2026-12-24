@@ -9,5 +9,12 @@ async function FAPI(pathq, body) {
     const err = new Error(j && j.error || (r.status === 404 && !j ? "no_service" : "other"));
     throw err.status = r.status, err;
   }
+  return body ? j : forumNames(j);
+}
+// The sections' names come from the database in Russian or English: the other languages find the English ones in the catalogue.
+function forumNames(j) {
+  const say = (x, k) => x && x[k] && (x[k] = uiText(x[k], x[k]));
+  for (const x of [j.section, ...(j.cats || []).flatMap((c) => [c, ...c.sections])]) say(x, "title"), say(x, "desc");
+  for (const x of j.results || []) say(x, "secTitle");
   return j;
 }

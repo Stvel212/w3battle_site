@@ -1,4 +1,4 @@
-const manualText=(ru,en)=>lang==='ru'?ru:en;
+const manualText=uiText;
 function adManualResults(box) {
   if(!box||!isAdmin()) return;
   const el=document.createElement('section');el.className='panel mgbox';box.append(el);

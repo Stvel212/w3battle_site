@@ -9,7 +9,7 @@
     "noService": "Tournaments will work once the auth service (with tournaments.js) is installed on the server.",
     "f": {
       "all": "All",
-      "running": "Live",
+      "running": "Ongoing",
       "registration": "Registration",
       "finished": "Finished"
     },
@@ -17,7 +17,7 @@
       "registration": "Registration",
       "upcoming": "Upcoming",
       "soon": "Starting soon",
-      "running": "Live",
+      "running": "Ongoing",
       "finished": "Finished",
       "cancelled": "Cancelled"
     },
@@ -903,7 +903,7 @@
     "avgStats": "{lists} lists by {authors} players",
     "avgNone": "No tier lists match these filters yet.",
     "item": "Item",
-    "score": "Score",
+    "score": "Avg score",
     "votes": "Players",
     "avgHint": "Each list scores an item by its row: 100% for the top row, 0% for the last. A player counts once per item; the score is the players' average. The rating is the site's MMR on that platform (with all platforms, the higher one); players without games there are left out when a platform or rating is set.",
     "useBase": "Use as a base",

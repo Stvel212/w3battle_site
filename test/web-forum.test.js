@@ -16,6 +16,8 @@ test('public index has the contributor categories, locale, empty counters, and n
   assert.deepEqual(r.body.cats[0].sections[0], { id: 'news', title: 'News & announcements',
     ro: true, icon: 'news', desc: 'Site news, seasons, tournaments and prizes', topics: 0, posts: 0, last: null });
   assert.equal((await ok(e, 'index')).cats[0].title, 'Общее');
+  // The names are kept in two languages: the site's other eight get the English ones and translate them.
+  for (const locale of ['de', 'pt-BR', 'zh']) assert.deepEqual((await ok(e, 'index?lang=' + locale)).cats, r.body.cats, locale);
   assert.equal((await call(e, 'index', undefined, { method: 'HEAD' })).body, null);
   assert.equal(await call(e, '/unrelated'), null);
 });

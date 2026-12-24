@@ -37,7 +37,8 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **The pages are given that account later.** Opened directly, a page is drawn twice: at once, and again when the list
   of players and the rest of the start's answers are here (`web/modules/99-boot-00.js`). It gets `AUTH.user` with the
   second drawing (`authFromPage()`), or by a click on a link before that. Given it for both, `/me`, `/admin`,
-  `/balance` and `/store` asked for the account's data twice.
+  `/balance` and `/store` asked for the account's data twice. The page of the tree asks once: its second drawing takes up
+  what the first has read or asked for (`TREE_PAGE` in `web/modules/38-community.js`).
 - **The header keeps the account's place while the account is not known yet.** When the lookup failed, the page says
   nothing and the code asks `/auth/me`: the classic design keeps the height of the button's row
   (`web/styles/integration.css`), and only the staff's items still come late. The new design shows its button at once,
@@ -57,7 +58,16 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **What does not depend on an answer does not wait for it.** The editor's line of one's own profile was put in after
   the player's words had come, although it is the same without them: 78-103 px at every opening of the classic page,
   for players with nothing about themselves too. The line is drawn with the card; only its form sleeps (`inert`) until
-  the stored words are in it, or saving it empty would wipe them.
+  the stored words are in it, or saving it empty would wipe them. The whole right column of the community tree's page
+  waited for the tree until December 2026, and the panel under the form went down by 160 px for guests and by 560-610 px
+  for players (CLS up to 0.03). A guest's words, the player's form and the closed tree are now drawn from the first
+  frame, and the form sleeps until the player's own ornament has come. Its field is `disabled` as well, for the reason
+  told above: a language pack that comes late would put its empty value back over the stored wish.
+- **What only some visitors have stands beside what all have, not under it.** The button that takes one's ornament off
+  the tree came with the answer, under the main one, and the form grew by 45 px for those who have an ornament. A place
+  kept free for it is a hole for the others. It stands in the main button's row, where a long label has room for two
+  lines (`.tree-form-actions` in `web/styles/community.css`). The list below has one height with many rows, with few and
+  with none (`.tree-recent-list`).
 - **A number still to come keeps the place of the widest one.** The left column's counter of players was 48 px wide
   with its dash, then 40 with one digit or 61 with three; the classic design's was 43 px, then 39 or 51, and moved the
   design switch beside it. Both have room for three digits from their first frame (`min-width: 3.2ch` in

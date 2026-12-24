@@ -140,8 +140,9 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/v1/leaderboard" && reading) {
     const asked = ladderRequest(url);
     const season = seasonAt(Date.now());
-    const players = JSON.parse(await shared("/v1/leaderboard?pool=" + asked.pool + '&season=' + season, 15, async () => {
+    const players = JSON.parse(await shared("/v1/leaderboard?pool=" + asked.pool + '&season=' + season, 15, async (alone) => {
       await settle();
+      await alone();
       return JSON.stringify(await ladderPlayers(db, asked.pool));
     }, ctx));
     const nextBoundary=SEASONS.find(s=>s.from!==null&&s.from>Date.now())?.from;

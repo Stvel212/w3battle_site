@@ -130,7 +130,7 @@ async function daily(db, day) {
 const cacheSeconds = 600;
 const revisionNow = async (db) => (await db.prepare("SELECT revision FROM export_revision WHERE id=1").first()).revision;
 async function cached(db, url, read, { view = "", ctx } = {}) {
-  if (!globalThis.caches?.default) return read();
+  if (!globalThis.caches?.default) return read(async () => {});
   return shared(`${url.pathname}?revision=${await revisionNow(db)}${view && "&view=" + view}`, cacheSeconds, read, ctx);
 }
 
@@ -165,8 +165,11 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
     let body, etag;
     if (["/exports/daily", "/exports/daily/"].includes(url.pathname)) body = JSON.stringify(exportContract);
     else if (url.pathname === "/exports/daily/index.json") {
-      await settle();
-      body = await cached(db, url, async () => JSON.stringify(await index(db)), { ctx });
+      body = await cached(db, url, async (alone) => {
+        await settle();
+        await alone();
+        return JSON.stringify(await index(db));
+      }, { ctx });
     }
     else {
       const day = /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
@@ -175,8 +178,9 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
       const view = url.searchParams.get("view");
       if (view !== null && view !== "site") throw new ApiError(400, "invalid_export_view");
       // The whole document at the current revision.
-      const current = async () => {
+      const current = async (alone) => {
         await settle();
+        await alone?.();
         return cached(db, url, async () => JSON.stringify(await daily(db, day)), { ctx });
       };
       const stored = bucket && olderDay(day);
@@ -188,7 +192,7 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
         else if (of) ({ body, etag } = await keepSiteDay(bucket, day, siteView(document), of));
         else body = siteView(document);
       }
-      else body = view ? await cached(db, url, async () => siteView(await current()), { view, ctx }) : await current();
+      else body = view ? await cached(db, url, async (alone) => siteView(await current(alone)), { view, ctx }) : await current();
     }
     etag ||= '"' + await digest(body) + '"';
     headers.ETag = etag;

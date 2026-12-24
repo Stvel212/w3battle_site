@@ -41,7 +41,8 @@ async function seasonStandings(ctx) {
   // The season's table is the same for every visitor and the heaviest statement of the site for its
   // size (278,000 rows a read on the live site): the visitors of a data centre share one read a minute.
   // The site itself keeps what it was answered for a minute, so the table is never older than two.
-  return jsonText(await shared(`/season/standings?game=${ctx.game}&${cacheKey}&pool=${pool}`, 60, async () => {
+  return jsonText(await shared(`/season/standings?game=${ctx.game}&${cacheKey}&pool=${pool}`, 60, async (alone) => {
+  await alone();
   // One SQL snapshot includes the policy, complete settlements and match counts.
   // The existing history query supplies actual start time and excludes test games.
   const row = await ctx.db.prepare(`${visibleMatches}, eligible AS (

@@ -85,6 +85,19 @@ export function request(path, method = "GET", data, authenticated = false) {
 }
 export const send = (env, path, data) =>
   worker.fetch(request(path, "POST", data, true), env);
+// The edge cache as the runtime gives it: responses by URL. It may be some milliseconds away: `look` of them
+// until it answers, `keep` until an entry is there.
+export function edgeCache(t, { look = 0, keep = 0 } = {}) {
+  const store = new Map(), previous = globalThis.caches;
+  const travel = async (ms) => { if (ms) await new Promise((done) => setTimeout(done, ms)); };
+  globalThis.caches = { default: {
+    match: async (key) => { await travel(look); return store.get(key.url)?.clone(); },
+    put: async (key, response) => { await travel(keep); store.set(key.url, response); },
+    delete: async (key) => { await travel(keep); return store.delete(key.url); },
+  } };
+  t.after(() => { globalThis.caches = previous; });
+  return store;
+}
 export const registration = (id = "match-test-000001", mode = "ranked") => ({
   match_id: id,
   map_version: "1.59",

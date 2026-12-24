@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
 import { planAll } from '../src/web-tournament-core.js';
 import { client, modules, plain } from './web-client-helpers.js';
 
@@ -44,4 +45,18 @@ test('a moment is shown in UTC with the viewer\'s own time in brackets, the date
   assert.equal(when(at, { date: false, sec: true }, 'America/New_York'), '18:05:00 UTC (13:05:00)');
   assert.equal(when(at, { num: true }, 'Asia/Seoul'), '17/12, 18:05 UTC (18/12, 03:05)');
   assert.equal(when(null), '—');
+});
+
+test('the rows and the columns of the tournament pages do not ask for more than a phone has', async () => {
+  // A row that does not wrap is as wide as its name and its buttons, and a column of a bare "1fr" grows with it: the
+  // room where the captains pick was 463-544 px wide on a phone of 360, and what stuck out could not be reached.
+  const dir = new URL('../web/styles/', import.meta.url), names = (await readdir(dir)).filter(name => name.endsWith('.css'));
+  const css = (await Promise.all(names.map(name => readFile(new URL(name, dir), 'utf8')))).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const bodies = selector => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, at]) => at.trim() === selector).map(([, , body]) => body);
+  assert.ok(bodies('.tplist li').some(body => /flex-wrap:\s*wrap/.test(body)));
+  for (const selector of ['.tright', '.tplist', '.tdgrid']) {
+    const columns = bodies(selector).flatMap(body => [...body.matchAll(/grid-template-columns:\s*([^;]+)/g)].map(([, value]) => value.trim()));
+    assert.ok(columns.length, selector);
+    for (const value of columns) assert.match(value, /^minmax\(0, [\d.]+fr\)/, selector + ': ' + value);
+  }
 });

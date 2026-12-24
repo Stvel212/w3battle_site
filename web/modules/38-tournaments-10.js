@@ -65,7 +65,7 @@ function tourSubs(x, box) {
       <div class="treg">${self}<span class="terr" role="alert" id="tsuberr"></span></div>
       ${manage && live ? `<div class="mgrow"><button type="button" class="btn ghost2 sm" data-subsopen="${x.subsOpen ? 0 : 1}">${x.subsOpen ? t("tour.subs.close") : t("tour.subs.reopen")}</button><div id="tsubpick"></div></div>` : ""}
       ${manage ? tourPingBox(x, x.bench || x.subs.map((p) => p.bt), t("tour.discord.pingBench")) : ""}
-      ${x.subs.length ? `<ul class="tplist">${x.subs.map((p) => `<li>${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}${tdisc(x, p.bt)}<span class="muted small">${tdate(p.at)}</span>${manage && live ? `<button type="button" class="linkbtn danger" data-subrm="${esc(p.bt)}">${t("adm.remove")}</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted">${t("tour.subs.none")}</p>`}</section>
+      ${x.subs.length ? `<ul class="tplist">${x.subs.map((p) => `<li>${tdot(p.bt)}${tname(p.bt)}${regBadge(p.bt)}${tdisc(x, p.bt)}<span class="tpend"><span class="muted small">${tdate(p.at)}</span>${manage && live ? `<button type="button" class="linkbtn danger" data-subrm="${esc(p.bt)}">${t("adm.remove")}</button>` : ""}</span></li>`).join("")}</ul>` : `<p class="muted">${t("tour.subs.none")}</p>`}</section>
     ${tourSwapBox(x)}`;
   const err = $("#tsuberr"), run = async (path, body) => {
     try {

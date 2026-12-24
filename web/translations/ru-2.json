@@ -90,6 +90,7 @@
     "firstsShort": "1-х мест",
     "seedL": "посев",
     "daysShort": "дн",
+    "timerDays": "{d} дн. {time}",
     "lasted": "длился турнир",
     "path": "Путь к титулу",
     "gameN": "игра #{n}",

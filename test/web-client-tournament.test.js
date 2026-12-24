@@ -60,3 +60,13 @@ test('the rows and the columns of the tournament pages do not ask for more than 
     for (const value of columns) assert.match(value, /^minmax\(0, [\d.]+fr\)/, selector + ': ' + value);
   }
 });
+
+test('the timer to a tournament counts the days in the language of the page', async () => {
+  const c = await client();
+  const days = { ru: '5 дн. ', en: '5d ', de: '5d ', fr: '5 j ', pl: '5d ', uk: '5 дн. ', 'pt-BR': '5d ', sr: '5д ', ko: '5일 ', zh: '5 天 ' };
+  for (const [language, text] of Object.entries(days)) {
+    c.run(`lang = ${JSON.stringify(language)}`);
+    assert.equal(c.get('tcdBare')((5 * 86400 + 5 * 3600 + 114) * 1000), `${text}05:01:54`, language);
+    assert.equal(c.get('tcdBare')(114000), '00:01:54', language);
+  }
+});

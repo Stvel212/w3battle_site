@@ -3366,7 +3366,8 @@
     "Bugs & ideas",
     "What is broken on the site or bot and what to add",
     "Everything else",
-    "Navigation"
+    "Navigation",
+    "{d}d {time}"
   ],
   "locales": {
     "en": [
@@ -6736,7 +6737,8 @@
       "Bugs & ideas",
       "What is broken on the site or bot and what to add",
       "Everything else",
-      "Navigation"
+      "Navigation",
+      "{d}d {time}"
     ],
     "de": [
       "Startseite",
@@ -10105,7 +10107,8 @@
       "Fehler und Ideen",
       "Was auf der Website oder beim Bot nicht funktioniert und was ergänzt werden sollte",
       "Alles andere",
-      "Navigation"
+      "Navigation",
+      "{d}d {time}"
     ],
     "fr": [
       "Accueil",
@@ -13474,7 +13477,8 @@
       "Bugs et idées",
       "Ce qui ne marche pas sur le site ou avec le bot, et ce qu'il faudrait ajouter",
       "Tout le reste",
-      "Navigation"
+      "Navigation",
+      "{d} j {time}"
     ],
     "pl": [
       "Główna",
@@ -16843,7 +16847,8 @@
       "Błędy i pomysły",
       "Co nie działa na stronie lub w bocie i co warto dodać",
       "Wszystko inne",
-      "Nawigacja"
+      "Nawigacja",
+      "{d}d {time}"
     ],
     "uk": [
       "Головна",
@@ -20212,7 +20217,8 @@
       "Помилки та пропозиції",
       "Що зламалося на сайті чи в боті та що додати",
       "Усе інше",
-      "Навігація"
+      "Навігація",
+      "{d} дн. {time}"
     ],
     "pt-BR": [
       "Página inicial",
@@ -23581,7 +23587,8 @@
       "Erros e sugestões",
       "O que não funciona no site ou no bot e o que adicionar",
       "Todo o resto",
-      "Navegação"
+      "Navegação",
+      "{d}d {time}"
     ],
     "sr": [
       "Почетна",
@@ -26950,7 +26957,8 @@
       "Грешке и предлози",
       "Шта не ради на сајту или у боту и шта треба додати",
       "Све остало",
-      "Навигација"
+      "Навигација",
+      "{d}д {time}"
     ],
     "ko": [
       "홈",
@@ -30319,7 +30327,8 @@
       "버그와 제안",
       "사이트나 봇에서 고장 난 점과 추가하면 좋을 점",
       "그 밖의 모든 이야기",
-      "탐색"
+      "탐색",
+      "{d}일 {time}"
     ],
     "zh": [
       "首页",
@@ -33688,7 +33697,8 @@
       "错误与建议",
       "网站或机器人的故障，以及希望增加的内容",
       "其他一切话题",
-      "导航"
+      "导航",
+      "{d} 天 {time}"
     ]
   }
 }

@@ -370,8 +370,14 @@ a.tchip:hover {
 .tplist li .muted {
   margin-left: auto;
 }
-/* Where the page is narrow, what does not fit goes to the next line of the row, a button to its right end: a long name
-   used to push the buttons out of a phone's screen, and under the chat of the pick room on a small computer. */
+/* The end of a row: a button and the date or the state before it. On a computer they stand in the row as if the span
+   were not there. */
+.tpend {
+  display: contents;
+}
+/* Where the page is narrow, what does not fit goes to the next line of the row, its end as one: a long name used to push
+   the buttons out of a phone's screen, and under the chat of the pick room on a small computer. On a phone the end always
+   stands on the next line, so that every row is the same: who it is, and under that the rest. */
 @media (max-width: 1300px) {
   .tplist {
     grid-template-columns: minmax(0, 1fr);
@@ -379,17 +385,12 @@ a.tchip:hover {
   .tplist li {
     flex-wrap: wrap;
   }
-  .tdraft .tplist li > .btn {
+  .tpend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin-left: auto;
   }
-}
-/* The date of an application and its button go to the next line together. On a phone they always stand there, so that
-   every row is the same: who it is, and under that when and the button. */
-.tpend {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
 }
 @media (max-width: 560px) {
   .tplist li {

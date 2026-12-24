@@ -35,6 +35,16 @@ const cell = (k) => {
   const n = Number(k);
   return Number.isFinite(n) ? n : k;
 };
+// A whole table by its first column, { AHtc: { alias: 'AHtc', DataA1: 175, … }, … }: the game's
+// own tables and an optimized map's alike.
+export function slkTable(text) {
+  const out = {};
+  for (const r of sylk(text)) {
+    const row = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, cell(v)])), id = Object.values(row)[0];
+    if (id != null) out[id] = row;
+  }
+  return out;
+}
 // [id] sections of key=value lines.
 function sections(text) {
   const out = {};

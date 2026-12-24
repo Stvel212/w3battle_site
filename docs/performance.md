@@ -130,6 +130,14 @@ so a fast connection hides what a slow one shows.
 - **A request one page makes many times must not search a whole table.** Each of the matches opened with the match
   history looked through all of them for one not yet rated: 13,500 of the 33,700 such searches a day, and those were
   the largest load the database had.
+- **What stands on one page asks for its data on that page only, and only for a visitor who may have it.** The New Year
+  game stands on the home page for players who are signed in, but until December 2026 its module asked for the records
+  on every page: twice at opening, every 30 seconds after, at every return to the window. Whoever was not signed in got
+  401 and an error in the console each time; for the others the database was read with nowhere to show the answer. Now
+  one test stands before the request (`refresh()` in `web/modules/49-winter-drop.js`): the tab is looked at, the home
+  page is open, the visitor is signed in. Where it fails the timer is not set again. And the game is drawn with the
+  page, the lines of its records kept unseen (`.drop-waiting`): while it waited for them to be drawn at all, it pushed
+  the chat down in a tall window (CLS 0.11 at 1920x1300, 0.19 at 1366x1400).
 - **Pages that work over the whole history** (matches, ladder, statistics): anything done per game must be linear,
   a lookup in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
   remembered per list), and only for a block that is on the page.
@@ -163,6 +171,12 @@ so a fast connection hides what a slow one shows.
   Check at 360 and 390 px with the details open, in Russian and German too:
   `document.scrollingElement.scrollWidth` equals the width set in the device toolbar (not `innerWidth`: on a phone it
   grows with a page that is too wide).
+- **A font file the browser refuses is downloaded all the same.** For a month every race page fetched 62 KB of
+  `friz-quadrata-ctt.ttf` and drew no letter with it: its character map pointed to a glyph the file does not have.
+  After adding a font open a page that uses it and look at `[...document.fonts].map((f) => f.family + " " + f.status)`:
+  no `error`. A file with one alphabet only gets its `unicode-range`, so that pages without such letters do not ask for it.
+  Text that is laid out and not seen asks for its fonts too (`visibility: hidden`, as the page is while the new design
+  loads: two words of the classic header cost every page 51 KB); with `display: none` it does not.
 - Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
   laid out anew every frame.
 

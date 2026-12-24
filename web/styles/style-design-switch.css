@@ -4,6 +4,9 @@
 html.new-design-loading { background:#101116; }
 html.new-design-loading[data-design-theme=light] { background:#f6f5f7; }
 html.new-design-loading body { visibility:hidden; }
+/* The classic header is laid out meanwhile, unseen. On a wide screen it goes without the two words the new design does
+   not show there: laid out, they had every page fetch 51 KB of fonts. */
+@media(min-width:761px){html.new-design-loading :is(.top .brand b,#nav .nglabel) { display:none; }}
 .new-design .design-switch { flex:none; max-width:94px; }
 @media(min-width:1200px){
  html.d2:not(.new-design) .classic-design-controls { display:grid; grid-template-columns:38px minmax(0,1fr) 50px; align-items:center; gap:6px; flex:0 0 100%; width:100%; margin-top:8px; padding:8px 0; position:relative; z-index:2; background:var(--bg,#1b1c20); border-radius:10px; }

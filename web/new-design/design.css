@@ -376,6 +376,8 @@ html.d2 .drop-sidebar h3 { margin:0 0 16px; font:750 11px/1.4 system-ui,sans-ser
 .drop-history li span { font-size:11px; color:#959caf; }
 .drop-history li b { font:800 23px/1 var(--f-body); color:#f2f3f8; }
 .drop-history .drop-empty { color:#9499ac; font-size:12px; padding:0; }
+/* The results are on their way: rounds like those to come keep the lines' places, unseen (stats() in web/modules/49-winter-drop.js). */
+.drop-waiting :is(.drop-record p,.drop-personal span,.drop-history li > *) { visibility:hidden; }
 .drop-controls { margin:13px 0 0; color:#81889e; font:11px/1.5 system-ui,sans-serif; }
 .drop-announcement { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .drop-personal { display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; padding:18px 22px; background:var(--drop-card); border:1px solid var(--line); border-radius:18px; }

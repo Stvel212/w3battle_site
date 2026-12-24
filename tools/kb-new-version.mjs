@@ -12,7 +12,8 @@
 //   <version>  the name it gets, as "1.59b" or "1.59a fix6"
 //   --from     the version it is compared with (default: the current one)
 //   --game     the local Warcraft III installation (default D:/Warcraft III), for each
-//              magic level's spells, the bonus heroes' skills and the game's own icons
+//              magic level's spells, the bonus heroes' skills, the game's own icons and
+//              the numbers in the texts
 //   --refs     the folder with the reference maps tools/kb-map-versions.mjs reads
 //              (SurvivalChaosReborn_v1.59.w3x, 5473_SurvivalChaosReborn_v1.59a_fix5.w3x,
 //              SurvivalChaosReborn v1.57h.w3x); default: the new map's folder
@@ -25,6 +26,7 @@ import { openMpq } from './mpq.mjs';
 import { buildChangelog } from './kb-changelogs.mjs';
 import { addVersions, addChangelogs } from './kb-versions-list.mjs';
 import { addBaseAttack } from './kb-hero-attack.mjs';
+import { forgetCodes } from './kb-text-numbers.mjs';
 import { wikiCheck } from './kb-wiki-check.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -173,14 +175,15 @@ async function structureOf(dir, mapFile, prevFile) {
 
 const game = gameArg || 'D:/Warcraft III', refsDir = refsArg || path.dirname(path.resolve(mapFile));
 const refs = await loadRefs(refsDir);
+const slashed = (dir) => path.relative(root, dir).split(path.sep).join('/');
 const run = (tool, ...a) => (console.log(`\n${tool}`), execFileSync(process.execPath, [path.join(root, 'tools', tool), ...a], { stdio: 'inherit', cwd: root }));
 // One version from its map, as the other map-built versions are: the races, then what
 // they got after their build, for this one alone: each magic level's spells, the units
-// bonuses bring and the bonus heroes' skills and items, the game's own icons last,
-// the heroes' base attack.
+// bonuses bring and the bonus heroes' skills and items, the game's own icons, the
+// numbers in every text those left (last: they all copy texts), the heroes' base attack.
 async function build(name, mapFile, races) {
   const built = await buildVersion(name, mapFile, races, refs), dir = dirOf(name);
-  const only = ['--only', path.relative(root, dir).split(path.sep).join('/'), path.basename(mapFile)], mapDir = path.dirname(mapFile);
+  const only = ['--only', slashed(dir), path.basename(mapFile)], mapDir = path.dirname(mapFile);
   if (existsSync(game)) {
     run('kb-magic-spells.mjs', mapDir, game, ...only);
     // kb-bonus-units.mjs is kept outside the repository.
@@ -193,7 +196,8 @@ async function build(name, mapFile, races) {
     // The units unique bonuses bring, named in their buildings' abilities (the Golden Gargantuan).
     existsSync(path.join(root, 'tools/kb-bonus-units.mjs')) && run('kb-bonus-units.mjs', mapDir, game, ...only, '--unique');
     run('kb-game-icons.mjs', game, mapDir, ...only);
-  } else console.log(`\nNo Warcraft III at ${game} (--game <dir>): magic spells, bonus units and heroes and the game's icons left out.`);
+    run('kb-text-numbers.mjs', mapDir, game, ...only);
+  } else console.log(`\nNo Warcraft III at ${game} (--game <dir>): magic spells, bonus units and heroes, the game's icons and the numbers in the texts left out.`);
   for (const f of (await fs.readdir(dir)).filter((f) => f.endsWith('.json') && f !== 'index.json')) {
     const file = path.join(dir, f), p = JSON.parse(await fs.readFile(file, 'utf8'));
     if (p.data?.heroes?.length) addBaseAttack(p.data.heroes, false), await fs.writeFile(file, JSON.stringify(p));
@@ -228,6 +232,7 @@ if (temp) {
   await fs.rename(path.join(dir, 'img', cl.name + '.webp'), path.join(dir, 'img', name + '.webp'));
   await fs.rm(path.join(dir, cl.name + '.json'));
   await fs.rm(dirOf(temp), { recursive: true });
+  forgetCodes(slashed(dirOf(temp)));
   cl = { ...cl, name };
 }
 await addChangelogs([cl.name]);

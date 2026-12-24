@@ -2643,7 +2643,7 @@ html.d2.new-design[data-page=ladder] #sbody:empty { display:none; }
 .season-leader:hover { border-color:var(--podium-color); text-decoration:none; }
 .season-leader-place { display:flex; align-items:center; gap:10px; color:var(--podium-color); font:750 11px/1.4 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.06em; }
 .season-leader-name { display:flex; align-items:center; gap:10px; min-width:0; }
-.season-leader-name > b { min-width:0; overflow-wrap:anywhere; font:750 16px/1.4 system-ui,sans-serif; }
+.season-leader-name > b { min-width:0; min-height:1.51em; overflow-wrap:anywhere; font:750 16px/1.4 system-ui,sans-serif; }
 .season-leader-score { display:flex; align-items:baseline; gap:8px; }
 .season-leader-score b { color:var(--podium-color); font:800 35px/1 var(--f-body); }
 .season-leader-score > span,.season-leader-stats { color:var(--preview-muted,#9da3b8); font:11px/1.6 system-ui,sans-serif; }

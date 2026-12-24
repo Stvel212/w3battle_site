@@ -85,6 +85,8 @@ tr.sep-row td {
 .pod b {
   font: 700 1.1rem/1.2 var(--f-display);
   overflow-wrap: anywhere;
+  /* A line with a flag in it: 1 px taller than one without, and so than the waiting one. */
+  min-height: 1.27em;
 }
 /* Most names take two lines there: both are kept for each, or the steps come out uneven and the table under them moves. */
 @media (max-width: 560px) {

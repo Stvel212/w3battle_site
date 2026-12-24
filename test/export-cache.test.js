@@ -1,18 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
-import { environment, request } from "./helpers.js";
+import { edgeCache, environment, request } from "./helpers.js";
 
-// The edge cache as the runtime gives it: responses by URL.
-function edgeCache(t) {
-  const store = new Map(), previous = globalThis.caches;
-  globalThis.caches = { default: {
-    match: async (key) => store.get(key.url)?.clone(),
-    put: async (key, response) => { store.set(key.url, response); },
-  } };
-  t.after(() => { globalThis.caches = previous; });
-  return store;
-}
+// How many documents of the export the edge has.
+const documents = (store) => [...store.keys()].filter((url) => url.includes("/shared-answers/exports/")).length;
 // A W3Champions game of the given day, by its number.
 const game = (e, day, number) => e.db.exec(`INSERT INTO matches(id,map_version,map_name,ranked) VALUES('w${number}','1.59a','Survival Chaos Reborn',1);
   INSERT INTO w3c_imports(w3c_id,match_id,number,started_at,ended_at,imported_at)
@@ -26,20 +18,44 @@ test("the export of today or yesterday is read once per revision and never serve
   Date.now = () => now;
   t.after(() => { Date.now = clock; });
   for (const day of [utcDay(now), utcDay(now - 86400000)]) {
-    const path = `/exports/daily/${day}.json`, before = store.size, first = day === utcDay(now) ? 1 : 3;
+    const path = `/exports/daily/${day}.json`, before = documents(store), first = day === utcDay(now) ? 1 : 3;
     game(e, day, first);
     assert.deepEqual(await numbers(e, path), [first]);
-    assert.equal(store.size, before + 1);
+    assert.equal(documents(store), before + 1);
     // Served from the cache: a change no trigger counts waits for the cache to expire...
     e.db.exec("UPDATE ranked_maps SET name=name||' (old)' WHERE name='Survival Chaos Reborn'");
     assert.deepEqual(await numbers(e, path), [first]);
-    assert.equal(store.size, before + 1);
+    assert.equal(documents(store), before + 1);
     e.db.exec("UPDATE ranked_maps SET name='Survival Chaos Reborn' WHERE name='Survival Chaos Reborn (old)'");
     // ...while a counted write moves the revision and the next read sees it.
     game(e, day, first + 1);
     assert.deepEqual(await numbers(e, path), [first, first + 1]);
-    assert.equal(store.size, before + 2);
+    assert.equal(documents(store), before + 2);
   }
+});
+
+test("who asks after a write does not wait for, or get, the answer of a read begun before it", async (t) => {
+  edgeCache(t);
+  const e = await environment(t), path = "/exports/daily/2026-11-01.json", prepare = e.DB.prepare;
+  let end, reads = 0;
+  const held = new Promise((done) => { end = done; });
+  e.DB.prepare = (sql) => {
+    const statement = prepare(sql);
+    return !/selected AS/.test(sql) || reads++ ? statement : { bind: (...values) => ({ all: async () => {
+      const read = await statement.bind(...values).all();
+      await held;
+      return read;
+    } }) };
+  };
+  game(e, "2026-11-01", 1);
+  const before = numbers(e, path);
+  while (!reads) await new Promise((done) => setImmediate(done));
+  game(e, "2026-11-01", 2);
+  const asked = performance.now();
+  assert.deepEqual(await numbers(e, path), [1, 2]);
+  assert.ok(performance.now() - asked < 5000, "it does not wait the first one out");
+  end();
+  assert.deepEqual(await before, [1]);
 });
 
 test("without a bucket to keep them in, an older day's export follows the revision like the newest", async (t) => {
@@ -61,7 +77,7 @@ test("the site's view of a day is kept at the edge by revision, made from the on
   game(e, day, 1);
   const view = async () => (await worker.fetch(request(`/exports/daily/${day}.json?view=site`), e)).json();
   assert.equal((await view()).view, "site");
-  assert.equal(store.size, 2, "the whole document and its view");
+  assert.equal(documents(store), 2, "the whole document and its view");
   assert.deepEqual(await numbers(e, `/exports/daily/${day}.json`), [1]);
   await view();
   assert.equal(dayReads, 1);

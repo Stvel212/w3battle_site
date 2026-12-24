@@ -102,8 +102,8 @@ export async function refreshHomeFacts(bucket, read, now = Date.now()) {
 }
 
 // The answer as the sweep left it, however long ago: numbers some minutes behind are right for this place.
-export const homeFactsAnswer = (bucket) => shared("/v1/home-facts", 60, async () => {
+export const homeFactsAnswer = (bucket, ctx) => shared("/v1/home-facts", 60, async () => {
   const object = await bucket?.get(answerKey);
   if (!object) throw new ApiError(503, "home_facts_not_ready");
   return object.text();
-});
+}, ctx);

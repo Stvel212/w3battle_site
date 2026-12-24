@@ -69,7 +69,7 @@ export async function refreshActivity(db, bucket, now = Date.now()) {
   await bucket.put(kept, JSON.stringify(await gameActivity(db,now,bucket)),
     { httpMetadata: { contentType: 'application/json' }, customMetadata: { readAt: String(now) } });
 }
-export const activityAnswer = (db, bucket) => shared('/v1/activity-w3battle-v6/'+activityDate(Date.now()), 15, async () => {
+export const activityAnswer = (db, bucket, ctx) => shared('/v1/activity-w3battle-v6/'+activityDate(Date.now()), 15, async () => {
   const cached=bucket?.get&&await optionalRead(1000,async()=>{
     const object=await bucket.get(kept);
     const readAt=Number(object?.customMetadata?.readAt);
@@ -83,4 +83,4 @@ export const activityAnswer = (db, bucket) => shared('/v1/activity-w3battle-v6/'
   // Standalone instances without shared storage compute their own history on demand.
   const cacheOnly=!!(bucket?.get||globalThis.caches?.default);
   return JSON.stringify(await gameActivity(db,Date.now(),bucket,{cacheOnly}));
-});
+}, ctx);

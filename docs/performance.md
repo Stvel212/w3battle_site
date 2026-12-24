@@ -85,6 +85,21 @@ so a fast connection hides what a slow one shows.
   documents) and answers with a few hundred bytes. A number over the history that a page needs at open is counted there
   the same way. The history is loaded by the pages that show games, and elsewhere on the visitor's action: the
   first player's card under the mouse (`hoverCard`), a game's number typed in the search (`palette`).
+- **What is read whole and is alike for every visitor goes through `shared()`** (`src/edge-cache.js`): the ranking, the
+  season's table, the days of the history, the search for matches not yet rated. The answer is kept for its seconds,
+  and whoever asks while it is being read waits for that one read. The database runs one statement at a time and
+  refuses everybody for seconds when too much is asked of it ("D1 DB is overloaded"). Eight pages of the ladder and the
+  match history opened together did that until December 2026: each read all of these for itself, and half of the visits
+  lost data to 503. Right before its heavy statement, after its light ones, such a read awaits `alone()`: visitors come
+  some 10-30 ms apart, to different instances of the Worker, and for that moment the instances do not see each other's
+  reads; without it the season's table was still read twice. Pass `shared()` the request's `ctx`: the read is then
+  finished for the others even if its own visitor leaves. What every request has to do, such as deciding the custom
+  games whose minute is over before the index of the days, comes before `shared()`: with a kept answer nothing of the
+  read is run. Count what a page costs in milliseconds of the database, times the visitors of one moment:
+  `npx wrangler d1 insights w3rank-production` has them by statement.
+- **A request one page makes many times must not search a whole table.** Each of the matches opened with the match
+  history looked through all of them for one not yet rated: 13,500 of the 33,700 such searches a day, and those were
+  the largest load the database had.
 - **Pages that work over the whole history** (matches, ladder, statistics): anything done per game must be linear,
   a lookup in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
   remembered per list), and only for a block that is on the page.
@@ -111,6 +126,13 @@ so a fast connection hides what a slow one shows.
 - PageSpeed's "unused CSS 74 KiB" and "unused JavaScript 209 KiB" are other pages' rules and code, not dead
   weight (the home page uses 68 KB of the 401 KB sheet). They stay until code is loaded by page, which means
   rewriting how the modules share one scope. They do not lower the score.
+- **Nothing is wider than a phone's screen.** The page does not scroll sideways (`overflow-x: clip` on the body), so
+  what sticks out is lost: until December 2026 that was a table's last column, a spell's mana and an edit button. A
+  grid column that holds a chart or a table is `minmax(0, 1fr)`: a chart asks for up to 480 px, and scrolls inside
+  its own frame only when the column does not grow with it. A row of controls or figures has `flex-wrap: wrap`.
+  Check at 360 and 390 px with the details open, in Russian and German too:
+  `document.scrollingElement.scrollWidth` equals the width set in the device toolbar (not `innerWidth`: on a phone it
+  grows with a page that is too wide).
 - Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
   laid out anew every frame.
 
@@ -155,7 +177,8 @@ draws it.
 ## Before a deploy
 
 1. `npm run build`, then `npm test`.
-2. Open the changed page directly at 412, 800, 1366 and 1920 px: nothing moves once shown, the console is clean.
+2. Open the changed page directly at 360, 412, 800, 1366 and 1920 px: nothing moves once shown, nothing is wider than
+   a phone's screen (section 5), the console is clean.
    Look at it in the new design's light theme too (the palette button in the header).
 3. After the deploy run https://pagespeed.web.dev for the home page, phone and computer, and compare with the
    baseline above. One run can differ by a few points; a live stream on the home page changes the result.

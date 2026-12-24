@@ -23,10 +23,11 @@ async function kbRace(code, ver = "") {
 // Map tooltips carry a small subset of HTML: line breaks, rules and colored spans.
 // Everything else is escaped. The numbers are put in the texts as the data is built (tools/kb-text-numbers.mjs);
 // one nobody knows is still named there (<ACs8,Dur1>, <AHtc,DataC1,%> for a share in percent) and becomes an ellipsis.
+// The end of a colour the map closed twice ("|r") shows nothing, as in the game.
 // Changelogs also mark what was removed or added: <span class="diff removed|added">.
 const W3_TOKEN = /<br\s*\/?>|<hr\s*\/?>|<span class="w3-colored" style="color:\s*#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?;?">|<span class="diff (added|removed)">|<span class="w3-size" style="font-size:(\d{1,2})px;">|(<span class="w3-bold">)|<\/span>|<[!-;=?-~]{4},[A-Za-z0-9]+(?:,%)?>/gi;
 function fmtW3(s) {
-  s = String(s ?? "");
+  s = String(s ?? "").replace(/\|r/gi, "");
   let out = "", open = 0, last = 0, afterBr = !1;
   // The two spaces after a line break indent the lines under an ability, as in the game: kept as non-breaking spaces.
   const seg = (x) => esc(afterBr ? x.replace(/^ {2,}/, (sp) => "\u00a0".repeat(sp.length)) : x);
@@ -47,7 +48,7 @@ function fmtW3(s) {
   }
   return out + seg(s.slice(last)) + "</span>".repeat(open);
 }
-const w3Plain = (s) => String(s ?? "").replace(/<[!-;=?-~]{4},[A-Za-z0-9]+(?:,%)?>/g, "…").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+const w3Plain = (s) => String(s ?? "").replace(/\|r/gi, "").replace(/<[!-;=?-~]{4},[A-Za-z0-9]+(?:,%)?>/g, "…").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 const kbName = (o) => w3Plain(o && o.name).replace(/\s*-?\s*\[(?:Level \d+|[^\]]{1,3})\]\s*$/i, "").replace(/\s*\[[^\]]{1,3}\]\s*$/, "").trim() || (o && o.id) || "";
 const kbKey = (o) => o && typeof o.hotkey === "string" && /^[A-Z]$/i.test(o.hotkey.trim()) ? o.hotkey.trim().toUpperCase() : "";
 function kbIconId(pack, id) {

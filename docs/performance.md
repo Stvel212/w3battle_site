@@ -110,9 +110,10 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   ones. The two sets stand under conditions that exclude each other (`pointer: coarse`), because `document.fonts.load`
   asks for every file that fits a letter. Files by weight are lighter for the processor than the one file for all
   weights that Google sent until December 2026, 74 KB for any page and 65 on a phone: a browser prepares that one anew
-  for every size and weight. With the files by weight the home page's blocking time on a computer is 319 ms, with
-  Google's one it was 443 (19 loads each in turn, the processor slowed 2.2 times); in Russian, which takes eight
-  files, 385 and 404 (18 loads each).
+  for every size and weight. On a computer the home page takes 40-50 ms less of layout with them (119 pairs of loads in
+  turn, the processor counted 2.2 times slower), and its blocking time has not grown; on a phone neither differs. Such
+  builds have to be compared inside pairs of loads and over many of them: by the first 19 pairs the blocking time was
+  shorter by 124 ms, by all 69 in that language by 43.
 - **The main font is asked for when the page has been drawn for the first time** (`mainFont()`, called in
   `web/modules/99-boot-00.js`). Preloaded with the page, its three Latin files took the line from the first frame: on
   a phone at 1.6 Mbit/s that frame came 0.28 s later, and so did the largest picture. Asked for when the code starts,

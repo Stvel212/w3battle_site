@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { client, modules } from './web-client-helpers.js';
 
 test('the main font is named once, when all of its files are here', async () => {
-  const open=async (lang,{design='classic',wide=true,fonts=true}={})=>{
-    const page={root:{dataset:{fonts:'wait'},classList:{contains:name=>name==='new-design'&&design==='new'}},files:[]};
-    await modules(['00-font-loading.js'],{lang,matchMedia:()=>({matches:wide}),setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
+  const open=async (lang,{design='classic',wide=true,fonts=true,held=null}={})=>{
+    const page={held,root:{dataset:{fonts:'wait'},classList:{contains:name=>name==='new-design'&&design==='new'}},files:[]};
+    const code=await modules(['00-font-loading.js'],{lang,store:{get:()=>page.held,set:(_,value)=>{page.held=value;}},matchMedia:()=>({matches:wide}),setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
       document:{documentElement:page.root,
         fonts:fonts&&{load:(font,text)=>new Promise((come,fail)=>page.files.push({font,text,come,fail}))}}});
-    return page;
+    page.before=page.files.length;code.get('mainFont')();return page;
   };
   const settled=()=>new Promise(resolve=>setImmediate(resolve));
   for(const [lang,...letters] of [['ru','a','я'],['uk','a','я'],['sr','a','я'],['pl','a','ł'],['en','a'],['de','a']]) {
@@ -17,10 +17,13 @@ test('the main font is named once, when all of its files are here', async () => 
       ['400','500','600','700'].flatMap(weight=>letters.map(text=>weight+' 16px "W3Battle Sans" '+text)),lang);
     assert.equal(page.root.dataset.fonts,'wait');
     page.files.slice(1).forEach(file=>file.come());await settled();assert.equal(page.root.dataset.fonts,'wait');
-    page.files[0].come();await settled();assert.equal('fonts' in page.root.dataset,false);
+    assert.equal(page.before,0,'nothing is asked for before the page is drawn');assert.equal(page.held,null);
+    page.files[0].come();await settled();assert.equal('fonts' in page.root.dataset,false);assert.ok(page.held);
   }
+  const again=await open('ru',{held:'1'});
+  assert.equal(again.before,8,'a visitor who holds the files is not shown the stand-in first');assert.equal(again.files.length,8,'and asks once');
   const broken=await open('ru');
-  broken.files[0].fail(Error('no file'));await settled();assert.equal('fonts' in broken.root.dataset,false);
+  broken.files[0].fail(Error('no file'));await settled();assert.equal('fonts' in broken.root.dataset,false);assert.equal(broken.held,null);
   const slow=await open('uk');
   assert.equal(slow.ms,3000);slow.late();assert.equal('fonts' in slow.root.dataset,false);
   for(const without of [{design:'new'},{wide:false}]) {

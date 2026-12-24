@@ -101,17 +101,24 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   in two for a moment (CLS 0.036). And the page is laid out anew for every file that comes: 240-330 ms of the
   processor for the five or six files of the home page one after another, 100-110 ms for all of them at once. After
   three seconds the page takes what has come.
-- **Every weight on a page is a file more: 19 KB for Latin letters, 14 for Cyrillic.** Text uses 400, 600 and 700; 500
-  is the classic design's menu, its table heads and the statistics of both designs. A weight used for a moment is
-  loaded all the same: the new design's menu was laid out in the classic one's 500 before its own code came, and 20-34
-  KB were loaded for nothing (`html.d2.new-design .nav a`). A new weight that every page has goes into the list in
-  `00-font-loading.js` as well, or its file comes by itself after the others. Files by weight are lighter for the
-  processor than the one file for all weights that Google sent until December 2026, 74 KB for any page: a browser
-  prepares that one anew for every size and weight. With the files by weight the home page's blocking time on a
-  computer is 319 ms, with Google's one it was 443 (19 loads each in turn, the processor slowed 2.2 times); in
-  Russian, which takes eight files, 385 and 404 (18 loads each).
-- **The main font is not preloaded.** Asked for with the page, its three Latin files took the line from the first
-  frame: on a phone at 1.6 Mbit/s that frame came 0.28 s later, and so did the largest picture.
+- **Every weight on a page is a file more: 19 KB for Latin letters and 14 for Cyrillic, 14 and 10 on a phone.** Text
+  uses 400, 600 and 700; 500 is the classic design's menu, its table heads and the statistics of both designs. A
+  weight used for a moment is loaded all the same: the new design's menu was laid out in the classic one's 500 before
+  its own code came, and 20-34 KB were loaded for nothing (`html.d2.new-design .nav a`). A new weight that every page
+  has goes into the list in `00-font-loading.js` as well, or its file comes by itself after the others. Phones have
+  files of their own, without the hints by which Windows fits letters to its pixels: Google too sent phones lighter
+  ones. The two sets stand under conditions that exclude each other (`pointer: coarse`), because `document.fonts.load`
+  asks for every file that fits a letter. Files by weight are lighter for the processor than the one file for all
+  weights that Google sent until December 2026, 74 KB for any page and 65 on a phone: a browser prepares that one anew
+  for every size and weight. With the files by weight the home page's blocking time on a computer is 319 ms, with
+  Google's one it was 443 (19 loads each in turn, the processor slowed 2.2 times); in Russian, which takes eight
+  files, 385 and 404 (18 loads each).
+- **The main font is asked for when the page has been drawn for the first time** (`mainFont()`, called in
+  `web/modules/99-boot-00.js`). Preloaded with the page, its three Latin files took the line from the first frame: on
+  a phone at 1.6 Mbit/s that frame came 0.28 s later, and so did the largest picture. Asked for when the code starts,
+  the files share the line with the answers that the first drawing waits for: `/chat/users` took 435 ms there in place
+  of 351. A visitor who has been here holds the files: for them the font is asked for at once (`w3battle:main-font` in
+  the browser's storage), and it is there before the first drawing.
 - **An `<input>` without a width of its own changes it with the font.** The browser counts it from the font's measures:
   a field for MMR on the statistics was 80 px wide in the stand-in and 63 px in the main font, and its row broke in
   three lines, then in two. Write the width down (`.smmr input`).
@@ -157,11 +164,12 @@ so a fast connection hides what a slow one shows.
   (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an
   element that is not yet in the page is loaded at once all the same.
 - WebP for photos and art, small avatars at the size they are drawn (128 px, not 300 px PNG).
-- **The site's icon is a light file**, 13 KB (`tools/tab-icon.mjs`): one with the sizes of a computer's tabs, one of
+- **The site's icon is a light file** (`tools/tab-icon.mjs`): 4 KB with the sizes of a computer's tabs, and 5 KB of
   192 px, which Android asks for. Browsers ask for the icon at the page's `load` event, and it goes before the
   scripts. On a phone the home page has that event before its code comes, because the code waits for the first frame:
-  the former icon, 86 KB and 52 on the way, would have kept the code back by a quarter of a second at 1.6 Mbit/s. As
-  long as the page had Google's style sheet, the wait for it put the event off and hid this.
+  the former icon, 86 KB and 52 on the way, would have kept the code back by a quarter of a second at 1.6 Mbit/s, the
+  light one takes 0.02 s. As long as the page had Google's style sheet, the wait for it mostly put the event off and
+  hid this.
 - **A picture seen in part is cut to that part.** The top of the new design's home page shows 64% of its landscape's
   width on a computer and less than half on a phone, and its New Year archer is 447 px wide at most. Until December 2026
   everybody was sent both drawings whole, as PNGs of 2.9 and 1.6 MB: at 1.6 Mbit/s the page had loaded after 29

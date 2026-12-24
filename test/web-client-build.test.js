@@ -18,10 +18,10 @@ test('production build uses original content-addressed artwork and external scri
   assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/i);
   // The site's icon is asked for before the home page's code has come to a phone: it stays light.
   const icons=[...html.matchAll(/<link rel="icon" href="([^"]+)" sizes="([^"]+)"/g)];
-  assert.deepEqual(icons.map(([,,sizes])=>sizes),['16x16 20x20 24x24 32x32 40x40 48x48 64x64','192x192']);
+  assert.deepEqual(icons.map(([,,sizes])=>sizes),['16x16 20x20 24x24 32x32','192x192']);
   for(const [,href] of icons) {
     const {size}=await fs.stat(new URL('public'+href,root));
-    assert.ok(size<20000,href+' is '+size+' bytes');
+    assert.ok(size<6000,href+' is '+size+' bytes');
   }
   // Nothing from another site at page open: the fonts too are the site's own.
   assert.doesNotMatch(html,/\s(?:src|href)=["']?(?:https?:)?\/\/|googleapis|gstatic/);
@@ -102,19 +102,28 @@ test("the light theme's rules outweigh the skins' and its colours are readable a
 });
 test('the main font is the site\'s own: a file a weight and a set of letters, the licence beside them', async () => {
   const css=await fs.readFile(new URL('web/styles/style-d2-0.css',root),'utf8');
-  const rules=css.match(/@font-face \{[^}]+"W3Battle Sans"[^}]+\}/g), folders=new Set(), files=new Set();
-  for(const rule of rules) {
-    const [,folder,weight,set]=rule.match(/src: url\((\/assets\/fonts\/w3battle-sans-v\d+\/)(\d+)-([a-z-]+)\.woff2\) format\("woff2"\);/);
-    assert.match(rule,new RegExp('font-weight: '+weight+';'));
-    assert.match(rule,/font-display: swap;/);
-    // A letter named here and missing in the file, or the other way round, is drawn by another font.
-    assert.equal(rule.match(/unicode-range: ([^;]+);/)[1],SETS[set],weight+' '+set);
-    const file=await fs.readFile(new URL('public'+folder+weight+'-'+set+'.woff2',root));
-    assert.equal(file.toString('latin1',0,4),'wOF2');
-    assert.ok(file.length<25000,weight+' '+set+' is '+file.length+' bytes');
-    folders.add(folder);files.add(weight+' '+set);
+  const named=text=>text.match(/@font-face \{[^}]+"W3Battle Sans"[^}]+\}/g), folders=new Set();
+  // Phones have files without the hints for Windows, lighter ones. The page asks for every file that fits a letter, so
+  // the two sets stand under conditions that exclude each other, and no rule stands outside them.
+  const screens=[['@media not all and (pointer: coarse) {','',25000],['@media (pointer: coarse) {','-phone',16000]];
+  assert.equal(named(css).length,24);
+  for(const [screen,ending,most] of screens) {
+    const from=css.indexOf(screen+'\n  @font-face'), files=new Set();
+    assert.ok(from>=0,screen);
+    for(const rule of named(css.slice(from,css.indexOf('\n}\n',from)))) {
+      const [,folder,weight,set,end]=rule.match(/src: url\((\/assets\/fonts\/w3battle-sans-v\d+\/)(\d+)-(latin-ext|latin|cyrillic)(-phone)?\.woff2\) format\("woff2"\);/);
+      assert.equal(end||'',ending);
+      assert.match(rule,new RegExp('font-weight: '+weight+';'));
+      assert.match(rule,/font-display: swap;/);
+      // A letter named here and missing in the file, or the other way round, is drawn by another font.
+      assert.equal(rule.match(/unicode-range: ([^;]+);/)[1],SETS[set],weight+' '+set);
+      const file=await fs.readFile(new URL('public'+folder+weight+'-'+set+ending+'.woff2',root));
+      assert.equal(file.toString('latin1',0,4),'wOF2');
+      assert.ok(file.length<most,weight+' '+set+ending+' is '+file.length+' bytes');
+      folders.add(folder);files.add(weight+' '+set);
+    }
+    assert.deepEqual([...files].sort(),['400','500','600','700'].flatMap(weight=>Object.keys(SETS).map(set=>weight+' '+set)).sort(),screen);
   }
-  assert.deepEqual([...files].sort(),['400','500','600','700'].flatMap(weight=>Object.keys(SETS).map(set=>weight+' '+set)).sort());
   assert.equal(folders.size,1);
   assert.match(await fs.readFile(new URL('public'+[...folders][0]+'OFL.txt',root),'utf8'),/Reserved Font Name "Plex"[^]+SIL OPEN FONT LICENSE Version 1\.1/);
 });

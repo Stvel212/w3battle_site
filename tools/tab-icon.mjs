@@ -1,7 +1,8 @@
 // The site's icon, out of web/img/w3battle_favicon.ico (86 KB), into public/assets:
-//   tab-icon-v1.ico    its pictures of 16 to 64 px, which browsers draw in a tab: the same pixels, packed without loss,
-//                      13 KB. Left out are the copies for screens of 16 and 256 colours.
-//   site-icon-v1.png   the one of 256 px at 192, the size that phones ask for, in 256 colours: 13 KB as well
+//   tab-icon-v1.ico     its pictures of 16 to 32 px, which browsers draw in a tab on screens of 100 to 200 %: the same
+//                       pixels, packed without loss, 4 KB. Left out are the copies for screens of 16 and 256 colours.
+//   site-icon-v1.webp   the one of 256 px at 192, the size that Android phones ask for and that a computer takes where
+//                       it draws the icon larger: 5 KB
 // Browsers keep everything under /assets/ for a year: a changed icon needs a new number in its name, here and in
 // web/index.html.
 // Usage: node tools/tab-icon.mjs
@@ -32,8 +33,9 @@ for (const picture of pictures) {
   if (!(await sharp(picture.png).ensureAlpha().raw().toBuffer()).equals(pixels)) throw new Error(`${width} px: the packed picture is another one`);
 }
 
-const small = pictures.filter(({ width }) => width <= 64);
-const large = await sharp(pictures.at(-1).png).resize(192, 192, { kernel: 'lanczos3' }).png({ palette: true, quality: 100, effort: 10 }).toBuffer();
+const small = pictures.filter(({ width }) => width <= 32);
+const large = await sharp(pictures.at(-1).png).resize(192, 192, { kernel: 'lanczos3' })
+  .webp({ quality: 90, effort: 6, smartSubsample: true }).toBuffer();
 const head = Buffer.alloc(6 + 16 * small.length);
 head.writeUInt16LE(1, 2);
 head.writeUInt16LE(small.length, 4);
@@ -47,7 +49,7 @@ small.forEach(({ width, png }, i) => {
   head.writeUInt32LE(from, at + 12);
   from += png.length;
 });
-for (const [name, file] of [['tab-icon-v1.ico', Buffer.concat([head, ...small.map(({ png }) => png)])], ['site-icon-v1.png', large]]) {
+for (const [name, file] of [['tab-icon-v1.ico', Buffer.concat([head, ...small.map(({ png }) => png)])], ['site-icon-v1.webp', large]]) {
   await fs.writeFile(path.join(root, 'public/assets', name), file);
   console.log(`${name}: ${file.length} bytes`);
 }

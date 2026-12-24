@@ -1,4 +1,6 @@
-// Cuts the site's main font out of IBM Plex Sans: one file a weight and a set of letters, at the narrow width.
+// Cuts the site's main font out of IBM Plex Sans: one file a weight and a set of letters, at the narrow width. Each comes
+// twice: with the hints by which Windows fits letters to its pixels and, for phones, which do not use them, without: a
+// quarter lighter (-phone).
 //   npm install --prefix <folder> harfbuzzjs@1.6.4 wawoff2@2.0.1      (a folder of its own: the site does not need them)
 //   node tools/build-fonts.mjs <folder> <IBMPlexSans[wdth,wght].ttf> <OFL.txt>
 // The sources are in github.com/google/fonts, ofl/ibmplexsans: version 3.201, sha256 of the font 3b031aa4216174205bd84
@@ -38,8 +40,9 @@ async function cutter(wasm, source) {
   const at = hb.malloc(source.length);
   new Uint8Array(hb.memory.buffer).set(source, at);
   const face = hb.hb_face_create(hb.hb_blob_create(at, source.length, 2, 0, 0), 0);
-  return (letters, weight) => {
+  return (letters, weight, hints) => {
     const input = hb.hb_subset_input_create_or_fail();
+    if (!hints) hb.hb_subset_input_set_flags(input, 1); // HB_SUBSET_FLAGS_NO_HINTING
     const wanted = hb.hb_subset_input_unicode_set(input), features = hb.hb_subset_input_set(input, 6);
     for (const letter of letters) hb.hb_set_add(wanted, letter);
     hb.hb_set_clear(features);
@@ -137,12 +140,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const cut = await cutter(await fs.readFile(library.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm')), source);
   await fs.mkdir(OUT, { recursive: true });
   await fs.copyFile(licence, path.join(OUT, 'OFL.txt'));
-  for (const weight of Object.keys(WEIGHTS)) for (const [set, letters] of Object.entries(SETS)) {
+  for (const weight of Object.keys(WEIGHTS)) for (const [set, letters] of Object.entries(SETS)) for (const ending of ['', '-phone']) {
     const list = points(letters);
-    const bare = cut(list, +weight), has = lettersOf(unpack(bare).get('cmap')), missing = list.filter(letter => !has.has(letter));
+    const bare = cut(list, +weight, !ending), has = lettersOf(unpack(bare).get('cmap')), missing = list.filter(letter => !has.has(letter));
     if (missing.length) throw new Error(`${set}: the source has no ${missing.map(letter => 'U+' + letter.toString(16)).join(' ')}`);
     const font = Buffer.from(await compress(rename(bare, names, weight)));
-    await fs.writeFile(path.join(OUT, `${weight}-${set}.woff2`), font);
-    console.log(`${weight}-${set}.woff2`.padEnd(22), font.length);
+    const name = `${weight}-${set}${ending}.woff2`;
+    await fs.writeFile(path.join(OUT, name), font);
+    console.log(name.padEnd(28), font.length);
   }
 }

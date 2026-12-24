@@ -9,7 +9,8 @@
     // The weights every page has. 500 is one of them in the classic design's menu, which a phone keeps closed; where
     // else a text has it, its file comes by itself.
     const menu = !root.classList.contains('new-design') && matchMedia('(min-width: 761px)').matches;
-    const letters = ['ru', 'uk', 'sr'].includes(lang) ? ['a', '\u044f'] : ['a'];
+    // A letter from each file the language needs of a weight: Cyrillic ones have theirs, Polish has one for its own.
+    const letters = ['a', { ru: '\u044f', uk: '\u044f', sr: '\u044f', pl: '\u0142' }[lang]].filter(Boolean);
     Promise.all((menu ? [400, 500, 600, 700] : [400, 600, 700]).flatMap((weight) => letters.map((text) =>
       document.fonts.load(`${weight} 16px "W3Battle Sans"`, text)))).then(ready, ready);
     // On a very slow line the page takes what has come.

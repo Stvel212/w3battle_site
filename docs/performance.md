@@ -86,30 +86,32 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 
   `min-height: calc(100vh / var(--z))` is shorter and was not taken: every page that fits its window would get a
   scroll of the footer's height. For any other length in `vh` in the old design keep the same shrinking in mind.
-- **The main font arrives after the page is drawn, and until then a stand-in of the same width holds its place.**
-  The font is `W3Battle Sans`: IBM Plex Sans at its narrow width, cut by `tools/build-fonts.mjs` and, since December
-  2026, served by the site itself. The page names it when its files are here (`data-fonts` in `web/index.html`,
+- **The main font arrives after the page is drawn, and until then a stand-in of the same width holds its place.** The
+  font is `W3Battle Sans`: IBM Plex Sans at its narrow width, cut by `tools/build-fonts.mjs` and, since December 2026,
+  served by the site itself. The page names it when its files are here (`data-fonts` in `web/index.html`,
   `web/modules/00-font-loading.js`). Before that the text is set in `Plex Stand-in` (`web/styles/style-d2-0.css`): the
   visitor's own Arial or Roboto, scaled to the main font's width and line height, so that lines break where they will
   break. Six pages in four languages at 19 widths: the shifts add up to 11.0 without the stand-in and to 1.4 with it.
   Name the font by `var(--f-body)` or `var(--f-data)`, never directly. Another main font needs its own scale, measured
-  on real pages, and must have Cyrillic letters: Google's family IBM Plex Sans Condensed has none, and Russian text was
-  left to whatever font the visitor had.
-- **All files of the main font are waited for and named at once.** Each weight is a file of its own, and a Cyrillic line
-  needs two of them: the letters come in one, the spaces, digits and signs in the other. With only one here the ladder's
-  first line in Russian was too long for a 390 px phone and broke in two for a moment (CLS 0.036). And the page is laid
-  out anew for every file that comes: 240-330 ms of the processor for the five or six files of the home page one after
-  another, 100-110 ms for all of them at once. After three seconds the page takes what has come.
-- **Every weight on a page is a file more: 19 KB for Latin letters, 14 for Cyrillic.** Text uses 400, 600 and 700;
-  500 is the classic design's menu, its table heads and the statistics of both designs. A weight used for a moment is
-  loaded all the same: the new design's menu was laid out in the classic one's 500 before its own code came, and
-  20-34 KB were loaded for nothing (`html.d2.new-design .nav a`). A new weight that every page has goes into the list in
+  on real pages, and must have Cyrillic letters: Google's family IBM Plex Sans Condensed has none, and Russian text
+  was left to whatever font the visitor had.
+- **All files of the main font are waited for and named at once.** Each weight is a file of its own, and a Cyrillic
+  line needs two of them: the letters come in one, the spaces, digits and signs in the other (a Polish line two as
+  well, for ą and ł). With only one here the ladder's first line in Russian was too long for a 390 px phone and broke
+  in two for a moment (CLS 0.036). And the page is laid out anew for every file that comes: 240-330 ms of the
+  processor for the five or six files of the home page one after another, 100-110 ms for all of them at once. After
+  three seconds the page takes what has come.
+- **Every weight on a page is a file more: 19 KB for Latin letters, 14 for Cyrillic.** Text uses 400, 600 and 700; 500
+  is the classic design's menu, its table heads and the statistics of both designs. A weight used for a moment is
+  loaded all the same: the new design's menu was laid out in the classic one's 500 before its own code came, and 20-34
+  KB were loaded for nothing (`html.d2.new-design .nav a`). A new weight that every page has goes into the list in
   `00-font-loading.js` as well, or its file comes by itself after the others. Files by weight are lighter for the
   processor than the one file for all weights that Google sent until December 2026, 74 KB for any page: a browser
-  prepares that one anew for every size and weight. With the files by weight the home page's blocking time on a computer
-  is 319 ms, with Google's one it was 443 (19 loads each in turn, the processor slowed 2.2 times).
-- **The main font is not preloaded.** Asked for with the page, its three Latin files took the line from the first frame:
-  on a phone at 1.6 Mbit/s that frame came 0.28 s later, and so did the largest picture.
+  prepares that one anew for every size and weight. With the files by weight the home page's blocking time on a
+  computer is 319 ms, with Google's one it was 443 (19 loads each in turn, the processor slowed 2.2 times); in
+  Russian, which takes eight files, 385 and 404 (18 loads each).
+- **The main font is not preloaded.** Asked for with the page, its three Latin files took the line from the first
+  frame: on a phone at 1.6 Mbit/s that frame came 0.28 s later, and so did the largest picture.
 - **An `<input>` without a width of its own changes it with the font.** The browser counts it from the font's measures:
   a field for MMR on the statistics was 80 px wide in the stand-in and 63 px in the main font, and its row broke in
   three lines, then in two. Write the width down (`.smmr input`).
@@ -155,10 +157,11 @@ so a fast connection hides what a slow one shows.
   (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an
   element that is not yet in the page is loaded at once all the same.
 - WebP for photos and art, small avatars at the size they are drawn (128 px, not 300 px PNG).
-- **The tab's icon is a light file**, 13 KB (`tools/tab-icon.mjs`). Browsers ask for it at the page's `load` event, and it
-  goes before the scripts. On a phone the home page has that event before its code comes, because the code waits for the
-  first frame: the former icon, 86 KB and 52 on the way, would have kept the code back by a quarter of a second at
-  1.6 Mbit/s. As long as the page had Google's style sheet, the wait for it put the event off and hid this.
+- **The site's icon is a light file**, 13 KB (`tools/tab-icon.mjs`): one with the sizes of a computer's tabs, one of
+  192 px, which Android asks for. Browsers ask for the icon at the page's `load` event, and it goes before the
+  scripts. On a phone the home page has that event before its code comes, because the code waits for the first frame:
+  the former icon, 86 KB and 52 on the way, would have kept the code back by a quarter of a second at 1.6 Mbit/s. As
+  long as the page had Google's style sheet, the wait for it put the event off and hid this.
 - **A picture seen in part is cut to that part.** The top of the new design's home page shows 64% of its landscape's
   width on a computer and less than half on a phone, and its New Year archer is 447 px wide at most. Until December 2026
   everybody was sent both drawings whole, as PNGs of 2.9 and 1.6 MB: at 1.6 Mbit/s the page had loaded after 29

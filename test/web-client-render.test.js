@@ -11,8 +11,8 @@ test('the main font is named once, when all of its files are here', async () => 
     return page;
   };
   const settled=()=>new Promise(resolve=>setImmediate(resolve));
-  for(const lang of ['ru','uk','sr','en','de']) {
-    const page=await open(lang), letters=['ru','uk','sr'].includes(lang)?['a','я']:['a'];
+  for(const [lang,...letters] of [['ru','a','я'],['uk','a','я'],['sr','a','я'],['pl','a','ł'],['en','a'],['de','a']]) {
+    const page=await open(lang);
     assert.deepEqual(page.files.map(file=>file.font+' '+file.text),
       ['400','500','600','700'].flatMap(weight=>letters.map(text=>weight+' 16px "W3Battle Sans" '+text)),lang);
     assert.equal(page.root.dataset.fonts,'wait');

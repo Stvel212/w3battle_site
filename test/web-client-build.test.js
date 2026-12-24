@@ -16,11 +16,13 @@ test('production build uses original content-addressed artwork and external scri
   assert.match(html,/\/assets\/site-v1\/style-[a-f0-9]{16}\.css/);
   assert.doesNotMatch(html,/\son[a-z]+\s*=/i);
   assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/i);
-  // The tab's icon is asked for before the home page's code has come to a phone: it stays light.
+  // The site's icon is asked for before the home page's code has come to a phone: it stays light.
   const icons=[...html.matchAll(/<link rel="icon" href="([^"]+)" sizes="([^"]+)"/g)];
-  assert.deepEqual(icons.map(([,,sizes])=>sizes),['16x16 20x20 24x24 32x32 40x40 48x48 64x64','256x256']);
-  const [tab]=await Promise.all(icons.map(([,href])=>fs.readFile(new URL('public'+href,root))));
-  assert.ok(tab.length<20000,'the tab icon is '+tab.length+' bytes');
+  assert.deepEqual(icons.map(([,,sizes])=>sizes),['16x16 20x20 24x24 32x32 40x40 48x48 64x64','192x192']);
+  for(const [,href] of icons) {
+    const {size}=await fs.stat(new URL('public'+href,root));
+    assert.ok(size<20000,href+' is '+size+' bytes');
+  }
   // Nothing from another site at page open: the fonts too are the site's own.
   assert.doesNotMatch(html,/\s(?:src|href)=["']?(?:https?:)?\/\/|googleapis|gstatic/);
   assert.doesNotMatch(html,/#\/shop|data-k="shop"/);

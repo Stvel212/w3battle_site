@@ -446,6 +446,7 @@ html.d2 .account-profile .prate { grid-column:3; grid-row:1 / 5; padding-left:25
 html.d2 .account-profile .prate .num { color:var(--preview-accent)!important; font:800 32px/1.1 system-ui,sans-serif!important; }
 html.d2 .account-profile .profile-bio { grid-column:2; grid-row:3; margin:0; color:var(--preview-muted); font:400 14px/1.6 system-ui,sans-serif; }
 html.d2 .account-profile .account-meta { grid-column:2; grid-row:2; display:flex; flex-wrap:wrap; gap:7px 18px; color:var(--preview-muted); font:500 12px/1.5 system-ui,sans-serif; }
+html.d2 .account-profile .account-meta > :empty { display:none; }
 html.d2 .account-profile .account-actions { grid-column:2; grid-row:4; display:flex; gap:9px; flex-wrap:wrap; margin-top:8px; }
 .account-actions [data-social-actions] { display:contents; }
 .account-actions svg { width:18px; height:18px; }

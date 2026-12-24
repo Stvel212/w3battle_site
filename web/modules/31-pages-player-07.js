@@ -1,5 +1,17 @@
+// What the server says of a player beside the games: the words about oneself, the flag, the role, the date of joining,
+// a friend's buttons. Put in after the card was shown, they moved its buttons by 15-157 px, and the height of a player's
+// own words cannot be kept free beforehand. So they are asked for together with the page's data, and the card is drawn
+// with them in it. They come first as a rule (0.2 s, the rating takes 0.5 s); late ones hold the page this long at most
+// after its data, and are put in when they come.
+const PROFILE_CARD_WAIT=1500;
+function profileCard(tag){
+ const card={account:null,summary:null,asked:askProfile('/profile-social/summary',tag)};
+ const both=Promise.all([askProfile('/account-profile',tag).then(answer=>{card.account=answer;}),card.asked.then(answer=>{card.summary??=answer;})]);
+ card.ready=()=>Promise.race([both,new Promise(resolve=>setTimeout(resolve,PROFILE_CARD_WAIT))]);
+ return card;
+}
 // The optional design adds account sections without wrapping the classic profile.
-function mountNewProfile({tag,isMe,rec,games,winRate,platform,pool}){
+function mountNewProfile({tag,isMe,rec,games,winRate,platform,pool,card}){
  if(!window.W3_NEW_DESIGN)return;
  const root=app.querySelector('.profile'),side=root?.querySelector('.pside'),gamePanel=root?.querySelector('.pmain');if(!side||!gamePanel)return;
  const modern=!!window.W3_NEW_DESIGN;root.classList.add(modern?'account-profile':'community-profile');
@@ -22,7 +34,7 @@ function mountNewProfile({tag,isMe,rec,games,winRate,platform,pool}){
  const registered=side.querySelector('.regline');if(registered)info.append(registered);
  if(settings){settings.classList.add('account-settings');side.querySelectorAll('.pdiscord,#plogout').forEach(n=>settings.append(n));if(modern){const appearance=document.createElement('button');appearance.type='button';appearance.className='btn';appearance.textContent=L('Оформление сайта','Site appearance');appearance.onclick=()=>document.getElementById('preview-palette')?.showPopover();settings.append(appearance);}}
  pane('awards').innerHTML=`<div class="account-role-card" data-role-card>${L('Загрузка роли…','Loading role…')}</div>${leagueRewardsPanel(mmrLeague(rec)==='unranked'?'':mmrLeague(rec))}`;
- let summary=null,current='info',generation=0,unitMounted=false;
+ let summary=card.summary,current='info',generation=0,unitMounted=false;
  const empty=text=>`<p class="account-empty">${text}</p>`;
  const date=at=>new Date(at).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short'});
  async function api(action,body,other=tag,query=''){
@@ -30,11 +42,15 @@ function mountNewProfile({tag,isMe,rec,games,winRate,platform,pool}){
   if(!res.ok){const messages={401:L('Войдите в аккаунт.','Sign in to continue.'),403:L('Действие недоступно для этого аккаунта.','This action is unavailable for this account.'),404:L('Игрок ещё не зарегистрирован на сайте.','This player has not registered on the site yet.'),409:L('Заявка уже обработана. Обновите раздел.','This request has already been handled. Reload the section.'),429:L('Слишком часто. Попробуйте через минуту.','Too many requests. Try again in a minute.')};throw Error(messages[res.status]||L('Не удалось загрузить данные. Попробуйте ещё раз.','Could not load data. Please try again.'));}return res.json();
  }
  const member=(item,extra='')=>`<div class="account-member"><a href="${href('player',item.tag)}"><img src="/assets/chaos/w3-avatar-v1.svg" alt="" width="40" height="40"><span>${playerLabel(item.tag)}<small>${esc(item.tag)}</small></span></a>${extra}</div>`;
- async function refresh(){
-  summary=await api('summary');if(!root.isConnected)return;
+ function showMember({role,joined}){
+  meta.querySelector('[data-account-role]').textContent=role?roleName(role):L('Игрок','Player');
+  meta.querySelector('[data-account-joined]').textContent=joined?L('На сайте с ','Joined ')+new Date(joined).toLocaleDateString(lang):'';
+ }
+ // `asked`: the answer the page has already asked for, if it is still on its way; a new one is asked for without it.
+ async function refresh(asked){summary=card.summary=await asked||await api('summary');if(root.isConnected)showSummary();}
+ function showSummary(){
   root.querySelector('[data-account-thanks]').textContent=summary.registered?summary.thanks:'0';
-  root.querySelector('[data-account-role]').textContent=summary.role?roleName(summary.role):L('Игрок','Player');
-  root.querySelector('[data-account-joined]').textContent=summary.joined?L('На сайте с ','Joined ')+new Date(summary.joined).toLocaleDateString(lang):'';
+  showMember(summary);
   const roleText=summary.role?roleName(summary.role):L('Пользователь','User');
   pane('awards').querySelector('[data-role-card]').textContent=L('Роль на сайте: ','Site role: ')+roleText;
   const slot=side.querySelector('[data-social-actions]');
@@ -51,7 +67,7 @@ function mountNewProfile({tag,isMe,rec,games,winRate,platform,pool}){
   if(key==='services'){await renderMyServices(box);return;}
   if(key==='ignore'){await renderPersonalIgnore(box);return;}
   try{
-   if(!summary)await refresh();
+   if(!summary)await refresh(card.asked);
    if(!summary.registered){box.innerHTML=empty(L('Социальный профиль появится после первого входа игрока на сайт.','The social profile is available after the player signs in for the first time.'));return;}
    const d=await api(key);if(!root.isConnected||ticket!==generation)return;
    if(key==='friends'){
@@ -76,6 +92,11 @@ function mountNewProfile({tag,isMe,rec,games,winRate,platform,pool}){
  root.addEventListener('account:settings',()=>select('settings'));
  root.addEventListener('account:cancel',()=>{select('info');workspace.scrollIntoView({block:'start',behavior:'smooth'});});
  select(new URLSearchParams(location.search).get('tab')||PF.accountTab||(modern?'info':'games'));
- refresh().catch(e=>{side.querySelector('[role=status]').textContent=e.message;pane('awards').querySelector('[data-role-card]').textContent=L('Роль временно недоступна','Role temporarily unavailable');});
+ if(summary)showSummary();
+ else{
+  // The page knows the visitor's own role and date without this answer: it changes nothing when it comes.
+  if(isMe)showMember({role:AUTH.user.role,joined:REG.get(tag.toLowerCase())?.since});
+  refresh(card.asked).catch(e=>{side.querySelector('[role=status]').textContent=e.message;pane('awards').querySelector('[data-role-card]').textContent=L('Роль временно недоступна','Role temporarily unavailable');});
+ }
  if(AUTH.user&&!isMe)api('visit',{}).catch(()=>{});
 }

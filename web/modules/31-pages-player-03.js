@@ -19,6 +19,8 @@ pages.player = async function(tag) {
   const generation=route.generation,profilePath=location.pathname;
   const active=()=>generation===route.generation&&profilePath===location.pathname;
   app.innerHTML = `<div class="wrap"><main class="page">${loadingBox()}</main></div>`;
+  // The new design's card is drawn with the answers about the player in it (web/modules/31-pages-player-07.js).
+  const card=window.W3_NEW_DESIGN?profileCard(tag):null;
   let p, ms;
   try {
     [p, ms] = await Promise.all([loadPlayer(tag), loadMatches(!0)]), await loadLadder().catch(() => null);
@@ -29,10 +31,12 @@ pages.player = async function(tag) {
     app.innerHTML = `<div class="wrap"><main class="page">${errorBox()}</main></div>`;
     return;
   }
+  card&&await card.ready();
   if(!active())return;
   const all = playerAgg(tag, ms);
   let socialMember=false;
-  if(!p&&!all.mine.length)try{const response=await fetch('/profile-social/summary?tag='+encodeURIComponent(tag));socialMember=response.ok&&(await response.json()).registered;}catch{}
+  if(!p&&!all.mine.length&&card)socialMember=!!(await card.asked)?.registered;
+  else if(!p&&!all.mine.length)try{const response=await fetch('/profile-social/summary?tag='+encodeURIComponent(tag));socialMember=response.ok&&(await response.json()).registered;}catch{}
   if(!active())return;
   if (!p && !all.mine.length && !socialMember && !(AUTH.user && sameTag(AUTH.user.battletag,tag))) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/ladder" class="back">${t("player.back")}</a><div class="panel empty">${t("player.notFound")}</div></main></div>`;
@@ -172,9 +176,9 @@ pages.player = async function(tag) {
   app.querySelectorAll("[data-profile-pool]").forEach((b) => b.onclick = () => {
     b.dataset.profilePool !== pool && (PF.ratingPool = b.dataset.profilePool, PF.page = 1, draw());
   });
-  if(window.W3_NEW_DESIGN)mountNewProfile({tag:realTag,isMe:!!isMe,rec,games:kg,winRate:kwr,platform,pool});
+  if(window.W3_NEW_DESIGN)mountNewProfile({tag:realTag,isMe:!!isMe,rec,games:kg,winRate:kwr,platform,pool,card});
   else if(!none)mountFavoriteRotation();
-  const editorReady=mountAccountProfile(realTag, !!isMe);
+  const editorReady=mountAccountProfile(realTag, !!isMe, card?.account);
   mountPersonalIgnoreAction(realTag,!!isMe);
   const lo = $("#plogout");
   lo && (lo.onclick = logout);

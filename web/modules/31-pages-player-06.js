@@ -8,10 +8,12 @@ function askProfile(path,tag){
  if(!profileAsked.has(url))profileAsked.set(url,fetch(url,{cache:'no-store'}).then(res=>res.ok?res.json():null).catch(()=>null).finally(()=>profileAsked.delete(url)));
  return profileAsked.get(url);
 }
-async function mountAccountProfile(tag,isOwner){
+// `known`: the flag, the photo and the words about oneself when the page already has them; the card is then complete as
+// it is drawn.
+async function mountAccountProfile(tag,isOwner,known){
  const side=app.querySelector('.pside');if(!side)return;
  const profile=app.querySelector('.profile');profile?.classList.add('dota-profile');
- const data=await askProfile('/account-profile',tag)||{country:'',bio:'',avatar:null};
+ const data=known||await askProfile('/account-profile',tag)||{country:'',bio:'',avatar:null};
  if(!side.isConnected)return;
  const originalAvatar=side.querySelector('.ava')?.outerHTML||'';
  function paint(){const ava=side.querySelector('.ava');if(ava&&data.avatar){ava.innerHTML='<img class="custom-profile-photo" src="'+esc(data.avatar)+("\" alt=\""+esc(uiText("Фото игрока"))+"\">");ava.classList.add('custom-avatar');}const name=side.querySelector('.pname h1');if(name){let flag=name.querySelector('.chosen-country');if(!flag){flag=document.createElement('span');flag.className='chosen-country';(name.querySelector('.profile-player-identity')||name).prepend(flag);}flag.innerHTML=data.country?flagImg(data.country):'';if(data.country)name.querySelectorAll('.player-label [data-country-flag]').forEach(e=>e.hidden=true);}

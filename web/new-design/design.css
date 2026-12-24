@@ -553,7 +553,7 @@ html.d2.new-design .modrpick .pill { opacity:1; }
 html.d2.new-design .modrpick input:not(:checked) + .pill { border-color:color-mix(in srgb,currentColor 35%,transparent); }
 html.d2.new-design .btn.primary .mpsz { opacity:1; }
 html.d2.new-design :is(.vb.no,.regline.no > svg) { opacity:.68; }
-html.d2.new-design .tree-join { color:#11131a!important; }
+html.d2.new-design .tree-join:not(:disabled) { color:#11131a!important; }
 html.d2.new-design :is(.tplc.p3,.pz3 .tpl) { color:#1a1208; }
 html.d2.new-design .tlob li.mgv { background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
 html.d2.new-design .tours .tcb-main > .eyebrow { color:color-mix(in srgb,var(--accent-ink) 88%,#fff); }

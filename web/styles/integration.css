@@ -2870,8 +2870,14 @@ html.d2.new-design .tours .tlog li{padding:14px 0}
 }
 @media(prefers-reduced-motion:reduce){html.d2.new-design .tours .tcard{transition:none}html.d2.new-design .tours .tcard:hover{transform:none}}
 
-/* The separate landscape and character belong to the new design. */
-html.d2.new-design .d2intro{--home-art:url('/assets/chaos/chaos-keyart.png')}
+/* The separate landscape and character belong to the new design. The right of the landscape is never seen: a computer
+   shows 64.5% of its width, a window under 760 px at most 76%, a phone at most 47%. Each is sent its own part, cut from
+   chaos-keyart.png (1672 x 941) at the same scale by tools/home-art.mjs: 68 to 151 KB in place of 2.9 MB.
+   --home-art-part is how much of the width the computer's file holds: web/new-design/design.css draws the whole picture
+   155% as wide as its block. Under 760 px the picture has the block's height and covers its width. */
+html.d2.new-design .d2intro{--home-art:url('/assets/home/chaos-keyart-wide-v1.webp');--home-art-part:calc(1100/1672)}
+@media(max-width:760px){html.d2.new-design .d2intro{--home-art:url('/assets/home/chaos-keyart-tablet-v1.webp')}}
+@media(max-width:480px){html.d2.new-design .d2intro{--home-art:url('/assets/home/chaos-keyart-phone-v1.webp')}}
 
 .labcard:has(> .labtotal) { position: relative; }
 .labtotal { position: absolute; top: 14px; right: 16px; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }

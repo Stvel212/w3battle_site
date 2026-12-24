@@ -80,7 +80,8 @@ function labUltsBody(pack) {
 // The general rules, the artifacts and the ultimates share one page shell: /lab/misc,
 // /lab/artifacts, /lab/ultimates.
 async function labKbPage(kind) {
-  const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
+  const vers = await labVersions(), want = new URLSearchParams(location.search).get("v") || "";
+  if (!vers) return;
   const ver = vers.history.includes(want) ? want : "", path = "/lab/" + kind + (ver ? "?v=" + encodeURIComponent(ver) : "");
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
   const at = curPath() + location.search, here = () => route.current === "lab" && curPath() + location.search === at;

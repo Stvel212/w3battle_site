@@ -1,4 +1,5 @@
 async function forumIndex() {
+  const here = pageHere();
   app.innerHTML = `<div class="wrap"><main class="page forum">
     <header class="fhead"><div><h1>${t("forum.title")}</h1><p>${t("forum.sub")}</p></div>
       <form class="fsearch" id="fsf" role="search"><label class="sr" for="fq">${t("forum.search")}</label><input id="fq" type="search" placeholder="${t("forum.search")}" autocomplete="off"><button class="btn ghost2" type="submit">${t("forum.find")}</button></form></header>
@@ -11,10 +12,10 @@ async function forumIndex() {
   try {
     await loadLadder().catch(() => null), d = await FAPI("index");
   } catch (e) {
-    $("#fbody").innerHTML = fNoService(e);
+    here() && ($("#fbody").innerHTML = fNoService(e));
     return;
   }
-  if (route.current !== "forum") return;
+  if (!here()) return;
   const secRow = (s) => `<tr data-go="${href("forum", "s", s.id)}" tabindex="0">
       <td class="fic">${ficon(s.icon)}</td>
       <td><a class="fsec" href="${href("forum", "s", s.id)}">${esc(s.title)}</a>${s.ro ? ` <span class="pill">${t("forum.ro")}</span>` : ""}<div class="muted small">${esc(s.desc)}</div>

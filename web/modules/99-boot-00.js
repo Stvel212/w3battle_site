@@ -52,7 +52,7 @@ function homeCarried() {
 }
 // `still`: the page is drawn again as it stands, without the fade of a page that is opened.
 function route(options = {}) {
-  route.generation=(route.generation||0)+1;
+  const drawing=route.generation=(route.generation||0)+1;
   const cleanUrl=cleanPageUrl(new URL(location.href));
   if(cleanUrl.search!==location.search)history.replaceState(history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
   route.captureLanguageState=null;
@@ -71,7 +71,9 @@ function route(options = {}) {
   const titles = { store: t("nav.store"), members: t("nav.members"), tree: t("nav.tree"), ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: rest[0] === "stats" ? t("nav.labstats") : t("nav.lab"), tiers: t("nav.tiers"), builds: t("nav.builds"), balance: t("nav.balance"), map: t("nav.map"), prices: t("nav.prices"), moderation: t("nav.moderation") };
   document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`, (!options.preserveScroll && window.scrollTo(0, 0));
   return Promise.resolve(pages[p](...rest)).catch(() => {
-    if (route.current === p) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';
+    // A page that was left fails when its data comes, for its elements are gone. The page opened after it may have the same
+    // name (/lab/stats and /lab/race/gnoll), so the drawings are compared: the last one alone shows its failure.
+    if (route.generation === drawing) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';
   });
 }
 route.current = "home", document.addEventListener("click", (e) => {

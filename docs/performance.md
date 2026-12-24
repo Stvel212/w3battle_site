@@ -149,6 +149,11 @@ so a fast connection hides what a slow one shows.
 - **Keep what was already read.** Ladder and season tables use `heldCopy` (shown at once, refreshed behind);
   do not drop a copy on a timer just to read it again on the next click.
 - **Data a visitor may never need is loaded on demand** (the interface languages: one file a language).
+- **A page that waits asks after every wait whether it is still the one open**: `const here = pageHere();` at its start
+  (`web/modules/00-core-02.js`), `if (!here()) return;` before it writes into the page, its title or its address.
+  Visitors open the next page before the data of this one has come. A game's page then came up over whatever they had
+  opened, a page of the lab put its own address back, and the next page, its places written over, said that its data
+  could not be loaded. The router shows a page's failure only while no later drawing has begun.
 - **Take a feature's styles and helpers out with it.** 9 KB of rules and four functions had outlived the code
   that used them. A class name that comes from data (`.pskin.${rarity}`) cannot be found by a search - keep
   those rules.

@@ -138,6 +138,20 @@ so a fast connection hides what a slow one shows.
   page is open, the visitor is signed in. Where it fails the timer is not set again. And the game is drawn with the
   page, the lines of its records kept unseen (`.drop-waiting`): while it waited for them to be drawn at all, it pushed
   the chat down in a tall window (CLS 0.11 at 1920x1300, 0.19 at 1366x1400).
+- **A block that keeps itself up to date asks for what it shows and no more, as seldom as it can.** The banner of the
+  community tree on the home page shows a number, a day and three names. Until December 2026 it asked for the whole tree
+  every three seconds: 20 requests and 60 statements a minute from each open home page, 100 with a visitor signed in,
+  and nothing of it was shared: 478 in the first minute of seven visitors. Now it has an answer of its own
+  (`/community/tree-summary`), read once a minute for everybody with one statement, the same seven visitors' included,
+  and given before the visitor is looked up (`src/web-public.js`): their session is a read of the database too. The page
+  asks once a minute and keeps the numbers for its next drawing (`TREE_NEWS` in `web/modules/38-community.js`): the
+  home page is drawn twice as it opens, and each drawing used to ask.
+- **An answer alike for all but for the visitor's own line: share the common part, read their line for them.** The page
+  of the tree does ask every three seconds, others' new ornaments have to appear in it. Its ornaments go through
+  `shared()` for ten seconds, the visitor's own is read each time and takes the place of the kept one, so what they
+  have just hung, moved or taken down is right at once. The write also drops the kept answers (`forget()`), but do not
+  count on that alone: another data centre keeps its own, and a read begun before the write can put the old one back.
+  This read does without `alone()`: it is a light one, and whoever had just hung an ornament waited 0.1 s for nothing.
 - **Pages that work over the whole history** (matches, ladder, statistics): anything done per game must be linear,
   a lookup in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
   remembered per list), and only for a block that is on the page.

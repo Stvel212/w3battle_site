@@ -112,8 +112,8 @@ function communityTreeBanner(){
   if(!window.W3_NEW_DESIGN)return '';
   return `<section class="community-tree-banner" aria-label="${t('nav.tree')}"><div class="tree-banner-art">${communityTreeArt()}</div><div class="tree-banner-copy"><span class="tree-kicker">${communityText('ВМЕСТЕ · УКРАШАЕМ ДО 31 ДЕКАБРЯ','TOGETHER · DECORATE UNTIL DECEMBER 31')}</span><h2>${communityText('ОБЩАЯ ЁЛКА W3BATTLE','W3BATTLE COMMUNITY TREE')}</h2><p>${communityText('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет вместе со всеми участниками.','Hang your ornament and leave a wish. Our tree lights up with the community on New Year’s Eve.')}</p><div class="tree-banner-meta" data-tree-meta aria-live="polite">${communityText('Загрузка ёлки…','Loading tree…')}</div></div><a class="btn tree-join" href="/tree">${communityText('Украсить ёлку','Decorate the tree')} <span aria-hidden="true">→</span></a></section>`;
 }
-function communityLiveRefresh(root,refresh){
-  let timer=null,running=false,stopped=false,delay=3000;
+function communityLiveRefresh(root,refresh,every=3000,first=every){
+  let timer=null,running=false,stopped=false,delay=first;
   const events=new AbortController();
   const stop=()=>{stopped=true;clearTimeout(timer);events.abort();observer.disconnect();};
   const observer=new MutationObserver(()=>{if(!root.isConnected)stop();});
@@ -123,7 +123,7 @@ function communityLiveRefresh(root,refresh){
     if(stopped||!root.isConnected){stop();return;}
     if(document.hidden||running)return;
     running=true;
-    try{delay=await refresh()===false?Math.min(delay*2,30000):3000;}
+    try{delay=await refresh()===false?Math.min(delay*2,30000):every;}
     catch{delay=Math.min(delay*2,30000);}
     finally{running=false;if(!stopped&&root.isConnected&&!document.hidden)timer=setTimeout(tick,delay);}
   }
@@ -132,15 +132,29 @@ function communityLiveRefresh(root,refresh){
   window.addEventListener('online',tick,{signal:events.signal});
   timer=setTimeout(tick,delay);return stop;
 }
+// The banner's numbers, asked for once a minute however often the home page is drawn: twice as it opens, and again at every
+// return to it. The numbers held are written into a new drawing at once (heldCopy, web/modules/10-data-04.js). The page of
+// the tree leaves here what it has read, so a visitor who has just hung an ornament finds it counted on the home page.
+const TREE_NEWS={held:null,at:0,loading:null};
+const treeNewsHold=d=>{TREE_NEWS.at=Date.now();return TREE_NEWS.held=d;};
+const readTreeNews=()=>TREE_NEWS.loading||=communityApi('/community/tree-summary').then(treeNewsHold).finally(()=>{TREE_NEWS.loading=null;});
 async function communityTreeBannerLoad(){
   if(!window.W3_NEW_DESIGN)return;
   const box=app.querySelector('[data-tree-meta]');if(!box)return;
   box.stopTreeRefresh?.();let loaded=false;
+  const write=d=>{
+    if(!box.isConnected)return;loaded=true;
+    const html=`<span><b>${fmtInt(d.total)}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span>${d.items.length?`<span>${communityText('Недавно: ','Recent: ')}${d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', ')}</span>`:''}`;
+    if(box.innerHTML!==html)box.innerHTML=html;
+    if(!d.open){const banner=box.closest('.community-tree-banner');banner.querySelector('.tree-kicker').textContent=communityText('НОВОГОДНЯЯ ЁЛКА · ','NEW YEAR TREE · ')+d.year;banner.querySelector('.tree-join').textContent=communityText('Посмотреть ёлку →','View the tree →');}
+  };
   async function update(){
-    try{const d=await communityApi('/community/tree');if(!box.isConnected)return;const html=`<span><b>${fmtInt(d.total)}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span>${d.items.length?`<span>${communityText('Недавно: ','Recent: ')}${d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', ')}</span>`:''}`;if(box.innerHTML!==html)box.innerHTML=html;loaded=true;if(!d.open){const banner=box.closest('.community-tree-banner');banner.querySelector('.tree-kicker').textContent=communityText('НОВОГОДНЯЯ ЁЛКА · ','NEW YEAR TREE · ')+d.year;banner.querySelector('.tree-join').textContent=communityText('Посмотреть ёлку →','View the tree →');}return true;}
+    try{write(await heldCopy(TREE_NEWS.held,TREE_NEWS.at,readTreeNews,write));return true;}
     catch{if(box.isConnected&&!loaded)box.textContent=communityText('Счётчик временно недоступен','Count temporarily unavailable');return false;}
   }
-  await update();if(box.isConnected)box.stopTreeRefresh=communityLiveRefresh(box,update);
+  const answered=await update();
+  // A second more than the numbers are held for, so that every turn of the timer finds them old. A closed tree does not change.
+  if(box.isConnected&&TREE_NEWS.held?.open!==false)box.stopTreeRefresh=communityLiveRefresh(box,update,61000,answered?61000:3000);
 }
 pages.tree=async function(){
   const text=communityText;
@@ -207,7 +221,7 @@ pages.tree=async function(){
   }
   async function load(preserve=false){
     const ticket=++loadGeneration;
-    try{const result=await communityApi('/community/tree');if(!root.isConnected||ticket!==loadGeneration)return;data=result;const nextTree=JSON.stringify([data.year,data.open,data.total,data.ornaments,data.items,data.mine?.id]),nextForm=JSON.stringify([data.year,data.open,data.mine,AUTH.user?.battletag]);if(treeState!==nextTree){treeState=nextTree;renderTree();}if(!preserve||(!dirty&&formState!==nextForm)){formState=nextForm;form();}if(!data.open){position=null;preview();}return true;}
+    try{const result=await communityApi('/community/tree');if(!root.isConnected||ticket!==loadGeneration)return;data=treeNewsHold(result);const nextTree=JSON.stringify([data.year,data.open,data.total,data.ornaments,data.items,data.mine?.id]),nextForm=JSON.stringify([data.year,data.open,data.mine,AUTH.user?.battletag]);if(treeState!==nextTree){treeState=nextTree;renderTree();}if(!preserve||(!dirty&&formState!==nextForm)){formState=nextForm;form();}if(!data.open){position=null;preview();}return true;}
     catch(e){if(root.isConnected&&ticket===loadGeneration&&!preserve){status.textContent=e.message;editor.innerHTML=`<button class="btn" type="button" data-tree-retry>${text("Повторить",'Retry')}</button>`;editor.querySelector('button').onclick=()=>load();}return false;}
   }
   await load();

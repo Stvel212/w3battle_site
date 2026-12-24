@@ -33,6 +33,12 @@ const asked = new WeakMap();
 // What `alone` ends a read with when another instance has it.
 const taken = new Error("another instance has this read");
 
+// For what a visitor changes: the write takes away the answer kept from before it, and whoever asks
+// next in this data centre reads anew. It promises no more than that: another data centre keeps its
+// answer for its seconds, and a read that began before the write may still leave what it found. What
+// its writer has to see at once is read for them, not taken from here.
+export const forget = (name) => globalThis.caches?.default?.delete(place(name)).catch(() => {});
+
 // ctx is the request's own: with it the read is finished and kept even if this visitor leaves, and
 // the visitor has the answer without waiting for it to be kept.
 export async function shared(name, seconds, read, ctx) {

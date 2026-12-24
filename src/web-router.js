@@ -26,7 +26,7 @@ import { publicWebRoute } from './web-public.js';
 import { trelloHook } from './web-trello.js';
 
 export async function webRoute(request, env, db, url, execution) {
-  const publicResponse = await publicWebRoute(request, env, db, url);
+  const publicResponse = await publicWebRoute(request, env, db, url, execution);
   if (publicResponse) return publicResponse;
   if (url.pathname.startsWith('/auth/discord/')) return discordRoute(request, env, db, url);
   if (url.pathname.startsWith('/auth/')) return authRoute(request, env, db, url);

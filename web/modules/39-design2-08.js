@@ -32,7 +32,7 @@ function mobileNavigationHtml() {
   <nav class="mobile-dock" aria-label="${esc(menu)}">
     ${link("home", "/", t("nav.home"))}${link("ladder", "/ladder", t("nav.ladder"))}
     <button type="button" class="mobile-dock-item mobile-menu-toggle" id="mobile-menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">${mobileIcon("menu")}<span>${esc(menu)}</span></button>
-    ${link("matches", "/matches", matches)}${link("me", AUTH.user ? "/me" : AUTH.available ? loginUrl() : "/me", AUTH.user ? profile : signIn, "account")}
+    ${link("matches", "/matches", matches)}${link("me", !visitor() && AUTH.available ? loginUrl() : "/me", visitor() ? profile : signIn, "account")}
   </nav>`;
 }
 function mobileNavMark(key) {
@@ -40,7 +40,7 @@ function mobileNavMark(key) {
     a.dataset.mobileRoute === key ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
   const account = document.querySelector('.mobile-dock [data-mobile-route="me"]');
-  if (account && !AUTH.user) account.href = AUTH.available ? loginUrl() : "/me";
+  if (account && !visitor()) account.href = AUTH.available ? loginUrl() : "/me";
 }
 function mobileMenuClose(restoreFocus = true) {
   if (!MOBILE_NAV.open) return;

@@ -7,7 +7,7 @@ function userAvatar(uc, tag) {
   const html = (src) => src || window.W3_NEW_DESIGN ? `<span class="uava"><img src="${esc(src || '/assets/chaos/w3-avatar-v1.svg')}" alt=""></span>` : `<span class="uava ini" style="--h:${h}">${esc(initials(String(tag).split("#")[0]))}</span>`;
   if (own !== undefined) return html(own);
   USER_AVA.set(tag, null);
-  fetch("/account-profile?tag=" + encodeURIComponent(tag)).then((r) => r.ok ? r.json() : {}).then((d) => {
+  askProfile("/account-profile", tag).then((d) => {
     const src = d && d.avatar && safeWebUrl(d.avatar);
     if (!src) return;
     USER_AVA.set(tag, src);
@@ -24,13 +24,13 @@ function shell() {
   $("#nav").innerHTML = navHtml(["home", "store", "ladder", "matches", "tournaments", "map", "lab", "labstats", "tiers", "builds", "balance", "members", "tree", "moderation", "discord"]), designButtons();
   mobileNavSync();
   gameActivitySync();
-  const lb = $("#login"), uc = $("#userchip");
+  const lb = $("#login"), uc = $("#userchip"), who = visitor();
   if (lb) {
-    const show = !AUTH.user && (AUTH.available || !1);
+    const show = !who && (AUTH.available || !1);
     lb.hidden = !show, lb.textContent = t("cab.bnetShort"), lb.href = loginUrl();
   }
   let ab = $("#adminbtn");
-  ab && ab.remove(), ab = null, uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = "/me", uc.innerHTML = `${userAvatar(uc, AUTH.user.battletag)}<span class="unm">${playerLabel(AUTH.user.battletag)}</span>`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
+  ab && ab.remove(), ab = null, uc && (uc.hidden = !who, who && (uc.href = "/me", uc.innerHTML = `${userAvatar(uc, who.battletag)}<span class="unm">${playerLabel(who.battletag, who.country)}</span>`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
     <a href="/guide">${t("nav.guide")}</a>
     <a href="${DISCORD_URL}" target="_blank" rel="noopener">${t("common.ourDiscord")}</a>
     <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>
@@ -52,7 +52,7 @@ function homeCarried() {
 }
 // `still`: the page is drawn again as it stands, without the fade of a page that is opened.
 function route(options = {}) {
-  route.generation=(route.generation||0)+1;
+  const drawing=route.generation=(route.generation||0)+1;
   const cleanUrl=cleanPageUrl(new URL(location.href));
   if(cleanUrl.search!==location.search)history.replaceState(history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
   route.captureLanguageState=null;
@@ -71,7 +71,9 @@ function route(options = {}) {
   const titles = { store: t("nav.store"), members: t("nav.members"), tree: t("nav.tree"), ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: rest[0] === "stats" ? t("nav.labstats") : t("nav.lab"), tiers: t("nav.tiers"), builds: t("nav.builds"), balance: t("nav.balance"), map: t("nav.map"), prices: t("nav.prices"), moderation: t("nav.moderation") };
   document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`, (!options.preserveScroll && window.scrollTo(0, 0));
   return Promise.resolve(pages[p](...rest)).catch(() => {
-    if (route.current === p) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';
+    // A page that was left fails when its data comes, for its elements are gone. The page opened after it may have the same
+    // name (/lab/stats and /lab/race/gnoll), so the drawings are compared: the last one alone shows its failure.
+    if (route.generation === drawing) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';
   });
 }
 route.current = "home", document.addEventListener("click", (e) => {
@@ -102,7 +104,7 @@ legacyHash(), window.addEventListener("w3l:route", onRoute), window.addEventList
   if (!a || a.target && a.target !== "_self" || a.hasAttribute("download")) return;
   const raw = a.getAttribute("href");
   if (!isPagePath(raw)) return;
-  e.preventDefault(), nav(raw);
+  e.preventDefault(), authFromPage(), nav(raw);
 });
 // The visitor's language pack, when one is on its way (web/modules/06-language-pack.js).
 const languageHold = languageAtStart();
@@ -127,7 +129,7 @@ new MutationObserver(() => {
     });
   }
 }, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes(), languageHold]).then(() => {
-  shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
+  authFromPage(), shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
 }), setTimeout(() => {
   loadLadder().catch(() => {
   });

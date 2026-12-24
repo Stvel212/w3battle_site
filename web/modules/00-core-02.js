@@ -39,6 +39,12 @@ function isPagePath(path) {
   const root = path.slice(1).split(/[/?#]/)[0];
   return root === "" || PAGE_ROOTS.includes(root);
 }
+// The visitor may open the next page while this one waits for its data. A page asks for `const here = pageHere();` at its
+// start and after every wait goes on only `if (here())`: a page that was left must not write over the one now shown.
+function pageHere() {
+  const page = route.current, at = curPath();
+  return () => route.current === page && curPath() === at;
+}
 function nav(target, replace) {
   const path = String(target || "/").replace(/^#\/?/, "/");
   if (!isPagePath(path)) return void location.assign(path);

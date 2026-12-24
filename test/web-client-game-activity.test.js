@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import {client} from './web-client-helpers.js';
 
 test('activity distinguishes unavailable data from zero and discards stale data',async()=>{
@@ -24,6 +25,16 @@ test('the hover card shows bot totals and keyboard-readable daily points without
   assert.match(html,/aria-label="[^\"]*ноября: 100"/);
   assert.doesNotMatch(html,/<img|onerror/);
   assert.match(c.run('gameActivityHtml()'),/aria-haspopup="dialog"/);
+});
+
+test('the left column\'s counter has room for three digits before any number comes',async()=>{
+  const styles=await fs.readFile(new URL('../web/new-design/design.css',import.meta.url),'utf8');
+  assert.match(styles,/\.preview-rail-footer \.game-activity b \{ min-width:3\.\d+ch;[^}]*text-align:center/);
+});
+
+test('the classic design\'s counter has that room too, in the menu and in the phone\'s one',async()=>{
+  const styles=await fs.readFile(new URL('../web/styles/style-game-activity.css',import.meta.url),'utf8');
+  assert.match(styles,/html\.d2:not\(\.new-design\) \.game-activity b \{ min-width:1\.75em;[^}]*text-align:center/);
 });
 
 test('a stale lobby report falls back to the in-game count instead of inventing an online total',async()=>{

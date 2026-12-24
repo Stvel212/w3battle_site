@@ -168,15 +168,17 @@ pages.matches = async function() {
     route.current === "matches" && (fillVersions(), setupRange(), render());
   }, fillVersions(), setupRange(), render();
 }, pages.match = async function(id) {
+  const here = pageHere();
   app.innerHTML = `<div class="wrap"><main class="page">${loadingBox()}</main></div>`;
   try {
     await loadMatches(), await loadLadder().catch(() => null);
   } catch {
-    app.innerHTML = `<div class="wrap"><main class="page">${errorBox()}</main></div>`;
+    here() && (app.innerHTML = `<div class="wrap"><main class="page">${errorBox()}</main></div>`);
     return;
   }
   let m = MS.list.find((x) => x.id === id);
-  if (!m && !MS.done && (await loadMatches(!0), m = MS.list.find((x) => x.id === id)), !m) {
+  if (!m && !MS.done && (await loadMatches(!0), m = MS.list.find((x) => x.id === id)), !here()) return;
+  if (!m) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/matches" class="back">${t("match.back")}</a><div class="panel empty">${t("match.notFound")}</div></main></div>`;
     return;
   }
@@ -184,6 +186,7 @@ pages.matches = async function() {
   const mmr = lobbyMmr(m), rc = m.status === "validated" ? await loadRating(m.id) : null, lifeMax = Math.max(...m.players.map((p) => p.alive || 0), m.dur || 0), life = m.hasStats && lifeMax ? `<section><div class="sec-h"><h2>${t("match.life")}</h2></div><div class="panel life">${m.players.map((p) => `
     <div class="lrow"><span class="lname">${placeBadge(p.place)}${p.race ? icon(p.race, 24) : ""}<b>${playerLabel(p.tag)}</b></span>
       <span class="ltrack"><i style="width:${(p.alive || 0) / lifeMax * 100}%"></i></span><span class="num muted">${fmtDur(p.alive)}</span></div>`).join("")}</div></section>` : "";
+  if (!here()) return;
   app.innerHTML = `<div class="wrap"><main class="page">
     <a href="/matches" class="back">${t("match.back")}</a>
     <header class="mhead"><h1>${esc(m.name || "#" + m.num)}</h1>${replayBtn(m, !0)}</header>

@@ -107,18 +107,25 @@ function labItemStats(ms, kind) {
   const g = (M, c) => M.get(c) || { n: 0, w: 0 };
   return new Map(itemStats(ms, kind).map((x) => [x.c, kind === "bonus" ? { ...x, rnd: g(rnd, x.c).n, rndWins: g(rnd, x.c).w, pickN: g(pick, x.c).n, pickWins: g(pick, x.c).w } : { ...x, rnd: null }]));
 }
+// The map's versions, for the pages that then put their own address right. Nothing once the visitor has gone on, or the page
+// is being drawn again: the address is no longer this drawing's to change.
+async function labVersions() {
+  const here = pageHere(), drawing = route.generation, vers = await kbFetch("versions").catch(() => ({ history: [] }));
+  return here() && route.generation === drawing ? vers : null;
+}
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
   if (kind === "changelog") return labChangelog(code);
   if (kind === "misc" || kind === "artifacts" || kind === "ultimates") return labKbPage(kind);
   code = labCode(code) || labRaceCodes()[0]; // ?v=1.57f picks a version; none: versions.latest, else web/kb (ver "").
-  const vers = await kbFetch("versions").catch(() => ({ history: [] })), want = new URLSearchParams(location.search).get("v") || "";
+  const vers = await labVersions(), want = new URLSearchParams(location.search).get("v") || "";
+  if (!vers) return;
   const latest = vers.history.includes(vers.latest) ? vers.latest : "", ver = vers.history.includes(want) ? want : want && want === vers.current ? "" : latest;
   const q = ver === latest ? "" : "?v=" + encodeURIComponent(ver || vers.current), sel = ver === latest ? "" : ver || vers.current;
   const others = latest ? [vers.current, ...vers.history.filter((v) => v !== latest)].filter(Boolean) : vers.history;
   const path = "/lab/race/" + labSlug(code) + q;
   curPath() + location.search !== path && history.replaceState(history.state, "", path);
-  const at = curPath(), here = () => route.current === "lab" && curPath() === at;
+  const at = curPath() + location.search, here = () => route.current === "lab" && curPath() + location.search === at;
   app.innerHTML = `<div class="lab lab-races"><div class="wrap"><main class="page">
     <div class="labrow">${labStrip(code, "/lab/race/")}<label class="labver"><select id="labkbv" aria-label="${esc(t("lab.version"))}"><option value="">v${esc(latest || vers.current || "")} (${t("lab.latest")})</option>
         ${verSorted(others).map((v) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>v${esc(v)}</option>`).join("")}</select></label></div><div id="labbody">${loadingBox()}</div></main></div><div id="labtip" class="labtip" role="tooltip" hidden></div></div>`;

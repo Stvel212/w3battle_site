@@ -37,7 +37,7 @@ function notifyText(n) {
 function notifyPaint() {
   const b = $("#bellbtn"), d = NT.d;
   if (!b) return;
-  b.hidden = !AUTH.user;
+  b.hidden = !visitor();
   const n = d ? d.unseen : 0;
   b.querySelector(".bellc").textContent = n > 9 ? "9+" : n || "", b.classList.toggle("on", n > 0), b.setAttribute("aria-expanded", NT.open);
   b.title = n ? t("bell.new", { n }) : t("bell.title");

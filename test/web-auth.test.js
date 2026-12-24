@@ -57,7 +57,7 @@ test('verified callback creates opaque hashed sessions and ignores all client id
   for (const c of calls) assert.equal(c.options.redirect, 'manual');
   assert.equal(calls[1].options.headers.Authorization, 'Bearer provider-token');
   const me = await call({ ...env }, '/auth/me', { cookie: session.split(';')[0] });
-  assert.deepEqual(await me.json(), { id: '999', battletag: 'Verified#1234', role: null, balance: null, discord: null, discordLink: false });
+  assert.deepEqual(await me.json(), { id: '999', battletag: 'Verified#1234', role: null, balance: null, country: null, discord: null, discordLink: false });
   assert.equal(me.headers.get('Cache-Control'), 'no-store');
   assert.ok(!JSON.stringify(env.db.prepare('SELECT * FROM web_users WHERE id=?').get('999')).includes('provider-token'));
 });
@@ -202,7 +202,17 @@ test('provider role claims are ignored and string subject IDs retain their full 
   assert.equal(response.status, 302);
   const cookie = response.headers.getSetCookie().find(c => c.startsWith('__Host-w3l_session=')).split(';')[0];
   assert.deepEqual(await (await call(env, '/auth/me', { cookie })).json(),
-    { id: '99999999999999999999', battletag: 'Verified#1234', role: null, balance: null, discord: null, discordLink: false });
+    { id: '99999999999999999999', battletag: 'Verified#1234', role: null, balance: null, country: null, discord: null, discordLink: false });
+});
+
+test('an account is told together with the country the site knows for its player', async t => {
+  const env = await fixture(t), country = async user => (await (await call(env, '/auth/me', { user })).json()).country;
+  // The tag of a player may be written in other letters than the account's.
+  env.db.prepare('INSERT INTO players(id,battletag) VALUES(?,?),(?,?)').run('p1', 'ALICE#1234', 'p2', 'bob#1234');
+  env.db.prepare('INSERT INTO player_countries VALUES(?,?,?,?)').run('p1', 'DE', 'w3champions', 1);
+  assert.equal(await country('alice'), 'DE');
+  assert.equal(await country('bob'), null, 'a player whose country is not known');
+  assert.equal(await country('admin'), null, 'an account that has not played');
 });
 
 test('session storage failure rolls back verified identity changes without reusing the consumed state', async t => {

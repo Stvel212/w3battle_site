@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
-import { fixture, webRequest } from './web-auth-helpers.js';
+import { call, fixture, webRequest } from './web-auth-helpers.js';
 import { webPage } from '../src/web-page.js';
 import { client } from './web-client-helpers.js';
 
@@ -31,6 +31,27 @@ test('the page tells a visitor who is not signed in, and only the home page asks
   await fs.access(new URL('../public' + tops[1][1], import.meta.url));
   assert.equal(home.match(/rel="preload"/g).length, 3);
   assert.doesNotMatch(home, /href="[^"]*\/hero\.webp"/, 'not the background of the earlier home page, which is drawn nowhere');
+});
+
+test('the page names the account that has opened it, as /auth/me does, whatever signs the names are made of', async t => {
+  const env = await fixture(t), template = await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8');
+  env.ASSETS = { fetch: async () => new Response(template) };
+  env.db.prepare('INSERT INTO players(id,battletag) VALUES(?,?)').run('p1', 'moderator#1234');
+  env.db.prepare('INSERT INTO player_countries VALUES(?,?,?,?)').run('p1', 'DE', 'w3champions', 1);
+  // The signs that end an attribute or a tag, and those a replacement would take for a command.
+  const hostile = '$&$1"\'><script>&quot;</script>Щ';
+  env.db.prepare('UPDATE web_users SET battletag=?,discord_id=?,discord_name=? WHERE id=?').run(hostile + '#1', '7', hostile, '104');
+  const page = async (user, changed = env) => (await webPage(webRequest('/ladder', {user}), changed)).text();
+  const word = html => html.match(/<html\b[^>]*? data-account="([^"]*)"[^<>]*>/)?.[1].replace(/&(quot|lt|gt|amp);/g, (_, name) => ({quot:'"', lt:'<', gt:'>', amp:'&'})[name]);
+  for (const user of ['alice', 'moderator', 'owner']) {
+    const html = await page(user), { id, ...account } = await (await call(env, '/auth/me', {user})).json();
+    assert.deepEqual(JSON.parse(word(html)), account, user);
+    assert.equal(html.replace(/ data-account="[^"]*"/, '').replace(/data-design-scope="\w+"/, 'data-design-scope="guest" data-signed-out'), await page(), 'the rest of the page is a guest\'s: ' + user);
+    assert.ok(!word(html).includes('"id"'), 'the number of the Battle.net account stays out of the page');
+  }
+  assert.equal(JSON.parse(word(await page('moderator'))).country, 'DE');
+  assert.equal(word(await page()), undefined, 'a guest');
+  assert.equal(word(await page('alice', {...env, DB:{prepare(){throw Error('down');}}})), undefined, 'a lookup that failed');
 });
 
 test('the home page carries the top that the code will draw, and no other page does', async t => {
@@ -176,7 +197,9 @@ test('initial page defaults every visitor to classic design and isolates account
     assert.equal(response.headers.get('Vary'), 'Cookie');
     assert.equal(response.headers.has('ETag'), false);
     assert.equal(response.headers.has('Content-Length'), false);
-    assert.doesNotMatch(html, /Balkron|Crow|web_sessions/);
+    // The page names the account that has opened it, once, and never another: it is not kept by anyone between (no-store above).
+    const own = { alice: 'Balkron', bob: 'Crow' }[user];
+    assert.deepEqual(html.match(/Balkron|Crow|web_sessions/g) ?? [], own ? [own] : [], user);
   }
   env.db.prepare('UPDATE web_users SET battletag=? WHERE id=?').run('Balkron#9999', '104');
   assert.match(await (await webPage(webRequest('/', {user:'alice'}), env)).text(), /data-design-default="classic"/);

@@ -26,6 +26,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   height of such a text cannot be kept free beforehand, so both are asked for together with the page's data and the
   page waits for them, 1.5 seconds after its data at most (`profileCard()` in `web/modules/31-pages-player-07.js`).
   They answer sooner than the rating does, so the card is not shown later than before.
+- **A number still to come keeps the place of the widest one.** The left column's counter of players was 48 px wide
+  with its dash, then 40 with one digit or 61 with three. It has room for three digits from its first frame
+  (`min-width: 3.2ch` in `web/new-design/design.css`).
 - **Never put a line above content that is already on the page.** The match history showed a note above its
   filters while the days were read and removed it afterwards; the whole page moved 62 px down and back
   (CLS 0.11-0.14). A status belongs in a line that exists anyway (`loadingNote()` in the line of the count).

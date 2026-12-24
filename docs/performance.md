@@ -15,6 +15,19 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **Everything that arrives later gets its place from the start.** Pictures carry `width` and `height`. A block
   filled when data comes is given its final height before that (see `.strcover.strwait`: the stream's picture
   stands in the player's own 16:9 box).
+- **A page that counts over the whole history stands in full before the games come.** `/stats` and `/lab/stats` put
+  their upper blocks in with the data, seconds after the page, and pushed all below them down by 75-706 px (CLS up to
+  0.19, not counting the scroll bar's part told below; until December 2026). The height of such a block cannot be
+  written down: it is another one at every width and in every language. So the code that draws the block filled draws
+  it at once without the games (`activity()`, `labKpi()`, `labRange()`), and `toCome(like)` stands in for each number:
+  a faint bar as wide as `like`, a value like the one to come. Take a likely one: a date with its time breaks in one
+  line or in three, by the window, the language and the visitor's time zone. The filters stand there from the start as
+  well and keep what is chosen in them, so the games fill them and do not draw them again. One with nothing to choose
+  yet is `disabled`: a change of language, or a language pack that comes late, draws the page anew and puts back the
+  value of every field that is on (`langSet()`), and "…" put back over the filled list left the field empty. When
+  nothing comes, the places are emptied and close (`:empty` in `web/styles/integration.css`): nothing of them may
+  stay, a loading sign least of all. Check the page waiting and filled at one width: every block stands at the same
+  height in both.
 - **The page says who has opened it, and the header and the menu are right from their first frame.** The server looks
   the session up for every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or
   `data-account` with what `/auth/me` would say, which is then not asked. Drawn without the account, the classic
@@ -58,7 +71,21 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   when the reading has ended (`MS.stale && !MS.refreshing`).
 - **`#app { min-height: 100vh }` stays.** It keeps the footer below the window and the scroll bar present from
   the first frame. Without it a page shorter than the window gets its scroll bar when the data arrives and
-  everything jumps 7 px sideways: one shift of 0.79 on a 1920x1080 screen. Laptop-size windows do not show this.
+  everything jumps 7 px sideways: one shift of 0.79 on a 1920x1080 screen.
+- **From 1200 to 1919 px the old design needs more than that.** It is drawn smaller there (`zoom: var(--z)` in
+  `web/styles/style-d2-3.css`), and lengths in `vh` shrink with it: `100vh` is 576 px of a 1366x768 window. Since
+  that scale came, on 26 November 2026, the jump was back on these screens: CLS 0.8 on the ladder, the match
+  history and the statistics, 0.26 on the forum. Two rules after `#app` in `web/styles/integration.css` hold it
+  (0.01 on the ladder and 0.00 on the other three, the statistics with their blocks kept as above):
+  - `overflow-y: scroll` on **`body`** keeps the scroll bar's place on every page. On `html`, or as `scrollbar-gutter`,
+    it takes the bar out of `100vw`, which the scale is counted from, and the whole page changes its size;
+  - the footer is not shown while the page waits for its data. So a page or a panel that waits must say so, with
+    `loadingBox()` or with `aria-busy="true"` on a block that is still empty, and must stop saying so when the data
+    or an error has come: a box left waiting keeps the footer away for 20 seconds. A block that shows its old content
+    while it is read anew (the players' search) keeps the footer too, or it would blink with every search.
+
+  `min-height: calc(100vh / var(--z))` is shorter and was not taken: every page that fits its window would get a
+  scroll of the footer's height. For any other length in `vh` in the old design keep the same shrinking in mind.
 - **The main font arrives after the page is drawn, and until then a stand-in of the same width holds its place.**
   IBM Plex Sans is applied when the code starts (`web/modules/00-font-loading.js`). Before that the text is set in
   `Plex Stand-in` (`web/styles/style-d2-0.css`): the visitor's own Arial or Roboto, scaled to the main font's width
@@ -75,6 +102,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   in December 2026 and gave nothing: the old family first and the new one for Cyrillic letters only (English pages
   show Russian names and chat, so they load both, 87 KB instead of 72), and one swap in every language (what the
   layout saves, the styles spend). A file a weight from our own server would remove it; Google does not send one.
+- **An `<input>` without a width of its own changes it with the font.** The browser counts it from the font's measures:
+  a field for MMR on the statistics was 80 px wide in the stand-in and 63 px in the main font, and its row broke in
+  three lines, then in two. Write the width down (`.smmr input`).
 - **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
   element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
 - **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03

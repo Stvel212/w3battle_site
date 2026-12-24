@@ -13,6 +13,7 @@
    if(code)break;
   }
  }
+ window.__w3HeadLanguage=code;
  if(!code||!files[code])return;
  const script=document.createElement('script');
  script.src=files[code];script.async=true;script.dataset.languagePack=code;
@@ -76,7 +77,19 @@
  const tell=design=>{try{document.cookie='w3battle_design='+scope+'; path=/; secure; samesite=lax; max-age='+(design==='new'?31536000:0);}catch{}};
  tell(selected);
  window.__w3DesignSelection={key,selected,tell};
- if(selected!=='new')return;
+ if(selected!=='new'){
+  // The old design's headings take their Cyrillic letters from a file of their own, and the browser asks for it only
+  // when such a heading is drawn: until it came the heading stood in another font, at some widths with a line more,
+  // and then the page under it jumped (docs/performance.md, section 1). Asked for here, it comes before the code draws
+  // the page. In the first frame and not at once: asked for before it, the file held that frame back by 0.1 s on a slow
+  // phone. A tab opened behind the others has no frame until it is looked at, and asks at once. The languages are those
+  // of web/modules/00-font-loading.js; some pages of the new design do without the file.
+  if(['ru','uk','sr'].includes(window.__w3HeadLanguage)){
+   const ask=()=>document.fonts?.load('1em "Friz Quadrata Cyrillic"','я').catch(()=>{});
+   if(document.visibilityState==='hidden')ask();else window.requestAnimationFrame?.(ask);
+  }
+  return;
+ }
  root.classList.add('new-design','new-design-loading');
  try{root.dataset.designTheme=JSON.parse(localStorage.getItem('w3battle:palette:v1')||'{}').theme==='light'?'light':'dark';}catch{}
  const css=document.createElement('link');css.id='new-design-styles';css.rel='stylesheet';css.href='__NEW_DESIGN_CSS__';

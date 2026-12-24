@@ -115,6 +115,17 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **An `<input>` without a width of its own changes it with the font.** The browser counts it from the font's measures:
   a field for MMR on the statistics was 80 px wide in the stand-in and 63 px in the main font, and its row broke in
   three lines, then in two. Write the width down (`.smmr input`).
+- **The headings' Cyrillic letters are asked for before the code draws the page.** The old design sets its headings in
+  Friz Quadrata, with the Cyrillic in a file of its own, and a browser asks for a font only when some text needs it. The
+  site's name in the header asks for the Latin file; the Cyrillic one was asked for by the first heading the code drew,
+  and on a slow phone it came half a second to a second after it. Until then the heading stood in the visitor's own
+  font, and where that gave it another number of lines the page jumped: the community tree's in Ukrainian by 109 px at
+  1024 px (CLS 0.45), in Serbian at 320 px and in Russian at 440 px by a line (0.024). On 19 pages in the three
+  languages, at 13 widths, with the own fonts of iPhones, Android and Windows, something was of another height in 106
+  cases of 2223. `web/new-design/bootstrap.js` asks for the file in the first frame: asked for before that frame, it
+  held the frame back by 0.1 s. The price is 0.12 s on a slow phone: the file's 22 KB go before the code, and the page's
+  own content comes that much later, at once in its last look. A second visit has the file from the start and never
+  jumped.
 - **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
   element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
 - **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03

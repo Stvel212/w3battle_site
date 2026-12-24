@@ -22,9 +22,11 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   `labKpi()`, `labRange()`), and `toCome(like)` stands in for each number: a faint bar as wide as `like`, a value like
   the one to come. Take a likely one: a date with its time breaks in one line or in three, by the window, the language
   and the visitor's time zone. The filters stand there from the start as well and keep what is chosen in them, so the
-  games fill them and do not draw them again. When nothing comes, the places are emptied and close (`:empty` in
-  `web/styles/integration.css`): nothing of them may stay, a loading sign least of all. Check the page waiting and
-  filled at one width: every block stands at the same height in both.
+  games fill them and do not draw them again. One with nothing to choose yet is `disabled`: a change of language, or a
+  language pack that comes late, draws the page anew and puts back the value of every field that is on (`langSet()`),
+  and "…" put back over the filled list left the field empty. When nothing comes, the places are emptied and close
+  (`:empty` in `web/styles/integration.css`): nothing of them may stay, a loading sign least of all. Check the page
+  waiting and filled at one width: every block stands at the same height in both.
 - **The page says who has opened it, and the header and the menu are right from their first frame.** The server looks
   the session up for every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or
   `data-account` with what `/auth/me` would say, which is then not asked. Drawn without the account, the classic

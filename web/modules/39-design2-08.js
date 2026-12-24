@@ -6,7 +6,7 @@ const MOBILE_LABELS = {
   fr: ["Menu", "Matchs", "Connexion", "Profil", "Toutes les rubriques", "Fermer le menu"],
   pl: ["Menu", "Mecze", "Zaloguj", "Profil", "Wszystkie sekcje", "Zamknij menu"],
   "pt-BR": ["Menu", "Partidas", "Entrar", "Perfil", "Todas as seções", "Fechar menu"],
-  sr: ["Мени", "Мечеви", "Пријава", "Профил", "Сви одељци", "Затвори мени"],
+  sr: ["Мени", "Утакмице", "Пријава", "Профил", "Сви одељци", "Затвори мени"],
   ko: ["메뉴", "경기", "로그인", "프로필", "전체 메뉴", "메뉴 닫기"],
   zh: ["菜单", "比赛", "登录", "个人资料", "全部栏目", "关闭菜单"]
 };

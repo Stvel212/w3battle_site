@@ -24,7 +24,7 @@ async function adModGameBans(box) {
       <div class="mprow"><label class="tf mpgrow"><span>BattleTag</span><input name="target" required maxlength="64" placeholder="Player#1234" value="${esc(wanted)}" autocomplete="off"></label>
       <label class="tf"><span>${L('Срок','Expiry')}</span><select name="kind"><option value="duration">${L('Через промежуток времени','After a duration')}</option><option value="date">${L('В дату и время (МСК)','At a date and time (Moscow)')}</option></select></label></div>
       <div class="mprow" data-duration><label class="tf"><span>${L('Количество','Amount')}</span><input name="amount" type="number" min="1" step="1" value="24" required></label>
-      <label class="tf"><span>${L('Единица','Unit')}</span><select name="unit"><option value="60">${L('Минуты','Minutes')}</option><option value="3600" selected>${L('Часы','Hours')}</option><option value="86400">${L('Дни','Days')}</option></select></label></div>
+      <label class="tf"><span>${L('Единица','Time unit')}</span><select name="unit"><option value="60">${L('Минуты','Minutes')}</option><option value="3600" selected>${L('Часы','Hours')}</option><option value="86400">${L('Дни','Days')}</option></select></label></div>
       <label class="tf" data-date hidden><span>${L('Окончание бана, московское время','Expiry, Moscow time')}</span><input name="expiry" type="datetime-local" step="60"></label>
       <label class="tf"><span>${L('Причина','Reason')}</span><input name="reason" required maxlength="500" autocomplete="off"></label>
       <div class="modacts"><button class="btn primary" type="submit">${L('Забанить в играх бота','Ban from bot games')}</button></div><p class="modmsg" role="status" data-ban-message></p>

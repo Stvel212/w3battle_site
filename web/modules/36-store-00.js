@@ -46,7 +46,7 @@ function shopModelPanel(root,item){
   host.querySelector('button').onclick=async()=>{
    host.innerHTML=`<p role="status">${shopText('loading3d')}</p>`;
    try{const {mount}=await import('/assets/store/model-viewer-v2.js');if(!host.isConnected||controller.signal.aborted)return;
-    await mount(host,model.key,{animation:shopText('animation'),rotate:shopText('rotateModel'),pause:shopText('pauseModel'),play:shopText('playModel'),reset:shopText('resetModel'),zoom:shopText('zoomModel'),animations:{'Stand 1':uiText('Ожидание','Idle'),'Stand Ready 1':uiText('Боевая стойка','Ready'),'Attack 1':uiText('Атака','Attack'),'Walk 1':uiText('Ходьба','Walk'),'Spell 1':uiText('Заклинание','Spell'),'Stand Channel 1':uiText('Поддержание заклинания','Channel'),'Death 1':uiText('Смерть','Death'),'Dissipate':uiText('Исчезновение','Dissipate')}},controller.signal);
+    await mount(host,model.key,{animation:shopText('animation'),rotate:shopText('rotateModel'),pause:shopText('pauseModel'),play:shopText('playModel'),reset:shopText('resetModel'),zoom:shopText('zoomModel'),animations:{'Stand 1':uiText('Ожидание','Idle'),'Stand Ready 1':uiText('Боевая стойка','Battle stance'),'Attack 1':uiText('Атака','Attack'),'Walk 1':uiText('Ходьба','Walk'),'Spell 1':uiText('Заклинание','Spell'),'Stand Channel 1':uiText('Поддержание заклинания','Channel'),'Death 1':uiText('Смерть','Death'),'Dissipate':uiText('Исчезновение','Dissipate')}},controller.signal);
    }catch(e){if(host.isConnected&&!controller.signal.aborted)ready(true);}
   };
  }

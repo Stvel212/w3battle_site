@@ -7,7 +7,7 @@ const ACTIVITY_LABELS = {
   fr:['en jeu','Joueurs dans les matchs en attente de résultat','Données temporairement indisponibles'],
   pl:['w grze','Gracze w meczach oczekujących na wynik','Dane chwilowo niedostępne'],
   'pt-BR':['em jogo','Jogadores em partidas aguardando resultado','Dados temporariamente indisponíveis'],
-  sr:['у игри','Играчи у мечевима који чекају резултат','Подаци тренутно нису доступни'],
+  sr:['у игри','Играчи у утакмицама које чекају резултат','Подаци тренутно нису доступни'],
   ko:['게임 중','결과를 기다리는 경기의 플레이어','데이터를 일시적으로 사용할 수 없습니다'],
   zh:['游戏中','等待比赛结果的玩家','数据暂时不可用']
 };

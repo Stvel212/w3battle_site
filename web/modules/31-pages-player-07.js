@@ -1,13 +1,17 @@
-// What the server says of a player beside the games: the words about oneself, the flag, the role, the date of joining,
-// a friend's buttons. Put in after the card was shown, they moved its buttons by 15-157 px, and the height of a player's
-// own words cannot be kept free beforehand. So they are asked for together with the page's data, and the card is drawn
-// with them in it. They come first as a rule (0.2 s, the rating takes 0.5 s); late ones hold the page this long at most
-// after its data, and are put in when they come.
+// What the server says of a player beside the games: the words about oneself and the flag; in the new design also the
+// role, the date of joining and a friend's buttons, in the classic one the boxes under one's own Discord account
+// (`discord`; the new design keeps those in a closed section). Put in after the card was shown, they moved what stands
+// under them, by 15-157 px in the new design and by 66-256 px in the classic one, and the height of a player's own words
+// cannot be kept free beforehand. So they are asked for together with the page's data, and the card is drawn with them in
+// it. They come first as a rule (0.2 s, the rating takes 0.5 s); late ones hold the page this long at most after its
+// data, and are put in when they come.
 const PROFILE_CARD_WAIT=1500;
-function profileCard(tag){
- const card={account:null,summary:null,asked:askProfile('/profile-social/summary',tag)};
- const both=Promise.all([askProfile('/account-profile',tag).then(answer=>{card.account=answer;}),card.asked.then(answer=>{card.summary??=answer;})]);
- card.ready=()=>Promise.race([both,new Promise(resolve=>setTimeout(resolve,PROFILE_CARD_WAIT))]);
+function profileCard(tag,discord){
+ const card={account:null,summary:null,notify:null,alerts:null},put=(key,answer)=>answer.then(d=>{card[key]??=d;}),wanted=[put('account',askProfile('/account-profile',tag))];
+ if(window.W3_NEW_DESIGN)wanted.push(put('summary',card.asked=askProfile('/profile-social/summary',tag)));
+ else if(discord)wanted.push(put('notify',askProfile('/auth/discord/notify')),put('alerts',askProfile('/auth/discord/alerts')));
+ const all=Promise.all(wanted);
+ card.ready=()=>Promise.race([all,new Promise(resolve=>setTimeout(resolve,PROFILE_CARD_WAIT))]);
  return card;
 }
 // The optional design adds account sections without wrapping the classic profile.

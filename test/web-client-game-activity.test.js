@@ -32,6 +32,11 @@ test('the left column\'s counter has room for three digits before any number com
   assert.match(styles,/\.preview-rail-footer \.game-activity b \{ min-width:3\.\d+ch;[^}]*text-align:center/);
 });
 
+test('the classic menu\'s counter has that room too',async()=>{
+  const styles=await fs.readFile(new URL('../web/styles/style-game-activity.css',import.meta.url),'utf8');
+  assert.match(styles,/html\.d2:not\(\.new-design\) #nav \.game-activity b \{ min-width:1\.75em;[^}]*text-align:center/);
+});
+
 test('a stale lobby report falls back to the in-game count instead of inventing an online total',async()=>{
   const c=await client();c.run(`lang='ru';GAME_ACTIVITY.players=42;GAME_ACTIVITY.checked=Date.now();
     GAME_ACTIVITY.data={matches:11,lobby_players:3,lobby_updated_at:new Date(Date.now()-120000).toISOString()};`);

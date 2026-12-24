@@ -4,30 +4,35 @@ const PROFILE_COUNTRIES=["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS",
 // other, so the profile waited for it twice as long.
 const profileAsked=new Map();
 function askProfile(path,tag){
- const url=path+'?tag='+encodeURIComponent(tag);
+ const url=tag?path+'?tag='+encodeURIComponent(tag):path;
  if(!profileAsked.has(url))profileAsked.set(url,fetch(url,{cache:'no-store'}).then(res=>res.ok?res.json():null).catch(()=>null).finally(()=>profileAsked.delete(url)));
  return profileAsked.get(url);
 }
 // `known`: the flag, the photo and the words about oneself when the page already has them; the card is then complete as
-// it is drawn.
+// it is drawn. Without them it is drawn with all that does not depend on them, the editor's line too, and they are put
+// in when they come.
 async function mountAccountProfile(tag,isOwner,known){
  const side=app.querySelector('.pside');if(!side)return;
  const profile=app.querySelector('.profile');profile?.classList.add('dota-profile');
- const data=known||await askProfile('/account-profile',tag)||{country:'',bio:'',avatar:null};
- if(!side.isConnected)return;
+ let data=known||{country:'',bio:'',avatar:null};
  const originalAvatar=side.querySelector('.ava')?.outerHTML||'';
  function paint(){const ava=side.querySelector('.ava');if(ava&&data.avatar){ava.innerHTML='<img class="custom-profile-photo" src="'+esc(data.avatar)+("\" alt=\""+esc(uiText("Фото игрока"))+"\">");ava.classList.add('custom-avatar');}const name=side.querySelector('.pname h1');if(name){let flag=name.querySelector('.chosen-country');if(!flag){flag=document.createElement('span');flag.className='chosen-country';(name.querySelector('.profile-player-identity')||name).prepend(flag);}flag.innerHTML=data.country?flagImg(data.country):'';if(data.country)name.querySelectorAll('.player-label [data-country-flag]').forEach(e=>e.hidden=true);}
  let bio=side.querySelector('.profile-bio');if(!bio){bio=document.createElement('p');bio.className='profile-bio';(side.querySelector('.pident')||side.querySelector('.ava'))?.after(bio);}bio.textContent=data.bio||'';bio.hidden=!data.bio;}
- paint();if(!isOwner)return;
+ paint();
+ const late=known?null:askProfile('/account-profile',tag).then(answer=>{data=answer||data;if(side.isConnected)paint();});
+ if(!isOwner)return late;
  const details=document.createElement('details');details.className='profile-editor';details.innerHTML='<summary>✎ '+(uiText("Редактировать профиль","Edit profile"))+("</summary><form><label>"+esc(uiText("Фото профиля"))+"<span class=\"profile-photo-picker\"><span class=\"btn profile-photo-button\" aria-hidden=\"true\">"+esc(uiText("Выбрать файл","Choose file"))+"</span><span class=\"profile-photo-name\" aria-live=\"polite\">"+esc(uiText("Файл не выбран","No file selected"))+"</span><input name=\"photo\" type=\"file\" accept=\"image/jpeg,image/png,image/webp\" aria-label=\""+esc(uiText("Выбрать файл","Choose file"))+"\"></span></label><small>"+esc(uiText("JPG, PNG или WebP, до 8 МБ. Фото будет обрезано по центру."))+"</small><img class=\"photo-preview\" alt=\""+esc(uiText("Предпросмотр"))+"\" hidden><label>"+esc(uiText("Страна"))+"<select name=\"country\"><option value=\"\">"+esc(uiText("Не показывать флаг"))+"</option></select></label><label>"+esc(uiText("О себе"))+"<textarea name=\"bio\" maxlength=\"240\" rows=\"3\" placeholder=\""+esc(uiText("Расскажите о себе"))+"\"></textarea></label><div class=\"profile-editor-actions\"><button class=\"btn primary\" type=\"submit\">"+esc(uiText("Сохранить"))+"</button><button class=\"btn\" type=\"button\" data-cancel>"+esc(uiText("Отмена"))+"</button></div><p role=\"status\" class=\"profile-save-status\"></p></form>");
- const settings=app.querySelector('[data-account-body="settings"]');if(settings){settings.prepend(details);details.open=true;}else (side.querySelector('.pident')||side.querySelector('.ava'))?.after(details);const form=details.querySelector('form'),select=form.elements.country,preview=form.querySelector('.photo-preview'),status=form.querySelector('[role=status]');const names=new Intl.DisplayNames([lang],{type:'region'});const codes=PROFILE_COUNTRIES.map(code=>({code,name:names.of(code)})).sort((a,b)=>a.name.localeCompare(b.name,lang));for(const {code,name}of codes){const option=document.createElement('option');option.value=code;option.textContent=name;select.append(option);}select.value=data.country||'';form.elements.bio.value=data.bio||'';
+ const settings=app.querySelector('[data-account-body="settings"]');if(settings){settings.prepend(details);details.open=true;}else (side.querySelector('.pident')||side.querySelector('.ava'))?.after(details);const form=details.querySelector('form'),select=form.elements.country,preview=form.querySelector('.photo-preview'),status=form.querySelector('[role=status]');const names=new Intl.DisplayNames([lang],{type:'region'});const codes=PROFILE_COUNTRIES.map(code=>({code,name:names.of(code)})).sort((a,b)=>a.name.localeCompare(b.name,lang));for(const {code,name}of codes){const option=document.createElement('option');option.value=code;option.textContent=name;select.append(option);}
+ const fill=()=>{select.value=data.country||'';form.elements.bio.value=data.bio||'';};fill();
  const photoName=form.querySelector('.profile-photo-name');
  function updatePhotoName(){const name=form.elements.photo.files[0]?.name||uiText('Файл не выбран','No file selected');photoName.textContent=name;form.elements.photo.title=name;}
  updatePhotoName();
  let photoBlob=null,previewURL=null;
  form.elements.photo.onchange=async()=>{updatePhotoName();status.textContent='';if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}preview.hidden=true;const file=form.elements.photo.files[0];photoBlob=null;if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){status.textContent=uiText("Выберите JPG, PNG или WebP до 8 МБ.");return;}try{const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');canvas.width=canvas.height=384;const context=canvas.getContext('2d');context.fillStyle='#21191c';context.fillRect(0,0,384,384);const size=Math.min(bitmap.width,bitmap.height);context.drawImage(bitmap,(bitmap.width-size)/2,(bitmap.height-size)/2,size,size,0,0,384,384);bitmap.close();photoBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.86));if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(photoBlob);preview.src=previewURL;preview.hidden=false;}catch{status.textContent=uiText("Не удалось прочитать изображение.");}};
- form.querySelector('[data-cancel]').onclick=()=>{details.open=!!window.W3_NEW_DESIGN;form.reset();updatePhotoName();select.value=data.country||'';form.elements.bio.value=data.bio||'';photoBlob=null;preview.hidden=true;status.textContent='';if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}profile?.dispatchEvent(new Event('account:cancel'));};
+ form.querySelector('[data-cancel]').onclick=()=>{details.open=!!window.W3_NEW_DESIGN;form.reset();updatePhotoName();fill();photoBlob=null;preview.hidden=true;status.textContent='';if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}profile?.dispatchEvent(new Event('account:cancel'));};
  form.onsubmit=async event=>{event.preventDefault();const save=form.querySelector('[type=submit]');save.disabled=true;status.textContent=uiText("Сохраняем…");try{if(photoBlob){const res=await fetch('/account-profile/avatar',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:photoBlob});if(!res.ok)throw Error(uiText("Не удалось загрузить фото. Попробуйте ещё раз."));data.avatar='/account-profile/avatar?tag='+encodeURIComponent(tag)+'&v='+Date.now();}const update={country:select.value,bio:form.elements.bio.value};const res=await fetch('/account-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(update)});if(!res.ok)throw Error(uiText("Не удалось сохранить профиль. Проверьте вход в аккаунт."));Object.assign(data,update);paint();photoBlob=null;status.textContent=uiText("Профиль сохранён");if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}preview.hidden=true;form.elements.photo.value='';updatePhotoName();}catch(error){status.textContent=error.message;}finally{save.disabled=false;}};
+ // Saved before the stored words are here, an empty form would wipe them.
+ if(late){form.inert=true;await late;fill();form.inert=false;}
 }
 // The league emblem with its name under it.
 function profileEmblem(p){

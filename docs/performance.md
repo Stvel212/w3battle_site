@@ -20,17 +20,24 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   design at once, empty and as large as it will be (`web/modules/46-new-account.js`). Drawn only when `/auth/me`
   had answered, it moved the bell and the palette aside and made a phone's header 4 px taller, the whole page
   with it (CLS 0.13-0.37).
-- **A profile card is drawn with the answers about the player in it.** The player's own words, the flag, the role, the
-  date of joining and a friend's buttons come from two requests beside the page's data. Put in after the card was
-  shown, they moved its buttons by 15-157 px, at every opening for a player with a few words about themselves. The
-  height of such a text cannot be kept free beforehand, so both are asked for together with the page's data and the
+- **A profile card is drawn with the answers about the player in it**, in both designs. The player's own words and the
+  flag come from a request beside the page's data. So do the role, the date of joining and a friend's buttons in the
+  new design, and the boxes under one's own Discord account in the classic one. Put in after the card was shown, they
+  moved what stands under them, by 15-157 px in the new design and by 66-256 px in the classic one. The height of a
+  player's words cannot be kept free beforehand, so all of them are asked for together with the page's data and the
   page waits for them, 1.5 seconds after its data at most (`profileCard()` in `web/modules/31-pages-player-07.js`).
   They answer sooner than the rating does (0.2 s against 0.5 s), so as a rule the card is shown no later than before.
   When the page's own data is there first, the card waits for them; an answer slower than the limit is still put in
   late and moves it.
+- **What does not depend on an answer does not wait for it.** The editor's line of one's own profile was put in after
+  the player's words had come, although it is the same without them: 78-103 px at every opening of the classic page,
+  for players with nothing about themselves too. The line is drawn with the card; only its form sleeps (`inert`) until
+  the stored words are in it, or saving it empty would wipe them.
 - **A number still to come keeps the place of the widest one.** The left column's counter of players was 48 px wide
-  with its dash, then 40 with one digit or 61 with three. It has room for three digits from its first frame
-  (`min-width: 3.2ch` in `web/new-design/design.css`).
+  with its dash, then 40 with one digit or 61 with three; the classic menu's was 43 px, then 39 or 51, and moved the
+  design switch beside it. Both have room for three digits from their first frame (`min-width: 3.2ch` in
+  `web/new-design/design.css`, `1.75em` in `web/styles/style-game-activity.css`). The classic one is set in the site's
+  own font, whose digits are wider than the stand-in's, so its room is in `em`: `ch` would grow when the font comes.
 - **Never put a line above content that is already on the page.** The match history showed a note above its
   filters while the days were read and removed it afterwards; the whole page moved 62 px down and back
   (CLS 0.11-0.14). A status belongs in a line that exists anyway (`loadingNote()` in the line of the count).

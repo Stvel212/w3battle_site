@@ -688,6 +688,18 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .actdot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
 .actdot.ladder { background: var(--ember); }
 .actdot.w3c { background: var(--gold); }
+/* What is still on its way keeps its place (docs/performance.md, section 1). A value: a faint bar as wide as one like it
+   (toCome, web/modules/20-ui-00.js), broken in lines where the value will be. The bar is painted by the smaller letters
+   of the outer element, or the bars of two lines would lie over each other. */
+.tocome, .tocome > i { font-style: normal; }
+.tocome { font-size: .75em; line-height: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tocome > i { font-size: 1.3333em; visibility: hidden; }
+/* A chart: its own frame without the numbers of the axis, the loading sign over it. */
+.chartsoon { position: relative; }
+.chartsoon .chart text[text-anchor=end] { visibility: hidden; }
+.chartsoon > .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0; }
+/* A place that nothing came for is emptied and closes. */
+:is(#sact, #sper):empty { display: none; }
 
 .profile-favorite-stage{touch-action:pan-y;cursor:grab;user-select:none}
 .profile-favorite-stage:active{cursor:grabbing}
@@ -836,6 +848,10 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .labstats #labrc .labchart { margin: 0 -6px 0 -10px; grid-template-columns: 34px minmax(0, 1fr); }
 .labhr .labctl input { box-sizing: border-box; width: 34px; padding: 0 2px; text-align: center; -moz-appearance: textfield; appearance: textfield; }
 .labhr .labctl input::-webkit-inner-spin-button, .labhr .labctl input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* A place that nothing came for (the games did not load, none has an MMR) closes. Wider than 1100 px the classic design
+   has the card's title in the row of the filters, so that one stays. */
+.labtop > :is(#labkpi, #labpc, #labmmr):empty, .labtop:has(> #labmmr:empty) > .labmmh { display: none; }
+@media (max-width: 1100px) { .labtop > #labf:empty { display: none; } }
 /* One column: the controls that have no room beside each other go on below, not past both edges of the screen. */
 @media (max-width: 900px) {
   .labhead3 { grid-template-columns: minmax(0, 1fr); }

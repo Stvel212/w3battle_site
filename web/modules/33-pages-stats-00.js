@@ -21,5 +21,7 @@ function verLatest(list) { return [...new Set(list.filter(Boolean).map(verKey))]
 function verOptions(list) {
   return [...new Set(list.filter(Boolean).map(verKey))].sort(verCmp).map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
 }
+// The choice of a version before the games have brought theirs: as wide as it will be, with nothing to choose yet.
+const verSoon = (id) => `<select id="${id}" aria-label="${esc(t("match.version"))}" disabled><option>…</option><option>${t("matches.allVer")}</option></select>`;
 // Map versions of the knowledge base, newest first; fixes of one patch by their number.
 const verSorted = (list) => [...list].sort((a, b) => verCmp(verKey(a), verKey(b)) || (+(/fix(\d+)/i.exec(b) || [])[1] || 0) - (+(/fix(\d+)/i.exec(a) || [])[1] || 0));

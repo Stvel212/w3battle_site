@@ -18,7 +18,9 @@ function langSet(code, again) {
     // The language's phrases first; without them the change goes on in English.
     if(!again&&typeof languagePack==='function')await languagePack(code).catch(()=>false);
     const path=location.pathname,scroll={x:scrollX,y:scrollY},height=app.style.minHeight;
-    const drafts=Array.from(app.querySelectorAll('input,textarea,select')).filter(el=>el.id||el.name).map(el=>({id:el.id,name:el.name,form:Array.from(app.querySelectorAll('form')).indexOf(el.form),value:el.value,checked:el.checked,files:el.type==='file'?el.files:null}));
+    // What the visitor has typed or chosen is put back into the page drawn anew. A field that is switched off holds none of
+    // that: the version of the statistics, whose games are still on their way, was put back as its "…" over the filled list.
+    const drafts=Array.from(app.querySelectorAll('input,textarea,select')).filter(el=>(el.id||el.name)&&!el.disabled).map(el=>({id:el.id,name:el.name,form:Array.from(app.querySelectorAll('form')).indexOf(el.form),value:el.value,checked:el.checked,files:el.type==='file'?el.files:null}));
     route.captureLanguageState?.();
     app.style.minHeight=app.offsetHeight+'px';
     const game=app.querySelector('#newyear-drop'),holder=game?document.createElement('div'):null;

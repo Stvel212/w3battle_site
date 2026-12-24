@@ -41,6 +41,16 @@
 #sper select {
   width: auto;
 }
+/* The width the main font gives these fields; on a phone they have no arrows. Left to itself a field is as wide as the
+   font of the moment makes it, and this row broke anew when the main font came. */
+.smmr input {
+  width: 5.4167rem;
+}
+@media (hover: none) {
+  .smmr input {
+    width: 4.375rem;
+  }
+}
 .sortb {
   background: none;
   border: 0;

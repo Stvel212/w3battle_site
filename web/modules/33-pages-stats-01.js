@@ -5,41 +5,50 @@ function descLine(c) {
 }
 // Games of both sources side by side, whatever the rating switch shows below:
 // W3Champions and our own Battle.net lobbies (bot and Custom), by UTC day.
+// Without `ms`, while the games are on their way, it is the same block with a place for each number in it: put in only
+// when they had come, it pushed the page 415-706 px down.
 function activity(ms) {
   // The last 30 days, from the first day with a game when that is later.
-  const now = Date.now(), first = ms.reduce((d, m) => m.start && mskDay(m.start) < d ? mskDay(m.start) : d, mskDay(now)),
-    span = Math.min(30, Math.round((Date.parse(mskDay(now)) - Date.parse(first)) / DAY) + 1),
+  const now = Date.now(), first = ms && ms.reduce((d, m) => m.start && mskDay(m.start) < d ? mskDay(m.start) : d, mskDay(now)),
+    span = ms ? Math.min(30, Math.round((Date.parse(mskDay(now)) - Date.parse(first)) / DAY) + 1) : 30,
     days = Array.from({ length: span }, (_, i) => mskDay(now - (span - 1 - i) * DAY)), src = ["ladder", "w3c"];
   const per = Object.fromEntries(src.map((p) => [p, Object.fromEntries(days.map((d) => [d, 0]))]));
-  ms.forEach((m) => { const d = mskDay(m.start || ""), p = matchPool(m); d in per[p] && per[p][d]++; });
-  const within = (p, n) => ms.filter((m) => matchPool(m) === p && now - m.t < n * DAY), row = (p) => {
+  ms && ms.forEach((m) => { const d = mskDay(m.start || ""), p = matchPool(m); d in per[p] && per[p][d]++; });
+  const within = (p, n) => ms.filter((m) => matchPool(m) === p && now - m.t < n * DAY), counts = (p) => {
+    if (!ms) return [888, 8888, 8888, 8888].map((n) => toCome(fmtInt(n)));
     const m30 = within(p, 30);
-    return `<tr><th><i class="actdot ${p}"></i>${t("pool." + p)}</th><td class="n">${fmtInt(per[p][days[days.length - 1]])}</td><td class="n">${fmtInt(within(p, 7).length)}</td><td class="n">${fmtInt(m30.length)}</td>
-      <td class="n">${fmtInt(new Set(m30.flatMap((m) => m.players.map((x) => x.tag))).size)}</td></tr>`;
-  };
+    return [per[p][days[days.length - 1]], within(p, 7).length, m30.length, new Set(m30.flatMap((m) => m.players.map((x) => x.tag))).size].map((n) => fmtInt(n));
+  }, row = (p) => `<tr><th><i class="actdot ${p}"></i>${t("pool." + p)}</th>${counts(p).map((n) => `<td class="n">${n}</td>`).join("")}</tr>`;
   return `<div class="sec-h"><h2>${t("stats.act.title")}</h2><span class="muted small">${t("stats.act.hint")}</span></div>
     <div class="panel tablewrap"><table class="rtable"><thead><tr><th></th><th class="n">${t("stats.act.today")}</th><th class="n">${t("stats.act.d7")}</th><th class="n">${t("stats.act.d30")}</th><th class="n">${t("stats.act.players")}</th></tr></thead>
       <tbody>${src.map(row).join("")}</tbody></table></div>
-    <div class="panel">${pairChart(days.map((d) => [fmtDate(d + "T12:00:00Z", !1), per.ladder[d], per.w3c[d]]), t("stats.act.title"))}</div>`;
+    <div class="panel${ms ? "" : " chartsoon"}">${pairChart(days.map((d) => [fmtDate(d + "T12:00:00Z", !1), per.ladder[d], per.w3c[d]]), t("stats.act.title"))}${ms ? "" : loadingBox()}</div>`;
 }
 pages.stats = async function() {
+  let all = null, lb, vers = [];
   app.innerHTML = `<div class="wrap"><main class="page">
     <header><h1>${t("stats.title")}</h1><p>${t("stats.sub")}</p></header>${snapNote()}
-    <section id="sact"></section>
+    <section id="sact">${activity()}</section>
     ${poolSwitch()}
     <div class="filters seg" id="sper"></div>
     <div id="sb">${loadingBox()}</div></main></div>`;
-  let all, lb;
+  // The filters stand there from the start and keep what is chosen in them; the versions come with the games.
+  controls();
   try {
     [all, lb] = await Promise.all([loadMatches(!0), loadLadderPool()]), $("#sact").innerHTML = activity(all), all = all.filter(inPool);
   } catch {
-    $("#sb").innerHTML = errorBox();
+    // Nothing came to fill the places kept: emptied, they close (integration.css).
+    all = null, $("#sact").innerHTML = $("#sper").innerHTML = "", $("#sb").innerHTML = errorBox();
     return;
   }
-  const ref = Date.now(), vers = all.map((m) => m.ver), verOpts = () => verOptions(vers);
-  SF.ver = verLatest(vers);
+  const ref = Date.now();
+  // The page is drawn twice as the site opens, and the first drawing may have failed and emptied the filters of the second.
+  vers = all.map((m) => m.ver), SF.ver = verLatest(vers), $("#sver") ? versions() : controls();
+  function versions() {
+    $("#sver").innerHTML = `<option value="">${t("matches.allVer")}</option>${verOptions(vers)}`, $("#sver").value = SF.ver, $("#sver").disabled = !1;
+  }
   function controls() {
-    $("#sper").innerHTML = ["all", "30", "7", "1"].map((p) => `<button type="button" data-p="${p}" aria-pressed="${SF.period === p}">${t("stats.period." + p)}</button>`).join("") + `<span class="sp"></span><label class="sr" for="sver">${t("match.version")}</label><select id="sver"><option value="">${t("matches.allVer")}</option>${verOpts()}</select><label class="small muted smmr">${t("stats.mmrFrom")} <input id="smmin" type="number" min="0" max="10000" step="50" inputmode="numeric" placeholder="—" value="${esc(SF.mmin)}"></label><label class="small muted smmr">${t("stats.mmrTo")} <input id="smmax" type="number" min="0" max="10000" step="50" inputmode="numeric" placeholder="—" value="${esc(SF.mmax)}"></label>`, $("#sver").value = SF.ver, [["#smmin", "mmin"], ["#smmax", "mmax"]].forEach(([id, k]) => $(id).onchange = (e) => {
+    $("#sper").innerHTML = ["all", "30", "7", "1"].map((p) => `<button type="button" data-p="${p}" aria-pressed="${SF.period === p}">${t("stats.period." + p)}</button>`).join("") + `<span class="sp"></span>${verSoon("sver")}<label class="small muted smmr">${t("stats.mmrFrom")} <input id="smmin" type="number" min="0" max="10000" step="50" inputmode="numeric" placeholder="—" value="${esc(SF.mmin)}"></label><label class="small muted smmr">${t("stats.mmrTo")} <input id="smmax" type="number" min="0" max="10000" step="50" inputmode="numeric" placeholder="—" value="${esc(SF.mmax)}"></label>`, all && versions(), [["#smmin", "mmin"], ["#smmax", "mmax"]].forEach(([id, k]) => $(id).onchange = (e) => {
       const v = e.target.value.trim();
       SF[k] = /^\d{1,5}$/.test(v) ? String(Math.min(10000, +v)) : "", e.target.value = SF[k], body();
     }), $("#sper").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => {
@@ -49,6 +58,7 @@ pages.stats = async function() {
     };
   }
   function body() {
+    if (!all) return;
     const ms = all.filter((m) => (SF.period === "all" || ref - m.t < +SF.period * DAY) && verMatch(m.ver, SF.ver) && inMmrRange(m.mmr ?? lobbyMmr(m), SF.mmin, SF.mmax)), withS = ms.filter((m) => m.hasStats), durs = withS.map((m) => m.dur).filter(Boolean), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null, players = new Set(ms.flatMap((m) => m.players.map((p) => p.tag))).size, { R, total } = raceStats(ms), sp = withS.flatMap((m) => m.players.filter((p) => p.race)), rer = sp.filter((p) => p.rerolls > 0), nor = sp.filter((p) => !p.rerolls), wrOf = (arr) => arr.length ? pct(arr.filter((p) => p.place === 1).length, arr.length) : null, byDay = counter(ms.map((m) => mskDay(m.start || ""))).sort((a, b) => a[0] < b[0] ? -1 : 1), hours = Array(24).fill(0);
     ms.forEach((m) => {
       isNaN(m.t) || hours[mskShift(m.t).getUTCHours()]++;
@@ -145,5 +155,5 @@ pages.stats = async function() {
       SF.pmin = +e.target.value, pairs();
     }, races(), matrix(), items(), pairs();
   }
-  controls(), body();
+  body();
 };

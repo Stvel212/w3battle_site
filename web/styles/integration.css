@@ -688,6 +688,18 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .actdot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
 .actdot.ladder { background: var(--ember); }
 .actdot.w3c { background: var(--gold); }
+/* What is still on its way keeps its place (docs/performance.md, section 1). A value: a faint bar as wide as one like it
+   (toCome, web/modules/20-ui-00.js), broken in lines where the value will be. The bar is painted by the smaller letters
+   of the outer element, or the bars of two lines would lie over each other. */
+.tocome, .tocome > i { font-style: normal; }
+.tocome { font-size: .75em; line-height: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tocome > i { font-size: 1.3333em; visibility: hidden; }
+/* A chart: its own frame without the numbers of the axis, the loading sign over it. */
+.chartsoon { position: relative; }
+.chartsoon .chart text[text-anchor=end] { visibility: hidden; }
+.chartsoon > .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0; }
+/* A place that nothing came for is emptied and closes. */
+:is(#sact, #sper):empty { display: none; }
 
 .profile-favorite-stage{touch-action:pan-y;cursor:grab;user-select:none}
 .profile-favorite-stage:active{cursor:grabbing}
@@ -836,6 +848,10 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .labstats #labrc .labchart { margin: 0 -6px 0 -10px; grid-template-columns: 34px minmax(0, 1fr); }
 .labhr .labctl input { box-sizing: border-box; width: 34px; padding: 0 2px; text-align: center; -moz-appearance: textfield; appearance: textfield; }
 .labhr .labctl input::-webkit-inner-spin-button, .labhr .labctl input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* A place that nothing came for (the games did not load, none has an MMR) closes. Wider than 1100 px the classic design
+   has the card's title in the row of the filters, so that one stays. */
+.labtop > :is(#labkpi, #labpc, #labmmr):empty, .labtop:has(> #labmmr:empty) > .labmmh { display: none; }
+@media (max-width: 1100px) { .labtop > #labf:empty { display: none; } }
 /* One column: the controls that have no room beside each other go on below, not past both edges of the screen. */
 @media (max-width: 900px) {
   .labhead3 { grid-template-columns: minmax(0, 1fr); }
@@ -1254,6 +1270,28 @@ html.d2 .hero.d2hero[data-shell] { display: none; }
    left: one shift of 0.79-0.84 (measured at 1920x1080 and 2560x1300 on /ladder and /matches). Visitors' own
    browsers reported it for the whole site: CLS 0.77 at the 75th percentile, 54% of page loads poor. */
 #app { min-height: 100vh; }
+/* On computer screens under 1920 px the classic design is drawn smaller (style-d2-3.css, --z), and 100vh with it:
+   since that scale came, on 26 November 2026, the footer of an empty page stood at 576 px of a 1366x768 window and
+   the scroll bar came with the data again (0.8 on /ladder, /matches and /stats, 0.26 on /forum). A full window there,
+   100vh / --z, would make every page that fits its window scroll by the footer's height. So:
+   - the scroll bar has its place at all times. It is asked for on body: held on html, it is taken out of 100vw
+     (Edge 159), which the scale is counted from, and the page is drawn at 0.792 in place of 0.8 at 1536 px;
+   - the footer is not shown under a page that still waits for its data. The data threw a footer already shown far
+     down, and a shift counts all that moved by the longest way: up to 0.56 was left with the bar alone. It is an
+     animation of one held value only for the sake of its end: after a failed request a box can say "loading" for
+     ever (the ladder's season does), and the footer comes 20 s later all the same. It moves nothing, so it must not
+     end with the animations that the "less motion" setting switches off (style-appearance.css), should that setting
+     of the new design ever reach this one: !important.
+   A page that waits says so with loadingBox(), or with aria-busy on a block that is still empty: one that is read
+   anew (the players' search) keeps what it shows meanwhile, and the footer under it with it. The chat waits on its
+   own, in a box of a set height. */
+@supports (zoom: calc(100vw / 2560px)) {
+  @media (min-width: 1200px) and (max-width: 1919.98px) {
+    html.d2:not(.new-design) body { overflow-y: scroll; }
+    html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *), [aria-busy=true]:empty)) + footer { animation: footer-waits 20s !important; }
+  }
+}
+@keyframes footer-waits { from, to { visibility: hidden; } }
 .d2brand { display: inline-block; text-align: center; }
 
 html.d2 .d2hero h1.d2title { margin-top: .25em; }

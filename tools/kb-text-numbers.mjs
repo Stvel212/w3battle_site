@@ -66,6 +66,13 @@ const SCRIPT = {
   // Nefarian's Ground Slam deals 350 + 50 × level around him; the copied War Stomp only stuns.
   A13W: { DataA: [1, 400] },
 };
+// A placeholder of the map's authors that got out in place of a text: [the placeholder, the text
+// they put there after 1.59c]. The maps released before keep it for good, and a version can be
+// built from its map again; a map with a text of its own is left as it is.
+const PLACEHOLDER = {
+  // The Bash of the murlocs' Coral Golem.
+  A1BD: ['Fuck You COCKJOE', 'Gives a <A1BD,DataA1>% chance on attack to deal <A1BD,DataC1> bonus damage and stun the target for <A1BD,Dur1> seconds.'],
+};
 
 // The wiki read an earlier build of 1.59a than the map it is compared with, and the ids the
 // map's compiler gives out move from build to build: the vulpera mage's Shockwave.
@@ -123,6 +130,12 @@ export function withNumbers(map, id, text) {
   if (!numbers.some((v) => v)) return firstLevel(text);
   return firstLevel(text).replace(CODE, (code, ...m) => { const v = numbers.shift(); return v == null ? code : written(v, m[3]); });
 }
+
+// Is the map's text of ability `id` a placeholder? The packs show another there, so a tool that
+// knows an object by its text (tools/kb-map-versions.mjs) has to ask.
+export const isPlaceholder = (id, text) => id in PLACEHOLDER && PLACEHOLDER[id][0] === text;
+// A text of ability `id`, or the one that belongs where a placeholder stands.
+export const worded = (map, id, text) => isPlaceholder(id, text) ? withNumbers(map, id, PLACEHOLDER[id][1]) : text;
 
 // Every object with a text in a pack, each place it stands in.
 function nodes(pack) {
@@ -206,6 +219,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (!pack.data) continue;
       const before = JSON.stringify(pack);
       for (const o of nodes(withCodes(dir, pack, codes))) {
+        o.description = worded(map, o.id, o.description);
         if (!o.description.match(CODE)) continue;
         let n = codes.texts.indexOf(o.description);
         if (n < 0) n = codes.texts.push(o.description) - 1;

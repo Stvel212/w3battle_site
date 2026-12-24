@@ -9,6 +9,9 @@ function rankBadge(rank) {
   return rank && rank <= 3 ? `<span class="medal m${rank}" title="#${rank}">${rank}</span>` : "";
 }
 const loadingBox = () => `<div class="loading"><span class="spin" aria-hidden="true"></span>${t("common.loading")}</div>`, errorBox = () => `<div class="empty err">${t("common.error")}</div>`;
+// A value still on its way: the place of one like it (`like`, never shown) as a faint bar. The bar has the value's own
+// width, so the lines and the columns around it break where they will with the value in its place.
+const toCome = (like) => `<i class="tocome" aria-hidden="true"><i>${esc(like)}</i></i>`;
 function snapNote() {
   return "";
 }

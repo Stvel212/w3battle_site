@@ -23,18 +23,19 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **A profile card is drawn with the answers about the player in it**, in both designs. The player's own words and the
   flag come from a request beside the page's data. So do the role, the date of joining and a friend's buttons in the
   new design, and the boxes under one's own Discord account in the classic one. Put in after the card was shown, they
-  moved what stands under them, by 15-157 px in the new design and by 66-256 px in the classic one. The height of a
+  moved what stands under them, by 15-157 px in the new design and by 66-363 px in the classic one. The height of a
   player's words cannot be kept free beforehand, so all of them are asked for together with the page's data and the
   page waits for them, 1.5 seconds after its data at most (`profileCard()` in `web/modules/31-pages-player-07.js`).
   They answer sooner than the rating does (0.2 s against 0.5 s), so as a rule the card is shown no later than before.
-  When the page's own data is there first, the card waits for them; an answer slower than the limit is still put in
-  late and moves it.
+  When the page's own data is there first, the card waits for them. Two things can still move it: an answer slower than
+  the limit, and the main font, if it comes after the card and a long text on a 320 px phone then takes a line more or
+  less.
 - **What does not depend on an answer does not wait for it.** The editor's line of one's own profile was put in after
   the player's words had come, although it is the same without them: 78-103 px at every opening of the classic page,
   for players with nothing about themselves too. The line is drawn with the card; only its form sleeps (`inert`) until
   the stored words are in it, or saving it empty would wipe them.
 - **A number still to come keeps the place of the widest one.** The left column's counter of players was 48 px wide
-  with its dash, then 40 with one digit or 61 with three; the classic menu's was 43 px, then 39 or 51, and moved the
+  with its dash, then 40 with one digit or 61 with three; the classic design's was 43 px, then 39 or 51, and moved the
   design switch beside it. Both have room for three digits from their first frame (`min-width: 3.2ch` in
   `web/new-design/design.css`, `1.75em` in `web/styles/style-game-activity.css`). The classic one is set in the site's
   own font, whose digits are wider than the stand-in's, so its room is in `em`: `ch` would grow when the font comes.

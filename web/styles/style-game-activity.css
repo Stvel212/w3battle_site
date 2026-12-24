@@ -17,9 +17,10 @@ html.d2 .nsocial .game-activity { flex:none; }
   html.d2:not(.new-design) #nav .classic-design-controls { grid-template-columns:max-content minmax(0,1fr) 50px; }
 }
 html.d2:not(.new-design) #nav .classic-design-controls .game-activity { padding:5px 8px; gap:6px; }
-/* The classic menu's counter has room for three digits from its first frame: with the dash, one digit or three it had
-   three widths, and what stands beside it moved. In em: a `ch` changes when the main font comes. */
-html.d2:not(.new-design) #nav .game-activity b { min-width:1.75em; text-align:center; }
+/* The classic design's counter, in the menu and in the phone's one, has room for three digits from its first frame: with
+   the dash, one digit or three it had three widths, and what stands beside it moved. In em: a `ch` changes when the main
+   font comes. */
+html.d2:not(.new-design) .game-activity b { min-width:1.75em; text-align:center; }
 .activity-popover,.activity-popover * { box-sizing:border-box; }
 .activity-popover {
   position:fixed; z-index:12000; width:300px; max-width:calc(100vw - 16px);

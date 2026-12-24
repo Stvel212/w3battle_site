@@ -1,7 +1,7 @@
 // What the server says of a player beside the games: the words about oneself and the flag; in the new design also the
 // role, the date of joining and a friend's buttons, in the classic one the boxes under one's own Discord account
 // (`discord`; the new design keeps those in a closed section). Put in after the card was shown, they moved what stands
-// under them, by 15-157 px in the new design and by 66-256 px in the classic one, and the height of a player's own words
+// under them, by 15-157 px in the new design and by 66-363 px in the classic one, and the height of a player's own words
 // cannot be kept free beforehand. So they are asked for together with the page's data, and the card is drawn with them in
 // it. They come first as a rule (0.2 s, the rating takes 0.5 s); late ones hold the page this long at most after its
 // data, and are put in when they come.

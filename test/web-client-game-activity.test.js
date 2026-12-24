@@ -32,9 +32,9 @@ test('the left column\'s counter has room for three digits before any number com
   assert.match(styles,/\.preview-rail-footer \.game-activity b \{ min-width:3\.\d+ch;[^}]*text-align:center/);
 });
 
-test('the classic menu\'s counter has that room too',async()=>{
+test('the classic design\'s counter has that room too, in the menu and in the phone\'s one',async()=>{
   const styles=await fs.readFile(new URL('../web/styles/style-game-activity.css',import.meta.url),'utf8');
-  assert.match(styles,/html\.d2:not\(\.new-design\) #nav \.game-activity b \{ min-width:1\.75em;[^}]*text-align:center/);
+  assert.match(styles,/html\.d2:not\(\.new-design\) \.game-activity b \{ min-width:1\.75em;[^}]*text-align:center/);
 });
 
 test('a stale lobby report falls back to the in-game count instead of inventing an online total',async()=>{

@@ -31,7 +31,7 @@ function tourResultForm(x, lobbyId, card) {
   f.querySelector("[data-cancel]").onclick = () => f.remove();
   const send = async (body) => {
     try {
-      await TAPI("result", Object.assign({ id: x.id, lobby: l.id }, body)), tgo(x.id, "bracket");
+      await tact(x, "result", { lobby: l.id, ...body }, "bracket");
     } catch (e) {
       err.textContent = TERR(e);
     }

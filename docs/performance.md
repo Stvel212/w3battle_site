@@ -244,6 +244,12 @@ so a fast connection hides what a slow one shows.
   Visitors open the next page before the data of this one has come. A game's page then came up over whatever they had
   opened, a page of the lab put its own address back, and the next page, its places written over, said that its data
   could not be loaded. The router shows a page's failure only while no later drawing has begun.
+- **The answer to a button asks the same.** `here` is taken at the press, and only while it says yes may the answer draw the
+  page again or open another one. A tournament and an annulled game used to come up over the page the visitor had gone
+  to. A refusal is then told by the notice at the bottom (`adminToast`), for its place on the page is gone. The buttons of
+  a tournament send through `tact()` (`web/modules/38-tournaments-00.js`), those of the captains' room through `tdSend()`,
+  which do this. Nor may the answer empty what the page opened meanwhile reads: annulling dropped the list of games, and its
+  filters read it at every press.
 - **Take a feature's styles and helpers out with it.** 9 KB of rules and four functions had outlived the code
   that used them. A class name that comes from data (`.pskin.${rarity}`) cannot be found by a search - keep
   those rules.

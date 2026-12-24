@@ -43,7 +43,7 @@
   gap: 14px;
 }
 tr.prizezone td {
-  background: color-mix(in srgb, var(--gold) 9%, transparent);
+  background: var(--prize-ground, color-mix(in srgb, var(--gold) 9%, transparent));
 }
 tr.unq td {
   opacity: .7;
@@ -530,7 +530,7 @@ table.lt-c .c-fav {
   border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--surface-2);
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   text-decoration: none;
   transition:
     background .15s,
@@ -544,7 +544,7 @@ table.lt-c .c-fav {
 }
 a.rpbtn:hover,
 a.rpbtn:focus-visible {
-  background: var(--ember);
+  background: var(--accent-deep, var(--ember));
   border-color: var(--ember);
   color: #fff;
 }

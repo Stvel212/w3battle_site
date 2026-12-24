@@ -98,7 +98,7 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .bellbtn[hidden] { display: none; }
 .bellbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .bellbtn .bellc:empty { display: none; }
-.bellbtn .bellc { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--ember); color: #fff; font-size: .7rem; line-height: 18px; text-align: center; }
+.bellbtn .bellc { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--accent-deep, var(--ember)); color: #fff; font-size: .7rem; line-height: 18px; text-align: center; }
 .bellpop { position: fixed; z-index: 60; width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 520px); overflow: auto; padding: 10px 0; }
 .bellpop .bellh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 14px 8px; border-bottom: 1px solid var(--line); }
 .bellpop ul { list-style: none; margin: 0; padding: 0; }
@@ -122,7 +122,7 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .bdstg li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .bduse{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
 .bdcard .bduse{margin-top:6px}
-.bduse.on,.bduseb.on{color:var(--ember)}
+.bduse.on,.bduseb.on{color:var(--accent-ink,var(--ember))}
 .bduseb.on{border-color:var(--ember)}
 .kdbar{flex-wrap:wrap;align-items:center;gap:8px}
 .kdbar label{display:inline-flex;align-items:center;gap:6px}
@@ -154,7 +154,7 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .hlbars i.z{background:var(--line);opacity:.6}
 .hlaxis{display:flex;margin-top:4px}
 .hlaxis span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
-.hlaxis span.hlmax b{color:var(--ember)}
+.hlaxis span.hlmax b{color:var(--accent-ink,var(--ember))}
 .hltip{position:absolute;bottom:100%;z-index:5;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:12px;line-height:1.45;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .hllines{display:block;width:100%;height:auto;overflow:visible}
 .hllines text{fill:var(--muted);font-size:11px}
@@ -178,7 +178,7 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .hladd input{min-width:200px}
 .gtlim{width:72px}
 .gtpre{display:inline-flex;gap:4px;flex-wrap:wrap}
-.gtpre .btn.on{border-color:var(--ember);color:var(--ember)}
+.gtpre .btn.on{border-color:var(--ember);color:var(--accent-ink,var(--ember))}
 .gttable{overflow-x:auto;padding:0}
 .gttable table{width:100%}
 .gttable td,.gttable th{white-space:nowrap}
@@ -196,7 +196,7 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .ucwhy textarea{width:100%}
 .dvownpick{position:absolute;z-index:30;display:flex;flex-direction:column;gap:4px;min-width:170px;padding:8px;margin-top:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .dvownpick .btn{justify-content:flex-start;text-align:left}
-.dvownpick .btn.on{border-color:var(--ember);color:var(--ember)}
+.dvownpick .btn.on{border-color:var(--ember);color:var(--accent-ink,var(--ember))}
 #dvwho.on{border-color:var(--ember)}
 .tsimgf img{display:block;max-width:300px;width:100%;height:auto;margin-top:8px;border-radius:8px}
 /* Patch 1.6 perks (/balance/perks/<race>): each helper's set for the race — the race's card and its bonuses' — one under another. */

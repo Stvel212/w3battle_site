@@ -13,7 +13,7 @@
   border-color: var(--ember);
 }
 .fres b {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 @media (max-width: 760px) {
   .fpost {
@@ -184,7 +184,7 @@
   color: var(--fg);
 }
 .mgtabs a[aria-selected=true] {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   border-bottom-color: var(--ember);
 }
 .mgtabs svg,
@@ -268,7 +268,7 @@
 .mgmodel .mgnow {
   margin-left: 8px;
   font-size: 0.78rem;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -326,7 +326,7 @@
   color: var(--gold);
 }
 .mgact.a-forum {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .mgact.a-unmute {
   color: var(--good);
@@ -457,7 +457,7 @@
 }
 .mgmuteform label.chipbtn:has(input:checked) {
   border-color: var(--ember);
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .mgmuteform input[type=radio] {
   position: absolute;

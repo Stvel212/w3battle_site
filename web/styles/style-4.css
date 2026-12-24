@@ -90,7 +90,7 @@
   background: var(--surface-2);
 }
 .srow .si {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   font-weight: 700;
   text-align: center;
 }
@@ -385,7 +385,7 @@ td.elo .dm {
 .cn {
   font-weight: 700;
   text-decoration: none;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   display: inline-flex;
   gap: 5px;
   align-items: center;

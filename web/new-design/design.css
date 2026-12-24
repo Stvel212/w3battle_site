@@ -6,7 +6,7 @@
 .preview-platform-menu { position:fixed; margin:0; width:180px; padding:6px; border:1px solid var(--line); border-radius:var(--preview-radius); background:var(--preview-card); color:var(--preview-ink,#f2f2f7); box-shadow:0 12px 35px #0006; }
 .preview-platform-menu::backdrop { background:transparent; pointer-events:none; }
 .preview-platform-menu a { display:block; padding:12px; border-radius:calc(var(--preview-radius) * .6); color:inherit; text-decoration:none; font:700 12px/1.4 system-ui,sans-serif; }
-.preview-platform-menu a:hover,.preview-platform-menu a:focus-visible { color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 10%,transparent); outline:1px solid var(--preview-accent); }
+.preview-platform-menu a:hover,.preview-platform-menu a:focus-visible { color:var(--accent-ink,var(--preview-accent)); background:color-mix(in srgb,var(--preview-accent) 10%,transparent); outline:1px solid var(--preview-accent); }
 @media (min-width:761px) {
  html.d2.rail-preview { --rail-w:112px; }
  html.d2.rail-preview body { padding-left:112px; }
@@ -75,12 +75,12 @@ html.new-design #userchip { display:none!important; }
 #new-account-menu .new-account-header { gap:14px; padding:10px 8px 20px; margin-bottom:10px; color:var(--preview-ink,#f4f4f8); }
 #new-account-menu .new-account-header > img { width:56px; height:56px; flex:none; object-fit:cover; border:2px solid var(--preview-accent); border-radius:50%; }
 .new-account-identity { min-width:0; flex:1; }
-.new-account-identity small { display:block; margin-top:5px; font:700 12px/1.4 system-ui,sans-serif; color:var(--preview-accent); }
+.new-account-identity small { display:block; margin-top:5px; font:700 12px/1.4 system-ui,sans-serif; color:var(--accent-ink,var(--preview-accent)); }
 .new-account-chevron { color:var(--preview-muted,#77798b); font-size:26px; }
 #new-account-menu :is(button,a[data-account-section]) > i { display:flex; align-items:center; justify-content:center; flex:none; width:38px; height:38px; border-radius:12px; background:color-mix(in srgb,var(--preview-accent) 8%,var(--preview-bg)); color:var(--preview-accent); }
 #new-account-menu :is(button,a[data-account-section]) svg { width:21px; height:21px; }
-#new-account-menu .new-account-signout { margin-top:12px; padding-top:17px; border-top:1px solid var(--line); border-radius:0 0 12px 12px; color:#ef4057; }
-#new-account-menu a:hover,#new-account-menu button:hover { background:color-mix(in srgb,var(--preview-accent) 12%,transparent); color:var(--preview-accent); }
+#new-account-menu .new-account-signout { margin-top:12px; padding-top:17px; border-top:1px solid var(--line); border-radius:0 0 12px 12px; color:var(--bad); }
+#new-account-menu a:hover,#new-account-menu button:hover { background:color-mix(in srgb,var(--preview-accent) 12%,transparent); color:var(--accent-ink,var(--preview-accent)); }
 .preview-all-menu:not(:popover-open) { display:none; }
 @media(min-width:761px) {
  html.d2.rail-preview body { padding-top:76px; }
@@ -169,7 +169,7 @@ html.d2.rail-preview .top .tools > #d2search > :is(span,kbd) { display:none; }
 #preview-guest-notifications header { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:16px; border-bottom:1px solid var(--line); }
 #preview-guest-notifications header small { color:var(--muted); }
 #preview-guest-notifications p { padding:16px; margin:0; color:var(--muted); }
-#preview-guest-notifications a { color:var(--preview-accent); }
+#preview-guest-notifications a { color:var(--accent-ink,var(--preview-accent)); }
 html.d2.rail-preview .top .tools > #preview-palette-button { width:44px; height:44px; min-height:44px; padding:10px; border-radius:50%; flex:none; }
 html.d2.rail-preview .top .tools > #preview-palette-button[aria-expanded=true] { color:var(--preview-accent); border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 10%,#14151d); }
 html.d2 #preview-palette h3:not(:first-child) { margin-top:22px; }
@@ -248,8 +248,8 @@ html.d2.preview-palette-active .preview-account:focus-visible { outline-color:va
 html.d2.rail-preview :is(.preview-menu-button,.preview-account,.preview-top-discord,.preview-section-icon,.preview-section-link,.preview-palette-button),
 html.d2.rail-preview #nav a[data-k],
 html.d2.rail-preview .top .tools > :is(#d2search,#bellbtn,#preview-guest-bell) { background:transparent!important; }
-html.d2.preview-palette-active .preview-menu-button[aria-expanded=true] { color:var(--preview-accent); }
-html.d2.rail-preview :is(.preview-menu-button,.preview-account,.preview-top-discord,.preview-palette-button):hover,html.d2.rail-preview .top .tools > #d2search:hover { border-color:var(--preview-accent); color:var(--preview-accent); box-shadow:none; }
+html.d2.preview-palette-active .preview-menu-button[aria-expanded=true] { color:var(--accent-ink,var(--preview-accent)); }
+html.d2.rail-preview :is(.preview-menu-button,.preview-account,.preview-top-discord,.preview-palette-button):hover,html.d2.rail-preview .top .tools > #d2search:hover { border-color:var(--preview-accent); color:var(--accent-ink,var(--preview-accent)); box-shadow:none; }
 
 html.d2.rail-preview .brand { position:relative; isolation:isolate; }
 html.d2.rail-preview .brand::before { content:""; position:absolute; z-index:-1; pointer-events:none; width:92px; height:92px; left:50%; top:50%; transform:translate(-50%,-50%); background:radial-gradient(ellipse,color-mix(in srgb,var(--preview-accent,#ff315b) 32%,transparent),transparent 70%); }
@@ -268,7 +268,7 @@ html.d2.preview-home .d2hero .d2intro { position:relative; isolation:isolate; ov
 html.d2.preview-home .d2intro > :not(.newyear-hero-character) { position:relative; z-index:1; max-width:54%; }
 html.d2.preview-home .d2intro::after { content:''; position:absolute; z-index:-1; right:0; bottom:0; width:46%; height:100%; pointer-events:none; background:radial-gradient(ellipse at 50% 58%,color-mix(in srgb,var(--preview-accent) 22%,transparent),transparent 68%); }
 html.d2.preview-home .d2intro > .newyear-hero-character { position:absolute; z-index:0; right:0; bottom:0; display:block; width:46%; height:100%; object-fit:contain; object-position:center bottom; pointer-events:none; filter:drop-shadow(0 0 5px color-mix(in srgb,var(--preview-accent) 55%,transparent)) drop-shadow(0 0 20px color-mix(in srgb,var(--preview-accent) 28%,transparent)); }
-.preview-home-eyebrow { color:var(--preview-accent); font:750 11px/1.4 system-ui,sans-serif; letter-spacing:.2em; margin-bottom:16px; }
+.preview-home-eyebrow { color:var(--accent-ink,var(--preview-accent)); font:750 11px/1.4 system-ui,sans-serif; letter-spacing:.2em; margin-bottom:16px; }
 html.d2.preview-home .d2hero .d2intro > .d2brand { margin:0; text-align:left; }
 html.d2.preview-home .d2hero h1.d2title { font:850 clamp(32px,3.7vw,56px)/1.02 var(--f-body); letter-spacing:-.025em; color:var(--preview-ink,#f5f5f8); text-shadow:none; margin:0; }
 html.d2.preview-home .d2title .d2t1,html.d2.preview-home .d2title .d2t2 { white-space:normal; text-align:left; }
@@ -355,12 +355,12 @@ html.d2 .drop-overlay h3 { color:#fff; margin:0; font:800 clamp(30px,3.7vw,55px)
 .drop-legend .drop-race-chip { border-radius:4px; background:url('/assets/chaos/winter-races-v1.webp') 0 0 / 103px auto; }
 .drop-legend[hidden],.drop-rules[hidden] { display:none; }
 .drop-rules strong { display:block; font:900 64px/1 var(--f-body); color:white; }
-.drop-rules span { display:block; margin-top:8px; color:var(--drop-accent); font-weight:800; }
+.drop-rules span { display:block; margin-top:8px; color:var(--accent-ink,var(--drop-accent)); font-weight:800; }
 .drop-overlay[data-mode=over] .drop-intro-icon { display:none; }
 html.d2 .drop-overlay[data-mode=over] h3 { font-size:18px; letter-spacing:.12em; }
 .drop-field:has(.drop-overlay:not([hidden])) .drop-hud { visibility:hidden; }
 .drop-rules { max-width:470px; margin:0; font:13px/1.65 system-ui,sans-serif; color:#c5c9d9; }
-.drop-start { border:0; border-radius:17px; min-height:58px; min-width:230px; max-width:100%; padding:14px 34px; background:linear-gradient(115deg,var(--drop-accent),color-mix(in srgb,var(--drop-accent) 76%,#172314)); color:#fff; text-shadow:0 1px 2px #0008; font:850 18px/1.4 system-ui,sans-serif; letter-spacing:.07em; text-transform:uppercase; cursor:pointer; box-shadow:0 12px 36px color-mix(in srgb,var(--drop-accent) 28%,transparent); }
+.drop-start { border:0; border-radius:17px; min-height:58px; min-width:230px; max-width:100%; padding:14px 34px; background:linear-gradient(115deg,var(--accent-deep,var(--drop-accent)),color-mix(in srgb,var(--drop-accent) 76%,#172314)); color:#fff; text-shadow:0 1px 2px #0008; font:850 18px/1.4 system-ui,sans-serif; letter-spacing:.07em; text-transform:uppercase; cursor:pointer; box-shadow:0 12px 36px color-mix(in srgb,var(--drop-accent) 28%,transparent); }
 .drop-start:hover { filter:brightness(1.12); }
 .winter-drop button:focus-visible { outline:2px solid white; outline-offset:4px; }
 .drop-help { font:11px/1.6 system-ui,sans-serif; color:#9299b1; max-width:420px; }
@@ -381,7 +381,7 @@ html.d2 .drop-sidebar h3 { margin:0 0 16px; font:750 11px/1.4 system-ui,sans-ser
 .drop-personal { display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; padding:18px 22px; background:var(--drop-card); border:1px solid var(--line); border-radius:18px; }
 html.d2 .drop-personal h3 { margin:0; }
 .drop-personal b { grid-column:2; grid-row:1 / span 2; font:800 28px/1 var(--f-body); color:#f2f3f8; }
-.drop-personal span { color:var(--drop-accent); font:700 12px system-ui,sans-serif; }
+.drop-personal span { color:var(--accent-ink,var(--drop-accent)); font:700 12px system-ui,sans-serif; }
 .drop-history li > div { display:grid; flex:1; gap:4px; min-width:0; }
 .drop-history li > b { flex-shrink:0; }
 .drop-history li .drop-avatar { display:block; flex:0 0 40px; width:40px; height:40px; border-radius:50%; overflow:hidden; background:var(--surface-2,#24242c); box-shadow:0 0 0 1px var(--line,#ffffff18); }
@@ -400,7 +400,7 @@ html.d2 .drop-personal h3 { margin:0; }
 /* Community pages share the selected palette without inherited classic typography. */
 html.d2.new-design .community-page h1{font:850 clamp(28px,4vw,44px)/1.15 system-ui,sans-serif!important;letter-spacing:-.025em}
 html.d2.new-design .community-page h2{font:800 23px/1.25 system-ui,sans-serif!important}
-html.d2.new-design .community-page .eyebrow{font:800 11px/1.5 system-ui,sans-serif!important;letter-spacing:.12em;color:var(--preview-accent)}
+html.d2.new-design .community-page .eyebrow{font:800 11px/1.5 system-ui,sans-serif!important;letter-spacing:.12em;color:var(--accent-ink,var(--preview-accent))}
 html.d2.new-design .community-page>header{margin-bottom:28px!important}
 html.d2.new-design .community-page .btn{border-radius:12px!important;font-family:system-ui,sans-serif}
 html.d2.new-design .community-page .members-search input{border:1px solid var(--line);border-radius:12px;background:var(--preview-card);color:var(--preview-ink);padding:12px 15px;font:14px/1.5 system-ui,sans-serif}
@@ -444,7 +444,7 @@ html.d2 .account-profile .pident { display:contents!important; }
 html.d2 .account-profile .pside .pident .ava { grid-column:1; grid-row:1 / 5; width:128px!important; height:128px!important; border:3px solid var(--preview-accent)!important; border-radius:26px!important; padding:5px; background:var(--preview-bg)!important; box-shadow:0 0 30px color-mix(in srgb,var(--preview-accent) 18%,transparent)!important; }
 html.d2 .account-profile .ava img { border-radius:20px; width:100%; height:100%; object-fit:cover; }
 html.d2 .account-profile .prate { grid-column:3; grid-row:1 / 5; padding-left:25px; border-left:1px solid var(--line); display:flex; align-items:center; gap:16px; }
-html.d2 .account-profile .prate .num { color:var(--preview-accent)!important; font:800 32px/1.1 system-ui,sans-serif!important; }
+html.d2 .account-profile .prate .num { color:var(--accent-ink,var(--preview-accent))!important; font:800 32px/1.1 system-ui,sans-serif!important; }
 html.d2 .account-profile .profile-bio { grid-column:2; grid-row:3; margin:0; color:var(--preview-muted); font:400 14px/1.6 system-ui,sans-serif; }
 html.d2 .account-profile .account-meta { grid-column:2; grid-row:2; display:flex; flex-wrap:wrap; gap:7px 18px; color:var(--preview-muted); font:500 12px/1.5 system-ui,sans-serif; }
 html.d2 .account-profile .account-meta > :empty { display:none; }
@@ -461,7 +461,7 @@ html.d2 .account-profile .account-actions { grid-column:2; grid-row:4; display:f
 .account-nav { display:flex; flex-direction:column; padding:10px; border:1px solid var(--line); border-radius:var(--preview-radius); background:var(--preview-card); gap:4px; }
 .account-nav button { display:flex; align-items:center; width:100%; gap:12px; min-height:54px; padding:12px; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--preview-muted); text-align:left; font:650 13px/1.4 system-ui,sans-serif; cursor:pointer; }
 .account-nav button svg { width:23px; height:23px; flex:none; }
-.account-nav button[aria-selected=true],.account-nav button:hover { color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 9%,transparent); border-color:color-mix(in srgb,var(--preview-accent) 35%,transparent); }
+.account-nav button[aria-selected=true],.account-nav button:hover { color:var(--accent-ink,var(--preview-accent)); background:color-mix(in srgb,var(--preview-accent) 9%,transparent); border-color:color-mix(in srgb,var(--preview-accent) 35%,transparent); }
 .account-nav button:focus-visible { outline:2px solid var(--preview-accent); outline-offset:2px; }
 .account-content { min-width:0; }
 .account-pane[hidden] { display:none!important; }
@@ -473,7 +473,7 @@ html.d2 .account-profile .account-actions { grid-column:2; grid-row:4; display:f
 .account-profile .account-pane .srow b { color:var(--preview-ink); text-align:right; }
 .account-profile .account-pane .regline { margin-top:20px; }
 .account-empty { padding:38px 18px; border:1px dashed var(--line); border-radius:14px; text-align:center; color:var(--preview-muted); }
-.account-role-card { padding:18px; margin-bottom:20px; border-radius:14px; color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 8%,transparent); }
+.account-role-card { padding:18px; margin-bottom:20px; border-radius:14px; color:var(--accent-ink,var(--preview-accent)); background:color-mix(in srgb,var(--preview-accent) 8%,transparent); }
 .account-member { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:15px 0; border-bottom:1px solid var(--line); }
 .account-member > a { display:flex; align-items:center; gap:12px; flex:1; min-width:130px; color:var(--preview-ink); text-decoration:none; font-weight:700; }
 .account-member img { width:40px; height:40px; border-radius:12px; }
@@ -489,7 +489,7 @@ html.d2 .account-profile .account-actions { grid-column:2; grid-row:4; display:f
 .account-wall-post header { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
 .account-wall-post header a { font-weight:700; color:var(--preview-ink); flex:1; }
 .account-wall-post p { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--preview-ink); font-size:14px; line-height:1.7; }
-.account-wall-post [data-delete] { padding:3px 10px; min-height:28px; color:#e74a62; }
+.account-wall-post [data-delete] { padding:3px 10px; min-height:28px; color:var(--bad); }
 .account-profile .profile-editor { margin:0 0 24px; border:0; padding:0; background:transparent; }
 html.d2 .account-profile form :is(input,textarea,select) { background:var(--preview-bg)!important; color:var(--preview-ink)!important; border:1px solid var(--line)!important; border-radius:12px!important; }
 html.d2 .account-profile .pstat { background:var(--preview-bg)!important; border:1px solid var(--line); border-radius:14px; padding:20px; color:var(--preview-ink); }
@@ -503,23 +503,23 @@ html.d2 .account-profile .league-rewards-grid article { border-radius:14px; back
 .account-profile .profile-editor .photo-preview { width:100px; height:100px; border-radius:18px; }
 .account-profile .profile-editor small,.account-profile .profile-editor [role=status] { color:var(--preview-muted); }
 .account-profile .profile-editor-actions { display:flex; gap:10px; }
-.account-profile #plogout { width:auto; display:inline-flex; color:#e3445b; margin:15px 12px 0 0; }
+.account-profile #plogout { width:auto; display:inline-flex; color:var(--bad); margin:15px 12px 0 0; }
 .account-profile .pdiscord { margin:20px 0; }
 html.d2 .account-profile :is(.career-showcase,.career-race,.pmain .panel,.pmain .ptabs) { background:var(--preview-card)!important; border:1px solid var(--line)!important; border-radius:var(--preview-radius); color:var(--preview-ink); }
 html.d2 .account-profile .career-showcase { padding:16px; }
 html.d2 .account-profile .profile-favorite { background:radial-gradient(ellipse at 35% 60%,color-mix(in srgb,var(--preview-accent) 7%,transparent),transparent 65%),var(--preview-card)!important; border-color:var(--line); border-radius:16px; }
 html.d2 .account-profile :is(.career-race strong,.profile-favorite h3,.favorite-record b,.goal-h,.prank b) { color:var(--preview-ink)!important; font-family:system-ui,sans-serif!important; }
 html.d2 .account-profile :is(.career-race > span,.career-race-no,.favorite-record > span,.rg-meta small,.prate small,.prank,.goal-f) { color:var(--preview-muted); }
-html.d2 .account-profile :is(.career-platform,.favorite-eyebrow,.career-recentg h4,.career-race-grid::before) { color:var(--preview-accent); font:750 12px/1.4 system-ui,sans-serif; letter-spacing:.03em; }
+html.d2 .account-profile :is(.career-platform,.favorite-eyebrow,.career-recentg h4,.career-race-grid::before) { color:var(--accent-ink,var(--preview-accent)); font:750 12px/1.4 system-ui,sans-serif; letter-spacing:.03em; }
 html.d2 .account-profile .career-platform button { font:700 12px/1.5 system-ui,sans-serif; color:var(--preview-muted); }
-html.d2 .account-profile .career-race-grid::before { color:var(--preview-accent); font:750 12px/1.4 system-ui,sans-serif; letter-spacing:.03em; }
-html.d2 .account-profile .career-platform button[aria-selected=true] { color:var(--preview-accent); border-bottom-color:var(--preview-accent); }
+html.d2 .account-profile .career-race-grid::before { color:var(--accent-ink,var(--preview-accent)); font:750 12px/1.4 system-ui,sans-serif; letter-spacing:.03em; }
+html.d2 .account-profile .career-platform button[aria-selected=true] { color:var(--accent-ink,var(--preview-accent)); border-bottom-color:var(--preview-accent); }
 html.d2 .account-profile .career-race > i { background:var(--preview-bg); }
 html.d2 .account-profile .career-race > i > b,.account-profile .goal .track > i { background:var(--preview-accent); }
 html.d2 .account-profile .rgame { border-radius:12px; }
 html.d2 .account-profile .pmain .ptabs { padding:6px; gap:4px; }
 html.d2 .account-profile .pmain .ptabs button { background:transparent!important; box-shadow:none!important; border:1px solid transparent; border-radius:10px!important; color:var(--preview-muted)!important; font:650 12px/1.5 system-ui,sans-serif; }
-html.d2 .account-profile .pmain .ptabs button[aria-selected=true] { color:var(--preview-accent)!important; border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 8%,transparent)!important; }
+html.d2 .account-profile .pmain .ptabs button[aria-selected=true] { color:var(--accent-ink,var(--preview-accent))!important; border-color:var(--preview-accent); background:color-mix(in srgb,var(--preview-accent) 8%,transparent)!important; }
 html.d2 .account-profile .hmhead { color:var(--preview-ink); border-color:var(--line); }
 @media(max-width:1100px) {
  html.d2 .account-profile > .pside { grid-template-columns:104px minmax(0,1fr); padding:32px 22px 22px!important; gap:12px 20px; }
@@ -545,3 +545,35 @@ html.d2 .account-profile .hmhead { color:var(--preview-ink); border-color:var(--
  .account-actions .btn { padding:10px 12px; font-size:12px; }
 }
 
+/* Faint on a dark page: words need a contrast of 4.5:1, icons 3:1. The shared sheets keep these values for the classic
+   design; here they are readable in both themes, and light.css says again what a light page needs otherwise. Words in
+   the accent and white words on it need no rule: they take --accent-ink and --accent-deep (48-site-appearance.js). */
+html.d2.new-design :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
+html.d2.new-design .regline.yes { color:#4aa8ff; }
+html.d2.new-design .regline small { opacity:1; }
+html.d2.new-design .modrpick .pill { opacity:1; }
+html.d2.new-design .modrpick input:not(:checked) + .pill { border-color:color-mix(in srgb,currentColor 35%,transparent); }
+html.d2.new-design .btn.primary .mpsz { opacity:1; }
+html.d2.new-design :is(.vb.no,.regline.no > svg) { opacity:.68; }
+html.d2.new-design .tree-join:not(:disabled) { color:#11131a!important; }
+html.d2.new-design :is(.tplc.p3,.pz3 .tpl) { color:#1a1208; }
+html.d2.new-design .tlob li.mgv { background:color-mix(in srgb,var(--good) 10%,var(--surface-2)); }
+html.d2.new-design .tours .tcb-main > .eyebrow { color:color-mix(in srgb,var(--accent-ink) 88%,#fff); }
+html.d2.new-design :is(.tpt,.tgg-t):is(.win,.p1) .tpw span { color:var(--fg); }
+html.d2.new-design tr.prizezone { --prize-ground:color-mix(in srgb,#8a5a00 12%,transparent); }
+html.d2.new-design .mx td { color:#11131a; }
+html.d2.new-design .w3c { color:color-mix(in srgb,var(--c) 68%,var(--fg)); }
+html.d2.new-design .pill.rp-admin { background:rgba(238,106,85,.1); }
+html.d2.new-design .shop-ui.community-page button.btn:not(.primary,:disabled) { background:var(--surface-2); }
+html.d2.new-design .nfx-gold { background-image:linear-gradient(90deg,#bd8a1a,#ffd84d,#fff6c8,#ffd84d,#bd8a1a); }
+@supports (color:oklch(from red l c h)) {
+ html.d2.new-design .nfx[style]:not(.nfx-neon) { color:oklch(from var(--nc) max(l,.7) c h); }
+}
+/* What the shared sheets fade by opacity (a player not ranked yet, a finished game, a card that is done) is paler here by
+   its ink alone, as much as it was: the muted words and the numbers in it were faded twice and couldn't be read. */
+html.d2.new-design :is(tr.unq,.modrec-off,.tfmt[disabled] .tfo,.tlm.done,.tlob.bye,.dvcard.done:not(.dvlift)) { --fg:color-mix(in srgb,var(--preview-ink) 72%,var(--preview-card)); color:var(--fg); opacity:1; }
+html.d2.new-design :is(.sbtn.future,.tlob.ghost,.bdstats .bdkv.few,.bdcst.few,.ucrace tr.ucsame) { --fg:var(--muted); color:var(--muted); opacity:1; }
+html.d2.new-design :is(tr.unq td,.dvcard.done .dvcheck li.on span,.blreason .blhint,.rpbtn.big small,.tpw em,.modladder li.off,.lablegend button[aria-pressed=false]) { opacity:1; }
+html.d2.new-design .hllegend button[aria-pressed=false] { opacity:.55; }
+html.d2.new-design .ucrace tr.ucsame :is(td,td *) { color:var(--muted); }
+html.d2.new-design .pill.modterm.off { color:var(--muted); border-color:var(--line); opacity:1; }

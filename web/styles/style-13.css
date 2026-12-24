@@ -20,7 +20,7 @@
 .mpcard-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 6px; }
 .mpcard-h h2 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .mpcard-h h2 a { color: inherit; text-decoration: none; }
-.mpcard-h h2 a:hover { color: var(--ember); }
+.mpcard-h h2 a:hover { color: var(--accent-ink, var(--ember)); }
 .mpcard-h p { margin: 2px 0 0; }
 .mpttl { font-weight: 400; color: var(--muted); font-size: 1rem; }
 .mpacts { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -44,7 +44,7 @@
 .md pre { background: var(--surface-2); border-radius: 6px; padding: 8px 10px; overflow-x: auto; }
 .md pre code { background: none; padding: 0; }
 .md blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
-.md a { color: var(--ember); }
+.md a { color: var(--accent-ink, var(--ember)); }
 .mdspoil { background: var(--fg); color: transparent; border-radius: 3px; cursor: pointer; }
 .mdspoil:hover, .mdspoil:focus { background: var(--surface-2); color: inherit; }
 /* The admin editor. */

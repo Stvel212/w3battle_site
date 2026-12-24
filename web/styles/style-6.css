@@ -56,7 +56,7 @@
   color: var(--muted);
 }
 .fcrumbs a {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   text-decoration: none;
 }
 .fcrumbs a:hover {
@@ -78,7 +78,7 @@
   font: 700 .8rem/1 var(--f-body);
   letter-spacing: .14em;
   text-transform: uppercase;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   background:
     linear-gradient(
       90deg,
@@ -132,7 +132,7 @@
 }
 .ftable .flast .ell:hover,
 .flatest .ell:hover {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .fsec,
 .ftopic {
@@ -143,7 +143,7 @@
 }
 .fsec:hover,
 .ftopic:hover {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .ftopics thead th {
   padding: 10px 12px;
@@ -190,7 +190,7 @@
   text-decoration: none;
 }
 .fwho:hover {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   text-decoration: underline;
 }
 .fwho + .vb {
@@ -311,7 +311,7 @@
 }
 .fpager a:hover {
   border-color: var(--ember);
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .ftop h1 {
   overflow-wrap: anywhere;
@@ -366,7 +366,7 @@
 }
 .frole {
   background: var(--ember-soft);
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   border-color: transparent;
 }
 .fauth dl {
@@ -412,7 +412,7 @@
   min-height: 2.5em;
 }
 .post-body a {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .post-body .fgame {
   font-weight: 700;
@@ -445,7 +445,7 @@
   cursor: pointer;
   padding: 6px 12px;
   font-weight: 600;
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .fsp > div {
   padding: 4px 12px 10px;
@@ -481,7 +481,7 @@
   cursor: pointer;
 }
 .linkbtn:hover {
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
   text-decoration: underline;
 }
 .linkbtn.danger:hover,
@@ -523,7 +523,7 @@
 }
 .fbar [data-tag]:hover {
   border-color: var(--ember);
-  color: var(--ember);
+  color: var(--accent-ink, var(--ember));
 }
 .fbar .tb-b {
   font-weight: 800;

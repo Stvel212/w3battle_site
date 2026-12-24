@@ -1,14 +1,15 @@
 async function forumTopic(id, pageArg) {
+  const here = pageHere();
   app.innerHTML = `<div class="wrap"><main class="page forum">${loadingBox()}</main></div>`;
   const postId = /^p\d+$/.test(pageArg || "") ? +pageArg.slice(1) : 0, page = postId ? 1 : +pageArg || 1;
   let d;
   try {
     [d] = await Promise.all([FAPI(`topic?id=${id}&page=${page}${postId ? "&post=" + postId : ""}`), loadLadder().catch(() => null), loadMatches(!0).then(favRaces).catch(() => null)]);
   } catch (e) {
-    $("main").innerHTML = fcrumbs() + fNoService(e);
+    here() && ($("main").innerHTML = fcrumbs() + fNoService(e));
     return;
   }
-  if (route.current !== "forum") return;
+  if (!here()) return;
   document.title = `${d.topic.title} — ${t("nav.forum")} — W3Battle`;
   const tp = d.topic, me_ = d.me, admin = me_ && me_.admin, mine = (bt) => me_ && sameTag(me_.battletag, bt), fresh = (at) => Date.now() - at < (d.editMinutes || 1440) * 6e4, author = (bt, a) => {
     const lb = LB && LB.find((x) => sameTag(x.tag, bt)), fav = FAV && FAV.get(bt.toLowerCase()), top = fav ? Object.entries(fav).sort((x, y) => y[1].n - x[1].n)[0] : null;
@@ -30,6 +31,7 @@ async function forumTopic(id, pageArg) {
     ].join("");
     return acts ? `<footer class="fpf">${acts}</footer>` : "";
   })()}</div></article>`, mk = (p) => href("forum", "t", tp.id, p), secs = admin ? (await FAPI("index").catch(() => ({ cats: [] }))).cats.flatMap((c) => c.sections) : [];
+  if (!here()) return;
   $("main").innerHTML = `${fcrumbs([d.section.title, href("forum", "s", d.section.id)], [tp.title])}
     <header class="fhead ftop"><h1>${tp.pinned ? '<span class="fst pin" title="' + t("forum.pinned") + '">📌</span> ' : ""}${tp.locked ? '<span class="fst lock" title="' + t("forum.locked") + '">🔒</span> ' : ""}${esc(tp.title)}</h1>
       <span class="muted small">${t("forum.nPosts", { n: d.total })}</span></header>

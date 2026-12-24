@@ -54,13 +54,30 @@ class WinterDrop {
  zh:['全站纪录','我的纪录','最近游戏','礼物','段位','暂无记录','正在保存…','保存失败，重试','启动失败，请重试。','每份礼物计为一份。炸弹或漏接礼物会失去一条生命。','无法刷新成绩']
  };
  const introCopy={ru:['МИНИ-ИГРА W3BATTLE','Иконка расы','Бомба','Пропуск'],en:['W3BATTLE MINI-GAME','Race icon','Bomb','Missed icon'],uk:['МІНІГРА W3BATTLE','Іконка раси','Бомба','Пропуск'],de:['W3BATTLE MINISPIEL','Volkssymbol','Bombe','Verpasst'],fr:['MINI-JEU W3BATTLE','Icône de race','Bombe','Icône manquée'],pl:['MINIGRA W3BATTLE','Ikona rasy','Bomba','Pominięcie'],'pt-BR':['MINIJOGO W3BATTLE','Ícone de raça','Bomba','Ícone perdido'],sr:['МИНИ-ИГРА W3BATTLE','Икона расе','Бомба','Пропуст'],ko:['W3BATTLE 미니게임','종족 아이콘','폭탄','놓친 아이콘'],zh:['W3BATTLE 小游戏','种族图标','炸弹','漏接图标']};
- let shared=null,checking=false;
- async function api(path,body){const response=await fetch('/winter-drop/'+path,{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});if(response.status===401||response.status===403){shared=null;mount();throw Error('auth');}if(!response.ok)throw Error('request');return response.json();}
- async function refresh(){if(checking||document.hidden)return;checking=true;try{shared=await api('stats');mount();active?.dispatchEvent(new Event('drop-stats'));}catch{active?.dispatchEvent(new Event('drop-stats-error'));}finally{checking=false;}}
+ // The results are asked for only where the game stands, on the home page, and only for a visitor who is signed in. The page
+ // says from its start when nobody is (data-signed-out, src/web-page.js). Until /auth/me has answered, anyone else is taken
+ // for signed in, so that the request leaves as early as the page's own. An old link /#/ladder is not the home page.
+ const PERIOD=30000,signedIn=()=>AUTH.checked?!!AUTH.user:!('signedOut' in document.documentElement.dataset),atHome=()=>location.pathname==='/'&&!location.hash.startsWith('#/');
+ let shared=null,refused=false,failed=false,asked=-PERIOD,timer=0;
+ async function api(path,body){const response=await fetch('/winter-drop/'+path,{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});if(response.status===401||response.status===403){refused=true;asked=-PERIOD;clearTimeout(timer);mount();throw Error('auth');}if(!response.ok)throw Error('request');return response.json();}
+ // Once in PERIOD, whoever calls: the timer, the home page drawn (twice while it opens), the account made known, the window
+ // returned to. Where there is nothing to ask for the timer is not set again, and the next of these calls sets it.
+ async function refresh(){
+  clearTimeout(timer);
+  if(document.hidden||!atHome()||!signedIn())return;
+  const rest=asked+PERIOD-performance.now();timer=setTimeout(refresh,rest>0?rest:PERIOD);
+  if(rest>0)return;
+  asked=performance.now();
+  try{shared=await api('stats');refused=failed=false;mount();active?.dispatchEvent(new Event('drop-stats'));}catch{failed=true;active?.dispatchEvent(new Event('drop-stats-error'));}
+ }
  let dispose=null,active=null;
+ // Rounds like those to come: until the results are here they hold the lines of the side cards, unseen (.drop-waiting in
+ // web/new-design/design.css). So the game is drawn with the home page itself, and nothing below it moves when they are in.
+ const like=rank=>({by:'Somebody#12345',caught:100,rank,at:Date.now()}),places={record:like('Grand Master'),personal:like('Gold'),recent:['Platinum','Gold','Platinum','Gold','Platinum'].map(like)};
+ // On every change of the page: the game is put into the home page, and goes when the visitor is found not signed in.
  function mount(){
   const home=document.querySelector('.d2home');
-  if(!shared?.user){if(active){dispose?.();active.remove();dispose=null;active=null;}return;}
+  if(refused||!signedIn()){shared=null;if(active){dispose?.();active.remove();dispose=null;active=null;}return;}
   if(active&&!active.isConnected){dispose?.();dispose=null;active=null;}
   if(!home||active)return;
   const section=document.createElement('section');active=section;section.id='newyear-drop';section.className='winter-drop';
@@ -76,12 +93,14 @@ class WinterDrop {
   const locale=()=>copy[document.documentElement.lang]?document.documentElement.lang:'en',words=()=>copy[locale()],labels=()=>sharedCopy[locale()];
   const retry=document.createElement('button');retry.type='button';retry.className='drop-retry';retry.hidden=true;overlay.append(retry);retry.onclick=()=>saveResult();
   section.addEventListener('drop-stats',()=>{stats();$('.drop-network').textContent='';},{signal});section.addEventListener('drop-stats-error',()=>{$('.drop-network').textContent=labels()[10];},{signal});
-  function stats(){if(!shared)return;const c=labels(),record=shared.record,personal=shared.personal;$('.drop-record h3').textContent=c[0];$('.drop-record b').textContent=record?record.caught:'—';$('.drop-record p').textContent=record?record.by+' · '+record.rank:c[5];$('.drop-personal h3').textContent=c[1];$('.drop-personal b').textContent=personal?personal.caught:'—';$('.drop-personal span').textContent=personal?.rank||'Bronze';$('.drop-history h3').textContent=c[2];const list=$('.drop-history ol');list.replaceChildren();if(!shared.recent.length){const li=document.createElement('li');li.className='drop-empty';li.textContent=c[5];list.append(li);}for(const r of shared.recent.slice(0,5)){const li=document.createElement('li'),info=document.createElement('div'),name=document.createElement('a'),meta=document.createElement('span'),count=document.createElement('b');name.href='/player/'+encodeURIComponent(r.by);name.textContent=r.by.split('#')[0];name.title=r.by;meta.textContent=r.rank+' · '+new Intl.DateTimeFormat(locale(),{timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(r.at);count.textContent=r.caught;
+  function stats(){const c=labels(),{record,personal,recent}=shared||places,when=new Intl.DateTimeFormat(locale(),{timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});section.classList.toggle('drop-waiting',!shared);$('.drop-record h3').textContent=c[0];$('.drop-record b').textContent=shared&&record?record.caught:'—';$('.drop-record p').textContent=record?record.by+' · '+record.rank:c[5];$('.drop-personal h3').textContent=c[1];$('.drop-personal b').textContent=shared&&personal?personal.caught:'—';$('.drop-personal span').textContent=personal?.rank||'Bronze';$('.drop-history h3').textContent=c[2];const list=$('.drop-history ol');list.replaceChildren();if(!recent.length){const li=document.createElement('li');li.className='drop-empty';li.textContent=c[5];list.append(li);}for(const r of recent.slice(0,5)){const li=document.createElement('li'),info=document.createElement('div'),name=document.createElement('a'),meta=document.createElement('span'),count=document.createElement('b');name.textContent=r.by.split('#')[0];meta.textContent=r.rank+' · '+when.format(r.at);count.textContent=r.caught;
     const portrait=document.createElement('a'),image=document.createElement('img');
-    portrait.className='drop-avatar';portrait.href=name.href;portrait.title=r.by;portrait.setAttribute('aria-label',r.by);
-    image.width=image.height=40;image.alt='';image.decoding='async';
-    image.addEventListener('error',()=>{image.src='/assets/chaos/w3-avatar-v1.svg';},{once:true});
-    image.src='/account-profile/avatar?tag='+encodeURIComponent(r.by);
+    portrait.className='drop-avatar';image.width=image.height=40;image.alt='';image.decoding='async';
+    if(shared){
+     name.href=portrait.href='/player/'+encodeURIComponent(r.by);name.title=portrait.title=r.by;portrait.setAttribute('aria-label',r.by);
+     image.addEventListener('error',()=>{image.src='/assets/chaos/w3-avatar-v1.svg';},{once:true});
+     image.src='/account-profile/avatar?tag='+encodeURIComponent(r.by);
+    }
     portrait.append(image);info.append(name,meta);li.append(portrait,info,count);list.append(li);}}
   function paintUI(){const c=words(),intro=introCopy[locale()];$('.drop-heading h2').textContent=c[0];$('.drop-heading p').textContent=c[1];overlay.dataset.mode=game.mode;$('.drop-intro-icon').textContent=intro[0];legend.querySelectorAll('em').forEach((el,i)=>el.textContent=intro[i+1]);legend.hidden=game.mode==='over';const result=$('.drop-rules');result.replaceChildren();result.hidden=game.mode!=='over';if(game.mode==='over'){const count=document.createElement('strong'),rank=document.createElement('span');count.textContent=game.caught;rank.textContent=dropRank(game.caught);result.append(count,rank);}$('.drop-help').textContent=c[8]+' · '+c[16];overlay.querySelector('h3').textContent=c[game.mode==='over'?6:game.mode==='paused'?5:0];start.textContent=c[game.mode==='over'?4:game.mode==='paused'?3:2];overlay.hidden=game.mode==='playing';pause.disabled=game.mode!=='playing';pause.title=c[16];pause.setAttribute('aria-label',c[5]);canvas.setAttribute('aria-label',c[0]+'. '+labels()[9]+' '+c[8]);$('.drop-score').setAttribute('aria-label',labels()[3]+': '+game.caught);$('.drop-lives').setAttribute('aria-label',c[15]+': '+game.lives);stats();updateHud();}
   function updateHud(){const value=game.caught+':'+game.lives;if(hud===value)return;hud=value;$('.drop-score').textContent=game.caught;$('.drop-score').title=dropRank(game.caught);$('.drop-lives').textContent='♥'.repeat(game.lives)+'♡'.repeat(3-game.lives);$('.drop-score').setAttribute('aria-label',labels()[3]+': '+game.caught+' · '+dropRank(game.caught));$('.drop-lives').setAttribute('aria-label',words()[15]+': '+game.lives);}
@@ -131,11 +150,15 @@ class WinterDrop {
   const io=new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;if(!inView)pauseGame();},{threshold:.15});io.observe(field);
   const theme=new MutationObserver(()=>{snow=!document.documentElement.classList.contains('preview-reduce-motion')&&!document.querySelector('.preview-snow')?.hidden;paintUI();if(game.mode!=='playing')draw();});theme.observe(document.documentElement,{attributes:true,attributeFilter:['lang','class','style']});
   const snowObserver=new MutationObserver(()=>{snow=!document.documentElement.classList.contains('preview-reduce-motion')&&!document.querySelector('.preview-snow')?.hidden;});const snowNode=document.querySelector('.preview-snow');if(snowNode)snowObserver.observe(snowNode,{attributes:true,attributeFilter:['hidden']});
-  paintUI();resize();
-  if(location.hash==='#newyear-drop')requestAnimationFrame(()=>section.scrollIntoView({block:'start'}));
+  // The field is measured by its ResizeObserver, in the page's own frame: measured here, the page just drawn would be laid out at once.
+  paintUI();if(failed)section.dispatchEvent(new Event('drop-stats-error'));
+  // The game's own address, /#newyear-drop: the page stops at it when the design is in place. Until then nothing is seen, and
+  // all that stands above the game has other heights.
+  if(location.hash==='#newyear-drop'){const toGame=()=>document.documentElement.classList.contains('new-design-loading')?requestAnimationFrame(toGame):section.scrollIntoView({block:'start'});requestAnimationFrame(toGame);}
+  refresh();
   dispose=()=>{releasePointer();abort.abort();ro.disconnect();io.disconnect();theme.disconnect();snowObserver.disconnect();cancelAnimationFrame(frame);};
  }
  new MutationObserver(mount).observe(document.getElementById('app'),{childList:true,subtree:true});
- const authChip=document.getElementById('userchip');if(authChip)new MutationObserver(()=>refresh()).observe(authChip,{attributes:true,attributeFilter:['hidden']});
- window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);setInterval(refresh,30000);refresh();
+ const authChip=document.getElementById('userchip');if(authChip)new MutationObserver(()=>{mount();refresh();}).observe(authChip,{attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);refresh();
 })();

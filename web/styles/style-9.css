@@ -359,12 +359,9 @@ a.tchip:hover {
   margin: 10px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
 }
-/* What does not fit goes to the next line of the row: a long name used to push its button out of a phone's screen. */
 .tplist li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 7px 0;
@@ -373,26 +370,36 @@ a.tchip:hover {
 .tplist li .muted {
   margin-left: auto;
 }
-/* On a phone a button that went to the next line keeps the right edge, and every row of a list with dates is the same:
-   who it is, and under that the date and the button. */
-@media (max-width: 560px) {
+/* Where the page is narrow, what does not fit goes to the next line of the row, a button to its right end: a long name
+   used to push the buttons out of a phone's screen, and under the chat of the pick room on a small computer. */
+@media (max-width: 1300px) {
+  .tplist {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .tplist li {
-    row-gap: 2px;
+    flex-wrap: wrap;
   }
   .tdraft .tplist li > .btn {
     margin-left: auto;
   }
-  .tpdated li::after {
-    content: "";
-    order: 1;
-    flex-basis: 100%;
+}
+/* The date of an application and its button go to the next line together. On a phone they always stand there, so that
+   every row is the same: who it is, and under that when and the button. */
+.tpend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+@media (max-width: 560px) {
+  .tplist li {
+    row-gap: 2px;
   }
-  .tpdated li > .muted,
-  .tpdated li > .linkbtn {
-    order: 2;
+  .tplist li > .tpend {
+    flex: 1 1 100%;
+    justify-content: space-between;
   }
-  .tplist.tpdated li > .muted {
-    flex: 1 1 0;
+  .tplist li > .tpend > .muted {
     margin-left: 0;
   }
 }

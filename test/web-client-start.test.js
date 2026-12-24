@@ -10,7 +10,7 @@ const account = { battletag: 'Alice#1234', role: 'moderator', balance: 'develope
 
 // A page being opened: the parts of the header the start draws, and an answer about the players that comes when told to.
 async function open(dataset, path = '/ladder') {
-  const parts = new Map(), clicks = [], asked = [], watched = [], events = new EventTarget();
+  const parts = new Map(), clicks = [], asked = [], watched = [], timers = [], events = new EventTarget();
   const node = () => ({ innerHTML: '', textContent: '', hidden: false, dataset: {}, style: {}, isConnected: true, setAttribute() {}, removeAttribute() {}, remove() {}, append() {},
     classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, querySelector: () => node(), querySelectorAll: () => [], addEventListener() {}, getAttribute: () => null });
   const footer = new Set(['data-waits']);
@@ -31,7 +31,7 @@ async function open(dataset, path = '/ladder') {
       if (pathname === '/chat/users') return players;
       return pathname === '/auth/me' ? reply(200, { id: '104', ...account }) : reply(503, { error: 'unavailable' });
     },
-    location: place, Event,
+    location: place, Event, setTimeout: (told, wait) => { timers.push([told, wait]); },
     history: { state: null, pushState: (_, __, url) => { place.href = new URL(url, place).href; }, replaceState: (_, __, url) => { place.href = new URL(url, place).href; } },
   });
   for (const target of [c.context, c.context.window])
@@ -52,6 +52,7 @@ async function open(dataset, path = '/ladder') {
       for (const [told, target] of watched) if (target === part('#app')) told();
       return footer.has('data-waits');
     },
+    after(wait) { for (const [told, ms] of timers) if (ms === wait) told(); },
     footer: () => footer.has('data-waits'), watched: () => plain(watched.filter(([, target]) => target === part('#app')).map(([,, how]) => how)),
     async rest() { answer(reply(200, { users: [] })); for (let i = 0; i < 30; i++) await new Promise(setImmediate); },
     click(href) {
@@ -98,20 +99,22 @@ test('a page that names nobody asks who has opened it, and one opened by a guest
   assert.ok(!guest.asked.includes('/auth/me'));
 });
 
-test('there is no footer while the page waits, and for an account not before the page is drawn for it', async () => {
+test('the footer comes once: when the page has been drawn with the start\'s answers and nothing in it waits', async () => {
   const box = { closest: () => null };
-  const guest = await open({ signedOut: '' });
-  assert.equal(guest.footer(), true, 'the page comes with the mark');
-  assert.equal(guest.marked(box), true);
-  assert.equal(guest.marked(), false, 'the data has come');
-  assert.equal(guest.marked(box), true, 'another page');
-  assert.deepEqual(guest.watched(), [{ childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy', 'hidden'] }],
-    'a block that starts to wait and a tab that opens change nothing else');
-  const page = await open({ account: JSON.stringify(account) });
-  assert.equal(page.marked(), true, 'drawn at once, without the account');
-  await page.rest();
-  assert.equal(page.footer(), false, 'drawn for the account, also when nothing in the page has changed with it');
-  const quick = await open({ account: JSON.stringify(account) });
-  quick.click('/me');
-  assert.equal(quick.marked(), false, 'the page of a link is drawn for the account at once');
+  for (const who of [{ signedOut: '' }, { account: JSON.stringify(account) }]) {
+    const page = await open(who);
+    assert.equal(page.footer(), true, 'the page comes with the mark');
+    assert.equal(page.marked(), true, 'drawn at once, and to be drawn once more: the footer went and came again');
+    await page.rest();
+    assert.equal(page.footer(), false, 'also when the second drawing has changed nothing in the page');
+    assert.equal(page.marked(box), true, 'another page');
+    assert.equal(page.marked(), false, 'its data has come');
+    assert.deepEqual(page.watched(), [{ childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy', 'hidden'] }],
+      'a block that starts to wait and a tab that opens change nothing else');
+    // An answer that hangs keeps the footer away for three seconds, not until the request is given up.
+    const slow = await open(who);
+    slow.marked(box), slow.after(3000);
+    assert.equal(slow.footer(), true, 'the page waits for its own data');
+    assert.equal(slow.marked(), false);
+  }
 });

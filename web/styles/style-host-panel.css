@@ -93,7 +93,8 @@ html.d2:not(.new-design) .host-panel { zoom:calc(1 / var(--z,1)); }
 @media(max-width:760px) {
   .host-panel { --offset:calc(94px + env(safe-area-inset-bottom)); --inset:max(12px,env(safe-area-inset-right)); }
   #host-list { max-height:calc(100dvh - var(--offset) - 60px); }
-  body:has(.mobile-keyboard) .host-panel { display:none; }
+  /* The panel stands after the menu in the body: the start draws the menu first (web/modules/99-boot-00.js). */
+  #mobile-navigation.mobile-keyboard ~ .host-panel { display:none; }
 }
 @media(max-width:355px) {
   #host-list { padding:10px 8px 8px; }

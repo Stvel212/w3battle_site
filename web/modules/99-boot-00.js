@@ -114,12 +114,15 @@ new MutationObserver(() => {
     hydRaf = 0, hydrate(app), countries.hydrate(document), nfxWatch(document);
   }));
 }).observe(document.body, { childList: !0, subtree: !0 });
-// The mark of a page that waits: there is no footer under it (web/styles/integration.css). A page opened by an account is
-// drawn once more when the start's answers are in, so it waits until then. The styles could find all this by themselves,
-// with :has(), but then the browser went through the whole page after every small change in it: 5-8 ms on the ladder,
-// 11-25 ms on the upgrade prices.
-const footer = $("#app + footer"), markWaits = () => footer && footer.toggleAttribute("data-waits", !!AUTH.page || pageWaits());
+// The mark of a page that waits: there is no footer under it (web/styles/integration.css). The page is drawn once more when
+// the start's answers are in, and its footer came, went and came again: it waits until then, but no more than three seconds,
+// for an answer can take fifteen. The styles could find all this by themselves, with :has(), but then the browser went
+// through the whole page after every small change in it: 5-8 ms on the ladder, 11-25 ms on the upgrade prices.
+let opening = !0;
+const footer = $("#app + footer"), markWaits = () => footer && footer.toggleAttribute("data-waits", opening || pageWaits());
+const opened = () => { opening = !1, markWaits(); };
 new MutationObserver(markWaits).observe(app, { childList: !0, subtree: !0, attributes: !0, attributeFilter: ["aria-busy", "hidden"] });
+setTimeout(opened, 3e3);
 setInterval(() => {
   if (loadReplays(), !document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
     // The match history is read for the matches page only: the home page shows nothing of it.
@@ -137,7 +140,7 @@ setInterval(() => {
   }
 }, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes(), languageHold]).then(() => {
   authFromPage(), shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
-  markWaits();
+  opened();
 }), setTimeout(() => {
   loadLadder().catch(() => {
   });

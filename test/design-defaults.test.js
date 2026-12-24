@@ -78,6 +78,7 @@ test('the home page carries the top that the code will draw, and no other page d
   const styles = await fs.readFile(new URL('../web/styles/integration.css', import.meta.url), 'utf8');
   assert.ok(styles.includes('html.d2 .hero.d2hero[data-shell] { display: none; }'));
   assert.match(styles, /@media \(max-width: 600px\) \{\s*html\.d2:not\(\.new-design\):not\(\.no-home-shell\) \.hero\.d2hero\[data-shell\] \{ display: block; \}/);
+  assert.match(styles, /@media \(max-width: 760px\) \{\s*html\.d2:not\(\.new-design\) header\.top \{ height: 61px; min-height: 61px; box-sizing: border-box; \}/);
   assert.match(home, /<link rel="preload" as="font" type="font\/otf" data-home-only href="[^"]+friz-quadrata-bold\.otf" media="\(max-width: 600px\)" crossorigin>/);
   const head = await fs.readFile(new URL('../web/new-design/bootstrap.js', import.meta.url), 'utf8');
   assert.ok(head.includes("root.classList.add('no-home-shell')"));
@@ -90,13 +91,27 @@ test('where the old design is drawn smaller, the scroll bar has its place and a 
   const still = (await read('integration.css')).match(/@supports (\([^{]*\)) \{\s*@media \(min-width: (\d+)px\) and \(max-width: ([\d.]+)px\) \{\s*html\.d2:not\(\.new-design\) body \{ overflow-y: scroll; \}\s*html\.d2:not\(\.new-design\) footer\[data-waits\] \{ animation: footer-waits 20s !important; \}/);
   assert.deepEqual(still.slice(1, 3), scale.slice(1, 3), 'in the same browsers and from the same width as the scale');
   assert.equal(Math.ceil(still[3]), Number(scale[3]), 'up to the width that is drawn at its own size');
+  assert.match(await read('integration.css'), /@keyframes footer-waits \{ from, to \{ visibility: hidden; \} \}/);
   // The page comes with the mark, and the code keeps it (markWaits(), test/web-client-start.test.js).
   assert.match(await read('../index.html'), /<\/div>\n<footer data-waits>/);
-  // A :has() on the block that holds the page looks at its children only: a deeper one made the browser go through the
-  // whole page after every small change in it.
-  for (const folder of ['../styles/', '../new-design/'])
-    for (const name of await fs.readdir(new URL('../web/styles/' + folder, import.meta.url)))
-      if (name.endsWith('.css')) assert.doesNotMatch(await read(folder + name), /#app[^\s,>+~{]*:has\((?!\s*>)/, name);
+});
+
+test('no rule styles something through a :has() on the block that holds the page', async () => {
+  // Each made the browser go through the whole page after every small change in it (docs/performance.md, section 5).
+  // Of a selector's brackets there stays only whether a :has() is in them.
+  const bare = selector => { let now = selector.replaceAll(':has(', '§('), before; do { before = now; now = now.replace(/\(([^()]*)\)/, (_, inside) => inside.includes('§') ? '§' : ''); } while (now !== before); return now; };
+  const refused = selector => /(?:^|[\s>+~,])(?:§|(?:(?:html|body|main|:root|#app|\.page|\.wrap)(?![\w-])[^\s>+~,]*§))[^\s>+~,]*(?:\s*[>+~]\s*|\s+)[^\s,]/.test(bare(selector).trim());
+  for (const wide of ['html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *))) + footer', '#app:has(> [data-shell]) + footer',
+    'html.d2 body:has(#app > [data-shell]) header.top', 'body:has(.mobile-keyboard) .host-panel', 'main.page:has(.loading)>.panel', ':has(.loading) b'])
+    assert.ok(refused(wide), wide);
+  for (const small of ['#app:has(.loading)', '.labtop:has(> #labmmr:empty) > .labmmh', 'html.d2 .kbchip:not(:has(.kbi)) b', 'html.d2 #ml > .panel:has(.hbig) td'])
+    assert.ok(!refused(small), small);
+  for (const folder of ['styles', 'new-design'])
+    for (const name of await fs.readdir(new URL('../web/' + folder, import.meta.url))) {
+      if (!name.endsWith('.css')) continue;
+      const sheet = (await fs.readFile(new URL('../web/' + folder + '/' + name, import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const [selector] of sheet.matchAll(/[^{};]*:has\([^{};]*(?=\{)/g)) assert.ok(!refused(selector), name + ': ' + selector.trim());
+    }
 });
 
 test('a page waits while a box in it says so, and not for the chat, a closed tab or a list read anew', async () => {

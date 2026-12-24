@@ -2034,6 +2034,8 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; margin-bottom: auto; align
 .tside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .tside .tsettings { margin: 0; text-align: center; }
 .tside .tsettings img { display: block; width: 100%; height: auto; border-radius: 8px; margin-top: 8px; }
+/* A picture whose size is not known beforehand (tourSettingsPic): it keeps this place, and is fitted whole into it. */
+img.tsfit { aspect-ratio: 571/774; object-fit: contain; object-position: top; }
 
 @media (max-width: 560px) { .tside { grid-template-columns: minmax(0, 1fr); } }
 .social-actions {display:flex;justify-content:space-between;gap:8px;align-items:center}.private-history{height:36dvh;overflow:auto;overflow-wrap:anywhere}.private-history article{padding:10px;border-bottom:1px solid var(--line,#555)}.private-history p{white-space:pre-wrap}.chat-sticker{display:block;width:88px;height:88px;object-fit:contain}.chat-file{display:block;overflow-wrap:anywhere;margin:8px 0}.chtools{flex-wrap:wrap}.chtools button {cursor:pointer;min-height:32px}.chtools [hidden] {display:none!important}

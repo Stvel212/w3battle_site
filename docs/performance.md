@@ -140,7 +140,11 @@ so a fast connection hides what a slow one shows.
   asking for it (`.d2hero::before` in `web/styles/integration.css`).
 - Two preloads that share the widths between them are a condition and its negation: `(max-width: 760px)` and
   `not all and (max-width: 760px)`. With `(min-width: 760.01px)` for the second, a window of 760 px asked for both.
-- `loading="lazy"` on what is below the first screen; `width` and `height` on every `<img>`.
+- `loading="lazy"` on what is below the first screen; `width` and `height` on every `<img>`, on what people upload too:
+  the size is read from the file as it arrives and kept in its name (`…-571x774`, `src/web-tournament-image.js`), so the
+  page knows the place before the picture. A tournament's Game Settings picture had no size: a phone's page moved by 407 px
+  when it came. The standard one was also a PNG of 626 KB, for a place 194–360 px wide; now it is a WebP of 50 KB
+  (`tools/tournament-art.mjs`).
 - A menu that is closed does not ask for its pictures: the language list is written when it is first opened
   (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an
   element that is not yet in the page is loaded at once all the same.

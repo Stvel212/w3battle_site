@@ -2,42 +2,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { client, modules } from './web-client-helpers.js';
 
-test('external fonts stay non-blocking when pending or unavailable and apply after loading', async () => {
-  let loaded;
-  const link={media:'print',sheet:null,addEventListener:(event,callback)=>{if(event==='load')loaded=callback;}};
-  await modules(['00-font-loading.js'],{lang:'en',document:{querySelector:()=>link}});
-  assert.equal(link.media,'print');
-  loaded();assert.equal(link.media,'all');
-  const cached={media:'print',sheet:{}};
-  await modules(['00-font-loading.js'],{lang:'ru',document:{querySelector:()=>cached}});
-  assert.equal(cached.media,'all');
-  await modules(['00-font-loading.js'],{lang:'en',document:{querySelector:()=>null}});
-});
-
-test('Cyrillic pages name the main font only when both of its files are here', async () => {
-  const open=async lang=>{
-    const page={root:{dataset:{}},link:{media:'print',sheet:{}},files:[]};
-    await modules(['00-font-loading.js'],{lang,setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
-      document:{documentElement:page.root,querySelector:()=>page.link,
-        fonts:{load:(font,text)=>new Promise((come,fail)=>page.files.push({font,text,come,fail}))}}});
-    assert.equal(page.link.media,'all');
+test('the main font is named once, when all of its files are here', async () => {
+  const open=async (lang,{design='classic',wide=true,fonts=true}={})=>{
+    const page={root:{dataset:{fonts:'wait'},classList:{contains:name=>name==='new-design'&&design==='new'}},files:[]};
+    await modules(['00-font-loading.js'],{lang,matchMedia:()=>({matches:wide}),setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
+      document:{documentElement:page.root,
+        fonts:fonts&&{load:(font,text)=>new Promise((come,fail)=>page.files.push({font,text,come,fail}))}}});
     return page;
   };
   const settled=()=>new Promise(resolve=>setImmediate(resolve));
-  for(const lang of ['ru','uk','sr']) {
-    const page=await open(lang);
+  for(const lang of ['ru','uk','sr','en','de']) {
+    const page=await open(lang), letters=['ru','uk','sr'].includes(lang)?['a','я']:['a'];
     assert.deepEqual(page.files.map(file=>file.font+' '+file.text),
-      ['400','600','700'].flatMap(weight=>['a','я'].map(text=>weight+' 16px "IBM Plex Sans" '+text)));
+      ['400','500','600','700'].flatMap(weight=>letters.map(text=>weight+' 16px "W3Battle Sans" '+text)),lang);
     assert.equal(page.root.dataset.fonts,'wait');
     page.files.slice(1).forEach(file=>file.come());await settled();assert.equal(page.root.dataset.fonts,'wait');
     page.files[0].come();await settled();assert.equal('fonts' in page.root.dataset,false);
   }
-  const failed=await open('ru');
-  failed.files[0].fail(new Error('offline'));await settled();assert.equal('fonts' in failed.root.dataset,false);
-  const slow=await open('ru');
+  const broken=await open('ru');
+  broken.files[0].fail(Error('no file'));await settled();assert.equal('fonts' in broken.root.dataset,false);
+  const slow=await open('uk');
   assert.equal(slow.ms,3000);slow.late();assert.equal('fonts' in slow.root.dataset,false);
-  const english=await open('en');
-  assert.equal(english.files.length,0);assert.equal('fonts' in english.root.dataset,false);
+  for(const without of [{design:'new'},{wide:false}]) {
+    const page=await open('ru',without);
+    assert.deepEqual([...new Set(page.files.map(file=>file.font.slice(0,3)))],['400','600','700'],'no menu of weight 500 there');
+  }
+  const old=await open('ru',{fonts:false});
+  assert.equal('fonts' in old.root.dataset,false,'a browser that cannot tell when a font has come names it at once');
 });
 
 test('original player templates carry explicit escaped player labels in every surface', async () => {

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { buildWeb } from '../tools/build-web.mjs';
+import { SETS } from '../tools/build-fonts.mjs';
 const root=new URL('../',import.meta.url);
 const LIGHT='html.d2.new-design[data-design-theme=light]';
 const rules=css=>[...css.replace(/\/\*[\s\S]*?\*\//g,'').replace(/@(?:supports|media)[^{]*\{/g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([,selector,body])=>[selector.trim(),body]);
@@ -20,11 +21,8 @@ test('production build uses original content-addressed artwork and external scri
   assert.deepEqual(icons.map(([,,sizes])=>sizes),['16x16 20x20 24x24 32x32 40x40 48x48 64x64','256x256']);
   const [tab]=await Promise.all(icons.map(([,href])=>fs.readFile(new URL('public'+href,root))));
   assert.ok(tab.length<20000,'the tab icon is '+tab.length+' bytes');
-  const fonts=html.match(/<link[^>]*id="web-fonts"[^>]*>/)?.[0];
-  assert.ok(fonts);
-  assert.match(fonts,/media="print"/);
-  // The narrow width of IBM Plex Sans: the separate family IBM Plex Sans Condensed has no Cyrillic letters.
-  assert.match(fonts,/family=IBM\+Plex\+Sans:wdth,wght@75,400\.\.700&/);
+  // Nothing from another site at page open: the fonts too are the site's own.
+  assert.doesNotMatch(html,/\s(?:src|href)=["']?(?:https?:)?\/\/|googleapis|gstatic/);
   assert.doesNotMatch(html,/#\/shop|data-k="shop"/);
   const js=await fs.readFile(new URL('public/assets/site-v1/'+build.jsFile,root));
   const hash=createHash('sha256').update(js).digest('hex').slice(0,16);
@@ -68,8 +66,8 @@ test('production build uses original content-addressed artwork and external scri
   const kept=(await fs.readdir(new URL('public/assets/site-v1/',root))).filter(name=>name.startsWith('i18n-'));
   assert.equal(kept.length,8,'packs of earlier builds are removed');
   const css=await fs.readFile(new URL('public/assets/site-v1/'+build.cssFile,root),'utf8');
-  assert.match(css,/--f-body:\s*"IBM Plex Sans",\s*"Plex Stand-in"/);
-  assert.doesNotMatch(css,/Sans Condensed/);
+  assert.match(css,/--f-body:\s*"W3Battle Sans",\s*"Plex Stand-in"/);
+  assert.doesNotMatch(css,/url\(["']?(?:https?:)?\/\/|@import|"IBM Plex/);
   assert.match(css,/\.d2\.red/);
   assert.match(css,/@media/);
   assert.match(css,/focus-visible/);
@@ -99,6 +97,24 @@ test("the light theme's rules outweigh the skins' and its colours are readable a
   for(const page of ['e9f0fa','edeff4','f7eee7'])
     for(const name of ['fg','muted','gold','warn','good','bad','silver','bronze','ash','ink-blue','ink-violet','ink-orange','ink-teal','ink-olive','ink-pink'])
       assert.ok((luminance(page)+.05)/(luminance(colours[name])+.05)>=4.5,'--'+name+' #'+colours[name]+' on #'+page);
+});
+test('the main font is the site\'s own: a file a weight and a set of letters, the licence beside them', async () => {
+  const css=await fs.readFile(new URL('web/styles/style-d2-0.css',root),'utf8');
+  const rules=css.match(/@font-face \{[^}]+"W3Battle Sans"[^}]+\}/g), folders=new Set(), files=new Set();
+  for(const rule of rules) {
+    const [,folder,weight,set]=rule.match(/src: url\((\/assets\/fonts\/w3battle-sans-v\d+\/)(\d+)-([a-z-]+)\.woff2\) format\("woff2"\);/);
+    assert.match(rule,new RegExp('font-weight: '+weight+';'));
+    assert.match(rule,/font-display: swap;/);
+    // A letter named here and missing in the file, or the other way round, is drawn by another font.
+    assert.equal(rule.match(/unicode-range: ([^;]+);/)[1],SETS[set],weight+' '+set);
+    const file=await fs.readFile(new URL('public'+folder+weight+'-'+set+'.woff2',root));
+    assert.equal(file.toString('latin1',0,4),'wOF2');
+    assert.ok(file.length<25000,weight+' '+set+' is '+file.length+' bytes');
+    folders.add(folder);files.add(weight+' '+set);
+  }
+  assert.deepEqual([...files].sort(),['400','500','600','700'].flatMap(weight=>Object.keys(SETS).map(set=>weight+' '+set)).sort());
+  assert.equal(folders.size,1);
+  assert.match(await fs.readFile(new URL('public'+[...folders][0]+'OFL.txt',root),'utf8'),/Reserved Font Name "Plex"[^]+SIL OPEN FONT LICENSE Version 1\.1/);
 });
 test('all adapted modules remain editable, compile, and omit fictional behavior', async () => {
   const dir=new URL('web/modules/',root), names=(await fs.readdir(dir)).sort();

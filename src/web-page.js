@@ -7,8 +7,8 @@ import { accountOf } from './web-auth.js';
 // Vitals in the Cloudflare dashboard). It sends them to /cdn-cgi/rum of the site itself or to
 // cloudflareinsights.com.
 const csp = [
-  "default-src 'none'", "script-src 'self' https://static.cloudflareinsights.com", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com", "img-src 'self' https://static-cdn.jtvnw.net https://i.giphy.com https://cdn.discordapp.com data: blob:",
+  "default-src 'none'", "script-src 'self' https://static.cloudflareinsights.com", "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'", "img-src 'self' https://static-cdn.jtvnw.net https://i.giphy.com https://cdn.discordapp.com data: blob:",
   "connect-src 'self' https://cloudflareinsights.com", "frame-src https://player.twitch.tv", "base-uri 'none'",
   "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'",
 ].join('; ');

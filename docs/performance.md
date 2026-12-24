@@ -105,6 +105,13 @@ so a fast connection hides what a slow one shows.
   (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an
   element that is not yet in the page is loaded at once all the same.
 - WebP for photos and art, small avatars at the size they are drawn (128 px, not 300 px PNG).
+- **A picture seen in part is cut to that part.** The top of the new design's home page shows 64% of its landscape's
+  width on a computer and less than half on a phone, and its New Year archer is 447 px wide at most. Until December 2026
+  everybody was sent both drawings whole, as PNGs of 2.9 and 1.6 MB: at 1.6 Mbit/s the page had loaded after 29
+  seconds; with 0.14-0.3 MB in their place it takes 7 to 9. `tools/home-art.mjs` writes the files into
+  `public/assets/home`. The landscape's is chosen by the window's width (`--home-art` in `web/styles/integration.css`);
+  the archer's by the screen's density too (`srcset`, whose `sizes` is the width the figure is drawn at, not that of its
+  wider box). Browsers keep everything under `/assets/` for a year, so a changed picture needs a new name.
 
 ## 4. Code
 

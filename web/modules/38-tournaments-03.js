@@ -85,7 +85,7 @@ function tourInfo(x, box) {
     </div></div>`;
   x.mode === "team" && (hero = hero.replace('<section class="panel tnow">', '<section class="panel tnow tteamhero"><div class="tteamslot" id="tteamslot"></div>'));
   box.innerHTML = `<div class="tinfo">${tleft}<div class="tright"><div class="thero2">${hero}<aside class="tside" id="tside">
-    <section class="panel tbox tsettings"><h3>${t("tour.gameSettings")}</h3><img src="${tourSettingsSrc(x.settingsImage)}" alt="${esc(t("tour.gameSettings"))}" loading="lazy"></section>
+    <section class="panel tbox tsettings"><h3>${t("tour.gameSettings")}</h3>${tourSettingsImg(x.settingsImage, 'loading="lazy"')}</section>
     </aside></div>
     <div id="tteamfull"></div>
     ${x.desc ? `<section class="panel tbox"><h3>${t("tour.about")}</h3><div class="post-body">${bb(x.desc)}</div></section>` : ""}
@@ -103,8 +103,18 @@ function tourInfo(x, box) {
   const l = box.querySelector("[data-leave]");
   l && (l.onclick = () => act("unregister"));
 }
-// The Game Settings picture of a tournament: its own upload, or the standard one.
-const tourSettingsSrc = (id) => id ? "/tournaments/image?id=" + encodeURIComponent(id) : "__SITE_ASSETS__/img/tournament_settings.png";
+// The Game Settings picture of a tournament: its own upload, or the standard one (tools/tournament-art.mjs). The width and
+// the height hold its place until it is there. An upload has them in its id, …-571x774. The first two have not, and both are
+// of that very size: any other without it is fitted into their place (.tsfit).
+const tourSettingsPic = (id) => {
+  if (!id) return { src: "/assets/tournament/settings-v1.webp", width: 558, height: 772, className: "" };
+  const size = /-(\d+)x(\d+)$/.exec(id);
+  return { src: "/tournaments/image?id=" + encodeURIComponent(id), width: size ? size[1] : 571, height: size ? size[2] : 774, className: size ? "" : "tsfit" };
+};
+const tourSettingsImg = (id, more) => {
+  const p = tourSettingsPic(id);
+  return `<img src="${p.src}" width="${p.width}" height="${p.height}"${p.className ? ` class="${p.className}"` : ""} alt="${esc(t("tour.gameSettings"))}" ${more}>`;
+};
 // A chosen picture as WebP up to 1600 px on its longer side and 2 MB, as the site stores it.
 async function tourSettingsWebp(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) throw new Error("bad_image");
@@ -115,7 +125,7 @@ async function tourSettingsWebp(file) {
   for (const q of [0.9, 0.8, 0.65]) {
     const blob = await new Promise((ok) => cv.toBlob(ok, "image/webp", q));
     if (!blob || blob.type !== "image/webp") throw new Error("bad_image");
-    if (blob.size <= 2097152) return blob;
+    if (blob.size <= 2097152) return { blob, width: cv.width, height: cv.height };
   }
   throw new Error("image_too_large");
 }

@@ -54,7 +54,7 @@ async function tourManage(x, box) {
       <label class="tf"><span>${t("tour.prizeFund")}</span><input name="prizeFund" maxlength="60" value="${esc(v.prizeFund || "")}" placeholder="5000 ₽"></label>
       ${[1, 2, 3, 4].map((p) => `<label class="tf"><span>${t("tour.prizeN", { n: p })}</span><input name="prize${p}" maxlength="80" value="${esc((v.prizes || [])[p - 1] || "")}"></label>`).join("")}
       <div class="tf wide"><span>${t("tour.sponsors")}</span><div id="tspick"></div><div class="tchips" id="tschips"></div></div>
-      <div class="tf wide tsimgf"><span>${t("tour.settingsImage")}</span><div class="mgrow"><input type="file" id="tsimg" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn ghost2 sm" id="tsimgx">${t("tour.settingsImageReset")}</button></div><small class="muted">${t("tour.settingsImageHint")}</small><img id="tsimgp" alt="${esc(t("tour.gameSettings"))}" src="${tourSettingsSrc(v.settingsImage)}"></div>
+      <div class="tf wide tsimgf"><span>${t("tour.settingsImage")}</span><div class="mgrow"><input type="file" id="tsimg" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn ghost2 sm" id="tsimgx">${t("tour.settingsImageReset")}</button></div><small class="muted">${t("tour.settingsImageHint")}</small>${tourSettingsImg(v.settingsImage, 'id="tsimgp"')}</div>
       <label class="tf wide"><span>${t("tour.about")}</span><textarea name="desc" rows="3" maxlength="3000">${esc(v.desc || "")}</textarea></label>
       <label class="tf wide"><span>${t("tour.rules")}</span><textarea name="rules" rows="3" maxlength="3000">${esc(v.rules || "")}</textarea></label>
       ${locked ? `<p class="muted small wide">${t("tour.lockedNote")}</p>` : ""}
@@ -225,12 +225,13 @@ async function tourManage(x, box) {
     const file = sf.files[0];
     if (!file) return;
     try {
-      simg.blob = await tourSettingsWebp(file), sp.src = URL.createObjectURL(simg.blob), serr.textContent = "";
+      const { blob, width, height } = await tourSettingsWebp(file);
+      simg.blob = blob, Object.assign(sp, { src: URL.createObjectURL(blob), width, height, className: "" }), serr.textContent = "";
     } catch (er) {
       simg.blob = null, sf.value = "", serr.textContent = TERR(er);
     }
   };
-  $("#tsimgx").onclick = () => (simg.id = "", simg.blob = null, sf.value = "", sp.src = tourSettingsSrc(""));
+  $("#tsimgx").onclick = () => (simg.id = "", simg.blob = null, sf.value = "", Object.assign(sp, tourSettingsPic("")));
   tourPicker($("#tspick"),{ taken: () => spons, onPick: (bt) => (spons.length < 8 && !spons.some((s) => s.toLowerCase() === bt.toLowerCase()) && spons.push(bt), drawSp()) }), drawSp();
   const cb = $("#tcustom");
   if (cb && $("#tclobs")) {

@@ -3,8 +3,24 @@ import { ApiError, assertMutation, json, rateLimit, requirePosting, requireUser 
 // A tournament's own picture of its game settings (the block "Game Settings" of the Info tab):
 // a WebP in R2 under tournament-images/, named by a random id the tournament keeps in
 // settingsImage. Anyone may read it; the staff upload one, an organizer for their tournament.
-export const IMAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// The id ends with the picture's size, …-571x774: the page holds its place with that before the
+// picture is there (tourSettingsPic, web/modules/38-tournaments-03.js). The first two have no size
+// in their ids.
+export const IMAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(-[1-9]\d{0,4}x[1-9]\d{0,4})?$/;
 const MAX = 2097152;
+
+// The width and the height of a WebP, from its first chunk: each of the three kinds has them in a
+// place of its own, two of them less by one. Nothing for what is no WebP, or larger than one can be.
+function webpSize(bytes) {
+  if (bytes.length < 30) return null;
+  const view = new DataView(bytes.buffer), text = (from, to) => String.fromCharCode(...bytes.subarray(from, to));
+  if (text(0, 4) !== 'RIFF' || text(8, 12) !== 'WEBP' || view.getUint32(4, true) !== bytes.length - 8) return null;
+  const kind = text(12, 16), bits = view.getUint32(21, true);
+  const size = kind === 'VP8X' ? [(view.getUint32(24, true) & 0xffffff) + 1, (view.getUint32(26, true) >>> 8) + 1]
+    : kind === 'VP8L' && bytes[20] === 0x2f ? [(bits & 0x3fff) + 1, (bits >>> 14 & 0x3fff) + 1]
+      : kind === 'VP8 ' && text(23, 26) === '\x9d\x01\x2a' ? [view.getUint16(26, true) & 0x3fff, view.getUint16(28, true) & 0x3fff] : [0, 0];
+  return size.every(side => side >= 1 && side <= 16383) ? size : null;
+}
 
 export async function tournamentImage(ctx, allowed) {
   const { request, url, env } = ctx, bucket = env.REPLAYS;
@@ -36,10 +52,9 @@ export async function tournamentImage(ctx, allowed) {
   const bytes = new Uint8Array(size);
   let at = 0;
   for (const c of chunks) bytes.set(c, at), at += c.length;
-  const head = new TextDecoder('ascii').decode(bytes.slice(0, 16));
-  if (size < 20 || head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WEBP' || !['VP8 ', 'VP8L', 'VP8X'].includes(head.slice(12, 16))
-    || new DataView(bytes.buffer).getUint32(4, true) !== size - 8) throw new ApiError(400, 'bad_image');
-  const id = crypto.randomUUID();
+  const sides = webpSize(bytes);
+  if (!sides) throw new ApiError(400, 'bad_image');
+  const id = `${crypto.randomUUID()}-${sides.join('x')}`;
   await bucket.put('tournament-images/' + id + '.webp', bytes, { httpMetadata: { contentType: 'image/webp' } });
   return json({ id });
 }

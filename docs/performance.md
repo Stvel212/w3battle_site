@@ -15,11 +15,22 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **Everything that arrives later gets its place from the start.** Pictures carry `width` and `height`. A block
   filled when data comes is given its final height before that (see `.strcover.strwait`: the stream's picture
   stands in the player's own 16:9 box).
-- **The header keeps the account's place while the account is not known yet.** The page tells a visitor who is not
-  signed in from its start (`data-signed-out`, `src/web-page.js`); anyone else is shown the button of the new
-  design at once, empty and as large as it will be (`web/modules/46-new-account.js`). Drawn only when `/auth/me`
-  had answered, it moved the bell and the palette aside and made a phone's header 4 px taller, the whole page
-  with it (CLS 0.13-0.37).
+- **The page says who has opened it, and the header and the menu are right from their first frame.** The server looks
+  the session up for every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or
+  `data-account` with what `/auth/me` would say, which is then not asked. Drawn without the account, the classic
+  design's left column got its button, the bell and the staff's items after it was shown. On windows from 1200 px the
+  whole menu went down by 36-48 px for everybody signed in and by up to 207 px under the staff's items, on every page.
+  What the header or the menu shows by the account reads `visitor()` (`web/modules/20-ui-05.js`), not `AUTH.user`.
+- **The pages are given that account later.** Opened directly, a page is drawn twice: at once, and again when the list
+  of players and the rest of the start's answers are here (`web/modules/99-boot-00.js`). It gets `AUTH.user` with the
+  second drawing (`authFromPage()`), or by a click on a link before that. Given it for both, `/me`, `/admin`,
+  `/balance` and `/store` asked for the account's data twice.
+- **The header keeps the account's place while the account is not known yet.** When the lookup failed, the page says
+  nothing and the code asks `/auth/me`: the classic design keeps the height of the button's row
+  (`web/styles/integration.css`), and only the staff's items still come late. The new design shows its button at once,
+  empty and as large as it will be, until the pages are given the account (`web/modules/46-new-account.js`). Drawn only
+  when the answer had come, it moved the bell and the palette aside and made a phone's header 4 px taller, the whole
+  page with it (CLS 0.13-0.37).
 - **A profile card is drawn with the answers about the player in it**, in both designs. The player's own words and the
   flag come from a request beside the page's data. So do the role, the date of joining and a friend's buttons in the
   new design, and the boxes under one's own Discord account in the classic one. Put in after the card was shown, they

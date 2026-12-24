@@ -2158,6 +2158,10 @@ html.d2 .top #skin button:focus-visible { outline: 2px solid var(--ember); outli
 @media (min-width: 1200px) {
   html.d2 .top .tools { flex-wrap: nowrap; }
   html.d2 .top .tools > #userchip { flex: 1 1 0; min-width: 0; }
+  /* The row stands above the menu and is as high as with that button (48 px, the row's 12 below it and its line)
+     whoever has opened the page: the few pages that could not learn it (src/web-page.js) ask later, and the button,
+     or the lower one for signing in, then finds its place kept. Visitors known to be guests have their own height. */
+  html.d2:not(.new-design):not([data-signed-out]) .top .tools { min-height: 61px; }
 }
 
 /* Side menu top row: the collapse button beside the language selector, both a little smaller and away from the logo.

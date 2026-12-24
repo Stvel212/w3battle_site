@@ -1,5 +1,5 @@
 import { security, digest } from './http.js';
-import { getWebUser } from './web-auth.js';
+import { accountOf } from './web-auth.js';
 
 // Besides the site's own scripts, one more is let through: Cloudflare Web Analytics' (beacon.min.js), which
 // Cloudflare puts into every page it serves for this zone. Refused, it was an error in every visitor's console
@@ -13,21 +13,23 @@ const csp = [
   "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'",
 ].join('; ');
 
+const attribute = value => value.replace(/[&"<>]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]);
+
 export async function webPage(request, env) {
   if (!env.ASSETS) return new Response('Website unavailable', { status: 503, headers: security });
   const url = new URL(request.url), home = url.pathname === '/';
   url.pathname = '/index.html'; url.search = '';
   const asset = await env.ASSETS.fetch(new Request(url, { method: 'GET' }));
-  let user = null, signedOut = false;
+  let account = null, signedOut = false;
   if (env.DB) {
     try {
       const db = env.DB.withSession ? env.DB.withSession('first-primary') : env.DB;
-      user = await getWebUser(request, env, db);
-      signedOut = !user;
+      account = await accountOf(request, env, db);
+      signedOut = !account;
     } catch { /* The public page must remain available during an authentication outage. */ }
   }
   const design = 'classic';
-  const scope = user ? (await digest(String(user.id))).slice(0, 24) : 'guest';
+  const { id, ...shown } = account || {}, scope = account ? (await digest(String(id))).slice(0, 24) : 'guest';
   const headers = new Headers(asset.headers);
   for (const [name, value] of Object.entries(security)) headers.set(name, value);
   headers.set('Content-Type', 'text/html; charset=utf-8');
@@ -47,9 +49,12 @@ export async function webPage(request, env) {
     .replace(home ? /<script src="(\/assets\/site-v1\/(?:data|app)-[a-f0-9]{16}\.js)" defer><\/script>/g : '', home ? '<link rel="preload" as="script" href="$1" fetchpriority="low" data-start>' : '')
     // So is the top of the home page that the page carries to be shown before the code runs (web/index.html).
     .replace(home ? /<!--\/?home-->/g : /<!--home-->[\s\S]*?<!--\/home-->/g, '')
-    // A visitor found not signed in is told so here: the page then does not ask /auth/me, whose answer
-    // to them is 401 (a request and an error in the console on every load). When the lookup failed the
-    // page is told nothing and asks.
-    .replace(/<html\b/i, `<html data-design-default="${design}" data-design-scope="${scope}"${signedOut ? ' data-signed-out' : ''}`);
+    // The page says who has opened it, and its code does not ask /auth/me (checkAuth() in web/modules/20-ui-05.js).
+    // To a visitor who is not signed in the answer was a 401: a request and an error in the console on every load.
+    // An account's answer came after the header and the menu were drawn without it, and its button and its items of
+    // the menu then pushed the rest down. When the lookup failed the page is told nothing and asks. A name may hold
+    // any sign, so the text is escaped, and put in by a function: in a string `$&` would be a command to replace().
+    .replace(/<html\b/i, () => `<html data-design-default="${design}" data-design-scope="${scope}"${signedOut ? ' data-signed-out'
+      : account ? ` data-account="${attribute(JSON.stringify(shown))}"` : ''}`);
   return new Response(html, { status: asset.status, headers });
 }

@@ -24,13 +24,13 @@ function shell() {
   $("#nav").innerHTML = navHtml(["home", "store", "ladder", "matches", "tournaments", "map", "lab", "labstats", "tiers", "builds", "balance", "members", "tree", "moderation", "discord"]), designButtons();
   mobileNavSync();
   gameActivitySync();
-  const lb = $("#login"), uc = $("#userchip");
+  const lb = $("#login"), uc = $("#userchip"), who = visitor();
   if (lb) {
-    const show = !AUTH.user && (AUTH.available || !1);
+    const show = !who && (AUTH.available || !1);
     lb.hidden = !show, lb.textContent = t("cab.bnetShort"), lb.href = loginUrl();
   }
   let ab = $("#adminbtn");
-  ab && ab.remove(), ab = null, uc && (uc.hidden = !AUTH.user, AUTH.user && (uc.href = "/me", uc.innerHTML = `${userAvatar(uc, AUTH.user.battletag)}<span class="unm">${playerLabel(AUTH.user.battletag)}</span>`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
+  ab && ab.remove(), ab = null, uc && (uc.hidden = !who, who && (uc.href = "/me", uc.innerHTML = `${userAvatar(uc, who.battletag)}<span class="unm">${playerLabel(who.battletag, who.country)}</span>`, uc.title = t("cab.myProfile"))), $("#lang").textContent = t("langBtn"), $("#lang").title = t("langTitle"), $("#lang").setAttribute("aria-label", t("langTitle")), d2Lang(), $("#foot").innerHTML = `<span>${t("common.footer")}</span><span class="links">
     <a href="/guide">${t("nav.guide")}</a>
     <a href="${DISCORD_URL}" target="_blank" rel="noopener">${t("common.ourDiscord")}</a>
     <a href="https://discord.gg/y9JuVjhJZA" target="_blank" rel="noopener">${t("common.discord")}</a>
@@ -102,7 +102,7 @@ legacyHash(), window.addEventListener("w3l:route", onRoute), window.addEventList
   if (!a || a.target && a.target !== "_self" || a.hasAttribute("download")) return;
   const raw = a.getAttribute("href");
   if (!isPagePath(raw)) return;
-  e.preventDefault(), nav(raw);
+  e.preventDefault(), authFromPage(), nav(raw);
 });
 // The visitor's language pack, when one is on its way (web/modules/06-language-pack.js).
 const languageHold = languageAtStart();
@@ -127,7 +127,7 @@ new MutationObserver(() => {
     });
   }
 }, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes(), languageHold]).then(() => {
-  shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
+  authFromPage(), shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
 }), setTimeout(() => {
   loadLadder().catch(() => {
   });

@@ -49,6 +49,11 @@ test('Cloudflare runtime completes OAuth and rejects token/profile redirects wit
   const balance = await fs.readFile(new URL('../migrations/0043_balance_proposals.sql', import.meta.url), 'utf8');
   await db.prepare(balance.match(/ALTER TABLE web_users ADD COLUMN balance_role[^;]*/)[0]).run();
   await db.prepare((await fs.readFile(new URL('../migrations/0047_balance_invites.sql', import.meta.url), 'utf8')).replace(/^--.*$/gm, '')).run();
+  // An account is told with its player's country (0001, 0016).
+  await db.prepare((await fs.readFile(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8')).match(/CREATE TABLE IF NOT EXISTS players[^;]*/)[0]).run();
+  await db.prepare((await fs.readFile(new URL('../migrations/0016_player_countries.sql', import.meta.url), 'utf8')).match(/CREATE TABLE player_countries[^;]*/)[0]).run();
+  await db.prepare("INSERT INTO players(id,battletag) VALUES('p1','verified#1234')").run();
+  await db.prepare("INSERT INTO player_countries VALUES('p1','PL','dns_ecs',1)").run();
   const origin = 'https://w3battle.net';
   async function login() {
     const start = await mf.dispatchFetch(origin + '/auth/login', { redirect: 'manual' });
@@ -64,7 +69,7 @@ test('Cloudflare runtime completes OAuth and rejects token/profile redirects wit
   const cookies = success.headers.getSetCookie();
   const session = cookies.find(value => value.startsWith('__Host-w3l_session=')).split(';')[0];
   const me = await mf.dispatchFetch(origin + '/auth/me', { headers: { Cookie: session } });
-  assert.deepEqual(await me.json(), { battletag: 'Verified#1234', id: '999', role: null, balance: null, discord: null, discordLink: false });
+  assert.deepEqual(await me.json(), { battletag: 'Verified#1234', id: '999', role: null, balance: null, country: 'PL', discord: null, discordLink: false });
   for (const stage of ['token', 'userinfo']) {
     redirectStage = stage;
     requests.length = 0;

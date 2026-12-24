@@ -148,6 +148,10 @@ so a fast connection hides what a slow one shows.
   (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an
   element that is not yet in the page is loaded at once all the same.
 - WebP for photos and art, small avatars at the size they are drawn (128 px, not 300 px PNG).
+- **A sheet of icons is as large as its largest icon needs on a screen of density 3, no larger.** The eight league
+  emblems are drawn 24-52 px high, and until December 2026 the ladder sent every visitor their sheet as it was made, a
+  PNG of 2.6 MB: more than a third of the page. At half the width it is a WebP of 107 KB (`tools/league-art.mjs`). The
+  places in it are counted in shares (`leagueBadge`), so only its proportions have to stay.
 - **A picture seen in part is cut to that part.** The top of the new design's home page shows 64% of its landscape's
   width on a computer and less than half on a phone, and its New Year archer is 447 px wide at most. Until December 2026
   everybody was sent both drawings whole, as PNGs of 2.9 and 1.6 MB: at 1.6 Mbit/s the page had loaded after 29

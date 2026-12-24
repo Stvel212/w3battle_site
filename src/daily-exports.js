@@ -165,8 +165,10 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
     let body, etag;
     if (["/exports/daily", "/exports/daily/"].includes(url.pathname)) body = JSON.stringify(exportContract);
     else if (url.pathname === "/exports/daily/index.json") {
+      // On every request, before the revision names the answer: a custom game whose minute is over
+      // moves the revision only when somebody decides it.
+      await settle();
       body = await cached(db, url, async (alone) => {
-        await settle();
         await alone();
         return JSON.stringify(await index(db));
       }, { ctx });

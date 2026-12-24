@@ -170,6 +170,9 @@ test("a read that failed is the error of its own visitor: the others read again,
 
 // Eight instances asked while the first mark is still on its way to the edge: nobody sees another's.
 const eight = await Promise.all(Array.from({ length: 8 }, (_, i) => instance("instance-" + i)));
+// A mark of another instance, whose reader will never be done.
+const foreign = () => new Response("", { headers: { "X-Read-At": String(Date.now()), "X-Reader": "another" } });
+const lost = (name) => caches.default.put(new Request("https://w3battle.net/shared-reads" + name), foreign());
 
 test("of the instances that begin at one moment one makes the heavy read, the one whose mark stands", async (t) => {
   edge(t, { look: 5, keep: 25 });
@@ -182,6 +185,49 @@ test("of the instances that begin at one moment one makes the heavy read, the on
   assert.ok(begun > 2, "several did begin: " + begun);
   assert.equal(heavy, 1);
   assert.deepEqual(got, Array(8).fill("answer 1"));
+});
+
+test("two as far apart as they can be without seeing each other's mark make one heavy read", async (t) => {
+  const store = edge(t, { keep: 25 }), pass = slowly(t);
+  // A look may tell what was there when it began.
+  caches.default.match = async (key) => { const entry = store.get(key.url)?.clone(); await pause(8); return entry; };
+  let heavy = 0;
+  const read = async (alone) => { await alone(); heavy++; await pause(40); return "answer"; };
+  eight[0]("/table", 15, read);
+  await pass(30);
+  eight[1]("/table", 15, read);
+  await pass(500);
+  assert.equal(heavy, 1);
+});
+
+test("who comes to its heavy statement when another has answered takes that answer", async (t) => {
+  edge(t, { look: 5, keep: 25 });
+  const pass = slowly(t), got = [];
+  let heavy = 0;
+  const read = (light) => async (alone) => { await pause(light); await alone(); const n = ++heavy; await pause(40); return "answer " + n; };
+  // Both begin. The second one's mark is on top, and it is gone again when the first has settled the ratings.
+  for (const [i, light] of [400, 20].entries()) {
+    eight[i]("/table", 15, read(light)).then((body) => got.push(body));
+    await pass(5);
+  }
+  await pass(700);
+  assert.deepEqual(got, ["answer 1", "answer 1"]);
+});
+
+test("an edge slow to take a mark holds a heavy read up for half a second at most", async (t) => {
+  const store = edge(t, { look: 5 }), { put } = caches.default, pass = slowly(t);
+  for (const [name, way] of [["/slow", () => pause(400)], ["/slower", () => pause(3000)], ["/never", () => new Promise(() => {})]]) {
+    const began = Date.now(), at = [];
+    caches.default.put = async (key, response) => { await way(); await put(key, response); };
+    here(name, 15, async (alone) => { await alone(); at.push(Date.now() - began); return "own"; }, { waitUntil() {} })
+      .then((body) => at.push(body));
+    await pass(100);
+    // Who has no mark there after half a second gives way to nobody: its own would come later and stand for no read.
+    store.set("https://w3battle.net/shared-reads" + name, foreign());
+    await pass(900);
+    assert.ok(at[0] <= 520, name + " after " + at[0] + " ms");
+    assert.equal(at[1], "own");
+  }
 });
 
 test("a read that is alone at once waits for nobody", async (t) => {
@@ -221,6 +267,23 @@ test("a visitor has the answer when it is read, and who comes before it is kept 
   assert.deepEqual(got.map(([body]) => body), ["answer", "answer", "answer"]);
   assert.equal(reads, 1);
   await Promise.all(after);
+});
+
+test("the answer is kept and the mark gone when the work given to waitUntil ends, or the call itself without it", async (t) => {
+  const store = edge(t, { keep: 20 }), work = [], left = ["https://w3battle.net/shared-answers/table"];
+  await here("/table", 15, async () => "answer", { waitUntil: (promise) => work.push(promise) });
+  await Promise.all(work);
+  assert.deepEqual([...store.keys()], left);
+  store.clear();
+  await there("/table", 15, async () => "answer");
+  assert.deepEqual([...store.keys()], left);
+});
+
+test("a read refused before its mark is at the edge leaves none there", async (t) => {
+  const store = edge(t, { look: 5, keep: 25 }), pass = slowly(t);
+  here("/table", 15, async () => { throw new Error("D1 DB is overloaded"); }).catch(() => {});
+  await pass(200);
+  assert.deepEqual([...store.keys()], []);
 });
 
 test("a read that fails while another instance makes it does not take that one's mark away", async (t) => {
@@ -277,7 +340,7 @@ test("who finds the mark gone looks for the answer before reading", async (t) =>
 
 test("an answer the edge did not keep holds nobody up, and an edge that fails costs a read, not the answer", async (t) => {
   edge(t, { look: 5, keep: 25 });
-  const { put } = caches.default, pass = slowly(t), fail = async () => { throw new Error("Network connection lost."); };
+  const { put, match } = caches.default, pass = slowly(t), lost = new Error("Network connection lost."), fail = async () => { throw lost; };
   let reads = 0;
   const read = async (alone) => { await alone(); const n = ++reads; await pause(40); return "answer " + n; };
   const visit = async (ask) => {
@@ -291,8 +354,18 @@ test("an answer the edge did not keep holds nobody up, and an edge that fails co
   assert.equal(await visit(there), "answer 2");
   caches.default.put = fail;
   assert.equal(await visit(here), "answer 3");
-  caches.default.match = caches.default.delete = fail;
+  caches.default.put = put;
   assert.equal(await visit(there), "answer 4");
+  // That one is kept, and breaks off on its way from the edge.
+  const broken = () => new ReadableStream({ pull: (body) => body.error(lost) });
+  caches.default.match = async (key) => { const entry = await match(key); return entry && new Response(broken(), entry); };
+  assert.equal(await visit(here), "answer 5");
+  // A mark that cannot be taken away is not the visitor's error either.
+  caches.default.match = async (key) => key.url.includes("/shared-reads/") ? match(key) : undefined;
+  caches.default.delete = fail;
+  assert.equal(await visit(there), "answer 6");
+  caches.default.match = fail;
+  assert.equal(await visit(here), "answer 7");
 });
 
 test("who gives up on the reader of its own instance looks first whether another has answered", async (t) => {
@@ -313,10 +386,6 @@ test("who gives up on the reader of its own instance looks first whether another
   assert.equal(reads, 0);
 });
 
-// A mark of another instance, whose reader will never be done.
-const lost = (name) => caches.default.put(new Request("https://w3battle.net/shared-reads" + name),
-  new Response("", { headers: { "X-Read-At": String(Date.now()), "X-Reader": "another" } }));
-
 test("nobody waits longer than ten seconds, though one lost reader follows another", async (t) => {
   // By the clock: a look at a slow edge is a part of the waiting too.
   edge(t, { look: 40, keep: 40 });
@@ -334,6 +403,17 @@ test("nobody waits longer than ten seconds, though one lost reader follows anoth
   }
   assert.equal(at.length, 2);
   for (const ms of at) assert.ok(ms > 10000 && ms < 10600, "after " + ms + " ms");
+});
+
+test("who has waited ten seconds gives way to nobody any more", async (t) => {
+  edge(t, { look: 5, keep: 25 });
+  const { put } = caches.default, pass = slowly(t), began = Date.now(), at = [];
+  // Whenever this instance leaves its mark, another lost reader's comes on top of it.
+  caches.default.put = async (key, response) => put(key, key.url.includes("/shared-reads/") ? foreign() : response);
+  here("/table", 15, async (alone) => { await alone(); at.push(Date.now() - began); return "own"; });
+  await pass(12000, 5);
+  assert.equal(at.length, 1);
+  assert.ok(at[0] >= 10000 && at[0] < 10300, "after " + at[0] + " ms");
 });
 
 test("the mark of a finished read does not hold up the next one, however short the answer is kept", async (t) => {

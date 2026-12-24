@@ -13,10 +13,13 @@
 // for themselves when the mark is gone without an answer or `patience` seconds have passed.
 //
 // A mark takes some milliseconds to reach the other instances, and those who ask within them all
-// begin. So a read is given `alone`, to await right before its heavy statement: by then all their
-// marks have arrived, the last one stands, and whoever left another waits for its owner's answer.
-// The light reads that come first, for the ratings to be settled, take longer than that anyway.
+// begin. So a read is given `alone`, to await right before its heavy statement: by then their marks
+// have arrived too, the last one stands, and whoever left another waits for its owner's answer.
+// The light reads that come first, for the ratings to be settled, take about as long anyway. It is
+// no lock: where one mark is much longer on its way than another, two read, and that is all.
 const patience = 10;
+// The longest `alone` takes, in milliseconds: at an edge slower than that a second read is cheaper.
+const agreeing = 500;
 const place = (name) => new Request("https://w3battle.net/shared-answers" + name);
 const mark = (name) => new Request("https://w3battle.net/shared-reads" + name);
 const kept = (body, seconds, more) => new Response(body, { headers: {
@@ -42,7 +45,7 @@ export async function shared(name, seconds, read, ctx) {
   };
   const look = async () => {
     const answer = await find(place(name), seconds);
-    return answer ? answer.text() : null;
+    return answer ? answer.text().catch(() => null) : null;
   };
   // Whose read is under way: at the edge by the mark, here by the note of it. A reader that is gone
   // takes neither away, so both are good for `patience` seconds only.
@@ -60,19 +63,24 @@ export async function shared(name, seconds, read, ctx) {
   let keeping, unmark;
   const turn = async () => {
     const own = crypto.randomUUID(), since = Date.now();
-    let took = 0;
     const marked = edge.put(mark(name), kept("", patience, { "X-Reader": own }))
-      .then(() => { took = Date.now() - since; }).catch(() => {});
+      .then(() => Date.now() - since, () => 0);
     unmark = async () => {
       await marked;
       if (await reader() === own) await edge.delete(mark(name));
     };
     const body = await read(async () => {
-      await marked;
+      if (!patient()) return;
+      const took = await Promise.race([marked, sleep(agreeing)]);
+      // Nobody gives way without a mark there: it would come later, and stand for no read.
+      if (took === undefined) return;
       // Whoever had not seen this mark yet has left their own by then: it takes them as long.
-      const rest = since + 2 * took + 10 - Date.now();
+      const rest = since + Math.min(2 * took + 10, agreeing) - Date.now();
       if (rest > 0) await sleep(rest);
-      if (patient() && (await reader() ?? own) !== own) throw taken;
+      // No mark at all: another's came on top of this one and went when its answer was there, or
+      // the edge keeps no marks.
+      const last = await reader();
+      if (last !== own && (last || await look() !== null)) throw taken;
     });
     keeping = edge.put(place(name), kept(body, seconds));
     return body;

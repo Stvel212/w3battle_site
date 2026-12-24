@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { settleMmr } from "../src/mmr.js";
 import { ballot, edgeCache, environment, registration, request, send } from "./helpers.js";
+import { declare, gameId, record, T0 } from "./custom-games-fixture.js";
 
 // Counts how often the search for an unrated match (it walks every validated match) is run.
 function searches(e) {
@@ -94,6 +95,38 @@ test("who comes during the search waits for its end, and a search that failed is
   await Promise.all(both);
   assert.deepEqual(answers, [503, 200, 200]);
   assert.equal(searches, 2);
+});
+
+test("the ranking is read after the match nobody has rated yet is rated", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: T0 });
+  edgeCache(t);
+  const e = await environment(t), { match_id: id } = registration(), at = new Date().toISOString();
+  await send(e, "/v1/matches", registration());
+  // Players the ranking shows already, and the match with all its reports in.
+  e.db.exec("UPDATE players SET mmr_games=20");
+  for (const p of e.db.prepare("SELECT player_id,slot FROM match_players WHERE match_id=?").all(id))
+    e.db.prepare("INSERT INTO reports(match_id,player_id,result,received_at) VALUES(?,?,?,?)").run(id, p.player_id, p.slot ? "LOSS" : "WIN", at);
+  e.db.prepare("UPDATE matches SET status='validated',finalized_at=? WHERE id=?").run(at, id);
+  const { players } = await (await worker.fetch(request("/v1/leaderboard"), e)).json();
+  assert.deepEqual(players.map((p) => p.mmr_games), [21, 21, 21, 21]);
+});
+
+test("a game whose minute is over is in the index of the days and in its day, though nobody has asked since", async (t) => {
+  const store = edgeCache(t);
+  t.mock.timers.enable({ apis: ["Date"], now: T0 });
+  const count = { "index.json": (index) => index.days.reduce((n, day) => n + day.matches, 0),
+    "2026-10-24.json?view=site": (day) => day.matches.length };
+  for (const [path, games] of Object.entries(count)) {
+    t.mock.timers.setTime(T0);
+    store.clear();
+    const e = await environment(t), id = gameId(1), bytes = record(id);
+    const ask = async (path) => (await worker.fetch(request("/exports/daily/" + path), e)).json();
+    for (let slot = 0; slot < 4; slot++) await declare(e, id, slot, bytes);
+    // The index is kept before that: the game's end is no write yet, and the revision stands where it stood.
+    assert.equal(count["index.json"](await ask("index.json")), 0);
+    t.mock.timers.setTime(T0 + 61000);
+    assert.equal(games(await ask(path)), 1, path);
+  }
 });
 
 test("a request that writes does not wait for another's search", async (t) => {

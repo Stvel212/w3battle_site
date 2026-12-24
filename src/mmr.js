@@ -23,8 +23,10 @@ const pending = `SELECT m.id,m.mmr_pool FROM matches m
 // and each of those moves the export revision. So a caller that reads on every request passes
 // seen, a holder that lives as long as its database binding, and the search is skipped while
 // the revision stands where the last search that found nothing left it. The holder is known to
-// one instance of the worker only, and is filled when the search ends: together (src/edge-cache.js)
-// lets those who come meanwhile, and the other instances, share the one search of a revision.
+// one instance of the worker only, and is filled when the search ends: with together
+// (src/edge-cache.js) those who come meanwhile, here and in the other instances, wait for it instead
+// of searching too. Instances that begin at one moment each search: they would be longer agreeing
+// on one of them.
 export async function settleMmr(db, seen, together) {
   if (!seen) return settleAll(db);
   // Read before the search: a write that lands during it only makes the next call search again.

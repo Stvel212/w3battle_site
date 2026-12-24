@@ -93,8 +93,10 @@ so a fast connection hides what a slow one shows.
   lost data to 503. Right before its heavy statement, after its light ones, such a read awaits `alone()`: visitors come
   some 10-30 ms apart, to different instances of the Worker, and for that moment the instances do not see each other's
   reads; without it the season's table was still read twice. Pass `shared()` the request's `ctx`: the read is then
-  finished for the others even if its own visitor leaves. Count what a page costs in milliseconds of the database,
-  times the visitors of one moment: `npx wrangler d1 insights w3rank-production` has them by statement.
+  finished for the others even if its own visitor leaves. What every request has to do, such as deciding the custom
+  games whose minute is over before the index of the days, comes before `shared()`: with a kept answer nothing of the
+  read is run. Count what a page costs in milliseconds of the database, times the visitors of one moment:
+  `npx wrangler d1 insights w3rank-production` has them by statement.
 - **A request one page makes many times must not search a whole table.** Each of the matches opened with the match
   history looked through all of them for one not yet rated: 13,500 of the 33,700 such searches a day, and those were
   the largest load the database had.

@@ -21,9 +21,10 @@ async function kbRace(code, ver = "") {
   return kbFetch(key, ver);
 }
 // Map tooltips carry a small subset of HTML: line breaks, rules and colored spans.
-// Everything else is escaped; unresolved tooltip references (<AOw2,DataA1>) become an ellipsis.
+// Everything else is escaped. The numbers are put in the texts as the data is built (tools/kb-text-numbers.mjs);
+// one nobody knows is still named there (<ACs8,Dur1>, <AHtc,DataC1,%> for a share in percent) and becomes an ellipsis.
 // Changelogs also mark what was removed or added: <span class="diff removed|added">.
-const W3_TOKEN = /<br\s*\/?>|<hr\s*\/?>|<span class="w3-colored" style="color:\s*#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?;?">|<span class="diff (added|removed)">|<span class="w3-size" style="font-size:(\d{1,2})px;">|(<span class="w3-bold">)|<\/span>|<[A-Za-z0-9|~]{4},[A-Za-z0-9]+>/gi;
+const W3_TOKEN = /<br\s*\/?>|<hr\s*\/?>|<span class="w3-colored" style="color:\s*#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?;?">|<span class="diff (added|removed)">|<span class="w3-size" style="font-size:(\d{1,2})px;">|(<span class="w3-bold">)|<\/span>|<[!-;=?-~]{4},[A-Za-z0-9]+(?:,%)?>/gi;
 function fmtW3(s) {
   s = String(s ?? "");
   let out = "", open = 0, last = 0, afterBr = !1;
@@ -46,7 +47,7 @@ function fmtW3(s) {
   }
   return out + seg(s.slice(last)) + "</span>".repeat(open);
 }
-const w3Plain = (s) => String(s ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+const w3Plain = (s) => String(s ?? "").replace(/<[!-;=?-~]{4},[A-Za-z0-9]+(?:,%)?>/g, "…").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 const kbName = (o) => w3Plain(o && o.name).replace(/\s*-?\s*\[(?:Level \d+|[^\]]{1,3})\]\s*$/i, "").replace(/\s*\[[^\]]{1,3}\]\s*$/, "").trim() || (o && o.id) || "";
 const kbKey = (o) => o && typeof o.hotkey === "string" && /^[A-Z]$/i.test(o.hotkey.trim()) ? o.hotkey.trim().toUpperCase() : "";
 function kbIconId(pack, id) {

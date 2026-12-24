@@ -17,7 +17,11 @@ test('map tooltips keep only line breaks and colors; everything else is escaped'
   assert.equal(fmt('<span class="w3-colored" style="color: red">x</span>'), '&lt;span class=&quot;w3-colored&quot; style=&quot;color: red&quot;&gt;x');
   assert.equal(fmt('<span class="w3-colored" style="color: #00ff00ff">open'), '<span class="w3c" style="--c:#00ff00">open</span>');
   assert.equal(fmt('</span>a<hr/>b'), 'a<hr class="w3hr">b');
+  // A number nobody knows, by its place in the map's data: a share in percent and a made-up id too.
   assert.equal(fmt('dealing <AOw2,DataA1> damage'), 'dealing … damage');
+  assert.equal(fmt('slowing their movement by <AHtc,DataC1,%>% and attack rate by <AMd!,DataD1,%>%'),
+    'slowing their movement by …% and attack rate by …%');
+  assert.equal(c.run('w3Plain')('Lasts <ACs8,Dur1> <span class="w3-bold">seconds</span>, <AHtc,DataC1,%>%'), 'Lasts … seconds, …%');
   assert.equal(c.run('kbName')({ name: 'Templar Order [<span class="w3-colored" style="color: #ffcc00ff">W</span>]' }), 'Templar Order');
   assert.equal(c.run('kbName')({ name: 'Slam - [Level 1]' }), 'Slam');
   assert.equal(c.run('kbLevels')([50, 55, null]), '50 / 55');

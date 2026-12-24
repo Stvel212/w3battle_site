@@ -137,6 +137,8 @@ so a fast connection hides what a slow one shows.
   `friz-quadrata-ctt.ttf` and drew no letter with it: its character map pointed to a glyph the file does not have.
   After adding a font open a page that uses it and look at `[...document.fonts].map((f) => f.family + " " + f.status)`:
   no `error`. A file with one alphabet only gets its `unicode-range`, so that pages without such letters do not ask for it.
+  Text that is laid out and not seen asks for its fonts too (`visibility: hidden`, as the page is while the new design
+  loads: two words of the classic header cost every page 51 KB); with `display: none` it does not.
 - Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
   laid out anew every frame.
 

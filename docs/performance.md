@@ -58,6 +58,15 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   the player's words had come, although it is the same without them: 78-103 px at every opening of the classic page,
   for players with nothing about themselves too. The line is drawn with the card; only its form sleeps (`inert`) until
   the stored words are in it, or saving it empty would wipe them.
+  The same with the rule over the rating's tables: its words are the site's own but for the starting points, and it was
+  put in with the tables and pushed them down by 38-154 px. It is written at once (`SEASON.START`), and changed only if
+  the table names another number.
+- **What takes one line or two by its length has both kept where it can take two.** The first three of a season - the new
+  design's cards, the classic design's podium of a finished one - came with the tables and pushed them down by 118-320 px.
+  They are drawn at once with `toCome` (`seasonLeaderCards()`, `podium()` in `web/modules/34-seasons-03.js`). That
+  alone was not enough at 761-920 px and on a phone: a name of eight letters breaks there, and so does the line of the
+  games, by the language and by the number (at 761 px in Russian 8 games take one line and 88 two). Both lines are kept
+  there (`min-height`). So measure with real names, with one digit and with three, in more than one language.
 - **A number still to come keeps the place of the widest one.** The left column's counter of players was 48 px wide
   with its dash, then 40 with one digit or 61 with three; the classic design's was 43 px, then 39 or 51, and moved the
   design switch beside it. Both have room for three digits from their first frame (`min-width: 3.2ch` in

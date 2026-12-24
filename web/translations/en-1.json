@@ -109,7 +109,7 @@
     "tabs": {
       "overview": "Overview",
       "data": "Data",
-      "staff": "Team",
+      "staff": "Staff",
       "users": "Players",
       "forum": "Forum",
       "chat": "Chat",
@@ -163,7 +163,7 @@
     "uf": {
       "all": "All",
       "online": "Online",
-      "staff": "Team",
+      "staff": "Staff",
       "muted": "Muted & banned"
     },
     "us": {
@@ -511,7 +511,7 @@
     },
     "logKind": {
       "all": "All",
-      "team": "Team",
+      "team": "Staff",
       "moderation": "Moderation",
       "balance": "Balance",
       "forum": "Forum",

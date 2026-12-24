@@ -259,18 +259,44 @@ const labAspectIcon = (j) => {
   const pack = LAB.aspPack, id = LAB_ASPECT_IDS[j - 1];
   return pack && pack.icons && pack.icons[id] ? kbIcon(pack, id, 43, t("lo.aspect" + j)) : `<span class="labaspb lb-a${j}" style="--c:#${ASPECT_COLOR[j]}">${esc(t("lo.aspect" + j).replace(/ ?(Aspect|аспект)$/i, ""))}</span>`;
 };
+// The five numbers on top of the statistics.
+const labKpi = (values) => `<div class="labkv wide">${["matches", "first", "last", "dur", "mmr"].map((k, i) => `<div><b>${values[i]}</b><span>${t("lab.k." + k)}</span></div>`).join("")}</div>`;
+// The percentile slider with the typed MMR bounds; without bounds (the games are still on their way) it is switched off.
+function labRange(bounds) {
+  const [lo, hi] = LAB.pc, off = bounds ? "" : " disabled", at = (v) => `style="left:calc(8px + (100% - 16px) * ${v / 100})"`, typed = (id, label, v) => `<label>${label} <input id="${id}" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${v ?? ""}"${off}></label>`;
+  return `<div class="labpc"><div class="labrange">
+        <b class="labpv" id="labpv0" ${at(lo)}>${lo}</b><b class="labpv" id="labpv1" ${at(hi)}>${hi}</b>
+        <input type="range" id="labpc0" min="0" max="100" step="5" value="${lo}" aria-label="${esc(t("lab.pcFrom"))}"${off}><input type="range" id="labpc1" min="0" max="100" step="5" value="${hi}" aria-label="${esc(t("lab.pcTo"))}"${off}></div>
+        <span><i class="labinfo" tabindex="0" title="${esc(`${t("lab.pc")}: ${lo}–${hi}${bounds ? ` · MMR ${bounds.join("–")}` : ""}`)}">i</i></span>
+        <span class="labmmrin">${typed("labmm0", t("lab.mmrFrom"), bounds?.[0])}
+          ${typed("labmm1", t("lab.mmrTo"), bounds?.[1])}</span></div>`;
+}
 async function labStats() {
   labColTipWire();
+  // The top card is drawn at its full height at once, with a place for each number in it: put in only when the games had
+  // come, they pushed the page 75-480 px down. The places are as long as the likely numbers: the newest version's first
+  // game is some weeks old, from an evening in Europe, and the last one has just been played.
+  const day = (at) => at ? fmtDate(new Date(at).toISOString()) : "—", like = [fmtInt(8888), day(mskDay(Date.now() - 30 * DAY) + "T17:00:00Z"), day(Date.now()), fmtMin(50 * 6e4), "1500"];
+  let all;
   app.innerHTML = `<div class="lab labstats"><div class="wrap"><main class="page">
-    <section class="labcard"><div class="labtop"><div id="labf"></div><h1 class="labh big labtitle">${t("nav.stats")}</h1><h2 class="labh labmmh">${t("lab.byMmr")}</h2><div id="labkpi"></div>
-      <div id="labpc"></div><div id="labmmr"></div></div>
+    <section class="labcard"><div class="labtop"><div id="labf"></div><h1 class="labh big labtitle">${t("nav.stats")}</h1><h2 class="labh labmmh">${t("lab.byMmr")}</h2><div id="labkpi">${labKpi(like.map(toCome))}</div>
+      <div id="labpc">${labRange()}</div><div id="labmmr"><div class="chartsoon">${columnChart([["", 0]], t("lab.byMmr"), !0)}</div></div></div>
       </section>
     <div id="labsb">${loadingBox()}</div></main></div></div>`;
-  let all;
+  const filters = () => {
+    $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"], ["all", t("lab.srcAll")]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
+    ${verSoon("labver")}`;
+    $("#labsrc").onclick = (e) => {
+      const b = e.target.closest("[data-src]");
+      b && (LAB.src = b.dataset.src, $("#labsrc").querySelectorAll("[data-src]").forEach((x) => x.setAttribute("aria-pressed", x === b)), all && withArchive().then(() => (versions(!0), render())));
+    };
+  };
+  filters();
   try {
     [all] = await Promise.all([loadMatches(!0), loadLadderPool().catch(() => null), labAspectPack()]), all = all.filter((m) => m.hasStats);
   } catch {
-    $("#labsb").innerHTML = errorBox();
+    // Nothing came to fill the places kept: emptied, they close (integration.css).
+    ["labf", "labkpi", "labpc", "labmmr"].forEach((id) => $("#" + id).innerHTML = ""), $("#labsb").innerHTML = errorBox();
     return;
   }
   const ofSrc = (m) => LAB.src === "all" || (m.src === "w3c") === (LAB.src === "w3c");
@@ -282,15 +308,11 @@ async function labStats() {
   const versions = (auto) => {
     const vers = all.filter(ofSrc).map((m) => m.ver), opts = verOptions(vers);
     auto ? LAB.ver = verLatest(vers) : opts.includes(`value="${LAB.ver}"`) || (LAB.ver = "");
-    $("#labver").innerHTML = `<option value="">${t("matches.allVer")}</option>${opts}`, $("#labver").value = LAB.ver;
-  };
-  $("#labf").innerHTML = `<span class="seg" id="labsrc">${[["w3c", "W3Champions"], ["battle", "W3Battle"], ["all", t("lab.srcAll")]].map(([k, l]) => `<button type="button" data-src="${k}" aria-pressed="${LAB.src === k}">${l}</button>`).join("")}</span>
-    <select id="labver" aria-label="${esc(t("match.version"))}"></select>`;
-  $("#labsrc").onclick = (e) => {
-    const b = e.target.closest("[data-src]");
-    b && (LAB.src = b.dataset.src, $("#labsrc").querySelectorAll("[data-src]").forEach((x) => x.setAttribute("aria-pressed", x === b)), withArchive().then(() => (versions(!0), render())));
+    $("#labver").innerHTML = `<option value="">${t("matches.allVer")}</option>${opts}`, $("#labver").value = LAB.ver, $("#labver").disabled = !1;
   };
   await withArchive();
+  // An earlier drawing of the page (it is drawn twice as the site opens) may have failed and emptied this one's filters.
+  $("#labver") || filters();
   versions(!0), $("#labver").onchange = (e) => {
     LAB.ver = e.target.value, render();
   };
@@ -299,17 +321,14 @@ async function labStats() {
     // The chosen percentiles of the average lobby MMR, as MMR bounds among these games;
     // a narrower range leaves out the games without MMR.
     const sorted = base.map(mmrOf).filter(Number.isFinite).sort((a, b) => a - b);
-    const [lo, hi] = LAB.pc, [from, to] = labMmrBounds(sorted, LAB.pc, LAB.mm), whole = from === -Infinity && to === Infinity;
+    const [from, to] = labMmrBounds(sorted, LAB.pc, LAB.mm), whole = from === -Infinity && to === Infinity;
     const ms = whole ? base : base.filter((m) => {
       const v = mmrOf(m);
       return Number.isFinite(v) && v >= from && v <= to;
     });
     const times = ms.map((m) => m.t).filter(Boolean).sort((a, b) => a - b), durs = ms.map((m) => m.dur).filter(Boolean), mmrs = ms.map(mmrOf).filter(Number.isFinite);
     const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    $("#labkpi").innerHTML = `<div class="labkv wide"><div><b>${fmtInt(ms.length)}</b><span>${t("lab.k.matches")}</span></div>
-      <div><b>${times.length ? fmtDate(new Date(times[0]).toISOString()) : "—"}</b><span>${t("lab.k.first")}</span></div>
-      <div><b>${times.length ? fmtDate(new Date(times[times.length - 1]).toISOString()) : "—"}</b><span>${t("lab.k.last")}</span></div>
-      <div><b>${fmtMin(avg(durs))}</b><span>${t("lab.k.dur")}</span></div><div><b>${mmrs.length ? Math.round(avg(mmrs)) : "—"}</b><span>${t("lab.k.mmr")}</span></div></div>`;
+    $("#labkpi").innerHTML = labKpi([fmtInt(ms.length), day(times[0]), day(times[times.length - 1]), fmtMin(avg(durs)), mmrs.length ? Math.round(avg(mmrs)) : "—"]);
     const { R, total } = raceStats(ms), games = ms.length || 1;
     $("#labsb").innerHTML = `<section class="labcard"><div class="labhead labhead3"><p class="muted small labhint" id="labhint"></p><h2 class="labh">${t("lab.allRaces")}</h2>
         <div class="labhr"><div class="labctl"><label>${t("lab.min")} <input id="labmin" type="number" min="1" max="999" value="${LAB.min}"></label>
@@ -368,12 +387,7 @@ async function labStats() {
     function percentiles() {
       if (!sorted.length) return void ($("#labpc").innerHTML = "");
       const top = Math.round(to === Infinity ? sorted[sorted.length - 1] : to), bottom = Math.round(from === -Infinity ? sorted[0] : from);
-      $("#labpc").innerHTML = `<div class="labpc"><div class="labrange">
-        <b class="labpv" id="labpv0"></b><b class="labpv" id="labpv1"></b>
-        <input type="range" id="labpc0" min="0" max="100" step="5" value="${lo}" aria-label="${esc(t("lab.pcFrom"))}"><input type="range" id="labpc1" min="0" max="100" step="5" value="${hi}" aria-label="${esc(t("lab.pcTo"))}"></div>
-        <span><i class="labinfo" tabindex="0" title="${esc(`${t("lab.pc")}: ${lo}–${hi} · MMR ${bottom}–${top}`)}">i</i></span>
-        <span class="labmmrin"><label>${t("lab.mmrFrom")} <input id="labmm0" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${bottom}"></label>
-          <label>${t("lab.mmrTo")} <input id="labmm1" type="number" min="0" max="10000" step="50" inputmode="numeric" value="${top}"></label></span></div>`;
+      $("#labpc").innerHTML = labRange([bottom, top]);
       // Typed MMR bounds replace the percentiles; the slider, or the reset, brings them back.
       const typed = (el, i) => el.onchange = () => {
         const v = /^\d{1,5}$/.test(el.value.trim()) ? Math.min(10000, +el.value) : null, mm = LAB.mm ? [...LAB.mm] : [null, null];
@@ -386,7 +400,6 @@ async function labStats() {
         const v = $("#labpv" + i);
         v.textContent = el.value, v.style.left = `calc(8px + (100% - 16px) * ${el.value / 100})`;
       });
-      mark();
       [a, b].forEach((el) => {
         el.oninput = () => {
           el === a ? +a.value > +b.value && (a.value = b.value) : +b.value < +a.value && (b.value = a.value);

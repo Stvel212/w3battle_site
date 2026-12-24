@@ -97,13 +97,17 @@ function kbSpellMeta(s) {
   const text = w3Plain(s.description);
   const single = /\b(?:a|one|target)\s+(?:friendly\s+|enemy\s+|allied\s+)?(?:living\s+|organic\s+|non-hero\s+)?(?:unit|hero)\b/i.test(text)
     && !/\b(?:area|aoe|around|nearby|radius|within|surrounding|bounces?|jumps?)\b/i.test(text);
-  const cd = kbLevels(s.cooldown), cost = kbLevels(s.cost), area = single ? "" : kbLevels(s.area), range = kbLevels(s.range);
+  // A long list of levels breaks after a slash, but its last number never goes below alone, and the unit stays with it.
+  const levels = (a) => kbLevels(a).replace(/ \//g, "&nbsp;/").replace(/\/ (?=[^/]*$)/, "/&nbsp;");
+  const cd = levels(s.cooldown), cost = levels(s.cost), area = single ? "" : levels(s.area), range = levels(s.range);
   const lbl = (key, label, cls) => `${kbStatIcon(key, label).replace(cls, cls + " kbinl")} ${esc(label)}:`;
-  cd && cd !== "0" && !/cooldown/i.test(s.description || "") && top.push(`${lbl("time", t("kb.s.cd"), 'class="kbsi')} ${cd} ${t("kb.s.sec")}`);
+  cd && cd !== "0" && !/cooldown/i.test(s.description || "") && top.push(`${lbl("time", t("kb.s.cd"), 'class="kbsi')} ${cd}&nbsp;${t("kb.s.sec")}`);
   cost && cost !== "0" && top.push(`${lbl("mana", t("kb.s.mana"), 'class="kbsi')} ${cost}`);
   range && range !== "0" && bottom.push(`${lbl("weapon", t("kb.s.castRange"), 'class="kbsi kbsm')} ${range}`);
   area && area !== "0" && bottom.push(`${lbl("area", t("kb.s.area"), 'class="kbsi')} ${area}`);
-  return [top, bottom].filter((p) => p.length).map((p) => `<div class="kbmeta kbmline">${p.join(" · ")}</div>`).join("");
+  // A part ("Mana: 150 / 100 / 50") keeps together: the next one goes below when the card has no room for both, and
+  // .kbmline then cuts off the dot before it.
+  return [top, bottom].filter((p) => p.length).map((p) => `<div class="kbmeta kbmline">${p.map((x, i) => `<span>${i ? '<i class="kbdot"> · </i>' : ""}${x}</span>`).join("")}</div>`).join("");
 }
 // `color`: the colour the upgrade's own text names the spell in (Holy Light green).
 function kbSkill(pack, s, color) {

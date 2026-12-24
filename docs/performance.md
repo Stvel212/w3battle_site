@@ -111,6 +111,13 @@ so a fast connection hides what a slow one shows.
 - PageSpeed's "unused CSS 74 KiB" and "unused JavaScript 209 KiB" are other pages' rules and code, not dead
   weight (the home page uses 68 KB of the 401 KB sheet). They stay until code is loaded by page, which means
   rewriting how the modules share one scope. They do not lower the score.
+- **Nothing is wider than a phone's screen.** The page does not scroll sideways (`overflow-x: clip` on the body), so
+  what sticks out is lost: until December 2026 that was a table's last column, a spell's mana and an edit button. A
+  grid column that holds a chart or a table is `minmax(0, 1fr)`: a chart asks for up to 480 px, and scrolls inside
+  its own frame only when the column does not grow with it. A row of controls or figures has `flex-wrap: wrap`.
+  Check at 360 and 390 px with the details open, in Russian and German too:
+  `document.scrollingElement.scrollWidth` equals the width set in the device toolbar (not `innerWidth`: on a phone it
+  grows with a page that is too wide).
 - Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
   laid out anew every frame.
 
@@ -144,7 +151,8 @@ draws it.
 ## Before a deploy
 
 1. `npm run build`, then `npm test`.
-2. Open the changed page directly at 412, 800, 1366 and 1920 px: nothing moves once shown, the console is clean.
+2. Open the changed page directly at 360, 412, 800, 1366 and 1920 px: nothing moves once shown, nothing is wider than
+   a phone's screen (section 5), the console is clean.
    Look at it in the new design's light theme too (the palette button in the header).
 3. After the deploy run https://pagespeed.web.dev for the home page, phone and computer, and compare with the
    baseline above. One run can differ by a few points; a live stream on the home page changes the result.

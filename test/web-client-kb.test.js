@@ -24,6 +24,22 @@ test('map tooltips keep only line breaks and colors; everything else is escaped'
   assert.equal(c.run('kbLevels')([45, 45, 45]), '45');
 });
 
+test('a spell\'s figures are parts a narrow card can put under one another', async () => {
+  const c = await client(), meta = c.run('kbSpellMeta');
+  const [top, bottom, ...rest] = meta({ description: 'Deals damage in an area.', cooldown: [45, 40, 36], cost: [100, 70], range: [700], area: [150, 175] })
+    .match(/<div class="kbmeta kbmline">.*?<\/div>/g).map(line => line.match(/<span>.*?<\/span>/g));
+  assert.equal(rest.length, 0);
+  // A list breaks after a slash only, never before its last number, and the unit keeps to that number.
+  assert.match(top[0], /45&nbsp;\/ 40&nbsp;\/&nbsp;36&nbsp;[^ ·]+<\/span>$/);
+  assert.match(top[1], /100&nbsp;\/&nbsp;70<\/span>$/);
+  assert.match(bottom[0], /700<\/span>$/);
+  assert.match(bottom[1], /150&nbsp;\/&nbsp;175<\/span>$/);
+  // The dot opens the second part, where the style hides it when that part begins a line.
+  for (const part of [top[1], bottom[1]]) assert.ok(part.startsWith('<span><i class="kbdot"> · </i>'));
+  for (const part of [top[0], bottom[0]]) assert.doesNotMatch(part, /·/);
+  assert.doesNotMatch(meta({ description: 'x', cost: [50] }), /·/);
+});
+
 test('icons are cut from the sprite at any size', async () => {
   const c = await client();
   const pack = { key: 'human', sprite: { w: 658, h: 658 }, icons: { hfoo: [66, 132, 64, 64], 'Rhar-1': [0, 0, 64, 64] } };

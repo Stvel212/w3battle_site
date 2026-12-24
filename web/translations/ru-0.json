@@ -182,7 +182,7 @@
     "tlNone": "Для этого матча запись хода игры не пришла.",
     "from": "было: {r}",
     "notFound": "Матч не найден. Возможно, он ещё не попал в выгрузку.",
-    "noStats": "Detailed statistics are unavailable. Only recorded results are shown.",
+    "noStats": "Подробной статистики нет: показаны только записанные результаты.",
     "life": "Кто сколько продержался",
     "w3cMmr": "MMR на W3Champions",
     "rcPending": "после подтверждения"

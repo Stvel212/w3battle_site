@@ -2,8 +2,8 @@
 // restore it there or from the list on the admin overview. The server replays
 // both ratings without the game, so cached ratings and match lists reload.
 const isAdmin = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.admin), canAnnul = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.moderator);
-// They are read again when a page next asks for them. What is in memory stays until then: the page open now may stand on
-// it (the list of games reads them at every press of its filters).
+// The games and the ratings are read again when a page next asks for them. What is in memory stays until then: the page
+// open now may stand on it (the list of games does, at every press of its filters).
 function annulRefresh() {
   try {
     sessionStorage.removeItem("lb");

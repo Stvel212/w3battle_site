@@ -53,7 +53,11 @@ async function seasonView(box) {
   // Drawn from the tables held, the view is drawn again when a newer one arrives.
   const again = () => { box.isConnected && SV.requestVersion === requestVersion && seasonView(box); };
   try { data = await Promise.all(PL.map(async (p) => { const [res, lp] = await Promise.all([seasonStandings(SV.no, p, again), loadLadderPool(p)]); return { p, res, lp }; })); }
-  catch { if (box.isConnected && SV.requestVersion === requestVersion) box.querySelector("#sbody").innerHTML = errorBox(); return; }
+  catch {
+    // The boxes of both ladders stop waiting as well: they said "loading" under the error for ever.
+    if (box.isConnected && SV.requestVersion === requestVersion) box.querySelectorAll(".loading").forEach((el) => el.remove()), box.querySelector("#sbody").innerHTML = errorBox();
+    return;
+  }
   if (!box.isConnected || SV.requestVersion !== requestVersion) return;
   const sb = box.querySelector("#sbody");
   if (!sb) return;

@@ -59,7 +59,7 @@ test('the home page carries the top that the code will draw, and no other page d
   const template = await fs.readFile(new URL('../web/index.html', import.meta.url), 'utf8');
   env.ASSETS = { fetch: async () => new Response(template) };
   const page = async path => (await webPage(webRequest(path), env)).text();
-  const home = await page('/'), carried = home.match(/<div id="app" aria-live="polite">(.*?)<\/div>\n<footer>/s)[1];
+  const home = await page('/'), carried = home.match(/<div id="app" aria-live="polite">(.*?)<\/div>\n<footer data-waits>/s)[1];
   assert.match(carried, /^<section class="hero d2hero" data-shell>.*<\/section>$/s);
   assert.doesNotMatch(home, /<!--\/?home-->/, 'the marks around it are for the server');
   for (const path of ['/ladder', '/matches', '/player/A%231', '/guide']) {
@@ -87,12 +87,48 @@ test('where the old design is drawn smaller, the scroll bar has its place and a 
   // 100vh shrinks with the scale, so there #app's height alone does not keep the page still (docs/performance.md, section 1).
   const read = name => fs.readFile(new URL('../web/styles/' + name, import.meta.url), 'utf8');
   const scale = (await read('style-d2-3.css')).match(/@supports (\([^{]*\)) \{\s*@media \(min-width: (\d+)px\) \{\s*html\.d2:not\(\.new-design\) \{\s*--z: clamp\([^;]*?(\d+)px\), 1\);/);
-  const still = (await read('integration.css')).match(/@supports (\([^{]*\)) \{\s*@media \(min-width: (\d+)px\) and \(max-width: ([\d.]+)px\) \{\s*html\.d2:not\(\.new-design\) body \{ overflow-y: scroll; \}\s*html\.d2:not\(\.new-design\) #app:is\(([^{]*)\) \+ footer \{ animation: footer-waits /);
+  const still = (await read('integration.css')).match(/@supports (\([^{]*\)) \{\s*@media \(min-width: (\d+)px\) and \(max-width: ([\d.]+)px\) \{\s*html\.d2:not\(\.new-design\) body \{ overflow-y: scroll; \}\s*html\.d2:not\(\.new-design\) footer\[data-waits\] \{ animation: footer-waits 20s !important; \}/);
   assert.deepEqual(still.slice(1, 3), scale.slice(1, 3), 'in the same browsers and from the same width as the scale');
   assert.equal(Math.ceil(still[3]), Number(scale[3]), 'up to the width that is drawn at its own size');
-  assert.match(still[4], /\.loading\b/);
-  assert.match(still[4], /\[aria-busy=true\]:empty/, 'a list read anew under its old content keeps the footer');
-  assert.match((await client()).run('loadingBox()'), /class="loading"/, 'the box by which a page says that it waits');
+  // The page comes with the mark, and the code keeps it (markWaits(), test/web-client-start.test.js).
+  assert.match(await read('../index.html'), /<\/div>\n<footer data-waits>/);
+  // A :has() on the block that holds the page looks at its children only: a deeper one made the browser go through the
+  // whole page after every small change in it.
+  for (const folder of ['../styles/', '../new-design/'])
+    for (const name of await fs.readdir(new URL('../web/styles/' + folder, import.meta.url)))
+      if (name.endsWith('.css')) assert.doesNotMatch(await read(folder + name), /#app[^\s,>+~{]*:has\((?!\s*>)/, name);
+});
+
+test('a page waits while a box in it says so, and not for the chat, a closed tab or a list read anew', async () => {
+  // What the page holds: each element with the blocks it stands in.
+  const box = (...inside) => ({ closest: selector => inside.find(block => selector.split(',').includes(block)) ?? null });
+  let first, held = [], asked;
+  const app = { get firstElementChild() { return first; }, querySelectorAll: selector => (asked = selector, held) };
+  const root = { dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, setAttribute() {}, removeAttribute() {} };
+  const c = await client({ document: { querySelector: selector => selector === '#app' ? app : null, querySelectorAll: () => [], getElementById: () => null,
+    addEventListener() {}, documentElement: root, body: root } }), waits = () => c.run('pageWaits()');
+  first = null;
+  assert.equal(waits(), true, 'nothing is drawn yet');
+  first = {};
+  assert.equal(waits(), false);
+  assert.deepEqual(asked.split(','), ['[data-shell]', '.loading', '[aria-busy=true]:empty'], 'a list read anew under its old content is not empty');
+  held = [box()];
+  assert.equal(waits(), true);
+  held = [box('.chat'), box('[hidden]')];
+  assert.equal(waits(), false, 'the chat waits on its own, and nobody sees a closed tab');
+  held = [box('.chat'), box()];
+  assert.equal(waits(), true);
+});
+
+test('whatever waits on a page says so with the box that is looked for', async () => {
+  const c = await client();
+  assert.match(c.run('loadingBox()'), /^<div class="loading">.*<\/span>Loading…<\/div>$/);
+  assert.match(c.run('loadingBox("The map")'), /^<div class="loading">.*<\/span>The map<\/div>$/);
+  // No page tells it in words of its own: the race pages did, and the footer was shown and thrown far down.
+  const folder = new URL('../web/modules/', import.meta.url);
+  for (const name of await fs.readdir(folder))
+    for (const [before] of (await fs.readFile(new URL(name, folder), 'utf8')).matchAll(/.{0,30}t\("\w+\.loading"\)/g))
+      assert.match(before, /loadingBox(?:\(| = \(text = )t\("\w+\.loading"\)$/, name);
 });
 
 test('the home page is sent its data and code as two lines to start from, every other page as deferred scripts', async t => {

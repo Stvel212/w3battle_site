@@ -41,14 +41,20 @@
 #sper select {
   width: auto;
 }
-/* The width the main font gives these fields; on a phone they have no arrows. Left to itself a field is as wide as the
-   font of the moment makes it, and this row broke anew when the main font came. */
+/* The width the main font gives these fields; without a mouse they are narrower and have no arrows, as on any phone.
+   Left to itself a field is as wide as the font of the moment makes it, and this row broke anew when the main font came. */
 .smmr input {
   width: 5.4167rem;
 }
 @media (hover: none) {
   .smmr input {
     width: 4.375rem;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .smmr input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
 }
 .sortb {

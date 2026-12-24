@@ -67,10 +67,15 @@
  const root=document.documentElement;
  // An old link of the form /#/ladder is another page than the home page whose top the page carries.
  if(typeof location!=='undefined'&&/^#\//.test(location.hash))root.classList.add('no-home-shell');
- const key='w3battle:design:v2:'+(root.dataset.designScope||'guest');
+ const scope=root.dataset.designScope||'guest',key='w3battle:design:v2:'+scope;
  let selected=root.dataset.designDefault==='new'?'new':'classic';
  try{const saved=localStorage.getItem(key);if(saved==='new'||saved==='classic')selected=saved;}catch{}
- window.__w3DesignSelection={key,selected};
+ // The server cannot read the choice, and asks for the background of the old design's top with the home page. This
+ // cookie says for whom the new design is chosen, and it does not (drawsNewDesign, src/web-page.js). Said anew at
+ // every page, so that it never differs from the choice for longer than one, and by the switch before it reloads.
+ const tell=design=>{try{document.cookie='w3battle_design='+scope+'; path=/; secure; samesite=lax; max-age='+(design==='new'?31536000:0);}catch{}};
+ tell(selected);
+ window.__w3DesignSelection={key,selected,tell};
  if(selected!=='new')return;
  root.classList.add('new-design','new-design-loading');
  try{root.dataset.designTheme=JSON.parse(localStorage.getItem('w3battle:palette:v1')||'{}').theme==='light'?'light':'dark';}catch{}

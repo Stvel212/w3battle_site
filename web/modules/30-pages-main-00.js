@@ -62,13 +62,14 @@ function leagueSelect(id, value = "") {
   return '<label for="' + id + '">' + (uiText("Лига по MMR","MMR league")) + '</label><select id="' + id + '">' + options.map(([key, label]) => '<option value="' + key + '"' + (key === value ? ' selected' : '') + '>' + esc(label) + '</option>').join("") + '</select>';
 }
 // Where each emblem sits in the sprite (1536x1024), by league: left, top, right, bottom of its art. The wings of some reach
-// into the next cell, so every emblem is cut to its own art instead of to a grid cell.
+// into the next cell, so every emblem is cut to its own art instead of to a grid cell. The page is sent the sprite at half
+// that size (tools/league-art.mjs): the shares below fit any size of the same proportions.
 const LEAGUE_ART=[[91,114,352,454],[408,114,754,443],[795,104,1065,455],[1097,86,1515,455],[23,527,372,928],[384,522,730,928],[737,508,1110,935],[1106,477,1502,955]];
 function leagueBadge(p){
   const key=mmrLeague(p),index=MMR_LEAGUES.findIndex(l=>l[0]===key),league=MMR_LEAGUES[index];
   if(!league)return '';
   const art=LEAGUE_ART[index],pad=6,x=art[0]-pad,y=art[1]-pad,bw=art[2]-art[0]+pad*2,bh=art[3]-art[1]+pad*2;
-  const style='aspect-ratio:'+bw+'/'+bh+';background-image:url(__SITE_ASSETS__/img/league-emblems.png);background-size:'+(1536/bw*100).toFixed(3)+'% '+(1024/bh*100).toFixed(3)+'%;background-position:'+(x/(1536-bw)*100).toFixed(3)+'% '+(y/(1024-bh)*100).toFixed(3)+'%';
+  const style='aspect-ratio:'+bw+'/'+bh+';background-image:url(/assets/league/emblems-v1.webp);background-size:'+(1536/bw*100).toFixed(3)+'% '+(1024/bh*100).toFixed(3)+'%;background-position:'+(x/(1536-bw)*100).toFixed(3)+'% '+(y/(1024-bh)*100).toFixed(3)+'%';
   return '<span class="mmr-league-icon" role="img" aria-label="'+esc(league[1])+'" title="'+esc(league[1])+'" style="'+style+'"></span>';
 }
 function leagueLadderRows(rows) {

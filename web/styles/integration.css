@@ -1277,24 +1277,26 @@ html.d2 .hero.d2hero[data-shell] { display: none; }
 /* On computer screens under 1920 px the classic design is drawn smaller (style-d2-3.css, --z), and 100vh with it:
    since that scale came, on 26 November 2026, the footer of an empty page stood at 576 px of a 1366x768 window and
    the scroll bar came with the data again (0.8 on /ladder, /matches and /stats, 0.26 on /forum). A full window there,
-   100vh / --z, would make every page that fits its window scroll by the footer's height. So:
-   - the scroll bar has its place at all times. It is asked for on body: held on html, it is taken out of 100vw
-     (Edge 159), which the scale is counted from, and the page is drawn at 0.792 in place of 0.8 at 1536 px;
-   - the footer is not shown under a page that still waits for its data. The data threw a footer already shown far
-     down, and a shift counts all that moved by the longest way: up to 0.56 was left with the bar alone. It is an
-     animation of one held value only for the sake of its end: should a page say for ever that it waits, the footer
-     comes 20 s later all the same. It moves nothing, so it must not end with the animations that the "less motion"
-     setting switches off (style-appearance.css), should that setting of the new design ever reach this one: !important.
+   100vh / --z, would make every page that fits its window scroll by the footer's height. So the scroll bar has its
+   place at all times there. It is asked for on body: held on html, it is taken out of 100vw (Edge 159), which the scale
+   is counted from, and the page is drawn at 0.792 in place of 0.8 at 1536 px. */
+@supports (zoom: calc(100vw / 2560px)) {
+  @media (min-width: 1200px) and (max-width: 1919.98px) {
+    html.d2:not(.new-design) body { overflow-y: scroll; }
+  }
+}
+/* The footer is not shown under a page that still waits for its data. The data threw a footer already shown far down,
+   and a shift counts all that moved by the longest way: up to 0.56 was left on those screens with the bar alone.
+   Everywhere else it is below the window, but only until the visitor scrolls, and a page drawn a second time leaves
+   them where they are: at the end of /stats on a phone the footer went when the numbers came (0.20).
+   It is an animation of one held value only for the sake of its end: should a page say for ever that it waits, the
+   footer comes 20 s later all the same. It moves nothing, so it must not end with the animations that the new design's
+   "less motion" setting switches off (style-appearance.css): !important.
    A page that waits says so with loadingBox(), or with aria-busy on a block that is still empty: one that is read
    anew (the players' search) keeps what it shows meanwhile, and the footer under it with it. The footer comes with
    its mark (web/index.html), and the code takes it off and puts it back (markWaits() in web/modules/99-boot-00.js).
    Not a :has() here: after every small change in the page the browser looked through all of it. */
-@supports (zoom: calc(100vw / 2560px)) {
-  @media (min-width: 1200px) and (max-width: 1919.98px) {
-    html.d2:not(.new-design) body { overflow-y: scroll; }
-    html.d2:not(.new-design) footer[data-waits] { animation: footer-waits 20s !important; }
-  }
-}
+html.d2 footer[data-waits] { animation: footer-waits 20s !important; }
 @keyframes footer-waits { from, to { visibility: hidden; } }
 .d2brand { display: inline-block; text-align: center; }
 

@@ -116,7 +116,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   (0.01 on the ladder and 0.00 on the other three, the statistics with their blocks kept as above):
   - `overflow-y: scroll` on **`body`** keeps the scroll bar's place on every page. On `html`, or as `scrollbar-gutter`,
     it takes the bar out of `100vw`, which the scale is counted from, and the whole page changes its size;
-  - the footer is not shown while the page waits for its data. So a page or a panel that waits must say so, with
+  - the footer is not shown while the page waits for its data. That holds at every width and in the new design as well:
+    there the footer is below the window only until the visitor scrolls, and at the end of `/stats` on a phone it was
+    thrown out of sight when the numbers came (0.20). So a page or a panel that waits must say so, with
     `loadingBox()` or with `aria-busy="true"` on a block that is still empty, and must stop saying so when the data
     or an error has come: a box left waiting keeps the footer away for 20 seconds. A block that shows its old content
     while it is read anew (the players' search) keeps the footer too, or it would blink with every search. A page just
@@ -479,8 +481,8 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   high as it was (`holdPage()` in `web/modules/99-boot-00.js`, a `min-height` of `#app`), and `heldPage()` lets the height
   go where nobody sees it: when the page is as high again by itself, or, when it has ended lower, down to the window's
   lower edge, and on as the visitor scrolls up. A change of the language goes the same way. What it asks of a page:
-  - its function returns its promise, and a part that still waits says so (`loadingBox()`, `aria-busy`), or the page counts
-    as ended while it is low;
+  - its function returns its promise, and a part that still waits says so, as it does for the footer (section 1): both ask
+    `pageWaits()` in `web/modules/20-ui-00.js`. A page that waits and does not say so counts as ended while it is low;
   - no drawing calls `scrollTo`, and a link to a part of a page (`/balance#p123`) goes there when the part is drawn;
   - what is known is drawn at once. The home page emptied its chat until the next answer: on a phone the list of who is
     here, above it, was gone for a moment, and all below moved by 147 px and back (`chatStart()` in

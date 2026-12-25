@@ -551,6 +551,71 @@ table.lt-c .c-fav {
     gap: 5px;
   }
 }
+/* The season's table of the classic design is never wider than its place, whatever the names, the prizes and the language.
+   Its other columns are as wide as their numbers, and the player's gives way: first the marks beside a name (a streamer's,
+   a prize) go under it, then the name is cut. In line with a name stand the widest emblem (32px), the badge (17px) and two
+   gaps: --beside. */
+html:not(.new-design) table.stable .who {
+  --beside: 67px;
+  display: flex !important;
+  flex-wrap: wrap;
+  row-gap: 3px !important;
+}
+html:not(.new-design) table.stable .who b {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  max-width: calc(100% - var(--beside));
+}
+html:not(.new-design) table.stable .streamer-mark {
+  margin-inline: 0;
+}
+html:not(.new-design) table.stable th:last-child {
+  white-space: normal;
+}
+@container (max-width: 760px) {
+  /* "Win rate" is one short word in Russian and 143px in Polish: there it takes two lines. */
+  html:not(.new-design) table.stable th:last-child {
+    width: 58px;
+  }
+  html:not(.new-design) table.stable .rank {
+    width: auto;
+  }
+}
+@container (max-width: 620px) {
+  html:not(.new-design) table.stable td,
+  html:not(.new-design) table.stable th {
+    padding-inline: 6px;
+  }
+  html:not(.new-design) table.stable .who {
+    --beside: 61px;
+    column-gap: 6px !important;
+  }
+  html:not(.new-design) table.stable .prize-pill {
+    max-width: 100%;
+    white-space: normal;
+  }
+  /* No prize is set for the place: an empty frame does not get a line of its own. */
+  html:not(.new-design) table.stable .prize-pill[title="—"] {
+    display: none;
+  }
+}
+@container (max-width: 470px) {
+  html:not(.new-design) table.stable td,
+  html:not(.new-design) table.stable th {
+    padding-inline: 5px;
+  }
+}
+@container (max-width: 345px) {
+  html:not(.new-design) table.stable td,
+  html:not(.new-design) table.stable th {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 600px) {
+  html:not(.new-design) table.stable .who {
+    --beside: 56px;
+  }
+}
 .rpcol {
   width: 1%;
   text-align: center;

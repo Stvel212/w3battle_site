@@ -45,6 +45,8 @@ function mobileNavMark(key) {
 function mobileMenuClose(restoreFocus = true) {
   if (!MOBILE_NAV.open) return;
   MOBILE_NAV.open = false;
+  // The window of who plays goes with the menu whose counter opened it.
+  if (GAME_ACTIVITY.anchor && GAME_ACTIVITY.phone) gameActivityClose();
   const root = document.getElementById("mobile-navigation"), menu = document.getElementById("mobile-menu");
   if (menu) menu.hidden = true;
   root?.removeAttribute("role");root?.removeAttribute("aria-modal");root?.removeAttribute("aria-labelledby");

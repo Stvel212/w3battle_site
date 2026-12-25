@@ -306,7 +306,10 @@ function gameActivityOpen(anchor){
   if(!GAME_ACTIVITY.panel){
     const p=document.createElement('section');p.id='game-activity-popover';p.className='activity-popover';p.setAttribute('role','dialog');p.setAttribute('aria-label',activityText('Активность хост-бота','Host-bot activity'));
     p.onpointerenter=()=>clearTimeout(GAME_ACTIVITY.closeTimer);p.onpointerleave=gameActivityScheduleClose;p.onfocusout=gameActivityScheduleClose;document.body.append(p);GAME_ACTIVITY.panel=p;
-  }GAME_ACTIVITY.anchor=anchor;GAME_ACTIVITY.phone=!!anchor.closest('#mobile-navigation');anchor.setAttribute('aria-expanded','true');GAME_ACTIVITY.panel.hidden=false;gameActivityRenderPanel();
+  }
+  // The phone's menu switches off all that stands beside it, and this window too from the second time on.
+  GAME_ACTIVITY.panel.inert=false;
+  GAME_ACTIVITY.anchor=anchor;GAME_ACTIVITY.phone=!!anchor.closest('#mobile-navigation');anchor.setAttribute('aria-expanded','true');GAME_ACTIVITY.panel.hidden=false;gameActivityRenderPanel();
 }
 function gameActivityDraw(){
   const v=gameActivityContent();document.querySelectorAll('[data-game-activity]').forEach(el=>{

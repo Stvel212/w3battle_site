@@ -139,6 +139,20 @@ for (const phone of [true, false]) test(`the window of who plays stands by the c
   assert.equal(one('#game-activity-popover').hidden, true);
 });
 
+test('the window of who plays goes with the phone\'s menu it was opened from, and works when that is opened again', async () => {
+  const site = await open({ phone: true }), { one } = site, counter = '.mobile-menu [data-game-activity]';
+  await site.rest();
+  for (const close of [() => site.key('Escape'), () => one('.mobile-menu-close').press(), () => site.back()]) {
+    await site.press('#mobile-menu-toggle');
+    one(counter).focus(), await site.press(counter);
+    const panel = one('#game-activity-popover');
+    assert.deepEqual([panel.hidden, !!panel.inert, one(counter).getAttribute('aria-expanded')], [false, false, 'true']);
+    await close();
+    assert.deepEqual([one('#mobile-menu').hidden, panel.hidden, !!panel.inert, one(counter).getAttribute('aria-expanded')], [true, true, false, 'false']);
+    assert.equal(site.opened(), 0);
+  }
+});
+
 test('the bell\'s window stays open', async () => {
   const site = await open({ known: { account: JSON.stringify(alice) } });
   await site.press('#bellbtn');

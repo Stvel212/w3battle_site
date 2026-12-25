@@ -128,12 +128,14 @@ test("a copy the refresh has not reached for six hours is read again by the requ
 });
 
 test("the minute's sweep refreshes one older day", async (t) => {
-  const { e, stored } = await kept(t);
+  const { e, stored } = await kept(t), documents = () => stored().filter((key) => key.startsWith("exports/daily/")).length;
   game(e, "2026-11-01", 1); game(e, "2026-11-02", 2);
   await worker.scheduled({}, e);
-  assert.equal(stored().length, 1);
+  assert.equal(documents(), 1);
+  // The builds are counted in the same sweep, from the site's view of the day, which is kept beside the document from then on.
+  assert.equal(stored().filter((key) => key.startsWith("exports/site/")).length, 1);
   await worker.scheduled({}, e);
-  assert.equal(stored().length, 2);
+  assert.equal(documents(), 2);
 });
 
 test("the site's view of a day carries the fields the pages read and nothing else", async (t) => {

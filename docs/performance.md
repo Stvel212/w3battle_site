@@ -143,7 +143,8 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   cases of 2223. `web/new-design/bootstrap.js` asks for the file in the first frame: asked for before that frame, it
   held the frame back by 0.1 s. The price on a slow phone is 0.1-0.3 s (five pages, opened with this request and without
   it in turns): the file's 22 KB go before the code, and the page's own content comes that much later, at once in its
-  last look. A second visit has the file from the start and never jumped.
+  last look. A second visit has the file from the start and never jumped. The main font can wait for the first drawing
+  because a stand-in holds its lines; the headings have none, and with a late file the page moves.
 - **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
   element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
 - **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03

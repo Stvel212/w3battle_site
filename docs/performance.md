@@ -117,14 +117,14 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   - `overflow-y: scroll` on **`body`** keeps the scroll bar's place on every page. On `html`, or as `scrollbar-gutter`,
     it takes the bar out of `100vw`, which the scale is counted from, and the whole page changes its size;
   - the footer is not shown while the page waits for its data. That holds at every width and in the new design as well:
-    there the footer is below the window only until the visitor scrolls, and at the end of `/stats` on a phone it was
-    thrown out of sight when the numbers came (0.20). So a page or a panel that waits must say so, with
-    `loadingBox()` or with `aria-busy="true"` on a block that is still empty, and must stop saying so when the data
-    or an error has come: a box left waiting keeps the footer away for 20 seconds. A block that shows its old content
-    while it is read anew (the players' search) keeps the footer too, or it would blink with every search. A page just
-    opened waits until it is drawn the second time, with the rest of what the site asks for at its start, but no more
-    than three seconds. `markWaits()` in `web/modules/99-boot-00.js` finds all this out and marks the footer, after
-    every change in the page and before the next frame.
+    there the footer is below the window only until the visitor scrolls, and under a list that still waited on a phone it
+    was thrown out of sight when the data came (0.48 on `/matches`, 0.20 on `/stats`). So a page or a panel that waits
+    must say so, with `loadingBox()` or with `aria-busy="true"` on a block that is still empty, and must stop saying so
+    when the data or an error has come: a box left waiting keeps the footer away for 20 seconds. A block that shows its
+    old content while it is read anew (the players' search) keeps the footer too, or it would blink with every search. A
+    page just opened waits until it is drawn the second time, with the rest of what the site asks for at its start, but
+    no more than three seconds. `markWaits()` in `web/modules/99-boot-00.js` finds all this out and marks the footer,
+    after every change in the page and before the next frame.
 
   `min-height: calc(100vh / var(--z))` is shorter and was not taken: every page that fits its window would get a
   scroll of the footer's height. For any other length in `vh` in the old design keep the same shrinking in mind.
@@ -480,7 +480,9 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   until its data is in it, and the browser takes whoever stands below the new end up to it. So `route()` keeps the page as
   high as it was (`holdPage()` in `web/modules/99-boot-00.js`, a `min-height` of `#app`), and `heldPage()` lets the height
   go where nobody sees it: when the page is as high again by itself, or, when it has ended lower, down to the window's
-  lower edge, and on as the visitor scrolls up. A change of the language goes the same way. What it asks of a page:
+  lower edge, and on as the visitor scrolls up. A change of the language goes the same way: the scroll stays, and the lines
+  in sight move only by what the text above them is longer or shorter in the other language (from English to German 4-35 px
+  near the top of a page, 280 at the end of the guide on a phone). What it asks of a page:
   - its function returns its promise, and a part that still waits says so, as it does for the footer (section 1): both ask
     `pageWaits()` in `web/modules/20-ui-00.js`. A page that waits and does not say so counts as ended while it is low;
   - no drawing calls `scrollTo`, and a link to a part of a page (`/balance#p123`) goes there when the part is drawn;
@@ -492,8 +494,8 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   anchoring), but not all of them, and none in a frame in which a width counted in letters changes too. `keepSight()` in
   `web/modules/00-font-loading.js` puts the block in the middle of the window back; the two do not add up. To check both
   rules: hold `/chat/users` back by a second, turn the wheel before the page is drawn again, and watch a line of the text,
-  not the scroll's number. Then once more with the language pack 2-3 s late, and from the very end of the page: the footer
-  stays too.
+  not the scroll's number. Then once more from the very end of the page, where the footer stays too, and with the
+  language pack 4 s late.
 - **The page is now shown as soon as it is drawn, as in the old design**, and what its data and the main font do to it is
   counted on a slow line too: the empty screen used to hide it. Of 18 pages two had something to hide. The guide's long
   text gets its main font (CLS 0.002, section 1). On `/lab/changelog/` the list was written into the box of the loading

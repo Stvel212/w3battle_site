@@ -51,9 +51,10 @@ export async function webPage(request, env) {
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   const html = request.method === 'HEAD' ? null : (await asset.text())
     // What the home page's top is drawn with is asked for with the page; other pages do not show it. The new design
-    // does not show the old one's background either: it was 148 KB of a computer's page and 77 of a phone's.
+    // does not show the old one's background either: it was 148 KB of a computer's page and 77 of a phone's. In its
+    // place the new design's own sheet and code are asked for with the page, on every page.
     .replace(home ? '' : /<link\b[^>]*\bdata-home-only\b[^>]*>\n?/g, '')
-    .replace(drawsNewDesign(request, scope) ? /<link\b[^>]*\bdata-old-top\b[^>]*>\n?/g : '', '')
+    .replace(drawsNewDesign(request, scope) ? /<link\b[^>]*\bdata-old-top\b[^>]*>\n?/g : /<link\b[^>]*\bdata-new-design\b[^>]*>\n?/g, '')
     // The home page's data and code are asked for with the page and started by the script of its head, after
     // the first frame when the page shows the top it carries (web/new-design/bootstrap.js): for that they are
     // two lines to start from, at the priority of the deferred scripts they stand for. Other pages keep theirs.

@@ -304,13 +304,46 @@ so a fast connection hides what a slow one shows.
 - Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
   laid out anew every frame.
 
-## 6. The home page's first frame on a phone
+## 6. The first frame
 
-`web/index.html` carries the top of the home page (title and background), so a phone shows it before any code
-has run; the script of the head (`web/new-design/bootstrap.js`) starts the data and the code after that frame.
-If the hero's markup, its styles or the header's height on a phone change, change the carried copy in
-`web/index.html` and its rules in `web/styles/integration.css` with them, or the title jumps when the code
-draws it.
+**The home page on a phone, in the old design.** `web/index.html` carries the top of the home page (title and
+background), so a phone shows it before any code has run; the script of the head (`web/new-design/bootstrap.js`)
+starts the data and the code after that frame. If the hero's markup, its styles or the header's height on a phone
+change, change the carried copy in `web/index.html` and its rules in `web/styles/integration.css` with them, or the
+title jumps when the code draws it.
+
+**The new design opens with its ground and its header, before its code.** Its code runs after the page's own, and
+until December 2026 the page stood hidden that long: on a slow phone the first opening after a deploy showed an empty
+screen for 4.6-5.1 s, where the old design has its header after 1.2-1.5 s. Now the new one has it after 1.2-1.4 s, and
+what follows it comes 0.1-0.3 s earlier than before. With the files kept from an earlier visit the header is there
+after 0.3-0.4 s in place of 0.7-0.9.
+
+- The finished header is drawn by two classes of the page's root, `rail-preview` and `preview-palette-active`. The
+  head's script (`web/new-design/bootstrap.js`) sets both, and when the design's sheet is here the page shows its
+  ground, the name (on a wide screen the logo and the bar at the top) and on a phone the search. Everything else waits
+  unseen until the code has run (`html.new-design-loading`), and then stands in its place at once.
+- **The first frame's header is the finished one to the pixel**, or the visitor sees it change. What the code puts there
+  is therefore written a second time, at the end of the header's rules in `web/new-design/design.css`: the palette's
+  usual colours, the logo, the bar. Whoever changes them in `web/new-design/design.js` or in
+  `web/modules/48-site-appearance.js` changes them there too (`test/new-design-first-frame.test.js` compares them). To
+  see it, keep back `app-*.js` in the browser's tools (a breakpoint for that request, or the line set to slow) and
+  compare the header with the finished page's, in both themes, on a phone and on a wide screen.
+- **A palette that was chosen is kept with its colours** (`look` in `w3battle:palette:v1`), and the head's script gives
+  them to the page. Without them the header would open in the usual red and turn, say, blue with the code.
+- **The design's sheet and code are asked for with the page.** Two lines with `data-new-design` in `web/index.html` do
+  it; the server leaves them in for whoever has chosen the design, by the cookie of section 3. Asked for by the head's
+  script, as for a visitor without that cookie, both start only when the main sheet is here, 1.1 s later, and the header
+  comes after 1.7-1.9 s. Until December 2026 the code was asked for by the page's own code: a round trip more, when
+  everything waited for it. Its line stands after the page's scripts, for their files should come first: on a slow phone
+  13 KB before them make the whole page 0.07 s later, and behind them they come while the page's code runs.
+- **A page drawn a second time does not come in a second time.** Opened directly, a page is drawn twice (section 1), and its
+  entrance starts at 60%: 0.1-0.4 s after it was shown the page went dim before the visitor's eyes and came back. In the
+  new design that was so at every opening on a fast line; on a slow one it used to be shown when both drawings were
+  made, and is now shown between them. In the old design the entrance began anew before it was over. A page that stands
+  there already is therefore drawn again without it (`.drawn-again`, `route()` in `web/modules/99-boot-00.js`).
+  Whatever is shown earlier shows more of what happens on the way: film the opening frame by frame.
+- When the code or the sheet does not come, the class `rail-preview` goes and the page is shown with the old top, as it
+  always was (`failed()` in `web/modules/45-new-design-mode.js`; when the page's own code does not come, after 15 s).
 
 ## 7. Accessibility (it is a score too: 100 now)
 

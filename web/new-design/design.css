@@ -89,7 +89,7 @@ html.new-design #userchip { display:none!important; }
  html.d2.rail-preview #nav .preview-primary-links { gap:4px; padding:6px 0; margin:0; }
  html.d2.rail-preview #nav .preview-primary-links::after { display:none; }
  html.d2.rail-preview #nav a[data-k] { min-height:69px; font-size:11px; }
- html.d2.rail-preview .preview-topbar { position:fixed; left:112px; top:0; right:0; z-index:50; display:flex; justify-content:space-between; align-items:center; gap:16px; height:76px; padding:0 24px; background:#101116f5; border-bottom:1px solid #282832; box-shadow:0 4px 20px #0002; backdrop-filter:blur(12px); }
+ html.d2.new-design-loading .top::after,html.d2.rail-preview .preview-topbar { position:fixed; left:112px; top:0; right:0; z-index:50; display:flex; justify-content:space-between; align-items:center; gap:16px; height:76px; padding:0 24px; background:#101116f5; border-bottom:1px solid #282832; box-shadow:0 4px 20px #0002; backdrop-filter:blur(12px); }
  .preview-topbar-start,.preview-topbar-actions { display:flex; align-items:center; gap:16px; min-width:0; }
  .preview-topbar-name { display:flex; flex-direction:column; gap:3px; color:var(--preview-ink,#eeeef5); font:800 12px/1.1 system-ui,sans-serif; letter-spacing:.1em; }
  .preview-topbar-name span { color:var(--preview-muted,#7d7d8f); font:400 10px/1.2 system-ui,sans-serif; letter-spacing:0; }
@@ -256,6 +256,22 @@ html.d2.rail-preview .brand::before { content:""; position:absolute; z-index:-1;
 html.d2.rail-preview .preview-monogram { filter:drop-shadow(0 0 10px color-mix(in srgb,var(--preview-accent,#ff315b) 38%,transparent)); }
 html.d2.rail-preview .preview-monogram path:nth-of-type(2) { stroke:white; }
 .preview-santa-hat { position:absolute; width:55px; height:42px; left:calc(50% - 9px); top:-19px; overflow:visible; pointer-events:none; filter:drop-shadow(0 2px 2px #0004); }
+
+/* The page opens before its code: its ground and its header stand as they will be, the header empty but for the name and,
+   on a phone, the search. The rest waits unseen (html.new-design-loading, web/new-design/bootstrap.js), so nothing is
+   seen to move or to turn from the old design into the new one. The header is drawn by the rules above. Here is what the
+   code has not put into the page yet: the palette's colours, as they are before anything is chosen in it
+   (web/modules/48-site-appearance.js), and on a wide screen the bar at the top and the logo. */
+html.d2.new-design-loading { background:none; --fg:#f4f4f7; --muted:#a0a1ad; --bg:#0f0f13; --rail:#0f0f13; --line:#3d3d43; --preview-bg:#0f0f13; --preview-accent:#ff2d46; }
+html.d2.new-design-loading body { visibility:visible; }
+html.d2.new-design-loading body > :not(.top),html.d2.new-design-loading .top :is(#lang,#nav,.tools) { visibility:hidden; }
+@media(min-width:761px) {
+ html.d2.rail-preview.new-design-loading .top::after { content:""; display:block; width:auto; box-sizing:border-box; filter:none; opacity:1; }
+ html.d2.new-design-loading .brandrow #lang { display:none; }
+ /* The logo of web/new-design/design.js. Its shield is of the accent's colour, so it is cut out of it: by a mask, which stands on whole pixels as the finished picture does (by a clip-path its edge stood half a pixel aside). */
+ html.d2.new-design-loading .top .brand b { display:block; font:0/0 system-ui,sans-serif; filter:drop-shadow(0 0 10px color-mix(in srgb,var(--preview-accent) 38%,transparent)); }
+ html.d2.new-design-loading .top .brand b::after { content:""; display:block; width:48px; height:52px; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 52'%3E%3Cpath d='M24 1 46 8v19c0 11-14 20-22 24C16 47 2 38 2 27V8z'/%3E%3C/svg%3E"); mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 52'%3E%3Cpath d='M24 1 46 8v19c0 11-14 20-22 24C16 47 2 38 2 27V8z'/%3E%3C/svg%3E"); background:var(--preview-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 52'%3E%3Cpath d='M24 5 42 11v16c0 9-11 17-18 21C17 44 6 36 6 27V11z' fill='none' stroke='white' stroke-opacity='.45'/%3E%3Ctext x='24' y='32' fill='white' text-anchor='middle' font-family='system-ui,sans-serif' font-size='20' font-weight='900' letter-spacing='-2'%3EW3%3C/text%3E%3C/svg%3E"); }
+}
 
 /* Home concept — isolated from published styles, switchable in the preview. */
 html.d2.red.preview-home .sec-h { box-shadow:none; border-bottom:0; }

@@ -79,6 +79,10 @@ test('production build uses original content-addressed artwork and external scri
   const design=await fs.readFile(new URL('public'+mode.match(/\/assets\/site-v1\/new-design-[a-f0-9]{16}\.css/)[0],root),'utf8');
   assert.ok(design.indexOf(LIGHT)>0);
   assert.ok(rules(design.slice(design.indexOf(LIGHT))).every(([selector])=>selector.startsWith(LIGHT)));
+  // The page asks for the very files that the head's script names, or they would be fetched twice; no name is left to fill in.
+  const early=[...html.matchAll(/<link [^>]*\bdata-new-design\b[^>]*\bhref="([^"]+)"/g)].map(([,href])=>href);
+  assert.deepEqual(early,['css','js'].map(type=>mode.match(new RegExp('/assets/site-v1/new-design-[a-f0-9]{16}\\.'+type))[0]));
+  assert.doesNotMatch(html+mode,/__[A-Z][A-Z_]+__/);
 });
 test("the light theme's rules outweigh the skins' and its colours are readable as text", async () => {
   // A light rule with less in front of it loses to the skin's (html.d2.red ...), which is written for a dark page:

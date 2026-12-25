@@ -45,6 +45,7 @@ test('every colour written out for a word of the light page is read on it', asyn
 
 test('the window is light from its first frame, in the colour the page will have', async () => {
   const ground = (await palette({ theme: 'light' }))['--preview-bg'];
-  assert.equal((await declared('web/styles/style-design-switch.css', 'html.new-design-loading[data-design-theme=light]')).background, ground);
+  assert.equal((await declared('web/styles/style-design-switch.css', 'html.new-design-loading[data-design-theme=light]')).background, `var(--preview-bg,${ground})`);
+  assert.equal((await declared(SHEET, LIGHT))['--preview-bg'], ground, 'and with its sheet, before its code');
   assert.equal((await declared(APPEARANCE, LIGHT + ' body')).background, `var(--preview-bg,${ground})`);
 });

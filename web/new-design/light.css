@@ -7,7 +7,7 @@
    inside :is() gives its weight to the whole list, states included. Text needs a contrast of 4.5:1 also on the
    darkest page the palette's sliders make (#edeff4), an icon 3:1. The names below stand for the shades that mark
    something: a platform, a tag, a section. */
-html.d2.new-design[data-design-theme=light] { --ink-blue:#0a5fa8; --ink-violet:#7434c4; --ink-orange:#9a4400; --ink-teal:#0a656d; --ink-olive:#4c6310; --ink-pink:#a32366; --lab-gold:var(--gold); --page-accent:var(--preview-accent); }
+html.d2.new-design[data-design-theme=light] { --ink-blue:#0a5fa8; --ink-violet:#7434c4; --ink-orange:#9a4400; --ink-teal:#0a656d; --ink-olive:#4c6310; --ink-pink:#a32366; --lab-gold:var(--gold); --page-accent:var(--preview-accent); --preview-bg:#f6f5f7; }
 
 /* The header - the bar above, the column at the left, the phone's top - stays dark in this theme. It is given the dark
    theme's colours by name, so it needs no other rules; a colour added to the light theme's names (in

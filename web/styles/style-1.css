@@ -565,6 +565,9 @@ footer a {
   .page {
     animation: rise .35s ease-out both;
   }
+  .drawn-again .page {
+    animation: none;
+  }
   @keyframes rise {
     from {
       transform: translateY(6px);

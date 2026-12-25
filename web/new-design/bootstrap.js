@@ -90,14 +90,28 @@
   }
   return;
  }
- root.classList.add('new-design','new-design-loading');
- try{root.dataset.designTheme=JSON.parse(localStorage.getItem('w3battle:palette:v1')||'{}').theme==='light'?'light':'dark';}catch{}
+ // With its sheet alone the design shows its ground and its header (the end of the header's rules in design.css): for that
+ // the page has from its start the two classes that the finished one is drawn by. The first is the design's own code's, and
+ // goes when that code fails (web/modules/45-new-design-mode.js), the second the palette's (web/modules/48-site-appearance.js).
+ root.classList.add('new-design','new-design-loading','rail-preview','preview-palette-active');
+ try{
+  const palette=JSON.parse(localStorage.getItem('w3battle:palette:v1')||'{}');
+  root.dataset.designTheme=palette.theme==='light'?'light':'dark';
+  // The colours chosen in the palette, as its script left them: without them the header would stand in the usual ones until the code is here.
+  for(const name in palette.look)root.style.setProperty(name,palette.look[name],'important');
+ }catch{}
  const css=document.createElement('link');css.id='new-design-styles';css.rel='stylesheet';css.href='__NEW_DESIGN_CSS__';
  window.__w3DesignStyles=new Promise(resolve=>{
   css.addEventListener('load',()=>resolve(true),{once:true});
   css.addEventListener('error',()=>resolve(false),{once:true});
  });
- document.head.append(css);
- // A failed request must not leave the site blank or erase the saved selection.
- setTimeout(()=>root.classList.remove('new-design-loading'),15000);
+ // The design's code is asked for beside its sheet, and run by web/modules/45-new-design-mode.js after the page's own:
+ // what the page holds stands hidden until it has run, and asked for only then it came a round trip later. At a low
+ // priority, for the page needs its sheets and its own code first. The server's page asks for both files itself, and
+ // earlier (data-new-design, web/index.html); here they are asked for when it did not know of the choice.
+ const code=document.createElement('link');code.rel='preload';code.as='script';code.fetchPriority='low';code.href='__NEW_DESIGN_JS__';
+ document.head.append(css,code);
+ // A failed request must not leave the site blank or erase the saved selection. The palette's class stays only if the page's
+ // code has run, and the palette's colours with it.
+ setTimeout(()=>{if(root.classList.contains('new-design-loading'))root.classList.remove('new-design-loading','rail-preview',...(window.W3_NEW_DESIGN?[]:['preview-palette-active']));},15000);
 })();

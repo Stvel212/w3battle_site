@@ -13,6 +13,8 @@
 <link rel="preload" as="font" type="font/otf" data-home-only href="__SITE_ASSETS__/fonts/friz-quadrata-bold.otf" media="(max-width: 600px)" crossorigin>
 <link rel="preload" as="image" data-home-only data-old-top href="__SITE_ASSETS__/img/hero-bg.webp" media="not all and (max-width: 760px)" fetchpriority="high">
 <link rel="preload" as="image" data-home-only data-old-top href="/assets/home/hero-bg-phone-v1.webp" media="(max-width: 760px)" fetchpriority="high">
+<!-- The new design's own sheet, and after the page's code its own: the server leaves both lines out for whoever has not chosen it. -->
+<link rel="preload" as="style" data-new-design href="__NEW_DESIGN_CSS__">
 <!-- The site's icon must be a light file (tools/tab-icon.mjs): on a phone the browser asks for it before the home page's
      code has come. A computer takes the first one, for its tabs; an Android phone the second. -->
 <link rel="icon" href="/assets/tab-icon-v1.ico" sizes="16x16 20x20 24x24 32x32" type="image/x-icon">
@@ -29,5 +31,6 @@
 <div id="app" aria-live="polite"><!--home--><section class="hero d2hero" data-shell><div class="wrap"><div class="d2intro"><div class="d2brand"><h1 class="d2title"><span class="d2t1">Survival Chaos</span><span class="d2t2">Reborn</span></h1></div></div></div></section><!--/home--></div>
 <footer><div class="wrap" id="foot"></div></footer>
 <!--SCRIPTS-->
+<link rel="preload" as="script" data-new-design href="__NEW_DESIGN_JS__" fetchpriority="low">
 </body>
 </html>

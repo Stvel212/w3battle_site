@@ -1,6 +1,7 @@
 const REG = /* @__PURE__ */ new Map();
-let REG_OK = !1;
-async function loadRegistered() {
+let REG_OK = !1, regAsked = null;
+function loadRegistered() { return regAsked = readRegistered(); }
+async function readRegistered() {
   try {
     const r = await fetch("/chat/users", { headers: { Accept: "application/json" } });
     if (!r.ok) return;

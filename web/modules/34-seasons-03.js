@@ -71,6 +71,8 @@ async function seasonView(box) {
     return;
   }
   if (!box.isConnected || SV.requestVersion !== requestVersion) return;
+  if (!newDesign) await rowMarks();
+  if (!box.isConnected || SV.requestVersion !== requestVersion) return;
   const sb = box.querySelector("#sbody");
   if (!sb) return;
   box.querySelectorAll(".srule").forEach((el, k) => el.textContent = rule(data[k].res.start));

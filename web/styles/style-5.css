@@ -442,6 +442,42 @@ table.lt-c .c-fav {
     max-width: 8.5em;
   }
 }
+/* In a narrow table the number of a race stands under its icon (favCell). The season's table is the wider one, and in the
+   classic design its letters are larger: there the races take less room sooner, and the numbers of the BattleTags leave
+   them the rest. */
+@container (max-width: 920px) {
+  html:not(.new-design) table.stable .fav {
+    grid-template-columns: repeat(3, 24px);
+    align-items: start;
+    min-height: 38px;
+  }
+  html:not(.new-design) table.stable .fv {
+    flex-direction: column;
+  }
+  html.d2:not(.new-design) table.stable .fv b {
+    font-size: 11px;
+    line-height: 12px;
+  }
+}
+@container (max-width: 830px) {
+  html:not(.new-design) table.stable .who .tag {
+    display: none;
+  }
+}
+@container (max-width: 800px) {
+  .fav {
+    grid-template-columns: repeat(3, 24px);
+    align-items: start;
+    min-height: 38px;
+  }
+  .fv {
+    flex-direction: column;
+  }
+  html.d2 .fv b {
+    font-size: 11px;
+    line-height: 12px;
+  }
+}
 @container (max-width: 760px) {
   table.stable th:nth-child(3),
   table.stable td:nth-child(3) {
@@ -519,6 +555,85 @@ table.lt-c .c-fav {
   }
   table.lt .wr {
     gap: 5px;
+  }
+}
+/* The season's table of the classic design is never wider than its place, whatever the names, the prizes and the language.
+   Its other columns are as wide as their numbers, and the player's gives way: first the marks beside a name (a streamer's,
+   a prize) go under it, then the name is cut. In line with a name stand the widest emblem (32px), the badge (17px) and two
+   gaps: --beside. */
+html:not(.new-design) table.stable .who {
+  --beside: 67px;
+  display: flex !important;
+  flex-wrap: wrap;
+  row-gap: 3px !important;
+}
+html:not(.new-design) table.stable .who b {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  max-width: calc(100% - var(--beside));
+}
+html:not(.new-design) table.stable .streamer-mark {
+  margin-inline: 0;
+}
+html:not(.new-design) table.stable th:last-child {
+  white-space: normal;
+}
+@container (max-width: 760px) {
+  /* "Win rate" is one short word in Russian and 143px in Polish: there it takes two lines. */
+  html:not(.new-design) table.stable th:last-child {
+    width: 58px;
+  }
+  html:not(.new-design) table.stable .rank {
+    width: auto;
+  }
+  /* The frame of a prize that is not set: empty, it takes no room from the marks and no line of its own. */
+  html:not(.new-design) table.stable .prize-pill[title="—"] {
+    display: none;
+  }
+}
+/* With the marks under the name three races have room from 590px on, and a row stays as high as it is without them. */
+@container (min-width: 590px) and (max-width: 760px) {
+  html:not(.new-design) table.stable th:nth-child(3),
+  html:not(.new-design) table.stable td:nth-child(3) {
+    display: table-cell;
+  }
+}
+@container (min-width: 590px) and (max-width: 920px) {
+  html:not(.new-design) table.stable tr[data-go] > td {
+    padding-block: 5px;
+  }
+}
+@container (max-width: 660px) {
+  html:not(.new-design) table.stable td,
+  html:not(.new-design) table.stable th {
+    padding-inline: 6px;
+  }
+}
+@container (max-width: 620px) {
+  html:not(.new-design) table.stable .who {
+    --beside: 61px;
+    column-gap: 6px !important;
+  }
+  html:not(.new-design) table.stable .prize-pill {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+@container (max-width: 470px) {
+  html:not(.new-design) table.stable td,
+  html:not(.new-design) table.stable th {
+    padding-inline: 5px;
+  }
+}
+@container (max-width: 345px) {
+  html:not(.new-design) table.stable td,
+  html:not(.new-design) table.stable th {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 600px) {
+  html:not(.new-design) table.stable .who {
+    --beside: 56px;
   }
 }
 .rpcol {

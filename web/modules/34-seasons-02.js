@@ -1,5 +1,11 @@
-const SPZ = { data: null };
-async function loadSeasonPrizes() {
+const SPZ = { data: null, asked: null };
+// The marks beside a name in the season's table, "Streamer" and the prize, come with two answers asked for at the start of
+// the page. They are there before the tables as a rule; in one opening of six they were 0.1 s late. In the classic design a
+// mark without room beside the name goes under it and makes the row taller, so there late ones hold the tables this long at most.
+const ROW_MARKS_WAIT = 800;
+const rowMarks = () => Promise.race([Promise.all([regAsked, SPZ.asked]), new Promise((resolve) => setTimeout(resolve, ROW_MARKS_WAIT))]);
+function loadSeasonPrizes() { return SPZ.asked = readSeasonPrizes(); }
+async function readSeasonPrizes() {
   try {
     const r = await fetch("/season/prizes", { headers: { Accept: "application/json" }, cache: "no-cache" });
     if (r.ok) { const result = await r.json(); SPZ.data = result.prizes || {}; rememberRevision('season-prizes', result); }

@@ -48,11 +48,16 @@ const planText = (p) => {
   let h = 0;
   for (const c of String(bt)) h = (h * 31 + c.charCodeAt(0)) % 360;
   return `<i class="tdot" style="--h:${h}"></i>`;
-}, tgame = (g) => {
+},
+// The server stores "#n" for a bot lobby and the match id for any other game, and sends the match id beside either (`id`).
+// So the link to a lobby is whole at once. The number another game goes by is in the match history alone: until that is
+// read (gameLinks) its place is kept, and `last` says that nothing more will come.
+tgame = (g, id, last) => {
   if (!g) return "";
-  // The server stores "#n" for a bot lobby and the match id for any other game.
-  const ref = gameRefOf(g), m = MS.list && MS.list.find((x) => ref ? isGame(x, ref) : x.id === String(g));
-  return m ? `<a class="tgame" href="${href("match", m.id)}">${esc(m.num == null ? g : gameRef(m))}</a>` : `<span class="tgame">${esc(g)}</span>`;
+  const ref = gameRefOf(g), whole = ref && id, m = !whole && MS.list && MS.list.find((x) => ref ? isGame(x, ref) : x.id === String(g));
+  const to = m ? m.id : id, wait = !whole && !m && !last && !MS.done, name = m && m.num != null ? esc(gameRef(m)) : wait && !ref ? toCome("Custom #1234") : esc(g);
+  const tag = to ? "a" : "span";
+  return `<${tag} class="tgame"${wait ? ` data-game="${esc(g)}" data-id="${esc(id)}"` : ""}${to ? ` href="${href("match", to)}"` : ""}>${name}</${tag}>`;
 }, tgo = (id, tab) => {
   const h = `/tournament/${id}/${tab}`;
   curPath() === h ? pages.tournament(String(id), tab) : nav(h);

@@ -6,7 +6,9 @@ import { standIn, withScreborn } from "./screborn.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
 import { keepDay, keepSiteDay, keptDay, keptSiteDay, olderDay, refreshKeptDay } from "./export-store.js";
 import { siteView } from "./export-site-view.js";
-import { refreshHomeFacts } from "./home-facts.js";
+import { refreshDayCounts } from "./day-counts.js";
+import { homeFactsCount } from "./home-facts.js";
+import { favouriteRacesCount } from "./favourite-races.js";
 import { shared } from "./edge-cache.js";
 
 const history = `${visibleMatches}, export_history AS (
@@ -138,9 +140,11 @@ async function cached(db, url, read, { view = "", ctx } = {}) {
 export const refreshExports = (db, bucket) => refreshKeptDay(db, bucket,
   { index: () => index(db), day: async (day) => JSON.stringify(await daily(db, day)) });
 
-// The numbers at the top of the home page (src/home-facts.js), from the kept documents and the two newest days'.
-export const refreshFacts = (db, bucket) => refreshHomeFacts(bucket, { revision: () => revisionNow(db), index: () => index(db),
-  day: (day) => cached(db, new URL(exportRoot + day + ".json"), async () => JSON.stringify(await daily(db, day))) });
+// The counts over all the games (src/day-counts.js), from the kept documents and the two newest days': the numbers at the
+// top of the home page and each player's favourite races.
+export const refreshFacts = (db, bucket) => refreshDayCounts(bucket, { revision: () => revisionNow(db), index: () => index(db),
+  day: (day) => cached(db, new URL(exportRoot + day + ".json"), async () => JSON.stringify(await daily(db, day))) },
+  [homeFactsCount, favouriteRacesCount]);
 
 // Today's and yesterday's documents are read at the current revision. An older day's comes from the
 // bucket as the refresh last left it, with no database read; a request that names a revision

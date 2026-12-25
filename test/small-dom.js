@@ -46,6 +46,10 @@ class Node {
     this.childNodes.splice(next ? this.childNodes.indexOf(next) : this.childNodes.length, 0, node);
     return node;
   }
+  insertAdjacentHTML(where, html) {
+    const made = new Node(this.ownerDocument, 'div'), [into, next] = { beforebegin: [this.parentNode, this], afterbegin: [this, this.childNodes[0]], beforeend: [this], afterend: [this.parentNode, this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1]] }[where];
+    parse(made, html), [...made.childNodes].forEach(node => into.insertBefore(node, next));
+  }
   matches(selector) { return selector.split(',').some(one => fits(this, one.trim().split(/\s+/))); }
   closest(selector) { for (let node = this; node; node = node.parentNode) if (node.matches(selector)) return node; return null; }
   querySelectorAll(selector) { return this.children.flatMap(node => [...node.matches(selector) ? [node] : [], ...node.querySelectorAll(selector)]); }

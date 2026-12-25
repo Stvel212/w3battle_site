@@ -28,6 +28,15 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   nothing comes, the places are emptied and close (`:empty` in `web/styles/integration.css`): nothing of them may
   stay, a loading sign least of all. Check the page waiting and filled at one width: every block stands at the same
   height in both.
+- **A block that may get much, little or nothing has one height for all of them.** A build's numbers were put above its
+  guide once the whole history had been read, and pushed the guide and the stages 300 px down (CLS 0.12 on a computer,
+  0.21 on a phone; until December 2026). The block stands in the page from its first frame now (`bdStatsHtml()` in
+  `web/modules/42-builds-02.js`). How many games it will name nobody knows then, so it keeps the room of the most, six
+  lines. The room is real markup, hidden once the games are here, and what was found stands over it (`.bdlast` in
+  `web/styles/style-14.css`): no height is written down, and nothing that comes - one game, a remark, the word that
+  there are none or that they did not come - can change it. The names wait a moment for their flags
+  (`countries.ask()` in `web/player-countries.js`): a flag put in later moves the rest of its line. A card of the list
+  has its line of numbers from the start as well, and an empty line is as high as a full one.
 - **The page says who has opened it, and all of it is right from its first frame.** The server looks the session up for
   every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or `data-account` with what
   `/auth/me` would say, which is then not asked. `AUTH.user` is there before the first drawing (`checkAuth()` in

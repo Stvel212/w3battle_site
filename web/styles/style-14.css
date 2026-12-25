@@ -113,13 +113,24 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .pdiscord > span { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .pdiscord .btn.wide { flex: 1; }
 /* A build checked against the recorded games. */
-.bdstats .bdkv { margin: 8px 0; }
+.bdstats .bdkv { margin: 8px 0 0; }
 .bdstats .bdkv.few { opacity: .6; }
 .bdstats .bdkv .lpeup { color: var(--good); }
 .bdstats .bdkv .lpedn { color: var(--bad); }
 .bdstats .bdsth { margin: 12px 0 4px; font-size: 1rem; }
+/* The latest games take the room of six of them, one line each, however many there are: what has come stands over that room. */
+.bdlast { position: relative; }
+.bdlast > * { display: flow-root; }
+.bdroom:not(:only-child) { visibility: hidden; }
+.bdroom + div { position: absolute; inset: 0; }
+.bdlast p { margin: 8px 0 0; }
+.bdlast .bdstsay { display: grid; place-content: center; height: 100%; margin: 0; text-align: center; }
 .bdstg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.bdstg li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.bdstg li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.bdstg li > * { flex: none; }
+.bdstg li > .player-label { flex: 0 1 auto; min-width: 0; }
+/* On a phone the last number's words, the only ones with numbers in them, have the whole width and stay in one line. */
+@media (max-width: 640px) { .bdstats .bdkv > :last-child { grid-column: 1 / -1; } }
 .bduse{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
 .bdcard .bduse{margin-top:6px}
 .bduse.on,.bduseb.on{color:var(--accent-ink,var(--ember))}
@@ -168,7 +179,8 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .hllegend i{margin:0}
 .mgstat.bad{border-color:var(--bad)}
 .hlwarn{color:var(--bad)}
-.bdcst{margin:6px 0 0;color:var(--fg)}
+.bdcst{margin:6px 0 0;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdcst:empty::before{content:"\200b"}
 .bdcst.few{opacity:.6}
 .pdalerts{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;cursor:pointer}
 .hlppl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}

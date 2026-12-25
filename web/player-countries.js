@@ -77,8 +77,17 @@ export function createCountryHydrator({ fetcher, now = Date.now, language = () =
       pending.set(key, job);
       label.dataset.countryHydrated = String(now());
     }
+    return run();
+  }
+  function run() {
     if (pending.size && !scheduled) scheduled = Promise.resolve().then(flush);
     return scheduled || Promise.resolve();
   }
-  return { remember, lookup, hydrate };
+  // Asks for the countries of players before their names are drawn: a flag put in later pushes the name aside.
+  async function ask(tags) {
+    for (const tag of tags) if (tag?.includes('#') && !lookup(tag) && !pending.has(tagKey(tag))) pending.set(tagKey(tag), { tag, labels: new Set() });
+    // What is asked for while another request is on its way goes with the next one.
+    await run(), await run();
+  }
+  return { remember, lookup, hydrate, ask };
 }

@@ -5,11 +5,10 @@
 // games the numbers are shown but marked as too few to tell. Computed in the page from the
 // games it loads anyway; for an older version without recent games, the W3Champions archive.
 const BD_STATS_MIN = 20;
-// The numbers alone (the build page and the cards of the list): null for a build without bonuses.
+// The bonuses that make a game one of the build's. Without them a build has no numbers, here or on its card.
+const bdStatsWant = (b) => b.bonuses.slice(0, 2).filter(Boolean);
 async function bdStatsCalc(b) {
-  const want = b.bonuses.slice(0, 2).filter(Boolean);
-  if (!want.length) return null;
-  const ver = b.version ? verKey(b.version) : "";
+  const want = bdStatsWant(b), ver = b.version ? verKey(b.version) : "";
   let games = (await loadMatches(!0)).filter((m) => m.hasStats && verMatch(m.ver, ver));
   ver && !games.length && (games = (await labArchive().catch(() => [])).filter((m) => verMatch(m.ver, ver)));
   const race = [], took = [];
@@ -21,35 +20,46 @@ async function bdStatsCalc(b) {
     want.every((c) => has.has(c)) && took.push({ m, p });
   }));
   const sum = (xs) => ({ n: xs.length, wr: pct(xs.filter((x) => x.p.place === 1).length, xs.length), place: xs.length ? xs.reduce((s, x) => s + x.p.place, 0) / xs.length : null });
-  const a = sum(took), r = sum(race), d = a.n && r.n ? Math.round((a.wr - r.wr) * 10) / 10 : null;
-  return { want, ver, took, a, r, d };
+  const a = sum(took), r = sum(race), d = a.n && r.n ? Math.round((a.wr - r.wr) * 10) / 10 : null, few = a.n < BD_STATS_MIN;
+  // The note that the games are few takes the place of two of them.
+  return { a, r, d, few, recent: took.filter((x) => !x.m.arch).sort((x, y) => (y.m.t || 0) - (x.m.t || 0)).slice(0, few ? 4 : 6) };
 }
-async function bdStatsHtml(b, cat) {
-  const s = await bdStatsCalc(b);
-  if (!s) return "";
-  const { want, ver, took, a, r, d } = s;
-  const place = (v) => v == null ? "—" : String(Math.round(v * 100) / 100).replace(".", lang === "ru" ? "," : ".");
-  const recent = took.filter((x) => !x.m.arch).sort((x, y) => (y.m.t || 0) - (x.m.t || 0)).slice(0, 6);
-  return `<section class="panel bdsec bdstats"><h2>${t("bd.st.title")}</h2>
-    <p class="muted small">${t("bd.st.hint", { b: want.map((c) => esc(cat.bonus(c).name)).join(" + "), race: esc(codeName(b.race)), v: ver ? esc(ver) : t("tl.allVersions") })}</p>
-    ${a.n ? `<div class="labkv bdkv${a.n < BD_STATS_MIN ? " few" : ""}"><div><b>${fmtInt(a.n)}</b><span>${t("bd.st.games")}</span></div>
-      <div><b>${fmtPct(a.wr)}</b><span>${t("bd.st.wr")}</span></div><div><b>${place(a.place)}</b><span>${t("bd.st.place")}</span></div>
-      <div><b class="${d > 0 ? "lpeup" : d < 0 ? "lpedn" : ""}">${d == null ? "—" : (d > 0 ? "+" : d < 0 ? "−" : "") + String(Math.abs(d)).replace(".", lang === "ru" ? "," : ".")}</b><span>${t("bd.st.vsRace", { wr: fmtPct(r.wr), n: fmtInt(r.n) })}</span></div></div>
-      ${a.n < BD_STATS_MIN ? `<p class="muted small">${t("bd.st.few", { n: BD_STATS_MIN })}</p>` : ""}
-      ${recent.length ? `<h3 class="bdsth">${t("bd.st.recent")}</h3><ul class="bdstg">${recent.map((x) => `<li><a href="${href("match", x.m.id)}">${x.p.place === 1 ? "🏆" : "#" + x.p.place}</a> ${x.p.tag ? playerLabel(x.p.tag) : ""}<span class="muted small">${x.m.t ? fdate(x.m.t) : ""}${x.m.ver ? " · " + esc(verKey(x.m.ver)) : ""}</span></li>`).join("")}</ul>` : ""}`
-    : `<p class="muted">${t("bd.st.none")}</p>`}</section>`;
+const bdDec = (v) => String(v).replace(".", lang === "ru" ? "," : ".");
+const bdDiffHtml = (d) => `<b class="${d > 0 ? "lpeup" : d < 0 ? "lpedn" : ""}">${d == null ? "—" : (d > 0 ? "+" : d < 0 ? "−" : "") + bdDec(Math.abs(d))}</b>`;
+// What stands in the build's block. It has the same places in every case, and so one height from the page's first frame:
+// with many games, with few or none of them, and when they did not come (docs/performance.md, section 1). `s`: the
+// numbers; undefined while they are counted, null when they could not be.
+function bdStatsHtml(b, cat, s) {
+  const soon = s === undefined, { a, r, d, few, recent } = s || {}, num = (like, value) => soon ? toCome(like) : value ?? "—";
+  const latest = (rows) => `<h3 class="bdsth">${t("bd.st.recent")}</h3><ul class="bdstg">${rows}</ul>`, say = (text) => `<p class="muted bdstsay">${text}</p>`;
+  const row = ({ m, p }) => `<li><a href="${href("match", m.id)}">${p.place === 1 ? "🏆" : "#" + p.place}</a>${p.tag ? playerLabel(p.tag) : ""}<span class="muted small">${m.t ? fdate(m.t) : ""}${m.ver ? " · " + esc(verKey(m.ver)) : ""}</span></li>`;
+  const last = !s ? say(t("common.error")) : !a.n ? say(t("bd.st.none"))
+    : (few ? `<p class="muted small">${t("bd.st.few", { n: BD_STATS_MIN })}</p>` : "") + (recent.length ? latest(recent.map(row).join("")) : `<p class="muted small">${t("lab.archiveNote")}</p>`);
+  return `<h2>${t("bd.st.title")}</h2>
+    <p class="muted small">${t("bd.st.hint", { b: bdStatsWant(b).map((c) => esc(cat.bonus(c).name)).join(" + "), race: esc(codeName(b.race)), v: b.version ? esc(verKey(b.version)) : t("tl.allVersions") })}</p>
+    <div class="labkv bdkv${few ? " few" : ""}"><div><b>${num("120", a && fmtInt(a.n))}</b><span>${t("bd.st.games")}</span></div>
+      <div><b>${num("25.5%", a?.n ? fmtPct(a.wr) : null)}</b><span>${t("bd.st.wr")}</span></div><div><b>${num("2.45", a?.n ? bdDec(Math.round(a.place * 100) / 100) : null)}</b><span>${t("bd.st.place")}</span></div>
+      <div>${soon ? `<b>${toCome("+2.5")}</b>` : bdDiffHtml(d)}<span>${t("bd.st.vsRace", { wr: num("25.5%", r?.n ? fmtPct(r.wr) : null), n: num("1,234", r && fmtInt(r.n)) })}</span></div></div>
+    <div class="bdlast"><div class="bdroom"${soon ? "" : ' aria-hidden="true"'}>${latest(`<li><span>${toCome("🏆 Player Name 12 minutes ago · 1.59a")}</span></li>`.repeat(6))}</div>${soon ? "" : `<div>${last}</div>`}</div>`;
 }
-// A card's line: the winrate of the games with its bonuses and the difference from the race's.
-async function bdCardStats(el, b) {
-  const s = await bdStatsCalc(b).catch(() => null);
-  if (!s || !s.a.n || !el.isConnected || el.querySelector(".bdcst")) return;
-  const few = s.a.n < BD_STATS_MIN, d = s.d;
-  el.insertAdjacentHTML("beforeend", `<p class="small bdcst${few ? " few" : ""}" title="${esc(t("bd.st.cardHint", { n: BD_STATS_MIN }))}">${t("bd.st.card", { wr: fmtPct(s.a.wr), n: fmtInt(s.a.n) })}${d == null ? "" : ` <b class="${d > 0 ? "lpeup" : d < 0 ? "lpedn" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${String(Math.abs(d)).replace(".", lang === "ru" ? "," : ".")}</b>`}</p>`);
-}
-// Filled in after the page is drawn, so the build shows at once.
-function bdStatsMount(b, cat, here) {
+// Filled in after the page is drawn, so the build shows at once. The names wait a moment for their flags.
+const BD_FLAGS_WAIT = 800;
+async function bdStatsMount(b, cat) {
   const box = $("#bdstats");
-  box && bdStatsHtml(b, cat).then((html) => here() && (box.outerHTML = html || "")).catch(() => here() && box.remove());
+  if (!box) return;
+  const s = await bdStatsCalc(b).catch(() => null);
+  s && await Promise.race([countries.ask(s.recent.map((x) => x.p.tag)), new Promise((resolve) => setTimeout(resolve, BD_FLAGS_WAIT))]);
+  box.isConnected && (box.innerHTML = bdStatsHtml(b, cat, s));
+}
+// A card's line: the winrate of the games with its bonuses and the difference from the race's. It has its place on the card
+// from the start, and stays empty there when no game was found.
+const bdCardLine = (b) => bdStatsWant(b).length ? `<p class="small bdcst">${toCome(t("bd.st.card", { wr: "25.5%", n: 120 }) + " +2.5")}</p>` : "";
+async function bdCardStats(el, b) {
+  const line = el.querySelector(".bdcst");
+  if (!line) return;
+  const s = await bdStatsCalc(b).catch(() => null), n = s ? s.a.n : 0;
+  line.classList.toggle("few", !!n && s.few), line.title = n ? t("bd.st.cardHint", { n: BD_STATS_MIN }) : "";
+  line.innerHTML = n ? t("bd.st.card", { wr: fmtPct(s.a.wr), n: fmtInt(n) }) + (s.d == null ? "" : " " + bdDiffHtml(s.d)) : "";
 }
 // "Useful": a signed-in player marks another's build, or takes the mark back; the list
 // sorts by the marks. The author and a signed-out reader see the count only.

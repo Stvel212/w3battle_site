@@ -31,6 +31,20 @@ test('country hydration batches at most 50 full tags, deduplicates and caches', 
   await h.hydrate({querySelectorAll:()=>[label('Player#0')]});
   assert.equal(requests.length,3);
 });
+test('countries asked for before the names are drawn are there when it is done, another request on its way or not', async () => {
+  const requests=[];
+  const h=createCountryHydrator({now:()=>1000,fetcher:async input=>{
+    const tags=new URL(input,'https://w3battle.net').searchParams.getAll('tag');
+    requests.push(tags);
+    return {ok:true,json:async()=>({players:tags.map(battletag=>({battletag,country_code:'PL'}))})};
+  }});
+  const first=h.ask(['One#1','ONE#1','no tag',undefined]);
+  await null;await null;
+  await h.ask(['Two#2']);
+  assert.deepEqual(['One#1','two#2'].map(tag=>h.lookup(tag)?.code),['PL','PL']);
+  await first;await h.ask(['One#1','Two#2']);
+  assert.deepEqual(requests,[['One#1'],['Two#2']]);
+});
 test('failed country lookup preserves existing flag and permits a later retry', async () => {
   let now=1000, count=0;
   const p=label('Known#1'); p.slot.innerHTML=countryFlag('FR');

@@ -83,7 +83,7 @@ function bdCard(b, cat) {
     ${b.variants.length ? `<p class="muted small bdstages-s">${t("bd.vCount", { n: b.variants.length })}</p>` : ""}
     ${b.note ? `<p class="small bdexc">${esc(bdExcerpt(b.note))}</p>` : ""}
     ${b.matchups.length ? `<p class="muted small bdmuline">${t("bd.muVs")} ${b.matchups.map((m) => icon(m.race, 20)).join("")}</p>` : ""}
-    ${b.useful ? `<span class="bduse${b.liked ? " on" : ""}" title="${esc(t("bd.useful.n", { n: b.useful }))}">👍 ${fmtInt(b.useful)}</span>` : ""}</a>`;
+    ${b.useful ? `<span class="bduse${b.liked ? " on" : ""}" title="${esc(t("bd.useful.n", { n: b.useful }))}">👍 ${fmtInt(b.useful)}</span>` : ""}${bdCardLine(b)}</a>`;
 }
 async function bdList() {
   app.innerHTML = `<div class="wrap"><main class="page tlpage">
@@ -101,7 +101,7 @@ async function bdList() {
     const d = await BDAPI("list?" + q), cats = await Promise.all(d.builds.map((b) => bdCatalog(b.race, b.version).catch(() => bdCatalog(b.race, ""))));
     if (!here()) return;
     const html = d.builds.map((b, i) => bdCard(b, cats[i])).join(""), box = $("#bdlist");
-    // Each card's numbers from the recorded games, after the cards are drawn.
+    // Each card's numbers from the recorded games, after the cards are drawn: into the line kept for them.
     setTimeout(() => d.builds.forEach((b) => { const el = box.querySelector(`[data-bid="${b.id}"]`); el && bdCardStats(el, b); }));
     page === 1 ? box.innerHTML = html ? `<div class="bdcards">${html}</div>` : `<div class="panel empty">${t("bd.none")}</div>` : box.querySelector(".bdcards").insertAdjacentHTML("beforeend", html);
     $("#bdmore").innerHTML = d.more ? `<button type="button" class="btn ghost2" id="bdmorebtn">${t("tl.more")}</button>` : "";
@@ -143,7 +143,7 @@ async function bdView(id) {
       const x = cat.bonus(c);
       return `<li title="${esc(x.tip)}">${x.ico(BD_ICO)}<span>${esc(x.name)}</span></li>`;
     }).join("")}</ol></section>` : ""}
-    ${b.bonuses.length ? `<div id="bdstats"></div>` : ""}
+    ${bdStatsWant(b).length ? `<section class="panel bdsec bdstats" id="bdstats">${bdStatsHtml(b, cat)}</section>` : ""}
     ${b.note ? `<section class="panel bdnotep"><h2>${t("bd.guide")}</h2><div class="md bdguide">${mdHtml(b.note)}</div></section>` : ""}
     ${b.variants.length ? `<section class="panel bdsec bdvars"><div class="bdtabs" id="bdtabs" role="tablist"></div><div class="bdvnotev" id="bdvn"></div></section>` : ""}
     <div class="bdline" id="bdline"></div>
@@ -157,7 +157,7 @@ async function bdView(id) {
     $("#bdtabs").querySelectorAll("[data-tab]").forEach((x) => x.onclick = () => show(+x.dataset.tab));
     $("#bdvn").innerHTML = v && v.note ? `<div class="md">${mdHtml(v.note)}</div><span class="muted small">${t("bd.vShowHint")}</span>` : `<span class="muted small">${esc(t(v ? "bd.vShowHint" : "bd.vBaseShow"))}</span>`;
   };
-  show(-1), bdStatsMount(b, cat, here), bdUseWire(b);
+  show(-1), bdStatsMount(b, cat), bdUseWire(b);
   $("#bdcopy").onclick = async (e) => {
     try {
       await navigator.clipboard.writeText(location.origin + "/builds/" + b.id), e.target.textContent = t("tl.copied");

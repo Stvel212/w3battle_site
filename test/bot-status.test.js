@@ -320,6 +320,89 @@ test('the directory cache retains no player data and does not outlive either ros
   assert.equal(dir.mock.callCount(), 1);
 });
 
+
+test('host view reads both authenticated rosters without any public feed or cross-host mixing', async t => {
+  const {env,post}=await agents(t), now=Date.now();
+  t.mock.timers.enable({apis:['Date'],now});
+  const dir=t.mock.method(globalThis,'fetch',()=>{throw Error('offline');});
+  const read=async()=>{
+    const r=await worker.fetch(request('/v1/bots?source=host'),env);
+    assert.equal(r.status,200);
+    assert.equal(r.headers.get('Cache-Control'),'no-store');
+    const data=await r.json();
+    assert.equal(data.source,'host');
+    assert.equal(data.directory,'unknown');
+    assert.equal(data.updated_at,new Date(Date.now()).toISOString());
+    assert.doesNotMatch(JSON.stringify(data),/1000072|private|#2620|#2534|public_names|public_lobby|lobby_number|report/);
+    assert.ok(data.bots.every(b=>b.listed===null&&b.lobby_name===null));
+    return data.bots;
+  };
+  await post('bot1',{status:'Lobby open',humans:0});
+  await post('bot2',{status:'Transition',lobby_number:1000071});
+  t.mock.timers.tick(1000);
+  for(const [id,body] of [['bot1',names1],['bot2',names2]])
+    assert.equal((await sendRoster(env,id,body)).status,200);
+  const rows=await read();
+  assert.deepEqual(rows.map(b=>[b.host_lobby,b.players,b.nicknames,b.state]),
+    [[first.name,1,names1.public_names,'lobby'],[second.name,4,names2.public_names,'lobby']]);
+  assert.ok(rows.every(b=>Date.parse(b.roster_until)===now+26000));
+  t.mock.timers.tick(1000);
+  await sendRoster(env,'bot2',{...names2,humans:0,public_names:[]});
+  const empty=(await read())[1];
+  assert.deepEqual([empty.host_lobby,empty.players,empty.nicknames],[second.name,0,null]);
+  assert.equal(Date.parse(empty.roster_until),now+27000);
+  await sendRoster(env,'bot1',{status:'Transition'});
+  const gone=(await read())[0];
+  assert.deepEqual([gone.host_lobby,gone.players,gone.nicknames],[null,null,null]);
+  t.mock.timers.tick(25000);
+  assert.ok((await read()).every(r=>!r.nicknames&&!r.host_lobby&&r.players===null));
+  assert.equal(dir.mock.callCount(),0);
+});
+
+test('host view retires both started rooms even ahead of a heartbeat or without a listing', async t => {
+  const {env,post}=await agents(t), now=Date.now();
+  t.mock.timers.enable({apis:['Date'],now});
+  const rows=async()=> (await (await worker.fetch(request('/v1/bots?source=host'),env)).json()).bots;
+  await post('bot1',names1);
+  await post('bot2',{...names2,lobby_number:1000071});
+  t.mock.timers.tick(1);
+  await sendRoster(env,'bot1',names1);
+  await sendRoster(env,'bot2',{...names2,status:'Starting in 5 s'});
+  const countdown=(await rows())[1];
+  assert.equal(countdown.state,'countdown');
+  assert.equal(Date.parse(countdown.roster_until),now+3501);
+  env.db.exec("INSERT INTO ingestion_keys(id,token_hash) VALUES ('bot2-hsvds',hex(zeroblob(32))); INSERT INTO bots(id,name,collector_id) VALUES('a','First','test'),('b','Second','bot2-hsvds')");
+  for(const [id,room,n] of [['a',first,1234],['b',second,1000072]])
+    env.db.prepare("INSERT INTO bot_games(id,bot_id,game_name,game_number,map_name,started_at,payload_hash) VALUES (?,?,?,?,'Map',?,hex(zeroblob(32)))").run(id,id,room.name,n,new Date(now).toISOString());
+  assert.deepEqual((await rows()).map(b=>[b.state,b.players,b.host_lobby,b.nicknames]),Array(2).fill(['transition',null,null,null]));
+  t.mock.timers.tick(100);
+  await sendRoster(env,'bot2',{...names2,lobby_number:1000073,public_lobby:'[MMR>1550]SurvChaos #73'});
+  assert.equal((await rows())[1].host_lobby,'[MMR>1550]SurvChaos #73');
+  t.mock.timers.tick(100);
+  await post('bot2',{status:'Game in progress'});
+  assert.deepEqual((await rows()).map(b=>b.nicknames),[null,null]);
+});
+
+test('host-only view respects newer heartbeats, clears and invalid or expired input', async t=>{
+  const env=await environment(t),now=Date.now();
+  t.mock.timers.enable({apis:['Date'],now});
+  const read=async()=> (await (await worker.fetch(request('/v1/bots?source=host'),env)).json()).bots[1];
+  heartbeat(env,'bot2',names2);
+  assert.deepEqual((await read()).nicknames,names2.public_names);
+  for(const roster of [{...names2,at:now,public_names:['bad#0000']},{...names2,at:now,lobby_number:1000083},
+    {...names2,at:now+3000},{...names2,at:now,status:'Starting in 1 s'},{status:'Transition',at:now}]){
+    heartbeat(env,'bot2',{...names2,roster});
+    const b=await read();
+    assert.deepEqual([b.host_lobby,b.nicknames,b.players],[null,null,null]);
+  }
+  heartbeat(env,'bot2',{...names2,roster:{...names2,at:now-1200,public_names:['A','B','C','D']}});
+  assert.deepEqual((await read()).nicknames,names2.public_names);
+  t.mock.timers.tick(25000);
+  assert.equal((await read()).nicknames,null);
+  heartbeat(env,'bot2',{status:'Lobby open',humans:0});
+  assert.equal((await read()).players,0);
+});
+
 // A roster writer must never impersonate a map heartbeat or leak an old room.
 async function sendRoster(env, id, body, key = id === 'bot1' ? 'a' : 'b') {
   return worker.fetch(webRequest('/v1/host-bots/' + id + '/roster', {

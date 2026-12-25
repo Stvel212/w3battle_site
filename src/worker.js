@@ -18,7 +18,7 @@ import {
 } from "./reporting.js";
 import { ladderPage, ladderPlayers, ladderRequest, leaderboard, profile, profiles, recentMatches, summary } from "./queries.js";
 import { activityAnswer, refreshActivity } from "./game-activity.js";
-import { botStatusAnswer } from "./bot-status.js";
+import { botStatusAnswer, hostStatusAnswer } from "./bot-status.js";
 import { client } from "./site-client.js";
 import { webPage } from "./web-page.js";
 import { webRoute } from "./web-router.js";
@@ -128,7 +128,8 @@ export async function handle(request, env, ctx) {
   // A frequently refreshed read-only snapshot does not need to settle ratings.
   if (url.pathname === "/v1/bots") {
     if (!reading) return json({ error: "method_not_allowed" }, 405, { Allow: "GET, HEAD" });
-    return jsonText(await botStatusAnswer(db, ctx), { "Cache-Control": "no-store" });
+    const answer = url.searchParams.get("source") === "host" ? hostStatusAnswer(db) : botStatusAnswer(db, ctx);
+    return jsonText(await answer, { "Cache-Control": "no-store" });
   }
   if (url.pathname === "/v1/activity" && reading)
     return jsonText(await activityAnswer(db, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=15" });

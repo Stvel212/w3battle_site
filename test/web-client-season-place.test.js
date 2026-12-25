@@ -1,20 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { client } from './web-client-helpers.js';
 
 // The rating page keeps the places of what its tables bring (docs/performance.md, section 1): the season's rule stands
 // over them from the start, and the first three - the new design's cards, the classic design's podium of a finished
-// season - stand there at their full size.
+// season - stand there at their full size. A ladder that stands under the other is not shown before the tables are there.
 
-// The clock stands inside the winter season (number 1), whenever the tests run; season 0 is over by then.
+// The clock stands inside the winter season (number 1), whenever the tests run; season 0 is over by then, and number 2,
+// made up here, has not begun.
 const NOW = Date.UTC(2026, 11, 24, 12);
 class Clock extends Date { constructor(...given) { given.length ? super(...given) : super(NOW); } static now() { return NOW; } }
 
 // A season's view whose tables have not come yet. The parts the code fills later are found by its own selectors.
 async function season({ newDesign = false, no = 1 } = {}) {
   const c = await client({ Date: Clock }), parts = new Map(), answers = [], removed = new Set();
-  c.context.window.W3_NEW_DESIGN = newDesign, c.run(`SV.no = ${no}`);
-  const part = () => ({ innerHTML: '', textContent: '' });
+  c.context.window.W3_NEW_DESIGN = newDesign, c.run(`SEASONS.push({ no: 2, from: Date.UTC(2027, 2, 1), to: Date.UTC(2027, 5, 1), name: "winter" }), SV.no = ${no}`);
+  const part = () => ({ innerHTML: '', textContent: '', removeAttribute(name) { this.gone = name; } });
   const all = (selector, count) => parts.get(selector) ?? parts.set(selector, Array.from({ length: count }, part)).get(selector);
   const box = { innerHTML: '', isConnected: true, querySelector: (s) => all(s, 1)[0],
     querySelectorAll: (s) => s === '.srule' ? all(s, 2) : s.split(',').map((one) => ({ remove: () => removed.add(one) })) };
@@ -74,6 +76,18 @@ test('when the tables do not come, nothing is left waiting', async () => {
   await s.fail();
   assert.match(s.all('#sbody')[0].innerHTML, /empty err/);
   assert.deepEqual([...s.removed].sort(), ['.loading', '.podium', '.season-leaders']);
+});
+
+test('a ladder under the other is not shown before the tables come, or fail to', async () => {
+  const waits = (s) => /<div class="scols" data-waits>/.test(s.box.innerHTML) && s.all('.scols', 1)[0].gone !== 'data-waits';
+  const s = await season(), failed = await season({ newDesign: true });
+  assert.ok(waits(s) && waits(failed));
+  await s.come(), await failed.fail();
+  assert.ok(!waits(s) && !waits(failed));
+  assert.ok(!waits(await season({ no: 2 })), 'a season that has not begun waits for nothing');
+  // Its place stays, and only where the columns are one: not in the new design, which shows one ladder, be it the second.
+  const sheet = await fs.readFile(new URL('../web/styles/integration.css', import.meta.url), 'utf8');
+  assert.match(sheet, /\n@media \(max-width: 900px\) \{ html\.d2:not\(\.new-design\) \.scols\[data-waits\] > \.scol \+ \.scol \{ visibility: hidden; \} \}\n/);
 });
 
 test('the podium of a finished season has its full size from the start, and only there', async () => {

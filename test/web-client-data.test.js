@@ -524,10 +524,11 @@ test('date formatters are made once for a language, a zone and a set of fields',
 test("a season's tables that fail say so once, and nothing goes on waiting under the error", async () => {
   const c = await client({ fetcher: async () => ({ ok: false, status: 503, json: async () => ({ error: 'unavailable' }) }) });
   const gone = [], body = { innerHTML: '' }, waiting = ['w3c', 'ladder'].map(pool => ({ remove() { gone.push(pool); } }));
-  const box = { innerHTML: '', isConnected: true, querySelector: selector => selector === '#sbody' ? body : null, querySelectorAll: selector => selector.split(',').includes('.loading') ? waiting : [] };
+  const both = { removeAttribute: name => gone.push(name) };
+  const box = { innerHTML: '', isConnected: true, querySelector: selector => ({ '#sbody': body, '.scols': both })[selector] ?? null, querySelectorAll: selector => selector.split(',').includes('.loading') ? waiting : [] };
   const drawing = c.get('seasonView')(box);
   assert.equal(box.innerHTML.match(/class="loading"/g).length, 2, 'a box for each ladder while the tables are read');
   await drawing;
   assert.match(body.innerHTML, /class="empty err"/);
-  assert.deepEqual(gone, ['w3c', 'ladder']);
+  assert.deepEqual(gone, ['w3c', 'ladder', 'data-waits']);
 });

@@ -1373,6 +1373,11 @@ html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, clamp(34
 /* Ladder season: W3Champions on the left half, W3Battle on the right, each with its places 1-3 stacked */
 .scols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: clamp(14px, 1vw, 24px); align-items: start; }
 .scol { display: grid; gap: 14px; min-width: 0; }
+/* On a phone and a tablet one ladder stands under the other, and the table of the first pushed the second out of the
+   window when it came. So the second is not shown before (its place is kept). The new design shows one of them only, and
+   it may be the second. A mark set by the code (seasonView()), not .scol:has(.loading): nearly all of the page is in
+   the two, and the browser would look through them after every small change. */
+@media (max-width: 900px) { html.d2:not(.new-design) .scols[data-waits] > .scol + .scol { visibility: hidden; } }
 .prizes.vert { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
 
 /* Home: the title at the very top, left aligned; a shorter streamers panel; the chat fills the rest of the screen */

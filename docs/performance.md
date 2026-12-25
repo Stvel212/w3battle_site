@@ -69,6 +69,11 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   they were 0.1 s late, and the rows below went down by up to 69 px on a phone. So the tables wait for them, 0.8 seconds
   after their own data at most (`rowMarks()` in `web/modules/34-seasons-02.js`). Marks later than that still move the
   rows. Late flags move none.
+- **What stands under a table still to come is not shown before it.** On a phone and a tablet the old design's ladder has
+  its two seasons one under the other. Whoever had scrolled saw the second one's block, and the first table pushed it out
+  of the window when it came: 0.67 on a tablet, 0.07 on a phone. Now the second is not shown until the tables are there;
+  its place is kept (`data-waits` on `.scols`: `seasonView()` in `web/modules/34-seasons-03.js`, the rule in
+  `web/styles/integration.css`). Side by side both are seen from the start.
 - **What does not depend on an answer does not wait for it.** The editor's line of one's own profile was put in after
   the player's words had come, although it is the same without them: 78-103 px at every opening of the classic page,
   for players with nothing about themselves too. The line is drawn with the card; only its form sleeps (`inert`) until

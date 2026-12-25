@@ -54,20 +54,22 @@ async function seasonView(box) {
   }).join("")}</div>
     <div id="sbody">${state === "future" ? `<div class="panel empty">${t("season.futureNote", { d: dfmt(from) })}</div>` : ""}</div>
     ${newDesign?`<div class="season-platforms" role="group" aria-label="${esc(t('ladder.title'))}">${['ladder','w3c'].map(p=>`<button type="button" data-season-pool="${p}" aria-pressed="${selectedPool===p}">${poolName(p)}</button>`).join('')}</div>`:''}
-    <div class="scols">${PL.map((p) => `<div class="scol" data-pool-col="${p}"${newDesign&&p!==selectedPool?' hidden':''}>${shead(p)}<div class="sbody-${p}">${state === "future" ? "" : podium() + loadingBox()}</div></div>`).join("")}</div>`, box.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => {
+    <div class="scols"${state === "future" ? "" : " data-waits"}>${PL.map((p) => `<div class="scol" data-pool-col="${p}"${newDesign&&p!==selectedPool?' hidden':''}>${shead(p)}<div class="sbody-${p}">${state === "future" ? "" : podium() + loadingBox()}</div></div>`).join("")}</div>`, box.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => {
     SV.no = +b.dataset.s, SV.allNq = SV.allQ = !1, seasonView(box);
   }), bindPools(), clearInterval(SV.timer), state === "live" && (SV.timer = setInterval(() => {
     const els = document.querySelectorAll(".scd");
     if (!els.length || route.current !== "ladder") return clearInterval(SV.timer);
     els.forEach((el) => el.textContent = countdown(to - nowRef()));
   }, 1e3)), state === "future") return;
+  // Where one ladder stands under the other, the second is not shown until the first has its table (integration.css).
+  const arrived = () => box.querySelector(".scols").removeAttribute("data-waits");
   let data;
   // Drawn from the tables held, the view is drawn again when a newer one arrives.
   const again = () => { box.isConnected && SV.requestVersion === requestVersion && seasonView(box); };
   try { data = await Promise.all(PL.map(async (p) => { const [res, lp] = await Promise.all([seasonStandings(SV.no, p, again), loadLadderPool(p)]); return { p, res, lp }; })); }
   catch {
     // Nothing of what was awaited stays: the boxes of both ladders stop saying "loading", the leaders' places close.
-    if (box.isConnected && SV.requestVersion === requestVersion) box.querySelectorAll(".loading,.season-leaders,.podium").forEach((el) => el.remove()), box.querySelector("#sbody").innerHTML = errorBox();
+    if (box.isConnected && SV.requestVersion === requestVersion) box.querySelectorAll(".loading,.season-leaders,.podium").forEach((el) => el.remove()), arrived(), box.querySelector("#sbody").innerHTML = errorBox();
     return;
   }
   if (!box.isConnected || SV.requestVersion !== requestVersion) return;
@@ -102,6 +104,7 @@ async function seasonView(box) {
     box.querySelector(".sbody-" + c.p).innerHTML = part(c);
     if(newDesign)box.querySelector(`[data-season-leaders="${c.p}"]`).innerHTML=seasonLeaderCards(c,SV.no);
   });
+  arrived();
   box.querySelectorAll(".snq").forEach((b) => b.onclick = () => {
     SV.allNq = !0, seasonView(box);
   });

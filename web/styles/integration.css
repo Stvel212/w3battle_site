@@ -37,7 +37,8 @@
 .chwrap > .chatbox { min-width: 0; }
 .chside { display: flex; flex-direction: column; min-height: 0; max-height: 560px; overflow: hidden; padding: 0; }
 html.d2 .d2chat .chside { max-height: 520px; }
-.chside:empty { display: none; }
+/* Beside the chat it has a column of its own, and comes when the answer says who is here. */
+.chside[aria-busy=true] { display: none; }
 .chside-h { margin: 0; padding: 12px 14px; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
 .chside-h .num { color: var(--accent-ink, var(--ember)); }
 .chside-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1 1 auto; }
@@ -52,10 +53,18 @@ html.d2 .d2chat .chside { max-height: 520px; }
 .cfx:hover { opacity: 1; }
 @media (max-width: 900px) {
   .chwrap { grid-template-columns: 1fr; }
-  .chside { order: -1; max-height: none; }
-  .chside-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
-  .chside-list li { border: 0; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); }
-  .chside-n { flex: none; }
+  /* Above the chat it has one height from the first frame, for nobody and for sixty names: a line with their number and the
+     guests', and under it one row of names that goes sideways. In rows one under the other the names pushed the chat down
+     by 100-300 px when they came, and by a row more when somebody else did. */
+  .chside, .chside[aria-busy=true] { order: -1; display: grid; grid-template: 2.6rem 3.1rem / minmax(0, 1fr) auto; max-height: none; }
+  .chside-h { grid-area: 1 / 1; align-items: center; justify-content: flex-start; gap: 8px; padding-block: 0; }
+  .chside-g { grid-area: 1 / 2; display: flex; align-items: center; padding: 0 14px; border: 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  /* The row has room for the thin scrollbar that a mouse needs. */
+  .chside-list { grid-area: 2 / 1 / 3 / -1; display: flex; align-items: center; gap: 6px; padding: 0 28px 0 10px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 28px); mask-image: linear-gradient(to left, transparent, #000 28px); }
+  .chside-list li { flex: none; border: 0; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); }
+  /* With nobody signed in the guests stand in the row of the names, or it would be empty. */
+  .chside-list:empty + .chside-g { grid-area: 2 / 1 / 3 / -1; border: 0; }
 }
 
 /* Name effects granted by staff */

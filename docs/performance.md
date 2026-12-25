@@ -74,6 +74,12 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   of the window when it came: 0.67 on a tablet, 0.07 on a phone. Now the second is not shown until the tables are there;
   its place is kept (`data-waits` on `.scols`: `seasonView()` in `web/modules/34-seasons-03.js`, the rule in
   `web/styles/integration.css`). Side by side both are seen from the start.
+- **A list of unknown length above other content has one height.** Up to 900 px wide the list of who is here stands above
+  the chat. It came with the first answer, in as many rows as the names took, and pushed the chat down by 100-300 px
+  (0.04-0.41 for whoever had scrolled to it), and by a row more when somebody else came. Now it has two lines from the
+  first frame, for nobody and for sixty names: their number and the guests', and the names in one row that goes sideways
+  (`chatHere()` in `web/modules/21-chat-02.js`, `.chside` in `web/styles/integration.css`). The words beside the chat's
+  title keep their height before they come too (`&nbsp;`): the row grew by 1-4 px with them.
 - **What does not depend on an answer does not wait for it.** The editor's line of one's own profile was put in after
   the player's words had come, although it is the same without them: 78-103 px at every opening of the classic page,
   for players with nothing about themselves too. The line is drawn with the card; only its form sleeps (`inert`) until
@@ -493,7 +499,8 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   - no drawing calls `scrollTo`, and a link to a part of a page (`/balance#p123`) goes there when the part is drawn;
   - what is known is drawn at once. The home page emptied its chat until the next answer: on a phone the list of who is
     here, above it, was gone for a moment, and all below moved by 147 px and back (`chatStart()` in
-    `web/modules/21-chat-00.js`).
+    `web/modules/21-chat-00.js`). The height the chat was fitted to is there at once too (`d2ChatHeight` in
+    `web/modules/39-design2-03.js`).
 - **The main font leaves in its place what is being read.** It comes right after that second drawing and gives the lines above
   the window another number: 23 px less in the guide on a phone. Browsers make up for that by themselves (scroll
   anchoring), but not all of them, and none in a frame in which a width counted in letters changes too. `keepSight()` in

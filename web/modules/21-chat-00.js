@@ -1,12 +1,13 @@
 const CH = { last: 0, msgs: [], me: null, online: null, avail: null, timer: null, busy: !1, polling: false, presenceAt: 0, features: {}, styles: {}, roles: {}, attach: null };
+// The line beside the title has its height before its words come (&nbsp;): the title's row grew by 1-4 px with them.
 function chatPanel() {
-  return `<section class="chat"><div class="sec-h"><h2>${t("chat.title")}</h2><span class="muted small" id="chon"></span></div>
+  return `<section class="chat"><div class="sec-h"><h2>${t("chat.title")}</h2><span class="muted small" id="chon">&nbsp;</span></div>
     <div class="chwrap">
       <div class="panel chatbox">
         <div class="chlist" id="chlist" aria-live="polite">${loadingBox()}</div>
         <form class="chform" id="chform" autocomplete="off"></form>
       </div>
-      <aside class="panel chside" id="chusers" aria-label="${esc(t("chat.here"))}"></aside>
+      <aside class="panel chside" id="chusers" aria-label="${esc(t("chat.here"))}" aria-busy="true">${chatHere()}</aside>
     </div></section>`;
 }
 function chatMsg(m) {
@@ -108,7 +109,7 @@ async function chatPoll(scroll) {
     if (r.status === 404) {
       CH.avail = !1, chatForm();
       const l = $("#chlist");
-      l && chatDraw(l, `<div class="empty">${t("chat.noService")}</div>`);
+      l && chatDraw(l, `<div class="empty">${t("chat.noService")}</div>`), $("#chusers")?.remove();
       return;
     }
     if (!r.ok) throw new Error('chat_unavailable');
@@ -127,9 +128,8 @@ async function chatPoll(scroll) {
     CH.polling = false;
   }
 }
-// Drawn once more, the home page has the chat it holds in the same frame. Emptied until the next answer, the chat blinked at
-// every opening, and on a phone the list of who is here, above the chat in the classic design, was gone for a moment: all
-// below it moved up and down again by 147 px.
+// Drawn once more, the home page has the chat it holds in the same frame. Emptied until the next answer, the messages and the
+// list of who is here blinked at every opening.
 function chatStart() {
   clearInterval(CH.timer), chatForm(), CH.online && chatRender(!0), chatPoll(!0), CH.timer = setInterval(() => {
     if (route.current !== "home") {

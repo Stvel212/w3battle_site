@@ -22,16 +22,19 @@ function d2ModernHomeShell() {
     <div class="wrap"><main class="page d2home">
       ${snapNote()}
       <div id="h-me"></div>
-      <div class="d2chat">${chatPanel()}</div>
+      <div class="d2chat"${d2ChatHeight ? ` style="--home-chat-h:${d2ChatHeight}px"` : ""}>${chatPanel()}</div>
     </main></div>`;
 }
 
 function d2HomeShell(){return d2ModernHomeShell();}
+// The chat takes what the window has left. The page's next drawing has it at the last height at once: at the style's own
+// until the frame, it counted as moved when the main font came before that frame (0.02), though nobody saw it.
+let d2ChatHeight = 0;
 function d2FitChat() {
   const box = document.querySelector(".d2home .d2chat .chatbox");
   if (!box || route.current !== "home") return;
-  const h = Math.max(300, Math.floor((innerHeight - (box.getBoundingClientRect().top + scrollY)) / pageZoom() - 20));
-  box.style.height = h + "px", box.closest(".d2chat").style.setProperty("--home-chat-h", h + "px");
+  d2ChatHeight = Math.max(300, Math.floor((innerHeight - (box.getBoundingClientRect().top + scrollY)) / pageZoom() - 20));
+  box.closest(".d2chat").style.setProperty("--home-chat-h", d2ChatHeight + "px");
 }
 let d2FitWired = !1;
 async function d2HomeExtras(poolOnly = false) {

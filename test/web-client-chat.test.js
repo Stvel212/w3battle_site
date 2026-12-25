@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modules, plain } from './web-client-helpers.js';
+import fs from 'node:fs/promises';
+import { client, modules, plain } from './web-client-helpers.js';
+import { smallDocument } from './small-dom.js';
 
 test('chat polling reconciles removals and sends bounded presence heartbeats', async () => {
   let now = 100000, messages = [{id:1,text:'removed by moderator'}];
@@ -42,6 +44,71 @@ test('the home page drawn once more has the chat it holds at once', async () => 
   assert.deepEqual(shown(), chat, 'before the next answer');
   await answer([{ id: 2 }, { id: 3 }]);
   assert.equal(shown()[0], '2 3 ');
+});
+
+// The chat's part of the home page, just drawn, and a way to say who is here.
+async function whoIsHere(extra) {
+  const page = smallDocument('<div id="app"></div>');
+  page.documentElement.dataset.designDefault = 'classic';
+  const c = await client({ document: page, ...extra }), box = () => page.querySelector('#chusers');
+  page.querySelector('#app').innerHTML = c.run('chatPanel()');
+  return { c, page, box, names: () => box().querySelectorAll('.chside-n').length, here(count, guests) {
+    c.context.on = { users: Array.from({ length: count }, (_, i) => `Name${i}#${1000 + i}`), guests }, c.run('chatOnlineSide(on)'); } };
+}
+
+test('who is here has its place above the chat before the answer, and the same parts for any number of names', async () => {
+  const s = await whoIsHere(), parts = () => s.box().children.map(el => el.getAttribute('class').split(' ').at(-1));
+  assert.equal(s.box().getAttribute('aria-busy'), 'true');
+  assert.deepEqual(parts(), ['chside-h', 'chside-list']);
+  assert.equal(s.box().querySelectorAll('.chside-h .tocome').length, 1, 'a place for the number');
+  for (const count of [0, 1, 60]) {
+    s.here(count, 5);
+    assert.equal(s.box().getAttribute('aria-busy'), null);
+    assert.deepEqual([s.names(), ...parts()], [count, 'chside-h', 'chside-list', 'chside-g']);
+  }
+  // Up to 900 px the list stands above the chat: two lines of a set height whether it waits or not, the names in one row.
+  const sheet = (await fs.readFile(new URL('../web/styles/integration.css', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const [wide, rest] = sheet.split('\n@media (max-width: 900px) {\n  .chwrap { grid-template-columns: 1fr; }\n'), narrow = rest.slice(0, rest.indexOf('\n}\n'));
+  assert.match(wide, /\n\.chside\[aria-busy=true\] \{ display: none; \}/, 'beside the chat it comes with the answer, as ever');
+  assert.match(narrow, /\.chside, \.chside\[aria-busy=true\] \{ order: -1; display: grid; grid-template: [\d.]+rem [\d.]+rem \//);
+  assert.match(narrow, /\.chside-list \{[^}]*overflow: auto hidden;/);
+  assert.doesNotMatch(narrow, /flex-wrap/);
+});
+
+test('the row of names stays where it was moved to when somebody comes or leaves', async () => {
+  const s = await whoIsHere(), row = () => s.box().querySelector('.chside-list');
+  s.here(10, 5), s.here(11, 5);
+  assert.equal(row().scrollLeft, undefined, 'a row nobody moved is let be');
+  row().scrollLeft = 120, row().onscroll();
+  s.here(12, 5);
+  assert.deepEqual([s.names(), row().scrollLeft], [12, 120]);
+});
+
+test('a site without the chat keeps no place for who is here', async () => {
+  const s = await whoIsHere({ fetcher: async () => ({ ok: false, status: 404 }), AbortSignal });
+  await s.c.run('chatPoll()');
+  assert.equal(s.box(), null);
+  assert.equal(s.page.querySelectorAll('#chlist .empty').length, 1);
+});
+
+test('the words beside the title of the chat have their height before they come', async () => {
+  const s = await whoIsHere();
+  assert.notEqual(s.page.querySelector('#chon').innerHTML, '');
+});
+
+test('the home page drawn again has the chat at the height it was fitted to', async () => {
+  const page = smallDocument('<div id="app"></div>'), fitted = {};
+  page.documentElement.dataset.designDefault = 'classic';
+  const c = await client({ document: page, innerHeight: 900, scrollY: 100, getComputedStyle: () => ({ zoom: '1' }) }), shell = () => c.run('d2HomeShell()');
+  assert.doesNotMatch(shell(), /--home-chat-h/, 'nothing is known yet');
+  page.querySelector('#app').innerHTML = shell();
+  page.querySelector('.chatbox').getBoundingClientRect = () => ({ top: 400 });
+  page.querySelector('.d2chat').style.setProperty = (name, value) => { fitted[name] = value; };
+  c.run('d2FitChat()');
+  assert.deepEqual(fitted, { '--home-chat-h': '380px' });
+  assert.match(shell(), /<div class="d2chat" style="--home-chat-h:380px">/);
+  const sheet = await fs.readFile(new URL('../web/styles/style-d2-1.css', import.meta.url), 'utf8');
+  assert.deepEqual(sheet.match(/\.d2chat \.chatbox \{\s*height: [^;]*/g).map((rule) => rule.split('height: ')[1]), ['var(--home-chat-h, 520px)', 'var(--home-chat-h, 460px)']);
 });
 
 test('failed or stalled presence does not block healthy chat messages', async () => {

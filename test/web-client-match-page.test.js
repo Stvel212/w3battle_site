@@ -38,6 +38,8 @@ async function visit({ answers = {}, hold = () => false, as = null, history = {}
     come: address => (waiting.get(address)?.splice(0).forEach(ok => ok()), settle()) };
 }
 const RATING = '/v1/matches/g1', ALONE = '/exports/daily/match/', shows = app => who.every(tag => app.innerHTML.includes(tag.split('#')[0]));
+// What is seen of a rating's change: what stands over the widest numbers, which keep its place.
+const shown = (v, html) => { const [room, end] = [`<span class="mmrcell"><span aria-hidden="true">${v.c.get('changeText')([8000, 888])}</span><span>`, '</span></span>']; assert.ok(html.startsWith(room) && html.endsWith(end), html); return html.slice(room.length, -end.length); };
 // What stands in the places of the late numbers, by player.
 const cells = (html, name) => [...html.matchAll(new RegExp(`<span data-late="${name}">(.*?)</span>(?=</div>|<span class="w3cmmr")`, 'g'))].map(m => m[1]);
 
@@ -51,12 +53,12 @@ test('a game is shown as soon as it has come: neither the history nor its rating
   assert.match(v.app.innerHTML, /id="mlobby">1550</);
   const kept = cells(v.app.innerHTML, 'change');
   assert.equal(kept.length, 4);
-  for (const place of kept) assert.match(place, /^<span class="mmrcell"><span class="num muted"><i class="tocome"/);
+  for (const place of kept) assert.match(shown(v, place), /^<span class="num muted"><i class="tocome"/);
   // The numbers are written into those places, and the page around them is not drawn again.
   const before = v.app.innerHTML;
   await v.come(RATING);
   assert.equal(v.app.innerHTML, before);
-  assert.deepEqual(v.late('change').map(x => x.replace(/<[^>]*>/g, '')), ['1500 → 1512+12', '1501 → 1497−4', '1502 → 1498−4', '1503 → 1499−4']);
+  assert.deepEqual(v.late('change').map(x => shown(v, x).replace(/<[^>]*>/g, '')), ['1500 → 1512+12', '1501 → 1497−4', '1502 → 1498−4', '1503 → 1499−4']);
   // Drawn once more, as the site does when it opens, the page has them from the start, in the same markup, and asks for nothing.
   v.asked.length = 0;
   v.open('/match/g1'), await settle();
@@ -66,10 +68,11 @@ test('a game is shown as soon as it has come: neither the history nor its rating
 
 test('the place of a rating is as wide as its numbers, whatever they are', async () => {
   const v = await visit(), css = await fs.readFile(new URL('../web/styles/style-3.css', import.meta.url), 'utf8');
-  // The bar, the change and the dash of a game that has none are one box, and the style gives it its width.
-  const change = v.c.get('ratingChange'), player = { slot: 0 };
-  for (const rc of [undefined, { 0: [1500, 12] }, {}]) assert.match(change({ status: 'validated' }, player, rc), /^<span class="mmrcell"><span class="num muted">/);
-  assert.match(css, /\.rescell \.mmrcell \{[^}]*min-width: [\d.]+rem;/);
+  // The bar, the change and the dash of a game that has none stand over the same widest numbers, which nobody sees.
+  const change = v.c.get('ratingChange'), player = { slot: 0 }, texts = [undefined, { 0: [1500, 12] }, {}].map(rc => shown(v, change({ status: 'validated' }, player, rc)));
+  assert.deepEqual(texts.map(html => html.replace(/<[^>]*>/g, '')), ['1500 → 1520 +20', '1500 → 1512+12', '—']);
+  assert.match(css, /\.mmrcell > span \{\s*grid-area: 1 \/ 1;/);
+  assert.match(css, /\.mmrcell > \[aria-hidden\] \{\s*visibility: hidden;/);
   assert.match(css, /\.rescell > \[data-late\] \{\s*display: contents;/);
   // A game that is not confirmed says so at once: there is no rating to come.
   assert.doesNotMatch(change({ status: 'pending' }, player, null), /tocome|mmrcell/);
@@ -88,6 +91,13 @@ test('a ladder that is late leaves places for its numbers and does not hold the 
   await v.come('/v1/leaderboard');
   assert.deepEqual(v.late('mmr'), [1700, 1600, 1500, 1400].map(mmr => ` · MMR ${mmr}`));
   assert.equal(v.dom.one('#mlobby').innerHTML, 1550);
+  // A player who is not in the ladder: the place of the number is seen no more, but the column stays as wide as it was.
+  const less = await visit({ hold: path => path === '/v1/leaderboard', answers: { '/v1/leaderboard': { ...ladder, players: ladder.players.slice(0, 3) } } });
+  less.c.context.setTimeout = (done, ms) => { ms === 800 && (enough = done); return 0; };
+  less.open('/match/g1'), await settle(), enough(), await settle();
+  const kept = cells(less.app.innerHTML, 'mmr')[3];
+  await less.come('/v1/leaderboard');
+  assert.equal(less.late('mmr')[3], `<span style="visibility:hidden">${kept}</span>`);
 });
 
 test('a game that is in memory is shown with nothing asked of the history', async () => {

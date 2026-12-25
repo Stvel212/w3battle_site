@@ -276,11 +276,17 @@ footer .links {
   margin-left: auto;
 }
 .mmrcell {
-  display: inline-flex;
+  display: grid;
+}
+.mmrcell > span {
+  grid-area: 1 / 1;
+  display: flex;
   gap: 8px;
   align-items: center;
-  justify-content: flex-end;
   white-space: nowrap;
+}
+.mmrcell > [aria-hidden] {
+  visibility: hidden;
 }
 .arch td {
   vertical-align: middle;
@@ -482,11 +488,6 @@ footer .links {
   display: grid;
   gap: 5px;
   justify-items: start;
-}
-/* As wide as the widest change of a rating: the numbers come after the game, and the columns stay where they are. */
-.rescell .mmrcell {
-  justify-content: flex-start;
-  min-width: 8.2rem;
 }
 .rescell > [data-late] {
   display: contents;

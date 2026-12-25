@@ -218,7 +218,8 @@ pages.matches = async function() {
   };
   rc === undefined && rating.then((change) => late("change", (p) => ratingChange(m, p, change || {})));
   soon && ladders.then(() => {
-    late("mmr", (p) => rosterMmr(m, p)), page.isConnected && ($("#mlobby", page).innerHTML = lobbyText(m));
+    // A player the ladder does not have leaves the place kept for the number, unseen.
+    late("mmr", (p) => rosterMmr(m, p) || `<span style="visibility:hidden">${rosterMmr(m, p, true)}</span>`), page.isConnected && ($("#mlobby", page).innerHTML = lobbyText(m));
   });
 };
 // How long a game that has come waits for the ladders: they come with it as a rule, and a player's flag from them would
@@ -230,12 +231,13 @@ function rosterMmr(m, p, soon) {
   const r = (poolLb(m) || []).find((x) => sameTag(x.tag, p.tag));
   return r ? ` · MMR ${r.mmr}` : soon ? ` · MMR ${toCome("1500")}` : "";
 }
-// What the game did to a player's rating; `rc` is undefined while that is on its way.
+// What the game did to a player's rating; `rc` is undefined while that is on its way. The widest numbers lie under it unseen
+// and keep its place: a width written down held for the font of one design only, and all columns moved when they came.
+const changeText = (v) => `<span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}`;
 function ratingChange(m, p, rc) {
+  if (rc === null) return `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`;
   const v = rc && rc[p.slot];
-  return v ? `<span class="mmrcell"><span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}</span>`
-    : rc === null ? `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`
-    : `<span class="mmrcell"><span class="num muted">${rc ? "—" : toCome("1500 → 1520 +20")}</span></span>`;
+  return `<span class="mmrcell"><span aria-hidden="true">${changeText([8000, 888])}</span><span>${v ? changeText(v) : `<span class="num muted">${rc ? "—" : toCome("1500 → 1520 +20")}</span>`}</span></span>`;
 }
 // The players of a game in a table: place, race, bonuses, aura, ultimate, time alive, result and the rating's change.
 // On the game's page and under a report in the moderation queue (web/modules/47-moderation-01.js).

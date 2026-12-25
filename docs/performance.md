@@ -500,7 +500,8 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   - what is known is drawn at once. The home page emptied its chat until the next answer: on a phone the list of who is
     here, above it, was gone for a moment, and all below moved by 147 px and back (`chatStart()` in
     `web/modules/21-chat-00.js`). The height the chat was fitted to is there at once too (`d2ChatHeight` in
-    `web/modules/39-design2-03.js`).
+    `web/modules/39-design2-03.js`). It is measured without the few pixels by which a page comes up as it opens (`rise`):
+    with them the chat was 4 px too low until the next drawing.
 - **The main font leaves in its place what is being read.** It comes right after that second drawing and gives the lines above
   the window another number: 23 px less in the guide on a phone. Browsers make up for that by themselves (scroll
   anchoring), but not all of them, and none in a frame in which a width counted in letters changes too. `keepSight()` in

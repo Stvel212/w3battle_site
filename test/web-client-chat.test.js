@@ -99,13 +99,17 @@ test('the words beside the title of the chat have their height before they come'
 test('the home page drawn again has the chat at the height it was fitted to', async () => {
   const page = smallDocument('<div id="app"></div>'), fitted = {};
   page.documentElement.dataset.designDefault = 'classic';
-  const c = await client({ document: page, innerHeight: 900, scrollY: 100, getComputedStyle: () => ({ zoom: '1' }) }), shell = () => c.run('d2HomeShell()');
+  let lift = 0;
+  const c = await client({ document: page, innerHeight: 900, scrollY: 100, getComputedStyle: (el) => ({ zoom: '1', transform: lift && el.tagName === 'MAIN' ? `matrix(1, 0, 0, 1, 0, ${lift})` : 'none' }) });
+  const shell = () => c.run('d2HomeShell()');
   assert.doesNotMatch(shell(), /--home-chat-h/, 'nothing is known yet');
   page.querySelector('#app').innerHTML = shell();
-  page.querySelector('.chatbox').getBoundingClientRect = () => ({ top: 400 });
+  page.querySelector('.chatbox').getBoundingClientRect = () => ({ top: 400 + lift });
   page.querySelector('.d2chat').style.setProperty = (name, value) => { fitted[name] = value; };
   c.run('d2FitChat()');
   assert.deepEqual(fitted, { '--home-chat-h': '380px' });
+  lift = 6, c.run('d2FitChat()');
+  assert.deepEqual(fitted, { '--home-chat-h': '380px' }, 'the same while the page still comes up to its place');
   assert.match(shell(), /<div class="d2chat" style="--home-chat-h:380px">/);
   const sheet = await fs.readFile(new URL('../web/styles/style-d2-1.css', import.meta.url), 'utf8');
   assert.deepEqual(sheet.match(/\.d2chat \.chatbox \{\s*height: [^;]*/g).map((rule) => rule.split('height: ')[1]), ['var(--home-chat-h, 520px)', 'var(--home-chat-h, 460px)']);

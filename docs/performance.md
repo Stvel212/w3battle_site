@@ -264,10 +264,12 @@ so a fast connection hides what a slow one shows.
   at once. The history is read only when that answer has no such game: that there is none is said when every day has been
   read. What is not the game's own does not hold its page: the ladders, which have the MMR, are waited for 0.8 s at most,
   the change of the rating not at all. Each has its place in the table from the start, as wide as its widest numbers
-  (`ratingChange()` in `web/modules/30-pages-main-01.js`): a width written down fitted one design's font, and in the
-  other every column moved when the numbers came. A flag can have no such place, for many players have none. If the
-  ladder does not have the player - so it is in one game of eight, in one of two after a month - the flag is asked for
-  before the names are drawn (`countries.ask()`, 0.5 s at most).
+  (`ratingChange()` in `web/modules/30-pages-main-01.js`): a width written down was too small, and every column moved
+  when the numbers came. On a slow line the main font comes after the game, and its numbers are 5 % wider than the
+  stand-in's: the place has the main font's width from the start (`.mmrcell` in `web/styles/style-3.css`), or the
+  columns move by 6-12 px once more. A flag can have no such place, for many players have none. If the ladder does not
+  have the player - so it is in one game of eight, in one of two after a month - the flag is asked for before the names
+  are drawn (`countries.ask()`, 0.5 s at most).
 - **What is shown last is asked for last.** The ladder's races were first asked for beside the tables' own data: 52 KB at
   the high priority every `fetch` has. On a phone at 1.6 Mbit/s the tables' rows came 0.2 s later. The new design's
   script, which the page's own code still asked for at that moment (section 6), came later too, and the page stood

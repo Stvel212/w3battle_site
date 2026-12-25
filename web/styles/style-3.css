@@ -285,8 +285,11 @@ footer .links {
   align-items: center;
   white-space: nowrap;
 }
+/* The widest numbers, unseen, keep the place of a rating's change. The stand-in font has them 5 % narrower than the main
+   one: with this width the place is the main font's from the start, and no column moves when that comes. */
 .mmrcell > [aria-hidden] {
   visibility: hidden;
+  min-width: 8.75em;
 }
 .arch td {
   vertical-align: middle;

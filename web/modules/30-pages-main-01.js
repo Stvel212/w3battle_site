@@ -188,10 +188,11 @@ pages.matches = async function() {
     return;
   }
   // A flag that comes later pushes the name aside. The ladder has its players' flags; a player it does not have - one game
-  // in eight has such a player, of a month ago every second one - is asked for alone, as soon as the game is here.
-  const unknown = m.players.map((p) => p.tag).filter((tag) => !countries.lookup(tag) && !(poolLb(m) || []).some((x) => sameTag(x.tag, tag)));
-  const flags = unknown.length && Promise.race([countries.ask(unknown), new Promise((resolve) => setTimeout(resolve, GAME_FLAGS_WAIT))]);
-  await Promise.race([ladders, enough]), await flags;
+  // in eight has such a player, of a month ago every second one - is asked for alone, as soon as the game is here. That
+  // answer is waited for only when the ladder, come meanwhile or not, leaves somebody without a flag.
+  const strangers = () => m.players.map((p) => p.tag).filter((tag) => !countries.lookup(tag) && !(poolLb(m) || []).some((x) => sameTag(x.tag, tag)));
+  const unknown = strangers(), flags = unknown.length && Promise.race([countries.ask(unknown), new Promise((resolve) => setTimeout(resolve, GAME_FLAGS_WAIT))]);
+  await Promise.race([ladders, enough]), strangers().length && await flags;
   // Whether the staff annulled a void game is known before it is shown: only then its panel stands above the table.
   m.status === "void" && await annulled;
   // The rating is not waited for: until it has come (undefined) its numbers keep their places.
@@ -235,7 +236,7 @@ function rosterMmr(m, p, soon) {
   return r ? ` · MMR ${r.mmr}` : soon ? ` · MMR ${toCome("1500")}` : "";
 }
 // What the game did to a player's rating; `rc` is undefined while that is on its way. The widest numbers lie under it unseen
-// and keep its place: a width written down held for the font of one design only, and all columns moved when they came.
+// and keep its place: a width written down was too small for them, and all columns moved when they came.
 const changeText = (v) => `<span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}`;
 function ratingChange(m, p, rc) {
   if (rc === null) return `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`;

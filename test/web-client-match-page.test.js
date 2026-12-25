@@ -72,7 +72,8 @@ test('the place of a rating is as wide as its numbers, whatever they are', async
   const change = v.c.get('ratingChange'), player = { slot: 0 }, texts = [undefined, { 0: [1500, 12] }, {}].map(rc => shown(v, change({ status: 'validated' }, player, rc)));
   assert.deepEqual(texts.map(html => html.replace(/<[^>]*>/g, '')), ['1500 → 1520 +20', '1500 → 1512+12', '—']);
   assert.match(css, /\.mmrcell > span \{\s*grid-area: 1 \/ 1;/);
-  assert.match(css, /\.mmrcell > \[aria-hidden\] \{\s*visibility: hidden;/);
+  // The width is what the main font needs for them: the stand-in's numbers are narrower, and the columns moved when it left.
+  assert.match(css, /\.mmrcell > \[aria-hidden\] \{\s*visibility: hidden;\s*min-width: 8\.75em;/);
   assert.match(css, /\.rescell > \[data-late\] \{\s*display: contents;/);
   // A game that is not confirmed says so at once: there is no rating to come.
   assert.doesNotMatch(change({ status: 'pending' }, player, null), /tocome|mmrcell/);
@@ -121,6 +122,15 @@ test('the flags of players the ladder does not have are there before their names
   const late = await slow();
   late.limits.find(([ms]) => ms === 500)[1](), await settle();
   assert.ok(shows(late.app) && !late.app.innerHTML.includes(flag('pl')));
+  // The ladder comes after the game and has all four: the answer about them alone, asked for meanwhile, is not waited for.
+  const known = { ...ladder, players: ladder.players.map(p => ({ ...p, country_code: 'FR' })) };
+  const after = await visit({ hold: path => path === '/community/players' || path === '/v1/leaderboard', answers: { '/v1/leaderboard': known } });
+  after.c.context.setTimeout = () => 0;
+  after.open('/match/g1'), await settle();
+  assert.match(after.app.innerHTML, /class="loading"/);
+  assert.equal(after.asks('/community/players').length, 1);
+  await after.come('/v1/leaderboard');
+  assert.ok(shows(after.app) && after.app.innerHTML.split(flag('fr')).length > 4);
 });
 
 test('a game that is in memory is shown with nothing asked of the history', async () => {

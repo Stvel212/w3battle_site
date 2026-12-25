@@ -37,13 +37,13 @@ class Node {
   detach(node) {
     const { ownerDocument: page } = this;
     if (node instanceof Node && node.contains(page.focused) && page.focused !== page.body) page.focused = page.body;
-    this.childNodes = this.childNodes.filter(child => child !== node), node.parentNode = null;
+    page.changes++, this.childNodes = this.childNodes.filter(child => child !== node), node.parentNode = null;
   }
   remove() { this.parentNode?.detach(this); }
   replaceChildren(...nodes) { [...this.childNodes].forEach(node => this.detach(node)), this.append(...nodes); }
   append(...nodes) { nodes.forEach(node => this.insertBefore(node, null)); }
   insertBefore(node, next) {
-    node.parentNode?.detach(node), node.parentNode = this;
+    node.parentNode?.detach(node), node.parentNode = this, this.ownerDocument.changes++;
     this.childNodes.splice(next ? this.childNodes.indexOf(next) : this.childNodes.length, 0, node);
     return node;
   }
@@ -110,9 +110,9 @@ function simple(node, part) {
     return own !== null && (!sign || (sign === '=' ? own === value : own.startsWith(value)));
   });
 }
-// `html`: what stands in the body.
+// `html`: what stands in the body. `changes` counts what was put in or taken out since, for the tests' MutationObserver.
 export function smallDocument(html = '') {
-  const page = { heard: {}, hidden: false, createElement: tag => new Node(page, tag), addEventListener: Node.prototype.addEventListener,
+  const page = { heard: {}, hidden: false, changes: 0, createElement: tag => new Node(page, tag), addEventListener: Node.prototype.addEventListener,
     getElementById: id => page.querySelector('#' + id), querySelector: selector => page.querySelectorAll(selector)[0] ?? null,
     querySelectorAll: selector => page.documentElement.querySelectorAll(selector), get activeElement() { return page.focused; } };
   page.documentElement = new Node(page, 'html'), page.body = new Node(page, 'body');

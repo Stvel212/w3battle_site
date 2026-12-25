@@ -127,8 +127,11 @@ async function chatPoll(scroll) {
     CH.polling = false;
   }
 }
+// Drawn once more, the home page has the chat it holds in the same frame. Emptied until the next answer, the chat blinked at
+// every opening, and on a phone the list of who is here, above the chat in the classic design, was gone for a moment: all
+// below it moved up and down again by 147 px.
 function chatStart() {
-  clearInterval(CH.timer), CH.last = 0, CH.msgs = [], chatForm(), chatPoll(!0), CH.timer = setInterval(() => {
+  clearInterval(CH.timer), chatForm(), CH.online && chatRender(!0), chatPoll(!0), CH.timer = setInterval(() => {
     if (route.current !== "home") {
       clearInterval(CH.timer);
       return;

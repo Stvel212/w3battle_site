@@ -167,6 +167,11 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **An `<input>` without a width of its own changes it with the font.** The browser counts it from the font's measures:
   a field for MMR on the statistics was 80 px wide in the stand-in and 63 px in the main font, and its row broke in
   three lines, then in two. Write the width down (`.smmr input`).
+- **A width counted in letters changes with the font as well.** `1ch` is as wide as a nought: 0.54em in the main font and
+  0.506em in its stand-in. The guide, `70ch` wide, stood 7% narrower until the font came; then most of its paragraphs were
+  broken into lines anew, and whoever had scrolled down saw the text go up by 54-70 px (CLS 0.09-0.15 on a computer, until
+  December 2026; 0.0003 now). A text of more than a line or two gets its width in `em` (`.prose` in
+  `web/styles/style-1.css`).
 - **The headings' Cyrillic letters are asked for before the code draws the page.** The old design sets its headings in
   Friz Quadrata, with the Cyrillic in a file of its own, and a browser asks for a font only when some text needs it. The
   site's name in the header asks for the Latin file; the Cyrillic one was asked for by the first heading the code drew,
@@ -452,6 +457,27 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   (`mobileNavDraw()` in `web/modules/39-design2-08.js`); the list stays the same element, so it does not come in once
   more (`hostPanelAnew()` in `web/modules/39-design2-10-bots.js`); the window of who plays goes over to the counter drawn
   anew. To check anything that opens over the page: open it 0.3, 0.6 and 1 s after the address was opened, and wait 3 s.
+- **A page drawn a second time stays where the visitor has scrolled it.** Every drawing began by taking the page to its top,
+  the second one too, and whoever had begun to read stood at the title again. With the start's answers 1.2 s late `/`,
+  `/ladder`, `/races`, `/guide`, `/stats` and `/map` all did it on a phone. Between the two drawings there are 0.1-0.3 s at
+  1.6 Mbit/s and 0.5-0.8 s at 0.4 Mbit/s, on a phone's processor. Not to scroll is only half of the cure: new markup is low
+  until its data is in it, and the browser takes whoever stands below the new end up to it. So `route()` keeps the page as
+  high as it was (`holdPage()` in `web/modules/99-boot-00.js`, a `min-height` of `#app`), and `heldPage()` lets the height
+  go where nobody sees it: when the page is as high again by itself, or, when it has ended lower, down to the window's
+  lower edge, and on as the visitor scrolls up. A change of the language goes the same way. What it asks of a page:
+  - its function returns its promise, and a part that still waits says so (`loadingBox()`, `aria-busy`), or the page counts
+    as ended while it is low;
+  - no drawing calls `scrollTo`, and a link to a part of a page (`/balance#p123`) goes there when the part is drawn;
+  - what is known is drawn at once. The home page emptied its chat until the next answer: on a phone the list of who is
+    here, above it, was gone for a moment, and all below moved by 147 px and back (`chatStart()` in
+    `web/modules/21-chat-00.js`).
+- **The main font leaves in its place what is being read.** It comes right after that second drawing and gives the lines above
+  the window another number: 23 px less in the guide on a phone. Browsers make up for that by themselves (scroll
+  anchoring), but not all of them, and none in a frame in which a width counted in letters changes too. `keepSight()` in
+  `web/modules/00-font-loading.js` puts the block in the middle of the window back; the two do not add up. To check both
+  rules: hold `/chat/users` back by a second, turn the wheel before the page is drawn again, and watch a line of the text,
+  not the scroll's number. Then once more with the language pack 2-3 s late, and from the very end of the page: the footer
+  stays too.
 - **The page is now shown as soon as it is drawn, as in the old design**, and what its data and the main font do to it is
   counted on a slow line too: the empty screen used to hide it. Of 18 pages two had something to hide. The guide's long
   text gets its main font (CLS 0.002, section 1). On `/lab/changelog/` the list was written into the box of the loading

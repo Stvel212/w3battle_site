@@ -6,7 +6,7 @@ import { client, modules, settle } from './web-client-helpers.js';
 test('the main font is named once, when all of its files are here', async () => {
   const open=async (lang,{design='classic',wide=true,fonts=true,held=null}={})=>{
     const page={held,root:{dataset:{fonts:'wait'},classList:{contains:name=>name==='new-design'&&design==='new'}},files:[]};
-    const code=await modules(['00-font-loading.js'],{lang,store:{get:()=>page.held,set:(_,value)=>{page.held=value;}},matchMedia:()=>({matches:wide}),setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
+    const code=await modules(['00-font-loading.js'],{lang,store:{get:()=>page.held,set:(_,value)=>{page.held=value;}},matchMedia:()=>({matches:wide}),scrollY:0,setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
       document:{documentElement:page.root,
         fonts:fonts&&{load:(font,text)=>new Promise((come,fail)=>page.files.push({font,text,come,fail}))}}});
     page.before=page.files.length;code.get('mainFont')();return page;

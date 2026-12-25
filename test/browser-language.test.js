@@ -182,7 +182,7 @@ test("drawing the page again for a pack that arrived late saves nothing: the lan
     localStorage: { getItem: key => values.get(key) ?? null, setItem(key, value) { values.set(key, value); } },
     app: { style: {}, offsetHeight: 10, querySelectorAll: () => [], querySelector: () => null, contains: () => false },
     document: { documentElement: { classList } }, location: { pathname: '/' }, scrollX: 0, scrollY: 0,
-    shell: () => drawn.push('shell'), route: Object.assign(async () => { drawn.push('route'); }, {}), startAnswers: { give: more => given.push([more, drawn.length]) } });
+    holdPage() {}, shell: () => drawn.push('shell'), route: Object.assign(async () => { drawn.push('route'); }, {}), startAnswers: { give: more => given.push([more, drawn.length]) } });
   assert.equal(page.get('lang'), 'de');
   await page.run("langSet('de', true)");
   assert.deepEqual(drawn, ['shell', 'route'], 'the page is drawn again');

@@ -121,7 +121,7 @@ test('a change of language puts back what was typed, and nothing of a field that
     localStorage: { getItem: () => null, setItem() {} }, Event: class { },
     app: { style: {}, offsetHeight: 10, querySelectorAll: (q) => q === 'form' ? [] : shown, querySelector: () => null, contains: (el) => shown.includes(el) },
     document: { documentElement: { classList: { add() {}, remove() {} } }, getElementById: (id) => shown.find((el) => el.id === id) ?? null },
-    location: { pathname: '/stats' }, scrollX: 0, scrollY: 0, startAnswers: { give() {} }, shell() {}, route: Object.assign(async () => { shown = filled; }, {}) });
+    location: { pathname: '/stats' }, scrollX: 0, scrollY: 0, startAnswers: { give() {} }, holdPage() {}, shell() {}, route: Object.assign(async () => { shown = filled; }, {}) });
   await page.run("langSet('de', true)");
   assert.deepEqual(filled.map((el) => el.value), ['1.59c', '1400', '']);
   assert.deepEqual(filled.map((el) => el.told), [0, 1, 0], 'and the page is told of what was put back alone');

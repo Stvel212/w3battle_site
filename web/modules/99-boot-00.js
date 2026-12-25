@@ -79,12 +79,38 @@ function route(options = {}) {
   app.classList.toggle("drawn-again", !!(options.still && standing));
   route.current = p, MS.onUpdate = null, markNav();document.documentElement.setAttribute('data-page',p);if(!options.preserveScroll&&!options.still&&!homeCarried()&&app.animate&&!reducedMotion())app.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});
   const titles = { store: t("nav.store"), members: t("nav.members"), tree: t("nav.tree"), ladder: t("nav.ladder"), matches: t("nav.matches"), match: t("nav.matches"), player: rest[0] || "", races: t("nav.races"), race: rest[0] && G.races[rest[0]] ? codeName(rest[0]) : t("nav.races"), stats: t("nav.stats"), guide: t("nav.guide"), me: t("nav.me"), forum: t("nav.forum"), admin: t("adm.title"), tournaments: t("nav.tournaments"), tournament: t("nav.tournaments"), lab: rest[0] === "stats" ? t("nav.labstats") : t("nav.lab"), tiers: t("nav.tiers"), builds: t("nav.builds"), balance: t("nav.balance"), map: t("nav.map"), prices: t("nav.prices"), moderation: t("nav.moderation") };
-  document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`, (!options.preserveScroll && window.scrollTo(0, 0));
+  document.title = p === "home" ? "W3Battle — Survival Chaos Reborn" : `${titles[p]} — W3Battle`;
+  if (again && standing) holdPage();
+  else holdHeight(0), options.preserveScroll || window.scrollTo(0, 0);
   return Promise.resolve(pages[p](...rest)).catch(() => {
     // A page that was left fails when its data comes, for its elements are gone. The page opened after it may have the same
     // name (/lab/stats and /lab/race/gnoll), so the drawings are compared: the last one alone shows its failure.
     if (route.generation === drawing) app.innerHTML = '<div class="wrap"><main class="page">' + errorBox() + '</main></div>';
+  }).then(() => {
+    if (route.generation === drawing) held.over = !0, requestAnimationFrame(heldPage);
   });
+}
+// A page that is drawn once more stays where its visitor has scrolled it. Its new markup is low until the data is in it,
+// and a browser takes whoever stands below the new end up to it: so the page keeps the height it had. The height is let go
+// where nobody sees it. While the page waits, that is when it is as high again by itself. When it has ended lower, down to
+// the lower edge of the window, and on as the visitor scrolls up: a footer in sight stays where it is.
+// It has ended when its function has and no part of it says that it waits (loadingBox(), aria-busy); the chat waits on its own.
+const held = { height: 0, over: !1 };
+function holdPage() {
+  held.over = !1, holdHeight(app.offsetHeight);
+}
+function holdHeight(height) {
+  held.height = height, app.style.minHeight = height ? height + "px" : "";
+}
+function heldPage() {
+  if (!held.height) return;
+  // The classic design is drawn at a scale, and only heights in the page's own pixels can be given back to it.
+  const { top, height } = app.getBoundingClientRect(), scale = height / app.offsetHeight, own = (Math.max(...Array.from(app.children, (part) => part.getBoundingClientRect().bottom)) - top) / scale;
+  const above = -top / scale, below = Math.ceil(above + innerHeight / scale);
+  const over = held.over && !Array.from(app.querySelectorAll(".loading,[aria-busy=true]")).some((part) => !part.closest(".chat"));
+  // Of a page that has ended above the window nothing is left to see there: the browser takes the visitor to its end.
+  if (own > held.height - 1 || over && (own >= below || own <= above)) holdHeight(0);
+  else if (over && below < held.height) holdHeight(below);
 }
 route.current = "home", document.addEventListener("click", (e) => {
   const tr = e.target.closest("tr[data-go]");
@@ -121,9 +147,9 @@ const languageHold = languageAtStart();
 let hydRaf = 0;
 new MutationObserver(() => {
   hydRaf || (hydRaf = requestAnimationFrame(() => {
-    hydRaf = 0, hydrate(app), countries.hydrate(document), nfxWatch(document);
+    hydRaf = 0, hydrate(app), countries.hydrate(document), nfxWatch(document), heldPage();
   }));
-}).observe(document.body, { childList: !0, subtree: !0 }), setInterval(() => {
+}).observe(document.body, { childList: !0, subtree: !0 }), window.addEventListener("scroll", heldPage, { passive: !0 }), setInterval(() => {
   if (loadReplays(), !document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
     // The match history is read for the matches page only: the home page shows nothing of it.
     if (route.current === "matches") {

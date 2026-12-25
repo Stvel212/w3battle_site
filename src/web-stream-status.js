@@ -1,4 +1,5 @@
 import { execute, DEFAULT_GAME } from './web-common.js';
+import { forget, shared } from './edge-cache.js';
 
 const CACHE_MS = 90000;
 // The last answer stays in use this long while a newer one is being asked for or cannot be had. Streams last for hours,
@@ -118,9 +119,24 @@ async function previewStatus(ctx, base) {
   return { streams: all, twitch: false, source: 'preview', unknown: all.some(s => s.unknown), checkedAt: ctx.now };
 }
 
+// The channels alone, when nothing is known of their streams.
+const directory = list => ({ streams: list.map(s => ({ ...s, live: false, unknown: true })),
+  twitch: false, source: 'directory', unknown: true });
+
+// What the home page is drawn with (src/web-page.js), as text: the streamers and what was last learned of them, however
+// long ago, with the moment it was learned. Twitch is never asked for it and nothing is written, so a page never waits for
+// either: two rows are read, once in half a minute for all the visitors of a data centre.
+const pageKey = game => '/streams/known?game=' + game;
+export const streamsForPage = (db, game, ctx) => shared(pageKey(game), 30, async () => {
+  const row = await db.prepare(`SELECT l.data AS list,l.revision,s.data AS said,s.list_revision FROM web_stream_lists l
+    LEFT JOIN web_stream_status s ON s.game_id=l.game_id WHERE l.game_id=?`).bind(game).first();
+  // What was learned of an older list is not true of this one.
+  return row?.said && row.list_revision === row.revision ? row.said : JSON.stringify(directory(row ? JSON.parse(row.list) : []));
+}, ctx);
+export const forgetStreamsForPage = game => forget(pageKey(game));
+
 export async function streamStatus(ctx, row) {
-  const fallback = { streams: row.data.map(s => ({ ...s, live: false, unknown: true })),
-    twitch: false, source: 'directory', unknown: true };
+  const fallback = directory(row.data);
   const keys = !!(ctx.env.TWITCH_CLIENT_ID && ctx.env.TWITCH_CLIENT_SECRET);
   if (!keys && !row.data.some(s => s.platform === 'twitch')) return fallback;
   const cached = await ctx.db.prepare('SELECT * FROM web_stream_status WHERE game_id=?').bind(ctx.game).first();

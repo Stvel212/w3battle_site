@@ -27,7 +27,7 @@ async function data(directory) {
 export async function client(extra = {}) {
   // This minimal DOM harness exercises the classic client; modern bootstrap has dedicated tests.
   const node = { innerHTML: '', hidden: false, dataset: {designDefault:'classic'}, style: {}, isConnected: true,
-    setAttribute() {}, removeAttribute() {}, classList: {toggle() {}, add() {}, remove() {}},
+    setAttribute() {}, removeAttribute() {}, classList: {toggle() {}, add() {}, remove() {}, contains: () => false},
     querySelectorAll: () => [], addEventListener() {} };
   const document = { querySelector: () => node, querySelectorAll: () => [], addEventListener() {},
     documentElement: node, body: node, hidden: false };

@@ -207,8 +207,23 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   11 px lower for it, everything fitted, and the bar went. On windows from 1200 to 1920 px it came or went at each
   layout of the panel, so also when the main font arrived, and the list jumped by 8 px. Now only the list and the line
   under it scroll (`.strmore` in `web/styles/integration.css`), and six streamers with a stream on fit without a bar.
-- **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03
-  at some window sizes). A new block in that row must not make it worse.
+- **The streamers' panel stands in its whole height from the first frame, and what is learned later is fitted into it.** The
+  home page was drawn with a loading sign in the panel and then asked who the streamers were. With the answer the panel grew
+  from 79-109 px to 173-726, and the chat, the tables and the news under it went down: by 128-175 px on a phone, by up to
+  315 px on a tablet (CLS up to 0.07 at every opening; until December 2026). Two things decide how high it is, the number of
+  the streamers and whether a stream is on, and the page cannot guess either. So the server writes them into the page, as it
+  last learned them (`data-streams`: `streamsSaid()` in `src/web-page.js`, `strPanel()` in `web/modules/40-streams-02.js`).
+  That is two rows of the database, read once in half a minute for all the visitors of a data centre, never a question to
+  Twitch, and the page waits 150 ms for it at most. What was learned more than ten minutes ago is not said, only its places
+  are kept.
+  - *An answer that comes by itself never changes the height.* The stage has one of two boxes, the player's 16:9 or the low one
+    of a card (`strHigh()`), and keeps it: a stream that has begun is told of in the low card, with the button that plays
+    it, one that has ended in the high box, and a list of another length scrolls in the box of the last one. The visitor's
+    press gives the stage the box it needs. Beside the title, in windows of 1001-1950 px of the old design, the player's box is
+    there always: it is only 40 px higher than the card, and the list stays where it is whoever is chosen.
+  - *The low card has one height for all it may come to say*: the other words lie under the ones shown, unseen (`.strsay`).
+  - *A page that was told nothing* (opened by a click on another page of the site, or the database was late) keeps the room of
+    the low card and of six rows (`STR_ROWS`). With many more streamers than that, or far fewer, change the number.
 
 Check a change at 412, 800, 1366 and 1920 px wide, by opening the page directly (not only by a click in the
 menu), and once with the network slowed. Shifts within half a second of a click are not counted by browsers,

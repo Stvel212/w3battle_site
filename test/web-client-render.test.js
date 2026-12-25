@@ -127,6 +127,8 @@ test('unverified stream platforms remain unknown beside verified Twitch status',
 test("a live stream is played once the visitor has done something on the page, and at its button before that", async () => {
   const c=await client();
   c.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true,viewers:7,title:"Game",thumb:"https://static-cdn.jtvnw.net/previews-ttv/live_user_one-640x360.jpg"},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
+  // The stage has the player's box, as the page was drawn with it (strPanel).
+  c.run('STR.high=!0');
   const box={innerHTML:'',querySelector:()=>null};
   await c.get('streamsPanel')(box);
   assert.doesNotMatch(box.innerHTML,/<iframe/,'the page opens without the player');
@@ -140,7 +142,8 @@ test("a live stream is played once the visitor has done something on the page, a
   // so a first tap on one of them is not lost.
   const acted=await client();
   acted.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
-  const stage={innerHTML:''},drawn={innerHTML:'',querySelector:selector=>selector==='.strstage'?stage:null};
+  acted.run('STR.high=!0');
+  const stage={innerHTML:'',classList:{toggle(){}}},drawn={innerHTML:'',querySelector:selector=>drawn.innerHTML&&selector==='.strstage'?stage:null};
   await acted.get('streamsPanel')(drawn);
   const before=drawn.innerHTML;
   acted.run('STR.awake=!0');
@@ -150,6 +153,7 @@ test("a live stream is played once the visitor has done something on the page, a
   // Before any action its button plays it; a channel that is not live waits for its own button, as before.
   const quiet=await client();
   quiet.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
+  quiet.run('STR.high=!0');
   await quiet.get('streamsPanel')(box);
   assert.doesNotMatch(box.innerHTML,/<iframe/);
   quiet.run('STR.play="twitch:one"');
@@ -165,14 +169,18 @@ test("a live stream is played once the visitor has done something on the page, a
 // panel is written anew: `panels` and `cards` count how often each was written.
 async function streamers() {
   const asked=[],made={asked};
-  const element=count=>{let html='';return {get innerHTML(){return html;},set innerHTML(value){html=value;made[count]=(made[count]||0)+1;}};};
+  const element=count=>{let html='';return {classList:{toggle(){}},children:['one','two'],get innerHTML(){return html;},set innerHTML(value){html=value;made[count]=(made[count]||0)+1;}};};
   made.box=()=>{const box=element('panels'),card=element('cards'),list=element('lists');
     return Object.defineProperties({isConnected:true,card,list,querySelectorAll:()=>[],querySelector:selector=>box.innerHTML&&{'.strstage':card,'.strlist':list}[selector]||null},
       {innerHTML:{get:()=>box.innerHTML,set:value=>{box.innerHTML=value;}}});};
-  const c=await client({setInterval:(run,ms)=>{if(ms===90000)made.poll=run,made.polls=(made.polls||0)+1;return 1;},fetcher:url=>/\/streams\/list/.test(url)
+  // On a computer the stage has the player's box whatever it shows.
+  const c=await client({matchMedia:query=>({matches:/min-width: 1001px/.test(query),addEventListener(){}}),setInterval:(run,ms)=>{if(ms===90000)made.poll=run,made.polls=(made.polls||0)+1;return 1;},fetcher:url=>/\/streams\/list/.test(url)
     ?new Promise(resolve=>asked.push(answer=>resolve({ok:true,status:200,json:async()=>answer})))
     :Promise.resolve({ok:false,status:503,json:async()=>({})})});
-  made.c=c,made.draw=c.get('streamsPanel'),made.t=c.get('t');
+  // The page is drawn with the panel in it, and then the panel is brought up to date.
+  made.c=c,made.draw=(box,...rest)=>{box.innerHTML||=c.get('strPanel')();return c.get('streamsPanel')(box,...rest);},made.t=c.get('t');
+  // What the card says. The words that only keep the place for it are not read out (aria-hidden).
+  made.says=part=>/<span class="str(?:title|live)">([^<]*)</.exec(part.innerHTML)[1];
   made.answer=async(live,unknown=false)=>{asked.at(-1)({unknown,streams:[{platform:'twitch',channel:'one',url:'https://www.twitch.tv/one',live,unknown},
     {platform:'twitch',channel:'two',url:'https://www.twitch.tv/two',live:false,unknown}]});await settle();};
   return made;
@@ -182,7 +190,7 @@ test('the list of the streamers scrolls, and never the picture of the stream wit
   // A scroll bar beside the 16:9 picture makes it lower. Then all fits without the bar, and at every layout it came or went.
   const s=await streamers(),box=s.box();
   s.draw(box);await settle();await s.answer(true);
-  assert.match(box.innerHTML,/^<div class="strstage"><div class="strplayer strcover on strwait"[^]*<\/div>\s*<div class="strmore"><div class="strlist">[^]*<\/div><p class="muted small strjoin">[^<]+<\/p><\/div>$/);
+  assert.match(s.c.get('strPanel')(),/^<div class="strstage strhigh"><div class="strplayer strcover on strwait"[^]*<\/div>\s*<div class="strmore"><div class="strlist">[^]*<\/div><p class="muted small strjoin">[^<]+<\/p><\/div>$/);
   const styles=await fs.readFile(new URL('../web/styles/integration.css',import.meta.url),'utf8');
   const rule=name=>styles.match(new RegExp('html\\.d2:not\\(\\.new-design\\) \\.d2hero \\.'+name+' \\{([^}]*)\\}'))[1];
   assert.match(rule('strpanel'),/ overflow: hidden;/);
@@ -210,8 +218,8 @@ test('a page that is opened asks for the streamers once, though it is drawn twic
   await settle();
   assert.equal(s.asked.length,1);
   await s.answer(true);
-  assert.equal(first.innerHTML,'');
-  assert.match(second.innerHTML,/strwait/);
+  assert.equal(first.card.innerHTML,'');
+  assert.match(second.card.innerHTML,/strwait/);
   // The poll asks anew, also when the question before it is still without an answer.
   s.poll();await settle();
   assert.equal(s.asked.length,2);
@@ -222,9 +230,9 @@ test('a page that is opened asks for the streamers once, though it is drawn twic
 test('the card of the chosen streamer says what the last answer says, and only a known end stops a stream that plays', async () => {
   const s=await streamers(),box=s.box(),poll=async(...answer)=>{s.poll();await settle();await s.answer(...answer);};
   s.draw(box);await settle();await s.answer(false,true);
-  assert.ok(box.innerHTML.includes(s.t('str.unknownLead')));
+  assert.equal(s.says(box.card),s.t('str.unknownLead'));
   await poll(false);
-  assert.ok(box.card.innerHTML.includes(s.t('str.offlineLead')),'the visitor has done nothing, and the card is right all the same');
+  assert.equal(s.says(box.card),s.t('str.offlineLead'),'the visitor has done nothing, and the card is right all the same');
   assert.ok(box.list.innerHTML.includes(s.t('str.offline')));
   await poll(true);
   assert.match(box.card.innerHTML,/strcover on strwait/);
@@ -237,7 +245,7 @@ test('the card of the chosen streamer says what the last answer says, and only a
   assert.equal(s.cards,cards,'the player is the element it was');
   assert.ok(box.list.innerHTML.includes(s.t('str.unknown')),'while the list says that the state is not known');
   await poll(false);
-  assert.ok(box.card.innerHTML.includes(s.t('str.offlineLead')));
+  assert.equal(s.says(box.card),s.t('str.offlineLead'));
   assert.equal(s.panels,1,'the list keeps its place: the panel is written once');
 });
 
@@ -245,11 +253,11 @@ test('a streamer pressed in the list is drawn at once, from the answer the list 
   const s=await streamers(),box=s.box(),rows=['one','two'].map(channel=>({dataset:{strsel:'twitch:'+channel}}));
   box.querySelectorAll=selector=>selector==='[data-strsel]'?rows:[];
   s.draw(box);await settle();await s.answer(true);
-  assert.match(box.innerHTML,/^<div class="strstage"><div class="strplayer strcover on strwait"/);
-  // Older than a minute, the list was asked for first. The new design opens the stage at the press: it had the stream of "one" in it.
-  s.c.run('STR.at-=70000');
+  assert.match(box.card.innerHTML,/^<div class="strplayer strcover on strwait"/);
+  // Older than a minute and a half, the list was asked for first. The new design opens the stage at the press: it had the stream of "one" in it.
+  s.c.run('STR.at-=95000');
   rows[1].onclick();
-  assert.ok(box.card.innerHTML.includes('<b>two</b>')&&box.card.innerHTML.includes(s.t('str.offlineLead')));
+  assert.ok(box.card.innerHTML.includes('<b>two</b>')&&s.says(box.card)===s.t('str.offlineLead'));
   assert.match(box.list.innerHTML,/<div class="strrow cur">[^]*twitch:two/);
   await settle();
   assert.equal(s.panels,1,'what scrolls is the element it was, so the list stays where the visitor has it');

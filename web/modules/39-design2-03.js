@@ -16,7 +16,7 @@ function d2ModernHomeShell() {
           ${window.W3_NEW_DESIGN?'<img class="newyear-hero-character" src="/assets/home/newyear-archer-972-v1.webp" srcset="/assets/home/newyear-archer-450-v1.webp 450w,/assets/home/newyear-archer-648-v1.webp 648w,/assets/home/newyear-archer-972-v1.webp 972w" sizes="(max-width:760px) 324px,(max-width:1150px) 39vw,447px" alt="" width="972" height="810" decoding="async">':''}
         </div>
         ${communityTreeBanner()}
-        <section class="d2streams" aria-label="${t("str.title")}"><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
+        <section class="d2streams" aria-label="${t("str.title")}"><div class="panel strpanel" id="h-streams">${strPanel()}</div></section>
       </div>
     </section>
     <div class="wrap"><main class="page d2home">
@@ -48,10 +48,7 @@ async function d2HomeExtras(poolOnly = false) {
   }
  if(!poolOnly){
   communityTreeBannerLoad();
-  app.querySelectorAll("[data-pal]").forEach((b) => b.onclick = () => palette()), streamsPanel($("#h-streams")).catch(() => {
-    const b = $("#h-streams");
-    b && (b.innerHTML = errorBox());
-  });
+  app.querySelectorAll("[data-pal]").forEach((b) => b.onclick = () => palette()), streamsPanel($("#h-streams"));
   }
   try {
     await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);

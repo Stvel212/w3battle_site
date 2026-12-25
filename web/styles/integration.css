@@ -621,6 +621,16 @@ html.d2 .strcover:not(.strwait) .strcov-in { grid-template-columns: auto minmax(
 html.d2 .strcover:not(.strwait) .strava.big { width: 48px; height: 48px; }
 html.d2 .strcover:not(.strwait) .strcov-t b { font-size: 1.1rem; }
 html.d2 .strcover:not(.strwait) .strbtns { grid-column: 1 / -1; justify-self: stretch; justify-content: flex-start; }
+/* What an answer brings by itself is fitted into the box the stage is shown with (web/modules/40-streams-02.js): a card may
+   stand in the player's box, and the low one has one height whatever it says, for all that it may come to say lies in its
+   place unseen. */
+.strhigh > .strcover { aspect-ratio: 16 / 9; }
+html.d2 .strhigh > .strcover:not(.strwait) .strcov-in { align-content: center; }
+.strsay { display: grid; }
+.strsay > * { grid-area: 1 / 1; }
+.strsay > [aria-hidden] { visibility: hidden; }
+.strsay > .strlive { line-height: 1.4; }
+.strbtns { min-height: 40px; }
 html.d2 .d2home #h-streams .strlist { max-height: 156px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 html.d2 .d2home #h-streams .strsel { padding: 5px 8px; gap: 8px; }
 html.d2 .d2home #h-streams .strava { width: 30px; height: 30px; font-size: 1rem; }

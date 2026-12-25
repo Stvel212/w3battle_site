@@ -7,6 +7,7 @@ const askStreams = () => STR.loading ||= getJSON('/streams/list', { cache: 'no-s
   STR.at = Date.now();
   return data;
 }).finally(() => { STR.loading = null; });
-async function loadStreams() {
-  return STR.data && Date.now() - STR.at < 60000 ? STR.data : askStreams();
+// The server itself keeps an answer for 90 seconds (src/web-stream-status.js): asked sooner it says the same.
+async function loadStreams(anew) {
+  return !anew && STR.data && Date.now() - STR.at < 90000 ? STR.data : askStreams();
 }

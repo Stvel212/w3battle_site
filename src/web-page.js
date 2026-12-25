@@ -1,5 +1,7 @@
 import { security, digest } from './http.js';
 import { accountOf } from './web-auth.js';
+import { streamsForPage } from './web-stream-status.js';
+import { gameFromSearch } from '../web/game-context.js';
 
 // Besides the site's own scripts, one more is let through: Cloudflare Web Analytics' (beacon.min.js), which
 // Cloudflare puts into every page it serves for this zone. Refused, it was an error in every visitor's console
@@ -24,9 +26,31 @@ const drawsNewDesign = (request, scope) => {
 
 const attribute = value => value.replace(/[&"<>]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]);
 
-export async function webPage(request, env) {
+// The home page is drawn with the streamers in it at once (web/modules/40-streams-02.js): asked for by the page's code they
+// came after everything was drawn, and what stands below them went down, by up to 315 px. So the page says who they are and
+// what was last learned of them, and how long ago that was, in milliseconds. A page that nobody has opened in this data
+// centre for half a minute waits for the database, but no longer than this; then, and when it fails, the page says nothing.
+const STREAMS_WAIT = 150;
+async function streamsSaid(request, env, ctx) {
+  let late;
+  try {
+    const text = await Promise.race([streamsForPage(env.DB, gameFromSearch(new URL(request.url).search), ctx),
+      new Promise(done => { late = setTimeout(done, STREAMS_WAIT); })]);
+    if (!text) return '';
+    const { streams, unknown, checkedAt } = JSON.parse(text);
+    return JSON.stringify({ streams, unknown, age: checkedAt ? Math.max(0, Date.now() - checkedAt) : undefined });
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(late);
+  }
+}
+
+export async function webPage(request, env, ctx) {
   if (!env.ASSETS) return new Response('Website unavailable', { status: 503, headers: security });
   const url = new URL(request.url), home = url.pathname === '/';
+  // Asked for first and awaited last, beside everything else the page needs.
+  const streamers = home && request.method === 'GET' ? streamsSaid(request, env, ctx) : '';
   url.pathname = '/index.html'; url.search = '';
   const asset = await env.ASSETS.fetch(new Request(url, { method: 'GET' }));
   let account = null, signedOut = false;
@@ -39,6 +63,7 @@ export async function webPage(request, env) {
   }
   const design = 'classic';
   const { id, ...shown } = account || {}, scope = account ? (await digest(String(id))).slice(0, 24) : 'guest';
+  const streams = await streamers;
   const headers = new Headers(asset.headers);
   for (const [name, value] of Object.entries(security)) headers.set(name, value);
   headers.set('Content-Type', 'text/html; charset=utf-8');
@@ -67,6 +92,6 @@ export async function webPage(request, env) {
     // the menu then pushed the rest down. When the lookup failed the page is told nothing and asks. A name may hold
     // any sign, so the text is escaped, and put in by a function: in a string `$&` would be a command to replace().
     .replace(/<html\b/i, () => `<html data-design-default="${design}" data-design-scope="${scope}"${signedOut ? ' data-signed-out'
-      : account ? ` data-account="${attribute(JSON.stringify(shown))}"` : ''}`);
+      : account ? ` data-account="${attribute(JSON.stringify(shown))}"` : ''}${streams ? ` data-streams="${attribute(streams)}"` : ''}`);
   return new Response(html, { status: asset.status, headers });
 }

@@ -102,7 +102,7 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/launcher" || url.pathname.startsWith("/launcher/"))
     return launcherRoute(request, env, primary(env), url);
   if (!url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method) && isPageRequest(request, url))
-    return webPage(request, env);
+    return webPage(request, env, ctx);
   // Reads after a mutation must observe the primary's committed state.
   const db = primary(env);
   // Requests at the boundary must see the reset even before the minute cron.

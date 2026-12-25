@@ -84,7 +84,8 @@ function notifyBell(uc) {
   if (!b) return;
   notifyPaint();
   if (AUTH.user) {
-    NT.d || notifyLoad();
+    // The header is drawn before the page: the page asks for its own data first.
+    NT.d || Promise.resolve().then(notifyLoad);
     NT.timer || (NT.timer = setInterval(() => document.hidden || notifyLoad(), 3e5));
   } else NT.d = null, NT.open = !1, notifyPaint();
 }

@@ -32,6 +32,7 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
       asked.push(pathname);
       if (pathname === '/chat/users') return players;
       if (pathname.startsWith('/read/')) return reply(200, {});
+      if (pathname === '/notify/list') return reply(200, { unseen: 0, items: [] });
       return pathname === '/auth/me' ? reply(200, { id: '104', ...account }) : reply(503, { error: 'unavailable' });
     },
     location: place, Event, scrollX: 0, scrollY: 0,
@@ -113,6 +114,14 @@ test('a page opened directly asks for its data once, though it is drawn twice', 
   await page.rest();
   assert.deepEqual(page.shown(), [1, 2], 'both drawings have shown the data');
   assert.deepEqual([times('/read/list'), times('/read/one')], [1, 1]);
+});
+
+test('the page asks for its own data before the bell in the header does', async () => {
+  const page = await open({ account: JSON.stringify(account) }, '/ladder', { reads: true });
+  await page.rest();
+  const [own, bell] = ['/read/list', '/notify/list'].map(path => page.asked.indexOf(path));
+  assert.ok(own >= 0 && own < bell, `asked as number ${own} and ${bell}`);
+  assert.equal(page.asked.filter(path => path === '/notify/list').length, 1);
 });
 
 test('a page the visitor has written on, or opened a block of, is not drawn again', async () => {

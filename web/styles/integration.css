@@ -1302,8 +1302,10 @@ html.d2 .hero.d2hero[data-shell] { display: none; }
 html.d2 .d2hero h1.d2title { margin-top: .25em; }
 .d2title .d2t1, .d2title .d2t2 { display: block; white-space: nowrap; }
 
-/* Ladder: the league rewards at the top, beside the title, all eight cards in one tight row */
-.lhead { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 24px; align-items: start; }
+/* Ladder: the league rewards at the top, beside the title. Each has a half, as the season's two cards below (.scols, the
+   same gap). They never get what the text beside them leaves: its letters are a few px wider or narrower until the main
+   font is here, and at 1350 px that was a card more or less in the row (docs/performance.md, section 1). */
+.lhead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(14px, 1vw, 24px); align-items: start; }
 .lhead > header { min-width: 0; }
 .lhead .league-rewards { margin: 0 !important; }
 .lhead .league-rewards summary { padding: 8px 12px !important; }
@@ -1314,6 +1316,13 @@ html.d2 .d2hero h1.d2title { margin-top: .25em; }
 .lhead .league-rewards-grid article span:not(.mmr-league-icon) { font-size: 9.5px !important; }
 .lhead .league-rewards-grid article small { display: none; }
 @media (max-width: 1100px) { .lhead { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1101px) { html:not(.new-design) .lhead > header p { text-wrap: balance; } }
+/* Wide windows whose half is too narrow for all eight cards in one row (958 px, and some to spare) and whose place is
+   not. The title is the taller of the two there: its text has two lines, needed or not, and the tables stay put. */
+@media (min-width: 1960px) and (max-width: 2520px) {
+  html:not(.new-design) .lhead { grid-template-columns: minmax(0, 1fr) minmax(970px, 1fr); }
+  html:not(.new-design) .lhead > header p { min-height: 2lh; }
+}
 @media (max-width: 700px) { .lhead .league-rewards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 
 /* Home hero: the title and text only, now that the season and races blocks are gone */

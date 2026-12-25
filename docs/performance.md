@@ -131,6 +131,13 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   Name the font by `var(--f-body)` or `var(--f-data)`, never directly. Another main font needs its own scale, measured
   on real pages, and must have Cyrillic letters: Google's family IBM Plex Sans Condensed has none, and Russian text
   was left to whatever font the visitor had.
+- **No block gets its width from the letters beside it.** The ladder's rewards had what the title's line left of the row
+  (`auto` beside `1fr`). The two fonts give that line up to 10 px more or less, and at 1350 px in English, which is how
+  Google opens the page on a computer, the rewards were 1 to 3 px short of seven cards in a row. With letters 1% narrower
+  seven stood there, and six when the main font came: 0.038 in a trial, 0.037 at Google in two runs of three, nothing on
+  Windows. Now the title and the rewards have a half each, as the season's two cards below them (`.lhead` in
+  `web/styles/integration.css`), and even letters a quarter wider move nothing. A look with a font of another width in
+  the stand-in's place shows such a block at once.
 - **All files of the main font are waited for and named at once.** Each weight is a file of its own, and a Cyrillic
   line needs two of them: the letters come in one, the spaces, digits and signs in the other (a Polish line two as
   well, for ą and ł). With only one here the ladder's first line in Russian was too long for a 390 px phone and broke
@@ -441,7 +448,8 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
 
 ## 7. Accessibility (it is a score too: 100 now)
 
-- A button that shows only an icon has an `aria-label`.
+- A button that shows only an icon has an `aria-label`. On a plain `span` or `div` a label is not read without a
+  role: a picture made of one has `role="img"`, as the shield beside a player's name.
 - Text has a contrast of 4.5:1 or more. Colours settled for that: chat time `#9498a5` on the dark panel,
   Battle.net button `#0074e0` (hover `#0067c8`), the phone menu's button `#df3020` under white text.
 - The new design has a light theme as well. `--fg`, `--muted`, `--line`, `--surface`, `--gold`, `--good`, `--bad` change

@@ -1,4 +1,4 @@
-const GAME_ACTIVITY = {period:7,day:null,players:null,checked:0,loading:false,started:false,data:null,panel:null,anchor:null,pinned:false,closeTimer:null,suppressFocus:false};
+const GAME_ACTIVITY = {period:7,day:null,players:null,checked:0,loading:false,started:false,data:null,panel:null,anchor:null,phone:false,pinned:false,closeTimer:null,suppressFocus:false};
 const ACTIVITY_LABELS = {
   ru:['в игре','Игроки в матчах, ожидающих результата','Данные временно недоступны'],
   en:['in game','Players in matches awaiting results','Data temporarily unavailable'],
@@ -180,9 +180,19 @@ function gameActivityPanelContent(){
   </div>`;
 }
 
+// The counter is drawn anew with the header or the phone's menu, and its open window closed by itself then: it goes over to
+// the counter that has come in the place of its own.
+function gameActivityAnchor(){
+  const a=GAME_ACTIVITY;
+  if(!a.anchor||a.anchor.isConnected)return a.anchor;
+  const next=[...document.querySelectorAll('[data-game-activity]')].find(el=>!!el.closest('#mobile-navigation')===a.phone&&el.getClientRects().length);
+  if(!next){gameActivityClose();return null;}
+  next.setAttribute('aria-expanded','true');
+  return a.anchor=next;
+}
 function gameActivityPosition(){
-  const {panel,anchor}=GAME_ACTIVITY;if(!panel||panel.hidden||!anchor)return;
-  if(!anchor.isConnected){gameActivityClose();return;}
+  const {panel}=GAME_ACTIVITY;if(!panel||panel.hidden)return;
+  const anchor=gameActivityAnchor();if(!anchor)return;
   const r=anchor.getBoundingClientRect(),gap=8,w=panel.offsetWidth,h=panel.offsetHeight;
   const left=Math.max(gap,Math.min(innerWidth-w-gap,r.right-w));
   const top=r.bottom+h+gap<=innerHeight?r.bottom+gap:Math.max(gap,r.top-h-gap);
@@ -296,7 +306,7 @@ function gameActivityOpen(anchor){
   if(!GAME_ACTIVITY.panel){
     const p=document.createElement('section');p.id='game-activity-popover';p.className='activity-popover';p.setAttribute('role','dialog');p.setAttribute('aria-label',activityText('Активность хост-бота','Host-bot activity'));
     p.onpointerenter=()=>clearTimeout(GAME_ACTIVITY.closeTimer);p.onpointerleave=gameActivityScheduleClose;p.onfocusout=gameActivityScheduleClose;document.body.append(p);GAME_ACTIVITY.panel=p;
-  }GAME_ACTIVITY.anchor=anchor;anchor.setAttribute('aria-expanded','true');GAME_ACTIVITY.panel.hidden=false;gameActivityRenderPanel();
+  }GAME_ACTIVITY.anchor=anchor;GAME_ACTIVITY.phone=!!anchor.closest('#mobile-navigation');anchor.setAttribute('aria-expanded','true');GAME_ACTIVITY.panel.hidden=false;gameActivityRenderPanel();
 }
 function gameActivityDraw(){
   const v=gameActivityContent();document.querySelectorAll('[data-game-activity]').forEach(el=>{
@@ -313,8 +323,16 @@ async function gameActivityRefresh(){
     GAME_ACTIVITY.players=data.players;GAME_ACTIVITY.data=data;GAME_ACTIVITY.checked=Date.parse(data.updated_at);
   }catch{GAME_ACTIVITY.players=null;GAME_ACTIVITY.data=null;}finally{GAME_ACTIVITY.loading=false;gameActivityDraw();}
 }
-function gameActivitySync(){
-  gameActivityDraw();if(GAME_ACTIVITY.started)return;GAME_ACTIVITY.started=true;gameActivityRefresh();setInterval(gameActivityRefresh,30000);
+// `focused`: the counter had the focus before it was drawn anew.
+function gameActivitySync(focused){
+  gameActivityDraw();
+  // The new design puts the counter where it belongs only after this (web/new-design/design.js).
+  if(GAME_ACTIVITY.anchor)requestAnimationFrame(()=>{
+    gameActivityPosition();
+    if(!focused||!GAME_ACTIVITY.anchor||document.activeElement!==document.body)return;
+    GAME_ACTIVITY.suppressFocus=true;GAME_ACTIVITY.anchor.focus({preventScroll:true});GAME_ACTIVITY.suppressFocus=false;
+  });
+  if(GAME_ACTIVITY.started)return;GAME_ACTIVITY.started=true;gameActivityRefresh();setInterval(gameActivityRefresh,30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){gameActivityDraw();gameActivityRefresh();}});
   document.addEventListener('pointerdown',e=>{if(GAME_ACTIVITY.anchor&&!e.target.closest('[data-game-activity]')&&!GAME_ACTIVITY.panel?.contains(e.target))gameActivityClose();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&GAME_ACTIVITY.anchor){e.preventDefault();gameActivityClose(true);}});

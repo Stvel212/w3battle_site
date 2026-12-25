@@ -396,6 +396,13 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   made, and is now shown between them. In the old design the entrance began anew before it was over. A page that stands
   there already is therefore drawn again without it (`.drawn-again`, `route()` in `web/modules/99-boot-00.js`).
   Whatever is shown earlier shows more of what happens on the way: film the opening frame by frame.
+- **A page drawn a second time leaves open what the visitor has opened.** The phone's menu and the list of the hosts,
+  opened in the first second, closed by themselves at the page's second drawing, 1-2 s after it had opened, or at the
+  third: each drawing began by closing them, as going to a page does. `route()` closes them now only when a page is gone
+  to. The menu is written again only when its words have changed, and then keeps its scroll and the focus
+  (`mobileNavDraw()` in `web/modules/39-design2-08.js`); the list stays the same element, so it does not come in once
+  more (`hostPanelAnew()` in `web/modules/39-design2-10-bots.js`); the window of who plays goes over to the counter drawn
+  anew. To check anything that opens over the page: open it 0.3, 0.6 and 1 s after the address was opened, and wait 3 s.
 - **The page is now shown as soon as it is drawn, as in the old design**, and what its data and the main font do to it is
   counted on a slow line too: the empty screen used to hide it. Of 18 pages two had something to hide. The guide's long
   text gets its main font (CLS 0.002, section 1). On `/lab/changelog/` the list was written into the box of the loading

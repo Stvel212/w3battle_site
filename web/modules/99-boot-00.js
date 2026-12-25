@@ -20,11 +20,11 @@ function shell() {
   document.documentElement.lang = lang;
   railSync();
   gameSelector();
-  const m = me();
+  const m = me(), onCounter = !!document.activeElement?.matches?.("[data-game-activity]");
   $("#nav").innerHTML = navHtml(["home", "store", "ladder", "matches", "tournaments", "map", "lab", "labstats", "tiers", "builds", "balance", "members", "tree", "moderation", "discord"]), designButtons();
   $("#nav").setAttribute("aria-label", uiText("Навигация", "Navigation"));
   mobileNavSync();
-  gameActivitySync();
+  gameActivitySync(onCounter);
   const lb = $("#login"), uc = $("#userchip"), who = AUTH.user;
   if (lb) {
     const show = !who && (AUTH.available || !1);
@@ -58,7 +58,11 @@ function route(options = {}) {
   const cleanUrl=cleanPageUrl(new URL(location.href));
   if(cleanUrl.search!==location.search)history.replaceState(history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
   route.captureLanguageState=null;
-  mobileMenuClose(false);
+  // The same page drawn once more (the start's second drawing, a language pack that came late) leaves open what the
+  // visitor has opened over it, the phone's menu and the list of the hosts: both closed by themselves 1-2 s after the
+  // page had opened. Going to a page closes them, to the same one too.
+  const again = !!(options.still || options.preserveScroll);
+  again || mobileMenuClose(false);
   const h = location.pathname.replace(/^\/+/, "");
   const [name, ...rest] = h.split("/").map((s) => {
     try {
@@ -68,7 +72,7 @@ function route(options = {}) {
     }
   }), p = { "": "home", store: "store", members: "members", tree: "tree", ladder: "ladder", matches: "matches", match: "match", player: "player", races: "races", race: "race", stats: "stats", guide: "guide", me: "me", forum: "forum", admin: "admin", tournaments: "tournaments", tournament: "tournament", lab: "lab", tiers: "tiers", builds: "builds", balance: "balance", map: "map", prices: "prices", moderation: "moderation" }[name] || "home";
   navigationPool(p);
-  hostPanelRoute(p);
+  hostPanelRoute(p, again);
   const standing = app.querySelector(".page");
   // The page that is left does not move when the mark is taken off for the next one.
   if (standing) standing.style.animation = "none";

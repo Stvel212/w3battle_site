@@ -116,7 +116,7 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   on real pages, and must have Cyrillic letters: Google's family IBM Plex Sans Condensed has none, and Russian text
   was left to whatever font the visitor had.
 - **No block gets its width from the letters beside it.** The ladder's rewards had what the title's line left of the row
-  (`auto` beside `1fr`). The two fonts give that line up to 9 px more or less, and at 1350 px in English, which is how
+  (`auto` beside `1fr`). The two fonts give that line up to 10 px more or less, and at 1350 px in English, which is how
   Google opens the page on a computer, the rewards were 1 to 3 px short of seven cards in a row. With letters 1% narrower
   seven stood there, and six when the main font came: 0.038 in a trial, 0.037 at Google in two runs of three, nothing on
   Windows. Now the title and the rewards have a half each, as the season's two cards below them (`.lhead` in

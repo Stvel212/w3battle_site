@@ -10,8 +10,8 @@ const who = ['Alice#1234', 'Bob#2345', 'Carl#3456', 'Dave#4567'];
 const rated = who.map((battletag, i) => ({ rank: i + 1, battletag, wins: 9, losses: 3, games: 12, mmr: 1700 - i, provisional: false, country_code: null, battle_net_region: 'eu', winrate: 75 }));
 const season = { players: who.map((tag, i) => ({ tag, pts: 1700 - i, games: 12, wins: 9, losses: 3 })), matches: 40, computedAt: 1, policy: { start: 1500, minGames: 3, tzOffsetHours: 0 } };
 // Alice has played three races, Bob one, Carl has no game with statistics; what the staff see of Alice is another.
-const counted = { updated_at: '2026-12-25T00:00:00.000Z', visitors: { 'alice#1234': [['gnoll', 9, 4], ['murloc', 7, 7], ['orc', 7, 1]], 'bob#2345': [['orc', 120, 60]], 'dave#4567': [['gnoll', 2, 0], ['orc', 1, 1]] },
-  staff: { 'alice#1234': [['orc', 11, 5], ['gnoll', 9, 4], ['murloc', 7, 7]] } };
+const counted = { updated_at: '2026-12-25T00:00:00.000Z', visitors: { 'alice#1234': [['A19I', 9, 4], ['A19K', 7, 7], ['A197', 7, 1]], 'bob#2345': [['A197', 120, 60]], 'dave#4567': [['A19I', 2, 0], ['A197', 1, 1]] },
+  staff: { 'alice#1234': [['A197', 11, 5], ['A19I', 9, 4], ['A19K', 7, 7]] } };
 
 // The ladder as a visitor opens it. The answer about the races waits in `races` until the test sends it, and with `late`
 // so do the tables' own data in `rows`.
@@ -51,7 +51,9 @@ test('the ladder shows the races from the server\'s count in both tables and nev
     assert.deepEqual(numbers(cells), { [who[0]]: [9, 7, 7], [who[1]]: [120], [who[2]]: [], [who[3]]: [2, 1] }, table);
     assert.deepEqual(who.map(tag => cells[tag].waiting), [0, 0, 0, 0]);
     assert.deepEqual(who.map(tag => cells[tag].dash), [false, false, true, false], 'a dash for whoever has no game with statistics');
-    assert.match(cells[who[1]].races[0][0], /: 120 .*60/, 'the title says the games and the wins');
+    assert.match(cells[who[1]].races[0][0], /^Orc: 120 .*60/, 'the title says the race, the games and the wins');
+    const sheets = [...page.tables[table].innerHTML.matchAll(/class="ic[^>]*style="([^"]*)"/g)].map(icon => icon[1].match(/url\(([^)]*)\)/)?.[1]);
+    assert.deepEqual(sheets, Array(6).fill('/assets/races/icons-v1.webp'), 'no icon out of the sheet of them all, which weighs more than the rest of the page');
   }
   assert.deepEqual(around(), before);
   assert.equal(page.histories() + page.days(), 0, 'the history is not asked for');
@@ -111,7 +113,7 @@ test('a count under ten minutes old is shown at once and a newer one put in its 
   page.c.run('RACES.at = Date.now() - 5 * 60000;'), page.open('/ladder'), await settle();
   assert.deepEqual(numbers(page.shown('season'))[who[1]], [120], 'the one held');
   const later = structuredClone(counted);
-  later.visitors['bob#2345'] = [['orc', 121, 61]];
+  later.visitors['bob#2345'] = [['A197', 121, 61]];
   await page.races[1](200, later);
   for (const table of ['season', 'all']) assert.deepEqual(numbers(page.shown(table))[who[1]], [121], table);
   assert.deepEqual(plain(page.c.get('RACES.held')), later);

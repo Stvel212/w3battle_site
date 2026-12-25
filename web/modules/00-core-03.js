@@ -16,6 +16,13 @@ function icon(c, size = 32, title) {
   const col = e.i % G.cols, row = Math.floor(e.i / G.cols);
   return `<span class="ic${cls}" role="img" aria-label="${tt}" title="${tt}" style="background-size:${G.cols * size}px auto;background-position:-${col * size}px -${row * size}px"></span>`;
 }
+// A race's icon out of the sheet of the races alone, 26 KB (tools/race-icons.mjs), for a page that shows no other icons of
+// the game: icon() makes the browser load the sheet of them all, 1.25 MB. A race that is not in it yet is drawn by icon().
+const RACE_ICONS = Object.keys(G.races);
+function raceIcon(c, size) {
+  const at = RACE_ICONS.indexOf(c), name = esc(codeName(c));
+  return at < 0 ? icon(c, size) : `<span class="ic s${size}" role="img" aria-label="${name}" title="${name}" style="background-image:url(/assets/races/icons-v1.webp);background-size:${RACE_ICONS.length * size}px ${size}px;background-position:-${at * size}px 0"></span>`;
+}
 function initials(n) {
   const w = String(n || "?").replace(/\(.*?\)/g, "").split(/[\s'-]+/).filter((x) => /^[\p{L}\d]/u.test(x));
   return ((w[0] || "?")[0] + (w[1] ? w[1][0] : (w[0] || "")[1] || "")).toUpperCase();

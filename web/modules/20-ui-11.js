@@ -33,5 +33,5 @@ function ladderRaces(drawn) {
 function favCell(tag, n = 3) {
   const all = RACES.held, key = String(tag).toLowerCase(), wait = !all && !RACES.failed;
   const races = all && (isStaff() && all.staff[key] || all.visitors[key]) || [];
-  return `<span class="fav" data-fav="${esc(tag)}">${wait ? "<i></i>".repeat(n) : races.slice(0, n).map(([race, games, wins]) => `<span class="fv" title="${esc(codeName(race))}: ${esc(t("ladder.favTip", { n: games, w: wins }))}">${icon(race, 24)}<b class="num">${games}</b></span>`).join("") || "—"}</span>`;
+  return `<span class="fav" data-fav="${esc(tag)}">${wait ? "<i></i>".repeat(n) : races.slice(0, n).map(([race, games, wins]) => `<span class="fv" title="${esc(codeName(race))}: ${esc(t("ladder.favTip", { n: games, w: wins }))}">${raceIcon(race, 24)}<b class="num">${games}</b></span>`).join("") || "—"}</span>`;
 }

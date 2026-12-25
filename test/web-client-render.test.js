@@ -189,6 +189,21 @@ test('the list of the streamers scrolls, and never the picture of the stream wit
   assert.match(rule('strmore'),/ overflow-y: auto;/);
 });
 
+test("the ladder's rewards are as wide as the window gives them, whatever the letters beside them need", async () => {
+  // Beside a column as wide as its text they changed their width with the main font, and a card went to another row.
+  const styles=await fs.readFile(new URL('../web/styles/integration.css',import.meta.url),'utf8');
+  const columns=[...styles.matchAll(/\.lhead \{[^}]*grid-template-columns: ?([^;]+);/g)].map(rule=>rule[1]);
+  assert.equal(columns.length,4,'the halves, one column on phones, the wide windows, the new design');
+  for(const given of columns)assert.doesNotMatch(given,/auto|content/);
+});
+
+test("the shield beside a player's name has a role, for a plain span is not read by its label", async () => {
+  const c=await client({fetcher:async url=>/\/chat\/users/.test(url)?{ok:true,json:async()=>({users:[{bt:'First#1'}]})}:{ok:false,status:503,json:async()=>({})}});
+  await c.run('loadRegistered()');await settle();
+  for(const [tag,kind] of [['First#1','ok'],['Second#2','no']])
+    assert.match(c.run('regBadge')(tag),new RegExp('^<span class="vb '+kind+'" role="img" title="([^"]+)" aria-label="\\1">'));
+});
+
 test('a page that is opened asks for the streamers once, though it is drawn twice before the answer', async () => {
   const s=await streamers(),first=s.box(),second=s.box();
   s.draw(first),s.draw(second),first.isConnected=false;

@@ -315,8 +315,8 @@ title jumps when the code draws it.
 **The new design opens with its ground and its header, before its code.** Its code runs after the page's own, and
 until December 2026 the page stood hidden that long: on a slow phone the first opening after a deploy showed an empty
 screen for 4.6-5.1 s, where the old design has its header after 1.2-1.5 s. Now the new one has it after 1.2-1.4 s, and
-what follows it comes 0.1-0.3 s earlier than before. With the files kept from an earlier visit the header is there
-after 0.3-0.4 s in place of 0.7-0.9.
+the page under it is shown 0.1-0.2 s earlier than before; the home page's large picture comes 0.05-0.15 s later. With the
+files kept from an earlier visit the header is there after 0.3-0.4 s in place of 0.7-0.9.
 
 - The finished header is drawn by two classes of the page's root, `rail-preview` and `preview-palette-active`. The
   head's script (`web/new-design/bootstrap.js`) sets both, and when the design's sheet is here the page shows its
@@ -334,16 +334,22 @@ after 0.3-0.4 s in place of 0.7-0.9.
   it; the server leaves them in for whoever has chosen the design, by the cookie of section 3. Asked for by the head's
   script, as for a visitor without that cookie, both start only when the main sheet is here, 1.1 s later, and the header
   comes after 1.7-1.9 s. Until December 2026 the code was asked for by the page's own code: a round trip more, when
-  everything waited for it. Its line stands after the page's scripts, for their files should come first: on a slow phone
-  13 KB before them make the whole page 0.07 s later, and behind them they come while the page's code runs.
+  everything waited for it. Its line stands after the page's scripts and asks at a low priority, for their files should
+  come first. The figures above are from a server that sends all files side by side (HTTP/1.1): there its 13 KB made the
+  page's own code 0.06-0.09 s later, and the large picture with it.
 - **A page drawn a second time does not come in a second time.** Opened directly, a page is drawn twice (section 1), and its
   entrance starts at 60%: 0.1-0.4 s after it was shown the page went dim before the visitor's eyes and came back. In the
   new design that was so at every opening on a fast line; on a slow one it used to be shown when both drawings were
   made, and is now shown between them. In the old design the entrance began anew before it was over. A page that stands
   there already is therefore drawn again without it (`.drawn-again`, `route()` in `web/modules/99-boot-00.js`).
   Whatever is shown earlier shows more of what happens on the way: film the opening frame by frame.
+- **The page is now shown as soon as it is drawn, as in the old design**, and what its data and the main font move is
+  seen on a slow line too: the empty screen used to hide it. Of 18 pages two had something to hide. The menu of races on
+  `/lab/changelog/` pushed the loading line under it down by 292 px on a phone (cured: what comes in its place stands in
+  a new element, `labChangelog()`), and the guide's long text gets its main font (CLS 0.002, section 1).
 - When the code or the sheet does not come, the class `rail-preview` goes and the page is shown with the old top, as it
   always was (`failed()` in `web/modules/45-new-design-mode.js`; when the page's own code does not come, after 15 s).
+  The visitor then sees the header turn from the new one into the old: that is the price of showing it early.
 
 ## 7. Accessibility (it is a score too: 100 now)
 

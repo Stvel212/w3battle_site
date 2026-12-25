@@ -104,3 +104,17 @@ for (const failing of [false, true]) test(`a page left at any moment writes noth
   }
   assert.deepEqual(wrong, []);
 });
+
+test('the menu of the changelog does not push the loading line down: what comes with it stands in an element of its own', async () => {
+  const { app, dom, open } = await routed(async url => {
+    const name = Object.keys(answers).find(key => new URL(url, 'https://w3battle.net').pathname.endsWith(key));
+    return name ? { ok: true, status: 200, json: async () => answers[name] } : { ok: false, status: 404, json: async () => ({}) };
+  });
+  await open('/lab/changelog'), await settle();
+  // The page is drawn with the menu empty and the loading line under it.
+  assert.match(app.innerHTML, /<nav class="clnav" id="clnav"><\/nav><\/section>\s*<div id="clbody"><div class="loading">/);
+  // Filled in the place it had, the element would be seen to move by the height of the menu: 292 px on a phone.
+  const { innerHTML, outerHTML } = dom.found.get('#clbody');
+  assert.ok(!innerHTML, 'nothing is written into the element that waited');
+  assert.match(outerHTML, /^<div id="clbody"><div class="panel empty">[^<]+<\/div><\/div>$/);
+});

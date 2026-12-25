@@ -70,9 +70,10 @@ async function labChangelog(name) {
   const races = Object.entries(d.changes || {}).filter(([, r]) => Object.keys(r).some((k) => k !== "name"));
   const ult = clList(d.ultimates && d.ultimates.pickers);
   $("#clnav").innerHTML = races.map(([k, r]) => `<a href="#cl-${esc(k)}">${codeOf[k] ? icon(codeOf[k], 24) : ""}${esc(codeOf[k] ? codeName(codeOf[k]) : r.name || k)}</a>`).join("") + (ult.length ? `<a href="#cl-ultimates">${t("lab.cl.ult")}</a>` : "");
-  $("#clbody").innerHTML = races.map(([k, r]) => clRace(p, k, r, codeOf[k])).join("") +
+  // In a new element: the one with the loading line would be seen to go down by the height of the menu that has come above it.
+  $("#clbody").outerHTML = '<div id="clbody">' + (races.map(([k, r]) => clRace(p, k, r, codeOf[k])).join("") +
     (ult.length ? `<section class="clrace" id="cl-ultimates"><h2 class="labcard clhead"><span>${t("lab.cl.ult")}</span></h2><div class="labpanels clpanels">${labPanel(t("lab.cl.ult"), "", [["", ult.map((c) => clIco(p, c))]])}</div></section>` : "") ||
-    `<div class="panel empty">${t("lab.cl.none")}</div>`;
+    `<div class="panel empty">${t("lab.cl.none")}</div>`) + "</div>";
   $("#clnav").querySelectorAll("a").forEach((a) => a.onclick = (e) => {
     e.preventDefault(), $(a.getAttribute("href")).scrollIntoView({ behavior: "smooth", block: "start" });
   });

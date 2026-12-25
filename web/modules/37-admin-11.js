@@ -18,12 +18,6 @@ async function annulAct(what, matchId, reason) {
   const r = await AAPI("matches/" + what, { match_id: matchId, reason: reason || "", confirm: !0 });
   return annulRefresh(), r;
 }
-// Whether the answer to a button may draw the page again. A page that was itself drawn again meanwhile may show the game as it
-// was before the answer: by the address it is still the visitor's page, where pageHere() tells the drawings apart.
-function annulHere() {
-  const at = curPath();
-  return () => curPath() === at;
-}
 function annulRow(a, withLink) {
   return `<div class="anrow">
       <div class="anmain">${withLink ? `<a href="${href("match", a.match_id)}"><b>${esc(a.map_name || a.match_id)}</b></a>` : `<b>${t("adm.annul.state")}</b>`}
@@ -39,7 +33,7 @@ function annulRestoreWire(root, done) {
       box.innerHTML = `<span class="small">${t("adm.annul.restoreSure")}</span><button type="button" class="btn primary" data-yes>${t("adm.annul.restoreYes")}</button><button type="button" class="btn ghost" data-no>${t("adm.annul.no")}</button>`;
       box.querySelector("[data-no]").onclick = done;
       box.querySelector("[data-yes]").onclick = async (e) => {
-        const here = annulHere();
+        const here = addressHere();
         e.target.disabled = !0, e.target.textContent = t("adm.annul.restoring");
         try {
           await annulAct("restore", box.dataset.anact), adminToast(t("adm.annul.restored"));
@@ -79,7 +73,7 @@ async function matchAnnulPanel(m) {
     const input = $("#anreason");
     input.focus(), $("#anno").onclick = again;
     $("#anyes").onclick = async (e) => {
-      const reason = input.value.trim(), here = annulHere();
+      const reason = input.value.trim(), here = addressHere();
       if (!reason) return input.focus(), adminToast(t("adm.err.reason_required"));
       e.target.disabled = !0, e.target.textContent = t("adm.annul.running");
       try {

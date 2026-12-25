@@ -96,6 +96,8 @@ test('while its tab stays open, a button leads to the tab with what it changed, 
   });
 });
 
+// The form drawn anew before the answer has come (as the site opens, for a language that comes late) is still the visitor's:
+// left standing with its words in it, it would be sent a second time.
 test('a deleted tournament leads from its tabs to the list, a new one to its own page; from elsewhere neither does', async () => {
   const answers = { '/tournaments/get': cup }, v = await visitor(answers);
   for (const [opened, led] of [[null, '/tournaments'], ['/tournament/5/log', '/tournaments'], ['/tournament/55/log', '/tournament/55/log'], ['/stats', '/stats']]) {
@@ -105,12 +107,20 @@ test('a deleted tournament leads from its tabs to the list, a new one to its own
     opened && await v.open(opened), await v.sent.pop().answer({ deleted: true });
     assert.equal(v.path(), led, `the deleted tournament, with ${opened ?? 'its tab'} open`);
   }
-  for (const [opened, led] of [[null, '/tournament/77/manage'], ['/stats', '/stats']]) {
+  for (const [opened, led] of [[null, '/tournament/77/manage'], ['/admin/tours/new', '/tournament/77/manage'], ['/stats', '/stats']]) {
     v.dom.found.clear(), await v.open('/admin/tours/new');
     const form = v.dom.one('#tform');
     form.onsubmit({ preventDefault() {}, target: form });
     opened && await v.open(opened), await v.sent.pop().answer({ id: 77, revision: 1 });
     assert.equal(v.path(), led, `the new tournament, with ${opened ?? 'its form'} open`);
+  }
+  // A refusal is told beside the form only while that form stands.
+  for (const stands of [true, false]) {
+    v.dom.found.clear(), await v.open('/admin/tours/new'), v.notice.textContent = '';
+    const form = v.dom.one('#tform'), beside = form.querySelector('.terr');
+    form.onsubmit({ preventDefault() {}, target: form }), beside.isConnected = stands;
+    await v.sent.pop().answer({ error: 'short_title' }, 400);
+    assert.deepEqual([!!beside.textContent, !!v.notice.textContent], [stands, !stands]);
   }
 });
 

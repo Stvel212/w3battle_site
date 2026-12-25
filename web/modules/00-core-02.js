@@ -46,6 +46,12 @@ function pageHere() {
   const page = route.current, at = curPath(), drawing = route.generation;
   return () => route.current === page && curPath() === at && route.generation === drawing;
 }
+// What the answer to a button leads to goes by the address alone: a page only drawn anew before the answer has come is still
+// the one the visitor pressed the button on, and may show what was before it.
+function addressHere() {
+  const at = curPath();
+  return () => curPath() === at;
+}
 function nav(target, replace) {
   const path = String(target || "/").replace(/^#\/?/, "/");
   if (!isPagePath(path)) return void location.assign(path);

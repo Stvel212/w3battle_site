@@ -297,8 +297,8 @@ so a fast connection hides what a slow one shows.
   The buttons of a tournament send through `tact()` (`web/modules/38-tournaments-00.js`), those of the captains' room
   through `tdSend()`, which do this. Nor may the answer empty what the page opened meanwhile reads: annulling dropped
   the list of games, and its filters read it at every press. A page only drawn anew before the answer has come is
-  still the visitor's, though `here()` says no: an annulled game goes by its address (`annulHere()` in
-  `web/modules/37-admin-11.js`), a tournament by `topen()`.
+  still the visitor's, though `here()` says no: an annulled game and a saved tournament go by the address
+  (`addressHere()`, beside `pageHere()`), the tabs of a tournament by `topen()`.
 - **Take a feature's styles and helpers out with it.** 9 KB of rules and four functions had outlived the code
   that used them. A class name that comes from data (`.pskin.${rarity}`) cannot be found by a search - keep
   those rules.

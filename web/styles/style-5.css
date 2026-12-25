@@ -581,11 +581,25 @@ html:not(.new-design) table.stable th:last-child {
     width: auto;
   }
 }
-@container (max-width: 620px) {
+/* With the marks under the name three races have room from 590px on, and a row stays as high as it is without them. */
+@container (min-width: 590px) and (max-width: 760px) {
+  html:not(.new-design) table.stable th:nth-child(3),
+  html:not(.new-design) table.stable td:nth-child(3) {
+    display: table-cell;
+  }
+}
+@container (min-width: 590px) and (max-width: 920px) {
+  html:not(.new-design) table.stable tr[data-go] > td {
+    padding-block: 5px;
+  }
+}
+@container (max-width: 660px) {
   html:not(.new-design) table.stable td,
   html:not(.new-design) table.stable th {
     padding-inline: 6px;
   }
+}
+@container (max-width: 620px) {
   html:not(.new-design) table.stable .who {
     --beside: 61px;
     column-gap: 6px !important;

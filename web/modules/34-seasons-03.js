@@ -55,6 +55,8 @@ async function seasonView(box) {
   try { data = await Promise.all(PL.map(async (p) => { const [res, lp] = await Promise.all([seasonStandings(SV.no, p, again), loadLadderPool(p)]); return { p, res, lp }; })); }
   catch { if (box.isConnected && SV.requestVersion === requestVersion) box.querySelector("#sbody").innerHTML = errorBox(); return; }
   if (!box.isConnected || SV.requestVersion !== requestVersion) return;
+  if (!newDesign) await rowMarks();
+  if (!box.isConnected || SV.requestVersion !== requestVersion) return;
   const sb = box.querySelector("#sbody");
   if (!sb) return;
   box.querySelectorAll(".srule").forEach((el, k) => el.textContent = t("season.rule", { s: data[k].res.start, n: SEASON.MIN_GAMES }));

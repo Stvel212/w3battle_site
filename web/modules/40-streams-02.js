@@ -53,9 +53,12 @@ function strRow(s, cur, d) {
       </button>
     </div>`;
 }
-async function streamsPanel(box, refresh) {
+// `known` is the answer the panel already shows. A streamer pressed there is drawn from it at once: a list older than a
+// minute was asked for anew first, and until the answer came the new design showed the player of another streamer. Only the
+// card and the rows are written then, so a list that is scrolled stays where it is.
+async function streamsPanel(box, refresh, known) {
   if (!box) return;
-  const d = await loadStreams(), list = (d.streams || []).filter(Boolean);
+  const d = known || await loadStreams(), list = (d.streams || []).filter(Boolean);
   if (box.isConnected === false) return;
   if (!list.length) {
     box.innerHTML = `<div class="empty">${t("str.empty")}</div>`;
@@ -82,7 +85,7 @@ async function streamsPanel(box, refresh) {
   STR.shown = shown;
   if (!box.querySelectorAll) return;
   const pick = (s) => {
-    STR.sel = strKey(s), streamsPanel(box);
+    STR.sel = strKey(s), streamsPanel(box, !0, d);
   };
   box.querySelectorAll("[data-strsel]").forEach((b) => b.onclick = () => {
     const s = list.find((x) => strKey(x) === b.dataset.strsel);
@@ -90,8 +93,10 @@ async function streamsPanel(box, refresh) {
   });
   const pb = box.querySelector("[data-strplay]");
   pb && (pb.onclick = () => {
-    STR.play = strKey(cur), streamsPanel(box);
+    STR.play = strKey(cur), streamsPanel(box, !0, d);
   });
+  // A press asks for nothing, so it does not put off the next question either.
+  if (known) return;
   clearInterval(STR.timer), STR.timer = setInterval(() => {
     if (box.isConnected === false) return clearInterval(STR.timer);
     STR.at = 0, STR.loading = null, streamsPanel(box, !0).catch(() => {

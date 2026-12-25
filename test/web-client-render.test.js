@@ -169,7 +169,7 @@ async function streamers() {
   made.box=()=>{const box=element('panels'),card=element('cards'),list=element('lists');
     return Object.defineProperties({isConnected:true,card,list,querySelectorAll:()=>[],querySelector:selector=>box.innerHTML&&{'.strstage':card,'.strlist':list}[selector]||null},
       {innerHTML:{get:()=>box.innerHTML,set:value=>{box.innerHTML=value;}}});};
-  const c=await client({setInterval:(run,ms)=>{if(ms===90000)made.poll=run;return 1;},fetcher:url=>/\/streams\/list/.test(url)
+  const c=await client({setInterval:(run,ms)=>{if(ms===90000)made.poll=run,made.polls=(made.polls||0)+1;return 1;},fetcher:url=>/\/streams\/list/.test(url)
     ?new Promise(resolve=>asked.push(answer=>resolve({ok:true,status:200,json:async()=>answer})))
     :Promise.resolve({ok:false,status:503,json:async()=>({})})});
   made.c=c,made.draw=c.get('streamsPanel'),made.t=c.get('t');
@@ -224,6 +224,21 @@ test('the card of the chosen streamer says what the last answer says, and only a
   await poll(false);
   assert.ok(box.card.innerHTML.includes(s.t('str.offlineLead')));
   assert.equal(s.panels,1,'the list keeps its place: the panel is written once');
+});
+
+test('a streamer pressed in the list is drawn at once, from the answer the list was drawn from', async () => {
+  const s=await streamers(),box=s.box(),rows=['one','two'].map(channel=>({dataset:{strsel:'twitch:'+channel}}));
+  box.querySelectorAll=selector=>selector==='[data-strsel]'?rows:[];
+  s.draw(box);await settle();await s.answer(true);
+  assert.match(box.innerHTML,/^<div class="strstage"><div class="strplayer strcover on strwait"/);
+  // Older than a minute, the list was asked for first. The new design opens the stage at the press: it had the stream of "one" in it.
+  s.c.run('STR.at-=70000');
+  rows[1].onclick();
+  assert.ok(box.card.innerHTML.includes('<b>two</b>')&&box.card.innerHTML.includes(s.t('str.offlineLead')));
+  assert.match(box.list.innerHTML,/<div class="strrow cur">[^]*twitch:two/);
+  await settle();
+  assert.equal(s.panels,1,'what scrolls is the element it was, so the list stays where the visitor has it');
+  assert.deepEqual([s.asked.length,s.polls],[1,1],'nothing is asked for, and the next question comes when it would have');
 });
 
 test("the match history says nothing of a failure while its days are still read", async () => {

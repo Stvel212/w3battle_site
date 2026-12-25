@@ -297,14 +297,23 @@ html.d2.preview-home #h-streams .strn small { display:none; }
 html.d2.preview-home #h-streams .strst { grid-column:2; font-size:11px; }
 html.d2.preview-home #h-streams .strpf { width:30px; height:38px; }
 html.d2.preview-home #h-streams .strjoin { margin:10px 0 0; font-size:11px; color:var(--preview-muted,#777c8d); }
+/* The chosen streamer stands above the list: the player, or the card of one who is not live. Its width is said outright: with
+   `margin:auto` a grid item is as wide as its content, and a player, laid over its box, gives none - it opened 4x2 px. The
+   button that closes it stands beside it, and where there is no room for that, in a row of its own above it: it lay over a
+   streamer of the list, and over the player on a phone. Brought into the window (design.js), the stage stops above the host
+   bots' button, which lay over the player's own full-screen button. */
 .preview-player-close { display:none; }
-html.d2.preview-home .preview-player-open #h-streams .strstage { display:block; max-width:740px; margin:0 auto 16px; }
-html.d2.preview-home .preview-player-open .preview-player-close { display:block; position:absolute; top:36px; right:12px; width:32px; height:32px; border:1px solid var(--line); border-radius:50%; background:var(--preview-card); color:var(--preview-ink,white); font-size:24px; cursor:pointer; z-index:2; }
+html.d2.preview-home .preview-player-open #h-streams .strstage { display:block; width:100%; max-width:740px; margin:0 auto 16px; scroll-margin-bottom:64px; }
+html.d2.preview-home .preview-player-open .preview-player-close { display:block; position:absolute; top:0; left:calc(50% + 378px); width:32px; height:32px; padding:0; line-height:1; border:1px solid var(--line); border-radius:50%; background:var(--preview-card); color:var(--preview-ink,white); font-size:24px; cursor:pointer; z-index:2; }
 html.d2.preview-home .d2hero + .wrap { padding-inline:32px; max-width:1560px; }
 html.d2.preview-home .d2home { padding-top:12px!important; }
 html.d2.preview-home .home-tournament-banner { border-radius:20px; border:1px solid var(--line); }
 html.d2.preview-home .home-tournament-join { border-radius:22px; font-family:system-ui,sans-serif; font-size:12px; }
 html.d2.preview-home .d2chat .chatbox { min-height:350px; border-radius:18px; }
+@media(max-width:1020px) {
+ html.d2.preview-home .preview-player-open #h-streams .strstage { padding-top:40px; }
+ html.d2.preview-home .preview-player-open .preview-player-close { left:auto; right:max(0px,calc(50% - 370px)); }
+}
 @media(max-width:1000px) { html.d2.preview-home #h-streams .strlist { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:760px) {
  html.d2.preview-home .d2hero > .wrap { padding:16px 14px 0; gap:16px; }

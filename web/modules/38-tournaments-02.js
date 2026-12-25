@@ -6,7 +6,7 @@ pages.tournaments = async function() {
     <div id="tlist">${loadingBox()}</div></main></div>`;
   let d;
   try {
-    [d] = await Promise.all([TAPI("list"), loadMatches(!0).catch(() => null)]);
+    d = await TAPI("list");
   } catch (e) {
     $("#tlist").innerHTML = e.message === "no_service" ? `<div class="panel empty">${t("tour.noService")}</div>` : errorBox();
     return;

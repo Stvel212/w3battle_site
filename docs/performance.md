@@ -37,7 +37,8 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **The pages are given that account later.** Opened directly, a page is drawn twice: at once, and again when the list
   of players and the rest of the start's answers are here (`web/modules/99-boot-00.js`). It gets `AUTH.user` with the
   second drawing (`authFromPage()`), or by a click on a link before that. Given it for both, `/me`, `/admin`,
-  `/balance` and `/store` asked for the account's data twice.
+  `/balance` and `/store` asked for the account's data twice. The page of the tree asks once: its second drawing takes up
+  what the first has read or asked for (`TREE_PAGE` in `web/modules/38-community.js`).
 - **The header keeps the account's place while the account is not known yet.** When the lookup failed, the page says
   nothing and the code asks `/auth/me`: the classic design keeps the height of the button's row
   (`web/styles/integration.css`), and only the staff's items still come late. The new design shows its button at once,
@@ -54,15 +55,34 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   When the page's own data is there first, the card waits for them. Two things can still move it: an answer slower than
   the limit, and the main font, if it comes after the card and a long text on a 320 px phone then takes a line more or
   less.
+- **A row of the season's table is drawn with its marks**, in the classic design. There "Streamer" and the prize go under
+  the name when they have no room beside it, and such a row is 23 px taller. The marks come with two answers of the
+  page's start, `/chat/users` and `/season/prizes`, which are there before the tables as a rule; in one opening of six
+  they were 0.1 s late, and the rows below went down by up to 69 px on a phone. So the tables wait for them, 0.8 seconds
+  after their own data at most (`rowMarks()` in `web/modules/34-seasons-02.js`). Marks later than that still move the
+  rows. Late flags move none.
 - **What does not depend on an answer does not wait for it.** The editor's line of one's own profile was put in after
   the player's words had come, although it is the same without them: 78-103 px at every opening of the classic page,
   for players with nothing about themselves too. The line is drawn with the card; only its form sleeps (`inert`) until
-  the stored words are in it, or saving it empty would wipe them.
+  the stored words are in it, or saving it empty would wipe them. The whole right column of the community tree's page
+  waited for the tree until December 2026, and the panel under the form went down by 160 px for guests and by 560-610 px
+  for players (CLS up to 0.03). A guest's words, the player's form and the closed tree are now drawn from the first
+  frame, and the form sleeps until the player's own ornament has come. Its field is `disabled` as well, for the reason
+  told above: a language pack that comes late would put its empty value back over the stored wish.
+- **What only some visitors have stands beside what all have, not under it.** The button that takes one's ornament off
+  the tree came with the answer, under the main one, and the form grew by 45 px for those who have an ornament. A place
+  kept free for it is a hole for the others. It stands in the main button's row, where a long label has room for two
+  lines (`.tree-form-actions` in `web/styles/community.css`). The list below has one height with many rows, with few and
+  with none (`.tree-recent-list`).
 - **A number still to come keeps the place of the widest one.** The left column's counter of players was 48 px wide
   with its dash, then 40 with one digit or 61 with three; the classic design's was 43 px, then 39 or 51, and moved the
   design switch beside it. Both have room for three digits from their first frame (`min-width: 3.2ch` in
   `web/new-design/design.css`, `1.75em` in `web/styles/style-game-activity.css`). The classic one is set in the site's
   own font, whose digits are wider than the stand-in's, so its room is in `em`: `ch` would grow when the font comes.
+- **In a table one cell filled later moves the columns of every row.** The ladder's races have three places of one size
+  in each row from the first drawing (`favCell()` in `web/modules/20-ui-11.js`, `.fav` in `web/styles/style-4.css`),
+  for whoever has played fewer of them too. When the answer comes, each cell is filled where it stands: nothing is drawn
+  anew and nothing moves, however late it is and even if it does not come at all.
 - **Never put a line above content that is already on the page.** The match history showed a note above its
   filters while the days were read and removed it afterwards; the whole page moved 62 px down and back
   (CLS 0.11-0.14). A status belongs in a line that exists anyway (`loadingNote()` in the line of the count).
@@ -89,27 +109,69 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 
   `min-height: calc(100vh / var(--z))` is shorter and was not taken: every page that fits its window would get a
   scroll of the footer's height. For any other length in `vh` in the old design keep the same shrinking in mind.
-- **The main font arrives after the page is drawn, and until then a stand-in of the same width holds its place.**
-  IBM Plex Sans is applied when the code starts (`web/modules/00-font-loading.js`). Before that the text is set in
-  `Plex Stand-in` (`web/styles/style-d2-0.css`): the visitor's own Arial or Roboto, scaled to the main font's width
-  and line height, so that lines break where they will break. Six pages in four languages at 19 widths: the shifts
-  add up to 11.0 without the stand-in and to 1.4 with it. Name the font by `var(--f-body)` or `var(--f-data)`, never
-  directly. Another main font needs its own scale, measured on real pages, and must have Cyrillic letters: Google's
-  separate family IBM Plex Sans Condensed has none, and Russian text was left to whatever font the visitor had.
-- **Cyrillic text gets its two font files together.** The letters come in one file, the spaces, digits and signs in
-  the other. With only one of them here the ladder's first line in Russian was too long for a 390 px phone and broke
-  in two for a moment (CLS 0.036), so `html[data-fonts="wait"]` keeps the stand-in until both have come.
-- **The main font's arrival costs processor time, once.** One file holds all its weights, and the browser prepares it
-  anew for every size and weight on the page: the layout after its arrival took 63 ms where the four separate files
-  took 41 (home page, phone, English, 15 loads each); from then on both cost the same. Two ways around it were tried
-  in December 2026 and gave nothing: the old family first and the new one for Cyrillic letters only (English pages
-  show Russian names and chat, so they load both, 87 KB instead of 72), and one swap in every language (what the
-  layout saves, the styles spend). A file a weight from our own server would remove it; Google does not send one.
+- **The main font arrives after the page is drawn, and until then a stand-in of the same width holds its place.** The
+  font is `W3Battle Sans`: IBM Plex Sans at its narrow width, cut by `tools/build-fonts.mjs` and, since December 2026,
+  served by the site itself. The page names it when its files are here (`data-fonts` in `web/index.html`,
+  `web/modules/00-font-loading.js`). Before that the text is set in `Plex Stand-in` (`web/styles/style-d2-0.css`): the
+  visitor's own Arial or Roboto, scaled to the main font's width and line height, so that lines break where they will
+  break. Six pages in four languages at 19 widths: the shifts add up to 11.0 without the stand-in and to 1.4 with it.
+  Name the font by `var(--f-body)` or `var(--f-data)`, never directly. Another main font needs its own scale, measured
+  on real pages, and must have Cyrillic letters: Google's family IBM Plex Sans Condensed has none, and Russian text
+  was left to whatever font the visitor had.
+- **No block gets its width from the letters beside it.** The ladder's rewards had what the title's line left of the row
+  (`auto` beside `1fr`). The two fonts give that line up to 10 px more or less, and at 1350 px in English, which is how
+  Google opens the page on a computer, the rewards were 1 to 3 px short of seven cards in a row. With letters 1% narrower
+  seven stood there, and six when the main font came: 0.038 in a trial, 0.037 at Google in two runs of three, nothing on
+  Windows. Now the title and the rewards have a half each, as the season's two cards below them (`.lhead` in
+  `web/styles/integration.css`), and even letters a quarter wider move nothing. A look with a font of another width in
+  the stand-in's place shows such a block at once.
+- **All files of the main font are waited for and named at once.** Each weight is a file of its own, and a Cyrillic
+  line needs two of them: the letters come in one, the spaces, digits and signs in the other (a Polish line two as
+  well, for ą and ł). With only one here the ladder's first line in Russian was too long for a 390 px phone and broke
+  in two for a moment (CLS 0.036). And the page is laid out anew for every file that comes: 240-330 ms of the
+  processor for the five or six files of the home page one after another, 100-110 ms for all of them at once. After
+  three seconds the page takes what has come.
+- **Every weight on a page is a file more: 19 KB for Latin letters and 14 for Cyrillic, 14 and 10 on a phone.** Text
+  uses 400, 600 and 700; 500 is the classic design's menu, its table heads and the statistics of both designs. A
+  weight used for a moment is loaded all the same: the new design's menu was laid out in the classic one's 500 before
+  its own code came, and 20-34 KB were loaded for nothing (`html.d2.new-design .nav a`). A new weight that every page
+  has goes into the list in `00-font-loading.js` as well, or its file comes by itself after the others. Phones have
+  files of their own, without the hints by which Windows fits letters to its pixels: Google too sent phones lighter
+  ones. The two sets stand under conditions that exclude each other (`pointer: coarse`), because `document.fonts.load`
+  asks for every file that fits a letter. Files by weight are lighter for the processor than the one file for all
+  weights that Google sent until December 2026, 74 KB for any page and 65 on a phone: a browser prepares that one anew
+  for every size and weight. On a computer the home page takes 40-50 ms less of layout with them (119 pairs of loads in
+  turn, the processor counted 2.2 times slower), and its blocking time has not grown; on a phone neither differs. Such
+  builds have to be compared inside pairs of loads and over many of them: by the first 19 pairs the blocking time was
+  shorter by 124 ms, by all 69 in that language by 43.
+- **The main font is asked for when the page has been drawn for the first time** (`mainFont()`, called in
+  `web/modules/99-boot-00.js`). Preloaded with the page, its three Latin files took the line from the first frame: on
+  a phone at 1.6 Mbit/s that frame came 0.28 s later, and so did the largest picture. Asked for when the code starts,
+  the files share the line with the answers that the first drawing waits for: `/chat/users` took 435 ms there in place
+  of 351. A visitor who has been here holds the files: for them the font is asked for at once (`w3battle:main-font` in
+  the browser's storage), and it is there before the first drawing.
 - **An `<input>` without a width of its own changes it with the font.** The browser counts it from the font's measures:
   a field for MMR on the statistics was 80 px wide in the stand-in and 63 px in the main font, and its row broke in
   three lines, then in two. Write the width down (`.smmr input`).
+- **The headings' Cyrillic letters are asked for before the code draws the page.** The old design sets its headings in
+  Friz Quadrata, with the Cyrillic in a file of its own, and a browser asks for a font only when some text needs it. The
+  site's name in the header asks for the Latin file; the Cyrillic one was asked for by the first heading the code drew,
+  and on a slow phone it came half a second to a second after it. Until then the heading stood in the visitor's own
+  font, and where that gave it another number of lines the page jumped: the community tree's in Ukrainian by 109 px at
+  1024 px (CLS 0.45), in Serbian at 320 px and in Russian at 440 px by a line (0.024). On 19 pages in the three
+  languages, at 13 widths, with the own fonts of iPhones, Android and Windows, something was of another height in 106
+  cases of 2223. `web/new-design/bootstrap.js` asks for the file in the first frame: asked for before that frame, it
+  held the frame back by 0.1 s. The price on a slow phone is 0.1-0.3 s (five pages, opened with this request and without
+  it in turns): the file's 22 KB go before the code, and the page's own content comes that much later, at once in its
+  last look. A second visit has the file from the start and never jumped. The main font can wait for the first drawing
+  because a stand-in holds its lines; the headings have none, and with a late file the page moves.
 - **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
   element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
+- **A box that scrolls must not hold what its scroll bar makes lower.** On a computer the streamers' panel scrolled as
+  a whole. With a stream on, 5-9 px of it did not fit; the bar took 15 px of the width, the stream's 16:9 picture became
+  11 px lower for it, everything fitted, and the bar went. On windows from 1200 to 1920 px it came or went at each
+  layout of the panel, so also when the main font arrived, and the list jumped by 8 px. Now only the list and the line
+  under it scroll (`.strmore` in `web/styles/integration.css`), and six streamers with a stream on fit without a bar.
 - **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03
   at some window sizes). A new block in that row must not make it worse.
 
@@ -125,6 +187,8 @@ so a fast connection hides what a slow one shows.
   `web/modules/40-streams-02.js`).
 - A script or frame from another host needs an entry in the content policy of `src/web-page.js`. Add one only
   when the owner asks for it (the only one: Cloudflare Web Analytics).
+- Fonts are the site's own too. Google Fonts sent Yandex Browser whole files, 432 KB on the home page where Chrome got
+  74, and the page's text depended on two more addresses that not everybody can reach.
 
 ## 3. Pictures
 
@@ -148,10 +212,20 @@ so a fast connection hides what a slow one shows.
   (ten flags, one of them 54 KB, were asked for by every page). An `<img loading="lazy">` written into an
   element that is not yet in the page is loaded at once all the same.
 - WebP for photos and art, small avatars at the size they are drawn (128 px, not 300 px PNG).
+- **The site's icon is a light file** (`tools/tab-icon.mjs`): 4 KB with the sizes of a computer's tabs, and 5 KB of
+  192 px, which Android asks for. Browsers ask for the icon at the page's `load` event, and it goes before the
+  scripts. On a phone the home page has that event before its code comes, because the code waits for the first frame:
+  the former icon, 86 KB and 52 on the way, would have kept the code back by a quarter of a second at 1.6 Mbit/s, the
+  light one takes 0.02 s. As long as the page had Google's style sheet, the wait for it mostly put the event off and
+  hid this.
 - **A sheet of icons is as large as its largest icon needs on a screen of density 3, no larger.** The eight league
   emblems are drawn 24-52 px high, and until December 2026 the ladder sent every visitor their sheet as it was made, a
   PNG of 2.6 MB: more than a third of the page. At half the width it is a WebP of 107 KB (`tools/league-art.mjs`). The
   places in it are counted in shares (`leagueBadge`), so only its proportions have to stay.
+- **A few icons are not worth the sheet of them all.** `icon()` takes them from `web/img/icons.webp`: 1,900 icons, 1.25 MB.
+  A page that shows matches needs it anyway; the ladder shows the races alone, and they would have made up more than
+  half of its weight. The 22 have a sheet of their own, 26 KB (`tools/race-icons.mjs`), drawn by `raceIcon()`. When a
+  race or its icon changes, a test says so: run the tool and give the file a new number.
 - **A picture seen in part is cut to that part.** The top of the new design's home page shows 64% of its landscape's
   width on a computer and less than half on a phone, and its New Year archer is 447 px wide at most. Until December 2026
   everybody was sent both drawings whole, as PNGs of 2.9 and 1.6 MB: at 1.6 Mbit/s the page had loaded after 29
@@ -162,13 +236,26 @@ so a fast connection hides what a slow one shows.
 
 ## 4. Code
 
-- **The home page and the header do not read the match history** (`loadMatches`). It grows by some 400 games a day
-  (7,385 on 22 November 2026, 20,013 a month later), and for the four numbers of the page's top every visitor
-  downloaded all of it: 53 files, 4.3 MB, and the count was the page's longest task. The server counts them
-  (`/v1/home-facts`, `src/home-facts.js`: in the minute's sweep, once in ten minutes, from the days' stored
-  documents) and answers with a few hundred bytes. A number over the history that a page needs at open is counted there
-  the same way. The history is loaded by the pages that show games, and elsewhere on the visitor's action: the
-  first player's card under the mouse (`hoverCard`), a game's number typed in the search (`palette`).
+- **The home page, the header, the ladder and the tournaments do not read the match history** (`loadMatches`). It grows
+  by some 400 games a day (7,385 on 22 November 2026, 20,013 a month later), and for the four numbers of the home
+  page's top every visitor downloaded all of it: 53 files, 4.3 MB, and the count was the page's longest task. The ladder
+  did so for one column, the races each player picks most: 3.7 of its 4.8 MB. The list of the tournaments needed nothing
+  of it and showed nothing until its last day was here. The server counts what these pages show, in the minute's sweep,
+  once in ten minutes, from the days' stored documents (`src/day-counts.js`): `/v1/home-facts` (`src/home-facts.js`)
+  answers with a few hundred bytes, `/v1/favourite-races` (`src/favourite-races.js`) with 52 KB for 3,400 players. A
+  number over the history that a page needs at open is counted there the same way. The history is loaded by the pages
+  that show games, and elsewhere on the visitor's action: the first player's card under the mouse (`hoverCard`), a
+  game's number typed in the search (`palette`).
+- **What only the history can tell is put in later, where it stands.** A tournament needs it for the names of its games
+  that are no bot lobbies and for a `#12` in its rules. The page is shown without them, asks for the history only if such
+  a name is on it, and then puts each one right in its place (`gameLinks()` in `web/modules/36-forum-01.js`): the form
+  of a result opened meanwhile is not drawn anew.
+- **What is shown last is asked for last.** The ladder's races were first asked for beside the tables' own data: 52 KB at
+  the high priority every `fetch` has. On a phone at 1.6 Mbit/s the tables' rows came 0.2 s later. The new design's
+  script, which the page's own code still asked for at that moment (section 6), came later too, and the page stood
+  unseen without it: 0.1 s longer, and 2.3 s over HTTP/1.1, where a browser opens six connections and no more. The races
+  are now asked for when the table shown first has its rows (`ladderRaces()` in `web/modules/20-ui-11.js`), and come half
+  a second after them. A fast line shows nothing of this: measure on a slowed one, and in both designs.
 - **What is read whole and is alike for every visitor goes through `shared()`** (`src/edge-cache.js`): the ranking, the
   season's table, the days of the history, the search for matches not yet rated. The answer is kept for its seconds,
   and whoever asks while it is being read waits for that one read. The database runs one statement at a time and
@@ -206,7 +293,7 @@ so a fast connection hides what a slow one shows.
   have just hung, moved or taken down is right at once. The write also drops the kept answers (`forget()`), but do not
   count on that alone: another data centre keeps its own, and a read begun before the write can put the old one back.
   This read does without `alone()`: it is a light one, and whoever had just hung an ornament waited 0.1 s for nothing.
-- **Pages that work over the whole history** (matches, ladder, statistics): anything done per game must be linear,
+- **Pages that work over the whole history** (matches, players, statistics): anything done per game must be linear,
   a lookup in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
   remembered per list), and only for a block that is on the page.
 - **Do not make `Intl.DateTimeFormat` objects per line.** Use `fmtWhen` / `timeFormat`, which keep them: the chat
@@ -222,6 +309,12 @@ so a fast connection hides what a slow one shows.
   Visitors open the next page before the data of this one has come. A game's page then came up over whatever they had
   opened, a page of the lab put its own address back, and the next page, its places written over, said that its data
   could not be loaded. The router shows a page's failure only while no later drawing has begun.
+- **The answer to a button asks the same.** `here` is taken at the press, and only while it says yes may the answer draw the
+  page again or open another one. A tournament and an annulled game used to come up over the page the visitor had gone
+  to. A refusal is then told by the notice at the bottom (`adminToast`), for its place on the page is gone. The buttons of
+  a tournament send through `tact()` (`web/modules/38-tournaments-00.js`), those of the captains' room through `tdSend()`,
+  which do this. Nor may the answer empty what the page opened meanwhile reads: annulling dropped the list of games, and its
+  filters read it at every press.
 - **Take a feature's styles and helpers out with it.** 9 KB of rules and four functions had outlived the code
   that used them. A class name that comes from data (`.pskin.${rarity}`) cannot be found by a search - keep
   those rules.
@@ -264,17 +357,60 @@ so a fast connection hides what a slow one shows.
 - Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
   laid out anew every frame.
 
-## 6. The home page's first frame on a phone
+## 6. The first frame
 
-`web/index.html` carries the top of the home page (title and background), so a phone shows it before any code
-has run; the script of the head (`web/new-design/bootstrap.js`) starts the data and the code after that frame.
-If the hero's markup, its styles or the header's height on a phone change, change the carried copy in
-`web/index.html` and its rules in `web/styles/integration.css` with them, or the title jumps when the code
-draws it.
+**The home page on a phone, in the old design.** `web/index.html` carries the top of the home page (title and
+background), so a phone shows it before any code has run; the script of the head (`web/new-design/bootstrap.js`)
+starts the data and the code after that frame. If the hero's markup, its styles or the header's height on a phone
+change, change the carried copy in `web/index.html` and its rules in `web/styles/integration.css` with them, or the
+title jumps when the code draws it.
+
+**The new design opens with its ground and its header, before its code.** Its code runs after the page's own, and
+until December 2026 the page stood hidden that long: on a slow phone the first opening after a deploy showed an empty
+screen for 4.6-5.1 s, where the old design has its header after 1.2-1.5 s. Now the new one has it after 1.2-1.4 s, and
+the page under it is shown 0.1-0.2 s earlier than before; the home page's large picture comes 0.05-0.15 s later. With the
+files kept from an earlier visit the header is there after 0.3-0.4 s in place of 0.7-0.9.
+
+- The finished header is drawn by two classes of the page's root, `rail-preview` and `preview-palette-active`. The
+  head's script (`web/new-design/bootstrap.js`) sets both, and when the design's sheet is here the page shows its
+  ground, the name (on a wide screen the logo and the bar at the top) and on a phone the search. Everything else waits
+  unseen until the code has run (`html.new-design-loading`), and then stands in its place at once.
+- **The first frame's header is the finished one to the pixel**, or the visitor sees it change. What the code puts there
+  is therefore written a second time, at the end of the header's rules in `web/new-design/design.css`: the palette's
+  usual colours, the logo, the bar. Whoever changes them in `web/new-design/design.js` or in
+  `web/modules/48-site-appearance.js` changes them there too (`test/new-design-first-frame.test.js` compares them). To
+  see it, keep back `app-*.js` in the browser's tools (a breakpoint for that request, or the line set to slow) and
+  compare the header with the finished page's, in both themes, on a phone and on a wide screen.
+- **A palette that was chosen is kept with its colours** (`look` in `w3battle:palette:v1`), and the head's script gives
+  them to the page. Without them the header would open in the usual red and turn, say, blue with the code.
+- **The design's sheet and code are asked for with the page.** Two lines with `data-new-design` in `web/index.html` do
+  it; the server leaves them in for whoever has chosen the design, by the cookie of section 3. Asked for by the head's
+  script, as for a visitor without that cookie, both start only when the main sheet is here, 1.1 s later, and the header
+  comes after 1.7-1.9 s. Until December 2026 the code was asked for by the page's own code: a round trip more, when
+  everything waited for it. Its line stands after the page's scripts and asks at a low priority, for their files should
+  come first. The figures above are from a server that sends all files side by side (HTTP/1.1): there its 13 KB made the
+  page's own code 0.06-0.09 s later, and the large picture with it.
+- **A page drawn a second time does not come in a second time.** Opened directly, a page is drawn twice (section 1), and its
+  entrance starts at 60%: 0.1-0.4 s after it was shown the page went dim before the visitor's eyes and came back. In the
+  new design that was so at every opening on a fast line; on a slow one it used to be shown when both drawings were
+  made, and is now shown between them. In the old design the entrance began anew before it was over. A page that stands
+  there already is therefore drawn again without it (`.drawn-again`, `route()` in `web/modules/99-boot-00.js`).
+  Whatever is shown earlier shows more of what happens on the way: film the opening frame by frame.
+- **The page is now shown as soon as it is drawn, as in the old design**, and what its data and the main font do to it is
+  counted on a slow line too: the empty screen used to hide it. Of 18 pages two had something to hide. The guide's long
+  text gets its main font (CLS 0.002, section 1). On `/lab/changelog/` the list was written into the box of the loading
+  line, under a menu that comes in the same frame: the browser counted the box as moved by the menu's height (CLS 0.10
+  on a phone, 0.12 in the old design), though nobody had seen anything move. The list has an element of its own now
+  (`labChangelog()`). That is right only where a waiting line goes in the very frame in which its content comes. What has
+  been seen and stays needs its place, or the figure is cured and the jump is not.
+- When the code or the sheet does not come, the class `rail-preview` goes and the page is shown with the old top, as it
+  always was (`failed()` in `web/modules/45-new-design-mode.js`; when the page's own code does not come, after 15 s).
+  The visitor then sees the header turn from the new one into the old: that is the price of showing it early.
 
 ## 7. Accessibility (it is a score too: 100 now)
 
-- A button that shows only an icon has an `aria-label`.
+- A button that shows only an icon has an `aria-label`. On a plain `span` or `div` a label is not read without a
+  role: a picture made of one has `role="img"`, as the shield beside a player's name.
 - Text has a contrast of 4.5:1 or more. Colours settled for that: chat time `#9498a5` on the dark panel,
   Battle.net button `#0074e0` (hover `#0067c8`), the phone menu's button `#df3020` under white text.
 - The new design has a light theme as well. `--fg`, `--muted`, `--line`, `--surface`, `--gold`, `--good`, `--bad` change

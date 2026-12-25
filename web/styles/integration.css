@@ -310,6 +310,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 
 /* Streamers: pick one from the list; compact rows */
 .strstage { display: grid; }
+.strmore { display: contents; }
 .strlist { gap: 2px; align-content: start; }
 .strrow { grid-template-columns: minmax(0, 1fr) auto; padding: 0; }
 .strsel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; min-width: 0;
@@ -1300,8 +1301,10 @@ html.d2 .hero.d2hero[data-shell] { display: none; }
 html.d2 .d2hero h1.d2title { margin-top: .25em; }
 .d2title .d2t1, .d2title .d2t2 { display: block; white-space: nowrap; }
 
-/* Ladder: the league rewards at the top, beside the title, all eight cards in one tight row */
-.lhead { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 24px; align-items: start; }
+/* Ladder: the league rewards at the top, beside the title. Each has a half, as the season's two cards below (.scols, the
+   same gap). They never get what the text beside them leaves: its letters are a few px wider or narrower until the main
+   font is here, and at 1350 px that was a card more or less in the row (docs/performance.md, section 1). */
+.lhead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(14px, 1vw, 24px); align-items: start; }
 .lhead > header { min-width: 0; }
 .lhead .league-rewards { margin: 0 !important; }
 .lhead .league-rewards summary { padding: 8px 12px !important; }
@@ -1312,6 +1315,13 @@ html.d2 .d2hero h1.d2title { margin-top: .25em; }
 .lhead .league-rewards-grid article span:not(.mmr-league-icon) { font-size: 9.5px !important; }
 .lhead .league-rewards-grid article small { display: none; }
 @media (max-width: 1100px) { .lhead { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1101px) { html:not(.new-design) .lhead > header p { text-wrap: balance; } }
+/* Wide windows whose half is too narrow for all eight cards in one row (958 px, and some to spare) and whose place is
+   not. The title is the taller of the two there: its text has two lines, needed or not, and the tables stay put. */
+@media (min-width: 1960px) and (max-width: 2520px) {
+  html:not(.new-design) .lhead { grid-template-columns: minmax(0, 1fr) minmax(970px, 1fr); }
+  html:not(.new-design) .lhead > header p { min-height: 2lh; }
+}
 @media (max-width: 700px) { .lhead .league-rewards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 
 /* Home hero: the title and text only, now that the season and races blocks are gone */
@@ -1386,10 +1396,16 @@ html.d2 .d2hero .d2intro > p.lead { margin-top: auto; }
 .d2hero .strpanel { flex: none; height: auto; min-height: 0; overflow-y: auto; }
 /* Computer screens: the hero is 540 px high (it was 770: the background ran far below its content). The
    streamers panel scrolls inside the hero's height rather than make it grow when its list arrives, which would
-   push the page down after it was shown (wrap padding 8 + 28 px). */
+   push the page down after it was shown (wrap padding 8 + 28 px, of which the panel may take 12: six streamers
+   with a live one are 505-513 px high).
+   What scrolls is the list and the line under it (.strmore, up to the panel's edges), not the stream's picture. The
+   picture's 16:9 box is lower when a scroll bar makes it narrower: with the whole panel scrolling everything fitted
+   beside the bar, the bar went, and was needed again - at every layout of the panel. */
 @media (min-width: 1001px) {
   html.d2 .d2hero .wrap { min-height: 540px; }
-  html.d2 .d2hero .strpanel { max-height: 504px; }
+  html.d2:not(.new-design) .d2hero .strpanel { display: flex; flex-direction: column; max-height: 516px; margin-bottom: -12px; overflow: hidden; }
+  html.d2:not(.new-design) .d2hero .strstage { flex: none; }
+  html.d2:not(.new-design) .d2hero .strmore { display: grid; gap: inherit; overflow-y: auto; margin: 0 -14px -14px 0; padding: 0 14px 14px 0; }
 }
 /* Home: only 10px between the hero's lower edge and the chat */
 html.d2 .d2home { padding-top: 10px !important; row-gap: 0 !important; }
@@ -2624,8 +2640,6 @@ html.d2.new-design[data-page=ladder] .sbtn { border-radius:var(--preview-radius)
  html.d2.new-design[data-page=ladder] :is(.lt,.stable) tr.mine { background:color-mix(in srgb,var(--preview-accent) 10%,transparent); }
  html.d2.new-design[data-page=ladder] :is(.lt,.stable) .who { flex-wrap:wrap; }
  html.d2.new-design[data-page=ladder] :is(.lt,.stable) .who b { max-width:100%; }
- html.d2.new-design[data-page=ladder] :is(.lt,.stable) .fav { display:flex; flex-wrap:wrap; gap:4px; max-width:100%; }
- html.d2.new-design[data-page=ladder] :is(.lt,.stable) .fv { display:inline-flex; gap:2px; min-width:0; }
  html.d2.new-design[data-page=ladder] :is(.lt,.stable) .wrbar { display:none; }
  html.d2.new-design[data-page=ladder] .league-rewards summary { padding:14px; gap:6px; }
  html.d2.new-design[data-page=ladder] .lhead .league-rewards[open] .league-rewards-grid { grid-template-columns:repeat(4,minmax(0,1fr))!important; padding:0 10px 10px!important; gap:6px!important; }

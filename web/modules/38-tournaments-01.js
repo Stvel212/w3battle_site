@@ -48,15 +48,25 @@ const planText = (p) => {
   let h = 0;
   for (const c of String(bt)) h = (h * 31 + c.charCodeAt(0)) % 360;
   return `<i class="tdot" style="--h:${h}"></i>`;
-}, tgame = (g) => {
+},
+// The server stores "#n" for a bot lobby and the match id for any other game, and sends the match id beside either (`id`).
+// So the link to a lobby is whole at once. The number another game goes by is in the match history alone: until that is
+// read (gameLinks) its place is kept, and `last` says that nothing more will come.
+tgame = (g, id, last) => {
   if (!g) return "";
-  // The server stores "#n" for a bot lobby and the match id for any other game.
-  const ref = gameRefOf(g), m = MS.list && MS.list.find((x) => ref ? isGame(x, ref) : x.id === String(g));
-  return m ? `<a class="tgame" href="${href("match", m.id)}">${esc(m.num == null ? g : gameRef(m))}</a>` : `<span class="tgame">${esc(g)}</span>`;
+  const ref = gameRefOf(g), whole = ref && id, m = !whole && MS.list && MS.list.find((x) => ref ? isGame(x, ref) : x.id === String(g));
+  const to = m ? m.id : id, wait = !whole && !m && !last && !MS.done, name = m && m.num != null ? esc(gameRef(m)) : wait && !ref ? toCome("Custom #1234") : esc(g);
+  const tag = to ? "a" : "span";
+  return `<${tag} class="tgame"${wait ? ` data-game="${esc(g)}" data-id="${esc(id)}"` : ""}${to ? ` href="${href("match", to)}"` : ""}>${name}</${tag}>`;
 }, tgo = (id, tab) => {
   const h = `/tournament/${id}/${tab}`;
   curPath() === h ? pages.tournament(String(id), tab) : nav(h);
-}, stageTitle = (x, stage, n) => stage === "final" ? t("tour.final") : stage === "swiss" ? t("tour.tourN", { n }) : stage === "group" ? t("tour.groupGame", { n }) : x.format === "groups" ? t("tour.playoffN", { n }) : t("tour.round", { n }), roundTitle = (x, i) => {
+},
+// The answer to a button leads to the tab with what it changed, as long as the page of the button is still open (`here`:
+// pageHere() asked before the wait). A page opened meanwhile stays as it is; another tab of the same tournament is drawn
+// again where it stands, for it may show what was before the answer.
+topen = (id) => (curPath() + "/").startsWith(`/tournament/${id}/`),
+tback = (id, tab, here) => here() ? tgo(id, tab) : topen(id) && pages.tournament(...curPath().split("/").slice(2)), stageTitle = (x, stage, n) => stage === "final" ? t("tour.final") : stage === "swiss" ? t("tour.tourN", { n }) : stage === "group" ? t("tour.groupGame", { n }) : x.format === "groups" ? t("tour.playoffN", { n }) : t("tour.round", { n }), roundTitle = (x, i) => {
   const pl = x.plan[i] || {}, stage = x.rounds[i] && x.rounds[i].stage || pl.stage || "se", n = x.rounds[i] && x.rounds[i].stageN || x.plan.slice(0, i + 1).filter((r) => r.stage === stage).length;
   return stageTitle(x, stage, n);
 };

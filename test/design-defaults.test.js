@@ -20,7 +20,7 @@ test('the page tells a visitor who is not signed in, and only the home page asks
   assert.match(home, /data-home-only/, 'the home page asks for its top with the page');
   assert.doesNotMatch(ladder, /data-home-only/);
   assert.doesNotMatch(ladder, /rel="preload"/, 'another page asks for none of the home page\'s pictures');
-  assert.match(ladder, /w3battle_favicon\.ico/, 'the rest of the head is left as it is');
+  assert.match(ladder, /tab-icon-v1\.ico/, 'the rest of the head is left as it is');
   // The picture asked for is the one the home page draws at its top, and no other.
   // The background of the top, the wide one or the phone's by the width of the screen, as the styles draw it.
   // Exactly one at every width: with 760.01px as the least width of the wide one, a window of 760 px asked for both.
@@ -312,12 +312,12 @@ function browser(saved = {}) {
   const jar = new Map(), happened = [], cookies = () => [...jar].map(([name, value]) => name + '=' + value).join('; ');
   const sources = Promise.all(['new-design/bootstrap.js', 'modules/45-new-design-mode.js'].map(name => fs.readFile(new URL('../web/' + name, import.meta.url), 'utf8')));
   return { saved, happened, cookies, async open(scope, { storage = true, cookie = true } = {}) {
-    let press; const classes = new Set(), made = [], node = tag => { const heard = {}, one = { tag, heard, dataset: {}, addEventListener(type, listener) { heard[type] = listener; }, append() {} }; made.push(one); return one; };
-    const classList = { add: (...names) => names.forEach(name => classes.add(name)), remove: name => classes.delete(name), toggle: (name, on) => on ? classes.add(name) : classes.delete(name) };
-    const context = vm.createContext({ window: { addEventListener() {} }, setTimeout() {}, matchMedia: () => ({ matches: false }), MutationObserver: class { observe() {} },
+    let press; const classes = new Set(), made = [], timers = [], own = {}, node = tag => { const heard = {}, one = { tag, heard, dataset: {}, addEventListener(type, listener) { heard[type] = listener; }, append() {} }; made.push(one); return one; };
+    const classList = { add: (...names) => names.forEach(name => classes.add(name)), remove: (...names) => names.forEach(name => classes.delete(name)), contains: name => classes.has(name), toggle: (name, on) => on ? classes.add(name) : classes.delete(name) };
+    const context = vm.createContext({ window: { addEventListener() {} }, setTimeout(action, ms) { timers.push([action, ms]); }, matchMedia: () => ({ matches: false }), MutationObserver: class { observe() {} },
       location: { hash: '', reload() { happened.push('reload with ' + (cookies() || 'nothing')); } },
       localStorage: { getItem(key) { if (!storage) throw Error('blocked'); return saved[key] ?? null; }, setItem(key, value) { if (!storage) throw Error('blocked'); saved[key] = value; } },
-      document: { documentElement: { classList, dataset: { designDefault: 'classic', designScope: scope }, lang: 'en' }, head: node(), body: node(), readyState: 'complete', createElement: node,
+      document: { documentElement: { classList, dataset: { designDefault: 'classic', designScope: scope }, lang: 'en', style: { setProperty(name, value, rank) { own[name] = [value, rank]; } } }, head: node(), body: node(), readyState: 'complete', createElement: node,
         querySelector: () => null, querySelectorAll: () => [], addEventListener(type, listener) { if (type === 'click') press = listener; },
         set cookie(line) {
           if (!cookie) throw Error('blocked');
@@ -329,8 +329,8 @@ function browser(saved = {}) {
     vm.runInContext(bootstrap.replaceAll('__LANGUAGE_PACKS__', '{}').replaceAll('__LANGUAGES__', '["ru","en"]'), context);
     vm.runInContext(mode, context);
     // One of the files the page has asked for arrives, or does not.
-    const file = async (tag, event) => { made.findLast(one => one.tag === tag).heard[event](); await new Promise(setImmediate); };
-    return { modern: context.window.W3_NEW_DESIGN, classes, file, press: () => press({ target: { closest: () => ({}) } }) };
+    const file = async (tag, event) => { made.findLast(one => one.tag === tag && one.rel !== 'preload').heard[event](); await new Promise(setImmediate); };
+    return { modern: context.window.W3_NEW_DESIGN, classes, made, timers, own, window: context.window, root: context.document.documentElement, file, press: () => press({ target: { closest: () => ({}) } }) };
   } };
 }
 
@@ -343,14 +343,23 @@ test('the home page does not ask for the old design\'s background when the visit
     const plain = await page('/', user), scope = scopes[user] = plain.match(/data-design-scope="([^"]+)"/)[1], cookie = 'w3battle_design=' + scope;
     const modern = await page('/', user, cookie);
     assert.doesNotMatch(modern, /<link[^>]*hero-bg/, user);
-    assert.equal(modern, plain.replace(/<link [^>]*hero-bg[^>]*>\n/g, ''), 'nothing else is left out: ' + user);
-    assert.equal(plain.split('\n').length - modern.split('\n').length, 2);
+    // In their place it asks for the new design's own sheet and code, which nobody else's page does.
+    const own = modern.match(/<link [^>]*\bdata-new-design\b[^>]*>\n/g);
+    assert.deepEqual(own, ['<link rel="preload" as="style" data-new-design href="__NEW_DESIGN_CSS__">\n', '<link rel="preload" as="script" data-new-design href="__NEW_DESIGN_JS__" fetchpriority="low">\n'], user);
+    const without = html => own.reduce((left, line) => left.replace(line, ''), html);
+    assert.doesNotMatch(plain, /<link[^>]*data-new-design/, user);
+    assert.equal(without(modern), plain.replace(/<link [^>]*hero-bg[^>]*>\n/g, ''), 'nothing else is left out: ' + user);
+    assert.equal(plain.split('\n').length, modern.split('\n').length);
     // The new design writes the site's name in the header of a phone in this font.
     assert.match(modern, /<link rel="preload" as="font"/);
     // Whoever has not said so, or not for this account, has the old design, and its page asks for its background.
     for (const said of ['w3battle_design=', 'w3battle_design=new', cookie + '0', 'x' + cookie, cookie + '; ' + cookie, cookie + '; w3battle_design=classic', cookie.replace('=', ' ='), 'w3battle:design:v2:' + scope + '=new'])
       assert.equal(await page('/', user, said), plain, said);
-    assert.equal(await page('/ladder', user, cookie), await page('/ladder', user), 'another page asks for none of it anyway');
+    const other = await page('/ladder', user, cookie);
+    assert.deepEqual(own.map(line => other.split(line).length), [2, 2], 'every page of the new design asks for its files');
+    assert.equal(without(other), await page('/ladder', user), 'and for none of the home page\'s top, as any other');
+    // The code is asked for after the page's own, which comes first then, and is run first.
+    for (const html of [modern, other]) assert.ok(html.indexOf(own[1]) > html.indexOf('</footer>') && html.indexOf(own[0]) < html.indexOf('</head>'), user);
   }
   assert.equal(new Set(Object.values(scopes)).size, 3);
   assert.equal(await page('/', 'alice', 'w3battle_design=' + scopes.bob), await page('/', 'alice'), 'one account\'s choice says nothing of another\'s');
@@ -405,16 +414,57 @@ test('the page tells the server which design is chosen, at every page and before
 test('a new design that could not be fetched leaves the old top with its background', async () => {
   const open = () => browser({ 'w3battle:design:v2:guest': 'new' }).open('guest');
   const page = await open();
-  assert.deepEqual([...page.classes], ['new-design', 'new-design-loading']);
+  assert.deepEqual([...page.classes], ['new-design', 'new-design-loading', 'rail-preview', 'preview-palette-active']);
   await page.file('link', 'load');
   await page.file('script', 'load');
-  assert.deepEqual([...page.classes], ['new-design']);
+  assert.deepEqual([...page.classes], ['new-design', 'rail-preview', 'preview-palette-active']);
   // By this class the styles give the background back (html.d2.new-design:not(.new-design-load-error), web/styles/integration.css).
+  // The class of the new design's header goes: without its code the old header would stand in the new one's places.
   const noSheet = await open();
   await noSheet.file('link', 'error');
-  assert.deepEqual([...noSheet.classes], ['new-design', 'new-design-load-error']);
+  assert.deepEqual([...noSheet.classes], ['new-design', 'preview-palette-active', 'new-design-load-error']);
   const noCode = await open();
   await noCode.file('link', 'load');
   await noCode.file('script', 'error');
-  assert.deepEqual([...noCode.classes], ['new-design', 'new-design-load-error']);
+  assert.deepEqual([...noCode.classes], ['new-design', 'preview-palette-active', 'new-design-load-error']);
+});
+
+test('the new design\'s code is asked for in the head, once, and run after the page\'s own', async () => {
+  const page = await browser({ 'w3battle:design:v2:guest': 'new' }).open('guest'), sheet = page.made.find(one => one.rel === 'stylesheet'), early = page.made.filter(one => one.rel === 'preload');
+  assert.deepEqual(early.map(one => [one.tag, one.as, one.href, one.fetchPriority]), [['link', 'script', '__NEW_DESIGN_JS__', 'low']]);
+  assert.equal(sheet.href, '__NEW_DESIGN_CSS__');
+  // Asked for is not run: the file is started when the sheet is here, which the page's own code looks at when it has run.
+  assert.equal(page.made.filter(one => one.tag === 'script' && one.src === '__NEW_DESIGN_JS__').length, 0);
+  await page.file('link', 'load');
+  assert.equal(page.made.filter(one => one.tag === 'script' && one.src === '__NEW_DESIGN_JS__').length, 1, 'from the same address');
+  // Whoever has the old design asks for neither.
+  assert.deepEqual((await browser().open('guest')).made.filter(one => /NEW_DESIGN/.test(one.href || one.src)), []);
+});
+
+test('a page whose code does not come is shown after a while, without the new design\'s header', async () => {
+  const open = async () => { const page = await browser({ 'w3battle:design:v2:guest': 'new' }).open('guest'), [late, ms] = page.timers.at(-1); assert.equal(ms, 15000); return { ...page, late }; };
+  const waiting = await open();
+  waiting.late();
+  assert.deepEqual([...waiting.classes], ['new-design', 'preview-palette-active']);
+  // When it is the page's own code that has not come, the palette's colours are not here either.
+  const bare = await open();
+  delete bare.window.W3_NEW_DESIGN;
+  bare.late();
+  assert.deepEqual([...bare.classes], ['new-design']);
+  // When everything has come in time nothing changes any more.
+  const drawn = await open();
+  await drawn.file('link', 'load');
+  await drawn.file('script', 'load');
+  drawn.late();
+  assert.deepEqual([...drawn.classes], ['new-design', 'rail-preview', 'preview-palette-active']);
+});
+
+test('the first frame has the theme and the colours chosen in the palette', async () => {
+  const open = async palette => { const page = await browser({ 'w3battle:design:v2:guest': 'new', ...(palette === undefined ? {} : { 'w3battle:palette:v1': palette }) }).open('guest'); return [page.root.dataset.designTheme, { ...page.own }]; };
+  assert.deepEqual(await open(JSON.stringify({ theme: 'light', accent: '#3b82f6', look: { '--preview-bg': '#f7eee7', '--preview-accent-vivid': '#3b82f6' } })),
+    ['light', { '--preview-bg': ['#f7eee7', 'important'], '--preview-accent-vivid': ['#3b82f6', 'important'] }]);
+  // Nothing chosen, a choice kept before the site kept its colours, and a storage that holds something else.
+  assert.deepEqual(await open(), ['dark', {}]);
+  assert.deepEqual(await open(JSON.stringify({ theme: 'light' })), ['light', {}]);
+  assert.deepEqual((await open('{'))[1], {});
 });

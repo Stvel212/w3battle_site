@@ -1,18 +1,8 @@
-import { ApiError } from "./http.js";
-import { shared } from "./edge-cache.js";
-import { olderDay, keptDays, keptDay } from "./export-store.js";
+import { hidden } from "./day-counts.js";
 
 // The numbers at the top of the home page (the current patch, the players, the patch's games and their average
-// length) are counted here, so the page does not download every day of the match history for them (4.3 MB in
-// 53 files on 22 December 2026, some 400 games more a day). They are the numbers the page counted itself from the
-// days' export documents, and are counted from the same documents: each day is reduced to a small summary, which
-// is made again only when the day's document changed, and the summaries are added up.
-//
-// The minute's sweep does the counting, once in `every`: the older days come from the bucket
-// (src/export-store.js), so the database is asked for the index and the two newest days only. A visitor's request
-// reads the finished answer from the bucket and never the database.
-const answerKey = "shared/home-facts-v1.json", daysKey = "shared/home-facts-days-v1.json";
-const every = 10 * 60000;
+// length), counted day by day in the minute's sweep (src/day-counts.js). They are the numbers the page counted itself
+// from the days' export documents.
 
 // A game's map version as its patch, "1.59a" for "3SurvivalChaosRebornv1_59afix7", and the newest of the patches:
 // verKey, verNum and verLatest of web/modules/33-pages-stats-00.js (test/home-facts.test.js holds them together).
@@ -38,9 +28,7 @@ function duration(m) {
   return passed > 6e4 && passed < 4 * 36e5 ? passed : 0;
 }
 
-// Games without a winner (void) and those the map never reported on (untracked) are shown to moderators and admins
-// only, and are counted for them only: each day has a count of either kind.
-const hidden = (m) => m.status === "void" || m.status === "untracked";
+// Each day has a count of the games that everybody sees and one of those shown to moderators and admins only.
 function count(matches) {
   const players = new Set(), patches = Object.create(null);
   for (const m of matches) {
@@ -69,41 +57,5 @@ export function homeFacts(summaries) {
   return { visitors: total("shown"), staff: total("shown", "hidden") };
 }
 
-// read: { revision, index, day } of the export (src/daily-exports.js). Answers whether the numbers were written.
-export async function refreshHomeFacts(bucket, read, now = Date.now()) {
-  if (!bucket) return false;
-  const last = Number((await bucket.head(answerKey))?.customMetadata?.readAt);
-  if (now - last < every) return false;
-  // The revision is read before the documents: a write between the two only makes the next pass read them again.
-  const revision = await read.revision(), { days } = await read.index(), documents = await keptDays(bucket);
-  const stored = await bucket.get(daysKey), before = stored ? JSON.parse(await stored.text()) : {};
-  const after = {};
-  let complete = true;
-  for (const { date } of days) {
-    const older = olderDay(date, now), etag = older ? documents.get(date)?.etag : null;
-    const of = older ? etag : "revision " + revision;
-    if (before[date] && (!of || before[date].of === of)) after[date] = before[date];
-    else {
-      const text = older ? (await keptDay(bucket, date, now))?.body : await read.day(date);
-      // An older day whose document is not kept (or not refreshed) yet, a minute or so after midnight: what was
-      // counted of it stands, and with nothing counted the numbers wait for it.
-      if (text) after[date] = { of, ...daySummary(JSON.parse(text)) };
-      else if (before[date]) after[date] = before[date];
-      else complete = false;
-    }
-  }
-  const json = { contentType: "application/json" };
-  await bucket.put(daysKey, JSON.stringify(after), { httpMetadata: json });
-  // Never a sum with days missing from it: the page keeps its dashes, or the last numbers.
-  if (!complete) return false;
-  await bucket.put(answerKey, JSON.stringify({ ...homeFacts(Object.values(after)), updated_at: new Date(now).toISOString() }),
-    { httpMetadata: json, customMetadata: { readAt: String(now) } });
-  return true;
-}
-
-// The answer as the sweep left it, however long ago: numbers some minutes behind are right for this place.
-export const homeFactsAnswer = (bucket, ctx) => shared("/v1/home-facts", 60, async () => {
-  const object = await bucket?.get(answerKey);
-  if (!object) throw new ApiError(503, "home_facts_not_ready");
-  return object.text();
-}, ctx);
+export const homeFactsCount = { path: "/v1/home-facts", answerKey: "shared/home-facts-v1.json", daysKey: "shared/home-facts-days-v1.json",
+  day: daySummary, answer: homeFacts };

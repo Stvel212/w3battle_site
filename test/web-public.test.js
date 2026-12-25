@@ -40,6 +40,7 @@ test('website shell is served from assets without requiring a database', async (
   assert.equal(page.headers.get('Cache-Control'),'private, no-store');
   assert.match(page.headers.get('Content-Security-Policy'),/script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
   assert.doesNotMatch(page.headers.get('Content-Security-Policy'),/unsafe-eval/);
+  assert.match(page.headers.get('Content-Security-Policy'),/style-src 'self' 'unsafe-inline';.*font-src 'self';/);
   assert.deepEqual(seen,['/index.html']);
   assert.equal(await (await webPage(request('/','HEAD'),env)).text(),'');
   assert.equal((await webPage(request('/'),{})).status,503);

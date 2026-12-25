@@ -28,9 +28,11 @@ function adManualResults(box) {
         event.preventDefault();if(!form.reportValidity()||form.dataset.busy)return;
         const winner_slot=Number(form.elements.winner.value),reason=form.elements.reason.value.trim();
         if(!reason)return form.elements.reason.focus();
+        // The form is gone with its page when the answer comes later: then the notice tells how it ended.
+        const tell=text=>{el.isConnected?status.textContent=text:adminToast(text);};
         form.dataset.busy='1';const controls=[...form.querySelectorAll('input,select,textarea,button')];controls.forEach(x=>x.disabled=true);
-        try{await AAPI('matches/manual',{match_id:m.id,winner_slot,reason,confirm:true});annulRefresh();form.remove();status.textContent=manualText('Игра восстановлена. Победа, поражения и MMR начислены.','Match recovered. Win, losses and MMR applied.');}
-        catch(error){status.textContent=errText(error);controls.forEach(x=>x.disabled=false);delete form.dataset.busy;}
+        try{await AAPI('matches/manual',{match_id:m.id,winner_slot,reason,confirm:true});annulRefresh();form.remove();tell(manualText('Игра восстановлена. Победа, поражения и MMR начислены.','Match recovered. Win, losses and MMR applied.'));}
+        catch(error){tell(errText(error));controls.forEach(x=>x.disabled=false);delete form.dataset.busy;}
       };
     }catch(error){status.textContent=errText(error);}finally{button.disabled=false;}
   };

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
 import { modules } from './web-client-helpers.js';
 
 async function language(browser, saved = null, blocked = false, switching = false) {
@@ -48,29 +50,63 @@ test('explicitly choosing the already detected language saves it for future visi
   assert.equal(nextVisit.get('lang'), 'ru');
 });
 
-test("the page's head asks for the pack of the language the page will choose, and for none in Russian or English", async () => {
-  const fs = await import('node:fs/promises'), vm = await import('node:vm');
-  const files = Object.fromEntries(['ko','zh','de','pl','uk','pt-BR','fr','sr'].map(code => [code, '/i18n-' + code + '.js']));
+// The head's script as one visitor's browser runs it: what it puts in the head, and the fonts it asks for in the first frame.
+const PACKS = Object.fromEntries(['ko','zh','de','pl','uk','pt-BR','fr','sr'].map(code => [code, '/i18n-' + code + '.js']));
+async function head(browser, saved, blocked, { design, behind } = {}) {
   const bootstrap = (await fs.readFile(new URL('../web/new-design/bootstrap.js', import.meta.url), 'utf8'))
-    .replaceAll('__LANGUAGE_PACKS__', JSON.stringify(files)).replaceAll('__LANGUAGES__', JSON.stringify(['ru','en',...Object.keys(files)]));
-  const head = (browser, saved, blocked) => {
-    const asked = [];
-    vm.runInContext(bootstrap, vm.createContext({ window: {}, ...(browser ? { navigator: browser } : {}), setTimeout() {},
-      localStorage: { getItem(key) { if (blocked) throw new Error('Storage blocked'); return key === 'lang' ? saved ?? null : null; } },
-      document: { documentElement: { dataset: {}, classList: { add() {} } }, head: { append(node) { asked.push(node); } },
-        createElement: () => ({ dataset: {}, addEventListener() {} }) } }));
-    return asked;
-  };
-  for (const [browser, saved, blocked] of [
-    [{ languages: ['ru-RU','en-US'] }], [{ languages: ['es-ES','de-DE','ru'] }], [{ languages: ['pt-PT'] }], [{ languages: ['PT-br'] }],
-    [{ languages: ['zh-Hant-TW'] }], [{ languages: ['uk-UA'] }], [{ languages: ['ko-KR'] }], [{ languages: ['sr-Latn-RS'] }],
-    [{ languages: ['es-ES'] }], [{ language: 'fr-FR' }], [null], [{ languages: ['ru'] }, 'en'], [{ languages: ['en'] }, 'de'],
-    [{ languages: ['de'] }, 'ru'], [{ languages: ['pl'] }, 'invalid'], [{ languages: ['fr'] }, null, true]
-  ]) {
-    const chosen = (await language(browser, saved, blocked)).get('lang'), asked = head(browser, saved, blocked);
-    assert.deepEqual(asked.map(script => script.src), files[chosen] ? [files[chosen]] : [], JSON.stringify([browser, saved, chosen]));
+    .replaceAll('__LANGUAGE_PACKS__', JSON.stringify(PACKS)).replaceAll('__LANGUAGES__', JSON.stringify(['ru','en',...Object.keys(PACKS)]));
+  const asked = [], fonts = [], frames = [];
+  vm.runInContext(bootstrap, vm.createContext({ window: { requestAnimationFrame(fn) { frames.push(fn); } }, ...(browser ? { navigator: browser } : {}), setTimeout() {},
+    localStorage: { getItem(key) { if (blocked) throw new Error('Storage blocked'); return key === 'lang' ? saved ?? null : key === 'w3battle:design:v2:guest' ? design ?? null : null; } },
+    document: { documentElement: { dataset: {}, classList: { add() {} } }, head: { append(node) { asked.push(node); } }, visibilityState: behind ? 'hidden' : 'visible',
+      fonts: { load: async (font, text) => { fonts.push([font, text]); throw new Error('offline'); } },
+      createElement: () => ({ dataset: {}, addEventListener() {} }) } }));
+  const early = fonts.length;
+  frames.forEach(frame => frame());
+  return { asked, fonts, early, frames: frames.length };
+}
+// Browsers, saved choices and a blocked storage: [navigator, saved, blocked].
+const VISITORS = [
+  [{ languages: ['ru-RU','en-US'] }], [{ languages: ['es-ES','de-DE','ru'] }], [{ languages: ['pt-PT'] }], [{ languages: ['PT-br'] }],
+  [{ languages: ['zh-Hant-TW'] }], [{ languages: ['uk-UA'] }], [{ languages: ['ko-KR'] }], [{ languages: ['sr-Latn-RS'] }],
+  [{ languages: ['es-ES'] }], [{ language: 'fr-FR' }], [null], [{ languages: ['ru'] }, 'en'], [{ languages: ['en'] }, 'de'],
+  [{ languages: ['de'] }, 'ru'], [{ languages: ['pl'] }, 'invalid'], [{ languages: ['fr'] }, null, true], [{ languages: ['sr'] }, null, true]
+];
+
+test("the page's head asks for the pack of the language the page will choose, and for none in Russian or English", async () => {
+  for (const [browser, saved, blocked] of VISITORS) {
+    const chosen = (await language(browser, saved, blocked)).get('lang'), { asked } = await head(browser, saved, blocked);
+    assert.deepEqual(asked.map(script => script.src), PACKS[chosen] ? [PACKS[chosen]] : [], JSON.stringify([browser, saved, chosen]));
     asked.forEach(script => { assert.equal(script.async, true); assert.equal(script.dataset.languagePack, chosen); });
   }
+});
+
+test("the old design's head asks for the headings' Cyrillic letters in the first frame, for the page's language and by the sheet's name", async () => {
+  // The languages are those whose own names, in the language button's list, are written in Cyrillic letters.
+  const cyrillic = (await language(null, null, false, true)).get('languageOptions').filter(([,,,name]) => /^[а-яё]/i.test(name)).map(([code]) => code);
+  const seen = new Set();
+  for (const [browser, saved, blocked] of VISITORS) {
+    const chosen = (await language(browser, saved, blocked)).get('lang'), about = JSON.stringify([browser, saved, chosen]);
+    const { fonts, early } = await head(browser, saved, blocked);
+    assert.equal(early, 0, 'asked for before the first frame, the file holds that frame back (docs/performance.md, section 1)');
+    assert.equal(fonts.length, cyrillic.includes(chosen) ? 1 : 0, about);
+    if (fonts.length) seen.add(chosen);
+    // Some pages of the new design do without this file.
+    if (!blocked) assert.deepEqual((await head(browser, saved, blocked, { design: 'new' })).fonts, [], about);
+  }
+  assert.deepEqual([...seen].sort(), [...cyrillic].sort());
+  // A tab opened behind the others has no frame to wait for.
+  const behind = await head(null, 'ru', false, { behind: true });
+  assert.deepEqual([behind.early, behind.fonts.length, behind.frames], [1, 1, 0]);
+  // A family the sheet does not have, or a face without the letter asked for, would load nothing and say nothing.
+  const read = name => fs.readFile(new URL('../web/' + name, import.meta.url), 'utf8');
+  const [[font, letter]] = (await head(null, 'ru')).fonts, family = font.match(/^1em "([^"]+)"$/)[1];
+  const faces = [...(await read('styles/integration.css')).matchAll(/@font-face \{([^}]*)\}/g)].map(face => face[1]).filter(face => face.includes('font-family: "' + family + '";'));
+  assert.equal(faces.length, 1, family);
+  assert.doesNotMatch(faces[0], /unicode-range/);
+  assert.match(letter, /^[а-яё]$/);
+  await fs.access(new URL('../web/' + faces[0].match(/url\(__SITE_ASSETS__\/([^)]+)\)/)[1], import.meta.url));
+  assert.ok((await read('styles/style-d2-0.css')).match(/--f-display:([^;]*);/)[1].includes('"' + family + '"'), 'the font of the headings');
 });
 
 test('the page asks for a pack once, adopts it when it arrives, and is not held by one that does not', async () => {

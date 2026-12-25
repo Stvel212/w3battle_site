@@ -24,7 +24,7 @@ function tourSeBracket(x, box) {
   bindBar(), tourSwapBind(x, box, "bracket");
   const send = async (body, errEl) => {
     try {
-      await TAPI(body.action ? "action" : "result", Object.assign({ id: x.id }, body)), tgo(x.id, "bracket");
+      await tact(x, body.action ? "action" : "result", body, "bracket");
     } catch (e) {
       const el = errEl || $("#tserr");
       el && (el.textContent = TERR(e));
@@ -44,7 +44,7 @@ function tourSeManual(x, people, k, host) {
     host.querySelector("[data-addl]").onclick = () => (rows.push([]), draw());
     host.querySelector("[data-savedraw]").onclick = async () => {
       try {
-        await TAPI("action", { id: x.id, action: "draw", mode: "manual", groups: rows.map((g) => g.filter(Boolean)).filter((g) => g.length) }), tgo(x.id, "bracket");
+        await tact(x, "action", { action: "draw", mode: "manual", groups: rows.map((g) => g.filter(Boolean)).filter((g) => g.length) }, "bracket");
       } catch (e) {
         $("#tgmerr").textContent = TERR(e);
       }

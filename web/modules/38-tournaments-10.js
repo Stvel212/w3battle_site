@@ -49,7 +49,7 @@ function tourSwapBind(x, box, tab) {
     const out = sec.querySelector("[data-swout]").value, inn = sec.querySelector("[data-swin]").value, err = sec.querySelector(".terr");
     if (!out || !inn) return void (err.textContent = t("tour.err.bad_swap"));
     try {
-      await TAPI("action", { id: x.id, action: "swap", out, in: inn }), tgo(x.id, tab);
+      await tact(x, "action", { action: "swap", out, in: inn }, tab);
     } catch (e) {
       err.textContent = TERR(e);
     }
@@ -69,7 +69,7 @@ function tourSubs(x, box) {
     ${tourSwapBox(x)}`;
   const err = $("#tsuberr"), run = async (path, body) => {
     try {
-      await TAPI(path, Object.assign({ id: x.id }, body)), tgo(x.id, "subs");
+      await tact(x, path, body, "subs");
     } catch (e) {
       err && (err.textContent = TERR(e));
     }

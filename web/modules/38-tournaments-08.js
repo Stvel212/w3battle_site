@@ -32,7 +32,7 @@ function tteamMember(x, tm, i, m) {
 function tteamBind(x, host) {
   const err = host.querySelector("[data-tmerr]"), run = async (body) => {
     try {
-      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "info");
+      await tact(x, "action", body, "info");
     } catch (e) {
       err && (err.textContent = TERR(e));
     }
@@ -46,17 +46,21 @@ function tdLine(e) {
   if (e.k === "msg") return `<b>${esc(e.who)}</b>: ${esc(e.text)}`;
   return t("tour.team.log." + e.k, { who: esc(e.who || ""), v: e.v, team: esc(e.team || ""), n: e.n, of: e.of, bt: esc(e.bt || ""), list: esc((e.list || []).map((s, i) => `${i + 1}. ${s}`).join(", ")), auto: e.auto ? " " + t("tour.team.log.auto") : "" });
 }
+// What a captain does in the room, which is then drawn again in its place; left meanwhile, it is as with tact().
 async function tdSend(body, err) {
+  const here = pageHere(), id = TD.x.id;
   try {
-    await TAPI("team", Object.assign({ id: TD.x.id }, body)), await tdFetch();
+    await TAPI("team", { id, ...body });
+    here() ? await tdFetch() : body.op !== "say" && tback(id, "info", here);
   } catch (e) {
-    err.textContent = TERR(e);
+    here() ? err.textContent = TERR(e) : adminToast(TERR(e));
   }
 }
 async function tdFetch() {
   TD.last = Date.now();
-  const y = await TAPI("get?id=" + TD.x.id);
-  if (!y.team) return;
+  const id = TD.x.id, y = await TAPI("get?id=" + id);
+  // The room of another tournament may have been opened before this answer: it is not drawn over.
+  if (!y.team || TD.x.id !== id) return;
   TD.x = y, TD.off = y.team.now - Date.now(), tdDraw();
 }
 function tdDraw() {
@@ -84,7 +88,7 @@ function tdDraw() {
   $("#tdmain").querySelectorAll("[data-ready]").forEach((b) => b.onclick = () => tdSend({ op: "ready", value: b.dataset.ready === "1", ...(b.dataset.rteam !== undefined ? { team: +b.dataset.rteam } : {}) }, err));
   $("#tdmain").querySelectorAll("[data-resign]").forEach((b) => b.onclick = () => {
     if (b.dataset.sure !== "1") return void (b.dataset.sure = "1", b.textContent = t("adm.sure") + " " + b.textContent);
-    tdSend({ op: "resign" }, err).then(() => tgo(TD.x.id, "info"));
+    tact(x, "team", { op: "resign" }, "info").catch((e) => { err.textContent = TERR(e); });
   });
   $("#tdmain").querySelectorAll("[data-roll]").forEach((b) => b.onclick = () => tdSend({ op: "roll" }, err));
   $("#tdmain").querySelectorAll("[data-dpick]").forEach((b) => b.onclick = () => tdSend({ op: "draftpick", bt: b.dataset.dpick }, err));
@@ -159,7 +163,7 @@ function tourTeamManage(x, box) {
   box.insertBefore(sec, box.querySelector("#tform"));
   const err = sec.querySelector(".terr"), run = async (body) => {
     try {
-      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "manage");
+      await tact(x, "action", body, "manage");
     } catch (e) {
       err && (err.textContent = TERR(e));
     }
@@ -196,7 +200,7 @@ function tourTeamAssign(x, box) {
   box.insertBefore(sec, box.querySelector("#tform"));
   const err = sec.querySelector(".terr"), run = async (body) => {
     try {
-      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "manage");
+      await tact(x, "action", body, "manage");
     } catch (e) {
       err.textContent = TERR(e);
     }
@@ -252,7 +256,7 @@ function tourTeamBracket(x, box) {
   bindBar();
   const send = async (path, body, errEl) => {
     try {
-      await TAPI(path, Object.assign({ id: x.id }, body)), tgo(x.id, "bracket");
+      await tact(x, path, body, "bracket");
     } catch (e) {
       (errEl || $("#tserr") || $("#tgerr")) && ((errEl || $("#tserr") || $("#tgerr")).textContent = TERR(e));
     }
@@ -278,7 +282,7 @@ function tourTeamManual(x, quota, k, host) {
     host.querySelector("[data-addrow]").onclick = () => (rows.push([]), draw());
     host.querySelector("[data-savegrid]").onclick = async () => {
       try {
-        await TAPI("action", { id: x.id, action: "schedule", mode: "manual", rounds: [rows.map((m) => m.filter((v) => v !== undefined && v !== null)).filter((m) => m.length)] }), tgo(x.id, "bracket");
+        await tact(x, "action", { action: "schedule", mode: "manual", rounds: [rows.map((m) => m.filter((v) => v !== undefined && v !== null)).filter((m) => m.length)] }, "bracket");
       } catch (e) {
         $("#tgmerr").textContent = TERR(e);
       }
@@ -296,7 +300,7 @@ function tourTeamResult(x, id, card) {
     <div class="tresa"><span class="terr" role="alert"></span>${m.done ? `<button type="button" class="linkbtn danger" data-clear>${t("tour.clearResult")}</button>` : ""}<button type="button" class="btn ghost2 sm" data-cancel>${t("forum.cancel")}</button><button type="button" class="btn primary sm" data-save>${t("adm.save")}</button></div>`, card.appendChild(f);
   const err = f.querySelector(".terr"), send = async (body) => {
     try {
-      await TAPI("result", Object.assign({ id: x.id, lobby: id }, body)), tgo(x.id, "bracket");
+      await tact(x, "result", { lobby: id, ...body }, "bracket");
     } catch (e) {
       err.textContent = TERR(e);
     }

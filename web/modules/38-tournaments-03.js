@@ -94,7 +94,7 @@ function tourInfo(x, box) {
   x.mode === "team" && tourTeam(x, box);
   const err = box.querySelector(".terr"), act = async (path) => {
     try {
-      await TAPI(path, { id: x.id }), tgo(x.id, "info");
+      await tact(x, path, {}, "info");
     } catch (e) {
       err && (err.textContent = TERR(e));
     }

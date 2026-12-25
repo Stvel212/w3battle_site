@@ -7,8 +7,8 @@ import { accountOf } from './web-auth.js';
 // Vitals in the Cloudflare dashboard). It sends them to /cdn-cgi/rum of the site itself or to
 // cloudflareinsights.com.
 const csp = [
-  "default-src 'none'", "script-src 'self' https://static.cloudflareinsights.com", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com", "img-src 'self' https://static-cdn.jtvnw.net https://i.giphy.com https://cdn.discordapp.com data: blob:",
+  "default-src 'none'", "script-src 'self' https://static.cloudflareinsights.com", "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'", "img-src 'self' https://static-cdn.jtvnw.net https://i.giphy.com https://cdn.discordapp.com data: blob:",
   "connect-src 'self' https://cloudflareinsights.com", "frame-src https://player.twitch.tv", "base-uri 'none'",
   "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'",
 ].join('; ');
@@ -51,9 +51,10 @@ export async function webPage(request, env) {
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   const html = request.method === 'HEAD' ? null : (await asset.text())
     // What the home page's top is drawn with is asked for with the page; other pages do not show it. The new design
-    // does not show the old one's background either: it was 148 KB of a computer's page and 77 of a phone's.
+    // does not show the old one's background either: it was 148 KB of a computer's page and 77 of a phone's. In its
+    // place the new design's own sheet and code are asked for with the page, on every page.
     .replace(home ? '' : /<link\b[^>]*\bdata-home-only\b[^>]*>\n?/g, '')
-    .replace(drawsNewDesign(request, scope) ? /<link\b[^>]*\bdata-old-top\b[^>]*>\n?/g : '', '')
+    .replace(drawsNewDesign(request, scope) ? /<link\b[^>]*\bdata-old-top\b[^>]*>\n?/g : /<link\b[^>]*\bdata-new-design\b[^>]*>\n?/g, '')
     // The home page's data and code are asked for with the page and started by the script of its head, after
     // the first frame when the page shows the top it carries (web/new-design/bootstrap.js): for that they are
     // two lines to start from, at the priority of the deferred scripts they stand for. Other pages keep theirs.

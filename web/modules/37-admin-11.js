@@ -2,18 +2,27 @@
 // restore it there or from the list on the admin overview. The server replays
 // both ratings without the game, so cached ratings and match lists reload.
 const isAdmin = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.admin), canAnnul = () => !!(AUTH.user && ROLE_RANK[AUTH.user.role] >= ROLE_RANK.moderator);
+// The games and the ratings are read again when a page next asks for them. What is in memory stays until then: the page
+// open now may stand on it (the list of games does, at every press of its filters).
 function annulRefresh() {
-  LB = null, POOL.lb = {};
   try {
     sessionStorage.removeItem("lb");
   } catch {
   }
-  // The next reading of the history asks for every day as it is now (web/modules/10-data-03.js).
-  MS.list = null, MS.loading = null, MS.exact = true;
+  ladderAt = 0, POOL.at = {};
+  // The next reading of the history asks for every day as it is now (web/modules/10-data-03.js). A page that shows newer
+  // games as they come, the list of games, has them read at once.
+  MS.exact = true, MS.onUpdate && refreshMatches().catch(() => {});
 }
 async function annulAct(what, matchId, reason) {
   const r = await AAPI("matches/" + what, { match_id: matchId, reason: reason || "", confirm: !0 });
   return annulRefresh(), r;
+}
+// Whether the answer to a button may draw the page again. A page that was itself drawn again meanwhile may show the game as it
+// was before the answer: by the address it is still the visitor's page, where pageHere() tells the drawings apart.
+function annulHere() {
+  const at = curPath();
+  return () => curPath() === at;
 }
 function annulRow(a, withLink) {
   return `<div class="anrow">
@@ -30,13 +39,14 @@ function annulRestoreWire(root, done) {
       box.innerHTML = `<span class="small">${t("adm.annul.restoreSure")}</span><button type="button" class="btn primary" data-yes>${t("adm.annul.restoreYes")}</button><button type="button" class="btn ghost" data-no>${t("adm.annul.no")}</button>`;
       box.querySelector("[data-no]").onclick = done;
       box.querySelector("[data-yes]").onclick = async (e) => {
+        const here = annulHere();
         e.target.disabled = !0, e.target.textContent = t("adm.annul.restoring");
         try {
           await annulAct("restore", box.dataset.anact), adminToast(t("adm.annul.restored"));
         } catch (err) {
           adminToast(AERR(err));
         }
-        done();
+        here() && done();
       };
     });
   });
@@ -69,12 +79,12 @@ async function matchAnnulPanel(m) {
     const input = $("#anreason");
     input.focus(), $("#anno").onclick = again;
     $("#anyes").onclick = async (e) => {
-      const reason = input.value.trim();
+      const reason = input.value.trim(), here = annulHere();
       if (!reason) return input.focus(), adminToast(t("adm.err.reason_required"));
       e.target.disabled = !0, e.target.textContent = t("adm.annul.running");
       try {
         const r = await annulAct("annul", m.id, reason);
-        adminToast(t(r.rated ? "adm.annul.done" : "adm.annul.doneUnrated")), pages.match(m.id);
+        adminToast(t(r.rated ? "adm.annul.done" : "adm.annul.doneUnrated")), here() && pages.match(m.id);
       } catch (err) {
         adminToast(AERR(err)), e.target.disabled = !1, e.target.textContent = t("adm.annul.yes");
       }

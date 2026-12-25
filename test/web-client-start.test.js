@@ -15,6 +15,9 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
     classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, querySelector: () => node(), querySelectorAll: () => [], addEventListener() {}, getAttribute: () => null });
   const part = selector => parts.get(selector) ?? parts.set(selector, node()).get(selector);
   const root = Object.assign(node(), { dataset: { designDefault: 'classic', ...dataset } });
+  // The page that stands in its holder, and how each drawing brought its own in: rising into its place or at once.
+  const marks = new Set(), stood = [], entrances = [];
+  Object.assign(part('#app'), { querySelector: selector => selector === '.page' ? stood.at(-1) ?? null : node(), classList: { toggle: (name, on) => on ? marks.add(name) : marks.delete(name) } });
   let answer;
   const players = new Promise(resolve => { answer = resolve; });
   const reply = (status, body) => ({ ok: status === 200, status, headers: new Headers(), json: async () => body });
@@ -39,7 +42,8 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
   c.context.MutationObserver = class { observe() {} };
   // Whom each drawing of a page was made for.
   c.context.drawn = [];
-  c.run('route=undefined;for(const name of ["ladder","me","admin"])pages[name]=()=>{drawn.push([name,me()]);};');
+  c.context.enter = () => { stood.push({ style: {} }); entrances.push(marks.has('drawn-again') ? 'at once' : 'rises'); };
+  c.run('route=undefined;for(const name of ["ladder","me","admin"])pages[name]=()=>{drawn.push([name,me()]);enter();};');
   // A page that shows what it has read: the list, and then a thing of the list.
   c.context.shown = [];
   if (reads) c.run('pages.ladder=async()=>{const drawing=route.generation;for(const at of ["/read/list","/read/one"])await(await fetch(at)).json();shown.push(drawing);};');
@@ -48,7 +52,7 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
   return { c, settled, asked, header: () => ({ name: !part('#userchip').hidden && /Alice/.test(part('#userchip').innerHTML), flag: /flags-v1\/de\.svg/.test(part('#userchip').innerHTML),
     bell: !part('#bellbtn').hidden, signIn: !part('#login').hidden, staff: /data-k="admin"/.test(part('#nav').innerHTML), board: /data-k="devboard"/.test(part('#nav').innerHTML),
     phone: part('#mobile-navigation').innerHTML.match(/data-mobile-route="me".*?<span>(.*?)<\/span>/s)[1] }),
-    drawn: () => plain(c.context.drawn), shown: () => plain(c.context.shown), writes: (place, isTrusted = true) => inputs.forEach(listener => listener({ isTrusted, target: { closest: selector => selector === place ? {} : null } })),
+    drawn: () => plain(c.context.drawn), entrances, stood, shown: () => plain(c.context.shown), writes: (place, isTrusted = true) => inputs.forEach(listener => listener({ isTrusted, target: { closest: selector => selector === place ? {} : null } })),
     opens: () => clicks.forEach(listener => listener({ isTrusted: true, target: { closest: selector => selector === '#app summary' ? {} : null } })),
     async rest() { answer(reply(200, { users: [] })); await settled(); },
     click(href) {
@@ -67,6 +71,19 @@ test('the header, the menu and the page are drawn for the account the page names
   assert.deepEqual(page.drawn(), [['ladder', 'Alice#1234'], ['ladder', 'Alice#1234']]);
   assert.deepEqual(page.header(), signedIn, 'nothing in the header has changed');
   assert.ok(!page.asked.includes('/auth/me'));
+});
+
+test('the second drawing of the page that is open does not bring it in anew', async () => {
+  const page = await open({ signedOut: '' });
+  assert.deepEqual(page.entrances, ['rises']);
+  await page.rest();
+  assert.deepEqual(page.entrances, ['rises', 'at once']);
+  // The next page comes in as ever, and the one that is left keeps still when the mark goes.
+  page.click('/me');
+  assert.deepEqual(page.entrances, ['rises', 'at once', 'rises']);
+  assert.deepEqual(page.stood.map(one => one.style.animation), ['none', 'none', undefined]);
+  const css = await fs.readFile(new URL('../web/styles/style-1.css', import.meta.url), 'utf8');
+  assert.match(css, /\n  \.page \{\s*animation: rise [^}]*\}\s*\.drawn-again \.page \{\s*animation: none;\s*\}/);
 });
 
 test('a page opened by a click, or by an address that forwards, while the site opens is drawn for the account too', async () => {

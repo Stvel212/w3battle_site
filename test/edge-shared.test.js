@@ -127,9 +127,9 @@ test("live host snapshots never use shared answers or queue a cache write", asyn
 
 test("every shared read is finished and kept for the others even if its own visitor leaves", async (t) => {
   const { e, store } = await shared(t);
-  // The home page's numbers are prepared by the minute's sweep.
-  e.REPLAYS = { get: async (key) => key.includes("home-facts") ? new Response("{}") : null };
-  const paths = [...heavy.map(([path]) => path), `/exports/daily/${today}.json`, "/v1/activity", "/v1/home-facts", "/community/tree", "/community/tree-summary"];
+  // The home page's numbers and the favourite races are prepared by the minute's sweep.
+  e.REPLAYS = { get: async (key) => /home-facts|favourite-races/.test(key) ? new Response("{}") : null };
+  const paths = [...heavy.map(([path]) => path), `/exports/daily/${today}.json`, "/v1/activity", "/v1/home-facts", "/v1/favourite-races", "/community/tree", "/community/tree-summary"];
   for (const path of paths) {
     store.clear();
     // A write, so that the search for an unrated match is one of the reads.

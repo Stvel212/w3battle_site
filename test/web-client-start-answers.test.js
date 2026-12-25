@@ -66,6 +66,27 @@ test('a failure is not handed over: the second drawing tries again', async () =>
   }
 });
 
+test('a page drawn a third time, for its language came late, is given the same answers', async () => {
+  for (const [early, late] of [[true, undefined], [undefined, true]]) {
+    const s = server(), asks = async (address, n) => { const sent = s.asked.length, answer = s.ask(address); if (s.asked.length > sent) s.waiting.at(-1).come(); assert.deepEqual(await answer, [200, n], address); };
+    s.start.keep();
+    await asks('/tournaments/list', 1);
+    s.start.give(early);
+    await asks('/tournaments/list', 1);
+    await asks('/forum/index', 2);
+    // The list of players may come long after the language: what was answered waits for that drawing.
+    s.pass(early ? 5000 : 1000);
+    s.start.give(late);
+    await asks('/tournaments/list', 1);
+    await asks('/forum/index', 2);
+    assert.equal(s.asked.length, 2, 'each address is asked for once for three drawings');
+    await asks('/tournaments/list', 3);
+    await asks('/forum/index', 4);
+    s.pass(3001);
+    await asks('/streams/list', 5), await asks('/streams/list', 6);
+  }
+});
+
 test('nothing old is handed over, nor anything after the opening', async () => {
   const s = server(), asks = async n => { const answer = s.ask('/streams/list'); s.waiting[n - 1].come(); assert.deepEqual(await answer, [200, n]); };
   await asks(1), await asks(2);

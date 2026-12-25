@@ -138,7 +138,7 @@ test('the first draw waits for a pack on its way, for a moment only, and Russian
 });
 
 test("drawing the page again for a pack that arrived late saves nothing: the language may be the browser's, not a choice", async () => {
-  const values = new Map(), drawn = [];
+  const values = new Map(), drawn = [], given = [];
   const classList = { add() {}, remove() {} };
   const page = await modules(['00-core-01.js', '39-design2-02.js'], {
     window: { I18N: { en: {}, ru: {}, de: {} }, matchMedia: () => ({ addEventListener() {} }), scrollTo() {} },
@@ -146,13 +146,15 @@ test("drawing the page again for a pack that arrived late saves nothing: the lan
     localStorage: { getItem: key => values.get(key) ?? null, setItem(key, value) { values.set(key, value); } },
     app: { style: {}, offsetHeight: 10, querySelectorAll: () => [], querySelector: () => null, contains: () => false },
     document: { documentElement: { classList } }, location: { pathname: '/' }, scrollX: 0, scrollY: 0,
-    shell: () => drawn.push('shell'), route: Object.assign(async () => { drawn.push('route'); }, {}) });
+    shell: () => drawn.push('shell'), route: Object.assign(async () => { drawn.push('route'); }, {}), startAnswers: { give: more => given.push([more, drawn.length]) } });
   assert.equal(page.get('lang'), 'de');
   await page.run("langSet('de', true)");
   assert.deepEqual(drawn, ['shell', 'route'], 'the page is drawn again');
   assert.equal(values.has('lang'), false, 'and nothing is saved');
+  assert.deepEqual(given, [[true, 0]], 'it is given what the page was answered (web/game-context.js), as it begins');
   await page.run("langSet('de')");
   assert.equal(values.get('lang'), 'de', 'choosing it is saved, as before');
+  assert.equal(given.length, 1);
   await page.run("langSet('ru')");
   assert.equal(page.get('lang'), 'ru');
   assert.equal(values.get('lang'), 'ru');

@@ -11,7 +11,7 @@ const account = { battletag: 'Alice#1234', role: 'moderator', balance: 'develope
 // A page being opened: the parts of the header the start draws, and an answer about the players that comes when told to.
 async function open(dataset, path = '/ladder', { reads } = {}) {
   const parts = new Map(), clicks = [], inputs = [], asked = [], events = new EventTarget();
-  const node = () => ({ innerHTML: '', textContent: '', hidden: false, dataset: {}, style: {}, isConnected: true, setAttribute() {}, removeAttribute() {}, remove() {}, append() {},
+  const node = () => ({ innerHTML: '', textContent: '', hidden: false, dataset: {}, style: {}, isConnected: true, setAttribute() {}, removeAttribute() {}, remove() {}, append() {}, insertBefore() {},
     classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, querySelector: () => node(), querySelectorAll: () => [], addEventListener() {}, getAttribute: () => null });
   const part = selector => parts.get(selector) ?? parts.set(selector, node()).get(selector);
   const root = Object.assign(node(), { dataset: { designDefault: 'classic', ...dataset } });
@@ -31,7 +31,7 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
       if (pathname.startsWith('/read/')) return reply(200, {});
       return pathname === '/auth/me' ? reply(200, { id: '104', ...account }) : reply(503, { error: 'unavailable' });
     },
-    location: place, Event,
+    location: place, Event, scrollX: 0, scrollY: 0,
     history: { state: null, pushState: (_, __, url) => { place.href = new URL(url, place).href; }, replaceState: (_, __, url) => { place.href = new URL(url, place).href; } },
   });
   for (const target of [c.context, c.context.window])
@@ -44,12 +44,13 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
   c.context.shown = [];
   if (reads) c.run('pages.ladder=async()=>{const drawing=route.generation;for(const at of ["/read/list","/read/one"])await(await fetch(at)).json();shown.push(drawing);};');
   c.run(boot);
-  return { c, asked, header: () => ({ name: !part('#userchip').hidden && /Alice/.test(part('#userchip').innerHTML), flag: /flags-v1\/de\.svg/.test(part('#userchip').innerHTML),
+  const settled = async () => { for (let i = 0; i < 30; i++) await new Promise(setImmediate); };
+  return { c, settled, asked, header: () => ({ name: !part('#userchip').hidden && /Alice/.test(part('#userchip').innerHTML), flag: /flags-v1\/de\.svg/.test(part('#userchip').innerHTML),
     bell: !part('#bellbtn').hidden, signIn: !part('#login').hidden, staff: /data-k="admin"/.test(part('#nav').innerHTML), board: /data-k="devboard"/.test(part('#nav').innerHTML),
     phone: part('#mobile-navigation').innerHTML.match(/data-mobile-route="me".*?<span>(.*?)<\/span>/s)[1] }),
-    drawn: () => plain(c.context.drawn), shown: () => plain(c.context.shown), writes: place => inputs.forEach(listener => listener({ target: { closest: selector => selector === place ? {} : null } })),
-    opens: () => clicks.forEach(listener => listener({ target: { closest: selector => selector === '#app summary' ? {} : null } })),
-    async rest() { answer(reply(200, { users: [] })); for (let i = 0; i < 30; i++) await new Promise(setImmediate); },
+    drawn: () => plain(c.context.drawn), shown: () => plain(c.context.shown), writes: (place, isTrusted = true) => inputs.forEach(listener => listener({ isTrusted, target: { closest: selector => selector === place ? {} : null } })),
+    opens: () => clicks.forEach(listener => listener({ isTrusted: true, target: { closest: selector => selector === '#app summary' ? {} : null } })),
+    async rest() { answer(reply(200, { users: [] })); await settled(); },
     click(href) {
       const link = { target: '', hasAttribute: () => false, getAttribute: () => href };
       for (const listener of clicks) listener({ button: 0, preventDefault() {}, target: { closest: selector => selector === 'a[href]' ? link : null } });
@@ -110,9 +111,25 @@ test('a page the visitor has written on, or opened a block of, is not drawn agai
   searched.writes('.top');
   await searched.rest();
   assert.equal(searched.drawn().length, 2, 'the search in the header is not of the page');
+  const filled = await open({ signedOut: '' });
+  filled.writes('#app', false);
+  await filled.rest();
+  assert.equal(filled.drawn().length, 2, 'what the code puts into a field is not the visitor\'s');
   // One written on before another was opened is no reason to leave that other one without its second drawing.
   const next = await open({ signedOut: '' });
   next.writes('#app'), next.click('/me');
   await next.rest();
   assert.deepEqual(next.drawn(), [['ladder', null], ['me', null], ['me', null]]);
+});
+
+test('a page drawn anew for a language that came late still gets its second drawing, unless the visitor has written on it', async () => {
+  for (const [writes, drawings] of [[false, 3], [true, 2]]) {
+    const page = await open({ signedOut: '' }, '/ladder', { reads: true });
+    await page.settled();
+    if (writes) page.writes('#app');
+    await page.c.run('langSet(lang, true)');
+    await page.rest();
+    assert.equal(page.c.run('route.generation'), drawings);
+    assert.deepEqual(['/read/list', '/read/one'].map(path => page.asked.filter(at => at === path).length), [1, 1], 'and its data is asked for once');
+  }
 });

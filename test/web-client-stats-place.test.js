@@ -113,7 +113,7 @@ test('the top card of the lab statistics keeps its places too', async () => {
 // A change of language draws the page anew and puts back what the visitor has typed. While the games are on their way the
 // version is switched off and says "…": put back over the filled list, it left the field empty.
 test('a change of language puts back what was typed, and nothing of a field that is switched off', async () => {
-  const field = (id, value, disabled = false) => ({ id, name: '', value, disabled, type: id === 'sver' ? 'select-one' : 'number', dispatchEvent() {} });
+  const field = (id, value, disabled = false) => ({ id, name: '', value, disabled, type: id === 'sver' ? 'select-one' : 'number', told: 0, dispatchEvent() { this.told++; } });
   const waiting = [field('sver', '…', true), field('smmin', '1400'), field('smmax', '')], filled = [field('sver', '1.59c'), field('smmin', ''), field('smmax', '')];
   let shown = waiting;
   const page = await modules(['00-core-01.js', '39-design2-02.js'], {
@@ -121,9 +121,10 @@ test('a change of language puts back what was typed, and nothing of a field that
     localStorage: { getItem: () => null, setItem() {} }, Event: class { },
     app: { style: {}, offsetHeight: 10, querySelectorAll: (q) => q === 'form' ? [] : shown, querySelector: () => null, contains: (el) => shown.includes(el) },
     document: { documentElement: { classList: { add() {}, remove() {} } }, getElementById: (id) => shown.find((el) => el.id === id) ?? null },
-    location: { pathname: '/stats' }, scrollX: 0, scrollY: 0, shell() {}, route: Object.assign(async () => { shown = filled; }, {}) });
+    location: { pathname: '/stats' }, scrollX: 0, scrollY: 0, startAnswers: { give() {} }, shell() {}, route: Object.assign(async () => { shown = filled; }, {}) });
   await page.run("langSet('de', true)");
   assert.deepEqual(filled.map((el) => el.value), ['1.59c', '1400', '']);
+  assert.deepEqual(filled.map((el) => el.told), [0, 1, 0], 'and the page is told of what was put back alone');
 });
 
 test('an emptied place closes', async () => {

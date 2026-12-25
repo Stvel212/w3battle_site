@@ -133,7 +133,7 @@ new MutationObserver(() => {
   // The page is drawn again with what has come, from the answers its first drawing was given (web/game-context.js). A
   // page the visitor writes on, or has already used, stays as it is: what was typed, chosen or opened would be lost.
   startAnswers.give(), shell(), newsInit();
-  if (touched !== route.generation && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
+  if (route.touched !== route.generation && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
   else startAnswers.end();
 }), setTimeout(() => {
   loadLadder().catch(() => {
@@ -145,9 +145,9 @@ document.addEventListener('error', event => {
   if (image?.matches?.('img.cflag')) image.hidden = true;
 }, true);
 // The last drawing of the page in which the visitor has filled something in or opened a closed block. The search in the
-// header is not of the page.
-let touched = 0;
-const touch = (what) => (e) => { if (e.target.closest(what)) touched = route.generation; };
+// header is not of the page, and what the code itself puts into a field (langSet, web/modules/39-design2-02.js) is not
+// the visitor's.
+const touch = (what) => (e) => { if (e.isTrusted && e.target.closest(what)) route.touched = route.generation; };
 document.addEventListener("input", touch("#app"), true), document.addEventListener("click", touch("#app summary"), true);
 startAnswers.keep();
 shell();

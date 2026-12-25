@@ -187,7 +187,11 @@ pages.matches = async function() {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/matches" class="back">${t("match.back")}</a><div class="panel empty">${t("match.notFound")}</div></main></div>`;
     return;
   }
-  await Promise.race([ladders, enough]);
+  // A flag that comes later pushes the name aside. The ladder has its players' flags; a player it does not have - one game
+  // in eight has such a player, of a month ago every second one - is asked for alone, as soon as the game is here.
+  const unknown = m.players.map((p) => p.tag).filter((tag) => !countries.lookup(tag) && !(poolLb(m) || []).some((x) => sameTag(x.tag, tag)));
+  const flags = unknown.length && Promise.race([countries.ask(unknown), new Promise((resolve) => setTimeout(resolve, GAME_FLAGS_WAIT))]);
+  await Promise.race([ladders, enough]), await flags;
   // Whether the staff annulled a void game is known before it is shown: only then its panel stands above the table.
   m.status === "void" && await annulled;
   // The rating is not waited for: until it has come (undefined) its numbers keep their places.
@@ -222,9 +226,8 @@ pages.matches = async function() {
     late("mmr", (p) => rosterMmr(m, p) || `<span style="visibility:hidden">${rosterMmr(m, p, true)}</span>`), page.isConnected && ($("#mlobby", page).innerHTML = lobbyText(m));
   });
 };
-// How long a game that has come waits for the ladders: they come with it as a rule, and a player's flag from them would
-// push the name aside.
-const GAME_LADDER_WAIT = 800;
+// How long a game waits for the ladders, from the page's opening (they come with it as a rule), and for flags, from its own coming.
+const GAME_LADDER_WAIT = 800, GAME_FLAGS_WAIT = 500;
 // Numbers of the game's page that may come after it. `soon`: the ladder they are from is still on its way.
 const lobbyText = (m, soon) => lobbyMmr(m) || (soon && !isW3c(m) ? toCome("1500") : "—");
 function rosterMmr(m, p, soon) {

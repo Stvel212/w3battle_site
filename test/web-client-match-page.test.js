@@ -100,6 +100,29 @@ test('a ladder that is late leaves places for its numbers and does not hold the 
   assert.equal(less.late('mmr')[3], `<span style="visibility:hidden">${kept}</span>`);
 });
 
+test('the flags of players the ladder does not have are there before their names', async () => {
+  const flag = code => `/assets/flags-v1/${code}.svg`, less = { ...ladder, players: ladder.players.slice(0, 3) };
+  const slow = async () => {
+    const v = await visit({ hold: path => path === '/community/players', answers: { '/v1/leaderboard': less, '/community/players': { players: [{ battletag: who[3], country_code: 'PL' }] } } });
+    v.c.context.setTimeout = (done, ms) => { v.limits = [...v.limits || [], [ms, done]]; return 0; };
+    v.open('/match/g1'), await settle();
+    assert.match(v.app.innerHTML, /class="loading"/);
+    assert.equal(v.asks('/community/players').length, 1);
+    return v;
+  };
+  const v = await slow();
+  await v.come('/community/players');
+  assert.ok(shows(v.app) && v.app.innerHTML.includes(flag('pl')));
+  // The page drawn once more knows them all.
+  v.asked.length = 0, v.open('/match/g1'), await settle();
+  assert.ok(shows(v.app) && v.app.innerHTML.includes(flag('pl')));
+  assert.deepEqual(v.asked, []);
+  // They do not hold the game for long.
+  const late = await slow();
+  late.limits.find(([ms]) => ms === 500)[1](), await settle();
+  assert.ok(shows(late.app) && !late.app.innerHTML.includes(flag('pl')));
+});
+
 test('a game that is in memory is shown with nothing asked of the history', async () => {
   const v = await visit({ hold: path => path.startsWith('/exports/') || path === RATING });
   await v.c.get('loadLadder')();

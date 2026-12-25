@@ -56,7 +56,12 @@ const planText = (p) => {
 }, tgo = (id, tab) => {
   const h = `/tournament/${id}/${tab}`;
   curPath() === h ? pages.tournament(String(id), tab) : nav(h);
-}, stageTitle = (x, stage, n) => stage === "final" ? t("tour.final") : stage === "swiss" ? t("tour.tourN", { n }) : stage === "group" ? t("tour.groupGame", { n }) : x.format === "groups" ? t("tour.playoffN", { n }) : t("tour.round", { n }), roundTitle = (x, i) => {
+},
+// The answer to a button leads to the tab with what it changed, as long as the page of the button is still open (`here`:
+// pageHere() asked before the wait). A page opened meanwhile stays as it is; another tab of the same tournament is drawn
+// again where it stands, for it may show what was before the answer.
+topen = (id) => (curPath() + "/").startsWith(`/tournament/${id}/`),
+tback = (id, tab, here) => here() ? tgo(id, tab) : topen(id) && pages.tournament(...curPath().split("/").slice(2)), stageTitle = (x, stage, n) => stage === "final" ? t("tour.final") : stage === "swiss" ? t("tour.tourN", { n }) : stage === "group" ? t("tour.groupGame", { n }) : x.format === "groups" ? t("tour.playoffN", { n }) : t("tour.round", { n }), roundTitle = (x, i) => {
   const pl = x.plan[i] || {}, stage = x.rounds[i] && x.rounds[i].stage || pl.stage || "se", n = x.rounds[i] && x.rounds[i].stageN || x.plan.slice(0, i + 1).filter((r) => r.stage === stage).length;
   return stageTitle(x, stage, n);
 };

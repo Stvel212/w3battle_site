@@ -15,6 +15,20 @@ async function TAPI(pathq, body) {
   if (id !== null && id !== undefined) rememberRevision(key, j);
   return j;
 }
+// What a button of a tournament sends, and then the tab its answer leads to (tback, web/modules/38-tournaments-01.js). A refusal
+// is thrown for the button to show beside itself; once its page was left it is told by the notice, and nothing is returned.
+async function tact(x, path, body, tab) {
+  const here = pageHere();
+  let r;
+  try {
+    r = await TAPI(path, { id: x.id, ...body });
+  } catch (e) {
+    if (here()) throw e;
+    return void adminToast(TERR(e));
+  }
+  r.deleted ? topen(x.id) && nav("/tournaments") : tback(x.id, tab, here);
+  return r;
+}
 const TERR = (e) => {
   if (revisionError(e)) return revisionError(e);
   const k = "tour.err." + (e && e.message);

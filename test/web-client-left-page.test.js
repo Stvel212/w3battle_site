@@ -1,33 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { client } from './web-client-helpers.js';
+import { routed, settle } from './web-client-helpers.js';
 
 // A visitor often opens the next page before the data of the one before it has come. What a page that was left does
 // then must not show on the page opened after it: neither its failure nor its own content, address or title.
 
-// The module of the router starts the whole site when it is loaded, so the router alone is taken from its text.
-const boot = await fs.readFile(new URL('../web/modules/99-boot-00.js', import.meta.url), 'utf8');
-const start = boot.indexOf('\nfunction route('), end = boot.indexOf('\nroute.current = ', start);
-
-async function site(fetcher) {
-  assert.ok(start >= 0 && end > start, 'the router stands where the test looks for it');
-  const at = new URL('https://w3battle.net/');
-  const location = { origin: at.origin, hostname: at.hostname, protocol: at.protocol };
-  for (const part of ['href', 'pathname', 'search', 'hash']) Object.defineProperty(location, part, { get: () => at[part] });
-  const go = (state, title, url) => { at.href = new URL(url, at).href; };
-  const c = await client({ location, history: { state: null, pushState: go, replaceState: go }, dispatchEvent() {}, ...(fetcher ? { fetcher } : {}) });
-  c.context.document.documentElement.setAttribute = () => {};
-  c.run('mobileMenuClose = hostPanelRoute = navigationPool = markNav = homeCarried = () => {};' + boot.slice(start, end));
-  // Every selector of this harness finds the same node, so what any page writes is seen in it.
-  const app = c.context.document.querySelector('#app');
-  return { c, app, location, open(path) { at.href = new URL(path, at).href; return c.get('route')(); } };
-}
-const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(setImmediate); };
 const failure = /class="[^"]*\berr\b/;
 
 test('the failure of a page that was left does not replace the page opened after it, though both have one name', async () => {
-  const { c, app, open } = await site();
+  const { c, app, open } = await routed();
   c.run(`let fail; const late = new Promise((_, no) => { fail = no; });
     pages.lab = async kind => { app.innerHTML = 'The page ' + kind; if (kind === 'stats') await late; };`);
   const left = open('/lab/stats');
@@ -38,7 +20,7 @@ test('the failure of a page that was left does not replace the page opened after
 });
 
 test('of a page drawn twice as the site opens, only the last drawing shows its failure', async () => {
-  const { c, app, open } = await site();
+  const { c, app, open } = await routed();
   c.run(`let drawn = 0; const ends = [];
     pages.lab = () => { const n = ++drawn; app.innerHTML = 'Drawing ' + n; return new Promise((ok, no) => ends.push({ ok, no })); };`);
   const first = open('/lab/stats'), second = open('/lab/stats');
@@ -51,20 +33,17 @@ test('of a page drawn twice as the site opens, only the last drawing shows its f
 });
 
 test('a page still open says that its data did not come', async () => {
-  const { c, app, open } = await site();
+  const { c, app, open } = await routed();
   c.run('pages.stats = async () => { app.innerHTML = "Statistics"; throw new Error("no data"); }');
   await open('/lab/changelog'), await open('/stats');
   assert.match(app.innerHTML, failure);
 });
 
 test('the failure of a management tab that was left stays out of the tab open now', async () => {
-  const { c, open } = await site(), node = c.context.document.querySelector('#app');
-  let place;
-  c.context.document.querySelector = name => name === '#mgbody' ? place : node;
+  const { c, dom, open } = await routed(), place = () => { dom.found.delete('#mgbody'); return dom.one('#mgbody'); };
   c.run(`AUTH.user = { role: 'owner', battletag: 'Alice#1234' }; let fail; modTabCount = () => {};
     adUsers = () => new Promise((_, no) => { fail = no; }); adLog = async box => { box.innerHTML = 'The log'; };`);
-  const users = place = { innerHTML: '' }, left = open('/admin/users');
-  const log = place = { innerHTML: '' };
+  const users = place(), left = open('/admin/users'), log = place();
   await open('/admin/log');
   c.run('fail(new Error("internal"))');
   await left;
@@ -94,29 +73,31 @@ const WAITING = { '/match/m1': '/match/m2', '/lab/race/gnoll': '/lab/stats', '/l
 for (const failing of [false, true]) test(`a page left at any moment writes nothing over the next one, its data ${failing ? 'failing' : 'coming'}`, async () => {
   const held = [], wrong = [];
   const hold = value => new Promise((ok, no) => held.push(() => failing ? no(new Error('internal')) : ok(value)));
-  const { c, app, location, open } = await site(url => new Promise(ok => held.push(() => {
+  const { c, app, dom, location, open } = await routed(url => new Promise(ok => held.push(() => {
     const name = Object.keys(answers).find(key => new URL(url, 'https://w3battle.net').pathname.endsWith(key));
     ok(failing || !name ? { ok: false, status: 500, json: async () => ({ error: 'internal' }) } : { ok: true, status: 200, json: async () => answers[name] });
   })));
   c.context.hold = hold;
   c.run(`const game = { id: 'm1', name: 'The first game', num: 1, start: '2026-12-20T10:00:00Z', dur: 1800, ver: '1.59a', status: 'validated', players: [] };
     loadMatches = () => hold().then(() => MS.list = [game]); loadLadder = () => hold([]); loadRating = () => hold(null); labArchive = () => hold([]);`);
-  const visit = path => { held.length = 0, c.run('KB.files = {}; MS.list = []; MS.done = true;'), open(path); return settle(); };
+  // Each element is written into apart, so all of them are read.
+  const written = () => [app.innerHTML, ...[...dom.found].map(([name, node]) => name + ' ' + node.innerHTML)].join('\n');
+  const visit = path => { held.length = 0, dom.found.clear(), c.run('KB.files = {}; MS.list = []; MS.done = true;'), open(path); return settle(); };
   const answer = async count => { for (; count && held.length; count--) held.shift()(), await settle(); };
   for (const [path, next] of Object.entries(WAITING)) {
     const page = path.split('/')[1], own = c.get(`pages.${page}`);
     await visit(path), await answer(Infinity);
-    const kept = app.innerHTML;
-    assert.doesNotMatch(kept, /class="loading"/, `${path} kept open shows what came of its data`);
+    const kept = written();
+    if (!failing) assert.doesNotMatch(kept, failure, `${path} kept open is drawn to its end`);
     for (let answered = 0; ; answered++) {
       // As the site opens, the page is drawn again before all of its data has come: it ends the same.
       await visit(path), await answer(answered), open(path), await settle(), await answer(Infinity);
-      assert.equal(app.innerHTML, kept, `${path} drawn again after ${answered} answers`);
+      assert.equal(written(), kept, `${path} drawn again after ${answered} answers`);
       await visit(path), await answer(answered);
       // Everything has come; or, without the list of versions, the address of an older one became that of the newest.
       if (!held.length || location.pathname + location.search === next) break;
       c.run(`pages.${page} = () => { app.innerHTML = 'The next page'; }`), open(next), c.context.own = own, c.run(`pages.${page} = own`);
-      const shown = () => [app.innerHTML, location.href, c.context.document.title].join(' | '), before = shown();
+      const shown = () => [written(), location.href, c.context.document.title].join(' | '), before = shown();
       await answer(Infinity);
       if (shown() !== before) wrong.push(`${path} after ${answered} answers: ${shown().replace(/\s+/g, ' ').slice(0, 160)}`);
     }

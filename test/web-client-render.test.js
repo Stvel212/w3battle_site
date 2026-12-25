@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { client, modules } from './web-client-helpers.js';
+import { client, modules, settle } from './web-client-helpers.js';
 
 test('the main font is named once, when all of its files are here', async () => {
   const open=async (lang,{design='classic',wide=true,fonts=true,held=null}={})=>{
@@ -158,6 +158,60 @@ test("a live stream is played once the visitor has done something on the page, a
   await quiet.get('streamsPanel')(box);
   assert.doesNotMatch(box.innerHTML,/<iframe/);
   assert.doesNotMatch(box.innerHTML,/strwait/,'only a live stream waits for the visitor');
+});
+
+// The panel with its poll and the answers it waits for. The card and the list stay the same elements until the whole
+// panel is written anew: `panels` and `cards` count how often each was written.
+async function streamers() {
+  const asked=[],made={asked};
+  const element=count=>{let html='';return {get innerHTML(){return html;},set innerHTML(value){html=value;made[count]=(made[count]||0)+1;}};};
+  made.box=()=>{const box=element('panels'),card=element('cards'),list=element('lists');
+    return Object.defineProperties({isConnected:true,card,list,querySelectorAll:()=>[],querySelector:selector=>box.innerHTML&&{'.strstage':card,'.strlist':list}[selector]||null},
+      {innerHTML:{get:()=>box.innerHTML,set:value=>{box.innerHTML=value;}}});};
+  const c=await client({setInterval:(run,ms)=>{if(ms===90000)made.poll=run;return 1;},fetcher:url=>/\/streams\/list/.test(url)
+    ?new Promise(resolve=>asked.push(answer=>resolve({ok:true,status:200,json:async()=>answer})))
+    :Promise.resolve({ok:false,status:503,json:async()=>({})})});
+  made.c=c,made.draw=c.get('streamsPanel'),made.t=c.get('t');
+  made.answer=async(live,unknown=false)=>{asked.at(-1)({unknown,streams:[{platform:'twitch',channel:'one',url:'https://www.twitch.tv/one',live,unknown},
+    {platform:'twitch',channel:'two',url:'https://www.twitch.tv/two',live:false,unknown}]});await settle();};
+  return made;
+}
+
+test('a page that is opened asks for the streamers once, though it is drawn twice before the answer', async () => {
+  const s=await streamers(),first=s.box(),second=s.box();
+  s.draw(first),s.draw(second),first.isConnected=false;
+  await settle();
+  assert.equal(s.asked.length,1);
+  await s.answer(true);
+  assert.equal(first.innerHTML,'');
+  assert.match(second.innerHTML,/strwait/);
+  // The poll asks anew, also when the question before it is still without an answer.
+  s.poll();await settle();
+  assert.equal(s.asked.length,2);
+  s.poll();await settle();
+  assert.equal(s.asked.length,3);
+});
+
+test('the card of the chosen streamer says what the last answer says, and only a known end stops a stream that plays', async () => {
+  const s=await streamers(),box=s.box(),poll=async(...answer)=>{s.poll();await settle();await s.answer(...answer);};
+  s.draw(box);await settle();await s.answer(false,true);
+  assert.ok(box.innerHTML.includes(s.t('str.unknownLead')));
+  await poll(false);
+  assert.ok(box.card.innerHTML.includes(s.t('str.offlineLead')),'the visitor has done nothing, and the card is right all the same');
+  assert.ok(box.list.innerHTML.includes(s.t('str.offline')));
+  await poll(true);
+  assert.match(box.card.innerHTML,/strcover on strwait/);
+  s.c.run('STR.awake=!0');
+  await s.draw(box,'stage');
+  assert.match(box.card.innerHTML,/<iframe/);
+  const cards=s.cards;
+  await poll(true);
+  await poll(false,true);
+  assert.equal(s.cards,cards,'the player is the element it was');
+  assert.ok(box.list.innerHTML.includes(s.t('str.unknown')),'while the list says that the state is not known');
+  await poll(false);
+  assert.ok(box.card.innerHTML.includes(s.t('str.offlineLead')));
+  assert.equal(s.panels,1,'the list keeps its place: the panel is written once');
 });
 
 test("the match history says nothing of a failure while its days are still read", async () => {

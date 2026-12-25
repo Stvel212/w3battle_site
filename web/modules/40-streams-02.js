@@ -64,21 +64,22 @@ async function streamsPanel(box, refresh) {
   // The viewer's pick stays; otherwise the first live channel (the server lists them first).
   let cur = list.find((s) => strKey(s) === STR.sel);
   cur || (cur = list.find((s) => s.live) || list[0], STR.sel = strKey(cur));
-  const shown = strKey(cur) + "|" + (strPlays(cur) ? "play" : "cover");
-  const rows = list.map((s) => strRow(s, cur, d)).join(""), holder = box.querySelector(".strstage");
-  if (refresh === "stage" && holder) {
-    // The visitor's first action: the player takes the place of the stream's picture, and the list stays the
+  const rows = list.map((s) => strRow(s, cur, d)).join(""), holder = refresh && box.querySelector(".strstage");
+  // What the card shows. A stream that plays is not taken away by an answer that does not know whether it is on.
+  const unknown = !cur.live && (cur.unknown ?? d.unknown), playing = strKey(cur) + "|play";
+  const shown = strPlays(cur) || holder && unknown && STR.shown === playing ? playing : strKey(cur) + "|" + (cur.live ? "live" : unknown ? "unknown" : "off");
+  if (holder) {
+    // A playing stream is never reloaded by a status refresh; a card that says something else now is drawn anew.
+    if (STR.shown !== shown) holder.innerHTML = strPlayerHtml(cur, d);
+    // At the visitor's first action the player takes the place of the stream's picture, and the list stays the
     // elements it was. Drawn anew at the press, it would lose the click that follows it - a first tap on a
     // streamer would do nothing.
-    holder.innerHTML = strPlayerHtml(cur, d), STR.shown = shown;
-  } else if (refresh && holder && STR.shown === shown) {
-    // A playing stream is never reloaded by a status refresh.
-    box.querySelector(".strlist").innerHTML = rows;
+    if (refresh !== "stage") box.querySelector(".strlist").innerHTML = rows;
   } else {
     box.innerHTML = `<div class="strstage">${strPlayerHtml(cur, d)}</div>
       <div class="strlist">${rows}</div><p class="muted small strjoin">${t("str.join")}</p>`;
-    STR.shown = shown;
   }
+  STR.shown = shown;
   if (!box.querySelectorAll) return;
   const pick = (s) => {
     STR.sel = strKey(s), streamsPanel(box);
@@ -93,7 +94,7 @@ async function streamsPanel(box, refresh) {
   });
   clearInterval(STR.timer), STR.timer = setInterval(() => {
     if (box.isConnected === false) return clearInterval(STR.timer);
-    STR.at = 0, streamsPanel(box, !0).catch(() => {
+    STR.at = 0, STR.loading = null, streamsPanel(box, !0).catch(() => {
     });
   }, 90000);
 }

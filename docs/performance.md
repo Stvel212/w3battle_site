@@ -251,14 +251,15 @@ so a fast connection hides what a slow one shows.
   Text that is laid out and not seen asks for its fonts too (`visibility: hidden`, as the page is while the new design
   loads: two words of the classic header cost every page 51 KB); with `display: none` it does not.
 - **No rule that styles something through a `:has()` on the block that holds the page** (`html`, `body`, `#app`,
-  `main`): `#app:has(.loading) + footer`, `body:has(.mobile-keyboard) .host-panel`. After every small change in the
-  page, a line of text or a tooltip, the browser goes through all of it, and a `:has(> …)` that looks at the children
-  only costs the same. The first of the two took 5-8 ms on the ladder (4,500 elements) and 11-25 ms on the upgrade
-  prices (7,200) on a fast computer; the second and one more like it, both for phones, took 7 ms on the ladder in the
-  old design and 14 ms in the new one on the same computer until December 2026, and a phone is several times slower.
-  Without them it is less than 1 ms. Let the code set a mark (a `MutationObserver` runs before the frame is drawn),
-  or start from the element itself (`#mobile-navigation.mobile-keyboard ~ .host-panel`). On a small block `:has()`
-  costs nothing. Tried in a page already drawn such a rule looks free: measure it in the sheet from the page's start.
+  `main`, their `.wrap`): `#app:has(.loading) + footer`, `body:has(.mobile-keyboard) .host-panel`. After every small
+  change in the page, a line of text or a tooltip, the browser goes through all of it, and a `:has(> …)` that looks at
+  the children only costs the same. The first of the two took 5-8 ms on the ladder (4,500 elements) and 11-25 ms on
+  the upgrade prices (7,200) on a fast computer; the second and one more like it, both for phones, took 7 ms on the
+  ladder in the old design and 14 ms in the new one on the same computer until December 2026, and a phone is several
+  times slower. Without them it is less than 1 ms. Let the code set a mark (a `MutationObserver` runs before the frame
+  is drawn), or start from the element itself (`#mobile-navigation.mobile-keyboard ~ .host-panel`). On a small block
+  `:has()` costs nothing, as long as the block has a name: `.panel :has(.on) b` asks every block up to `html`. Tried
+  in a page already drawn such a rule looks free: measure it in the sheet from the page's start.
   `test/design-defaults.test.js` refuses it.
 - Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
   laid out anew every frame.

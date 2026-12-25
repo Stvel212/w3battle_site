@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { client } from './web-client-helpers.js';
 
 const iso = (offset = 0) => new Date(Date.now() + offset).toISOString();
@@ -267,6 +268,19 @@ test('one on-demand host response handles both rooms without a directory verdict
   p.c.run("lang='en'");
   assert.match(await p.refresh(hosts([hostRow(), { ...full, state: 'countdown' }])), /Hosted lobby[\s\S]*Starting/);
   assert.match(p.label.textContent, /^Host data · /);
+});
+
+// A text without its row in the catalogue is shown in English to eight languages.
+test('every text of the panel has its row in the catalogue of translations', async () => {
+  const read = file => fs.readFile(new URL('../web/' + file, import.meta.url), 'utf8');
+  const source = await read('modules/39-design2-10-bots.js'), rows = new Set(JSON.parse(await read('translations/interface.json')).sources);
+  const texts = [...source.matchAll(/\bbotText\('[^']+','([^']+)'\)/g)].map(found => found[1]);
+  assert.equal(texts.length, source.split(/\bbotText\(/).length - 1, 'both texts are written in the call itself');
+  assert.deepEqual(texts.filter(text => !rows.has(text)), []);
+  const p = await panel();
+  p.c.run("lang='de'");
+  assert.match(await p.refresh(hosts([hostRow()])), /Lobby gehostet/);
+  assert.match(p.label.textContent, /^Host-Daten · /);
 });
 
 test('a stale, mixed or invalid host packet cannot supply a room, count or names', async () => {

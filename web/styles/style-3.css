@@ -483,8 +483,13 @@ footer .links {
   gap: 5px;
   justify-items: start;
 }
+/* As wide as the widest change of a rating: the numbers come after the game, and the columns stay where they are. */
 .rescell .mmrcell {
   justify-content: flex-start;
+  min-width: 8.2rem;
+}
+.rescell > [data-late] {
+  display: contents;
 }
 /* W3Champions' own MMR beside the site's rating (imported games only). */
 .w3cmmr {

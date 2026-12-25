@@ -45,24 +45,18 @@ function annulRestoreWire(root, done) {
     });
   });
 }
-// Match page: the annulment state of this game and the admin's buttons.
-async function matchAnnulPanel(m) {
+// Match page: the annulment state of this game and the admin's buttons. `asked`: the list of the annulled games, asked for
+// with the page. A game that counts is offered to be annulled at once: after the list the panel pushed the tables down.
+async function matchAnnulPanel(m, asked) {
   const el = $("#mannul");
   if (!el || !canAnnul() || m.src === "w3c") return;
-  let list;
-  try {
-    list = (await AAPI("annulments")).matches || [];
-  } catch {
-    return;
-  }
-  if (!el.isConnected) return;
-  const a = list.find((x) => x.match_id === m.id), again = () => matchAnnulPanel(m);
-  if (a) {
-    el.className = "panel anbox on", el.innerHTML = annulRow(a, !1);
-    annulRestoreWire(el, () => pages.match(m.id));
-    return;
-  }
-  if (m.status === "void") return el.className = "", el.innerHTML = "";
+  m.status === "void" || annulOffer(el, m);
+  const list = await asked, a = list && (list.matches || []).find((x) => x.match_id === m.id);
+  if (!a || !el.isConnected) return;
+  el.className = "panel anbox on", el.innerHTML = annulRow(a, !1);
+  annulRestoreWire(el, () => pages.match(m.id));
+}
+function annulOffer(el, m) {
   el.className = "panel anbox", el.innerHTML = `<div class="anrow"><div class="anmain"><b>${t("adm.annul.title")}</b><span class="muted small">${t("adm.annul.hint")}</span></div>
     <div class="anact"><button type="button" class="btn ghost danger" id="ango">${t("adm.annul.btn")}</button></div></div>`;
   $("#ango").onclick = () => {
@@ -71,7 +65,7 @@ async function matchAnnulPanel(m) {
       <p class="small">${t("adm.annul.sure")}</p>
       <div class="anact"><button type="button" class="btn primary danger" id="anyes">${t("adm.annul.yes")}</button><button type="button" class="btn ghost" id="anno">${t("adm.annul.no")}</button></div>`;
     const input = $("#anreason");
-    input.focus(), $("#anno").onclick = again;
+    input.focus(), $("#anno").onclick = () => annulOffer(el, m);
     $("#anyes").onclick = async (e) => {
       const reason = input.value.trim(), here = addressHere();
       if (!reason) return input.focus(), adminToast(t("adm.err.reason_required"));

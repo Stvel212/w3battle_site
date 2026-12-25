@@ -125,6 +125,22 @@ async function daily(db, day) {
     }) };
 }
 
+// The day a game stands under, by the id its document gives it. A match is looked for first, then a bot's game that has
+// none: asked for by either id at once, the database goes through the whole history.
+async function dayOf(db, id) {
+  for (const named of ["match_id=?", "game_id=? AND match_id IS NULL"]) {
+    const found = await db.prepare(`${history} SELECT day FROM export_history WHERE ${named}`).bind(id).first();
+    if (found) return found.day;
+  }
+  throw new ApiError(404, "match_not_found");
+}
+// The document of a day, or its view, with that one game in it.
+function oneGame(body, id) {
+  const { matches, ...document } = JSON.parse(body), found = matches.filter((m) => m.id === id);
+  if (!found.length) throw new ApiError(404, "match_not_found");
+  return JSON.stringify({ ...document, total_matches: found.length, matches: found });
+}
+
 // Every write to the exported tables bumps export_revision, so a document is kept
 // at the edge under the revision it was read at: visitors between two writes share
 // one database read, and a write is never served stale. A change no trigger counts
@@ -153,6 +169,8 @@ export const refreshFacts = (db, bucket) => refreshDayCounts(bucket, { revision:
 // ?view=site asks for the site's view of the day (src/export-site-view.js), made from the document
 // and kept like it: at the edge by revision for the two newest days, in the bucket for the older.
 // settle brings ratings up to date before a read of the database; a kept document needs neither.
+// One game (/exports/daily/match/<id>.json) is cut out of the same document of its day, for the page that shows it alone:
+// without it the page read the history from the newest day back until the game's own had come.
 export async function exportRoute(request, db, url, settle = async () => {}, bucket, ctx) {
   if (!url.pathname.startsWith("/exports/daily")) return null;
   const headers = { ...security, "Access-Control-Allow-Origin": "*",
@@ -178,16 +196,19 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
       }, { ctx });
     }
     else {
-      const day = /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
-      if (!day) throw new ApiError(404, "not_found");
-      if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
       const view = url.searchParams.get("view");
       if (view !== null && view !== "site") throw new ApiError(400, "invalid_export_view");
+      const id = /^\/exports\/daily\/match\/([\w-]{1,80})\.json$/.exec(url.pathname)?.[1];
+      const day = id ? await dayOf(db, id) : /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
+      if (!day) throw new ApiError(404, "not_found");
+      if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
+      // What is kept at the edge goes by the day's own address, whoever asks for it.
+      const at = new URL(exportRoot + day + ".json");
       // The whole document at the current revision.
       const current = async (alone) => {
         await settle();
         await alone?.();
-        return cached(db, url, async () => JSON.stringify(await daily(db, day)), { ctx });
+        return cached(db, at, async () => JSON.stringify(await daily(db, day)), { ctx });
       };
       const stored = bucket && olderDay(day);
       const kept = stored && !url.searchParams.has("revision") && await (view ? keptSiteDay(bucket, day, siteView) : keptDay(bucket, day));
@@ -198,7 +219,8 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
         else if (of) ({ body, etag } = await keepSiteDay(bucket, day, siteView(document), of));
         else body = siteView(document);
       }
-      else body = view ? await cached(db, url, async (alone) => siteView(await current(alone)), { view, ctx }) : await current();
+      else body = view ? await cached(db, at, async (alone) => siteView(await current(alone)), { view, ctx }) : await current();
+      if (id) body = oneGame(body, id), etag = undefined;
     }
     etag ||= '"' + await digest(body) + '"';
     headers.ETag = etag;

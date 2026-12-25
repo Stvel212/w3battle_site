@@ -3,12 +3,13 @@ const MS = { all: null, done: !1, loading: null, daysTotal: 0, daysLoaded: 0, on
 // ranked session: lobbies that fell apart) are shown to moderators and admins only. The
 // list is filtered when read, since sign-in may finish after the games load.
 let visibleMemo = null;
+const shownToAll = (m) => m.status !== "void" && m.status !== "untracked";
 Object.defineProperty(MS, "list", {
   get() {
     if (!this.all) return this.all;
     const staff = typeof isStaff === "function" && isStaff();
     if (staff) return this.all;
-    if (!visibleMemo || visibleMemo.all !== this.all) visibleMemo = { all: this.all, list: this.all.filter((m) => m.status !== "void" && m.status !== "untracked") };
+    if (!visibleMemo || visibleMemo.all !== this.all) visibleMemo = { all: this.all, list: this.all.filter(shownToAll) };
     return visibleMemo.list;
   },
   set(v) { this.all = v; }
@@ -167,6 +168,35 @@ function loadMatches(full) {
   }
   const completion = MS.fullP;
   return (full ? MS.loading.then(() => completion) : MS.loading).then(() => MS.list);
+}
+
+// One game, for its own page. The history is read from the newest day back, and the page of an older game waited up to four
+// seconds for days it shows nothing of. A game that is not in memory is asked for alone, by its id. The history is read
+// only when that answer has no game this visitor may see, and that there is none is told when all its days are read. The
+// answer is kept a minute: a page opened by its address is drawn twice (web/modules/99-boot-00.js).
+const GAME_KEPT = 60000, ONE_GAME = { id: null, at: 0, game: null, asked: null };
+const askGame = (id) => getJSON("/exports/daily/match/" + encodeURIComponent(id) + ".json?view=site" + (MS.exact ? "&revision=" + encodeURIComponent(MS.revision ?? "now") : ""), { cache: "no-cache" })
+  .then((r) => r.json()).then((day) => day.matches.length ? normFull(day.matches[0]) : null).catch(() => null);
+const gameKept = (id) => ONE_GAME.id === id && Date.now() - ONE_GAME.at < GAME_KEPT;
+// The game when it is in memory. After the page's own correction (MS.exact) what is there is from before it.
+function gameAtHand(id) {
+  if (MS.exact) return null;
+  const own = gameKept(id) ? ONE_GAME.game : null;
+  return MS.list && MS.list.find((m) => m.id === id) || (own && (staffDays() || shownToAll(own)) ? own : null);
+}
+async function loadGame(id) {
+  const held = gameAtHand(id);
+  if (held) return held;
+  if (MS.exact || !gameKept(id)) {
+    const asked = askGame(id);
+    Object.assign(ONE_GAME, { id, at: Date.now(), game: null, asked });
+    asked.then((game) => { ONE_GAME.asked === asked && (ONE_GAME.game = game); });
+  }
+  const game = await ONE_GAME.asked;
+  if (game && (staffDays() || shownToAll(game))) return game;
+  const inHistory = () => MS.list.find((m) => m.id === id);
+  await loadMatches();
+  return inHistory() || (MS.done ? undefined : (await loadMatches(!0), inHistory()));
 }
 
 function refreshMatches(){if(!MS.refreshing)MS.loading=null;return loadMatches(true);}

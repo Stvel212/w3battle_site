@@ -131,7 +131,7 @@ new MutationObserver(() => {
   }
 }, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes(), languageHold]).then(() => {
   authFromPage(), shell(), newsInit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
-}), setTimeout(() => {
+}).finally(mainFont), setTimeout(() => {
   loadLadder().catch(() => {
   });
 }, 300);

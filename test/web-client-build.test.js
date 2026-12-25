@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { buildWeb } from '../tools/build-web.mjs';
+import { SETS } from '../tools/build-fonts.mjs';
 const root=new URL('../',import.meta.url);
 const LIGHT='html.d2.new-design[data-design-theme=light]';
 const rules=css=>[...css.replace(/\/\*[\s\S]*?\*\//g,'').replace(/@(?:supports|media)[^{]*\{/g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([,selector,body])=>[selector.trim(),body]);
@@ -15,11 +16,15 @@ test('production build uses original content-addressed artwork and external scri
   assert.match(html,/\/assets\/site-v1\/style-[a-f0-9]{16}\.css/);
   assert.doesNotMatch(html,/\son[a-z]+\s*=/i);
   assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/i);
-  const fonts=html.match(/<link[^>]*id="web-fonts"[^>]*>/)?.[0];
-  assert.ok(fonts);
-  assert.match(fonts,/media="print"/);
-  // The narrow width of IBM Plex Sans: the separate family IBM Plex Sans Condensed has no Cyrillic letters.
-  assert.match(fonts,/family=IBM\+Plex\+Sans:wdth,wght@75,400\.\.700&/);
+  // The site's icon is asked for before the home page's code has come to a phone: it stays light.
+  const icons=[...html.matchAll(/<link rel="icon" href="([^"]+)" sizes="([^"]+)"/g)];
+  assert.deepEqual(icons.map(([,,sizes])=>sizes),['16x16 20x20 24x24 32x32','192x192']);
+  for(const [,href] of icons) {
+    const {size}=await fs.stat(new URL('public'+href,root));
+    assert.ok(size<6000,href+' is '+size+' bytes');
+  }
+  // Nothing from another site at page open: the fonts too are the site's own.
+  assert.doesNotMatch(html,/\s(?:src|href)=["']?(?:https?:)?\/\/|googleapis|gstatic/);
   assert.doesNotMatch(html,/#\/shop|data-k="shop"/);
   const js=await fs.readFile(new URL('public/assets/site-v1/'+build.jsFile,root));
   const hash=createHash('sha256').update(js).digest('hex').slice(0,16);
@@ -63,8 +68,8 @@ test('production build uses original content-addressed artwork and external scri
   const kept=(await fs.readdir(new URL('public/assets/site-v1/',root))).filter(name=>name.startsWith('i18n-'));
   assert.equal(kept.length,8,'packs of earlier builds are removed');
   const css=await fs.readFile(new URL('public/assets/site-v1/'+build.cssFile,root),'utf8');
-  assert.match(css,/--f-body:\s*"IBM Plex Sans",\s*"Plex Stand-in"/);
-  assert.doesNotMatch(css,/Sans Condensed/);
+  assert.match(css,/--f-body:\s*"W3Battle Sans",\s*"Plex Stand-in"/);
+  assert.doesNotMatch(css,/url\(["']?(?:https?:)?\/\/|@import|"IBM Plex/);
   assert.match(css,/\.d2\.red/);
   assert.match(css,/@media/);
   assert.match(css,/focus-visible/);
@@ -94,6 +99,33 @@ test("the light theme's rules outweigh the skins' and its colours are readable a
   for(const page of ['e9f0fa','edeff4','f7eee7'])
     for(const name of ['fg','muted','gold','warn','good','bad','silver','bronze','ash','ink-blue','ink-violet','ink-orange','ink-teal','ink-olive','ink-pink'])
       assert.ok((luminance(page)+.05)/(luminance(colours[name])+.05)>=4.5,'--'+name+' #'+colours[name]+' on #'+page);
+});
+test('the main font is the site\'s own: a file a weight and a set of letters, the licence beside them', async () => {
+  const css=await fs.readFile(new URL('web/styles/style-d2-0.css',root),'utf8');
+  const named=text=>text.match(/@font-face \{[^}]+"W3Battle Sans"[^}]+\}/g), folders=new Set();
+  // Phones have files without the hints for Windows, lighter ones. The page asks for every file that fits a letter, so
+  // the two sets stand under conditions that exclude each other, and no rule stands outside them.
+  const screens=[['@media not all and (pointer: coarse) {','',25000],['@media (pointer: coarse) {','-phone',16000]];
+  assert.equal(named(css).length,24);
+  for(const [screen,ending,most] of screens) {
+    const from=css.indexOf(screen+'\n  @font-face'), files=new Set();
+    assert.ok(from>=0,screen);
+    for(const rule of named(css.slice(from,css.indexOf('\n}\n',from)))) {
+      const [,folder,weight,set,end]=rule.match(/src: url\((\/assets\/fonts\/w3battle-sans-v\d+\/)(\d+)-(latin-ext|latin|cyrillic)(-phone)?\.woff2\) format\("woff2"\);/);
+      assert.equal(end||'',ending);
+      assert.match(rule,new RegExp('font-weight: '+weight+';'));
+      assert.match(rule,/font-display: swap;/);
+      // A letter named here and missing in the file, or the other way round, is drawn by another font.
+      assert.equal(rule.match(/unicode-range: ([^;]+);/)[1],SETS[set],weight+' '+set);
+      const file=await fs.readFile(new URL('public'+folder+weight+'-'+set+ending+'.woff2',root));
+      assert.equal(file.toString('latin1',0,4),'wOF2');
+      assert.ok(file.length<most,weight+' '+set+ending+' is '+file.length+' bytes');
+      folders.add(folder);files.add(weight+' '+set);
+    }
+    assert.deepEqual([...files].sort(),['400','500','600','700'].flatMap(weight=>Object.keys(SETS).map(set=>weight+' '+set)).sort(),screen);
+  }
+  assert.equal(folders.size,1);
+  assert.match(await fs.readFile(new URL('public'+[...folders][0]+'OFL.txt',root),'utf8'),/Reserved Font Name "Plex"[^]+SIL OPEN FONT LICENSE Version 1\.1/);
 });
 test('all adapted modules remain editable, compile, and omit fictional behavior', async () => {
   const dir=new URL('web/modules/',root), names=(await fs.readdir(dir)).sort();

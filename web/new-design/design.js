@@ -195,8 +195,11 @@ window.W3Appearance.initNewYear(document.querySelector('.preview-top-discord'));
   if(facts)intro.after(facts);
   const eyebrow=document.createElement('div');eyebrow.className='preview-home-eyebrow';eyebrow.textContent='WARCRAFT III · SURVIVAL CHAOS';intro.prepend(eyebrow);
   const streams=hero.querySelector('.d2streams');
-  streams?.addEventListener('click',e=>{if(e.target.closest('[data-strsel]'))streams.classList.add('preview-player-open');});
-  if(streams){const close=document.createElement('button');close.type='button';close.className='preview-player-close';close.textContent='×';close.setAttribute('aria-label',window.UI_TEXT(document.documentElement.lang,'Закрыть','Close'));close.onclick=()=>streams.classList.remove('preview-player-open');streams.append(close);}
+  // The player opens above the list, so it is brought into the window: a list at the window's top would hide it.
+  streams?.addEventListener('click',e=>{if(!e.target.closest('[data-strsel]'))return;streams.classList.add('preview-player-open');streams.querySelector('.strstage')?.scrollIntoView({block:'nearest'});});
+  if(streams){const close=document.createElement('button');close.type='button';close.className='preview-player-close';close.textContent='×';close.setAttribute('aria-label',window.UI_TEXT(document.documentElement.lang,'Закрыть','Close'));
+   // Twitch's player stops when it is hidden, and stays stopped when it is shown again. A new one takes its place, which loads and plays once it is shown (loading="lazy").
+   close.onclick=()=>{streams.classList.remove('preview-player-open');const player=streams.querySelector('.strstage iframe');player?.replaceWith(player.cloneNode());};streams.append(close);}
  }
  new MutationObserver(arrange).observe(document.getElementById('app'),{childList:true,subtree:true});arrange();
 })();

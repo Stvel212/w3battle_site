@@ -53,9 +53,12 @@ function strRow(s, cur, d) {
       </button>
     </div>`;
 }
-async function streamsPanel(box, refresh) {
+// `known` is the answer the panel already shows. A streamer pressed there is drawn from it at once: a list older than a
+// minute was asked for anew first, and until the answer came the new design showed the player of another streamer. Only the
+// card and the rows are written then, so a list that is scrolled stays where it is.
+async function streamsPanel(box, refresh, known) {
   if (!box) return;
-  const d = await loadStreams(), list = (d.streams || []).filter(Boolean);
+  const d = known || await loadStreams(), list = (d.streams || []).filter(Boolean);
   if (box.isConnected === false) return;
   if (!list.length) {
     box.innerHTML = `<div class="empty">${t("str.empty")}</div>`;
@@ -64,24 +67,25 @@ async function streamsPanel(box, refresh) {
   // The viewer's pick stays; otherwise the first live channel (the server lists them first).
   let cur = list.find((s) => strKey(s) === STR.sel);
   cur || (cur = list.find((s) => s.live) || list[0], STR.sel = strKey(cur));
-  const shown = strKey(cur) + "|" + (strPlays(cur) ? "play" : "cover");
-  const rows = list.map((s) => strRow(s, cur, d)).join(""), holder = box.querySelector(".strstage");
-  if (refresh === "stage" && holder) {
-    // The visitor's first action: the player takes the place of the stream's picture, and the list stays the
+  const rows = list.map((s) => strRow(s, cur, d)).join(""), holder = refresh && box.querySelector(".strstage");
+  // What the card shows. A stream that plays is not taken away by an answer that does not know whether it is on.
+  const unknown = !cur.live && (cur.unknown ?? d.unknown), playing = strKey(cur) + "|play";
+  const shown = strPlays(cur) || holder && unknown && STR.shown === playing ? playing : strKey(cur) + "|" + (cur.live ? "live" : unknown ? "unknown" : "off");
+  if (holder) {
+    // A playing stream is never reloaded by a status refresh; a card that says something else now is drawn anew.
+    if (STR.shown !== shown) holder.innerHTML = strPlayerHtml(cur, d);
+    // At the visitor's first action the player takes the place of the stream's picture, and the list stays the
     // elements it was. Drawn anew at the press, it would lose the click that follows it - a first tap on a
     // streamer would do nothing.
-    holder.innerHTML = strPlayerHtml(cur, d), STR.shown = shown;
-  } else if (refresh && holder && STR.shown === shown) {
-    // A playing stream is never reloaded by a status refresh.
-    box.querySelector(".strlist").innerHTML = rows;
+    if (refresh !== "stage") box.querySelector(".strlist").innerHTML = rows;
   } else {
     box.innerHTML = `<div class="strstage">${strPlayerHtml(cur, d)}</div>
-      <div class="strlist">${rows}</div><p class="muted small strjoin">${t("str.join")}</p>`;
-    STR.shown = shown;
+      <div class="strmore"><div class="strlist">${rows}</div><p class="muted small strjoin">${t("str.join")}</p></div>`;
   }
+  STR.shown = shown;
   if (!box.querySelectorAll) return;
   const pick = (s) => {
-    STR.sel = strKey(s), streamsPanel(box);
+    STR.sel = strKey(s), streamsPanel(box, !0, d);
   };
   box.querySelectorAll("[data-strsel]").forEach((b) => b.onclick = () => {
     const s = list.find((x) => strKey(x) === b.dataset.strsel);
@@ -89,11 +93,13 @@ async function streamsPanel(box, refresh) {
   });
   const pb = box.querySelector("[data-strplay]");
   pb && (pb.onclick = () => {
-    STR.play = strKey(cur), streamsPanel(box);
+    STR.play = strKey(cur), streamsPanel(box, !0, d);
   });
+  // A press asks for nothing, so it does not put off the next question either.
+  if (known) return;
   clearInterval(STR.timer), STR.timer = setInterval(() => {
     if (box.isConnected === false) return clearInterval(STR.timer);
-    STR.at = 0, streamsPanel(box, !0).catch(() => {
+    STR.at = 0, STR.loading = null, streamsPanel(box, !0).catch(() => {
     });
   }, 90000);
 }

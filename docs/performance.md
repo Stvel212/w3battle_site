@@ -260,7 +260,7 @@ so a fast connection hides what a slow one shows.
   game's page looked for its game in it: 1.2-2.0 s when the game's own day was the first to come, 3.4-3.8 s when it was
   not, and up to 3.7 MB (until December 2026). `loadGame()` in `web/modules/10-data-03.js` asks for
   `/exports/daily/match/<id>.json`, which the server cuts out of the document of that game's day (`oneGame()` in
-  `src/daily-exports.js`): 2 KB, and the game is there after 0.7 s, whatever its day. A game that is in memory is shown
+  `src/daily-exports.js`): 2 KB, and the game is there after 0.6-0.9 s, whatever its day. A game that is in memory is shown
   at once. The history is read only when that answer has no such game: that there is none is said when every day has been
   read. What is not the game's own does not hold its page: the ladders, which have the MMR, are waited for 0.8 s at most,
   the change of the rating not at all. Each has its place in the table from the start, as wide as its widest numbers

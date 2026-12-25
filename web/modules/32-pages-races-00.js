@@ -52,7 +52,7 @@ pages.races = async function(sec) {
     </div>` : ""}
     ${tab === "stats" ? `<div class="grid2" id="rpop">${loadingBox()}</div>
     <section id="rmu"></section>
-    <section><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec"></div></section>` : `<div id="kb"><p class="muted">${t("kb.loading")}</p></div>`}
+    <section><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec"></div></section>` : `<div id="kb">${loadingBox(t("kb.loading"))}</div>`}
   </main></div>`;
   tab !== "stats" && kbRace(code).then((pack) => {
     here() && ($("#kb").innerHTML = kbRaceTab(pack, tab));

@@ -16,7 +16,7 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   filled when data comes is given its final height before that (see `.strcover.strwait`: the stream's picture
   stands in the player's own 16:9 box).
 - **A page that counts over the whole history stands in full before the games come.** `/stats` and `/lab/stats` put
-  their upper blocks in with the data, seconds after the page, and pushed all below them down by 75-706 px (CLS up to
+  their upper blocks in with the data, seconds after the page, and pushed all below them down by 80-930 px (CLS up to
   0.19, not counting the scroll bar's part told below; until December 2026). The height of such a block cannot be
   written down: it is another one at every width and in every language. So the code that draws the block filled draws
   it at once without the games (`activity()`, `labKpi()`, `labRange()`), and `toCome(like)` stands in for each number:
@@ -119,7 +119,10 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   - the footer is not shown while the page waits for its data. So a page or a panel that waits must say so, with
     `loadingBox()` or with `aria-busy="true"` on a block that is still empty, and must stop saying so when the data
     or an error has come: a box left waiting keeps the footer away for 20 seconds. A block that shows its old content
-    while it is read anew (the players' search) keeps the footer too, or it would blink with every search.
+    while it is read anew (the players' search) keeps the footer too, or it would blink with every search. A page just
+    opened waits until it is drawn the second time, with the rest of what the site asks for at its start, but no more
+    than three seconds. `markWaits()` in `web/modules/99-boot-00.js` finds all this out and marks the footer, after
+    every change in the page and before the next frame.
 
   `min-height: calc(100vh / var(--z))` is shorter and was not taken: every page that fits its window would get a
   scroll of the footer's height. For any other length in `vh` in the old design keep the same shrinking in mind.
@@ -408,6 +411,17 @@ so a fast connection hides what a slow one shows.
   no `error`. A file with one alphabet only gets its `unicode-range`, so that pages without such letters do not ask for it.
   Text that is laid out and not seen asks for its fonts too (`visibility: hidden`, as the page is while the new design
   loads: two words of the classic header cost every page 51 KB); with `display: none` it does not.
+- **No rule that styles something through a `:has()` on the block that holds the page** (`html`, `body`, `#app`,
+  `main`, their `.wrap`): `#app:has(.loading) + footer`, `body:has(.mobile-keyboard) .host-panel`. After every small
+  change in the page, a line of text or a tooltip, the browser goes through all of it, and a `:has(> …)` that looks at
+  the children only costs the same. The first of the two took 5-8 ms on the ladder (4,500 elements) and 11-25 ms on
+  the upgrade prices (7,200) on a fast computer; the second and one more like it, both for phones, took 7 ms on the
+  ladder in the old design and 14 ms in the new one on the same computer until December 2026, and a phone is several
+  times slower. Without them it is less than 1 ms. Let the code set a mark (a `MutationObserver` runs before the frame
+  is drawn), or start from the element itself (`#mobile-navigation.mobile-keyboard ~ .host-panel`). On a small block
+  `:has()` costs nothing, as long as the block has a name: `.panel :has(.on) b` asks every block up to `html`. Tried
+  in a page already drawn such a rule looks free: measure it in the sheet from the page's start.
+  `test/design-defaults.test.js` refuses it.
 - Animate `transform` and `opacity` only. `box-shadow`, `text-shadow`, `top`, `left`, `height` are painted or
   laid out anew every frame.
 

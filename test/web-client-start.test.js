@@ -10,9 +10,10 @@ const account = { battletag: 'Alice#1234', role: 'moderator', balance: 'develope
 
 // A page being opened: the parts of the header the start draws, and an answer about the players that comes when told to.
 async function open(dataset, path = '/ladder', { reads } = {}) {
-  const parts = new Map(), clicks = [], inputs = [], asked = [], events = new EventTarget();
+  const parts = new Map(), clicks = [], inputs = [], asked = [], watched = [], timers = [], events = new EventTarget();
   const node = () => ({ innerHTML: '', textContent: '', hidden: false, dataset: {}, style: {}, isConnected: true, setAttribute() {}, removeAttribute() {}, remove() {}, append() {}, insertBefore() {},
     classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, querySelector: () => node(), querySelectorAll: () => [], addEventListener() {}, getAttribute: () => null });
+  const footer = new Set(['data-waits']);
   const part = selector => parts.get(selector) ?? parts.set(selector, node()).get(selector);
   const root = Object.assign(node(), { dataset: { designDefault: 'classic', ...dataset } });
   // The page that stands in its holder, and how each drawing brought its own in: rising into its place or at once.
@@ -24,7 +25,7 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
   const place = new URL('https://w3battle.net' + path);
   const c = await client({
     document: { documentElement: root, body: node(), hidden: false, querySelectorAll: () => [], createElement: node,
-      querySelector: selector => ['#app', '#nav', '#login', '#userchip', '#bellbtn', '#lang', '#foot'].includes(selector) ? part(selector) : null,
+      querySelector: selector => ['#app', '#nav', '#login', '#userchip', '#bellbtn', '#lang', '#foot', '#app + footer'].includes(selector) ? part(selector) : null,
       getElementById: id => id === 'mobile-navigation' ? part('#' + id) : null,
       addEventListener: (name, listener) => ({ click: clicks, input: inputs })[name]?.push(listener) },
     fetcher: async url => {
@@ -35,12 +36,13 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
       if (pathname === '/notify/list') return reply(200, { unseen: 0, items: [] });
       return pathname === '/auth/me' ? reply(200, { id: '104', ...account }) : reply(503, { error: 'unavailable' });
     },
-    location: place, Event, scrollX: 0, scrollY: 0,
+    location: place, Event, scrollX: 0, scrollY: 0, setTimeout: (told, wait) => { timers.push([told, wait]); },
     history: { state: null, pushState: (_, __, url) => { place.href = new URL(url, place).href; }, replaceState: (_, __, url) => { place.href = new URL(url, place).href; } },
   });
   for (const target of [c.context, c.context.window])
     Object.assign(target, { addEventListener: (...told) => events.addEventListener(...told), dispatchEvent: event => events.dispatchEvent(event) });
-  c.context.MutationObserver = class { observe() {} };
+  c.context.MutationObserver = class { constructor(told) { this.told = told; } observe(...what) { watched.push([this.told, ...what]); } };
+  part('#app + footer').toggleAttribute = (name, on) => { on ? footer.add(name) : footer.delete(name); };
   // Whom each drawing of a page was made for.
   c.context.drawn = [];
   c.context.enter = () => { stood.push({ style: {} }); entrances.push(marks.has('drawn-again') ? 'at once' : 'rises'); };
@@ -55,6 +57,14 @@ async function open(dataset, path = '/ladder', { reads } = {}) {
     phone: part('#mobile-navigation').innerHTML.match(/data-mobile-route="me".*?<span>(.*?)<\/span>/s)[1] }),
     drawn: () => plain(c.context.drawn), entrances, stood, shown: () => plain(c.context.shown), writes: (place, isTrusted = true) => inputs.forEach(listener => listener({ isTrusted, target: { closest: selector => selector === place ? {} : null } })),
     opens: () => clicks.forEach(listener => listener({ isTrusted: true, target: { closest: selector => selector === '#app summary' ? {} : null } })),
+    // Something in the page has changed, and it holds these boxes now: whether the footer is marked, and what is watched for it.
+    marked(...boxes) {
+      Object.assign(part('#app'), { firstElementChild: {}, querySelectorAll: () => boxes });
+      for (const [told, target] of watched) if (target === part('#app')) told();
+      return footer.has('data-waits');
+    },
+    after(wait) { for (const [told, ms] of timers) if (ms === wait) told(); },
+    footer: () => footer.has('data-waits'), watched: () => plain(watched.filter(([, target]) => target === part('#app')).map(([,, how]) => how)),
     async rest() { answer(reply(200, { users: [] })); await settled(); },
     click(href) {
       const link = { target: '', hasAttribute: () => false, getAttribute: () => href };
@@ -157,5 +167,25 @@ test('a page drawn anew for a language that came late still gets its second draw
     await page.rest();
     assert.equal(page.c.run('route.generation'), drawings);
     assert.deepEqual(['/read/list', '/read/one'].map(path => page.asked.filter(at => at === path).length), [1, 1], 'and its data is asked for once');
+  }
+});
+
+test('the footer comes once: when the page has been drawn with the start\'s answers and nothing in it waits', async () => {
+  const box = { closest: () => null };
+  for (const who of [{ signedOut: '' }, { account: JSON.stringify(account) }]) {
+    const page = await open(who);
+    assert.equal(page.footer(), true, 'the page comes with the mark');
+    assert.equal(page.marked(), true, 'drawn at once, and to be drawn once more: the footer went and came again');
+    await page.rest();
+    assert.equal(page.footer(), false, 'also when the second drawing has changed nothing in the page');
+    assert.equal(page.marked(box), true, 'another page');
+    assert.equal(page.marked(), false, 'its data has come');
+    assert.deepEqual(page.watched(), [{ childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy', 'hidden'] }],
+      'a block that starts to wait and a tab that opens change nothing else');
+    // An answer that hangs keeps the footer away for three seconds, not until the request is given up.
+    const slow = await open(who);
+    slow.marked(box), slow.after(3000);
+    assert.equal(slow.footer(), true, 'the page waits for its own data');
+    assert.equal(slow.marked(), false);
   }
 });

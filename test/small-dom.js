@@ -20,7 +20,9 @@ class Node {
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   removeAttribute(name) { this.attributes.delete(name); }
   hasAttribute(name) { return this.attributes.has(name); }
+  toggleAttribute(name, on = !this.hasAttribute(name)) { on ? this.setAttribute(name, '') : this.removeAttribute(name); return on; }
   get children() { return this.childNodes.filter(node => node instanceof Node); }
+  get firstElementChild() { return this.children[0] ?? null; }
   get parentElement() { return this.parentNode; }
   get isConnected() { return this === this.ownerDocument.documentElement || !!this.parentNode?.isConnected; }
   get textContent() { return this.childNodes.map(node => node instanceof Node ? node.textContent : node.text).join(''); }
@@ -90,20 +92,22 @@ function parse(into, html) {
     }
   }
 }
-// One selector: its last part has to fit the element, the parts before it something around it.
+// One selector: its last part has to fit the element, the parts before it something around it, or right before it (`+`).
 function fits(node, parts) {
   if (!simple(node, parts.at(-1))) return false;
   if (parts.length === 1) return true;
+  if (parts.at(-2) === '+') { const all = node.parentNode?.children || [], before = all[all.indexOf(node) - 1]; return !!before && fits(before, parts.slice(0, -2)); }
   for (let around = node.parentNode; around; around = around.parentNode) if (fits(around, parts.slice(0, -1))) return true;
   return false;
 }
 function simple(node, part) {
-  const pieces = part.match(/^[\w-]+|\*|#[\w-]+|\.[\w-]+|\[[^\]]+\]|:not\([^)]+\)/g) || [];
+  const pieces = part.match(/^[\w-]+|\*|#[\w-]+|\.[\w-]+|\[[^\]]+\]|:empty|:not\([^)]+\)/g) || [];
   if (pieces.join('') !== part) throw new Error('the small document does not know the selector ' + part);
   return pieces.every(piece => {
     if (piece === '*') return true;
     if (piece[0] === '#') return node.getAttribute('id') === piece.slice(1);
     if (piece[0] === '.') return node.classList.contains(piece.slice(1));
+    if (piece === ':empty') return !node.childNodes.length;
     if (piece[0] === ':') return !simple(node, piece.slice(5, -1));
     if (piece[0] !== '[') return node.tagName === piece.toUpperCase();
     const [, name, sign, value] = /^\[([\w-]+)(?:([\^]?=)"?([^"]*)"?)?\]$/.exec(piece), own = node.getAttribute(name);

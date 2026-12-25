@@ -52,7 +52,7 @@ function kbSectionTabs(cur) {
 // Renders one of the non-race sections into #kb.
 async function kbRenderSection(sec) {
   const box = $("#kb");
-  box.innerHTML = `<p class="muted">${t("kb.loading")}</p>`;
+  box.innerHTML = loadingBox(t("kb.loading"));
   try {
     const pack = await kbFetch(sec);
     if (route.current !== "races") return;

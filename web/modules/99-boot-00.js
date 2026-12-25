@@ -94,7 +94,7 @@ function route(options = {}) {
 // and a browser takes whoever stands below the new end up to it: so the page keeps the height it had. The height is let go
 // where nobody sees it. While the page waits, that is when it is as high again by itself. When it has ended lower, down to
 // the lower edge of the window, and on as the visitor scrolls up: a footer in sight stays where it is.
-// It has ended when its function has and no part of it says that it waits (loadingBox(), aria-busy); the chat waits on its own.
+// It has ended when its function has and no part of it says that it waits (pageWaits(), web/modules/20-ui-00.js).
 const held = { height: 0, over: !1 };
 function holdPage() {
   held.over = !1, holdHeight(app.offsetHeight);
@@ -107,7 +107,7 @@ function heldPage() {
   // The classic design is drawn at a scale, and only heights in the page's own pixels can be given back to it.
   const { top, height } = app.getBoundingClientRect(), scale = height / app.offsetHeight, own = (Math.max(...Array.from(app.children, (part) => part.getBoundingClientRect().bottom)) - top) / scale;
   const above = -top / scale, below = Math.ceil(above + innerHeight / scale);
-  const over = held.over && !Array.from(app.querySelectorAll(".loading,[aria-busy=true]")).some((part) => !part.closest(".chat"));
+  const over = held.over && !pageWaits();
   // Of a page that has ended above the window nothing is left to see there: the browser takes the visitor to its end.
   if (own > held.height - 1 || over && (own >= below || own <= above)) holdHeight(0);
   else if (over && below < held.height) holdHeight(below);
@@ -149,7 +149,18 @@ new MutationObserver(() => {
   hydRaf || (hydRaf = requestAnimationFrame(() => {
     hydRaf = 0, hydrate(app), countries.hydrate(document), nfxWatch(document), heldPage();
   }));
-}).observe(document.body, { childList: !0, subtree: !0 }), window.addEventListener("scroll", heldPage, { passive: !0 }), setInterval(() => {
+}).observe(document.body, { childList: !0, subtree: !0 });
+window.addEventListener("scroll", heldPage, { passive: !0 });
+// The mark of a page that waits: there is no footer under it (web/styles/integration.css). The page is drawn once more when
+// the start's answers are in, and its footer came, went and came again: it waits until then, but no more than three seconds,
+// for an answer can take fifteen. The styles could find all this by themselves, with :has(), but then the browser went
+// through the whole page after every small change in it: 5-8 ms on the ladder, 11-25 ms on the upgrade prices.
+let opening = !0;
+const footer = $("#app + footer"), markWaits = () => footer && footer.toggleAttribute("data-waits", opening || pageWaits());
+const opened = () => { opening = !1, markWaits(); };
+new MutationObserver(markWaits).observe(app, { childList: !0, subtree: !0, attributes: !0, attributeFilter: ["aria-busy", "hidden"] });
+setTimeout(opened, 3e3);
+setInterval(() => {
   if (loadReplays(), !document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
     // The match history is read for the matches page only: the home page shows nothing of it.
     if (route.current === "matches") {
@@ -170,6 +181,7 @@ new MutationObserver(() => {
   startAnswers.give(), shell(), newsInit();
   if (route.touched !== route.generation && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) route({ still: true });
   else startAnswers.end();
+  opened();
 }).finally(mainFont), setTimeout(() => {
   loadLadder().catch(() => {
   });

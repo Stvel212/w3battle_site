@@ -113,11 +113,23 @@ test("eight visitors at one moment share one read of everything that is alike fo
   assert.equal(asked.filter((sql) => /NOT EXISTS\(SELECT 1 FROM mmr_settlements/.test(sql)).length, 1);
 });
 
+test("live host snapshots never use shared answers or queue a cache write", async (t) => {
+  const { e, store } = await shared(t), finished = [];
+  for (const path of ["/v1/bots", "/v1/bots?source=host"]) {
+    const response = await worker.fetch(request(path), e, { waitUntil: (work) => finished.push(work) });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.equal((await response.json()).source, "host");
+  }
+  assert.equal(finished.length, 0);
+  assert.equal(store.size, 0);
+});
+
 test("every shared read is finished and kept for the others even if its own visitor leaves", async (t) => {
   const { e, store } = await shared(t);
   // The home page's numbers are prepared by the minute's sweep.
   e.REPLAYS = { get: async (key) => key.includes("home-facts") ? new Response("{}") : null };
-  const paths = [...heavy.map(([path]) => path), `/exports/daily/${today}.json`, "/v1/bots", "/v1/activity", "/v1/home-facts", "/community/tree", "/community/tree-summary"];
+  const paths = [...heavy.map(([path]) => path), `/exports/daily/${today}.json`, "/v1/activity", "/v1/home-facts", "/community/tree", "/community/tree-summary"];
   for (const path of paths) {
     store.clear();
     // A write, so that the search for an unrated match is one of the reads.

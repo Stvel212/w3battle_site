@@ -580,6 +580,10 @@ html:not(.new-design) table.stable th:last-child {
   html:not(.new-design) table.stable .rank {
     width: auto;
   }
+  /* The frame of a prize that is not set: empty, it takes no room from the marks and no line of its own. */
+  html:not(.new-design) table.stable .prize-pill[title="—"] {
+    display: none;
+  }
 }
 /* With the marks under the name three races have room from 590px on, and a row stays as high as it is without them. */
 @container (min-width: 590px) and (max-width: 760px) {
@@ -607,10 +611,6 @@ html:not(.new-design) table.stable th:last-child {
   html:not(.new-design) table.stable .prize-pill {
     max-width: 100%;
     white-space: normal;
-  }
-  /* No prize is set for the place: an empty frame does not get a line of its own. */
-  html:not(.new-design) table.stable .prize-pill[title="—"] {
-    display: none;
   }
 }
 @container (max-width: 470px) {

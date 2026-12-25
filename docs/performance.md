@@ -59,7 +59,8 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   the name when they have no room beside it, and such a row is 23 px taller. The marks come with two answers of the
   page's start, `/chat/users` and `/season/prizes`, which are there before the tables as a rule; in one opening of six
   they were 0.1 s late, and the rows below went down by up to 69 px on a phone. So the tables wait for them, 0.8 seconds
-  after their own data at most (`rowMarks()` in `web/modules/34-seasons-02.js`). Late flags move no row.
+  after their own data at most (`rowMarks()` in `web/modules/34-seasons-02.js`). Marks later than that still move the
+  rows. Late flags move none.
 - **What does not depend on an answer does not wait for it.** The editor's line of one's own profile was put in after
   the player's words had come, although it is the same without them: 78-103 px at every opening of the classic page,
   for players with nothing about themselves too. The line is drawn with the card; only its form sleeps (`inert`) until

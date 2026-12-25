@@ -73,6 +73,10 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   design switch beside it. Both have room for three digits from their first frame (`min-width: 3.2ch` in
   `web/new-design/design.css`, `1.75em` in `web/styles/style-game-activity.css`). The classic one is set in the site's
   own font, whose digits are wider than the stand-in's, so its room is in `em`: `ch` would grow when the font comes.
+- **In a table one cell filled later moves the columns of every row.** The ladder's races have three places of one size
+  in each row from the first drawing (`favCell()` in `web/modules/20-ui-11.js`, `.fav` in `web/styles/style-4.css`),
+  for whoever has played fewer of them too. When the answer comes, each cell is filled where it stands: nothing is drawn
+  anew and nothing moves, however late it is and even if it does not come at all.
 - **Never put a line above content that is already on the page.** The match history showed a note above its
   filters while the days were read and removed it afterwards; the whole page moved 62 px down and back
   (CLS 0.11-0.14). A status belongs in a line that exists anyway (`loadingNote()` in the line of the count).
@@ -212,13 +216,26 @@ so a fast connection hides what a slow one shows.
 
 ## 4. Code
 
-- **The home page and the header do not read the match history** (`loadMatches`). It grows by some 400 games a day
-  (7,385 on 22 November 2026, 20,013 a month later), and for the four numbers of the page's top every visitor
-  downloaded all of it: 53 files, 4.3 MB, and the count was the page's longest task. The server counts them
-  (`/v1/home-facts`, `src/home-facts.js`: in the minute's sweep, once in ten minutes, from the days' stored
-  documents) and answers with a few hundred bytes. A number over the history that a page needs at open is counted there
-  the same way. The history is loaded by the pages that show games, and elsewhere on the visitor's action: the
-  first player's card under the mouse (`hoverCard`), a game's number typed in the search (`palette`).
+- **The home page, the header, the ladder and the tournaments do not read the match history** (`loadMatches`). It grows
+  by some 400 games a day (7,385 on 22 November 2026, 20,013 a month later), and for the four numbers of the home
+  page's top every visitor downloaded all of it: 53 files, 4.3 MB, and the count was the page's longest task. The ladder
+  did so for one column, the races each player picks most: 3.7 of its 4.8 MB. The list of the tournaments needed nothing
+  of it and showed nothing until its last day was here. The server counts what these pages show, in the minute's sweep,
+  once in ten minutes, from the days' stored documents (`src/day-counts.js`): `/v1/home-facts` (`src/home-facts.js`)
+  answers with a few hundred bytes, `/v1/favourite-races` (`src/favourite-races.js`) with 52 KB for 3,400 players. A
+  number over the history that a page needs at open is counted there the same way. The history is loaded by the pages
+  that show games, and elsewhere on the visitor's action: the first player's card under the mouse (`hoverCard`), a
+  game's number typed in the search (`palette`).
+- **What only the history can tell is put in later, where it stands.** A tournament needs it for the names of its games
+  that are no bot lobbies and for a `#12` in its rules. The page is shown without them, asks for the history only if such
+  a name is on it, and then puts each one right in its place (`gameLinks()` in `web/modules/36-forum-01.js`): the form
+  of a result opened meanwhile is not drawn anew.
+- **What is shown last is asked for last.** The ladder's races were first asked for beside the tables' own data: 52 KB at
+  the high priority every `fetch` has. On a phone at 1.6 Mbit/s the tables' rows came 0.2 s later. The new design's
+  script, which the page's own code still asked for at that moment (section 6), came later too, and the page stood
+  unseen without it: 0.1 s longer, and 2.3 s over HTTP/1.1, where a browser opens six connections and no more. The races
+  are now asked for when the table shown first has its rows (`ladderRaces()` in `web/modules/20-ui-11.js`), and come half
+  a second after them. A fast line shows nothing of this: measure on a slowed one, and in both designs.
 - **What is read whole and is alike for every visitor goes through `shared()`** (`src/edge-cache.js`): the ranking, the
   season's table, the days of the history, the search for matches not yet rated. The answer is kept for its seconds,
   and whoever asks while it is being read waits for that one read. The database runs one statement at a time and
@@ -256,7 +273,7 @@ so a fast connection hides what a slow one shows.
   have just hung, moved or taken down is right at once. The write also drops the kept answers (`forget()`), but do not
   count on that alone: another data centre keeps its own, and a read begun before the write can put the old one back.
   This read does without `alone()`: it is a light one, and whoever had just hung an ornament waited 0.1 s for nothing.
-- **Pages that work over the whole history** (matches, ladder, statistics): anything done per game must be linear,
+- **Pages that work over the whole history** (matches, players, statistics): anything done per game must be linear,
   a lookup in a `Set` or a memo, never a search inside a loop (`isBonus` went from 398 ms to 34 ms, `favRaces` is
   remembered per list), and only for a block that is on the page.
 - **Do not make `Intl.DateTimeFormat` objects per line.** Use `fmtWhen` / `timeFormat`, which keep them: the chat

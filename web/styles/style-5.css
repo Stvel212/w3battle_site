@@ -436,10 +436,31 @@ table.lt-c .c-fav {
     max-width: 8.5em;
   }
 }
-@container (max-width: 760px) {
+/* The season's table goes without its races where they would not fit in. */
+@container (max-width: 800px) {
   table.stable th:nth-child(3),
   table.stable td:nth-child(3) {
     display: none;
+  }
+}
+@container (max-width: 920px) {
+  html:not(.new-design) table.stable th:nth-child(3),
+  html:not(.new-design) table.stable td:nth-child(3) {
+    display: none;
+  }
+}
+@container (max-width: 760px) {
+  .fav {
+    grid-template-columns: repeat(3, 24px);
+    align-items: start;
+    min-height: 38px;
+  }
+  .fv {
+    flex-direction: column;
+  }
+  html.d2 .fv b {
+    font-size: 11px;
+    line-height: 12px;
   }
   table.lt td,
   table.lt th,

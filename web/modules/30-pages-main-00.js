@@ -93,8 +93,7 @@ pages.ladder = async function() {
     <div id="lvb"></div><div class="panel"><div class="tablewrap" id="lt">${loadingBox()}</div><div class="pager" id="lp"></div></div></div>
   </main></div>`, app.querySelectorAll("[data-lt]").forEach((b) => b.onclick = () => {
     LTAB = b.dataset.lt, app.querySelectorAll("[data-lt]").forEach((x) => x.setAttribute("aria-selected", x === b)), $("#lseason").hidden = LTAB !== "season", $("#lall").hidden = LTAB !== "all", LTAB === "season" && !$("#lseason").innerHTML && seasonView($("#lseason"));
-  }), LTAB === "season" && (loadMatches(!0).then(favRaces).catch(() => {
-  }), seasonView($("#lseason")));
+  }), ladderRaces(LTAB === "season" ? seasonView($("#lseason")) : loadLadderPool(POOL.cur).catch(() => null));
   // The season's view reads both ladders itself: waiting here for this one first only put the three
   // readings in a row.
   let lb;
@@ -105,10 +104,6 @@ pages.ladder = async function() {
     $("#lt").innerHTML = errorBox();
     return;
   }
-  loadMatches(!0).then((ms) => {
-    favRaces(ms), route.current === "ladder" && render();
-  }).catch(() => {
-  });
   const per = 25;
   let page = 1;
   const league = $("#ll");

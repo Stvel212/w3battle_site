@@ -11,7 +11,7 @@ function tourSeBracket(x, box) {
   const rounds = x.rounds.length ? x.rounds.map((r, i) => ({ title: roundTitle(x, i), lobbies: r.lobbies })) : x.draw.length ? [{ title: t("tour.round", { n: 1 }), lobbies: x.draw.map((g, i) => ({ id: "d" + i, done: !1, players: g.map((bt) => ({ bt, place: null, seed: 0 })) })) }] : [];
   const card = (title, l, canEdit) => {
     const won = l.done && !l.bye, sorted = l.players.slice().sort((a, b) => (a.place || 9) - (b.place || 9) || a.seed - b.seed);
-    return `<article class="tpm${l.done ? " done" : ""}"><header><b>${esc(title)}</b>${tgame(l.game)}<span class="tpst">${l.bye ? t("tour.bye") : l.done ? t("tour.team.finished") : t("tour.pending")}</span></header>
+    return `<article class="tpm${l.done ? " done" : ""}"><header><b>${esc(title)}</b>${tgame(l.game, l.matchId)}<span class="tpst">${l.bye ? t("tour.bye") : l.done ? t("tour.team.finished") : t("tour.pending")}</span></header>
       ${sorted.map((p) => `<div class="tpt${won && p.place === 1 ? " win" : p.place ? " p" + p.place : ""}"><i class="tpp">${won && p.place === 1 ? tourIco("trophy") : p.place || "·"}</i><div class="tpw"><b>${tdot(p.bt)}${tname(p.bt)}</b></div>${canEdit && !l.bye && x.status === "running" ? `<button type="button" class="btn ${won && p.place === 1 ? "primary" : "ghost2"} sm tlw" data-lw="${l.id}" data-lb="${esc(p.bt)}" title="${esc(t(won && p.place === 1 ? "tour.team.winnerClear" : "tour.team.winnerSet"))}">${tourIco("trophy")}</button>` : ""}</div>`).join("")}
       ${canEdit && !l.bye && x.status === "running" ? `<button type="button" class="linkbtn" data-res="${l.id}">${l.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`;
   };

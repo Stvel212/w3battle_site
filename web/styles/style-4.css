@@ -448,12 +448,24 @@ td.elo .dm {
     height: 460px;
   }
 }
+/* The races in the ladder (favCell, web/modules/20-ui-11.js): three places of one size, each for an icon and a number of
+   up to three digits. The places are there before the races come and for whoever has played fewer of them, so neither a
+   row nor a column moves. In a narrow table the number stands under its icon (style-5.css). */
 .fav {
-  display: inline-flex;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, calc(26px + 1.7em));
+  gap: 4px;
+  align-items: center;
+  min-height: 24px;
+}
+.fav > i {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .fv {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 2px;
 }

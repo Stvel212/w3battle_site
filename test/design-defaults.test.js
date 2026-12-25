@@ -101,7 +101,7 @@ test('no rule styles something through a :has() on the block that holds the page
   // Each made the browser go through the whole page after every small change in it (docs/performance.md, section 5).
   // The block goes by its own name, by a class or a mark that only the root has, or by no name: every block is meant then.
   // `¶` stands for brackets that name it, `§` for a :has(). The header and the footer have a .wrap of their own, a small one.
-  const named = /^(?:html|body|main)(?![\w-])|¶|:root|#app(?![\w-])|\.(?:page|wrap|d2|new-design|no-home-shell|railmin|mobile-menu-open)(?![\w-])|^\[(?:data-(?:page|design-theme|signed-out)|lang)(?![\w-])/;
+  const named = /^(?:html|body|main)(?![\w-])|¶|:root|#app(?![\w-])|\.(?:page|wrap|d2|new-design|no-home-shell|railmin|mobile-menu-open|drawn-again)(?![\w-])|^\[(?:data-(?:page|design-theme|signed-out)|lang)(?![\w-])/;
   const page = part => named.test(part) || !part.replace(/::?[\w-]+|[*§]/g, '');
   // The last part of a selector is what gets the style: a :has() there costs nothing.
   const wide = list => list.split(',').some(one => one.replace(/((?:^|[\s>])(?:header|footer|\.top)(?![\w-])\S*?\s*[\s>]\s*)\.wrap/g, '$1.bar').trim()
@@ -121,7 +121,7 @@ test('no rule styles something through a :has() on the block that holds the page
   };
   for (const bad of ['html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *))) + footer', '#app:has(> [data-shell]) + footer',
     'html.d2 body:has(#app > [data-shell]) header.top', 'body:has(.mobile-keyboard) .host-panel', 'main.page:has(.loading)>.panel', 'div#app:has(.loading) + footer', '#app > .wrap:has(.loading) .panel',
-    '.new-design:has(.loading) .panel', '[data-page=ladder]:has(.loading) .panel', '.panel, html:not(:has(.loading)) .page b', 'body:where(:has(.loading) b)', ':is(html, body):has(.loading) .panel',
+    '.new-design:has(.loading) .panel', '.drawn-again:has(.loading) .panel', '[data-page=ladder]:has(.loading) .panel', '.panel, html:not(:has(.loading)) .page b', 'body:where(:has(.loading) b)', ':is(html, body):has(.loading) .panel',
     ':where(html.d2) :is(#app:has(.loading)) + footer', ':has(.loading) b', '*:has(.loading) b', ':not(.new-design):has(.loading) .panel', '.panel :has(.loading) b'])
     assert.ok(refused(bad), bad);
   for (const small of ['#app:has(.loading)', '.labtop:has(> #labmmr:empty) > .labmmh', 'html.d2 .kbchip:not(:has(.kbi)) b', 'html.d2 #ml > .panel:has(.hbig) td', '.tfo:is(.on, :has(input)) b',

@@ -235,7 +235,7 @@ function tourTeamBracket(x, box) {
   const bar = allowed ? `<div class="tbbar"><span class="muted small">${edit ? t("tour.team.editOn") : t("tour.team.editOff")}</span><button type="button" class="btn ${edit ? "primary" : "ghost2"} sm" data-tbedit>${edit ? t("tour.team.editDone") : t("tour.team.edit")}</button></div>` : "";
   const bindBar = () => {
     const b = box.querySelector("[data-tbedit]");
-    b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourTeamBracket(x, box)));
+    b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourTeamBracket(x, box), gameLinks()));
   };
   if (!edit) return box.innerHTML = bar + tourTeamPretty(x), void bindBar();
   // One list of matches of four slots each; the number of matches a team plays is only a limit.

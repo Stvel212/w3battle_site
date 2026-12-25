@@ -5,7 +5,7 @@ function tourSeBracket(x, box) {
   const bar = manage ? `<div class="tbbar"><span class="muted small">${edit ? t("tour.team.editOn") : t("tour.team.editOff")}</span><button type="button" class="btn ${edit ? "primary" : "ghost2"} sm" data-tbedit>${edit ? t("tour.team.editDone") : t("tour.team.edit")}</button></div>` : "";
   const bindBar = () => {
     const b = box.querySelector("[data-tbedit]");
-    b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourSeBracket(x, box)));
+    b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourSeBracket(x, box), gameLinks()));
   };
   // The matches: the played rounds, or the draw of the first round before the start.
   const rounds = x.rounds.length ? x.rounds.map((r, i) => ({ title: roundTitle(x, i), lobbies: r.lobbies })) : x.draw.length ? [{ title: t("tour.round", { n: 1 }), lobbies: x.draw.map((g, i) => ({ id: "d" + i, done: !1, players: g.map((bt) => ({ bt, place: null, seed: 0 })) })) }] : [];

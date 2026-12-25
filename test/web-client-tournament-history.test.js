@@ -61,6 +61,20 @@ test('where the history does not come, the names stay as the server knows them',
   assert.doesNotMatch(page.body.innerHTML, /data-game|tocome/);
 });
 
+test('a bracket drawn anew by its Edit button asks again for the names that did not come', async () => {
+  const me = { battletag: 'Alice#1234', canManage: true }, match = { id: 1, teams: [0], reps: ['Alice#1234'], places: null, winner: null, done: true, game: 'g00000000000000c', matchId: 'g00000000000000c' };
+  const teams = cup({ me, mode: 'team', team: { now: 1, count: 1, teamGames: 1, repLimit: 1, capIdx: -1, myTeam: null, pool: [], standings: [], teams: [{ name: 'One', captain: 'Alice#1234', members: ['Alice#1234'], rolls: [] }], sched: [{ n: 1, matches: [match] }], draft: null } });
+  for (const tournament of [{ ...linked, format: 'se', me, rounds: [{ stage: 'se', lobbies: [linked.rounds[0].lobbies[1]] }] }, teams]) {
+    const page = await visitor(tournament), name = text => [[page.link('g00000000000000c'), text]];
+    await page.open('/tournament/5/bracket'), await page.histories[0].fail();
+    assert.deepEqual(page.names(), name('g00000000000000c'));
+    page.dom.one('[data-tbedit]').onclick(), await settle();
+    assert.deepEqual(page.names(), name('soon'));
+    await page.histories[1].come([game('g00000000000000c', 'custom', 12)]);
+    assert.deepEqual(page.names(), name('Custom #12'));
+  }
+});
+
 test('a game named in the text of a tournament becomes a link when the history is here', async () => {
   const page = await visitor(cup({ desc: 'See game #12.', rules: 'As in W3C #12, <b> not in #999' }));
   await page.open('/tournament/5');

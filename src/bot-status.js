@@ -41,6 +41,11 @@ export function liveRoster(id, body, at) {
   return { status, at, public_lobby, humans, public_names, ...(id === 'bot2' ? { lobby_number } : {}) };
 }
 
+function rosterDeadline(row) {
+  return row.at + (phase(row.status) === 'countdown'
+    ? Math.max(0, Number(row.status.split(' ')[2]) * 1000 - 1500) : 25000);
+}
+
 function currentRoster(host, agent, room, now, phaseName) {
   const stored = agent.live;
   if (!stored) return null;
@@ -51,7 +56,7 @@ function currentRoster(host, agent, room, now, phaseName) {
   // A subsequent full heartbeat can take over if the fast sender is stopped.
   const later = agent.seen_at > row.at;
   const countdown = phase(row.status) === 'countdown';
-  const until = row.at + (countdown ? Math.max(0, Number(row.status.split(' ')[2]) * 1000 - 1500) : 25000);
+  const until = rosterDeadline(row);
   if (row.status === 'Transition' || now >= until || row.public_lobby !== room.name)
     return later ? null : { clear: true };
   if (later && (phaseName !== (countdown ? 'countdown' : 'lobby') ||
@@ -161,6 +166,84 @@ function publicStatus(host, agent, room, now) {
     players, lobby_name: listed ? room.name : null, listed,
     nicknames, ...(rosterUntil ? { roster_until: rosterUntil } : {}),
   };
+}
+
+
+// The panel reads the authenticated host reports directly. Do not feed this
+// result back to the host as independent proof that its room is listed in EU.
+function hostReport(host, agent, now) {
+  const seen = agent?.seen_at;
+  const live = agent?.live ? JSON.parse(agent.live) : null;
+  const row = liveRoster(host.id, live, live?.at);
+  const recent = Number.isSafeInteger(seen) && seen > 0 && seen <= now && now - seen < 120000;
+  const status = recent ? phase(agent.status) : 'unknown';
+  const base = {
+    id: host.id, nickname: host.tag.split('#')[0], mmr: host.mmr, region: 'EU',
+    seen_at: recent ? new Date(seen).toISOString() : null, state: status,
+    map_title: recent && typeof agent.title === 'string' ? agent.title.slice(0, 300) : null,
+    listed: null, lobby_name: null, host_lobby: null, players: null, nicknames: null,
+  };
+  if (!agent) return base;
+  const cleared = { ...base, state: ['lobby','countdown'].includes(status) ? 'transition' : status };
+  // Prefer one complete snapshot. A newer heartbeat with the same state and
+  // room may coexist with it. A transition or changed count invalidates it.
+  if (live && (!row || row.at > now)) return cleared;
+  const later = !row || seen > row.at;
+  const show = (report, until) => ({
+    ...base, state: phase(report.status), seen_at: new Date(Math.max(seen || 0, report.at)).toISOString(),
+    host_lobby: report.public_lobby, players: report.humans,
+    nicknames: report.humans ? report.public_names : null, roster_until: new Date(until).toISOString(),
+  });
+  if (row && row.status !== 'Transition') {
+    const until = rosterDeadline(row);
+    const same = status === phase(row.status) && agent.humans === row.humans &&
+      (host.id !== 'bot2' || agent.lobby_number === row.lobby_number) &&
+      (!agent.public_lobby || agent.public_lobby === row.public_lobby) &&
+      (!agent.public_names || agent.public_names === JSON.stringify(row.public_names));
+    if (!later || same) {
+      if (agent.live_started) return cleared;
+      if (now < until) return show(row, until);
+    }
+  }
+  if (!later || !recent || now - seen >= 25000 || agent.heartbeat_started) return cleared;
+  if (status !== 'lobby') return base;
+  // A full, strictly newer map heartbeat can take over if the fast sender
+  // stopped. Never revive a pre-departure list, or extend a countdown.
+  if (agent.public_names) {
+    const report = liveRoster(host.id, { ...agent, public_names: JSON.parse(agent.public_names) }, seen);
+    if (!report) return cleared;
+    return show(report, rosterDeadline(report));
+  }
+  return { ...base, players: Number.isInteger(agent.humans) && agent.humans >= 0 &&
+    agent.humans <= 4 ? agent.humans : null };
+}
+
+export async function hostStatusAnswer(db) {
+  // A fast report can be one room ahead of the map agent. Check the two
+  // exact names/counters independently, using the existing match indexes.
+  const started = (name, number) => `CASE WHEN id='bot1' THEN ${name} IS NOT NULL AND EXISTS (
+    SELECT 1 FROM bot_games g INDEXED BY bot_games_recent
+    WHERE g.is_test=0 AND g.started_at>=? AND g.game_name=${name}
+      AND g.game_number=CAST(substr(${name},instr(${name},'#')+1) AS INTEGER)
+  ) ELSE ${number} IS NOT NULL AND EXISTS (
+    SELECT 1 FROM bot_games g JOIN bots b ON b.id=g.bot_id
+    WHERE g.is_test=0 AND g.game_number>=1000000 AND b.collector_id='bot2-hsvds'
+      AND g.game_number=${number}
+  ) END`;
+  const since = new Date(Date.now() - 3 * 3600000).toISOString();
+  const { results } = await db.prepare(`WITH reports AS (
+    SELECT id, seen_at, json_extract(report,'$.status') AS status,
+      json_extract(report,'$.map_title') AS title, json_extract(report,'$.humans') AS humans,
+      json_extract(report,'$.lobby_number') AS lobby_number, json_extract(report,'$.public_lobby') AS public_lobby,
+      CASE WHEN json_type(report,'$.public_names')='array' THEN json_extract(report,'$.public_names') END AS public_names,
+      CASE WHEN json_type(report,'$.roster')='object' THEN json_extract(report,'$.roster') END AS live,
+      json_extract(report,'$.roster.public_lobby') AS live_name, json_extract(report,'$.roster.lobby_number') AS live_number
+    FROM host_bots WHERE id IN ('bot1','bot2') AND game_id='survival-chaos' AND token_hash IS NOT NULL
+  ) SELECT reports.*, ${started('reports.live_name','reports.live_number')} AS live_started,
+    ${started('reports.public_lobby','reports.lobby_number')} AS heartbeat_started FROM reports`).bind(since, since).all();
+  const now = Date.now();
+  return JSON.stringify({ source: 'host', directory: 'unknown', updated_at: new Date(now).toISOString(),
+    bots: hosts.map(host => hostReport(host, results.find(a => a.id === host.id), now)) });
 }
 
 async function publicRooms() {

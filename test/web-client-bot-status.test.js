@@ -56,7 +56,7 @@ test('online statistics links to the host panel, which loads both hosts on deman
     bot1(),
   ]));
   assert.equal(p.requests.length, 1);
-  assert.match(p.requests[0], /\/v1\/bots$/);
+  assert.match(p.requests[0], /\/v1\/bots\?source=host$/);
   assert.match(html, /BOT1.*1000\+ MMR.*<h3>Coral<\/h3>[\s\S]*BOT2.*1550\+ MMR.*<h3>Emerald<\/h3>/);
   for (const value of ['0 / 4', '4 / 4', 'v1.59c', 'Лобби открыто', 'Лобби заполнено', 'data-host-copy="[MMR&gt;1000]SurvChaos #101"'])
     assert.ok(html.includes(value), value);
@@ -236,4 +236,95 @@ test('automatic 5s polling updates clocks in place, pauses when hidden and retri
   await fire(5000);
   assert.equal(p.requests.length,4);
   assert.equal(timers.size,0);
+});
+
+const hostRoom = '[MMR>1550]SurvChaos #127';
+const hostRow = (patch = {}) => ({
+  ...bot1(), listed: null, lobby_name: null, host_lobby: room,
+  roster_until: iso(18000), nicknames: null, ...patch,
+});
+const hosts = (rows, stamp = iso()) => snapshot(rows, { source: 'host', directory: 'unknown', updated_at: stamp });
+
+test('one on-demand host response handles both rooms without a directory verdict or quick retry', async () => {
+  const p = await panel();
+  const delays = [];
+  p.c.context.setTimeout = (fn, ms) => { delays.push(ms); return delays.length; };
+  const full = hostRow({ id: 'bot2', mmr: 1550, host_lobby: hostRoom, players: 4, nicknames: ['One', 'Two', 'Три', '四'] });
+  const value = hosts([full, hostRow()]);
+  const cards = await p.refresh(value);
+  assert.equal(p.requests.length, 1);
+  assert.match(p.requests[0], /\/v1\/bots\?source=host$/);
+  assert.ok(delays.some(ms => ms > 4000 && ms <= 5000));
+  assert.ok(!delays.includes(1000));
+  assert.match(cards, /Лобби у хоста[\s\S]*0 \/ 4[\s\S]*Лобби заполнено[\s\S]*4 \/ 4/);
+  assert.match(cards, /<bdi>One<\/bdi><bdi>Two<\/bdi><bdi>Три<\/bdi><bdi>四<\/bdi>/);
+  assert.equal(cards.match(/data-host-copy=/g).length, 2);
+  assert.doesNotMatch(cards, /списке EU|Лобби открыто|Уточняем состав/);
+  assert.match(p.label.textContent, /^Данные хостов · \d\d:\d\d:\d\d$/);
+  await p.copy(room);
+  await p.copy(hostRoom);
+  assert.deepEqual(p.copied, [room, hostRoom]);
+  p.c.run("lang='en'");
+  assert.match(await p.refresh(hosts([hostRow(), { ...full, state: 'countdown' }])), /Hosted lobby[\s\S]*Starting/);
+  assert.match(p.label.textContent, /^Host data · /);
+});
+
+test('a stale, mixed or invalid host packet cannot supply a room, count or names', async () => {
+  const p = await panel();
+  const row = hostRow({ players: 1, nicknames: ['Guest'], listed: true, lobby_name: room });
+  for (const patch of [
+    { host_lobby: null }, { host_lobby: hostRoom }, { host_lobby: room + ' extra' },
+    { host_lobby: '[MMR>1000]SurvChaos #0' }, { host_lobby: '[MMR>1000]SurvChaos #4294967296' },
+    { region: 'US' }, { mmr: 1550 }, { seen_at: iso(-121000) }, { seen_at: iso(7000) },
+    { roster_until: undefined }, { roster_until: null }, { roster_until: iso(-1) },
+    { roster_until: iso(28000) }, { roster_until: iso(20000).slice(0, -1) },
+    { nicknames: ['Guest#1234'] }, { nicknames: ['<img>'] }, { nicknames: null },
+    { players: 0 }, { players: 2 }, { players: '1' }, { players: 5 }, { state: 'game' },
+    { state: 'transition' }, { state: 'countdown', roster_until: iso(-1) },
+  ]) {
+    const cards = await p.refresh(hosts([{ ...row, ...patch }]));
+    assert.doesNotMatch(cards, /data-host-copy=|Guest|<img>|host-roster|SurvChaos|[0-9] \/ 4|Старт игры/);
+    await p.copy(room);
+  }
+  assert.deepEqual(p.copied, []);
+  const stale = await p.refresh(hosts([row], iso(-15000)));
+  assert.doesNotMatch(stale, /data-host-copy=|Guest|1 \/ 4/); // More than 25s after this packet was issued.
+  const fallback = hostRow({ host_lobby: null, roster_until: undefined, players: 2 });
+  const count = await p.refresh(hosts([fallback]));
+  assert.match(count, /2 \/ 4/);
+  assert.doesNotMatch(count, /data-host-copy=|host-roster|Лобби у хоста/);
+  for (const patch of [{ seen_at: iso(-121000) }, { nicknames: ['A', 'B'] }, { roster_until: iso(-1) }]) {
+    assert.doesNotMatch(await p.refresh(hosts([{ ...fallback, ...patch }])), /2 \/ 4|host-roster/);
+  }
+});
+
+test('an empty host room and an occupied countdown expire independently, including queued copy clicks', async () => {
+  const clock = Math.floor(Date.now() / 1000) * 1000;
+  const p = await panel(new Date(clock).toUTCString());
+  let now = clock + 300000, id = 0;
+  const timers = new Map(), stamp = ms => new Date(clock + ms).toISOString();
+  p.c.context.Date = class extends Date { static now() { return now; } };
+  p.c.context.setTimeout = (fn, ms) => { timers.set(++id, { fn, ms }); return id; };
+  p.c.context.clearTimeout = key => timers.delete(key);
+  const expire = ms => {
+    const task = timers.get(p.c.run('HOST_PANEL.expiry'));
+    assert.equal(task?.ms, ms);
+    now += ms;
+    task.fn();
+  };
+  const value = hosts([
+    hostRow({ seen_at: stamp(-500), roster_until: stamp(2000) }),
+    hostRow({ id: 'bot2', mmr: 1550, host_lobby: hostRoom, seen_at: stamp(-500), state: 'countdown',
+      roster_until: stamp(4000), players: 1, nicknames: ['Guest'] }),
+  ], stamp(0));
+  assert.match(await p.refresh(value), /0 \/ 4[\s\S]*Старт игры[\s\S]*1 \/ 4[\s\S]*Guest/);
+  expire(1000); // HTTP Date rounded up to the next second.
+  assert.doesNotMatch(p.cards.innerHTML, /#101|0 \/ 4/);
+  assert.match(p.cards.innerHTML, /#127[\s\S]*Guest/);
+  expire(2000);
+  assert.doesNotMatch(p.cards.innerHTML, /host-roster|Guest|data-host-copy=|SurvChaos|1 \/ 4|Старт игры/);
+  assert.equal(p.requests.length, 1);
+  await p.copy(room);
+  await p.copy(hostRoom);
+  assert.deepEqual(p.copied, []);
 });

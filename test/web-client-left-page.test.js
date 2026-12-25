@@ -81,7 +81,7 @@ for (const failing of [false, true]) test(`a page left at any moment writes noth
   c.run(`const game = { id: 'm1', name: 'The first game', num: 1, start: '2026-12-20T10:00:00Z', dur: 1800, ver: '1.59a', status: 'validated', players: [] };
     loadMatches = () => hold().then(() => MS.list = [game]); loadLadder = () => hold([]); loadRating = () => hold(null); labArchive = () => hold([]);`);
   // Each element is written into apart, so all of them are read.
-  const written = () => [app.innerHTML, ...[...dom.found].map(([name, node]) => name + ' ' + node.innerHTML)].join('\n');
+  const written = () => [app.innerHTML, ...[...dom.found].map(([name, node]) => name + ' ' + node.innerHTML + (node.outerHTML || ''))].join('\n');
   const visit = path => { held.length = 0, dom.found.clear(), c.run('KB.files = {}; MS.list = []; MS.done = true;'), open(path); return settle(); };
   const answer = async count => { for (; count && held.length; count--) held.shift()(), await settle(); };
   for (const [path, next] of Object.entries(WAITING)) {
@@ -105,7 +105,7 @@ for (const failing of [false, true]) test(`a page left at any moment writes noth
   assert.deepEqual(wrong, []);
 });
 
-test('the menu of the changelog does not push the loading line down: what comes with it stands in an element of its own', async () => {
+test('the list of the changelog stands in an element of its own, not in the box of the loading line', async () => {
   const { app, dom, open } = await routed(async url => {
     const name = Object.keys(answers).find(key => new URL(url, 'https://w3battle.net').pathname.endsWith(key));
     return name ? { ok: true, status: 200, json: async () => answers[name] } : { ok: false, status: 404, json: async () => ({}) };
@@ -113,7 +113,7 @@ test('the menu of the changelog does not push the loading line down: what comes 
   await open('/lab/changelog'), await settle();
   // The page is drawn with the menu empty and the loading line under it.
   assert.match(app.innerHTML, /<nav class="clnav" id="clnav"><\/nav><\/section>\s*<div id="clbody"><div class="loading">/);
-  // Filled in the place it had, the element would be seen to move by the height of the menu: 292 px on a phone.
+  // The menu above it comes in the same frame. The box, filled with the list, would count as moved by the menu's height.
   const { innerHTML, outerHTML } = dom.found.get('#clbody');
   assert.ok(!innerHTML, 'nothing is written into the element that waited');
   assert.match(outerHTML, /^<div id="clbody"><div class="panel empty">[^<]+<\/div><\/div>$/);

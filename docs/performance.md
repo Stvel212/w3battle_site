@@ -348,10 +348,13 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   made, and is now shown between them. In the old design the entrance began anew before it was over. A page that stands
   there already is therefore drawn again without it (`.drawn-again`, `route()` in `web/modules/99-boot-00.js`).
   Whatever is shown earlier shows more of what happens on the way: film the opening frame by frame.
-- **The page is now shown as soon as it is drawn, as in the old design**, and what its data and the main font move is
-  seen on a slow line too: the empty screen used to hide it. Of 18 pages two had something to hide. The menu of races on
-  `/lab/changelog/` pushed the loading line under it down by 292 px on a phone (cured: what comes in its place stands in
-  a new element, `labChangelog()`), and the guide's long text gets its main font (CLS 0.002, section 1).
+- **The page is now shown as soon as it is drawn, as in the old design**, and what its data and the main font do to it is
+  counted on a slow line too: the empty screen used to hide it. Of 18 pages two had something to hide. The guide's long
+  text gets its main font (CLS 0.002, section 1). On `/lab/changelog/` the list was written into the box of the loading
+  line, under a menu that comes in the same frame: the browser counted the box as moved by the menu's height (CLS 0.10
+  on a phone, 0.12 in the old design), though nobody had seen anything move. The list has an element of its own now
+  (`labChangelog()`). That is right only where a waiting line goes in the very frame in which its content comes. What has
+  been seen and stays needs its place, or the figure is cured and the jump is not.
 - When the code or the sheet does not come, the class `rail-preview` goes and the page is shown with the old top, as it
   always was (`failed()` in `web/modules/45-new-design-mode.js`; when the page's own code does not come, after 15 s).
   The visitor then sees the header turn from the new one into the old: that is the price of showing it early.

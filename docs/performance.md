@@ -31,14 +31,15 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
 - **A block that may get much, little or nothing has one height for all of them.** A build's numbers were put above its
   guide once the whole history had been read, and pushed the guide and the stages 300 px down (CLS 0.12 on a computer,
   0.21 on a phone; until December 2026). The block stands in the page from its first frame now (`bdStatsHtml()` in
-  `web/modules/42-builds-02.js`). How many games it will name nobody knows then, so it keeps the room of the most, six
-  lines. The room is real markup, hidden once the games are here, and what was found stands over it (`.bdlast` in
-  `web/styles/style-14.css`): no height is written down, and nothing that comes - one game, a remark, the word that
-  there are none or that they did not come - can change it. Words with a number in them take one line with some
-  numbers and two with others (in German, French, Polish and Portuguese, on a phone and near 800 px): the widest
-  numbers lie under them unseen (`.bdvs`). The names wait a moment for their flags
-  (`countries.ask()` in `web/player-countries.js`): a flag put in later moves the rest of its line. A card of the list
-  has its line of numbers from the start as well, and an empty line is as high as a full one.
+  `web/modules/42-builds-02.js`), and since then the numbers come with the build itself (section 4). How many games it
+  names differs from build to build, a new build's are still being counted, and an old version's come from an archive read
+  after the page, so it always keeps the room of the most, six lines. The room is real markup, hidden once the games are
+  here, and what was found stands over it (`.bdlast` in `web/styles/style-14.css`): no height is written down, and
+  nothing that comes - one game, a remark, the word that there are none or that they are not counted yet - can change it.
+  Words with a number in them take one line with some numbers and two with others (in German, French, Polish and
+  Portuguese, on a phone and near 800 px): the widest numbers lie under them unseen (`.bdvs`). The names wait a moment
+  for their flags (`countries.ask()` in `web/player-countries.js`): a flag put in later moves the rest of its line. A
+  card of the list has its line of numbers from the start as well, and an empty line is as high as a full one.
 - **The page says who has opened it, and all of it is right from its first frame.** The server looks the session up for
   every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or `data-account` with what
   `/auth/me` would say, which is then not asked. `AUTH.user` is there before the first drawing (`checkAuth()` in
@@ -259,6 +260,21 @@ so a fast connection hides what a slow one shows.
   number over the history that a page needs at open is counted there the same way. The history is loaded by the pages
   that show games, and elsewhere on the visitor's action: the first player's card under the mouse (`hoverCard`), a
   game's number typed in the search (`palette`).
+- **Numbers that belong to one thing come with that thing.** A build's page and the list of the builds read all of the
+  history for four numbers and six games: 3.7 MB, and they came 3-4 s after the build (until December 2026). They are
+  counted in the same sweep now (`src/build-numbers.js`) and sent in the build's own answer, a few hundred bytes more
+  (`withNumbers()` in `src/web-race-builds.js`): one request, and the page is drawn with them. Three things make this
+  count unlike the other two:
+  - *What is counted changes with every build saved.* Only the builds there are get counted, for every pair of bonuses
+    would be 70 KB a day. The sums of a day say what they were made for (`about` in `src/day-counts.js`), and a new build
+    has all the days read again: at the next sweep and not in ten minutes (`countSoon()`), a hundred older days a sweep,
+    and the last answer stands until the new one is whole. The page says meanwhile that the games are being counted.
+  - *Annulled games count for the staff only.* Such numbers are counted twice, and each reader is sent their own: an
+    address with both would show everybody what is hidden from them.
+  - *One rule, written once.* The server and the page both count by `web/build-numbers.js`; the page does so over the
+    W3Champions archive, for a version the site has no games of. A test holds the server's numbers to those the page used
+    to count (`test/build-numbers.test.js`). Change the rule there, and raise the number in `daysKey` and `answerKey`:
+    the days summed up by the old rule are not read again otherwise.
 - **What only the history can tell is put in later, where it stands.** A tournament needs it for the names of its games
   that are no bot lobbies and for a `#12` in its rules. The page is shown without them, asks for the history only if such
   a name is on it, and then puts each one right in its place (`gameLinks()` in `web/modules/36-forum-01.js`): the form

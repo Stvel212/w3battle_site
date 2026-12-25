@@ -31,6 +31,7 @@ class Node {
     const tag = this.tagName.toLowerCase(), open = tag + [...this.attributes].map(([name, value]) => ` ${name}="${coded(value)}"`).join('');
     return VOID.test(tag) ? `<${open}>` : `<${open}>${this.innerHTML}</${tag}>`;
   }
+  set outerHTML(html) { this.insertAdjacentHTML('beforebegin', html), this.remove(); }
   contains(node) { for (; node; node = node.parentNode) if (node === this) return true; return false; }
   // An element that leaves the page takes the focus with it, as in a browser.
   detach(node) {

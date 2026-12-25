@@ -37,7 +37,13 @@ export function createCountryHydrator({ fetcher, now = Date.now, language = () =
     label.dataset.countryHydrated = String(now());
   }
   async function flush() {
-    const jobs = [...pending.values()];
+    // Asked for while another request was on its way (a page is drawn twice when it opens): what that one has answered is
+    // not asked for again.
+    const jobs = [...pending.values()].filter(({ tag, labels }) => {
+      const known = lookup(tag);
+      if (known) labels.forEach(label => paint(label, known.code));
+      return !known;
+    });
     pending.clear();
     try {
       for (let i = 0; i < jobs.length; i += 50) {

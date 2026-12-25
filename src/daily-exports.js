@@ -9,6 +9,7 @@ import { siteView } from "./export-site-view.js";
 import { refreshDayCounts } from "./day-counts.js";
 import { homeFactsCount } from "./home-facts.js";
 import { favouriteRacesCount } from "./favourite-races.js";
+import { buildNumbersCount, publishedBuilds } from "./build-numbers.js";
 import { shared } from "./edge-cache.js";
 
 const history = `${visibleMatches}, export_history AS (
@@ -157,10 +158,11 @@ export const refreshExports = (db, bucket) => refreshKeptDay(db, bucket,
   { index: () => index(db), day: async (day) => JSON.stringify(await daily(db, day)) });
 
 // The counts over all the games (src/day-counts.js), from the kept documents and the two newest days': the numbers at the
-// top of the home page and each player's favourite races.
-export const refreshFacts = (db, bucket) => refreshDayCounts(bucket, { revision: () => revisionNow(db), index: () => index(db),
+// top of the home page, each player's favourite races, and the numbers of the published builds. The last is the one that may
+// have to read all the days again, so it comes after the others.
+export const refreshFacts = (db, bucket) => refreshDayCounts(bucket, { revision: () => revisionNow(db), index: () => index(db), builds: () => publishedBuilds(db),
   day: (day) => cached(db, new URL(exportRoot + day + ".json"), async () => JSON.stringify(await daily(db, day))) },
-  [homeFactsCount, favouriteRacesCount]);
+  [homeFactsCount, favouriteRacesCount, buildNumbersCount]);
 
 // Today's and yesterday's documents are read at the current revision. An older day's comes from the
 // bucket as the refresh last left it, with no database read; a request that names a revision

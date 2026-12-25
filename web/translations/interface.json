@@ -3366,7 +3366,8 @@
     "Bugs & ideas",
     "What is broken on the site or bot and what to add",
     "Everything else",
-    "Navigation"
+    "Navigation",
+    "These games are still being counted. The numbers will be here in a few minutes."
   ],
   "locales": {
     "en": [
@@ -6736,7 +6737,8 @@
       "Bugs & ideas",
       "What is broken on the site or bot and what to add",
       "Everything else",
-      "Navigation"
+      "Navigation",
+      "These games are still being counted. The numbers will be here in a few minutes."
     ],
     "de": [
       "Startseite",
@@ -10105,7 +10107,8 @@
       "Fehler und Ideen",
       "Was auf der Website oder beim Bot nicht funktioniert und was ergänzt werden sollte",
       "Alles andere",
-      "Navigation"
+      "Navigation",
+      "Diese Spiele werden noch gezählt. Die Zahlen sind in ein paar Minuten hier."
     ],
     "fr": [
       "Accueil",
@@ -13474,7 +13477,8 @@
       "Bugs et idées",
       "Ce qui ne marche pas sur le site ou avec le bot, et ce qu'il faudrait ajouter",
       "Tout le reste",
-      "Navigation"
+      "Navigation",
+      "Ces parties sont encore en cours de comptage. Les chiffres seront là dans quelques minutes."
     ],
     "pl": [
       "Główna",
@@ -16843,7 +16847,8 @@
       "Błędy i pomysły",
       "Co nie działa na stronie lub w bocie i co warto dodać",
       "Wszystko inne",
-      "Nawigacja"
+      "Nawigacja",
+      "Te gry są jeszcze liczone. Liczby pojawią się tu za kilka minut."
     ],
     "uk": [
       "Головна",
@@ -20212,7 +20217,8 @@
       "Помилки та пропозиції",
       "Що зламалося на сайті чи в боті та що додати",
       "Усе інше",
-      "Навігація"
+      "Навігація",
+      "Ці ігри ще рахуються. Числа з’являться тут за кілька хвилин."
     ],
     "pt-BR": [
       "Página inicial",
@@ -23581,7 +23587,8 @@
       "Erros e sugestões",
       "O que não funciona no site ou no bot e o que adicionar",
       "Todo o resto",
-      "Navegação"
+      "Navegação",
+      "Estes jogos ainda estão sendo contados. Os números aparecem aqui em alguns minutos."
     ],
     "sr": [
       "Почетна",
@@ -26950,7 +26957,8 @@
       "Грешке и предлози",
       "Шта не ради на сајту или у боту и шта треба додати",
       "Све остало",
-      "Навигација"
+      "Навигација",
+      "Ове игре се још броје. Бројеви ће бити овде за неколико минута."
     ],
     "ko": [
       "홈",
@@ -30319,7 +30327,8 @@
       "버그와 제안",
       "사이트나 봇에서 고장 난 점과 추가하면 좋을 점",
       "그 밖의 모든 이야기",
-      "탐색"
+      "탐색",
+      "이 게임들은 아직 집계 중입니다. 몇 분 뒤에 수치가 여기에 표시됩니다."
     ],
     "zh": [
       "首页",
@@ -33688,7 +33697,8 @@
       "错误与建议",
       "网站或机器人的故障，以及希望增加的内容",
       "其他一切话题",
-      "导航"
+      "导航",
+      "这些比赛还在统计中。数据将在几分钟后显示在这里。"
     ]
   }
 }

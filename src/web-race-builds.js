@@ -2,6 +2,7 @@ import { ApiError, gameFrom, integer, json, rateLimit, readJson, requirePosting,
   textField } from './web-common.js';
 import { authority, moderatedWrite } from './web-admin-mutations.js';
 import { refreshIdentity } from './web-auth-identity.js';
+import { countedBuilds, countSavedBuild, numbersOf } from './build-numbers.js';
 
 // Players' builds for one race and map version: the bonuses they take, in order, and
 // stages of the game ("by 20 minutes", "by 30", late game) each with the tower
@@ -99,6 +100,16 @@ function view(ctx, row, liked = new Set()) {
     canDelete: mine || isStaff(ctx.user), useful: row.useful ?? 0, liked: liked.has(row.id), canVote: !!ctx.user && !mine };
 }
 
+// What the recorded games say of the builds' bonuses (src/build-numbers.js) is asked for beside the builds themselves, and
+// each is given its own numbers, for this reader. A card has no place for the latest games.
+const numbersNow = ctx => countedBuilds(ctx.env.REPLAYS, ctx.execution);
+function withNumbers(ctx, build, counted, card) {
+  if (!build.bonuses.length) return build;
+  const numbers = numbersOf(counted, build, isStaff(ctx.user));
+  if (numbers && card) delete numbers.latest;
+  return { ...build, numbers };
+}
+
 async function likedOf(ctx, ids) {
   if (!ctx.user || !ids.length) return new Set();
   const { results } = await ctx.db.prepare(`SELECT build_id FROM web_race_build_votes WHERE user_id=? AND build_id IN (SELECT value FROM json_each(?))`)
@@ -141,10 +152,20 @@ async function list(ctx) {
   const page = Math.max(1, Math.min(1000, Number.parseInt(q.get('page') || '1', 10) || 1));
   // sort=top: the most marked useful first; otherwise the latest edited.
   const order = q.get('sort') === 'top' ? 'useful DESC, b.updated_at DESC, b.id DESC' : 'b.updated_at DESC, b.id DESC';
+  const counting = numbersNow(ctx);
   const { results } = await ctx.db.prepare(`${SELECT} WHERE ${where.join(' AND ')}
     ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...values, PAGE + 1, (page - 1) * PAGE).all();
   const rows = results.slice(0, PAGE), liked = await likedOf(ctx, rows.map(r => r.id));
-  return { builds: rows.map(row => view(ctx, row, liked)), page, more: results.length > PAGE };
+  const counted = await counting;
+  return { builds: rows.map(row => withNumbers(ctx, view(ctx, row, liked), counted, true)), page, more: results.length > PAGE };
+}
+
+// A build saved with bonuses that nobody's build had is counted by the next sweep. Its author does not wait for that to be
+// arranged.
+async function saved(ctx, build, id) {
+  const soon = countSavedBuild(ctx.env.REPLAYS, build).catch(() => {});
+  if (ctx.execution?.waitUntil) ctx.execution.waitUntil(soon); else await soon;
+  return { ok: true, build: view(ctx, await record(ctx, id)) };
 }
 
 async function save(ctx, body) {
@@ -160,14 +181,14 @@ async function save(ctx, body) {
       WHERE id=? AND user_id=? AND deleted_at IS NULL AND ${guard.sql}`)
       .bind(build.race, build.version, build.title, bonuses, data, ctx.now, row.id, ctx.user.id, ...guard.values)]);
     if (!result.meta.changes) throw new ApiError(409, 'conflict');
-    return { ok: true, build: view(ctx, await record(ctx, row.id)) };
+    return saved(ctx, build, row.id);
   }
   const [result] = await ctx.db.batch([ctx.db.prepare(`INSERT INTO web_race_builds(game_id,user_id,race,version,title,bonuses,data,created_at,updated_at)
     SELECT ?,?,?,?,?,?,?,?,? WHERE ${guard.sql} AND (SELECT COUNT(*) FROM web_race_builds
       WHERE user_id=? AND deleted_at IS NULL) < ? RETURNING id`)
     .bind(ctx.game, ctx.user.id, build.race, build.version, build.title, bonuses, data, ctx.now, ctx.now, ...guard.values, ctx.user.id, MAX_BUILDS)]);
   if (!result.results.length) throw new ApiError(403, 'too_many_builds');
-  return { ok: true, build: view(ctx, await record(ctx, result.results[0].id)) };
+  return saved(ctx, build, result.results[0].id);
 }
 
 async function remove(ctx, body) {
@@ -197,9 +218,9 @@ export async function raceBuildRoute(context) {
   if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
     if (name === 'list') return json(await list(ctx));
     if (name === 'get') {
-      const id = Number(ctx.url.searchParams.get('id'));
-      const row = await record(ctx, integer(id, 1, Number.MAX_SAFE_INTEGER));
-      return json({ build: view(ctx, row, await likedOf(ctx, [row.id])) });
+      const id = integer(Number(ctx.url.searchParams.get('id')), 1, Number.MAX_SAFE_INTEGER), counting = numbersNow(ctx);
+      const row = await record(ctx, id), build = view(ctx, row, await likedOf(ctx, [row.id]));
+      return json({ build: withNumbers(ctx, build, await counting) });
     }
     throw new ApiError(404, 'not_found');
   }

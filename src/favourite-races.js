@@ -1,4 +1,4 @@
-import { hidden } from "./day-counts.js";
+import { hidden, reported, startOf, winnerOf } from "./day-counts.js";
 
 // The three races each player has picked most, with the games and the wins in them, for the ladder's tables. The page
 // counted them itself: for this one column it read the whole match history, 3.7 of its 4.8 MB in December 2026. Counted
@@ -7,15 +7,7 @@ import { hidden } from "./day-counts.js";
 // with statistics count, and of races with as many games and wins the one picked last comes first.
 const places = 3;
 
-const reported = (m) => m.statistics && m.statistics.status !== "missing" && m.statistics.players;
-const startOf = (m) => Date.parse(m.started_at || m.created_at);
 const keyOf = (tag) => String(tag || "").toLowerCase();
-
-// Whose game it was (finish of web/modules/10-data-01.js): it counts as won where the statistics give no place.
-function winnerOf(m) {
-  const won = m.players.filter((p) => p.result === "WIN"), only = won.length === 1 ? won[0].slot : null;
-  return m.status === "validated" ? only : m.status === "void" || m.status === "disputed" ? null : m.statistics.winner_slot ?? only;
-}
 
 // One more pick, or a day's picks, on a player's account. A race keeps the place it had when it was first met.
 function add(accounts, tag, race, games, wins) {

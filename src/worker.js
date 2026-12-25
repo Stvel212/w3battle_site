@@ -339,7 +339,8 @@ export default {
     await refreshActivity(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_activity_refresh_failed"));
     // One older day's export document a minute, so no visitor's request has to read it.
     await refreshExports(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_export_refresh_failed"));
-    // The home page's numbers and the favourite races, once in ten minutes, from the documents just looked after.
+    // The home page's numbers, the favourite races and the builds' numbers, once in ten minutes, from the documents just
+    // looked after.
     await refreshFacts(primary(env), env.REPLAYS).catch((e) => console.error("w3ladder_day_counts_failed", String(e && e.message || e).slice(0, 300)));
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));

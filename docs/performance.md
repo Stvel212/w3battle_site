@@ -256,6 +256,16 @@ so a fast connection hides what a slow one shows.
   that are no bot lobbies and for a `#12` in its rules. The page is shown without them, asks for the history only if such
   a name is on it, and then puts each one right in its place (`gameLinks()` in `web/modules/36-forum-01.js`): the form
   of a result opened meanwhile is not drawn anew.
+- **A page about one game asks for that game, not for the history.** The history comes from the newest day back, and a
+  game's page looked for its game in it: 1.2-2.0 s when the game's own day was the first to come, 3.4-3.8 s when it was
+  not, and up to 3.7 MB (until December 2026). `loadGame()` in `web/modules/10-data-03.js` asks for
+  `/exports/daily/match/<id>.json`, which the server cuts out of the document of that game's day (`oneGame()` in
+  `src/daily-exports.js`): 2 KB, and the game is there after 0.7 s, whatever its day. A game that is in memory is shown
+  at once. The history is read only when that answer has no such game: that there is none is said when every day has been
+  read. What is not the game's own does not hold its page: the ladders, which have the flags and the MMR, are waited for
+  0.8 s at most, the change of the rating not at all. Each has its place in the table from the start, as wide as its
+  widest numbers (`ratingChange()` in `web/modules/30-pages-main-01.js`): a width written down fitted one design's font,
+  and in the other every column moved when the numbers came.
 - **What is shown last is asked for last.** The ladder's races were first asked for beside the tables' own data: 52 KB at
   the high priority every `fetch` has. On a phone at 1.6 Mbit/s the tables' rows came 0.2 s later. The new design's
   script, which the page's own code still asked for at that moment (section 6), came later too, and the page stood

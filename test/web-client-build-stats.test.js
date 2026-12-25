@@ -53,6 +53,12 @@ for (const [name, given] of Object.entries(CASES)) test(`the build's block has o
   assert.notEqual(filled, waiting);
   assert.equal(frame(filled), frame(waiting));
   assert.doesNotMatch(frame(filled), /tocome/);
+  // The one label with numbers in it stands over the same words with the widest numbers, or it would take one line for some and two for others.
+  const label = html => smallDocument(html).querySelector('.bdvs').children, [widest, shown] = label(filled);
+  assert.equal(widest.outerHTML, label(waiting)[0].outerHTML);
+  assert.match(widest.textContent, /88.8% in 88,888 games/);
+  assert.equal(widest.getAttribute('aria-hidden'), 'true');
+  assert.doesNotMatch(shown.textContent, /88,888/);
   // The guide and the stages are the same elements, and nothing was put between.
   assert.ok(site.one('.bdnotep') === below);
   assert.equal(site.one('#bdline').innerHTML, stages);
@@ -74,6 +80,8 @@ test('the layer over the room cannot make the block taller, nor can a long name'
   assert.match(rule('.bdlast'), /position: relative/);
   assert.match(rule('.bdroom + div'), /position: absolute; inset: 0/);
   assert.match(rule('.bdroom:not(:only-child)'), /visibility: hidden/);
+  assert.match(rule('.bdvs > *'), /grid-area: 1 \/ 1/);
+  assert.match(rule('.bdvs > [aria-hidden]'), /visibility: hidden/);
   assert.match(rule('.bdstg li'), /white-space: nowrap/);
   assert.match(rule('.bdstg li > .player-label'), /min-width: 0/);
   assert.match(rule('.bdcst'), /white-space:nowrap/);

@@ -129,7 +129,10 @@ html .dvcol > .dvcard.panel.dvprop.rejected { border-left-color: var(--bad); }
 .bdstg li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .bdstg li > * { flex: none; }
 .bdstg li > .player-label { flex: 0 1 auto; min-width: 0; }
-/* On a phone the last number's words, the only ones with numbers in them, have the whole width and stay in one line. */
+/* The last number's words have numbers in them: the widest ones lie under them unseen and keep the lines they may need. On a phone they have the whole width. */
+.bdvs { display: grid; }
+.bdvs > * { grid-area: 1 / 1; }
+.bdvs > [aria-hidden] { visibility: hidden; }
 @media (max-width: 640px) { .bdstats .bdkv > :last-child { grid-column: 1 / -1; } }
 .bduse{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
 .bdcard .bduse{margin-top:6px}

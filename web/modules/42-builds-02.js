@@ -31,6 +31,8 @@ const bdDiffHtml = (d) => `<b class="${d > 0 ? "lpeup" : d < 0 ? "lpedn" : ""}">
 // numbers; undefined while they are counted, null when they could not be.
 function bdStatsHtml(b, cat, s) {
   const soon = s === undefined, { a, r, d, few, recent } = s || {}, num = (like, value) => soon ? toCome(like) : value ?? "—";
+  // The numbers in this label decide in how many lines it stands: the widest ones, unseen, hold its place.
+  const versus = (wr, n) => t("bd.st.vsRace", { wr, n });
   const latest = (rows) => `<h3 class="bdsth">${t("bd.st.recent")}</h3><ul class="bdstg">${rows}</ul>`, say = (text) => `<p class="muted bdstsay">${text}</p>`;
   const row = ({ m, p }) => `<li><a href="${href("match", m.id)}">${p.place === 1 ? "🏆" : "#" + p.place}</a>${p.tag ? playerLabel(p.tag) : ""}<span class="muted small">${m.t ? fdate(m.t) : ""}${m.ver ? " · " + esc(verKey(m.ver)) : ""}</span></li>`;
   const last = !s ? say(t("common.error")) : !a.n ? say(t("bd.st.none"))
@@ -39,7 +41,7 @@ function bdStatsHtml(b, cat, s) {
     <p class="muted small">${t("bd.st.hint", { b: bdStatsWant(b).map((c) => esc(cat.bonus(c).name)).join(" + "), race: esc(codeName(b.race)), v: b.version ? esc(verKey(b.version)) : t("tl.allVersions") })}</p>
     <div class="labkv bdkv${few ? " few" : ""}"><div><b>${num("120", a && fmtInt(a.n))}</b><span>${t("bd.st.games")}</span></div>
       <div><b>${num("25.5%", a?.n ? fmtPct(a.wr) : null)}</b><span>${t("bd.st.wr")}</span></div><div><b>${num("2.45", a?.n ? bdDec(Math.round(a.place * 100) / 100) : null)}</b><span>${t("bd.st.place")}</span></div>
-      <div>${soon ? `<b>${toCome("+2.5")}</b>` : bdDiffHtml(d)}<span>${t("bd.st.vsRace", { wr: num("25.5%", r?.n ? fmtPct(r.wr) : null), n: num("1,234", r && fmtInt(r.n)) })}</span></div></div>
+      <div>${soon ? `<b>${toCome("+2.5")}</b>` : bdDiffHtml(d)}<span class="bdvs"><span aria-hidden="true">${versus(fmtPct(88.8), fmtInt(88888))}</span><span>${versus(num("25.5%", r?.n ? fmtPct(r.wr) : null), num("1,234", r && fmtInt(r.n)))}</span></span></div></div>
     <div class="bdlast"><div class="bdroom"${soon ? "" : ' aria-hidden="true"'}>${latest(`<li><span>${toCome("🏆 Player Name 12 minutes ago · 1.59a")}</span></li>`.repeat(6))}</div>${soon ? "" : `<div>${last}</div>`}</div>`;
 }
 // Filled in after the page is drawn, so the build shows at once. The names wait a moment for their flags.

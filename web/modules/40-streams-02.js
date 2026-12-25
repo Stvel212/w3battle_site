@@ -77,7 +77,7 @@ async function streamsPanel(box, refresh) {
     if (refresh !== "stage") box.querySelector(".strlist").innerHTML = rows;
   } else {
     box.innerHTML = `<div class="strstage">${strPlayerHtml(cur, d)}</div>
-      <div class="strlist">${rows}</div><p class="muted small strjoin">${t("str.join")}</p>`;
+      <div class="strmore"><div class="strlist">${rows}</div><p class="muted small strjoin">${t("str.join")}</p></div>`;
   }
   STR.shown = shown;
   if (!box.querySelectorAll) return;

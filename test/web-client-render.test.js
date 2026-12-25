@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { client, modules, settle } from './web-client-helpers.js';
 
 test('the main font is named once, when all of its files are here', async () => {
@@ -176,6 +177,17 @@ async function streamers() {
     {platform:'twitch',channel:'two',url:'https://www.twitch.tv/two',live:false,unknown}]});await settle();};
   return made;
 }
+
+test('the list of the streamers scrolls, and never the picture of the stream with it', async () => {
+  // A scroll bar beside the 16:9 picture makes it lower. Then all fits without the bar, and at every layout it came or went.
+  const s=await streamers(),box=s.box();
+  s.draw(box);await settle();await s.answer(true);
+  assert.match(box.innerHTML,/^<div class="strstage"><div class="strplayer strcover on strwait"[^]*<\/div>\s*<div class="strmore"><div class="strlist">[^]*<\/div><p class="muted small strjoin">[^<]+<\/p><\/div>$/);
+  const styles=await fs.readFile(new URL('../web/styles/integration.css',import.meta.url),'utf8');
+  const rule=name=>styles.match(new RegExp('html\\.d2:not\\(\\.new-design\\) \\.d2hero \\.'+name+' \\{([^}]*)\\}'))[1];
+  assert.match(rule('strpanel'),/ overflow: hidden;/);
+  assert.match(rule('strmore'),/ overflow-y: auto;/);
+});
 
 test('a page that is opened asks for the streamers once, though it is drawn twice before the answer', async () => {
   const s=await streamers(),first=s.box(),second=s.box();

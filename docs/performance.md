@@ -125,6 +125,11 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   three lines, then in two. Write the width down (`.smmr input`).
 - **Do not redraw a whole panel on `pointerdown` or `touchstart`.** The press's own `click` is lost with the
   element it was aimed at. Replace only the part that changes (`streamsPanel(box, "stage")`).
+- **A box that scrolls must not hold what its scroll bar makes lower.** On a computer the streamers' panel scrolled as
+  a whole. With a stream on, 5-9 px of it did not fit; the bar took 15 px of the width, the stream's 16:9 picture became
+  11 px lower for it, everything fitted, and the bar went. On windows from 1200 to 1920 px it came or went at each
+  layout of the panel, so also when the main font arrived, and the list jumped by 8 px. Now only the list and the line
+  under it scroll (`.strmore` in `web/styles/integration.css`), and six streamers with a stream on fit without a bar.
 - **Still open:** the home page's title moves once when the streamers panel grows with its list (CLS 0.01-0.03
   at some window sizes). A new block in that row must not make it worse.
 

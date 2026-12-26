@@ -1,5 +1,5 @@
 import { ApiError, digest, json, security } from "./http.js";
-import { historyOf, listedGames, w3cRating } from "./match-history.js";
+import { historyOf, listed, w3cRating } from "./match-history.js";
 import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
 import { standIn, withScreborn } from "./screborn.js";
@@ -31,7 +31,7 @@ const decode = (value) => JSON.parse(value);
 
 async function index(db) {
   const state = await db.prepare(`WITH days AS (
-    SELECT day,SUM(games) AS matches FROM history_days WHERE ${listedGames}
+    SELECT day,SUM(games) AS matches FROM history_days WHERE ${listed()}
     GROUP BY day HAVING SUM(games)>0 ORDER BY day DESC
   ) SELECT revision,(SELECT json_group_array(json_object('day',day,'matches',matches))
       FROM (SELECT * FROM days ORDER BY day DESC)) AS days_json

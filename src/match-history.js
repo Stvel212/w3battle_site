@@ -53,7 +53,7 @@ const shownBot = (field) => botMapSwitches.reduce(({ version, shown }, s) => {
 // (migrations/0120_rows_read.sql). A statement that needs some of the games picks them there, as rows of game_id and
 // match_id, and only those are read. The whole history costs as many reads as there have been games, several times over.
 // A lobby shows while its map is a ranked one, and a match without a lobby (map_name '') always.
-export const listedGames = `(map_name='' OR map_name IN ${rankedMapsSql})`;
+export const listed = (map = "map_name") => `(${map}='' OR ${map} IN ${rankedMapsSql})`;
 export const historyOf = (picked) => `WITH ${picked ? `picked AS MATERIALIZED (${picked}), ` : ""}history AS (
   SELECT COALESCE(m.id,g.id) AS id,g.id AS game_id,m.id AS match_id,
     g.game_name,g.game_number,${shownBot("map_name")} AS map_name,${shownBot("map_version")} AS map_version,g.started_at,
@@ -80,10 +80,10 @@ export const visibleMatches = historyOf();
 
 export async function recentMatches(db, url) {
   const requested = pageRequest(url);
-  const { total } = await db.prepare(`SELECT COALESCE(SUM(games),0) AS total FROM history_days WHERE ${listedGames}`).first();
+  const { total } = await db.prepare(`SELECT COALESCE(SUM(games),0) AS total FROM history_days WHERE ${listed()}`).first();
   const pagination = pageWindow(requested, total);
   const { results } = await db.prepare(`${historyOf(`SELECT game_id,match_id FROM history_games
-    WHERE ${listedGames} ORDER BY at DESC,id DESC LIMIT ? OFFSET ?`)}
+    WHERE ${listed()} ORDER BY at DESC,id DESC LIMIT ? OFFSET ?`)}
     SELECT h.*,
       COALESCE((SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id),
         (SELECT method FROM corroborated_result_recoveries WHERE match_id=h.match_id)) AS recovery_method,

@@ -10,8 +10,8 @@ import { DatabaseSync } from "node:sqlite";
 import { execFileSync } from "node:child_process";
 import { closeSync, createReadStream, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createGunzip } from "node:zlib";
 import { poolStatus } from "../src/mmr-rebuild.js";
 
@@ -67,7 +67,8 @@ async function makeSchema(db, copy, folder) {
   const unknown = applied.filter((name) => !files.includes(name) && !renamed.includes(name));
   if (unknown.length) throw new Error(`The copy is newer than the site's code here, which does not have ${unknown.join(", ")}. Take the newest code and begin again.`);
   db.exec(migrationsTable);
-  for (const name of applied) if (files.includes(name)) db.exec(readFileSync(new URL(name, folder), "utf8"));
+  // An older checkout on Windows has some of them with CRLF. On its way to D1 wrangler makes that LF.
+  for (const name of applied) if (files.includes(name)) db.exec(readFileSync(new URL(name, folder), "utf8").replaceAll("\r\n", "\n"));
   return db.prepare(partsOf).all();
 }
 
@@ -86,7 +87,8 @@ async function fill(db, copy, tables) {
       const names = Object.keys(row);
       inserts.set(table, db.prepare(`INSERT OR REPLACE INTO ${q(table)}(${names.map(q)}) VALUES(${names.map(() => "?")})`));
     }
-    inserts.get(table).run(...Object.values(row));
+    // A text is read back only as far as a NUL in it: all that stands after would be lost.
+    inserts.get(table).run(...Object.values(row).map((value) => typeof value === "string" ? value.replaceAll("\0", "\uFFFD") : value));
     lines++;
   }
   const kept = tables.reduce((sum, table) => sum + db.prepare(`SELECT COUNT(*) AS n FROM ${q(table)}`).get().n, 0);
@@ -107,19 +109,45 @@ function byParents(db, tables) {
 }
 
 // D1 takes no row that names a missing one. The launcher's sessions hang on the site's, which are not
-// in the copy; and the site writes while it is copied, so a game's rows may have come without the game.
+// in the copy; and the site writes while it is copied, so a game's rows may have come without the game,
+// or the game without its players: every other has its four, and the site breaks on one that has none.
 function dropOrphans(db, order) {
-  const dropped = {};
+  const dropped = {}, note = (what, n) => { if (n) dropped[what] = (dropped[what] ?? 0) + n; };
+  note("matches without match_players", db.prepare("DELETE FROM matches WHERE id NOT IN (SELECT match_id FROM match_players)").run().changes);
   for (const table of order) {
     const remove = db.prepare(`DELETE FROM ${q(table)} WHERE rowid=?`), missing = db.prepare(`PRAGMA foreign_key_check(${q(table)})`);
     for (let found; (found = missing.all()).length;)
       for (const [rowid, parent] of new Map(found.map((row) => [row.rowid, row.parent]))) {
         remove.run(rowid);
-        const what = `${table} without ${parent}`;
-        dropped[what] = (dropped[what] ?? 0) + 1;
+        note(`${table} without ${parent}`, 1);
       }
   }
   return dropped;
+}
+
+// When the copy was begun: it has the record that src/backups.js makes of itself before it begins.
+function begunAt(db) {
+  const run = db.prepare("SELECT value FROM web_settings WHERE key='backup_run'").get();
+  return run ? new Date(JSON.parse(run.value).at) : null;
+}
+
+// The tables go into the copy one after another: the matches, then the players, then the results. So a
+// game that ended meanwhile is there with its four results and still waits for them, and nobody would
+// decide it any more; and a result may be there that its player's record does not count yet. Only what
+// came since the copy was begun is looked at. The triggers are in place: they do all that follows a decision.
+function catchUp(db) {
+  // A minute more, for the clocks of the site and of its database are two.
+  const since = new Date((begunAt(db)?.getTime() ?? 60000) - 60000).toISOString().slice(0, 19).replace("T", " ");
+  const decided = db.prepare(`SELECT m.id,MAX(r.received_at) AS at FROM matches m JOIN reports r ON r.match_id=m.id
+    WHERE m.status='pending' GROUP BY m.id HAVING COUNT(*)=4 AND SUM(r.result='WIN')=1 AND at>=?`).all(since);
+  for (const { id, at } of decided) db.prepare("UPDATE matches SET status='validated',finalized_at=? WHERE id=?").run(at, id);
+  const counted = db.prepare(`UPDATE players SET wins=wins+c.w+c.ww,losses=losses+c.l+c.wl,w3c_wins=w3c_wins+c.ww,w3c_losses=w3c_losses+c.wl
+    FROM (SELECT p.id,MAX(0,SUM(r.result='WIN' AND m.mmr_pool='ladder')-p.wins+p.w3c_wins) AS w,MAX(0,SUM(r.result='LOSS' AND m.mmr_pool='ladder')-p.losses+p.w3c_losses) AS l,
+        MAX(0,SUM(r.result='WIN' AND m.mmr_pool='w3c')-p.w3c_wins) AS ww,MAX(0,SUM(r.result='LOSS' AND m.mmr_pool='w3c')-p.w3c_losses) AS wl
+      FROM reports r JOIN matches m ON m.id=r.match_id JOIN players p ON p.id=r.player_id
+      WHERE m.ranked=1 AND m.id NOT IN (SELECT match_id FROM match_annulments) GROUP BY p.id HAVING MAX(r.received_at)>=?) c
+    WHERE c.id=players.id AND c.w+c.l+c.ww+c.wl>0`).run(since).changes;
+  return { decided: decided.map((match) => match.id), counted };
 }
 
 // The statements that fill D1: the tables, their rows, the counters of their ids, the indexes.
@@ -176,9 +204,12 @@ export async function makeBase(copy, folder, migrations = new URL("../migrations
   try {
     db.exec(fast);
     const parts = await makeSchema(db, copy, migrations), tables = parts.filter((p) => p.type === "table").map((p) => p.name);
-    for (const part of parts) if (part.type === "trigger") db.exec(`DROP TRIGGER ${q(part.name)}`);
+    const triggers = parts.filter((p) => p.type === "trigger");
+    for (const { name } of triggers) db.exec(`DROP TRIGGER ${q(name)}`);
     db.exec("PRAGMA foreign_keys=OFF; BEGIN");
     const { rows, twice } = await fill(db, copy, tables), order = byParents(db, tables), dropped = dropOrphans(db, order);
+    for (const { sql } of triggers) db.exec(sql);
+    const caughtUp = catchUp(db);
     const count = db.prepare("SELECT seq FROM sqlite_sequence WHERE name=?"), begin = db.prepare("INSERT INTO sqlite_sequence(name,seq) VALUES(?,0)");
     for (const { name, sql } of parts) if (/\bAUTOINCREMENT\b/i.test(sql) && !count.get(name)) begin.run(name);
     db.exec(`UPDATE sqlite_sequence SET seq=seq+${idsAhead}; COMMIT`);
@@ -199,8 +230,8 @@ export async function makeBase(copy, folder, migrations = new URL("../migrations
       const rules = parts.filter((p) => p.type === "view" || p.type === "trigger").map((p) => p.sql);
       for (const sql of rules) same.exec(sql);
       same.exec("COMMIT");
-      return { base, file, parts, rules, measures, size,
-        rows: rows - Object.values(dropped).reduce((a, b) => a + b, 0), tables: tables.length, twice, dropped, ...await stateOf(same) };
+      return { base, file, parts, rules, measures, size, rows: rows - Object.values(dropped).reduce((a, b) => a + b, 0), tables: tables.length,
+        twice, dropped, ...caughtUp, ...await stateOf(same, caughtUp.decided) };
     } finally {
       closeSync(out);
       same.close();
@@ -219,16 +250,25 @@ function expectSame(expected, found) {
   if (other.length) throw new Error(`Other rows than in the copy: ${other.map((a) => a.name).join(", ")}.`);
 }
 
-// What is in the database, and what the minute of the copying may have left undone in it: ratings that
-// are not those of the games, and games that had their four results and were not decided yet.
-async function stateOf(db) {
-  const run = db.prepare("SELECT value FROM web_settings WHERE key='backup_run'").get();
-  // The site's own question of today. An old copy may not have all it asks for: then there is no answer.
-  const { separated = null } = await poolStatus({ prepare: (sql) => ({ first: async () => db.prepare(sql).get() }) }).catch(() => ({}));
-  return { begun: run ? new Date(JSON.parse(run.value).at).toISOString() : null, ratings: separated,
-    ...db.prepare("SELECT (SELECT COUNT(*) FROM matches) AS games,(SELECT MAX(created_at) FROM matches) AS last,(SELECT COUNT(*) FROM web_users) AS people").get(),
-    undecided: db.prepare(`SELECT id FROM matches m WHERE status='pending'
-      AND (SELECT COUNT(*) FROM reports r WHERE r.match_id=m.id)=4 ORDER BY id`).all().map((m) => m.id) };
+// What is in the database, and whether the ratings in it are those of its games.
+async function stateOf(db, decided) {
+  return { begun: begunAt(db)?.toISOString() ?? null, ratings: await rated(db, decided),
+    ...db.prepare("SELECT (SELECT COUNT(*) FROM matches) AS games,(SELECT MAX(created_at) FROM matches) AS last,(SELECT COUNT(*) FROM web_users) AS people").get() };
+}
+
+// A game rated while the copy was made, or a recount of them all, may have left the ratings half one and half
+// the other. They are whole when the players have as many rated games as there are, which is the site's own
+// question; when every game but those decided here has its rating (the site rates those itself, on its first
+// request); and when each rating goes on from the player's one before, down to the one the player has.
+async function rated(db, decided) {
+  // The question is today's: a copy from before the seasons has not all it asks for, and there is no answer.
+  const all = await poolStatus({ prepare: (sql) => ({ first: async () => db.prepare(sql).get() }) }).catch(() => null);
+  if (!all) return null;
+  const settled = db.prepare("SELECT 1 FROM mmr_settlements WHERE match_id=?"), waiting = decided.filter((id) => !settled.get(id)).length;
+  return all.separated && all.ladder_matches + all.w3c_matches === all.ladder_settled + all.w3c_settled + waiting && !db.prepare(`SELECT 1
+    FROM (SELECT e.player_id,m.mmr_pool AS pool,e.games_before AS games,e.mmr_before AS mmr,e.mmr_after AS after,LAG(e.mmr_after) OVER own AS last,LEAD(1) OVER own AS more
+      FROM mmr_events e JOIN matches m ON m.id=e.match_id WINDOW own AS (PARTITION BY e.player_id,m.mmr_pool ORDER BY e.rowid)) e JOIN players p ON p.id=e.player_id
+    WHERE (e.games>0 AND e.mmr IS NOT e.last) OR (e.more IS NULL AND e.after<>CASE WHEN e.pool='w3c' THEN IIF(p.w3c_mmr_games>0,p.w3c_mmr,e.after) ELSE IIF(p.mmr_games>0,p.mmr,e.after) END) LIMIT 1`).get();
 }
 
 // Fills the D1 database with what makeBase made. `d1` is { ask(sql), load(file) }, wrangler by default.
@@ -269,15 +309,15 @@ function wrangler(name) {
     load: async (file) => { run(["--file", file], "inherit"); } };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const [copy, flag, name] = process.argv.slice(2);
   if (!copy || (flag && (flag !== "--into" || !name))) throw new Error("Usage: node tools/restore-backup.mjs <day>.ndjson.gz [--into <new D1 database>]");
-  const made = await makeBase(copy, copy.replace(/(\.ndjson)?(\.gz)?$/, "") + ".base");
+  const made = await makeBase(copy, resolve(copy.replace(/(\.ndjson)?(\.gz)?$/, "") + ".base"));
   console.log(`The copy was begun at ${made.begun ?? "a time it does not tell"}. It has ${made.rows} rows of ${made.tables} tables: ${made.games} games, the last of ${made.last}, and ${made.people} people.
 Left out, for what they belong to is not in the copy: ${Object.entries(made.dropped).map(([what, n]) => `${what} ${n}`).join(", ") || "nothing"}.
 Written twice while the copy was made, the later row taken: ${made.twice}.
+Ended while the copy was made, and decided here by their results: ${made.decided.join(", ") || "none"}. Players whose record lacked a result: ${made.counted}.
 The ratings are ${made.ratings === null ? "not looked at, the copy is too old for that" : made.ratings ? "those of the games" : "NOT those of the games: count them anew after the switch"}.
-Games with all four results and no decision yet: ${made.undecided.join(", ") || "none"}.
 The database is in ${made.base}`);
   if (name) {
     await fillD1(name, made);

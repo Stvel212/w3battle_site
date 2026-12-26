@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { backupDatabase } from "../src/backups.js";
+import { selectable } from "../src/mmr-model.js";
 import { rebuildPools } from "../src/mmr-rebuild.js";
 import { fillD1, limits, makeBase } from "../tools/restore-backup.mjs";
 import { bucket } from "./backups-fixture.js";
@@ -14,6 +17,8 @@ import { ballot, environment, registration, send } from "./helpers.js";
 const folder = new URL("../migrations/", import.meta.url), files = readdirSync(folder).filter((f) => f.endsWith(".sql")).sort();
 const parts = (db) => db.prepare("SELECT type,name,sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*' ORDER BY rowid").all().map((p) => ({ ...p }));
 const tables = (db) => parts(db).filter((p) => p.type === "table").map((p) => p.name).sort();
+// Before any day these tests run on: what is played in them comes after the copy was begun.
+const begun = Date.parse("2026-10-26T00:00:35Z");
 const rows = (db, table) => db.prepare(`SELECT * FROM "${table}" ORDER BY rowid`).all().map((row) => ({ ...row }));
 
 // The site's database as D1 has it, with wrangler's list of its migrations, and a place for the copies.
@@ -30,7 +35,7 @@ async function site(t, { through = "9999" } = {}) {
 )`);
   // The live list has one of them under its first name too.
   for (const name of [...files, "0065_pair_mmr.sql"].sort()) if (name <= through) e.db.prepare("INSERT INTO d1_migrations(name) VALUES(?)").run(name);
-  let made = 0, day = Date.parse("2026-12-26T00:00:35Z");
+  let made = 0, day = begun;
   return Object.assign(e, { place,
     // The copy as the site makes it, one a day.
     async copy() {
@@ -40,10 +45,10 @@ async function site(t, { through = "9999" } = {}) {
       return gunzipSync([...e.REPLAYS.objects.values()][0]).toString().trim().split("\n");
     },
     // The database made of the lines of a copy.
-    async restored(lines) {
+    async restored(lines, migrations) {
       const copy = join(place, "copy.ndjson.gz");
       writeFileSync(copy, Array.isArray(lines) ? gzipSync(lines.join("\n") + "\n") : lines);
-      const report = await makeBase(copy, join(place, "base-" + ++made)), db = new DatabaseSync(report.base);
+      const report = await makeBase(copy, join(place, "base-" + ++made), migrations), db = new DatabaseSync(report.base);
       opened.push(db);
       return { report, db };
     } });
@@ -52,9 +57,11 @@ async function play(e, id, winner = 0) {
   assert.equal((await send(e, "/v1/matches", registration(id))).status, 201);
   for (let slot = 0; slot < 4; slot++) assert.equal((await send(e, "/v1/reports", ballot(slot, id, winner))).status, 201);
 }
+const recount = (e, how = {}) => rebuildPools(e.DB, { now: 0, actor: null, game: "g", ...how });
+const annulled = (match_id) => ({ change: { match_id, action: "annul", reason: "" } });
 // Rows that a copy or a statement of D1 may stumble over.
 async function oddRows(e) {
-  await rebuildPools(e.DB, { now: 0, actor: null, game: "g" });
+  await recount(e);
   // Longer than a statement by far, and two such texts in one row; an emoji at every place where they may be cut.
   const plan = JSON.stringify("it's \"so\"\n" + "a" + "😀".repeat(400000)), changes = JSON.stringify([{ text: "Ж".repeat(60000) }]);
   e.db.exec(`INSERT INTO web_users(id,battletag,created_at,seen_at) VALUES('1','One#1',0,0),('2','Two#2',0,0);
@@ -71,7 +78,7 @@ async function oddRows(e) {
     WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO web_settings SELECT 'middle',i,'"'||HEX(ZEROBLOB(2500))||'"' FROM n;
     WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<1500) INSERT INTO players(id,battletag) SELECT 'many-'||i,'Many#'||i FROM n;`);
   const put = (sql, ...values) => e.db.prepare(sql).run(...values);
-  put("UPDATE ranking_rebuilds SET id=?,plan=?", "r".repeat(120000), plan);
+  put("UPDATE ranking_rebuilds SET id=?,plan=? WHERE rowid=1", "r".repeat(120000), plan);
   put("INSERT INTO web_settings VALUES('g','changes',?)", changes);
   put("INSERT INTO web_chat(game_id,user_id,text,created_at) VALUES('g','2',?,0)", "a line\u2028and; -- it's\r\n\"another\"\\u0000 ��");
   // By random keys, so that the order they were written in is another than that of the keys.
@@ -83,6 +90,14 @@ async function oddRows(e) {
 test("a copy becomes the same database again, row for row", async (t) => {
   const e = await site(t);
   for (let i = 0; i < 5; i++) await play(e, "match-test-00000" + i, i % 4);
+  // Results that their players' records do not count: of an annulled game, and of one that is not ranked.
+  await recount(e, annulled("match-test-000002"));
+  await send(e, "/v1/matches", registration("match-test-000007", "test"));
+  e.db.exec("INSERT INTO reports(match_id,player_id,result) SELECT match_id,player_id,'LOSS' FROM match_players WHERE match_id='match-test-000007' AND slot=1");
+  // And what is no trace of the minute of the copying, for it was so before.
+  await send(e, "/v1/matches", { ...registration("match-test-000008"), players: ["Echo", "Foxtrot", "Golf", "Hotel"].map((name, slot) => ({ slot, battletag: name + "#1234" })) });
+  e.db.exec(`INSERT INTO reports SELECT match_id,player_id,IIF(slot=0,'WIN','LOSS'),'2026-10-25 23:00:00' FROM match_players WHERE match_id='match-test-000008';
+    UPDATE players SET losses=losses-1 WHERE battletag='Golf#1234'`);
   await oddRows(e);
   const { report, db } = await e.restored(await e.copy());
 
@@ -92,7 +107,7 @@ test("a copy becomes the same database again, row for row", async (t) => {
   for (const table of tables(e.db)) {
     const expected = /^(web_sessions|launcher_sessions|launcher_tickets)$/.test(table) ? [] : rows(e.db, table);
     // The copy has its own record as it was while it ran.
-    if (table === "web_settings") expected.find((row) => row.key === "backup_run").value = '{"at":1798243235000,"running":true}';
+    if (table === "web_settings") expected.find((row) => row.key === "backup_run").value = JSON.stringify({ at: begun, running: true });
     assert.deepEqual(rows(db, table), expected, table);
   }
   assert.equal(db.prepare("PRAGMA integrity_check").get().integrity_check, "ok");
@@ -101,59 +116,105 @@ test("a copy becomes the same database again, row for row", async (t) => {
   for (const { sql } of parts(db)) assert.doesNotMatch(sql ?? "", /\bBLOB\b|WITHOUT\s+ROWID|GENERATED\s+ALWAYS|CREATE\s+VIRTUAL/i);
   // Of the ids the copy knows of 3, and 9 had been given out: neither it nor one given out after the copy may go to another.
   assert.equal(db.prepare("INSERT INTO web_tournaments(creation_key,game_id,data,updated_at) VALUES('c','g','{}',0) RETURNING id").get().id, 1004);
-  const counted = parts(db).filter((p) => /AUTOINCREMENT/.test(p.sql)).map((p) => p.name).sort();
-  assert.deepEqual(db.prepare("SELECT name FROM sqlite_sequence WHERE seq>=1000 ORDER BY name").all().map((c) => c.name), counted, "nor one of a table that is empty now");
+  const numbered = parts(db).filter((p) => /AUTOINCREMENT/.test(p.sql)).map((p) => p.name).sort();
+  assert.deepEqual(db.prepare("SELECT name FROM sqlite_sequence WHERE seq>=1000 ORDER BY name").all().map((c) => c.name), numbered, "nor one of a table that is empty now");
 
-  const { games, people, ratings, undecided, dropped, twice, begun } = report;
-  assert.deepEqual({ games, people, ratings, undecided, dropped, twice, begun }, { games: 5, people: 2, ratings: true, undecided: [], twice: 0, begun: "2026-12-26T00:00:35.000Z",
+  const { games, people, ratings, decided, counted, dropped, twice } = report;
+  assert.equal(report.begun, "2026-10-26T00:00:35.000Z");
+  assert.deepEqual({ games, people, ratings, decided, counted, dropped, twice }, { games: 7, people: 2, ratings: true, decided: [], counted: 0, twice: 0,
     dropped: { "launcher_sessions without web_sessions": 1, "launcher_tickets without launcher_sessions": 1 } });
   assert.equal(report.rows, tables(db).reduce((n, table) => n + rows(db, table).length, 0) - 1);
 });
 
-// A game that goes on while the copy is made: the tables before some moment are copied as they were
-// before it, the others with it.
-test("a game that came in the middle of the copying does not spoil the others", async (t) => {
-  const e = await site(t);
+// The copy as it is when something is written on the way: what was read before is of the first copy, the
+// tables from `from` on are of the second, `rows` of the first of them excepted.
+const of = (line) => JSON.parse(line).table;
+const torn = (first, second, from, rows = 0) => [...first.filter((line) => of(line) < from), ...first.filter((line) => of(line) === from).slice(0, rows),
+  ...second.filter((line) => of(line) === from).slice(rows), ...second.filter((line) => of(line) > from)];
+
+test("a game that went on while the copy was made is as the site would have it, and spoils no other", async (t) => {
+  const e = await site(t), id = "match-test-000009", records = (db) => db.prepare("SELECT battletag,wins,losses,w3c_wins,w3c_losses FROM players ORDER BY rowid").all().map((p) => ({ ...p }));
   for (let i = 0; i < 3; i++) await play(e, "match-test-00000" + i, i);
   const before = await e.copy(), games = rows(e.db, "matches"), rated = rows(e.db, "mmr_events");
-  assert.equal((await send(e, "/v1/matches", registration("match-test-000009"))).status, 201);
-  const begun = await e.copy();
-  for (let slot = 0; slot < 4; slot++) await send(e, "/v1/reports", ballot(slot, "match-test-000009", 3));
-  const after = await e.copy(), of = (line) => JSON.parse(line).table;
-  const mixed = (first, second, from) => e.restored([...first.filter((line) => of(line) < from), ...second.filter((line) => of(line) >= from)]);
-  const kept = (db) => {
-    assert.deepEqual(rows(db, "matches").filter((m) => m.id !== "match-test-000009"), games);
-    assert.deepEqual(rows(db, "mmr_events").filter((m) => m.match_id !== "match-test-000009"), rated);
+  assert.equal((await send(e, "/v1/matches", registration(id))).status, 201);
+  const registered = await e.copy();
+  e.db.exec(`INSERT INTO reports(match_id,player_id,result) SELECT match_id,player_id,'LOSS' FROM match_players WHERE match_id='${id}' AND slot=1`);
+  const oneLeft = await e.copy(), withOneLeft = records(e.db);
+  for (let slot = 0; slot < 4; slot++) await send(e, "/v1/reports", ballot(slot, id, 3));
+  const after = await e.copy();
+  const restored = async (...how) => {
+    const { report, db } = await e.restored(torn(...how));
+    assert.deepEqual(rows(db, "matches").filter((m) => m.id !== id), games);
+    assert.deepEqual(rows(db, "mmr_events").filter((m) => m.match_id !== id), rated);
     assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
+    return { ...report, db };
   };
+  const asLive = (db, ...tables) => { for (const table of tables) assert.deepEqual(rows(db, table), rows(e.db, table), table); };
 
-  // The match was not there yet, and all that names it came: its rows are left out.
-  let { report, db } = await mixed(before, after, "mmd_ballots");
-  kept(db);
-  assert.deepEqual(report.dropped, { "reports without match_players": 4, "mmd_ballots without match_players": 4, "mmr_rosters without matches": 4,
+  // It was registered after its players had been read, or after all of it had: there is no such game.
+  let made = await restored(before, registered, "matches");
+  assert.deepEqual(made.dropped, { "matches without match_players": 1, "mmr_rosters without matches": 4 });
+  assert.deepEqual([made.ratings, made.decided, made.counted], [true, [], 0]);
+  made = await restored(before, after, "mmd_ballots");
+  assert.deepEqual(made.dropped, { "reports without match_players": 4, "mmd_ballots without match_players": 4, "mmr_rosters without matches": 4,
     "mmr_settlements without matches": 1, "mmr_events without mmr_settlements": 4 });
-  assert.equal(report.rows + Object.values(report.dropped).reduce((a, b) => a + b), new Set([...before.filter((line) => of(line) < "mmd_ballots"), ...after.filter((line) => of(line) >= "mmd_ballots")]).size);
-  assert.equal(report.ratings, false, "the players have its rating");
+  assert.equal(made.rows + Object.values(made.dropped).reduce((a, b) => a + b), new Set(torn(before, after, "mmd_ballots")).size);
+  assert.equal(made.ratings, false, "the players have its rating");
 
-  // The match was waiting for its results, and they came with nobody left to count them.
-  ({ report, db } = await mixed(begun, after, "reports"));
-  kept(db);
-  assert.deepEqual(report.undecided, ["match-test-000009"]);
-  assert.equal(report.ratings, true, "it is counted nowhere");
+  // It was decided after the matches had been read. Nobody would decide it any more, so it is decided here.
+  made = await restored(registered, after, "mmd_ballots");
+  assert.deepEqual([made.decided, made.counted, made.ratings, made.dropped], [[id], 0, true, {}]);
+  asLive(made.db, "matches", "reports", "players", "mmr_events", "mmr_settlements");
+  made = await restored(registered, after, "mmr_policy");
+  assert.deepEqual([made.decided, made.counted, made.ratings], [[id], 0, false], "the players have its rating, and the events have not");
+  asLive(made.db, "matches", "reports", "players");
+  made = await restored(registered, after, "players", 2);
+  assert.deepEqual([made.decided, made.counted, made.ratings], [[id], 2, false], "two players are of before it, and two of after");
+  assert.deepEqual(records(made.db), records(e.db));
+  made = await restored(registered, after, "reports");
+  assert.deepEqual([made.decided, made.counted, made.ratings], [[id], 4, true], "rated nowhere yet: the site does that on its first request");
+  assert.deepEqual(records(made.db), records(e.db));
+  asLive(made.db, "matches", "reports");
+  // One result of a game that goes on, after the players had been read.
+  made = await restored(registered, oneLeft, "reports");
+  assert.deepEqual([made.decided, made.counted, made.ratings], [[], 1, true]);
+  assert.deepEqual(records(made.db), withOneLeft);
+});
 
-  // The game was rated between the events and the players.
-  ({ report, db } = await mixed(begun, after, "mmr_policy"));
-  kept(db);
-  assert.equal(report.ratings, false);
+test("a game of W3Champions that its map told of counts in both records of its players", async (t) => {
+  const e = await site(t), id = "match-test-000009", records = (db) => db.prepare("SELECT battletag,wins,losses,w3c_wins,w3c_losses FROM players ORDER BY rowid").all().map((p) => ({ ...p }));
+  await play(e, "match-test-000001", 2);
+  await send(e, "/v1/matches", registration(id));
+  e.db.exec(`UPDATE matches SET mmr_pool='w3c' WHERE id='${id}'`);
+  const registered = await e.copy();
+  for (let slot = 0; slot < 4; slot++) await send(e, "/v1/reports", ballot(slot, id, 3));
+  const { report, db } = await e.restored(torn(registered, await e.copy(), "reports"));
+  assert.deepEqual([report.decided, report.counted, report.ratings], [[id], 4, true]);
+  assert.deepEqual(records(db), records(e.db));
+  assert.deepEqual(records(db).map((p) => [p.wins, p.losses, p.w3c_wins, p.w3c_losses]), [[0, 2, 0, 1], [0, 2, 0, 1], [1, 1, 0, 1], [1, 1, 1, 0]]);
+});
+
+test("ratings that are half of one recount and half of another are noticed", async (t) => {
+  const e = await site(t);
+  for (let i = 0; i < 3; i++) await play(e, "match-test-00000" + i, i);
+  const before = await e.copy(), { model } = e.db.prepare("SELECT model FROM mmr_policy").get(), ratings = async (lines) => (await e.restored(lines)).report.ratings;
+  await recount(e, { model: selectable.find((other) => other !== model) });
+  const after = await e.copy();
+  assert.equal(await ratings(after), true);
+  assert.equal(await ratings(torn(before, after, "players")), false, "as many games, and other numbers");
+  assert.equal(await ratings(torn(before, after, "mmr_events", 6)), false, "the players' last ones are right, and those before them are not");
+  await recount(e, annulled("match-test-000001"));
+  assert.equal(await ratings(torn(after, await e.copy(), "mmd_ballots")), false, "a game that is rated nowhere");
 });
 
 test("a row that came twice is taken as it was later, and stands where it was written", async (t) => {
   const e = await site(t), setting = (key, value) => JSON.stringify({ table: "web_settings", row: { game_id: "g", key, value } });
   e.db.exec("INSERT INTO web_settings VALUES('g','one','1'),('g','two','2')");
-  const lines = await e.copy(), { report, db } = await e.restored([...lines, setting("one", "3")]);
-  assert.deepEqual(rows(db, "web_settings").filter((row) => row.game_id === "g").map((row) => [row.key, row.value]), [["two", "2"], ["one", "3"]]);
+  const lines = await e.copy(), { report, db } = await e.restored([...lines, setting("one", "3"), setting("a\0b", "4")]);
+  // Of a text with a NUL in it SQLite's functions see the beginning only: it is written with another sign.
+  assert.deepEqual(rows(db, "web_settings").filter((row) => row.game_id === "g").map((row) => [row.key, row.value]), [["two", "2"], ["one", "3"], ["a\uFFFDb", "4"]]);
   assert.equal(report.twice, 1);
-  assert.equal(report.rows, lines.length);
+  assert.equal(report.rows, lines.length + 1);
 });
 
 test("a row without its parent takes along the rows of its own table that hang on it", async (t) => {
@@ -177,6 +238,22 @@ test("a copy from before the newest migrations is made by its own, and takes the
   for (const name of left) db.exec(readFileSync(new URL(name, folder), "utf8"));
   const newest = (await environment(t)).db;
   assert.deepEqual(parts(db).map((p) => p.name).filter((name) => name !== "d1_migrations").sort(), parts(newest).map((p) => p.name).sort());
+});
+
+test("it makes the same database of migrations with the line ends of Windows, from any folder, and tells what is in it", async (t) => {
+  const e = await site(t), windows = join(e.place, "migrations");
+  await play(e, "match-test-000001");
+  mkdirSync(windows);
+  for (const name of files) writeFileSync(join(windows, name), readFileSync(new URL(name, folder), "utf8").replace(/\r?\n/g, "\r\n"));
+  const { report } = await e.restored(await e.copy()), { parts } = await makeBase(join(e.place, "copy.ndjson.gz"), join(e.place, "windows"), pathToFileURL(windows + "/"));
+  assert.deepEqual(parts, report.parts);
+  const said = execFileSync(process.execPath, [fileURLToPath(new URL("../tools/restore-backup.mjs", import.meta.url)), "copy.ndjson.gz"], { cwd: e.place, encoding: "utf8" });
+  assert.equal(said.trim(), `The copy was begun at 2026-10-26T00:00:35.000Z. It has ${report.rows} rows of ${report.tables} tables: 1 games, the last of ${report.last}, and 0 people.
+Left out, for what they belong to is not in the copy: nothing.
+Written twice while the copy was made, the later row taken: 0.
+Ended while the copy was made, and decided here by their results: none. Players whose record lacked a result: 0.
+The ratings are those of the games.
+The database is in ${join(e.place, "copy.base", "base.sqlite")}`);
 });
 
 test("what is not a whole copy of this site's database is refused", async (t) => {

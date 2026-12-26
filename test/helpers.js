@@ -99,6 +99,12 @@ export function keptTables(db) {
       .map((d) => [d.day + " " + d.map_name, d.games]), Object.keys(days).sort().map((key) => [key, days[key].length]),
       "history_days does not count the history's games");
   }
+  if (has("player_regions"))
+    assert.deepEqual(rows("SELECT player_id,battle_net_region,game_id FROM player_regions ORDER BY player_id"),
+      rows(`SELECT p.id AS player_id,gp.battle_net_region,gp.game_id FROM players p JOIN bot_game_players gp ON gp.player_id=p.id
+        AND gp.game_id=(SELECT g.id FROM bot_game_players o JOIN bot_games g ON g.id=o.game_id
+          WHERE o.player_id=p.id AND o.role='player' AND g.is_test=0 AND o.battle_net_region IS NOT NULL
+          ORDER BY g.started_at DESC,g.id DESC LIMIT 1) ORDER BY p.id`), "player_regions is not the region of the last hosted game");
 }
 export function request(path, method = "GET", data, authenticated = false) {
   return new Request("https://w3battle.net" + path, {
@@ -164,4 +170,10 @@ export function seasonSchema(db) {
   const records = readFileSync(new URL('../migrations/0106_season_moscow_records.sql',import.meta.url),'utf8');
   db.exec(records.slice(0,records.indexOf('DROP TRIGGER')));
   db.exec("DELETE FROM mmr_seasons");
+  // The tables triggers keep, which the reads begin with now.
+  if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='unrated_matches'").get()) {
+    const unrated = readFileSync(new URL("../migrations/0076_unrated_custom_games.sql", import.meta.url), "utf8");
+    db.exec(unrated.slice(0, unrated.indexOf("DROP TRIGGER")));
+  }
+  db.exec(readFileSync(new URL("../migrations/0120_rows_read.sql", import.meta.url), "utf8"));
 }

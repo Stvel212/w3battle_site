@@ -174,3 +174,42 @@ INSERT INTO history_games(id,game_id,match_id,map_name,at,day)
 INSERT INTO history_games(id,game_id,match_id,map_name,at,day)
   SELECT id,game_id,match_id,map_name,at,day FROM history_matches m
   WHERE NOT EXISTS(SELECT 1 FROM history_games h WHERE h.match_id=m.match_id);
+
+-- 3. The Battle.net region of each player's last hosted game, which the ranking shows. To find it
+-- the ranking went through every hosted game of every ranked player, 140,000 rows a call.
+CREATE TABLE player_regions (player_id TEXT PRIMARY KEY,battle_net_region TEXT,started_at TEXT,game_id TEXT);
+CREATE VIEW player_last_regions AS
+  SELECT player_id,battle_net_region,started_at,game_id FROM (
+    SELECT gp.player_id,gp.battle_net_region,g.started_at,g.id AS game_id,
+      ROW_NUMBER() OVER(PARTITION BY gp.player_id ORDER BY g.started_at DESC,g.id DESC) AS place
+    FROM bot_game_players gp JOIN bot_games g ON g.id=gp.game_id
+    WHERE gp.role='player' AND g.is_test=0 AND gp.battle_net_region IS NOT NULL) WHERE place=1;
+-- A new game has only to be later than the one kept.
+CREATE TRIGGER player_region_insert AFTER INSERT ON bot_game_players
+WHEN NEW.role='player' AND NEW.battle_net_region IS NOT NULL BEGIN
+  DELETE FROM player_regions WHERE player_id=NEW.player_id
+    AND (started_at,game_id)<(SELECT started_at,id FROM bot_games WHERE id=NEW.game_id AND is_test=0);
+  INSERT INTO player_regions(player_id,battle_net_region,started_at,game_id)
+    SELECT NEW.player_id,NEW.battle_net_region,started_at,id FROM bot_games WHERE id=NEW.game_id AND is_test=0
+      AND NOT EXISTS(SELECT 1 FROM player_regions WHERE player_id=NEW.player_id);
+END;
+-- Any other change looks through the player's games again. The site makes none.
+CREATE VIEW player_region_refresh AS SELECT NULL AS player_id;
+CREATE TRIGGER player_region_refresh_player INSTEAD OF INSERT ON player_region_refresh BEGIN
+  DELETE FROM player_regions WHERE player_id=NEW.player_id;
+  INSERT INTO player_regions(player_id,battle_net_region,started_at,game_id)
+    SELECT player_id,battle_net_region,started_at,game_id FROM player_last_regions WHERE player_id=NEW.player_id;
+END;
+CREATE TRIGGER player_region_update AFTER UPDATE ON bot_game_players BEGIN
+  INSERT INTO player_region_refresh(player_id) VALUES(OLD.player_id);
+  INSERT INTO player_region_refresh(player_id) VALUES(NEW.player_id);
+END;
+CREATE TRIGGER player_region_delete AFTER DELETE ON bot_game_players BEGIN
+  INSERT INTO player_region_refresh(player_id) VALUES(OLD.player_id);
+END;
+CREATE TRIGGER player_region_lobby_update AFTER UPDATE OF is_test,started_at ON bot_games BEGIN
+  INSERT INTO player_region_refresh(player_id) SELECT player_id FROM bot_game_players WHERE game_id=NEW.id;
+END;
+INSERT INTO player_regions(player_id,battle_net_region,started_at,game_id)
+  SELECT player_id,battle_net_region,started_at,game_id FROM player_last_regions
+  WHERE player_id NOT IN (SELECT player_id FROM player_regions);

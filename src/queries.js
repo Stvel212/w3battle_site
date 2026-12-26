@@ -47,16 +47,13 @@ export function ladderRequest(url) {
     throw new ApiError(400, "invalid_region");
   return { requested, pool, region };
 }
-// Every ranked player of a rating, best first.
+// Every ranked player of a rating, best first. Triggers keep the region of each player's last
+// hosted game in player_regions (migrations/0120_rows_read.sql).
 export async function ladderPlayers(db, pool) {
   const c = POOLS[pool];
   const { results } = await db.prepare(`SELECT * FROM (
         SELECT ${poolColumns(pool)},RANK() OVER(ORDER BY ${c.mmr} DESC) AS rank,
-          (SELECT gp.battle_net_region FROM bot_game_players gp
-           JOIN bot_games g ON g.id=gp.game_id
-           WHERE gp.player_id=players.id AND gp.role='player' AND g.is_test=0
-             AND gp.battle_net_region IS NOT NULL
-           ORDER BY g.started_at DESC,g.id DESC LIMIT 1) AS battle_net_region
+          (SELECT battle_net_region FROM player_regions WHERE player_id=players.id) AS battle_net_region
         FROM players WHERE ${c.games}>=${model.provisional_games}
       ) ORDER BY mmr_exact DESC,id`).all();
   return results;

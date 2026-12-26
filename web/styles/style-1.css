@@ -253,11 +253,19 @@
   font-size: .82rem;
   color: var(--muted);
 }
+/* The numbers come after the card. The widest ones lie under them unseen, so the line is as high as it can become. */
 .race .stat {
+  display: grid;
   font-size: .82rem;
   margin-top: 4px;
+}
+.race .stat > div {
   display: flex;
   gap: 10px;
+  grid-area: 1 / 1;
+}
+.race .stat > [aria-hidden] {
+  visibility: hidden;
 }
 .seg {
   display: flex;

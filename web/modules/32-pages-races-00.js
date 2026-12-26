@@ -1,3 +1,16 @@
+// How often each race was taken and how its games ended. The server counts it over all the games (src/race-numbers.js): the
+// page read the whole match history for the two numbers of a card, and they came three seconds after the cards.
+const RACE_NUMBERS = { held: null, at: 0, loading: null };
+const readRaceNumbers = () => RACE_NUMBERS.loading ||= getJSON("/v1/race-numbers").then((r) => r.json()).then((all) => {
+  RACE_NUMBERS.at = Date.now();
+  return RACE_NUMBERS.held = all;
+}).finally(() => { RACE_NUMBERS.loading = null; });
+// Gives `write` the numbers of a race by its code, now and when newer ones come. Moderators and admins are shown the void
+// and unreported games too, so theirs count those. Where no answer comes it is given nothing.
+function raceNumbers(write) {
+  const here = pageHere(), told = (all) => here() && write(all && ((code) => raceSums(all[isStaff() ? "staff" : "visitors"][code])));
+  heldCopy(RACE_NUMBERS.held, RACE_NUMBERS.at, readRaceNumbers, told).then(told, () => told(null));
+}
 pages.races = async function(sec) {
   sec = KB_SECTIONS.includes(sec) ? sec : "races";
   let fac = store.get("raceFaction") || "";
@@ -5,11 +18,15 @@ pages.races = async function(sec) {
     <header><h1>${t("races.title")}</h1><p>${t("races.sub")}</p></header>
     ${kbSectionTabs(sec)}${sec === "races" ? '<div class="seg" id="rf"></div><div id="rg"></div>' : '<div id="kb"></div>'}</main></div>`;
   if (sec !== "races") return kbRenderSection(sec);
-  let R = null;
-  loadMatches(!0).then((ms) => {
-    R = raceStats(ms).R, route.current === "races" && render();
-  }).catch(() => {
-  });
+  // The numbers on a card: a place for them until they come, and nothing in it when they do not. The line has one height
+  // whatever they are: the widest lie under them unseen.
+  let numbers;
+  const words = (picks, won) => `<span>${picks} ${t("races.picks")}</span><span>${won ? won + " " + t("races.wr") : ""}</span>`;
+  const line = (code) => {
+    if (!numbers) return numbers === null ? "" : words(toCome(4000), toCome("25.5%"));
+    const s = numbers(code);
+    return words(s.picks, s.picks && fmtPct(s.wr));
+  };
   function render() {
     $("#rf").innerHTML = [""].concat(FACTIONS).map((f) => `<button data-f="${f}" aria-pressed="${fac === f}">${f ? t("factions." + f) : t("races.all")}</button>`).join(""), $("#rf").querySelectorAll("button").forEach((b) => b.onclick = () => {
       fac = b.dataset.f, store.set("raceFaction", fac), render();
@@ -17,15 +34,17 @@ pages.races = async function(sec) {
     const groups = (fac ? [fac] : FACTIONS).map((f) => {
       const list = Object.entries(G.races).filter(([, r]) => r.f === f);
       return `<section style="margin-top:18px"><div class="sec-h"><h2>${t("factions." + f)}</h2></div><div class="races">${list.map(([c, r]) => {
-        const s = R && R[c];
         return `<a class="panel race" href="${href("race", c)}">${icon(c, 56)}<div><h3>${esc(uiText(r.ru,r.en))}</h3>
           <div class="sub"><span class="diff d-${esc(r.diff)}">${esc(uiText(G.diff_ru[r.diff]||r.diff,r.diff))}</span>${lang === "ru" ? ` · ${esc(r.en)}` : ""}</div>
-          <div class="stat muted">${s ? `<span>${s.picks} ${t("races.picks")}</span><span>${s.picks ? fmtPct(s.wr) + " " + t("races.wr") : ""}</span>` : "&nbsp;"}</div></div></a>`;
+          <div class="stat muted"><div aria-hidden="true">${words(88888, fmtPct(88.8))}</div><div data-race="${c}">${line(c)}</div></div></div></a>`;
       }).join("")}</div></section>`;
     }).join("");
     $("#rg").innerHTML = groups;
   }
   render();
+  raceNumbers((all) => {
+    numbers = all, $("#rg").querySelectorAll("[data-race]").forEach((el) => { el.innerHTML = line(el.dataset.race); });
+  });
 }, pages.race = async function(code, tab) {
   code = raceCode(code);
   const r = G.races[code];
@@ -59,12 +78,15 @@ pages.races = async function(sec) {
   }).catch(() => {
     here() && ($("#kb").innerHTML = errorBox());
   });
+  raceNumbers((all) => {
+    const s = all && all(code);
+    if (s) $("#rk").innerHTML = `<div><b>${s.picks}</b><span>${t("races.k.picks")}</span></div><div><b>${s.picks ? fmtPct(s.wr) : "—"}</b><span>${t("races.k.wr")}</span></div>
+      <div><b>${s.place ? s.place.toFixed(2).replace(".", lang === "ru" ? "," : ".") : "—"}</b><span>${t("races.k.place")}</span></div><div><b>${s.alive ? fmtDur(s.alive) : "—"}</b><span>${t("races.k.alive")}</span></div>`;
+  });
+  if (tab !== "stats") return;
   try {
     const ms = await loadMatches(!0), s = raceStats(ms).R[code];
     if (!here()) return;
-    $("#rk").innerHTML = `<div><b>${s.picks}</b><span>${t("races.k.picks")}</span></div><div><b>${s.picks ? fmtPct(s.wr) : "—"}</b><span>${t("races.k.wr")}</span></div>
-      <div><b>${s.place ? s.place.toFixed(2).replace(".", lang === "ru" ? "," : ".") : "—"}</b><span>${t("races.k.place")}</span></div><div><b>${s.alive ? fmtDur(s.alive) : "—"}</b><span>${t("races.k.alive")}</span></div>`;
-    if (tab !== "stats") return;
     const ps = ms.filter((m) => m.hasStats).flatMap((m) => m.players.filter((p) => p.race === code).map((p) => ({ p, m }))), bon = counter(ps.flatMap((x) => x.p.bonus)).slice(0, 8), aur = counter(ps.map((x) => x.p.aura)).slice(0, 6), ult = counter(ps.map((x) => x.p.ult)).slice(0, 6), heroes = counter(ms.filter((m) => m.tl).flatMap((m) => {
       const p = m.players.find((x) => x.race === code);
       return p ? m.tl.e.filter((e) => e[0] === p.slot && e[1] === "HERO_BUY").map((e) => e[2]) : [];
@@ -76,6 +98,6 @@ pages.races = async function(sec) {
       <div class="grid2"><div><h3 class="lbl" style="margin:0 0 8px">${t("races.vsGood")}</h3><div class="panel">${muList(good)}</div></div><div><h3 class="lbl" style="margin:0 0 8px">${t("races.vsBad")}</h3><div class="panel">${muList(bad)}</div></div></div>
       <div class="panel pad" style="margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="lbl">${t("stats.col.places")}</span>${placesBar(s.places)}<span class="muted small">${s.places.map((v, i) => `${i + 1}: ${v}`).join(" · ")}</span></div>`, $("#rrec").innerHTML = ms.filter((m) => m.players.some((p) => p.race === code)).slice(0, 6).map(matchCard).join("") || '<div class="panel empty">—</div>';
   } catch {
-    tab === "stats" && here() && ($("#rpop").innerHTML = errorBox());
+    here() && ($("#rpop").innerHTML = errorBox());
   }
 };

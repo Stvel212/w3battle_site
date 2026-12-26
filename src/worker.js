@@ -44,6 +44,7 @@ import { exportRoute, refreshExports, refreshFacts } from "./daily-exports.js";
 import { countedAnswer } from "./day-counts.js";
 import { homeFactsCount } from "./home-facts.js";
 import { favouriteRacesCount } from "./favourite-races.js";
+import { raceNumbersCount } from "./race-numbers.js";
 import { settleMmr } from "./mmr.js";
 import { advanceSeason } from "./mmr-season.js";
 import { SEASONS, seasonAt } from "./seasons.js";
@@ -134,9 +135,9 @@ export async function handle(request, env, ctx) {
   }
   if (url.pathname === "/v1/activity" && reading)
     return jsonText(await activityAnswer(db, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=15" });
-  // The numbers at the top of the home page and each player's favourite races, counted by the minute's sweep: no
-  // database read.
-  const count = reading && [homeFactsCount, favouriteRacesCount].find(({ path }) => path === url.pathname);
+  // The numbers at the top of the home page, each player's favourite races and the numbers of the races, counted by the
+  // minute's sweep: no database read.
+  const count = reading && [homeFactsCount, favouriteRacesCount, raceNumbersCount].find(({ path }) => path === url.pathname);
   if (count) return jsonText(await countedAnswer(count, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=60" });
   // The ladder is asked for page by page by every visitor: the whole ranking of a rating is read once and
   // kept for the seconds its answer was public already, and every page and region is cut from it.

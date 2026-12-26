@@ -40,6 +40,13 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   Portuguese, on a phone and near 800 px): the widest numbers lie under them unseen (`.bdvs`). The names wait a moment
   for their flags (`countries.ask()` in `web/player-countries.js`): a flag put in later moves the rest of its line. A
   card of the list has its line of numbers from the start as well, and an empty line is as high as a full one.
+- **A line of numbers still to come is as high as the widest of them.** A card of `/races` says how often its race was taken
+  and how many of those games it won. The line was empty until the whole match history had been read, one line high, and with
+  the numbers in it it took two where the cards are narrow: at 800 px each of the ten rows of cards grew by 18 px, and what
+  stands below went down by up to 183 px (until December 2026). Now the words stand there from the first frame with faint
+  bars for the two numbers, and the widest numbers there can be lie under them unseen for good (`.race .stat` in
+  `web/styles/style-1.css`). A guess at the numbers alone would not do: at some width in some language `4,876` breaks where
+  `951` does not. The same is done for the numbers of a build (`.bdvs`).
 - **The page says who has opened it, and all of it is right from its first frame.** The server looks the session up for
   every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or `data-account` with what
   `/auth/me` would say, which is then not asked. `AUTH.user` is there before the first drawing (`checkAuth()` in
@@ -286,16 +293,18 @@ so a fast connection hides what a slow one shows.
 
 ## 4. Code
 
-- **The home page, the header, the ladder and the tournaments do not read the match history** (`loadMatches`). It grows
-  by some 400 games a day (7,385 on 22 November 2026, 20,013 a month later), and for the four numbers of the home
+- **The home page, the header, the ladder, the races and the tournaments do not read the match history** (`loadMatches`). It
+  grows by some 400 games a day (7,385 on 22 November 2026, 20,013 a month later), and for the four numbers of the home
   page's top every visitor downloaded all of it: 53 files, 4.3 MB, and the count was the page's longest task. The ladder
-  did so for one column, the races each player picks most: 3.7 of its 4.8 MB. The list of the tournaments needed nothing
-  of it and showed nothing until its last day was here. The server counts what these pages show, in the minute's sweep,
-  once in ten minutes, from the days' stored documents (`src/day-counts.js`): `/v1/home-facts` (`src/home-facts.js`)
-  answers with a few hundred bytes, `/v1/favourite-races` (`src/favourite-races.js`) with 52 KB for 3,400 players. A
+  did so for one column, the races each player picks most: 3.7 of its 4.8 MB. `/races` did so for two numbers on a card,
+  which came 3 s after the cards and on a slow line some 20 s. The list of the tournaments needed nothing of it and showed
+  nothing until its last day was here. The server counts what these pages show, in the minute's sweep, once in ten minutes,
+  from the days' stored documents (`src/day-counts.js`): `/v1/home-facts` (`src/home-facts.js`) answers with a few
+  hundred bytes, `/v1/race-numbers` (`src/race-numbers.js`, by the rule of `web/race-numbers.js`, which the pages use for
+  the games they show) with 2 KB, `/v1/favourite-races` (`src/favourite-races.js`) with 52 KB for 3,400 players. A
   number over the history that a page needs at open is counted there the same way. The history is loaded by the pages
-  that show games, and elsewhere on the visitor's action: the first player's card under the mouse (`hoverCard`), a
-  game's number typed in the search (`palette`).
+  that show games (a race's page for its statistics alone), and elsewhere on the visitor's action: the first player's card
+  under the mouse (`hoverCard`), a game's number typed in the search (`palette`).
 - **Numbers that belong to one thing come with that thing.** A build's page and the list of the builds read all of the
   history for four numbers and six games: 3.7 MB, and they came 3-4 s after the build (until December 2026). They are
   counted in the same sweep now (`src/build-numbers.js`) and sent in the build's own answer, a few hundred bytes more

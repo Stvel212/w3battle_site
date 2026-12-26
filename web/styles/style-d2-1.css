@@ -498,11 +498,11 @@ html.d2 .tools > :not([hidden]) {
   border-radius: 4px;
 }
 html.d2 .d2chat .chatbox {
-  height: 520px;
+  height: var(--home-chat-h, 520px);
 }
 @media (max-width: 900px) {
   html.d2 .d2chat .chatbox {
-    height: 460px;
+    height: var(--home-chat-h, 460px);
   }
 }
 html.d2 .d2hero h1.d2title {

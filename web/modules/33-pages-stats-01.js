@@ -6,7 +6,7 @@ function descLine(c) {
 // Games of both sources side by side, whatever the rating switch shows below:
 // W3Champions and our own Battle.net lobbies (bot and Custom), by UTC day.
 // Without `ms`, while the games are on their way, it is the same block with a place for each number in it: put in only
-// when they had come, it pushed the page 415-706 px down.
+// when they had come, it pushed the page 400-930 px down.
 function activity(ms) {
   // The last 30 days, from the first day with a game when that is later.
   const now = Date.now(), first = ms && ms.reduce((d, m) => m.start && mskDay(m.start) < d ? mskDay(m.start) : d, mskDay(now)),

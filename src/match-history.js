@@ -49,12 +49,17 @@ const shownBot = (field) => botMapSwitches.reduce(({ version, shown }, s) => {
     shown: `CASE WHEN ${on} THEN replace(${shown},'${s.from}','${s.to}') ELSE ${shown} END` };
 }, { version: "g.map_version", shown: `g.${field}` }).shown;
 
-export const visibleMatches = `WITH history AS (
+// history_games names every game of the history with its start and its day, kept by triggers under these same rules
+// (migrations/0120_rows_read.sql). A statement that needs some of the games picks them there, as rows of game_id and
+// match_id, and only those are read. The whole history costs as many reads as there have been games, several times over.
+// A lobby shows while its map is a ranked one, and a match without a lobby (map_name '') always.
+export const listed = (map = "map_name") => `(${map}='' OR ${map} IN ${rankedMapsSql})`;
+export const historyOf = (picked) => `WITH ${picked ? `picked AS MATERIALIZED (${picked}), ` : ""}history AS (
   SELECT COALESCE(m.id,g.id) AS id,g.id AS game_id,m.id AS match_id,
     g.game_name,g.game_number,${shownBot("map_name")} AS map_name,${shownBot("map_version")} AS map_version,g.started_at,
     'bot' AS time_source,COALESCE(m.status,'untracked') AS status,
     m.created_at,m.finalized_at,'bot' AS source,${replayUrl("g.id")} AS replay_url
-  FROM bot_games g LEFT JOIN matches m ON m.id=g.ladder_match_id
+  FROM ${picked ? "picked CROSS JOIN bot_games g ON g.id=picked.game_id" : "bot_games g"} LEFT JOIN matches m ON m.id=g.ladder_match_id
   WHERE g.is_test=0 AND g.map_name IN ${rankedMapsSql}
   UNION ALL
   SELECT m.id,NULL,m.id,COALESCE(${customTitle("c")},'W3Champion game #'||w.number),COALESCE(c.number,w.number),
@@ -64,19 +69,21 @@ export const visibleMatches = `WITH history AS (
       ON s.ticket=r.ticket WHERE s.match_id=m.id AND r.event='s')),
     CASE WHEN w.match_id IS NULL THEN 'map' ELSE 'w3c' END,m.status,m.created_at,m.finalized_at,
     COALESCE(c.source,CASE WHEN w.match_id IS NOT NULL THEN 'w3c' END,'bot'),${w3cReplayUrl("m.id")}
-  FROM matches m LEFT JOIN custom_games c ON c.id=m.id AND c.status='admitted'
+  FROM ${picked ? "picked CROSS JOIN matches m ON m.id=picked.match_id AND picked.game_id IS NULL" : "matches m"} LEFT JOIN custom_games c ON c.id=m.id AND c.status='admitted'
     LEFT JOIN w3c_imports w ON w.match_id=m.id WHERE m.ranked=1
     AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=m.id)
     AND (c.id IS NOT NULL OR w.match_id IS NOT NULL OR m.status='validated' OR EXISTS(SELECT 1 FROM reports WHERE match_id=m.id)
       OR EXISTS(SELECT 1 FROM ladder_receipts r JOIN ladder_sessions s ON s.ticket=r.ticket
         WHERE s.match_id=m.id AND r.event='s'))
 )`;
+export const visibleMatches = historyOf();
 
 export async function recentMatches(db, url) {
   const requested = pageRequest(url);
-  const { total } = await db.prepare(`${visibleMatches} SELECT COUNT(*) AS total FROM history`).first();
+  const { total } = await db.prepare(`SELECT COALESCE(SUM(games),0) AS total FROM history_days WHERE ${listed()}`).first();
   const pagination = pageWindow(requested, total);
-  const { results } = await db.prepare(`${visibleMatches}
+  const { results } = await db.prepare(`${historyOf(`SELECT game_id,match_id FROM history_games
+    WHERE ${listed()} ORDER BY at DESC,id DESC LIMIT ? OFFSET ?`)}
     SELECT h.*,
       COALESCE((SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id),
         (SELECT method FROM corroborated_result_recoveries WHERE match_id=h.match_id)) AS recovery_method,
@@ -102,7 +109,7 @@ export async function recentMatches(db, url) {
           LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
           WHERE mp.match_id=h.match_id ORDER BY mp.slot)
       ) END AS players_json
-    FROM history h ORDER BY julianday(COALESCE(h.started_at,h.created_at)) DESC,h.id DESC LIMIT ? OFFSET ?`)
+    FROM history h ORDER BY julianday(COALESCE(h.started_at,h.created_at)) DESC,h.id DESC`)
     .bind(pagination.limit, pageOffset(pagination)).all();
   return { matches: results.map(({ players_json, ...match }) => ({
     ...match, players: JSON.parse(players_json), drawn: !!match.drawn,

@@ -9,7 +9,7 @@ async function withGames() {
   const c = await client(), normFull = c.get('normFull');
   const list = [exported('bot-twelve', undefined, 12), exported('g00000000000000c', 'custom', 12),
     exported('g00000000000000d', 'w3c', 12)].map(normFull);
-  c.get('MS').list = list;
+  c.get('MS').list = list, c.get('MS').done = true;
   return { c, list };
 }
 

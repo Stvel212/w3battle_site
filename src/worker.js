@@ -18,7 +18,7 @@ import {
 } from "./reporting.js";
 import { ladderPage, ladderPlayers, ladderRequest, leaderboard, profile, profiles, recentMatches, summary } from "./queries.js";
 import { activityAnswer, refreshActivity } from "./game-activity.js";
-import { botStatusAnswer } from "./bot-status.js";
+import { hostStatusAnswer } from "./bot-status.js";
 import { client } from "./site-client.js";
 import { webPage } from "./web-page.js";
 import { webRoute } from "./web-router.js";
@@ -32,7 +32,8 @@ import { canaryRoute } from "./canarytokens.js";
 import { createSession } from "./ladder-sessions.js";
 import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
 import { closeStaleBotGames } from "./stale-bot-games.js";
-import { recoverCorroboratedResults } from "./corroborated-results.js";
+import { sweepCorroboratedResults } from "./corroborated-results.js";
+import { lookOverKeptTables } from "./kept-tables.js";
 import { importW3Champions } from "./w3champions.js";
 import { checkIntake } from "./data-health.js";
 import { sendDiscordNotifications } from "./discord-notify.js";
@@ -41,7 +42,10 @@ import { fillScrebornStatistics } from "./screborn.js";
 import { mirrorRequest } from "./mirror.js";
 import { backupDatabase } from "./backups.js";
 import { exportRoute, refreshExports, refreshFacts } from "./daily-exports.js";
-import { homeFactsAnswer } from "./home-facts.js";
+import { countedAnswer } from "./day-counts.js";
+import { homeFactsCount } from "./home-facts.js";
+import { favouriteRacesCount } from "./favourite-races.js";
+import { raceNumbersCount } from "./race-numbers.js";
 import { settleMmr } from "./mmr.js";
 import { advanceSeason } from "./mmr-season.js";
 import { SEASONS, seasonAt } from "./seasons.js";
@@ -100,7 +104,7 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/launcher" || url.pathname.startsWith("/launcher/"))
     return launcherRoute(request, env, primary(env), url);
   if (!url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method) && isPageRequest(request, url))
-    return webPage(request, env);
+    return webPage(request, env, ctx);
   // Reads after a mutation must observe the primary's committed state.
   const db = primary(env);
   // Requests at the boundary must see the reset even before the minute cron.
@@ -128,13 +132,14 @@ export async function handle(request, env, ctx) {
   // A frequently refreshed read-only snapshot does not need to settle ratings.
   if (url.pathname === "/v1/bots") {
     if (!reading) return json({ error: "method_not_allowed" }, 405, { Allow: "GET, HEAD" });
-    return jsonText(await botStatusAnswer(db, ctx), { "Cache-Control": "no-store" });
+    return jsonText(await hostStatusAnswer(db), { "Cache-Control": "no-store" });
   }
   if (url.pathname === "/v1/activity" && reading)
     return jsonText(await activityAnswer(db, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=15" });
-  // The numbers at the top of the home page, counted by the minute's sweep: no database read.
-  if (url.pathname === "/v1/home-facts" && reading)
-    return jsonText(await homeFactsAnswer(env.REPLAYS, ctx), { "Cache-Control": "public, max-age=60" });
+  // The numbers at the top of the home page, each player's favourite races and the numbers of the races, counted by the
+  // minute's sweep: no database read.
+  const count = reading && [homeFactsCount, favouriteRacesCount, raceNumbersCount].find(({ path }) => path === url.pathname);
+  if (count) return jsonText(await countedAnswer(count, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=60" });
   // The ladder is asked for page by page by every visitor: the whole ranking of a rating is read once and
   // kept for the seconds its answer was public already, and every page and region is cut from it.
   if (url.pathname === "/v1/leaderboard" && reading) {
@@ -329,15 +334,17 @@ export default {
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);
-    if (await recoverCorroboratedResults(primary(env))) await settleMmr(primary(env));
+    if (await sweepCorroboratedResults(primary(env))) await settleMmr(primary(env));
+    await lookOverKeptTables(primary(env), controller.scheduledTime || Date.now());
     // At a season start (src/seasons.js) every rating goes back to the initial one.
     await advanceSeason(primary(env), Date.now()).catch((e) => console.error("w3ladder_season_reset_failed", String(e && e.message || e).slice(0, 300)));
     // The count of games in progress, so no page's request has to count.
     await refreshActivity(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_activity_refresh_failed"));
     // One older day's export document a minute, so no visitor's request has to read it.
     await refreshExports(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_export_refresh_failed"));
-    // The home page's numbers, once in ten minutes, from the documents just looked after.
-    await refreshFacts(primary(env), env.REPLAYS).catch((e) => console.error("w3ladder_home_facts_failed", String(e && e.message || e).slice(0, 300)));
+    // The home page's numbers, the favourite races and the builds' numbers, once in ten minutes, from the documents just
+    // looked after.
+    await refreshFacts(primary(env), env.REPLAYS).catch((e) => console.error("w3ladder_day_counts_failed", String(e && e.message || e).slice(0, 300)));
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));
       await closeStaleBotGames(primary(env)).catch(() => console.error("w3ladder_stale_close_failed"));
@@ -348,7 +355,7 @@ export default {
       // The replays of reports decided three months ago (src/web-moderation-replay.js).
       await sweepReportReplays(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_report_replay_sweep_failed"));
       // Last: the largest read of the hour, once a day.
-      await backupDatabase(primary(env), env.REPLAYS);
+      await backupDatabase(primary(env), env, Date.now());
     }
   },
 };

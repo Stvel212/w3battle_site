@@ -31,6 +31,10 @@ const ELSEWHERE = {
   'modules/00-core-01.js': { english: 'uiText itself' },
   'modules/00-core-03.js': { 'r.en': races(race => race.en) },
   'modules/10-data-00.js': { line: races(race => Object.values(race.sec).flat()) },
+  // uiForm: a word in the form its number asks for. Its rows hold the three forms, "one|few|the rest".
+  'modules/20-ui-00.js': { english: ['{n} ornament|{n} ornaments|{n} ornaments', 'ornament|ornaments|ornaments',
+    '{n} day until New Year|{n} days until New Year|{n} days until New Year', 'day to decorate|days to decorate|days to decorate']
+    .map(text => ({ file: 'modules/38-community.js', text })) },
   'modules/32-pages-races-00.js': {
     'r.en': races(race => race.en), 'r.diff': races(race => race.diff), 'r.tr.en': races(race => race.tr.en),
     k: races(race => Object.keys(race.sec)),

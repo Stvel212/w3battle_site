@@ -110,8 +110,8 @@ function labItemStats(ms, kind) {
 // The map's versions, for the pages that then put their own address right. Nothing once the visitor has gone on, or the page
 // is being drawn again: the address is no longer this drawing's to change.
 async function labVersions() {
-  const here = pageHere(), drawing = route.generation, vers = await kbFetch("versions").catch(() => ({ history: [] }));
-  return here() && route.generation === drawing ? vers : null;
+  const here = pageHere(), vers = await kbFetch("versions").catch(() => ({ history: [] }));
+  return here() ? vers : null;
 }
 pages.lab = async function(kind, code) {
   if (kind === "stats") return labStats();
@@ -274,7 +274,7 @@ function labRange(bounds) {
 async function labStats() {
   labColTipWire();
   // The top card is drawn at its full height at once, with a place for each number in it: put in only when the games had
-  // come, they pushed the page 75-480 px down. The places are as long as the likely numbers: the newest version's first
+  // come, they pushed the page 80-490 px down. The places are as long as the likely numbers: the newest version's first
   // game is some weeks old, from an evening in Europe, and the last one has just been played.
   const day = (at) => at ? fmtDate(new Date(at).toISOString()) : "—", like = [fmtInt(8888), day(mskDay(Date.now() - 30 * DAY) + "T17:00:00Z"), day(Date.now()), fmtMin(50 * 6e4), "1500"];
   let all;

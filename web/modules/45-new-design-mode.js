@@ -46,7 +46,7 @@
  if(window.W3_NEW_DESIGN){
   const root=document.documentElement,done=()=>root.classList.remove('new-design-loading');
   // Without its sheet or its code the page stays with the old top, and is given the background of it back.
-  const failed=()=>{root.classList.add('new-design-load-error');done();};
+  const failed=()=>{root.classList.add('new-design-load-error');root.classList.remove('rail-preview');done();};
   const start=ok=>{
    if(!ok){failed();return;}
    const script=document.createElement('script');script.src='__NEW_DESIGN_JS__';script.defer=true;

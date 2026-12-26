@@ -1,15 +1,20 @@
 import { ApiError, digest, json, security } from "./http.js";
-import { visibleMatches, w3cRating } from "./match-history.js";
+import { historyOf, listed, w3cRating } from "./match-history.js";
 import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
 import { standIn, withScreborn } from "./screborn.js";
 import { timelineRows, timelineView } from "./match-timeline.js";
 import { keepDay, keepSiteDay, keptDay, keptSiteDay, olderDay, refreshKeptDay } from "./export-store.js";
 import { siteView } from "./export-site-view.js";
-import { refreshHomeFacts } from "./home-facts.js";
+import { refreshDayCounts } from "./day-counts.js";
+import { homeFactsCount } from "./home-facts.js";
+import { favouriteRacesCount } from "./favourite-races.js";
+import { raceNumbersCount } from "./race-numbers.js";
+import { buildNumbersCount, publishedBuilds } from "./build-numbers.js";
 import { shared } from "./edge-cache.js";
 
-const history = `${visibleMatches}, export_history AS (
+// One day's games.
+const gamesOfDay = `${historyOf("SELECT game_id,match_id FROM history_games WHERE day=?1")}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
   FROM history h WHERE h.match_id IS NULL OR EXISTS(
     SELECT 1 FROM matches m WHERE m.id=h.match_id AND m.ranked=1)
@@ -27,9 +32,9 @@ const iso = (value) => value == null ? null :
 const decode = (value) => JSON.parse(value);
 
 async function index(db) {
-  const state = await db.prepare(`${history}, days AS (
-    SELECT day,COUNT(*) AS matches FROM export_history
-    GROUP BY day ORDER BY day DESC
+  const state = await db.prepare(`WITH days AS (
+    SELECT day,SUM(games) AS matches FROM history_days WHERE ${listed()}
+    GROUP BY day HAVING SUM(games)>0 ORDER BY day DESC
   ) SELECT revision,(SELECT json_group_array(json_object('day',day,'matches',matches))
       FROM (SELECT * FROM days ORDER BY day DESC)) AS days_json
     FROM export_revision WHERE id=1`)
@@ -43,8 +48,8 @@ async function index(db) {
 async function daily(db, day) {
   if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
   // A single SQL statement exports the entire day from one consistent snapshot.
-  const { results } = await db.prepare(`${history}, selected AS (
-    SELECT * FROM export_history WHERE day=? ORDER BY id
+  const { results } = await db.prepare(`${gamesOfDay}, selected AS (
+    SELECT * FROM export_history WHERE day=?1 ORDER BY id
   ) SELECT h.*,
     COALESCE((SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id),
       (SELECT method FROM corroborated_result_recoveries WHERE match_id=h.match_id)) AS recovery_method,
@@ -123,6 +128,22 @@ async function daily(db, day) {
     }) };
 }
 
+// The day a game stands under, by the id its document gives it. A match is looked for first, then a bot's game that has
+// none: asked for by either id at once, the database goes through the whole history.
+async function dayOf(db, id) {
+  for (const named of ["match_id=?", "game_id=? AND match_id IS NULL"]) {
+    const found = await db.prepare(`SELECT day FROM history_games WHERE ${named} AND ${listed()}`).bind(id).first();
+    if (found) return found.day;
+  }
+  throw new ApiError(404, "match_not_found");
+}
+// The document of a day, or its view, with that one game in it.
+function oneGame(body, id) {
+  const { matches, ...document } = JSON.parse(body), found = matches.filter((m) => m.id === id);
+  if (!found.length) throw new ApiError(404, "match_not_found");
+  return JSON.stringify({ ...document, total_matches: found.length, matches: found });
+}
+
 // Every write to the exported tables bumps export_revision, so a document is kept
 // at the edge under the revision it was read at: visitors between two writes share
 // one database read, and a write is never served stale. A change no trigger counts
@@ -138,9 +159,12 @@ async function cached(db, url, read, { view = "", ctx } = {}) {
 export const refreshExports = (db, bucket) => refreshKeptDay(db, bucket,
   { index: () => index(db), day: async (day) => JSON.stringify(await daily(db, day)) });
 
-// The numbers at the top of the home page (src/home-facts.js), from the kept documents and the two newest days'.
-export const refreshFacts = (db, bucket) => refreshHomeFacts(bucket, { revision: () => revisionNow(db), index: () => index(db),
-  day: (day) => cached(db, new URL(exportRoot + day + ".json"), async () => JSON.stringify(await daily(db, day))) });
+// The counts over all the games (src/day-counts.js), from the kept documents and the two newest days': the numbers at the
+// top of the home page, each player's favourite races, the numbers of the races, and those of the published builds. The last
+// is the one that may have to read all the days again, so it comes after the others.
+export const refreshFacts = (db, bucket) => refreshDayCounts(bucket, { revision: () => revisionNow(db), index: () => index(db), builds: () => publishedBuilds(db),
+  day: (day) => cached(db, new URL(exportRoot + day + ".json"), async () => JSON.stringify(await daily(db, day))) },
+  [homeFactsCount, favouriteRacesCount, raceNumbersCount, buildNumbersCount]);
 
 // Today's and yesterday's documents are read at the current revision. An older day's comes from the
 // bucket as the refresh last left it, with no database read; a request that names a revision
@@ -149,6 +173,8 @@ export const refreshFacts = (db, bucket) => refreshHomeFacts(bucket, { revision:
 // ?view=site asks for the site's view of the day (src/export-site-view.js), made from the document
 // and kept like it: at the edge by revision for the two newest days, in the bucket for the older.
 // settle brings ratings up to date before a read of the database; a kept document needs neither.
+// One game (/exports/daily/match/<id>.json) is cut out of the same document of its day, for the page that shows it alone:
+// without it the page read the history from the newest day back until the game's own had come.
 export async function exportRoute(request, db, url, settle = async () => {}, bucket, ctx) {
   if (!url.pathname.startsWith("/exports/daily")) return null;
   const headers = { ...security, "Access-Control-Allow-Origin": "*",
@@ -174,16 +200,19 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
       }, { ctx });
     }
     else {
-      const day = /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
-      if (!day) throw new ApiError(404, "not_found");
-      if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
       const view = url.searchParams.get("view");
       if (view !== null && view !== "site") throw new ApiError(400, "invalid_export_view");
+      const id = /^\/exports\/daily\/match\/([\w-]{1,80})\.json$/.exec(url.pathname)?.[1];
+      const day = id ? await dayOf(db, id) : /^\/exports\/daily\/([^/]+)\.json$/.exec(url.pathname)?.[1];
+      if (!day) throw new ApiError(404, "not_found");
+      if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
+      // What is kept at the edge goes by the day's own address, whoever asks for it.
+      const at = new URL(exportRoot + day + ".json");
       // The whole document at the current revision.
       const current = async (alone) => {
         await settle();
         await alone?.();
-        return cached(db, url, async () => JSON.stringify(await daily(db, day)), { ctx });
+        return cached(db, at, async () => JSON.stringify(await daily(db, day)), { ctx });
       };
       const stored = bucket && olderDay(day);
       const kept = stored && !url.searchParams.has("revision") && await (view ? keptSiteDay(bucket, day, siteView) : keptDay(bucket, day));
@@ -194,7 +223,8 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
         else if (of) ({ body, etag } = await keepSiteDay(bucket, day, siteView(document), of));
         else body = siteView(document);
       }
-      else body = view ? await cached(db, url, async (alone) => siteView(await current(alone)), { view, ctx }) : await current();
+      else body = view ? await cached(db, at, async (alone) => siteView(await current(alone)), { view, ctx }) : await current();
+      if (id) body = oneGame(body, id), etag = undefined;
     }
     etag ||= '"' + await digest(body) + '"';
     headers.ETag = etag;

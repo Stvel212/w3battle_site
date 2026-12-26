@@ -56,10 +56,11 @@ function hostPanelMarkup(){
       </div>
     </section>`;
 }
-function hostState(row,listed,fresh,loading){
+function hostState(row,listed,fresh,loading,fromHost){
   if(loading)return ['wait',botText('Проверяем…','Checking…')];
-  if(fresh&&row.state==='countdown')return ['full',botText('Старт игры','Starting')];
+  if(fresh&&row.state==='countdown'&&(!fromHost||listed))return ['full',botText('Старт игры','Starting')];
   if(listed&&row.players===4)return ['full',botText('Лобби заполнено','Lobby full')];
+  if(listed&&fromHost)return ['live',botText('Лобби у хоста','Hosted lobby')];
   if(listed)return ['live',botText('Лобби открыто','Lobby open')];
   if(!row)return ['wait',botText('Нет данных','No data')];
   if(!fresh)return ['warn',botText('Нет связи','No signal')];
@@ -74,38 +75,55 @@ function hostState(row,listed,fresh,loading){
 function hostTime(value){
   return new Date(value).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
 }
+function validRoomName(name,mmr){
+  return typeof name==='string'&&name.startsWith('[MMR>'+mmr+']SurvChaos #')&&/^\[MMR>(?:1000|1550)\]SurvChaos #[1-9]\d{0,9}$/.test(name);
+}
 function publishedRoom(row,mmr){
-  const name=row?.lobby_name;
-  return row?.listed===true&&typeof name==='string'&&name.startsWith('[MMR>'+mmr+']SurvChaos #')&&/^\[MMR>(?:1000|1550)\]SurvChaos #[1-9]\d{0,9}$/.test(name);
+  return row?.listed===true&&validRoomName(row.lobby_name,mmr);
 }
 // A fast roster expires independently of the map agent, especially during countdown.
 // Never fall back to the longer legacy deadline for a bad or expired fast report.
-function hostRosterDeadline(row,now){
-  if(!row?.nicknames?.length)return 0;
-  if(row.roster_until!==undefined){
-    if(!['lobby','countdown'].includes(row.state)||typeof row.roster_until!=='string'||
-       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(row.roster_until))return 0;
+const hostUtc=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value);
+function hostRosterDeadline(row,now,fromHost=false){
+  if(fromHost?!row?.host_lobby:!row?.nicknames?.length)return 0;
+  if(fromHost||row.roster_until!==undefined){
+    if(!['lobby','countdown'].includes(row.state)||!hostUtc(row.roster_until))return 0;
     const until=Date.parse(row.roster_until);
     return until>now&&until<=now+25000?until:0;
   }
   const seen=Date.parse(row.seen_at),until=seen+(row.id==='bot1'?70000:45000);
   return row.state==='lobby'&&seen<=now+5000&&until>now?until:0;
 }
-function publicLobbyNames(row,players,listed,now){
-  if(!listed||!players||!hostRosterDeadline(row,now))return [];
-  const names=row.nicknames;
-  if(!Array.isArray(names)||names.length!==players||
-    !names.every(n=>typeof n==='string'&&/^[\p{L}\p{Nd}_.-]{1,24}$/u.test(n)))return [];
-  return names;
+function validHostNames(names,players){
+  return Array.isArray(names)&&names.length===players&&
+    names.every(n=>typeof n==='string'&&/^[\p{L}\p{Nd}_.-]{1,24}$/u.test(n));
 }
-function hostCard(index,row,loading,now){
+// A host report never asserts public visibility. Its name, copy button, count
+// and roster share one deadline, including an empty room. A count-only
+// heartbeat must be explicit, never inferred from an expired roster.
+function checkedHostRow(row,now,stamp){
+  const mmr=row?.id==='bot1'?1000:row?.id==='bot2'?1550:0;
+  const seen=Date.parse(row?.seen_at),players=row?.players;
+  const current=mmr&&row.mmr===mmr&&row.region==='EU'&&hostUtc(row.seen_at)&&
+    seen<=now+5000&&now-seen<120000&&['lobby','countdown'].includes(row.state)&&
+    activityCount(players)&&players<=4;
+  const until=current&&hostRosterDeadline(row,now,true);
+  const valid=until&&until>stamp&&until<=stamp+25000&&validRoomName(row.host_lobby,mmr)&&
+    Number(row.host_lobby.split('#')[1])<=(mmr===1550?4293967295:4294967295)&&
+    (players?validHostNames(row.nicknames,players):row.state==='lobby'&&row.nicknames===null);
+  const countOnly=current&&row.host_lobby===null&&row.roster_until===undefined&&row.nicknames==null;
+  return {...row,listed:null,lobby_name:null,host_lobby:valid?row.host_lobby:null,
+    players:valid||countOnly?players:null,nicknames:valid?row.nicknames:null,
+    roster_until:valid?row.roster_until:undefined};
+}
+function hostCard(index,row,loading,now,fromHost){
   const mmr=index===1?1000:1550;
   const seen=Date.parse(row?.seen_at),age=now-seen,fresh=age>=-5000&&age<120000;
-  const name=row?.lobby_name;
-  const listed=publishedRoom(row,mmr);
-  const [tone,status]=hostState(row,listed,fresh,loading);
+  const name=fromHost?row?.host_lobby:row?.lobby_name;
+  const listed=fromHost?!!name:publishedRoom(row,mmr);
+  const [tone,status]=hostState(row,listed,fresh,loading,fromHost);
   const players=(listed||fresh&&['lobby','countdown'].includes(row.state))&&activityCount(row.players)&&row.players<=4?row.players:null;
-  const names=publicLobbyNames(row,players,listed,now);
+  const names=listed&&players&&hostRosterDeadline(row,now,fromHost)&&validHostNames(row.nicknames,players)?row.nicknames:[];
   const pending=listed&&players>0&&row.state==='lobby'&&!names.length;
   const version=fresh&&activityVersion(row.map_title);
   const nick=typeof row?.nickname==='string'?row.nickname.split('#')[0].slice(0,32):'—';
@@ -129,9 +147,11 @@ function hostCard(index,row,loading,now){
 }
 
 function hostSnapshot(data,now){
-  const age=now-Date.parse(data?.updated_at);
+  const stamp=Date.parse(data?.updated_at),age=now-stamp;
   if(!(age>=-30000&&age<60000&&Array.isArray(data?.bots)))return null;
+  if(data.source==='host'&&!hostUtc(data.updated_at))return null;
   return {...data,bots:data.bots.map(row=>{
+    if(data.source==='host')return checkedHostRow(row,now,stamp);
     if(data.directory!=='ok')return {...row,listed:null,lobby_name:null,nicknames:null};
     return row?.nicknames&&!hostRosterDeadline(row,now)?{...row,nicknames:null}:row;
   })};
@@ -148,15 +168,19 @@ function hostSignal(row,now){
 }
 function drawHostPanel(){
   const p=HOST_PANEL,now=hostNow(),data=hostSnapshot(p.data,now),loading=!!p.request&&!data;
+  const fromHost=data?.source==='host';
   clearTimeout(p.expiry);
   if(data){
-    // Expire names even when the next refresh is delayed or returns the same room.
-    const expiry=data.bots.map(b=>hostRosterDeadline(b,now)-now).filter(ms=>ms>0);
+    // Drop the room even if the next poll is still in flight.
+    const expiry=data.bots.map(b=>{
+      const end=hostRosterDeadline(b,now,fromHost);
+      return (fromHost&&b.players!==null?Math.min(end||Infinity,Date.parse(b.seen_at)+120000,Date.parse(data.updated_at)+60000):end)-now;
+    }).filter(ms=>ms>0);
     if(expiry.length)p.expiry=setTimeout(()=>{if(p.visible)drawHostPanel();},Math.min(...expiry));
   }
   const list=$('.host-cards',p.root),active=list.contains(document.activeElement)?document.activeElement.dataset.hostCopy:null;
   const rows=[1,2].map(n=>data?.bots.find(b=>b?.id==='bot'+n));
-  const html=rows.map((row,i)=>hostCard(i+1,row,loading,now)).join('');
+  const html=rows.map((row,i)=>hostCard(i+1,row,loading,now,fromHost)).join('');
   if(html!==p.html){
     list.innerHTML=html;p.html=html;
     if(active) ([...list.querySelectorAll('button')].find(el=>el.dataset.hostCopy===active)||$('.host-dismiss',p.root)).focus({preventScroll:true});
@@ -168,6 +192,7 @@ function drawHostPanel(){
   });
   $('[data-host-refresh]',p.root).setAttribute('aria-disabled',String(!!p.request));
   const msg=loading?botText('Проверяем…','Checking…'):!data?botText('Не удалось обновить','Refresh failed'):
+    fromHost?botText('Данные хостов','Host data')+' · '+hostTime(data.updated_at):
     data.directory==='ok'?'WC3Stats · '+hostTime(data.updated_at):botText('Список EU недоступен','EU list unavailable');
   const label=$('.host-check span',p.root);
   if(label.textContent!==msg)label.textContent=msg;
@@ -180,7 +205,7 @@ async function refreshHostPanel(automatic=false,retry=false){
   const timeout=setTimeout(()=>req.abort(),8000);
   if(!automatic||!p.data)drawHostPanel();
   try{
-    const response=await getJSON('/v1/bots',{cache:'no-store',signal:req.signal});
+    const response=await getJSON('/v1/bots?source=host',{cache:'no-store',signal:req.signal});
     const received=Date.now(),server=Date.parse(response.headers?.get('Date'));
     const data=await response.json();
     if(p.request===req){
@@ -195,7 +220,7 @@ async function refreshHostPanel(automatic=false,retry=false){
     if(p.request===req){
       p.request=null;drawHostPanel();
       if(p.visible&&!document.hidden){
-        const quick=!retry&&(!p.data||p.data.directory!=='ok');
+        const quick=!retry&&(!p.data||p.data.source!=='host'&&p.data.directory!=='ok');
         const delay=quick?1000:Math.max(500,5000-(Date.now()-started));
         p.timer=setTimeout(()=>refreshHostPanel(true,quick),delay);
       }
@@ -232,7 +257,8 @@ async function hostCopy(button){
   const label=$('.host-check span',HOST_PANEL.root);
   const name=button.dataset.hostCopy;
   const data=hostSnapshot(HOST_PANEL.data,hostNow());
-  if(!data?.bots.some(b=>b?.lobby_name===name&&publishedRoom(b,b.id==='bot1'?1000:b.id==='bot2'?1550:0))){refreshHostPanel();return;}
+  if(!name||!data?.bots.some(b=>data.source==='host'?b.host_lobby===name:
+      b?.lobby_name===name&&publishedRoom(b,b.id==='bot1'?1000:b.id==='bot2'?1550:0))){refreshHostPanel();return;}
   try{
     await navigator.clipboard.writeText(name);
     label.textContent=botText('Название скопировано','Lobby name copied');
@@ -246,9 +272,22 @@ async function hostCopy(button){
     label.textContent=botText('Скопируйте выделенный текст','Copy the selected text');
   }
 }
-function hostPanelRoute(page){
+// The open list in another language. The list and its button stay, so it does not come in once more and keeps its scroll:
+// only what is in them is written anew. What had the focus gets it back.
+function hostPanelAnew(){
+  const p=HOST_PANEL,anew=document.createElement('div'),active=document.activeElement;
+  const own=['.host-dismiss','[data-host-refresh]','.host-guide','.host-map'].find(name=>active&&active===$(name,p.root));
+  const copy=active&&p.root.contains(active)?active.dataset.hostCopy:null;
+  anew.innerHTML=hostPanelMarkup();
+  for(const name of ['.host-trigger','#host-list'])$(name,p.root).replaceChildren(...$(name,anew).childNodes);
+  p.html=null;drawHostPanel();
+  const next=own?$(own,p.root):copy?[...p.root.querySelectorAll('[data-host-copy]')].find(el=>el.dataset.hostCopy===copy):null;
+  next?.focus({preventScroll:true});
+}
+// `again`: the page was drawn once more and not gone to, so the list stays as the visitor has it.
+function hostPanelRoute(page,again){
   const p=HOST_PANEL;
-  closeHostPanel();
+  if(!again)closeHostPanel();
   if(!p.root){
     const root=p.root=document.createElement('div');
     root.className='host-panel';document.body.append(root);
@@ -270,7 +309,10 @@ function hostPanelRoute(page){
       }else refreshHostPanel();
     });
   }
-  if(p.language!==lang){p.root.innerHTML=hostPanelMarkup();p.language=lang;p.html=null;}
+  if(p.language!==lang){
+    p.language=lang;
+    if(p.visible)hostPanelAnew();else{p.root.innerHTML=hostPanelMarkup();p.html=null;}
+  }
   p.pinned=['home','ladder','matches','map','guide'].includes(page);
-  p.root.hidden=!p.pinned;
+  p.root.hidden=!p.pinned&&!p.visible;
 }

@@ -9,10 +9,10 @@ async function tourManage(x, box) {
   const v = x || { title: "", size: 16, advance: 1, format: "se", lobbySize: 4, points: [3, 2, 1, 0], swissRounds: 3, finalTop: !0, groupGames: 2, groupAdvance: 2, seeding: "mmr", map: "Survival Chaos Reborn 1.59a", prizes: [], sponsors: [], prizeFund: "", desc: "", rules: "", startAt: null, organizer: "", mode: "standard", regEnd: null }, locked = x && !["upcoming", "registration"].includes(x.status), dtl = (ms) => {
     if (!ms) return "";
     return ownLocal(ms);
-  }, st = x ? x.status : null, btn = (a, label, cls = "ghost2") => `<button type="button" class="btn ${cls} sm" data-ta="${a}">${label}</button>`;
+  }, st = x ? x.status : null, reg = st === "registration", over = reg && !tourRegOpen(x), btn = (a, label, cls = "ghost2") => `<button type="button" class="btn ${cls} sm" data-ta="${a}">${label}</button>`;
   const chosen = [], spons = (v.sponsors || []).slice(), simg = { id: v.settingsImage || "", blob: null };
-  box.innerHTML = `${x ? `<section class="panel tbox tctl"><h3>${t("tour.state")}: ${tstatus(st)}</h3><div class="tctlb">
-      ${st === "upcoming" || st === "cancelled" ? btn("open", t("tour.a.open")) : ""}${st === "registration" ? btn("close", t("tour.a.close")) : ""}
+  box.innerHTML = `${x ? `<section class="panel tbox tctl"><h3>${t("tour.state")}: ${tstatus(st)}</h3>${reg ? `<p class="small">${over ? t("tour.team.regOver", { d: tdate(x.regEnd) }) : t("tour.team.regEnd") + ": " + tdate(x.regEnd)}</p>` : ""}<div class="tctlb">
+      ${st === "upcoming" || st === "cancelled" || over ? btn("open", t("tour.a.open")) : ""}${reg && !over ? btn("close", t("tour.a.close")) : ""}
       ${st === "upcoming" || st === "registration" ? btn("start", t("tour.a.start", { n: x.players.length }), "primary") : ""}
       ${st === "running" && !x.rounds.some((r) => r.lobbies.some((l) => l.done)) ? btn("unstart", t("tour.a.unstart")) : ""}
       ${st === "running" && x.format === "custom" && x.rounds.length && x.rounds[x.rounds.length - 1].lobbies.every((l) => l.done) ? btn("finish", t("tour.u_finishT"), "primary") : ""}
@@ -88,7 +88,7 @@ async function tourManage(x, box) {
   };
   fm.addEventListener("input", syncForm), fm.addEventListener("change", syncForm), syncForm(), $("#tform").onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.target, err = f.querySelector(".terr");
+    const f = e.target, err = f.querySelector(".terr"), here = addressHere();
     err.textContent = "";
     const val = (n) => f.elements[n] ? f.elements[n].value : "", fields = {
       title: val("title"),
@@ -145,9 +145,9 @@ async function tourManage(x, box) {
         simg.id = fields.settingsImage = j.id, simg.blob = null;
       }
       const r = await TAPI("save", Object.assign({ fields }, x ? { id: x.id } : {}));
-      adminToast(t("tour.saved")), go(r.id);
+      adminToast(t("tour.saved")), here() ? go(r.id) : tback(r.id, "manage", here);
     } catch (er) {
-      err.textContent = TERR(er);
+      here() && err.isConnected ? err.textContent = TERR(er) : adminToast(TERR(er));
     }
   }, box.querySelectorAll("[data-ta]").forEach((b) => b.onclick = async () => {
     const a = b.dataset.ta;
@@ -156,8 +156,7 @@ async function tourManage(x, box) {
       return;
     }
     try {
-      const r = await TAPI("action", { id: x.id, action: a });
-      adminToast(t("tour.saved")), r.deleted ? nav("/tournaments") : tgo(x.id, a === "start" ? "bracket" : "manage");
+      await tact(x, "action", { action: a }, a === "start" ? "bracket" : "manage") && adminToast(t("tour.saved"));
     } catch (er) {
       $("#tcerr").textContent = TERR(er);
     }
@@ -187,7 +186,7 @@ async function tourManage(x, box) {
   // The participants among the applicants: ticks, up to the size.
   const saveSel = async (tags) => {
     try {
-      await TAPI("action", { id: x.id, action: "select", battletags: tags }), pages.tournament(String(x.id), "manage");
+      await tact(x, "action", { action: "select", battletags: tags }, "manage");
     } catch (er) {
       $("#taerr").textContent = TERR(er);
     }
@@ -199,7 +198,7 @@ async function tourManage(x, box) {
   });
   $("#tpick2") && tourPicker($("#tpick2"), { taken: () => x.players.map((p) => p.bt), onPick: async (bt) => {
     try {
-      await TAPI("action", { id: x.id, action: "add", battletag: bt }), pages.tournament(String(x.id), "manage");
+      await tact(x, "action", { action: "add", battletag: bt }, "manage");
     } catch (er) {
       $("#taerr").textContent = TERR(er);
     }
@@ -208,7 +207,7 @@ async function tourManage(x, box) {
   tourTeamAssign(x, box);
   $("#torgsave") && ($("#torgsave").onclick = async () => {
     try {
-      await TAPI("action", { id: x.id, action: "organizer", organizer: $("#torgin").value.trim() }), adminToast(t("tour.saved")), tgo(x.id, "manage");
+      await tact(x, "action", { action: "organizer", organizer: $("#torgin").value.trim() }, "manage") && adminToast(t("tour.saved"));
     } catch (er) {
       $("#torgerr").textContent = TERR(er);
     }
@@ -252,7 +251,7 @@ async function tourManage(x, box) {
       sel().forEach((s) => +s.value && groups[+s.value - 1].push(s.dataset.cp));
       const lobbies = groups.filter((g) => g.length);
       try {
-        await TAPI("action", { id: x.id, action: "round", lobbies }), tgo(x.id, "bracket");
+        await tact(x, "action", { action: "round", lobbies }, "bracket");
       } catch (er) {
         $("#tcrerr").textContent = TERR(er);
       }
@@ -263,13 +262,13 @@ async function tourManage(x, box) {
     e.preventDefault();
     const bt = $("#tbt").value.trim();
     try {
-      await TAPI("action", { id: x.id, action: "add", battletag: bt }), pages.tournament(String(x.id), "manage");
+      await tact(x, "action", { action: "add", battletag: bt }, "manage");
     } catch (er) {
       $("#taerr").textContent = TERR(er);
     }
   }), tourPingBind(box), box.querySelectorAll("[data-rmp]").forEach((b) => b.onclick = async () => {
     try {
-      await TAPI("action", { id: x.id, action: "remove", battletag: b.dataset.rmp }), pages.tournament(String(x.id), "manage");
+      await tact(x, "action", { action: "remove", battletag: b.dataset.rmp }, "manage");
     } catch (er) {
       $("#taerr").textContent = TERR(er);
     }

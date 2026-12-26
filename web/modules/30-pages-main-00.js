@@ -10,12 +10,18 @@ const readHomeFacts = () => HOME_FACTS.loading ||= getJSON("/v1/home-facts").the
   HOME_FACTS.at = Date.now();
   return HOME_FACTS.held = facts;
 }).finally(() => { HOME_FACTS.loading = null; });
+// The four of them, with a dash each before they are known: the same words from the first frame, and each number in a place
+// as wide as the widest there can be: of fours, the widest digit in the old design's font for numbers. The minutes were
+// named only with the number, and a longer word took a line more.
+const homeFactsHtml = (facts) => [
+  ["4.44m", facts?.patch, t("hero.f.patch")],
+  [fmtInt(44444), facts && fmtInt(facts.players), t("hero.f.players")],
+  [fmtInt(44444), facts && fmtInt(facts.games), t("hero.f.patchGames")],
+  [44, facts?.average_ms && Math.round(facts.average_ms / 6e4), `${t("hero.f.avg")}, ${t("common.min")}`]
+].map(([widest, now, word]) => `<div><b data-widest="${widest}">${esc(now || "—")}</b><span>${word}</span></div>`).join("");
 function homeFactsWrite(answer) {
-  const facts = answer[isStaff() ? "staff" : "visitors"], f = $("#facts");
-  f && (f.innerHTML = `
-      <div><b>${esc(facts.patch)}</b><span>${t("hero.f.patch")}</span></div>
-      <div><b>${fmtInt(facts.players)}</b><span>${t("hero.f.players")}</span></div>
-      <div><b>${fmtInt(facts.games)}</b><span>${t("hero.f.patchGames")}</span></div><div><b>${facts.average_ms ? Math.round(facts.average_ms / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
+  const f = $("#facts");
+  f && (f.innerHTML = homeFactsHtml(answer[isStaff() ? "staff" : "visitors"]));
 }
 // The page is drawn again when the sign-in is known: the numbers held are written at once, with no second reading.
 // An answer that does not come leaves the dashes, or the numbers there.
@@ -62,13 +68,14 @@ function leagueSelect(id, value = "") {
   return '<label for="' + id + '">' + (uiText("Лига по MMR","MMR league")) + '</label><select id="' + id + '">' + options.map(([key, label]) => '<option value="' + key + '"' + (key === value ? ' selected' : '') + '>' + esc(label) + '</option>').join("") + '</select>';
 }
 // Where each emblem sits in the sprite (1536x1024), by league: left, top, right, bottom of its art. The wings of some reach
-// into the next cell, so every emblem is cut to its own art instead of to a grid cell.
+// into the next cell, so every emblem is cut to its own art instead of to a grid cell. The page is sent the sprite at half
+// that size (tools/league-art.mjs): the shares below fit any size of the same proportions.
 const LEAGUE_ART=[[91,114,352,454],[408,114,754,443],[795,104,1065,455],[1097,86,1515,455],[23,527,372,928],[384,522,730,928],[737,508,1110,935],[1106,477,1502,955]];
 function leagueBadge(p){
   const key=mmrLeague(p),index=MMR_LEAGUES.findIndex(l=>l[0]===key),league=MMR_LEAGUES[index];
   if(!league)return '';
   const art=LEAGUE_ART[index],pad=6,x=art[0]-pad,y=art[1]-pad,bw=art[2]-art[0]+pad*2,bh=art[3]-art[1]+pad*2;
-  const style='aspect-ratio:'+bw+'/'+bh+';background-image:url(__SITE_ASSETS__/img/league-emblems.png);background-size:'+(1536/bw*100).toFixed(3)+'% '+(1024/bh*100).toFixed(3)+'%;background-position:'+(x/(1536-bw)*100).toFixed(3)+'% '+(y/(1024-bh)*100).toFixed(3)+'%';
+  const style='aspect-ratio:'+bw+'/'+bh+';background-image:url(/assets/league/emblems-v1.webp);background-size:'+(1536/bw*100).toFixed(3)+'% '+(1024/bh*100).toFixed(3)+'%;background-position:'+(x/(1536-bw)*100).toFixed(3)+'% '+(y/(1024-bh)*100).toFixed(3)+'%';
   return '<span class="mmr-league-icon" role="img" aria-label="'+esc(league[1])+'" title="'+esc(league[1])+'" style="'+style+'"></span>';
 }
 function leagueLadderRows(rows) {
@@ -92,8 +99,7 @@ pages.ladder = async function() {
     <div id="lvb"></div><div class="panel"><div class="tablewrap" id="lt">${loadingBox()}</div><div class="pager" id="lp"></div></div></div>
   </main></div>`, app.querySelectorAll("[data-lt]").forEach((b) => b.onclick = () => {
     LTAB = b.dataset.lt, app.querySelectorAll("[data-lt]").forEach((x) => x.setAttribute("aria-selected", x === b)), $("#lseason").hidden = LTAB !== "season", $("#lall").hidden = LTAB !== "all", LTAB === "season" && !$("#lseason").innerHTML && seasonView($("#lseason"));
-  }), LTAB === "season" && (loadMatches(!0).then(favRaces).catch(() => {
-  }), seasonView($("#lseason")));
+  }), ladderRaces(LTAB === "season" ? seasonView($("#lseason")) : loadLadderPool(POOL.cur).catch(() => null));
   // The season's view reads both ladders itself: waiting here for this one first only put the three
   // readings in a row.
   let lb;
@@ -104,10 +110,6 @@ pages.ladder = async function() {
     $("#lt").innerHTML = errorBox();
     return;
   }
-  loadMatches(!0).then((ms) => {
-    favRaces(ms), route.current === "ladder" && render();
-  }).catch(() => {
-  });
   const per = 25;
   let page = 1;
   const league = $("#ll");

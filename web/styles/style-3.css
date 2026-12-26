@@ -41,14 +41,20 @@
 #sper select {
   width: auto;
 }
-/* The width the main font gives these fields; on a phone they have no arrows. Left to itself a field is as wide as the
-   font of the moment makes it, and this row broke anew when the main font came. */
+/* The width the main font gives these fields; without a mouse they are narrower and have no arrows, as on any phone.
+   Left to itself a field is as wide as the font of the moment makes it, and this row broke anew when the main font came. */
 .smmr input {
   width: 5.4167rem;
 }
 @media (hover: none) {
   .smmr input {
     width: 4.375rem;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .smmr input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
 }
 .sortb {
@@ -276,11 +282,20 @@ footer .links {
   margin-left: auto;
 }
 .mmrcell {
-  display: inline-flex;
+  display: grid;
+}
+.mmrcell > span {
+  grid-area: 1 / 1;
+  display: flex;
   gap: 8px;
   align-items: center;
-  justify-content: flex-end;
   white-space: nowrap;
+}
+/* The widest numbers, unseen, keep the place of a rating's change. The stand-in font has them 5 % narrower than the main
+   one: with this width the place is the main font's from the start and does not push the columns when that comes. */
+.mmrcell > [aria-hidden] {
+  visibility: hidden;
+  min-width: 8.75em;
 }
 .arch td {
   vertical-align: middle;
@@ -483,8 +498,8 @@ footer .links {
   gap: 5px;
   justify-items: start;
 }
-.rescell .mmrcell {
-  justify-content: flex-start;
+.rescell > [data-late] {
+  display: contents;
 }
 /* W3Champions' own MMR beside the site's rating (imported games only). */
 .w3cmmr {

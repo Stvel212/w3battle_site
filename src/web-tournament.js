@@ -136,11 +136,15 @@ async function subRegistration(ctx, body, joining, user) {
 async function action(ctx, t, body) {
   const name = body.action;
   if (name === 'open') {
-    if (!['upcoming', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
+    // A registration that has ended by its date takes nobody, though nobody has closed it: it may be opened as well.
+    const over = t.status === 'registration' && !regOpen(t, ctx.now);
+    if (!over && !['upcoming', 'cancelled'].includes(t.status)) throw new ApiError(400, 'bad_state');
     t.status = t.status === 'cancelled' && t.cancelledFrom === 'running' ? 'running' : 'registration';
     delete t.cancelledFrom;
-    // The admin's own teams stay when the registration opens again.
-    if (isTeam(t) && t.status === 'registration' && !t.adminTeams) { t.teams = []; resetDraft(t); }
+    // An end date that has passed would refuse every player still: it is taken off, one to come stays.
+    if (t.status === 'registration' && !regOpen(t, ctx.now)) t.regEnd = null;
+    // The admin's own teams stay when the registration opens again, and all of them do when only its date was over.
+    if (isTeam(t) && t.status === 'registration' && !t.adminTeams && !over) { t.teams = []; resetDraft(t); }
   } else if (name === 'close') {
     if (t.status !== 'registration') throw new ApiError(400, 'bad_state');
     t.status = 'upcoming';

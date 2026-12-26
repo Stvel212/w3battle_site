@@ -171,13 +171,18 @@ export async function settleCustomGames(db) {
   await isolated(async () => {
     // Decided games accumulate while staged receipts stay few: staged receipts
     // drive every lookup that joins them, so a sweep never walks decided games.
-    const work = await db.prepare(`SELECT
+    // A game has some sixteen of them, and the sweep comes with nearly every request of the
+    // receiver: it steps by the index from one staged game to the next and looks at each once.
+    const work = await db.prepare(`WITH RECURSIVE games(id) AS (
+        SELECT MIN(game_id) FROM custom_receipts UNION ALL
+        SELECT (SELECT MIN(game_id) FROM custom_receipts WHERE game_id>games.id) FROM games WHERE id IS NOT NULL
+      ), staged AS (SELECT id,(SELECT status FROM custom_games WHERE id=games.id) AS status FROM games WHERE id IS NOT NULL)
+      SELECT
         EXISTS(SELECT 1 FROM custom_games WHERE ${due}) AS due,
-        EXISTS(SELECT 1 FROM custom_receipts r
-          WHERE (SELECT status FROM custom_games WHERE id=r.game_id)='admitted') AS backlog,
+        EXISTS(SELECT 1 FROM staged WHERE status='admitted') AS backlog,
         EXISTS(SELECT 1 FROM custom_games WHERE status='collecting' AND first_valid_at IS NULL AND created_at<?)
-          OR EXISTS(SELECT 1 FROM custom_receipts r WHERE r.received_at<?
-            AND NOT EXISTS(SELECT 1 FROM custom_games g WHERE g.id=r.game_id))
+          OR EXISTS(SELECT 1 FROM staged s WHERE s.status IS NULL
+            AND EXISTS(SELECT 1 FROM custom_receipts r WHERE r.game_id=s.id AND r.received_at<?))
           OR EXISTS(SELECT 1 FROM custom_games WHERE w3c_state='waiting' AND decided_at<?) AS stale`)
       .bind(...dueBinds(now), now - staleAfter, now - staleAfter, now - w3cWait).first();
     if (work.due) {

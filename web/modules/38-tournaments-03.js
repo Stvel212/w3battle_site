@@ -8,7 +8,7 @@ pages.tournament = async function(id, tab) {
   tab = TTABS.includes(tab) ? tab : "info", app.innerHTML = `<div class="wrap"><main class="page tours">${loadingBox()}</main></div>`;
   let x;
   try {
-    [x] = await Promise.all([TAPI("get?id=" + encodeURIComponent(id)), loadMatches(!0).catch(() => null), loadLadder().catch(() => null)]);
+    [x] = await Promise.all([TAPI("get?id=" + encodeURIComponent(id)), loadLadder().catch(() => null)]);
   } catch (e) {
     if (!here()) return;
     $("main").innerHTML = `<a class="back" href="/tournaments">← ${t("tour.all")}</a>` + (e.status === 404 ? `<div class="panel empty">${t("tour.notFound")}</div>` : e.message === "no_service" ? `<div class="panel empty">${t("tour.noService")}</div>` : errorBox());
@@ -26,6 +26,7 @@ pages.tournament = async function(id, tab) {
     <div id="tbody"></div>`;
   const box = $("#tbody");
   ({ info: tourInfo, bracket: tourBracket, table: tourTable, subs: tourSubs, log: tourLog, manage: tourManageTab })[tab](x, box);
+  gameLinks();
 };
 function tourTicket(x) {
   const pct = x.progress.total ? Math.round(x.progress.done / x.progress.total * 100) : 0, n = x.status === "registration" || x.status === "upcoming" ? tcnt(x) + " / " + tsz(x) : x.count;
@@ -45,7 +46,7 @@ function tourInfo(x, box) {
         <h2>${x.mode === "team" ? esc(x.champion) : tdot(c.bt) + tname(c.bt)}</h2>
         <div class="tcstats"><div><b>${tourIco("trophy")}${c.firsts}/${c.played}</b><span>${t("tour.firsts")}</span></div><div><b>${tourIco("hash")}${c.seed}</b><span>${t("tour.seedL")}</span></div><div><b>${tourIco("clock")}${days} ${t("tour.daysShort")}</b><span>${t("tour.lasted")}</span></div></div>
         ${prizeOf(1) ? `<span class="tfund big">${tourIco("money")}${esc(prizeOf(1))}</span>` : ""}
-        <h3>${t("tour.path")}</h3><ol class="tpath">${x.championPath.map((p, i) => `<li><span class="tpn">${i + 1}</span><div><b>${roundTitle(x, p.round - 1)}</b>${p.group != null ? ` <span class="muted small">· ${t("tour.groupL", { g: GL(p.group) })}</span>` : ""} <span class="muted small">${t("tour.gameN", { n: p.lobby })} · ${t("tour.placeN", { n: p.place })}${p.game ? " · " : ""}</span>${tgame(p.game)}
+        <h3>${t("tour.path")}</h3><ol class="tpath">${x.championPath.map((p, i) => `<li><span class="tpn">${i + 1}</span><div><b>${roundTitle(x, p.round - 1)}</b>${p.group != null ? ` <span class="muted small">· ${t("tour.groupL", { g: GL(p.group) })}</span>` : ""} <span class="muted small">${t("tour.gameN", { n: p.lobby })} · ${t("tour.placeN", { n: p.place })}${p.game ? " · " : ""}</span>${tgame(p.game, p.matchId)}
           <div class="small"><span class="muted">${t("tour.beat")}:</span> ${p.rivals.map(r => playerLabel(r)).join(", ")}</div></div></li>`).join("")}</ol>
         <a class="small" href="/tournament/${x.id}/table">${t("tour.allPlaces", { n: x.standings.length })} →</a>
         <span class="tcup" aria-hidden="true">${tourIco("trophy")}</span></div>
@@ -65,11 +66,11 @@ function tourInfo(x, box) {
       <div class="tlobbymini">${cur.lobbies.map((l2) => `<div class="tlm${l2.done ? " done" : ""}"><b>${l2.group != null ? t("tour.groupL", { g: GL(l2.group) }) + " · " : ""}${t("tour.gameN", { n: l2.id })}</b>${l2.players.map((p) => `<span>${p.place ? `<i class="tplc p${p.place}">${p.place}</i>` : ""}${playerLabel(p.bt)}</span>`).join("")}</div>`).join("")}</div>
       <a class="btn ghost2" href="/tournament/${x.id}/bracket">${t("tour.openBracket")} →</a></section>`;
   } else {
-    const left = (x.startAt || 0) - Date.now();
-    hero = `<section class="panel tnow"><span class="eyebrow">${x.status === "registration" ? t("tour.regOpen") : t("tour.st." + tshown(x))}</span>
+    const left = (x.startAt || 0) - Date.now(), open = tourRegOpen(x);
+    hero = `<section class="panel tnow"><span class="eyebrow">${open ? t("tour.regOpen") : t("tour.st." + tshown(x))}</span>
       <h2>${x.startAt ? t("tour.startsAt", { d: tdate(x.startAt) }) : t("tour.noDate")}</h2>${left > 0 ? `<p class="tbigcd"><span class="muted">${t("tour.u_startsIn")}</span> ${tcd(x.startAt)}</p>` : ""}
       <div class="tprog"><span class="track big"><i style="width:${x.mode === "team" ? 100 : Math.min(100, Math.round(x.selected / x.size * 100))}%"></i></span><span><b>${x.count}</b> ${t("tour.registered")}${x.mode === "team" ? "" : ` · ${t("tour.selectedN", { a: x.selected, b: x.size })}`}</span></div>
-      ${x.regEnd ? `<p class="small">${tourRegOpen(x) ? t("tour.team.regClosesIn") + ": " + tcd(x.regEnd) : t("tour.team.regOver", { d: tdate(x.regEnd) })}</p>` : ""}
+      ${x.regEnd && (open || Date.now() >= x.regEnd) ? `<p class="small">${open ? t("tour.team.regClosesIn") + ": " + tcd(x.regEnd) : t("tour.team.regOver", { d: tdate(x.regEnd) })}</p>` : ""}
       <div class="treg">${!tourRegOpen(x) ? "" : me_.battletag ? me_.registered ? `<span class="pill ok">✓ ${t("tour.youIn")}</span><button class="btn ghost2" type="button" data-leave>${t("tour.leave")}</button>` : `<button class="btn primary" type="button" data-join>${t("tour.join")}</button>` : `${bnetButton()}<span class="muted small">${t("tour.loginToJoin")}</span>`}<span class="terr" role="alert"></span></div>
       ${x.players.length ? `<h3>${t("tour.participants")}</h3><div class="tchips">${x.players.map((p) => `<a class="tchip" href="${href("player", p.bt)}">${tdot(p.bt)}${playerLabel(p.bt)}${regBadge(p.bt)}${x.mode !== "team" && p.sel ? `<span class="tcap" title="${esc(t("tour.selected"))}">✓</span>` : ""}</a>`).join("")}</div>` : ""}</section>`;
   }
@@ -88,13 +89,13 @@ function tourInfo(x, box) {
     <section class="panel tbox tsettings"><h3>${t("tour.gameSettings")}</h3>${tourSettingsImg(x.settingsImage, 'loading="lazy"')}</section>
     </aside></div>
     <div id="tteamfull"></div>
-    ${x.desc ? `<section class="panel tbox"><h3>${t("tour.about")}</h3><div class="post-body">${bb(x.desc)}</div></section>` : ""}
-    ${x.rules ? `<section class="panel tbox"><h3>${t("tour.rules")}</h3><div class="post-body">${bb(x.rules)}</div></section>` : ""}
+    ${x.desc ? `<section class="panel tbox"><h3>${t("tour.about")}</h3><div class="post-body">${bb(x.desc, !0)}</div></section>` : ""}
+    ${x.rules ? `<section class="panel tbox"><h3>${t("tour.rules")}</h3><div class="post-body">${bb(x.rules, !0)}</div></section>` : ""}
   </div></div>`;
   x.mode === "team" && tourTeam(x, box);
   const err = box.querySelector(".terr"), act = async (path) => {
     try {
-      await TAPI(path, { id: x.id }), tgo(x.id, "info");
+      await tact(x, path, {}, "info");
     } catch (e) {
       err && (err.textContent = TERR(e));
     }

@@ -1,43 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { client, modules } from './web-client-helpers.js';
+import fs from 'node:fs/promises';
+import { client, modules, settle } from './web-client-helpers.js';
 
-test('external fonts stay non-blocking when pending or unavailable and apply after loading', async () => {
-  let loaded;
-  const link={media:'print',sheet:null,addEventListener:(event,callback)=>{if(event==='load')loaded=callback;}};
-  await modules(['00-font-loading.js'],{lang:'en',document:{querySelector:()=>link}});
-  assert.equal(link.media,'print');
-  loaded();assert.equal(link.media,'all');
-  const cached={media:'print',sheet:{}};
-  await modules(['00-font-loading.js'],{lang:'ru',document:{querySelector:()=>cached}});
-  assert.equal(cached.media,'all');
-  await modules(['00-font-loading.js'],{lang:'en',document:{querySelector:()=>null}});
-});
-
-test('Cyrillic pages name the main font only when both of its files are here', async () => {
-  const open=async lang=>{
-    const page={root:{dataset:{}},link:{media:'print',sheet:{}},files:[]};
-    await modules(['00-font-loading.js'],{lang,setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
-      document:{documentElement:page.root,querySelector:()=>page.link,
-        fonts:{load:(font,text)=>new Promise((come,fail)=>page.files.push({font,text,come,fail}))}}});
-    assert.equal(page.link.media,'all');
-    return page;
+test('the main font is named once, when all of its files are here', async () => {
+  const open=async (lang,{design='classic',wide=true,fonts=true,held=null}={})=>{
+    const page={held,root:{dataset:{fonts:'wait'},classList:{contains:name=>name==='new-design'&&design==='new'}},files:[]};
+    const code=await modules(['00-font-loading.js'],{lang,store:{get:()=>page.held,set:(_,value)=>{page.held=value;}},matchMedia:()=>({matches:wide}),scrollY:0,setTimeout:(callback,ms)=>{page.late=callback;page.ms=ms;},
+      document:{documentElement:page.root,
+        fonts:fonts&&{load:(font,text)=>new Promise((come,fail)=>page.files.push({font,text,come,fail}))}}});
+    page.before=page.files.length;code.get('mainFont')();return page;
   };
   const settled=()=>new Promise(resolve=>setImmediate(resolve));
-  for(const lang of ['ru','uk','sr']) {
+  for(const [lang,...letters] of [['ru','a','я'],['uk','a','я'],['sr','a','я'],['pl','a','ł'],['en','a'],['de','a']]) {
     const page=await open(lang);
     assert.deepEqual(page.files.map(file=>file.font+' '+file.text),
-      ['400','600','700'].flatMap(weight=>['a','я'].map(text=>weight+' 16px "IBM Plex Sans" '+text)));
+      ['400','500','600','700'].flatMap(weight=>letters.map(text=>weight+' 16px "W3Battle Sans" '+text)),lang);
     assert.equal(page.root.dataset.fonts,'wait');
     page.files.slice(1).forEach(file=>file.come());await settled();assert.equal(page.root.dataset.fonts,'wait');
-    page.files[0].come();await settled();assert.equal('fonts' in page.root.dataset,false);
+    assert.equal(page.before,0,'nothing is asked for before the page is drawn');assert.equal(page.held,null);
+    page.files[0].come();await settled();assert.equal('fonts' in page.root.dataset,false);assert.ok(page.held);
   }
-  const failed=await open('ru');
-  failed.files[0].fail(new Error('offline'));await settled();assert.equal('fonts' in failed.root.dataset,false);
-  const slow=await open('ru');
+  const again=await open('ru',{held:'1'});
+  assert.equal(again.before,8,'a visitor who holds the files is not shown the stand-in first');assert.equal(again.files.length,8,'and asks once');
+  const broken=await open('ru');
+  broken.files[0].fail(Error('no file'));await settled();assert.equal('fonts' in broken.root.dataset,false);assert.equal(broken.held,null);
+  const slow=await open('uk');
   assert.equal(slow.ms,3000);slow.late();assert.equal('fonts' in slow.root.dataset,false);
-  const english=await open('en');
-  assert.equal(english.files.length,0);assert.equal('fonts' in english.root.dataset,false);
+  for(const without of [{design:'new'},{wide:false}]) {
+    const page=await open('ru',without);
+    assert.deepEqual([...new Set(page.files.map(file=>file.font.slice(0,3)))],['400','600','700'],'no menu of weight 500 there');
+  }
+  const old=await open('ru',{fonts:false});
+  assert.equal('fonts' in old.root.dataset,false,'a browser that cannot tell when a font has come names it at once');
 });
 
 test('original player templates carry explicit escaped player labels in every surface', async () => {
@@ -132,6 +127,8 @@ test('unverified stream platforms remain unknown beside verified Twitch status',
 test("a live stream is played once the visitor has done something on the page, and at its button before that", async () => {
   const c=await client();
   c.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true,viewers:7,title:"Game",thumb:"https://static-cdn.jtvnw.net/previews-ttv/live_user_one-640x360.jpg"},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
+  // The stage has the player's box, as the page was drawn with it (strPanel).
+  c.run('STR.high=!0');
   const box={innerHTML:'',querySelector:()=>null};
   await c.get('streamsPanel')(box);
   assert.doesNotMatch(box.innerHTML,/<iframe/,'the page opens without the player');
@@ -145,7 +142,8 @@ test("a live stream is played once the visitor has done something on the page, a
   // so a first tap on one of them is not lost.
   const acted=await client();
   acted.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
-  const stage={innerHTML:''},drawn={innerHTML:'',querySelector:selector=>selector==='.strstage'?stage:null};
+  acted.run('STR.high=!0');
+  const stage={innerHTML:'',classList:{toggle(){}}},drawn={innerHTML:'',querySelector:selector=>drawn.innerHTML&&selector==='.strstage'?stage:null};
   await acted.get('streamsPanel')(drawn);
   const before=drawn.innerHTML;
   acted.run('STR.awake=!0');
@@ -155,6 +153,7 @@ test("a live stream is played once the visitor has done something on the page, a
   // Before any action its button plays it; a channel that is not live waits for its own button, as before.
   const quiet=await client();
   quiet.run('loadStreams=async()=>({unknown:false,streams:[{platform:"twitch",channel:"one",url:"https://www.twitch.tv/one",name:"One",live:true},{platform:"twitch",channel:"two",url:"https://www.twitch.tv/two",name:"Two",live:false}]})');
+  quiet.run('STR.high=!0');
   await quiet.get('streamsPanel')(box);
   assert.doesNotMatch(box.innerHTML,/<iframe/);
   quiet.run('STR.play="twitch:one"');
@@ -164,6 +163,105 @@ test("a live stream is played once the visitor has done something on the page, a
   await quiet.get('streamsPanel')(box);
   assert.doesNotMatch(box.innerHTML,/<iframe/);
   assert.doesNotMatch(box.innerHTML,/strwait/,'only a live stream waits for the visitor');
+});
+
+// The panel with its poll and the answers it waits for. The card and the list stay the same elements until the whole
+// panel is written anew: `panels` and `cards` count how often each was written.
+async function streamers() {
+  const asked=[],made={asked};
+  const element=count=>{let html='';return {classList:{toggle(){}},children:['one','two'],get innerHTML(){return html;},set innerHTML(value){html=value;made[count]=(made[count]||0)+1;}};};
+  made.box=()=>{const box=element('panels'),card=element('cards'),list=element('lists');
+    return Object.defineProperties({isConnected:true,card,list,querySelectorAll:()=>[],querySelector:selector=>box.innerHTML&&{'.strstage':card,'.strlist':list}[selector]||null},
+      {innerHTML:{get:()=>box.innerHTML,set:value=>{box.innerHTML=value;}}});};
+  // On a computer the stage has the player's box whatever it shows.
+  const c=await client({matchMedia:query=>({matches:/min-width: 1001px/.test(query),addEventListener(){}}),setInterval:(run,ms)=>{if(ms===90000)made.poll=run,made.polls=(made.polls||0)+1;return 1;},fetcher:url=>/\/streams\/list/.test(url)
+    ?new Promise(resolve=>asked.push(answer=>resolve({ok:true,status:200,json:async()=>answer})))
+    :Promise.resolve({ok:false,status:503,json:async()=>({})})});
+  // The page is drawn with the panel in it, and then the panel is brought up to date.
+  made.c=c,made.draw=(box,...rest)=>{box.innerHTML||=c.get('strPanel')();return c.get('streamsPanel')(box,...rest);},made.t=c.get('t');
+  // What the card says. The words that only keep the place for it are not read out (aria-hidden).
+  made.says=part=>/<span class="str(?:title|live)">([^<]*)</.exec(part.innerHTML)[1];
+  made.answer=async(live,unknown=false)=>{asked.at(-1)({unknown,streams:[{platform:'twitch',channel:'one',url:'https://www.twitch.tv/one',live,unknown},
+    {platform:'twitch',channel:'two',url:'https://www.twitch.tv/two',live:false,unknown}]});await settle();};
+  return made;
+}
+
+test('the list of the streamers scrolls, and never the picture of the stream with it', async () => {
+  // A scroll bar beside the 16:9 picture makes it lower. Then all fits without the bar, and at every layout it came or went.
+  const s=await streamers(),box=s.box();
+  s.draw(box);await settle();await s.answer(true);
+  assert.match(s.c.get('strPanel')(),/^<div class="strstage strhigh"><div class="strplayer strcover on strwait"[^]*<\/div>\s*<div class="strmore"><div class="strlist">[^]*<\/div><p class="muted small strjoin">[^<]+<\/p><\/div>$/);
+  const styles=await fs.readFile(new URL('../web/styles/integration.css',import.meta.url),'utf8');
+  const rule=name=>styles.match(new RegExp('html\\.d2:not\\(\\.new-design\\) \\.d2hero \\.'+name+' \\{([^}]*)\\}'))[1];
+  assert.match(rule('strpanel'),/ overflow: hidden;/);
+  assert.match(rule('strmore'),/ overflow-y: auto;/);
+});
+
+test("the ladder's rewards are as wide as the window gives them, whatever the letters beside them need", async () => {
+  // Beside a column as wide as its text they changed their width with the main font, and a card went to another row.
+  const styles=await fs.readFile(new URL('../web/styles/integration.css',import.meta.url),'utf8');
+  const columns=[...styles.matchAll(/\.lhead \{[^}]*grid-template-columns: ?([^;]+);/g)].map(rule=>rule[1]);
+  assert.equal(columns.length,4,'the halves, one column on phones, the wide windows, the new design');
+  for(const given of columns)assert.doesNotMatch(given,/auto|content/);
+});
+
+test("the shield beside a player's name has a role, for a plain span is not read by its label", async () => {
+  const c=await client({fetcher:async url=>/\/chat\/users/.test(url)?{ok:true,json:async()=>({users:[{bt:'First#1'}]})}:{ok:false,status:503,json:async()=>({})}});
+  await c.run('loadRegistered()');await settle();
+  for(const [tag,kind] of [['First#1','ok'],['Second#2','no']])
+    assert.match(c.run('regBadge')(tag),new RegExp('^<span class="vb '+kind+'" role="img" title="([^"]+)" aria-label="\\1">'));
+});
+
+test('a page that is opened asks for the streamers once, though it is drawn twice before the answer', async () => {
+  const s=await streamers(),first=s.box(),second=s.box();
+  s.draw(first),s.draw(second),first.isConnected=false;
+  await settle();
+  assert.equal(s.asked.length,1);
+  await s.answer(true);
+  assert.equal(first.card.innerHTML,'');
+  assert.match(second.card.innerHTML,/strwait/);
+  // The poll asks anew, also when the question before it is still without an answer.
+  s.poll();await settle();
+  assert.equal(s.asked.length,2);
+  s.poll();await settle();
+  assert.equal(s.asked.length,3);
+});
+
+test('the card of the chosen streamer says what the last answer says, and only a known end stops a stream that plays', async () => {
+  const s=await streamers(),box=s.box(),poll=async(...answer)=>{s.poll();await settle();await s.answer(...answer);};
+  s.draw(box);await settle();await s.answer(false,true);
+  assert.equal(s.says(box.card),s.t('str.unknownLead'));
+  await poll(false);
+  assert.equal(s.says(box.card),s.t('str.offlineLead'),'the visitor has done nothing, and the card is right all the same');
+  assert.ok(box.list.innerHTML.includes(s.t('str.offline')));
+  await poll(true);
+  assert.match(box.card.innerHTML,/strcover on strwait/);
+  s.c.run('STR.awake=!0');
+  await s.draw(box,'stage');
+  assert.match(box.card.innerHTML,/<iframe/);
+  const cards=s.cards;
+  await poll(true);
+  await poll(false,true);
+  assert.equal(s.cards,cards,'the player is the element it was');
+  assert.ok(box.list.innerHTML.includes(s.t('str.unknown')),'while the list says that the state is not known');
+  await poll(false);
+  assert.equal(s.says(box.card),s.t('str.offlineLead'));
+  assert.equal(s.panels,1,'the list keeps its place: the panel is written once');
+});
+
+test('a streamer pressed in the list is drawn at once, from the answer the list was drawn from', async () => {
+  const s=await streamers(),box=s.box(),rows=['one','two'].map(channel=>({dataset:{strsel:'twitch:'+channel}}));
+  box.querySelectorAll=selector=>selector==='[data-strsel]'?rows:[];
+  s.draw(box);await settle();await s.answer(true);
+  assert.match(box.card.innerHTML,/^<div class="strplayer strcover on strwait"/);
+  // Older than a minute and a half, the list was asked for first. The new design opens the stage at the press: it had the stream of "one" in it.
+  s.c.run('STR.at-=95000');
+  rows[1].onclick();
+  assert.ok(box.card.innerHTML.includes('<b>two</b>')&&s.says(box.card)===s.t('str.offlineLead'));
+  assert.match(box.list.innerHTML,/<div class="strrow cur">[^]*twitch:two/);
+  await settle();
+  assert.equal(s.panels,1,'what scrolls is the element it was, so the list stays where the visitor has it');
+  assert.deepEqual([s.asked.length,s.polls],[1,1],'nothing is asked for, and the next question comes when it would have');
 });
 
 test("the match history says nothing of a failure while its days are still read", async () => {

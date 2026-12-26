@@ -9,20 +9,21 @@ export const unratedCustom = (m) => `EXISTS(SELECT 1 FROM custom_games c WHERE c
   AND c.source='custom' AND c.status='admitted' AND c.decided_at>=${CUSTOM_UNRATED_SINCE}
   AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=c.id))`;
 
-const pending = `SELECT m.id,m.mmr_pool FROM matches m
+// The matches waiting stand in mmr_queue, kept by triggers (migrations/0120_rows_read.sql), so the
+// search costs the same however many games there are. A match in the queue is only a likely one: every
+// condition is looked at here. CROSS JOIN keeps the queue first; by itself the planner may begin with the matches.
+const pending = `SELECT m.id,m.mmr_pool FROM mmr_queue q CROSS JOIN matches m ON m.id=q.match_id
   WHERE m.ranked=1 AND m.status='validated'
     AND NOT ${unratedCustom("m")}
     AND NOT EXISTS(SELECT 1 FROM mmr_settlements s WHERE s.match_id=m.id)
   ORDER BY m.finalized_at,m.id LIMIT 1`;
 
-// The immutable validated matches are the durable queue. A failed request never
-// loses work: the next receipt/read/registration drains it, oldest first.
-// Looking for an unrated match walks every validated match and nearly always finds none: on
-// the live site it read 12,800 rows a call, 60,000 calls a day, more rows than any other
-// statement. A match becomes unrated by a write to the matches, a rebuild or a hosted game,
-// and each of those moves the export revision. So a caller that reads on every request passes
-// seen, a holder that lives as long as its database binding, and the search is skipped while
-// the revision stands where the last search that found nothing left it. The holder is known to
+// The queue is durable. A failed request never loses work: the next
+// receipt/read/registration drains it, oldest first.
+// The search nearly always finds nothing. A match becomes unrated by a write to the matches, a
+// rebuild or a hosted game, and each of those moves the export revision. So a caller that reads on
+// every request passes seen, a holder that lives as long as its database binding, and the search is
+// skipped while the revision stands where the last search that found nothing left it. The holder is known to
 // one instance of the worker only, and is filled when the search ends: with together
 // (src/edge-cache.js) those who come meanwhile, here and in the other instances, wait for it instead
 // of searching too. Instances that begin at one moment each search: they would be longer agreeing
@@ -88,4 +89,14 @@ async function settleAll(db) {
   }
   // Large migrations are resumable; never serve a partly replayed leaderboard.
   if (await db.prepare(pending).first()) throw new ApiError(503, "mmr_catching_up");
+}
+
+// Once an hour all the matches are searched, as every search did before the queue. It should find
+// nothing; a match the triggers have missed is rated by it all the same, and the log says so.
+export async function refillQueue(db) {
+  const { results } = await db.prepare(`INSERT INTO mmr_queue(match_id) SELECT match_id FROM mmr_due
+    WHERE match_id NOT IN (SELECT match_id FROM mmr_queue) RETURNING match_id`).all();
+  if (!results.length) return;
+  console.error("w3ladder_mmr_queue_missed", results.length, results[0].match_id);
+  await settleMmr(db);
 }

@@ -110,3 +110,26 @@ test('seasons by number: 0, the test one, is all history validated before 1 Dece
   assert.equal((await call(f.env, '/admin/season-prizes', f.mod, { key: 'S1', places: [{ text: 'Winter' }], revision: 0 })).status, 200);
   assert.equal((await call(f.env, '/admin/season-prizes', f.mod, { key: 'S2', places: [], revision: 1 })).status, 400);
 });
+
+test('a season reads its own matches alone, by the moment of the result in either form it is written', async t => {
+  const { env } = await fixture(t), table = async no => { const { body } = await call(env, '/season/standings?season=' + no); return [body.matches, body.pendingMatches]; };
+  // The database writes a moment without the T, the W3Champions import with it.
+  const moments = { 0: ['2026-11-30 23:59:59', '2026-11-30T23:59:59.999Z'],
+    1: ['2026-12-01 00:00:00', '2026-12-01T00:00:00.000Z', '2027-02-28 20:59:59', '2027-02-28T20:59:59.999Z'], after: ['2027-02-28 21:00:00', '2027-02-28T21:00:00.000Z'] };
+  for (const [season, list] of Object.entries(moments)) for (const [i, at] of list.entries()) await completeMatch(env, `season-${season}-moment-${i}`, at);
+  assert.deepEqual([await table(0), await table(1)], [[2, 0], [4, 0]]);
+  // A match off the ranked maps is in no table, nor one whose lobby was hosted on another map.
+  env.db.exec("UPDATE matches SET map_name='Another map' WHERE id='season-1-moment-0'");
+  env.db.exec(`INSERT INTO bots(id,name,collector_id) VALUES('bot','Test bot','test');
+    INSERT INTO bot_games(id,bot_id,game_name,map_name,started_at,payload_hash,ladder_match_id)
+      VALUES('lobby','bot','Test game','Another map','2026-12-01T00:00:00.000Z','${'0'.repeat(64)}','season-1-moment-1')`);
+  assert.deepEqual(await table(1), [2, 0]);
+  env.db.exec("DELETE FROM mmr_events WHERE match_id='season-1-moment-2'; DELETE FROM mmr_settlements WHERE match_id='season-1-moment-2'");
+  assert.deepEqual(await table(1), [1, 1], 'a match without its rating is counted as one that waits');
+  const asked = [], prepare = env.DB.prepare;
+  env.DB.prepare = sql => { asked.push(sql); return prepare(sql); };
+  await table(1);
+  const plan = env.db.prepare('EXPLAIN QUERY PLAN ' + asked.find(sql => /eligible AS/.test(sql))).all().map(row => row.detail).join('\n');
+  assert.match(plan, /SEARCH m USING INDEX matches_rated \(mmr_pool=\? AND finalized_at>\? AND finalized_at<\?\)/);
+  assert.doesNotMatch(plan, /SCAN (m|h|e|r|p)\b/);
+});

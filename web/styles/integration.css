@@ -37,7 +37,8 @@
 .chwrap > .chatbox { min-width: 0; }
 .chside { display: flex; flex-direction: column; min-height: 0; max-height: 560px; overflow: hidden; padding: 0; }
 html.d2 .d2chat .chside { max-height: 520px; }
-.chside:empty { display: none; }
+/* Beside the chat it has a column of its own, and comes when the answer says who is here. */
+.chside[aria-busy=true] { display: none; }
 .chside-h { margin: 0; padding: 12px 14px; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
 .chside-h .num { color: var(--accent-ink, var(--ember)); }
 .chside-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1 1 auto; }
@@ -52,10 +53,18 @@ html.d2 .d2chat .chside { max-height: 520px; }
 .cfx:hover { opacity: 1; }
 @media (max-width: 900px) {
   .chwrap { grid-template-columns: 1fr; }
-  .chside { order: -1; max-height: none; }
-  .chside-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
-  .chside-list li { border: 0; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); }
-  .chside-n { flex: none; }
+  /* Above the chat it has one height from the first frame, for nobody and for sixty names: a line with their number and the
+     guests', and under it one row of names that goes sideways. In rows one under the other the names pushed the chat down
+     by 100-300 px when they came, and by a row more when somebody else did. */
+  .chside, .chside[aria-busy=true] { order: -1; display: grid; grid-template: 2.6rem 3.1rem / minmax(0, 1fr) auto; max-height: none; }
+  .chside-h { grid-area: 1 / 1; align-items: center; justify-content: flex-start; gap: 8px; padding-block: 0; }
+  .chside-g { grid-area: 1 / 2; display: flex; align-items: center; padding: 0 14px; border: 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  /* The row has room for the thin scrollbar that a mouse needs. */
+  .chside-list { grid-area: 2 / 1 / 3 / -1; display: flex; align-items: center; gap: 6px; padding: 0 28px 0 10px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 28px); mask-image: linear-gradient(to left, transparent, #000 28px); }
+  .chside-list li { flex: none; border: 0; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); }
+  /* With nobody signed in the guests stand in the row of the names, or it would be empty. */
+  .chside-list:empty + .chside-g { grid-area: 2 / 1 / 3 / -1; border: 0; }
 }
 
 /* Name effects granted by staff */
@@ -310,6 +319,7 @@ html.d2 .skinseg button:focus-visible { outline: 2px solid var(--ember); outline
 
 /* Streamers: pick one from the list; compact rows */
 .strstage { display: grid; }
+.strmore { display: contents; }
 .strlist { gap: 2px; align-content: start; }
 .strrow { grid-template-columns: minmax(0, 1fr) auto; padding: 0; }
 .strsel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; min-width: 0;
@@ -611,6 +621,16 @@ html.d2 .strcover:not(.strwait) .strcov-in { grid-template-columns: auto minmax(
 html.d2 .strcover:not(.strwait) .strava.big { width: 48px; height: 48px; }
 html.d2 .strcover:not(.strwait) .strcov-t b { font-size: 1.1rem; }
 html.d2 .strcover:not(.strwait) .strbtns { grid-column: 1 / -1; justify-self: stretch; justify-content: flex-start; }
+/* What an answer brings by itself is fitted into the box the stage is shown with (web/modules/40-streams-02.js): a card may
+   stand in the player's box, and the low one has one height whatever it says, for all that it may come to say lies in its
+   place unseen. */
+.strhigh > .strcover { aspect-ratio: 16 / 9; }
+html.d2 .strhigh > .strcover:not(.strwait) .strcov-in { align-content: center; }
+.strsay { display: grid; }
+.strsay > * { grid-area: 1 / 1; }
+.strsay > [aria-hidden] { visibility: hidden; }
+.strsay > .strlive { line-height: 1.4; }
+.strbtns { min-height: 40px; }
 html.d2 .d2home #h-streams .strlist { max-height: 156px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 html.d2 .d2home #h-streams .strsel { padding: 5px 8px; gap: 8px; }
 html.d2 .d2home #h-streams .strava { width: 30px; height: 30px; font-size: 1rem; }
@@ -694,6 +714,10 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .tocome, .tocome > i { font-style: normal; }
 .tocome { font-size: .75em; line-height: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .tocome > i { font-size: 1.3333em; visibility: hidden; }
+/* A number in a place as wide as the widest there can be (data-widest), which lies under it unseen and takes no height.
+   A faint bar in it stands in a span: as a part of the grid itself it would have no height. */
+[data-widest] { display: inline-grid; }
+[data-widest]::after { content: attr(data-widest); display: block; height: 0; overflow: hidden; visibility: hidden; }
 /* A chart: its own frame without the numbers of the axis, the loading sign over it. */
 .chartsoon { position: relative; }
 .chartsoon .chart text[text-anchor=end] { visibility: hidden; }
@@ -1256,13 +1280,12 @@ html.d2.new-design:not(.new-design-load-error) .hero.d2hero::before { background
    other page): the title over the background, shown on a phone as soon as the styles are here, where the code
    then draws them. Before, a phone showed an empty page until the data and the code, 430 KB, had arrived and run.
    Not shown wider than a phone: there the header and the columns put the title elsewhere, and the page is fast.
-   The header is given the height the code makes it on a phone, so that the title does not move when it does. */
+   On a phone the header has from the start the height the code makes it (the next rule), so the title does not move. */
 html.d2 .hero.d2hero[data-shell] { display: none; }
 @media (max-width: 600px) {
   html.d2:not(.new-design):not(.no-home-shell) .hero.d2hero[data-shell] { display: block; }
-  html.d2:not(.new-design):not(.no-home-shell) body:has(#app > [data-shell]) header.top { min-height: 61px; box-sizing: border-box; }
 }
-/* Phones: the header is exactly 61 px once drawn too. At 60.8 px the drawn hero's picture came 0.2 px higher
+/* Phones: the header is exactly 61 px, drawn or not. At 60.8 px the drawn hero's picture came 0.2 px higher
    than the carried copy's, a few pixels larger, and became a new LCP after the code ran (6 s on PageSpeed). */
 @media (max-width: 760px) {
   html.d2:not(.new-design) header.top { height: 61px; min-height: 61px; box-sizing: border-box; }
@@ -1277,32 +1300,36 @@ html.d2 .hero.d2hero[data-shell] { display: none; }
 /* On computer screens under 1920 px the classic design is drawn smaller (style-d2-3.css, --z), and 100vh with it:
    since that scale came, on 26 November 2026, the footer of an empty page stood at 576 px of a 1366x768 window and
    the scroll bar came with the data again (0.8 on /ladder, /matches and /stats, 0.26 on /forum). A full window there,
-   100vh / --z, would make every page that fits its window scroll by the footer's height. So:
-   - the scroll bar has its place at all times. It is asked for on body: held on html, it is taken out of 100vw
-     (Edge 159), which the scale is counted from, and the page is drawn at 0.792 in place of 0.8 at 1536 px;
-   - the footer is not shown under a page that still waits for its data. The data threw a footer already shown far
-     down, and a shift counts all that moved by the longest way: up to 0.56 was left with the bar alone. It is an
-     animation of one held value only for the sake of its end: after a failed request a box can say "loading" for
-     ever (the ladder's season does), and the footer comes 20 s later all the same. It moves nothing, so it must not
-     end with the animations that the "less motion" setting switches off (style-appearance.css), should that setting
-     of the new design ever reach this one: !important.
-   A page that waits says so with loadingBox(), or with aria-busy on a block that is still empty: one that is read
-   anew (the players' search) keeps what it shows meanwhile, and the footer under it with it. The chat waits on its
-   own, in a box of a set height. */
+   100vh / --z, would make every page that fits its window scroll by the footer's height. So the scroll bar has its
+   place at all times there. It is asked for on body: held on html, it is taken out of 100vw (Edge 159), which the scale
+   is counted from, and the page is drawn at 0.792 in place of 0.8 at 1536 px. */
 @supports (zoom: calc(100vw / 2560px)) {
   @media (min-width: 1200px) and (max-width: 1919.98px) {
     html.d2:not(.new-design) body { overflow-y: scroll; }
-    html.d2:not(.new-design) #app:is(:empty, :has(> [data-shell], .loading:not(.chat *), [aria-busy=true]:empty)) + footer { animation: footer-waits 20s !important; }
   }
 }
+/* The footer is not shown under a page that still waits for its data. The data threw a footer already shown far down,
+   and a shift counts all that moved by the longest way: up to 0.56 was left on those screens with the bar alone.
+   Everywhere else it is below the window, but only until the visitor scrolls, and a page drawn a second time leaves
+   them where they are: at the end of /stats on a phone the footer went when the numbers came (0.20).
+   It is an animation of one held value only for the sake of its end: should a page say for ever that it waits, the
+   footer comes 20 s later all the same. It moves nothing, so it must not end with the animations that the new design's
+   "less motion" setting switches off (style-appearance.css): !important.
+   A page that waits says so with loadingBox(), or with aria-busy on a block that is still empty: one that is read
+   anew (the players' search) keeps what it shows meanwhile, and the footer under it with it. The footer comes with
+   its mark (web/index.html), and the code takes it off and puts it back (markWaits() in web/modules/99-boot-00.js).
+   Not a :has() here: after every small change in the page the browser looked through all of it. */
+html.d2 footer[data-waits] { animation: footer-waits 20s !important; }
 @keyframes footer-waits { from, to { visibility: hidden; } }
 .d2brand { display: inline-block; text-align: center; }
 
 html.d2 .d2hero h1.d2title { margin-top: .25em; }
 .d2title .d2t1, .d2title .d2t2 { display: block; white-space: nowrap; }
 
-/* Ladder: the league rewards at the top, beside the title, all eight cards in one tight row */
-.lhead { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 24px; align-items: start; }
+/* Ladder: the league rewards at the top, beside the title. Each has a half, as the season's two cards below (.scols, the
+   same gap). They never get what the text beside them leaves: its letters are a few px wider or narrower until the main
+   font is here, and at 1350 px that was a card more or less in the row (docs/performance.md, section 1). */
+.lhead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(14px, 1vw, 24px); align-items: start; }
 .lhead > header { min-width: 0; }
 .lhead .league-rewards { margin: 0 !important; }
 .lhead .league-rewards summary { padding: 8px 12px !important; }
@@ -1313,6 +1340,13 @@ html.d2 .d2hero h1.d2title { margin-top: .25em; }
 .lhead .league-rewards-grid article span:not(.mmr-league-icon) { font-size: 9.5px !important; }
 .lhead .league-rewards-grid article small { display: none; }
 @media (max-width: 1100px) { .lhead { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1101px) { html:not(.new-design) .lhead > header p { text-wrap: balance; } }
+/* Wide windows whose half is too narrow for all eight cards in one row (958 px, and some to spare) and whose place is
+   not. The title is the taller of the two there: its text has two lines, needed or not, and the tables stay put. */
+@media (min-width: 1960px) and (max-width: 2520px) {
+  html:not(.new-design) .lhead { grid-template-columns: minmax(0, 1fr) minmax(970px, 1fr); }
+  html:not(.new-design) .lhead > header p { min-height: 2lh; }
+}
 @media (max-width: 700px) { .lhead .league-rewards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 
 /* Home hero: the title and text only, now that the season and races blocks are gone */
@@ -1349,11 +1383,6 @@ html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr); }
 html.d2 .brandrow #lang { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; }
 html.d2 .brandrow #lang img { display: block; border-radius: 50%; box-shadow: 0 0 0 1px var(--ember); background: var(--ember-soft); padding: 0; }
 
-/* Home hero: the three figures sit close together under the buttons, not across the whole width */
-html.d2 .d2hero .facts { display: flex; grid-template-columns: none; width: fit-content; max-width: 100%; gap: 0; flex-wrap: wrap; }
-html.d2 .d2hero .facts div { padding-right: 28px; }
-html.d2 .d2hero .facts div:not(:first-child) { padding-left: 28px; }
-html.d2 .d2hero .facts div:last-child { padding-right: 0; }
 /* Home: the streamers in the hero, to the right of the title */
 html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, clamp(340px, 24%, 640px)); }
 .d2hero .d2streams { min-width: 0; align-self: center; }
@@ -1362,6 +1391,11 @@ html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, clamp(34
 /* Ladder season: W3Champions on the left half, W3Battle on the right, each with its places 1-3 stacked */
 .scols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: clamp(14px, 1vw, 24px); align-items: start; }
 .scol { display: grid; gap: 14px; min-width: 0; }
+/* On a phone and a tablet one ladder stands under the other, and the table of the first pushed the second out of the
+   window when it came. So the second is not shown before (its place is kept). The new design shows one of them only, and
+   it may be the second. A mark set by the code (seasonView()), not .scol:has(.loading): nearly all of the page is in
+   the two, and the browser would look through them after every small change. */
+@media (max-width: 900px) { html.d2:not(.new-design) .scols[data-waits] > .scol + .scol { visibility: hidden; } }
 .prizes.vert { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
 
 /* Home: the title at the very top, left aligned; a shorter streamers panel; the chat fills the rest of the screen */
@@ -1385,12 +1419,21 @@ html.d2 .d2hero .d2intro > p.lead { margin-top: auto; }
 /* The streamers panel is as high as its content, at the top of the hero. */
 .d2hero .d2streams { align-self: start; display: flex; flex-direction: column; min-height: 0; }
 .d2hero .strpanel { flex: none; height: auto; min-height: 0; overflow-y: auto; }
+/* The words under the list have one line on some phones and two on others, by the language and the font, and one less when
+   the main font takes its stand-in's place. There is room for two wherever they can have two. */
+@media (max-width: 550px) { .d2hero .strjoin { min-height: 2lh; } }
 /* Computer screens: the hero is 540 px high (it was 770: the background ran far below its content). The
    streamers panel scrolls inside the hero's height rather than make it grow when its list arrives, which would
-   push the page down after it was shown (wrap padding 8 + 28 px). */
+   push the page down after it was shown (wrap padding 8 + 28 px, of which the panel may take 12: six streamers
+   with a live one are 505-513 px high).
+   What scrolls is the list and the line under it (.strmore, up to the panel's edges), not the stream's picture. The
+   picture's 16:9 box is lower when a scroll bar makes it narrower: with the whole panel scrolling everything fitted
+   beside the bar, the bar went, and was needed again - at every layout of the panel. */
 @media (min-width: 1001px) {
   html.d2 .d2hero .wrap { min-height: 540px; }
-  html.d2 .d2hero .strpanel { max-height: 504px; }
+  html.d2:not(.new-design) .d2hero .strpanel { display: flex; flex-direction: column; max-height: 516px; margin-bottom: -12px; overflow: hidden; }
+  html.d2:not(.new-design) .d2hero .strstage { flex: none; }
+  html.d2:not(.new-design) .d2hero .strmore { display: grid; gap: inherit; overflow-y: auto; margin: 0 -14px -14px 0; padding: 0 14px 14px 0; }
 }
 /* Home: only 10px between the hero's lower edge and the chat */
 html.d2 .d2home { padding-top: 10px !important; row-gap: 0 !important; }
@@ -1613,10 +1656,21 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 /* Auras take a quarter of the width, ultimates three quarters */
 @media (min-width: 701px) { .labstats .labsubs { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); } }
 
-/* The home figures: right under the buttons, in the middle */
-html.d2 .d2hero .d2intro > .facts { margin-top: 28px; margin-bottom: auto; align-self: center; justify-content: center; text-align: center; }
-/* Computer screens: the text and the four figures share one width (600 px). Each figure is its own width plus an
-   equal share of the room left, centred in it, so every separator stands midway between its two neighbours. */
+/* The home figures: right under the buttons, in the middle, all four in one row of 600 px, the width of the text on
+   computer screens. Each figure is its own width plus an equal share of the room left, centred in it, so every separator
+   stands midway between its two neighbours. */
+html.d2 .d2hero .d2intro > .facts { display: flex; flex-wrap: nowrap; width: min(100%, 600px); margin-top: 28px; margin-bottom: auto; align-self: center; text-align: center; }
+html.d2 .d2hero .d2intro > .facts > div { flex: 1 1 auto; margin: 0; padding-inline: 0; }
+html.d2 .d2hero .d2intro > .facts > div:nth-child(2) { border-right: 1px solid var(--line); }
+/* Where the row does not fit they stand two by two. They were as wide as their words and numbers asked, and on a narrow
+   window took two rows, three or four, by the language and the numbers, and one more when the numbers came. */
+@media (max-width: 600px) {
+  html.d2 .d2hero .d2intro > .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; width: min(100%, 400px); }
+  html.d2 .d2hero .d2intro > .facts > div:nth-child(2) { border-right: 0; }
+}
+/* The words of the longest languages have one line here as well, in the main font and in its stand-in. */
+@media (max-width: 380px) { html.d2 .d2hero .d2intro > .facts span { letter-spacing: 0; } }
+@media (max-width: 340px) { html.d2 .d2hero .d2intro > .facts span { font-size: .82rem; } }
 @media (min-width: 1001px) {
   /* The whole column (title, text, buttons, figures) stands at the left of the hero, centred within itself. */
   html.d2 .d2hero .d2intro { align-items: flex-start; }
@@ -1624,8 +1678,6 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; margin-bottom: auto; align
   html.d2 .d2hero .d2intro > :is(.d2brand, .cta) { width: min(100%, 600px); }
   html.d2 .d2hero .d2intro > .cta { justify-content: center; }
   html.d2 .d2hero .d2intro > p.lead { width: min(100%, 600px); max-width: none; }
-  html.d2 .d2hero .d2intro > .facts { display: flex; flex-wrap: nowrap; width: min(100%, 600px); gap: 0; }
-  html.d2 .d2hero .d2intro > .facts > div, html.d2 .d2hero .d2intro > .facts > div:not(:first-child), html.d2 .d2hero .d2intro > .facts > div:last-child { flex: 1 1 auto; margin: 0; padding-inline: 0; text-align: center; }
 }
 
 .profile-owner-label{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:5px 9px;border:1px solid #b99043;border-radius:5px;background:linear-gradient(135deg,#4b3521,#231b14);color:#ffe2a0;font:700 12px/1.2 system-ui;letter-spacing:.04em;box-shadow:0 0 12px #d8a84930;text-shadow:0 0 8px #d8a84955}.profile-owner-label>span{font-size:18px;color:#ffcf64}
@@ -2633,8 +2685,6 @@ html.d2.new-design[data-page=ladder] .sbtn { border-radius:var(--preview-radius)
  html.d2.new-design[data-page=ladder] :is(.lt,.stable) tr.mine { background:color-mix(in srgb,var(--preview-accent) 10%,transparent); }
  html.d2.new-design[data-page=ladder] :is(.lt,.stable) .who { flex-wrap:wrap; }
  html.d2.new-design[data-page=ladder] :is(.lt,.stable) .who b { max-width:100%; }
- html.d2.new-design[data-page=ladder] :is(.lt,.stable) .fav { display:flex; flex-wrap:wrap; gap:4px; max-width:100%; }
- html.d2.new-design[data-page=ladder] :is(.lt,.stable) .fv { display:inline-flex; gap:2px; min-width:0; }
  html.d2.new-design[data-page=ladder] :is(.lt,.stable) .wrbar { display:none; }
  html.d2.new-design[data-page=ladder] .league-rewards summary { padding:14px; gap:6px; }
  html.d2.new-design[data-page=ladder] .lhead .league-rewards[open] .league-rewards-grid { grid-template-columns:repeat(4,minmax(0,1fr))!important; padding:0 10px 10px!important; gap:6px!important; }
@@ -2655,7 +2705,7 @@ html.d2.new-design[data-page=ladder] #sbody:empty { display:none; }
 .season-leader:hover { border-color:var(--podium-color); text-decoration:none; }
 .season-leader-place { display:flex; align-items:center; gap:10px; color:var(--podium-color); font:750 11px/1.4 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.06em; }
 .season-leader-name { display:flex; align-items:center; gap:10px; min-width:0; }
-.season-leader-name > b { min-width:0; overflow-wrap:anywhere; font:750 16px/1.4 system-ui,sans-serif; }
+.season-leader-name > b { min-width:0; min-height:1.51em; overflow-wrap:anywhere; font:750 16px/1.4 system-ui,sans-serif; }
 .season-leader-score { display:flex; align-items:baseline; gap:8px; }
 .season-leader-score b { color:var(--podium-color); font:800 35px/1 var(--f-body); }
 .season-leader-score > span,.season-leader-stats { color:var(--preview-muted,#9da3b8); font:11px/1.6 system-ui,sans-serif; }
@@ -2668,6 +2718,9 @@ html.d2.new-design[data-page=ladder] #sbody:empty { display:none; }
  .season-leader-score { grid-column:2; grid-row:1/span 2; align-self:center; flex-direction:column; gap:4px; }
  .season-leader-stats,.season-leader-reward { grid-column:1/-1; }
 }
+/* Three cards in a row this narrow break a name of eight letters in two, and the line of the games too, in most languages
+   and with some numbers: both lines are kept for either beforehand. */
+@media(min-width:761px) and (max-width:920px) { .season-leader-name { min-height:45px; } .season-leader-stats { min-height:3.2em; } }
 
 /* Race knowledge base and statistics. Sprite and artwork dimensions stay native. */
 html.d2.new-design .lab:is(.lab-races,.labstats) { --lab-gold:var(--preview-accent); --lab-panel:var(--preview-card); font-family:system-ui,sans-serif; }

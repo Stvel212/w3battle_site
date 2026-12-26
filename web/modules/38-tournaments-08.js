@@ -32,7 +32,7 @@ function tteamMember(x, tm, i, m) {
 function tteamBind(x, host) {
   const err = host.querySelector("[data-tmerr]"), run = async (body) => {
     try {
-      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "info");
+      await tact(x, "action", body, "info");
     } catch (e) {
       err && (err.textContent = TERR(e));
     }
@@ -46,17 +46,21 @@ function tdLine(e) {
   if (e.k === "msg") return `<b>${esc(e.who)}</b>: ${esc(e.text)}`;
   return t("tour.team.log." + e.k, { who: esc(e.who || ""), v: e.v, team: esc(e.team || ""), n: e.n, of: e.of, bt: esc(e.bt || ""), list: esc((e.list || []).map((s, i) => `${i + 1}. ${s}`).join(", ")), auto: e.auto ? " " + t("tour.team.log.auto") : "" });
 }
+// What a captain does in the room, which is then drawn again in its place; left meanwhile, it is as with tact().
 async function tdSend(body, err) {
+  const here = pageHere(), id = TD.x.id;
   try {
-    await TAPI("team", Object.assign({ id: TD.x.id }, body)), await tdFetch();
+    await TAPI("team", { id, ...body });
+    here() ? await tdFetch() : body.op !== "say" && tback(id, "info", here);
   } catch (e) {
-    err.textContent = TERR(e);
+    here() ? err.textContent = TERR(e) : adminToast(TERR(e));
   }
 }
 async function tdFetch() {
   TD.last = Date.now();
-  const y = await TAPI("get?id=" + TD.x.id);
-  if (!y.team) return;
+  const id = TD.x.id, y = await TAPI("get?id=" + id);
+  // The room of another tournament may have been opened before this answer: it is not drawn over.
+  if (!y.team || TD.x.id !== id) return;
   TD.x = y, TD.off = y.team.now - Date.now(), tdDraw();
 }
 function tdDraw() {
@@ -86,7 +90,7 @@ function tdDraw() {
   $("#tdmain").querySelectorAll("[data-ready]").forEach((b) => b.onclick = () => tdSend({ op: "ready", value: b.dataset.ready === "1", ...(b.dataset.rteam !== undefined ? { team: +b.dataset.rteam } : {}) }, err));
   $("#tdmain").querySelectorAll("[data-resign]").forEach((b) => b.onclick = () => {
     if (b.dataset.sure !== "1") return void (b.dataset.sure = "1", b.textContent = t("adm.sure") + " " + b.textContent);
-    tdSend({ op: "resign" }, err).then(() => tgo(TD.x.id, "info"));
+    tact(x, "team", { op: "resign" }, "info").catch((e) => { err.textContent = TERR(e); });
   });
   $("#tdmain").querySelectorAll("[data-roll]").forEach((b) => b.onclick = () => tdSend({ op: "roll" }, err));
   $("#tdmain").querySelectorAll("[data-dpick]").forEach((b) => b.onclick = () => tdSend({ op: "draftpick", bt: b.dataset.dpick }, err));
@@ -113,7 +117,6 @@ function tourTeam(x, box) {
   if (!host || !x.team) return;
   const T = x.team, live = ["registration", "upcoming", "running"].includes(x.status), sec = document.createElement("section");
   sec.className = "panel tbox tteams";
-  const reg0 = x.regEnd ? `<p class="small ${tourRegOpen(x) ? "" : "muted"}">${tourRegOpen(x) ? t("tour.team.regClosesIn") + ": " + tcd(x.regEnd) + " (" + tdate(x.regEnd) + ")" : t("tour.team.regOver", { d: tdate(x.regEnd) })}</p>` : "";
   const cards = T.teams.map((tm, i) => {
     const mine = T.capIdx === i || T.myTeam === i;
     return `<div class="tteam${mine ? " mine" : ""}"><h4>${esc(tm.name)}${mine ? ` <span class="pill ok">${t("tour.team.yours")}</span>` : ""} <span class="muted small">${tm.members.length}/3</span></h4>
@@ -161,7 +164,7 @@ function tourTeamManage(x, box) {
   box.insertBefore(sec, box.querySelector("#tform"));
   const err = sec.querySelector(".terr"), run = async (body) => {
     try {
-      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "manage");
+      await tact(x, "action", body, "manage");
     } catch (e) {
       err && (err.textContent = TERR(e));
     }
@@ -198,7 +201,7 @@ function tourTeamAssign(x, box) {
   box.insertBefore(sec, box.querySelector("#tform"));
   const err = sec.querySelector(".terr"), run = async (body) => {
     try {
-      await TAPI("action", Object.assign({ id: x.id }, body)), tgo(x.id, "manage");
+      await tact(x, "action", body, "manage");
     } catch (e) {
       err.textContent = TERR(e);
     }
@@ -223,7 +226,7 @@ function tourTeamPretty(x) {
     return `<div class="tgg-t${win ? " win" : place ? " p" + place : ""}${T.myTeam === idx ? " me" : ""}"><i class="tpp">${win ? tourIco("trophy") : place || "·"}</i><div class="tpw"><b>${esc(T.teams[idx].name)}</b><span>${rep ? tdot(rep) + playerLabel(rep) : `<em>${t("tour.team.noRep")}</em>`}</span></div></div>`;
   };
   return `<div class="tpbar"><span class="track big"><i style="width:${Math.round(done / all.length * 100)}%"></i></span><span class="muted small">${t("tour.team.gamesPlayed", { a: done, b: all.length })}</span></div>
-    <div class="tgg" style="--tgg-n:${all.length}">${all.map(({ m, tour }, gi) => `<section class="tgg-c${m.done ? " done" : ""}"><header><b>${t("tour.team.gameCol", { n: gi + 1 })}</b><span>${T.sched.length > 1 ? t("tour.team.tourN", { n: tour }) + (m.game ? " · " : "") : ""}${m.game ? tgame(m.game) : ""}</span></header>${m.teams.map((idx, j) => cell(m, idx, j)).join("")}<footer>${m.done ? t("tour.team.finished") : t("tour.pending")}</footer></section>`).join("")}</div>`;
+    <div class="tgg" style="--tgg-n:${all.length}">${all.map(({ m, tour }, gi) => `<section class="tgg-c${m.done ? " done" : ""}"><header><b>${t("tour.team.gameCol", { n: gi + 1 })}</b><span>${T.sched.length > 1 ? t("tour.team.tourN", { n: tour }) + (m.game ? " · " : "") : ""}${tgame(m.game, m.matchId)}</span></header>${m.teams.map((idx, j) => cell(m, idx, j)).join("")}<footer>${m.done ? t("tour.team.finished") : t("tour.pending")}</footer></section>`).join("")}</div>`;
 }
 const tourTeamFrozen = (x) => x.team.teams.length === x.team.count && x.team.teams.every((tm) => tm.members.length === 3);
 function tourTeamBracket(x, box) {
@@ -233,7 +236,7 @@ function tourTeamBracket(x, box) {
   const bar = allowed ? `<div class="tbbar"><span class="muted small">${edit ? t("tour.team.editOn") : t("tour.team.editOff")}</span><button type="button" class="btn ${edit ? "primary" : "ghost2"} sm" data-tbedit>${edit ? t("tour.team.editDone") : t("tour.team.edit")}</button></div>` : "";
   const bindBar = () => {
     const b = box.querySelector("[data-tbedit]");
-    b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourTeamBracket(x, box)));
+    b && (b.onclick = () => (TBV.edit = edit ? 0 : x.id, tourTeamBracket(x, box), gameLinks()));
   };
   if (!edit) return box.innerHTML = bar + tourTeamPretty(x), void bindBar();
   // One list of matches of four slots each; the number of matches a team plays is only a limit.
@@ -246,7 +249,7 @@ function tourTeamBracket(x, box) {
   const canRep = (idx) => (manage || myCap === idx) && x.status !== "finished";
   const gno = new Map(T.sched.flatMap((r) => r.matches).map((m, i) => [m.id, i + 1]));
   const rounds = T.sched.map((r) => `<section class="tcol">${T.sched.length > 1 ? `<h3>${t("tour.team.tourN", { n: r.n })}</h3>` : ""}
-    ${r.matches.map((m) => `<article class="tlob${m.done ? " done" : ""}" data-mt="${m.id}"><header><b>${t("tour.team.gameCol", { n: gno.get(m.id) })}</b>${tgame(m.game)}${m.done ? '<span class="tok">✓</span>' : `<span class="muted small">${t("tour.pending")}</span>`}</header>
+    ${r.matches.map((m) => `<article class="tlob${m.done ? " done" : ""}" data-mt="${m.id}"><header><b>${t("tour.team.gameCol", { n: gno.get(m.id) })}</b>${tgame(m.game, m.matchId)}${m.done ? '<span class="tok">✓</span>' : `<span class="muted small">${t("tour.pending")}</span>`}</header>
       <ol>${m.teams.map((idx, j) => { const tm = T.teams[idx], rep = m.reps[j], place = rep && m.places ? m.places[rep] : null;
         return `<li>${place ? `<i class="tplc p${place}">${place}</i>` : '<i class="tplc">·</i>'}<b>${esc(tm.name)}</b> ${!m.done && canRep(idx) ? `<select data-rep="${m.id}" data-team="${idx}"><option value="">—</option>${tm.members.filter((b) => tlc(rep) === tlc(b) || !busy.has(tlc(b))).map((b) => `<option value="${esc(b)}"${tlc(rep) === tlc(b) ? " selected" : ""}>${esc(tdName(b))}</option>`).join("")}</select>` : rep ? `<span>${tdot(rep)}${tname(rep)}</span>` : `<span class="muted small">${t("tour.team.noRep")}</span>`}</li>`; }).join("")}</ol>
       ${manage && x.status !== "cancelled" ? `<div class="tpwin"><span class="muted small">${t("tour.team.winner")}:</span>${m.teams.map((idx) => `<button type="button" class="btn ${m.winner === idx ? "primary" : "ghost2"} sm" data-win="${m.id}" data-wt="${idx}" title="${esc(t(m.winner === idx ? "tour.team.winnerClear" : "tour.team.winnerSet"))}">${tourIco("trophy")} ${esc(T.teams[idx].name)}</button>`).join("")}</div>` : ""}${manage && x.status === "running" ? `<button type="button" class="linkbtn" data-res="${m.id}">${m.done ? t("tour.editResult") : t("tour.enterResult")}</button>` : ""}</article>`).join("")}</section>`).join("");
@@ -254,7 +257,7 @@ function tourTeamBracket(x, box) {
   bindBar();
   const send = async (path, body, errEl) => {
     try {
-      await TAPI(path, Object.assign({ id: x.id }, body)), tgo(x.id, "bracket");
+      await tact(x, path, body, "bracket");
     } catch (e) {
       (errEl || $("#tserr") || $("#tgerr")) && ((errEl || $("#tserr") || $("#tgerr")).textContent = TERR(e));
     }
@@ -280,7 +283,7 @@ function tourTeamManual(x, quota, k, host) {
     host.querySelector("[data-addrow]").onclick = () => (rows.push([]), draw());
     host.querySelector("[data-savegrid]").onclick = async () => {
       try {
-        await TAPI("action", { id: x.id, action: "schedule", mode: "manual", rounds: [rows.map((m) => m.filter((v) => v !== undefined && v !== null)).filter((m) => m.length)] }), tgo(x.id, "bracket");
+        await tact(x, "action", { action: "schedule", mode: "manual", rounds: [rows.map((m) => m.filter((v) => v !== undefined && v !== null)).filter((m) => m.length)] }, "bracket");
       } catch (e) {
         $("#tgmerr").textContent = TERR(e);
       }
@@ -298,7 +301,7 @@ function tourTeamResult(x, id, card) {
     <div class="tresa"><span class="terr" role="alert"></span>${m.done ? `<button type="button" class="linkbtn danger" data-clear>${t("tour.clearResult")}</button>` : ""}<button type="button" class="btn ghost2 sm" data-cancel>${t("forum.cancel")}</button><button type="button" class="btn primary sm" data-save>${t("adm.save")}</button></div>`, card.appendChild(f);
   const err = f.querySelector(".terr"), send = async (body) => {
     try {
-      await TAPI("result", Object.assign({ id: x.id, lobby: id }, body)), tgo(x.id, "bracket");
+      await tact(x, "result", { lobby: id, ...body }, "bracket");
     } catch (e) {
       err.textContent = TERR(e);
     }

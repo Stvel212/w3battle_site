@@ -938,7 +938,8 @@
       "vsRace": "against the race's {wr} in {n} games",
       "few": "Fewer than {n} games: too few to tell.",
       "recent": "Latest games",
-      "none": "No recorded games with these bonuses yet."
+      "none": "No recorded games with these bonuses yet.",
+      "soon": "These games are still being counted. The numbers will be here in a few minutes."
     },
     "useful": {
       "btn": "Useful",

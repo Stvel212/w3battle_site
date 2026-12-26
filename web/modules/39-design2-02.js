@@ -17,27 +17,34 @@ function langSet(code, again) {
     if(code===lang&&!again){store.set('lang',code);return;}
     // The language's phrases first; without them the change goes on in English.
     if(!again&&typeof languagePack==='function')await languagePack(code).catch(()=>false);
-    const path=location.pathname,scroll={x:scrollX,y:scrollY},height=app.style.minHeight;
+    const path=location.pathname;
     // What the visitor has typed or chosen is put back into the page drawn anew. A field that is switched off holds none of
     // that: the version of the statistics, whose games are still on their way, was put back as its "…" over the filled list.
     const drafts=Array.from(app.querySelectorAll('input,textarea,select')).filter(el=>(el.id||el.name)&&!el.disabled).map(el=>({id:el.id,name:el.name,form:Array.from(app.querySelectorAll('form')).indexOf(el.form),value:el.value,checked:el.checked,files:el.type==='file'?el.files:null}));
     route.captureLanguageState?.();
-    app.style.minHeight=app.offsetHeight+'px';
+    // The page stays where the visitor has it, the game taken out of it for the drawing as well (web/modules/99-boot-00.js).
+    holdPage();
     const game=app.querySelector('#newyear-drop'),holder=game?document.createElement('div'):null;
     const update=async()=>{
       if(holder){holder.hidden=true;document.body.append(holder);holder.append(game);}
-      lang=code;again||store.set('lang',lang);shell();
-      await route({preserveScroll:true});
+      // The page asked for its data a moment ago: its drawing for a pack that came late is given the same answers (web/game-context.js).
+      lang=code;again?startAnswers.give(true):store.set('lang',lang);shell();
+      // What was typed is put back below: a page the visitor has used is still one when it is drawn anew (web/modules/99-boot-00.js).
+      const used=route.touched===route.generation,drawn=route({preserveScroll:true});
+      if(used)route.touched=route.generation;
+      await drawn;
       if(game&&location.pathname===path){const home=app.querySelector('.d2home');if(home){let chat=home.querySelector('.d2chat');while(chat&&chat.parentElement!==home)chat=chat.parentElement;home.insertBefore(game,chat||null);}}
       if(location.pathname===path){
         for(const d of drafts){
           const el=d.id?document.getElementById(d.id):Array.from(app.querySelectorAll('form'))[d.form]?.elements.namedItem(d.name);
           if(!el||!app.contains(el)||el.type==='hidden')continue;
           if(el.type==='file'){if(d.files?.length){el.files=d.files;el.dispatchEvent(new Event('change',{bubbles:true}));}continue;}
+          // For a pack that came late, while the page opens: a field that stands as it did gets no event. The list of members
+          // was asked for again by one.
+          if(again&&el.value===d.value&&el.checked===d.checked)continue;
           el.value=d.value;if(typeof d.checked==='boolean')el.checked=d.checked;
           el.dispatchEvent(new Event('input',{bubbles:true}));
         }
-        window.scrollTo({left:scroll.x,top:scroll.y,behavior:'instant'});
       }
     };
     document.documentElement.classList.add('language-updating');
@@ -50,7 +57,6 @@ function langSet(code, again) {
       }else await update();
     }finally{
       holder?.remove();
-      app.style.minHeight=height;
       document.documentElement.classList.remove('language-updating');
     }
   });

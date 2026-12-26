@@ -1,6 +1,10 @@
 import { execute, DEFAULT_GAME } from './web-common.js';
+import { forget, shared } from './edge-cache.js';
 
 const CACHE_MS = 90000;
+// The last answer stays in use this long while a newer one is being asked for or cannot be had. Streams last for hours,
+// so what was true some minutes ago is nearly always true still; when it is older, the site says that it does not know.
+const KEEP_MS = 600000;
 const channelName = value => typeof value === 'string' && /^[a-z0-9_]{1,60}$/i.test(value) ? value.toLowerCase() : null;
 const label = (value, max) => typeof value === 'string' ? value.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, max) : '';
 const titleMatches = title => /surv(?:ival)?[\s_-]*chaos|сурв|сурвайвал|\bscr\b|survchaos/i.test(title);
@@ -115,14 +119,31 @@ async function previewStatus(ctx, base) {
   return { streams: all, twitch: false, source: 'preview', unknown: all.some(s => s.unknown), checkedAt: ctx.now };
 }
 
+// The channels alone, when nothing is known of their streams.
+const directory = list => ({ streams: list.map(s => ({ ...s, live: false, unknown: true })),
+  twitch: false, source: 'directory', unknown: true });
+
+// What the home page is drawn with (src/web-page.js), as text: the streamers and what was last learned of them, however
+// long ago, with the moment it was learned. Twitch is never asked for it and nothing is written, so a page never waits for
+// either: two rows are read, once in half a minute for all the visitors of a data centre.
+const pageKey = game => '/streams/known?game=' + game;
+export const streamsForPage = (db, game, ctx) => shared(pageKey(game), 30, async () => {
+  const row = await db.prepare(`SELECT l.data AS list,l.revision,s.data AS said,s.list_revision FROM web_stream_lists l
+    LEFT JOIN web_stream_status s ON s.game_id=l.game_id WHERE l.game_id=?`).bind(game).first();
+  // What was learned of an older list is not true of this one.
+  return row?.said && row.list_revision === row.revision ? row.said : JSON.stringify(directory(row ? JSON.parse(row.list) : []));
+}, ctx);
+export const forgetStreamsForPage = game => forget(pageKey(game));
+
 export async function streamStatus(ctx, row) {
-  const fallback = { streams: row.data.map(s => ({ ...s, live: false, unknown: true })),
-    twitch: false, source: 'directory', unknown: true };
+  const fallback = directory(row.data);
   const keys = !!(ctx.env.TWITCH_CLIENT_ID && ctx.env.TWITCH_CLIENT_SECRET);
   if (!keys && !row.data.some(s => s.platform === 'twitch')) return fallback;
   const cached = await ctx.db.prepare('SELECT * FROM web_stream_status WHERE game_id=?').bind(ctx.game).first();
-  if (cached?.list_revision === row.revision && cached.data && cached.checked_at > ctx.now - CACHE_MS)
-    return JSON.parse(cached.data);
+  const last = cached?.list_revision === row.revision && cached.data ? JSON.parse(cached.data) : null;
+  if (last && cached.checked_at > ctx.now - CACHE_MS) return last;
+  // Its age is that of what it says: after a failure the same answer is stored again with a new checked_at.
+  const known = last && last.source !== fallback.source && last.checkedAt > ctx.now - KEEP_MS ? last : null;
   const lease = crypto.randomUUID();
   const claim = await execute(ctx.db, `INSERT INTO web_stream_status(game_id,list_revision,lease_token,lease_until)
     VALUES(?,?,?,?) ON CONFLICT(game_id) DO UPDATE SET list_revision=excluded.list_revision,
@@ -132,10 +153,11 @@ export async function streamStatus(ctx, row) {
     WHERE list_revision<excluded.list_revision OR
       (list_revision=excluded.list_revision AND lease_until<=? AND checked_at<=?)`,
   ctx.game, row.revision, lease, ctx.now + 15000, ctx.now, ctx.now - CACHE_MS);
-  if (claim.meta.changes !== 1) return fallback;
+  // Another request is asking Twitch at this moment.
+  if (claim.meta.changes !== 1) return known || fallback;
   let data;
   try { data = await (keys ? twitchStatus : previewStatus)(ctx, row.data); }
-  catch { data = { ...fallback, error: 'twitch_unavailable', checkedAt: ctx.now }; }
+  catch { data = { ...(known || { ...fallback, checkedAt: ctx.now }), error: 'twitch_unavailable' }; }
   await execute(ctx.db, `UPDATE web_stream_status SET data=?,checked_at=?,lease_until=0
     WHERE game_id=? AND list_revision=? AND lease_token=?
       AND COALESCE((SELECT revision FROM web_stream_lists WHERE game_id=?),0)=?`,

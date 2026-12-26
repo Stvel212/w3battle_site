@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="d2 red" data-theme="dark">
+<html lang="en" class="d2 red" data-theme="dark" data-fonts="wait">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -13,13 +13,12 @@
 <link rel="preload" as="font" type="font/otf" data-home-only href="__SITE_ASSETS__/fonts/friz-quadrata-bold.otf" media="(max-width: 600px)" crossorigin>
 <link rel="preload" as="image" data-home-only data-old-top href="__SITE_ASSETS__/img/hero-bg.webp" media="not all and (max-width: 760px)" fetchpriority="high">
 <link rel="preload" as="image" data-home-only data-old-top href="/assets/home/hero-bg-phone-v1.webp" media="(max-width: 760px)" fetchpriority="high">
-<link rel="icon" href="__SITE_ASSETS__/img/w3battle_favicon.ico" sizes="any">
-<link rel="shortcut icon" href="__SITE_ASSETS__/img/w3battle_favicon.ico" type="image/x-icon">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Optional fonts must never block parsing or application startup. The main one is IBM Plex Sans at its
-     narrow width: Google's separate IBM Plex Sans Condensed has no Cyrillic letters. -->
-<link id="web-fonts" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wdth,wght@75,400..700&display=swap">
+<!-- The new design's own sheet, and after the page's code its own: the server leaves both lines out for whoever has not chosen it. -->
+<link rel="preload" as="style" data-new-design href="__NEW_DESIGN_CSS__">
+<!-- The site's icon must be a light file (tools/tab-icon.mjs): on a phone the browser asks for it before the home page's
+     code has come. A computer takes the first one, for its tabs; an Android phone the second. -->
+<link rel="icon" href="/assets/tab-icon-v1.ico" sizes="16x16 20x20 24x24 32x32" type="image/x-icon">
+<link rel="icon" href="/assets/site-icon-v1.webp" sizes="192x192" type="image/webp">
 <!--STYLES-->
 </head>
 <body>
@@ -30,7 +29,8 @@
   <div class="tools"><a class="btn bnet sm" id="login" href="/me" hidden>Sign in</a><a class="chipbtn userchip" id="userchip" href="/" hidden></a></div>
 </div></header>
 <div id="app" aria-live="polite"><!--home--><section class="hero d2hero" data-shell><div class="wrap"><div class="d2intro"><div class="d2brand"><h1 class="d2title"><span class="d2t1">Survival Chaos</span><span class="d2t2">Reborn</span></h1></div></div></div></section><!--/home--></div>
-<footer><div class="wrap" id="foot"></div></footer>
+<footer data-waits><div class="wrap" id="foot"></div></footer>
 <!--SCRIPTS-->
+<link rel="preload" as="script" data-new-design href="__NEW_DESIGN_JS__" fetchpriority="low">
 </body>
 </html>

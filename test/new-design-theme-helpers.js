@@ -12,11 +12,12 @@ export const mix = (one, other, part) => '#' + [1, 3, 5].map(i => Math.round(par
 // The palette's script on a page that only remembers which colours its root is given.
 const source = read('web/modules/48-site-appearance.js');
 export const accents = async () => (await source).match(/accents=\[([^\]]+)\]/)[1].match(/#[0-9a-f]{6}/g);
-export async function palette(saved) {
+// What it stores goes into `stored`, when the caller wants to see it.
+export async function palette(saved, stored = {}) {
   const given = {}, element = () => ({ dataset: {}, style: { setProperty: (name, value) => { given[name] = value; } }, childNodes: [], classList: { add() {}, toggle() {} },
     append() {}, prepend() {}, setAttribute() {}, addEventListener() {}, querySelector: () => element(), querySelectorAll: () => [] });
   vm.runInNewContext(await source, { window: { W3_NEW_DESIGN: true }, matchMedia: () => ({ matches: false }), MutationObserver: class { observe() {} },
-    localStorage: { getItem: key => key === 'w3battle:palette:v1' ? JSON.stringify(saved) : null, setItem() {} },
+    localStorage: { getItem: key => key === 'w3battle:palette:v1' && saved ? JSON.stringify(saved) : null, setItem(key, value) { stored[key] = value; } },
     document: { documentElement: element(), body: element(), createElement: element, createTextNode: text => text, querySelector: element, getElementById: id => id === 'app' ? element() : null } });
   return given;
 }

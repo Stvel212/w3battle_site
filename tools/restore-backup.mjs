@@ -73,8 +73,8 @@ async function makeSchema(db, copy, folder) {
 }
 
 // The rows of the copy in place of those the migrations put in. A row that was replaced while the copy
-// was made is there twice, and its later line is the newer one. The rows keep their order: some lists
-// go by rowid, which the copy does not have.
+// was made is there twice, and its later line is the newer one; answers with how many were. The rows
+// keep their order: some lists go by rowid, which the copy does not have.
 async function fill(db, copy, tables) {
   for (const table of tables) db.exec(`DELETE FROM ${q(table)}`);
   db.exec("DELETE FROM sqlite_sequence");
@@ -91,8 +91,7 @@ async function fill(db, copy, tables) {
     inserts.get(table).run(...Object.values(row).map((value) => typeof value === "string" ? value.replaceAll("\0", "\uFFFD") : value));
     lines++;
   }
-  const kept = tables.reduce((sum, table) => sum + db.prepare(`SELECT COUNT(*) AS n FROM ${q(table)}`).get().n, 0);
-  return { rows: kept, twice: lines - kept };
+  return tables.reduce((left, table) => left - db.prepare(`SELECT COUNT(*) AS n FROM ${q(table)}`).get().n, lines);
 }
 
 // Parents before children: D1 looks at the keys after every statement.
@@ -149,6 +148,12 @@ function catchUp(db) {
     WHERE c.id=players.id AND c.w+c.l+c.ww+c.wl>0`).run(since).changes;
   return { decided: decided.map((match) => match.id), counted };
 }
+
+// The tables that triggers keep, so that the site reads less (migrations/0120_rows_read.sql). The copy has them
+// as they were at another moment than the games, so they are filled anew, as there: the days by their triggers.
+const refill = `DELETE FROM history_games; DELETE FROM history_days; DELETE FROM player_regions; DELETE FROM mmr_queue;
+  INSERT INTO history_games SELECT * FROM history_lobbies UNION ALL SELECT * FROM history_matches;
+  INSERT INTO player_regions SELECT * FROM player_last_regions; INSERT INTO mmr_queue SELECT * FROM mmr_due`;
 
 // The statements that fill D1: the tables, their rows, the counters of their ids, the indexes.
 function* rowStatements(db, parts, order) {
@@ -207,9 +212,10 @@ export async function makeBase(copy, folder, migrations = new URL("../migrations
     const triggers = parts.filter((p) => p.type === "trigger");
     for (const { name } of triggers) db.exec(`DROP TRIGGER ${q(name)}`);
     db.exec("PRAGMA foreign_keys=OFF; BEGIN");
-    const { rows, twice } = await fill(db, copy, tables), order = byParents(db, tables), dropped = dropOrphans(db, order);
+    const twice = await fill(db, copy, tables), order = byParents(db, tables), dropped = dropOrphans(db, order);
     for (const { sql } of triggers) db.exec(sql);
     const caughtUp = catchUp(db);
+    if (tables.includes("history_games")) db.exec(refill);
     const count = db.prepare("SELECT seq FROM sqlite_sequence WHERE name=?"), begin = db.prepare("INSERT INTO sqlite_sequence(name,seq) VALUES(?,0)");
     for (const { name, sql } of parts) if (/\bAUTOINCREMENT\b/i.test(sql) && !count.get(name)) begin.run(name);
     db.exec(`UPDATE sqlite_sequence SET seq=seq+${idsAhead}; COMMIT`);
@@ -230,7 +236,7 @@ export async function makeBase(copy, folder, migrations = new URL("../migrations
       const rules = parts.filter((p) => p.type === "view" || p.type === "trigger").map((p) => p.sql);
       for (const sql of rules) same.exec(sql);
       same.exec("COMMIT");
-      return { base, file, parts, rules, measures, size, rows: rows - Object.values(dropped).reduce((a, b) => a + b, 0), tables: tables.length,
+      return { base, file, parts, rules, measures, size, rows: size.reduce((sum, table) => sum + table.n, 0), tables: tables.length,
         twice, dropped, ...caughtUp, ...await stateOf(same, caughtUp.decided) };
     } finally {
       closeSync(out);

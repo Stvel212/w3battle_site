@@ -509,7 +509,7 @@ so a fast connection hides what a slow one shows.
   grid column that holds a chart or a table is `minmax(0, 1fr)`: a chart asks for up to 480 px, and scrolls inside
   its own frame only when the column does not grow with it. A row of controls or figures has `flex-wrap: wrap`.
   So has a row with a player's name and a button: the names are up to 12 letters, and the page is as wide as the widest
-  of them (the tournaments' pick room was up to 544 px on a phone of 360 until 24 December 2026, and only during a
+  of them (the tournaments' pick room was up to 544 px on a phone of 360 until 27 December 2026, and only during a
   registration, so nobody measured it). Look at every state of a page, and as the staff see it too.
   Check at 360 and 390 px with the details open, in Russian and German too:
   `document.scrollingElement.scrollWidth` equals the width set in the device toolbar (not `innerWidth`: on a phone it

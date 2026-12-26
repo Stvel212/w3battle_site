@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { client } from './web-client-helpers.js';
+import { smallDocument } from './small-dom.js';
 
 const read = (name) => fs.readFile(new URL('../' + name, import.meta.url));
 // Width and height from the file's head: a PNG, a WebP with transparency (VP8X) or without it (VP8).
@@ -36,7 +37,9 @@ test('the landscape behind the new design\'s top: each width is sent the part of
 });
 
 test('the archer of the new design\'s top: a file for each density, and none for the classic design', async () => {
-  const c = await client(), top = (modern) => { c.context.window.W3_NEW_DESIGN = modern; return c.run('d2ModernHomeShell()'); };
+  const page = smallDocument('<div id="app"></div>');
+  page.documentElement.dataset.designDefault = 'classic';
+  const c = await client({ document: page }), top = (modern) => { c.context.window.W3_NEW_DESIGN = modern; return c.run('d2ModernHomeShell()'); };
   assert.doesNotMatch(top(false), /newyear|assets\/(?:home|chaos)/);
   const [img] = top(true).match(/<img class="newyear-hero-character"[^>]*>/), of = (name) => img.match(new RegExp(` ${name}="([^"]*)"`))[1];
   const files = of('srcset').split(',').map((line) => line.trim().split(' ')), [width, height] = png(await read('public/assets/chaos/newyear-archer-v1.png'));

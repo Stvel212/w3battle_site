@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {modules} from './web-client-helpers.js';
+import {client,modules,settle} from './web-client-helpers.js';
+import {smallDocument} from './small-dom.js';
 import {treeSeason} from '../src/web-community.js';
 
 test('tree refresh does not overlap, pauses in hidden tabs and cleans up after navigation',async()=>{
@@ -122,6 +123,34 @@ test('a closed tree is asked for once',async()=>{
  const box=page.open();await page.settled();
  assert.equal(count(box),'40');assert.ok(greets(box));
  await page.pass(3600000);assert.equal(page.asked.length,1);
+});
+// The home page of the new design as its own code draws it at a moment: `open` after another page, `again` over the one that
+// stands. Both give the parts of its first block, in their order; `asked` are the requests the banner made, `timers` its own.
+async function homeBlock(modern=true){
+ const page=smallDocument('<div id="app"></div>'),app=page.querySelector('#app'),asked=[],timers=[];let now=0;page.documentElement.dataset.designDefault='classic';
+ const c=await client({document:page,Date:class extends Date{static now(){return now;}},fetcher:async url=>{asked.push(new URL(url,'https://w3battle.net').pathname);return {ok:false,status:503,json:async()=>({})};},setTimeout:(run,ms)=>timers.push(ms),AbortController,MutationObserver:class{observe(){}disconnect(){}}});
+ c.context.window.W3_NEW_DESIGN=modern;await settle();
+ const again=at=>{now=at;app.innerHTML=c.get('d2HomeShell')();return app.querySelector('.d2intro').parentNode.children.map(part=>part.className);};
+ return {again,open:at=>{app.innerHTML='<main class="page"></main>';return again(at);},
+  async load(){asked.length=timers.length=0;await c.get('communityTreeBannerLoad')();await settle();return {asked:[...asked],timers:timers.length};}};
+}
+// The first moment of a season's tree and the first one after its holidays, January 9, both by Moscow time.
+const comes=year=>Date.UTC(year,9,31,21),leaves=year=>Date.UTC(year+1,0,8,21),WITH=['d2intro','community-tree-banner','d2streams'],WITHOUT=['d2intro','d2streams'];
+test('the tree\'s banner is on the home page from November 1 to January 8, by Moscow time, and in the new design alone',async()=>{
+ const page=await homeBlock(),classic=await homeBlock(false);
+ for(const year of [2026,2027])for(const [at,parts] of [[comes(year)-1,WITHOUT],[comes(year),WITH],[Date.UTC(year,11,31,21),WITH],[leaves(year)-1,WITH],[leaves(year),WITHOUT],[Date.UTC(year+1,6,15),WITHOUT]]){
+  assert.deepEqual(page.open(at),parts,new Date(at).toISOString());assert.deepEqual(classic.open(at),WITHOUT);
+ }
+});
+test('a home page without the banner asks for nothing of the tree and sets no timer for it',async()=>{
+ const page=await homeBlock();
+ page.open(leaves(2026)-1);assert.deepEqual(await page.load(),{asked:['/community/tree-summary'],timers:1});
+ page.open(leaves(2026));assert.deepEqual(await page.load(),{asked:[],timers:0});
+});
+test('a home page drawn again where it stands neither loses the banner nor gets one; the next opening goes by the day',async()=>{
+ const page=await homeBlock();
+ assert.deepEqual(page.open(leaves(2026)-1),WITH);assert.deepEqual(page.again(leaves(2026)),WITH);assert.deepEqual(page.open(leaves(2026)),WITHOUT);
+ assert.deepEqual(page.open(comes(2027)-1),WITHOUT);assert.deepEqual(page.again(comes(2027)),WITHOUT);assert.deepEqual(page.open(comes(2027)),WITH);
 });
 test('the banner says what it can without the tree\'s numbers, and its line breaks in the same places whatever comes',async()=>{
  const now=Date.UTC(2026,11,10,12),names=(...all)=>all.map(name=>({tag:name+'#1234'}));

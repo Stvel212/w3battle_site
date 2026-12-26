@@ -73,7 +73,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
     words of the closed tree (`treeSeason()` in `web/modules/38-community.js`). When the year turns on an open page, the
     banner and the header of the tree's own page keep their height: the words of the closed tree are the shorter ones, and
     the greeting that comes instead of the days lies in their place from the start. In Polish and Korean it is wider than
-    they are, and the banner took a row more.
+    they are, and the banner took a row more. A block that is there for a part of the year is told by the same clock, with
+    no place kept for it on the other days, and only when its page is opened: the banner stands on the home page from
+    November 1 to January 8 (`treeAtHome()`), and a home page drawn again where it stands keeps what it has.
 
   Measure with the longest names and the largest numbers, not with today's: with short names the banner grew on phones only.
 - **The page says who has opened it, and all of it is right from its first frame.** The server looks the session up for

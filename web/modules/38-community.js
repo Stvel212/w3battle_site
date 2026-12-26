@@ -135,10 +135,16 @@ function treeLine(d,failed){
   const left=d.open?treeCount(uiForm(days,...TREE_LEFT).replace('{n}',days),uiForms(...TREE_LEFT,44)+'\n'+esc(greeting)):`<span>${greeting}</span>`;
   return `${hung}${left}<span class="tree-last">${names&&`<span>${names}</span>`}</span>`;
 }
+// The banner stands on the home page from November 1 through the New Year holidays, to January 8, by Moscow time: the closed
+// tree has nothing new to say there until the next one, and its own page is in the menu all year. A home page drawn again
+// where it stands keeps what it has, or the banner would go, or come, over the streams and the chat before a visitor's eyes.
+const TREE_HOLIDAYS=8*86400000;
+const treeAtHome=season=>app.querySelector('.d2home')?!!app.querySelector('.community-tree-banner'):Date.now()<season.closes+TREE_HOLIDAYS;
 function communityTreeBanner(){
   if(!window.W3_NEW_DESIGN)return '';
   // The page knows the season without asking, so all but the numbers is right from the first frame.
-  const season=treeSeason(Date.now()),[kicker,text,join]=treeWords(season);
+  const season=treeSeason(Date.now());if(!treeAtHome(season))return '';
+  const [kicker,text,join]=treeWords(season);
   return `<section class="community-tree-banner" data-open="${season.open}" aria-label="${t('nav.tree')}"><div class="tree-banner-art">${communityTreeArt()}</div><div class="tree-banner-copy"><span class="tree-kicker">${kicker}</span><h2>${communityText('ОБЩАЯ ЁЛКА W3BATTLE','W3BATTLE COMMUNITY TREE')}</h2><p>${text}</p><div class="tree-banner-meta" data-tree-meta aria-live="polite">${treeLine(season)}</div></div><a class="btn tree-join" href="/tree">${join}</a></section>`;
 }
 function communityLiveRefresh(root,refresh,every=3000,first=every){

@@ -271,6 +271,18 @@ so a fast connection hides what a slow one shows.
 - **A request one page makes many times must not search a whole table.** Each of the matches opened with the match
   history looked through all of them for one not yet rated: 13,500 of the 33,700 such searches a day, and those were
   the largest load the database had.
+- **A read that is made again and again begins with the few rows it needs, never with the whole history.** The database
+  is paid for by the rows it reads, 25 billion a month are in the plan, and until December 2026 it read some 90: a
+  search for one match, a page of twenty games or one day of them went through every game there had been, thousands of
+  times a day. Triggers now keep small tables that say where those rows are (`migrations/0120_rows_read.sql`):
+  `mmr_queue` (the matches waiting for their rating), `history_games` (every game the history shows, by its time and its
+  day), `history_days` (how many a day), `player_regions`. A new list, count or table of games picks its games there and
+  hands them to `historyOf()` (`src/match-history.js`). What the history shows is therefore written twice, in that file and
+  in the views `history_lobbies` and `history_matches`: a change of one needs a migration that changes the other and fills
+  the tables anew. The tests compare them after every test, the site once a day (`src/kept-tables.js`).
+  The live database has no statistics of its tables, so the planner guesses: write the small table first and join the
+  large one with `CROSS JOIN`, look at `EXPLAIN QUERY PLAN`, and count the rows, not the milliseconds:
+  `npx wrangler d1 insights w3rank-production --sort-type sum --sort-by reads`.
 - **What stands on one page asks for its data on that page only, and only for a visitor who may have it.** The New Year
   game stands on the home page for players who are signed in, but until December 2026 its module asked for the records
   on every page: twice at opening, every 30 seconds after, at every return to the window. Whoever was not signed in got

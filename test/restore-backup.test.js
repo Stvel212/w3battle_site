@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -26,9 +27,10 @@ const rows = (db, table) => db.prepare(`SELECT * FROM "${table}" ORDER BY rowid`
 // The site's database as D1 has it, with wrangler's list of its migrations, and a place for the copies.
 async function site(t, { through = "9999" } = {}) {
   const e = await environment(t, { through }), place = mkdtempSync(join(tmpdir(), "restore-")), opened = [];
-  t.after(() => {
+  t.after(async () => {
     for (const db of opened) db.close();
-    rmSync(place, { recursive: true, force: true });
+    // Windows may hold a file for a moment after it was closed; rmSync does not wait for it, whatever it is told.
+    await rm(place, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   e.db.exec(`CREATE TABLE "d1_migrations"(
 		id         INTEGER PRIMARY KEY AUTOINCREMENT,

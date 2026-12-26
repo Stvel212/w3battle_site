@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import worker from "../src/worker.js";
 import { exportRoute } from "../src/daily-exports.js";
 import { recentMatches } from "../src/match-history.js";
 import { environment, keptTables, registration, request, send } from "./helpers.js";
@@ -123,4 +124,34 @@ test("the migration writes down the games there are, and skips those the trigger
   e.db.exec(sql.slice(filling));
   keptTables(e.db);
   assert.deepEqual(await shown(e), ["match-4", "lobby-3", "match-2", "match-1"]);
+});
+
+test("once a day the kept tables are compared with the history, and one that differs is filled anew", async (t) => {
+  const e = await environment(t), said = [], at = (clock) => worker.scheduled({ scheduledTime: Date.parse(`2026-12-26T${clock}:00Z`) }, e);
+  for (const id of ["match-1", "match-2"]) { match(e, id, `${day} 10:00:00`); seat(e, id); }
+  lobby(e, "lobby-1", `${day}T10:00:00.000Z`, { link: "match-1" }); lobby(e, "lobby-2", `${day}T11:00:00.000Z`);
+  e.db.exec("UPDATE matches SET status='void'; INSERT INTO reports(match_id,player_id,result) VALUES('match-2','p0','LOSS')");
+  e.db.exec("INSERT INTO bot_game_players(game_id,player_id,slot,display_name,role,battle_net_region) VALUES('lobby-1','p0',0,'P','player','eu')");
+  const rows = () => JSON.stringify(e.db.prepare("SELECT rowid,* FROM history_games ORDER BY rowid").all()), whole = rows(), log = console.error;
+  assert.equal(JSON.parse(whole).length, 3);
+  console.error = (...words) => said.push(words.join(" "));
+  t.after(() => { console.error = log; });
+  await at("03:45");
+  assert.deepEqual([said, rows()], [[], whole], "tables that agree are left alone");
+  for (const [harm, named] of [
+    ["DELETE FROM history_games WHERE match_id='match-2'", "history_games,history_days"],
+    ["INSERT INTO history_games(id,game_id,match_id,map_name,at,day) SELECT id,game_id,match_id,map_name,at,day FROM history_games WHERE game_id='lobby-2'", "history_games,history_days"],
+    ["UPDATE history_games SET at=at+1 WHERE game_id='lobby-1'", "history_games"],
+    ["UPDATE history_days SET games=games+1", "history_days"],
+    ["UPDATE player_regions SET battle_net_region='kr'", "player_regions"],
+    ["DELETE FROM player_regions; DELETE FROM history_days", "history_days,player_regions"],
+  ]) {
+    e.db.exec(harm);
+    await at("03:44");
+    assert.throws(() => keptTables(e.db), harm);
+    assert.deepEqual(said, []);
+    await at("03:45");
+    assert.deepEqual(said.splice(0), ["w3ladder_kept_tables_differ " + named], harm);
+    keptTables(e.db);
+  }
 });

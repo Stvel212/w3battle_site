@@ -29,11 +29,13 @@ function d2ModernHomeShell() {
 function d2HomeShell(){return d2ModernHomeShell();}
 // The chat takes what the window has left, measured where the page will stand: as it opens it comes up by a few pixels
 // (`rise`). The next drawing has the chat at the last height at once: at the style's own until the frame, it counted as
-// moved when the main font came before that frame (0.02), though nobody saw it.
+// moved when the main font came before that frame (0.02), though nobody saw it. Nothing is measured before the new design
+// shows the page: until then it lies unseen in another layout, and a height from there counted as a move as well.
 let d2ChatHeight = 0;
 function d2FitChat() {
   const box = document.querySelector(".d2home .d2chat .chatbox");
   if (!box || route.current !== "home") return;
+  if (document.documentElement.classList.contains("new-design-loading")) return void requestAnimationFrame(d2FitChat);
   const lift = parseFloat(getComputedStyle(box.closest("main")).transform.split(",")[5]) || 0;
   d2ChatHeight = Math.max(300, Math.floor((innerHeight - (box.getBoundingClientRect().top + scrollY)) / pageZoom() + lift - 20));
   box.closest(".d2chat").style.setProperty("--home-chat-h", d2ChatHeight + "px");

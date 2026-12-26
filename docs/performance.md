@@ -553,6 +553,12 @@ files kept from an earlier visit the header is there after 0.3-0.4 s in place of
   `web/modules/48-site-appearance.js` changes them there too (`test/new-design-first-frame.test.js` compares them). To
   see it, keep back `app-*.js` in the browser's tools (a breakpoint for that request, or the line set to slow) and
   compare the header with the finished page's, in both themes, on a phone and on a wide screen.
+- **Nothing is measured before the page is shown.** Until then it lies unseen in the layout without the design's code. The
+  chat was fitted to 300 px there and got its height from the `ResizeObserver` in the first frame seen: before the paint, so
+  nobody saw it, but the browser counted a move (0.0004-0.0066 in windows above 1200 px). `d2FitChat()` in
+  `web/modules/39-design2-03.js` waits for `new-design-loading` to go, frame by frame, as the link to the winter game does.
+  What is seen and what is only counted is told apart by the browser's own trace (`Layout`, `Paint`, `Commit`): a probe in
+  the page also sees heights between two frames that are never shown.
 - **A palette that was chosen is kept with its colours** (`look` in `w3battle:palette:v1`), and the head's script gives
   them to the page. Without them the header would open in the usual red and turn, say, blue with the code.
 - **The design's sheet and code are asked for with the page.** Two lines with `data-new-design` in `web/index.html` do

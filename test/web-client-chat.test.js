@@ -123,6 +123,24 @@ test('the home page drawn again has the chat at the height it was fitted to', as
   assert.deepEqual(sheet.match(/\.d2chat \.chatbox \{\s*height: [^;]*/g).map((rule) => rule.split('height: ')[1]), ['var(--home-chat-h, 520px)', 'var(--home-chat-h, 460px)']);
 });
 
+test('the chat is not measured before the new design shows the page, and has its height in the first frame seen', async () => {
+  const page = smallDocument('<div id="app"></div>'), root = page.documentElement, frames = [], fitted = [];
+  root.dataset.designDefault = 'classic';
+  const c = await client({ document: page, innerHeight: 1300, scrollY: 0, getComputedStyle: () => ({ zoom: '1', transform: 'none' }), requestAnimationFrame: (run) => frames.push(run) });
+  const frame = () => frames.splice(0).forEach((run) => run());
+  page.querySelector('#app').innerHTML = c.run('d2HomeShell()');
+  // Unseen, the page has the layout without the new design's code: the chat's top is lower there.
+  page.querySelector('.chatbox').getBoundingClientRect = () => ({ top: root.classList.contains('new-design-loading') ? 1354 : 843 });
+  page.querySelector('.d2chat').style.setProperty = (name, value) => { fitted.push(value); };
+  root.classList.add('new-design-loading'), frames.length = 0;
+  c.run('d2FitChat()'), frame(), frame();
+  assert.deepEqual(fitted, []);
+  assert.doesNotMatch(c.run('d2HomeShell()'), /--home-chat-h/, 'nor does the page drawn again in that time get a height from there');
+  root.classList.remove('new-design-loading'), frame();
+  assert.deepEqual(fitted, ['437px']);
+  assert.equal(frames.length, 0, 'once');
+});
+
 test('failed or stalled presence does not block healthy chat messages', async () => {
   for (const heartbeat of [() => Promise.reject(Error('offline')), () => new Promise(() => {})]) {
     let gets=0;

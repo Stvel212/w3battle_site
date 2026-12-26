@@ -56,8 +56,9 @@ async function site(t, { through = "9999" } = {}) {
       return { report, db };
     } });
 }
-async function play(e, id, winner = 0) {
-  assert.equal((await send(e, "/v1/matches", registration(id))).status, 201);
+const others = (id) => ({ ...registration(id), players: ["Echo", "Foxtrot", "Golf", "Hotel"].map((name, slot) => ({ slot, battletag: name + "#1234" })) });
+async function play(e, id, winner = 0, game = registration(id)) {
+  assert.equal((await send(e, "/v1/matches", game)).status, 201);
   for (let slot = 0; slot < 4; slot++) assert.equal((await send(e, "/v1/reports", ballot(slot, id, winner))).status, 201);
 }
 const recount = (e, how = {}) => rebuildPools(e.DB, { now: 0, actor: null, game: "g", ...how });
@@ -102,9 +103,14 @@ test("a copy becomes the same database again, row for row", async (t) => {
   e.db.exec(`INSERT INTO reports(match_id,player_id,result) SELECT match_id,player_id,IIF(slot=0,'WIN','LOSS') FROM match_players WHERE match_id='match-test-000005' AND slot<3;
     INSERT INTO reports(match_id,player_id,result) SELECT match_id,player_id,'LOSS' FROM match_players WHERE match_id='match-test-000006'`);
   // And what is no trace of the minute of the copying, for it was so before.
-  await send(e, "/v1/matches", { ...registration("match-test-000008"), players: ["Echo", "Foxtrot", "Golf", "Hotel"].map((name, slot) => ({ slot, battletag: name + "#1234" })) });
+  await send(e, "/v1/matches", others("match-test-000008"));
   e.db.exec(`INSERT INTO reports SELECT match_id,player_id,IIF(slot=0,'WIN','LOSS'),'2026-10-25 23:00:00' FROM match_players WHERE match_id='match-test-000008';
     UPDATE players SET losses=losses-1 WHERE battletag='Golf#1234'`);
+  // A lobby of a bot: the list of matches and the regions in the ranking are kept from it.
+  e.db.exec(`INSERT INTO bots(id,name,collector_id) VALUES('bot','Host','test');
+    INSERT INTO bot_games(id,bot_id,game_name,map_name,started_at,payload_hash,ladder_match_id)
+      VALUES('lobby','bot','Game','Survival Chaos Reborn','2026-10-20T20:00:00.000Z',printf('%064d',0),'match-test-000001');
+    INSERT INTO bot_game_players SELECT 'lobby',player_id,slot,'Name','player','eu' FROM match_players WHERE match_id='match-test-000001'`);
   await oddRows(e);
   const { report, db } = await e.restored(await e.copy());
 
@@ -112,6 +118,8 @@ test("a copy becomes the same database again, row for row", async (t) => {
   const triggers = (db) => parts(db).filter((p) => p.type === "trigger").map((p) => p.name);
   assert.deepEqual(triggers(db), triggers(e.db), "the triggers in their order, which they fire by");
   for (const table of tables(e.db)) {
+    // These are filled anew, in an order of their own: `restored` has looked at them.
+    if (/^(history_games|history_days|player_regions|mmr_queue)$/.test(table)) continue;
     const expected = /^(web_sessions|launcher_sessions|launcher_tickets)$/.test(table) ? [] : rows(e.db, table);
     // The copy has its own record as it was while it ran.
     if (table === "web_settings") expected.find((row) => row.key === "backup_run").value = JSON.stringify({ at: begun, running: true });
@@ -142,8 +150,8 @@ const torn = (first, second, from, rows = 0) => [...first.filter((line) => of(li
 test("a game that went on while the copy was made is as the site would have it, and spoils no other", async (t) => {
   const e = await site(t), id = "match-test-000009", revision = (db) => db.prepare("SELECT revision FROM export_revision").get().revision;
   for (let i = 0; i < 3; i++) await play(e, "match-test-00000" + i, i);
-  // Some have more games of W3Champions in their record than the site has the results of.
-  e.db.exec("UPDATE players SET wins=wins+2,w3c_wins=w3c_wins+2 WHERE rowid=1");
+  // Some have more games of W3Champions in their record than the site has the results of; and one has a win too many.
+  e.db.exec("UPDATE players SET wins=wins+2,w3c_wins=w3c_wins+2 WHERE rowid=1; UPDATE players SET wins=wins+1 WHERE rowid=2");
   const before = await e.copy(), games = rows(e.db, "matches"), rated = rows(e.db, "mmr_events");
   assert.equal((await send(e, "/v1/matches", registration(id))).status, 201);
   const registered = await e.copy(), last = revision(e.db);
@@ -169,6 +177,10 @@ test("a game that went on while the copy was made is as the site would have it, 
     "mmr_settlements without matches": 1, "mmr_events without mmr_settlements": 4 });
   assert.equal(made.rows + Object.values(made.dropped).reduce((a, b) => a + b), new Set(torn(before, after, "mmd_ballots")).size);
   assert.equal(made.ratings, false, "the players have its rating");
+
+  // Only the days of the list of matches had been read before it.
+  made = await restored(before, after, "history_games");
+  assert.deepEqual([made.decided, made.counted, made.ratings, made.dropped], [[], 0, true, {}]);
 
   // It was decided after the matches had been read. Nobody would decide it any more, so it is decided here.
   made = await restored(registered, after, "mmd_ballots");
@@ -204,6 +216,8 @@ test("a game of W3Champions that its map told of counts in both records of its p
   assert.deepEqual([report.decided, report.counted, report.ratings], [[id], 4, true]);
   assert.deepEqual(records(db), records(e.db));
   assert.deepEqual(records(db).map((p) => [p.wins, p.losses, p.w3c_wins, p.w3c_losses]), [[0, 2, 0, 1], [0, 2, 0, 1], [1, 1, 0, 1], [1, 1, 1, 0]]);
+  await play(e, "match-test-000002");
+  assert.equal((await e.restored(await e.copy())).report.ratings, true, "the ladder's rating goes on past the game of the other one");
 });
 
 test("ratings that are half of one recount and half of another are noticed", async (t) => {
@@ -218,9 +232,14 @@ test("ratings that are half of one recount and half of another are noticed", asy
   assert.equal(await ratings(torn(before, after, "mmr_events", 6)), false, "the players' last ones are right, and those before them are not");
   await recount(e, annulled("match-test-000001"));
   assert.equal(await ratings(torn(after, await e.copy(), "mmd_ballots")), false, "a game that is rated nowhere");
-  e.db.exec("INSERT INTO mmr_seasons(id,starts_at) VALUES(1,datetime('now','+1 minute'))");
-  assert.equal(await advanceSeason(e.DB, Date.now() + 120000), true);
+  const quiet = await e.copy();
+  await play(e, "match-test-000004", 2, others("match-test-000004"));
+  assert.equal(await ratings(torn(quiet, await e.copy(), "players")), false, "players with a rating and no game");
+  e.db.exec("UPDATE matches SET finalized_at=datetime(finalized_at,'-1 day'); INSERT INTO mmr_seasons(id,starts_at) VALUES(1,datetime('now','-1 hour'))");
+  assert.equal(await advanceSeason(e.DB, Date.now()), true);
   assert.equal(await ratings(await e.copy()), true, "everybody begins the new season anew");
+  await play(e, "match-test-000005", 1);
+  assert.equal(await ratings(await e.copy()), true, "and goes on from its beginning");
 });
 
 test("a row that came twice is taken as it was later, and stands where it was written", async (t) => {

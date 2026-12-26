@@ -35,3 +35,20 @@ test('the last names have a place of one width and one line in the banner, with 
   assert.deepEqual(numbers(css, /\.tree-last\{flex:1 1 (?:\d+)px;min-width:0;display:flex;min-height:calc\(1lh \+ (\d+)px\)\}/), [2 * (border + padding)], 'as tall as a name');
   assert.match(css, /\.tree-last>span\{overflow:hidden;text-overflow:ellipsis\}/);
 });
+
+// "Ornaments" is wider than "ornament" and in Russian no form is the widest in every font: with one of them for a measure the
+// parts beside it would move when the number asks for another.
+test('the words after the banner\'s numbers and the tree page\'s have a place as wide as the widest of their forms', () => {
+  // The forms lie in the attribute a line each (uiForms, web/modules/20-ui-00.js): with the lines kept, the box is as wide as the widest.
+  assert.match(css, /\.tree-banner-meta>\[data-widest\]::after,\.tree-header-stats \[data-widest\]::after\{white-space:pre-line\}/);
+  assert.match(css, /\.tree-banner-meta b\{[^}]*text-align:right;font-variant-numeric:tabular-nums\}/);
+  assert.match(css, /\.tree-banner-meta>:first-child::after\{font-weight:700\}/, 'the number is bold in it, so its measure is too');
+});
+
+// On the tree's page the greeting comes under a number of its own, in a box of half the width on a phone. In Polish and Korean it
+// is wider than the days it takes the place of, and with their room only it would need a line more: +15 px in the header at 390 px.
+test('the greeting of the closed tree has more of its box on a phone than the days had', () => {
+  const [side] = numbers(css, /\.tree-header-stats>div\{min-width:\d+px;padding:\d+px (\d+)px;text-align:center/);
+  const [more] = numbers(upTo(760), /\.tree-page\[data-open=false\] \[data-tree-deadline\]\{margin-inline:-(\d+)px\}/);
+  assert.ok(more < side, 'and stays inside it');
+});

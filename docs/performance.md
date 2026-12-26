@@ -58,6 +58,10 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   - a number's place is as wide as the widest there can be, which lies under it unseen: `data-widest` on the number (the
     rule is in `web/styles/integration.css`). Look which digit is the widest in the font: in the old design's Friz Quadrata
     it is the four, a tenth wider than the eight, in the others all are alike;
+  - the word after a number changes with it, 21 игрушка, 22 игрушки, 25 игрушек, and which form is the widest depends on the
+    font. `data-widest` then holds all of them, a line each (`uiForms()` in `web/modules/20-ui-00.js`, `white-space:
+    pre-line` on the unseen text), and `uiForm()` says the one the number asks for. In the catalogue they are one row, three
+    forms in every language: for one, for a few, for the rest;
   - a list of names has no widest. It gets a place of its own width and one line, and is cut when it is longer
     (`.tree-last` in `web/styles/community.css`). The place is there with nobody in it, and holds the words that no answer
     came;
@@ -67,7 +71,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
     chat went down by 22-32 px (`#chon` in `web/modules/21-chat-00.js`);
   - what the page knows without asking is said in the first frame: the days until the New Year, and from January on the
     words of the closed tree (`treeSeason()` in `web/modules/38-community.js`). When the year turns on an open page, the
-    banner keeps its height.
+    banner and the header of the tree's own page keep their height: the words of the closed tree are the shorter ones, and
+    the greeting that comes instead of the days lies in their place from the start. In Polish and Korean it is wider than
+    they are, and the banner took a row more.
 
   Measure with the longest names and the largest numbers, not with today's: with short names the banner grew on phones only.
 - **The page says who has opened it, and all of it is right from its first frame.** The server looks the session up for

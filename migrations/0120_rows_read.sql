@@ -216,3 +216,6 @@ INSERT INTO player_regions(player_id,battle_net_region,started_at,game_id)
 
 -- 4. The rated matches of a season (src/web-season.js), by the moment their result stood.
 CREATE INDEX matches_rated ON matches(mmr_pool,finalized_at) WHERE ranked=1 AND status='validated';
+
+-- 5. A player's matches (src/queries.js): the count in the profile went through every match there is.
+CREATE INDEX match_players_by_player ON match_players(player_id,match_id);

@@ -102,13 +102,18 @@ export async function profile(db, url) {
     FROM match_players mp JOIN matches m ON m.id=mp.match_id
     WHERE mp.player_id=? AND m.ranked=1`).bind(player.id).first();
   const pagination = pageWindow(requested, total);
+  // The page is cut from the player's own matches first, then each of its few gets its name, number and
+  // result. In one step the database went through everybody's matches by date until the page was full.
   const { results } = await db
     .prepare(
-      `SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,m.mmr_pool,
+      `WITH page AS MATERIALIZED (
+      SELECT mp.match_id,mp.player_id FROM match_players mp CROSS JOIN matches m ON m.id=mp.match_id
+      WHERE mp.player_id=? AND m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT ? OFFSET ?)
+    SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,m.mmr_pool,
     r.result,${gameColumns("m")}
-    FROM match_players mp JOIN matches m ON m.id=mp.match_id
-    LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
-    WHERE mp.player_id=? AND m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT ? OFFSET ?`,
+    FROM page CROSS JOIN matches m ON m.id=page.match_id
+    LEFT JOIN reports r ON r.match_id=page.match_id AND r.player_id=page.player_id
+    ORDER BY m.created_at DESC,m.id DESC`,
     )
     .bind(player.id, pagination.limit, pageOffset(pagination))
     .all();

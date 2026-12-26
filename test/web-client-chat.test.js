@@ -133,12 +133,12 @@ test('the chat is not measured before the new design shows the page, and has its
   page.querySelector('.chatbox').getBoundingClientRect = () => ({ top: root.classList.contains('new-design-loading') ? 1354 : 843 });
   page.querySelector('.d2chat').style.setProperty = (name, value) => { fitted.push(value); };
   root.classList.add('new-design-loading'), frames.length = 0;
-  c.run('d2FitChat()'), frame(), frame();
+  c.run('d2FitChat(), d2FitChat()'), frame(), c.run('d2FitChat()'), frame();
   assert.deepEqual(fitted, []);
   assert.doesNotMatch(c.run('d2HomeShell()'), /--home-chat-h/, 'nor does the page drawn again in that time get a height from there');
   root.classList.remove('new-design-loading'), frame();
-  assert.deepEqual(fitted, ['437px']);
-  assert.equal(frames.length, 0, 'once');
+  assert.deepEqual(fitted, ['437px'], 'once, however many calls came before');
+  assert.equal(frames.length, 0);
 });
 
 test('failed or stalled presence does not block healthy chat messages', async () => {

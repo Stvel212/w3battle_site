@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { planAll } from '../src/web-tournament-core.js';
-import { client, modules, plain } from './web-client-helpers.js';
+import { client, modules, plain, routed, settle } from './web-client-helpers.js';
+import { call, create, fixture } from './web-tournament-helpers.js';
 
 test('tournament form predicts the persisted bracket for uneven lobbies and all formats', async () => {
   const c = await modules(['38-tournaments-01.js']);
@@ -61,12 +62,40 @@ test('the rows and the columns of the tournament pages do not ask for more than 
   }
 });
 
-test('the timer to a tournament counts the days in the language of the page', async () => {
-  const c = await client();
+test('the timer to a tournament counts the days in the language of the page, when it is drawn and every second after', async () => {
+  const ticks = [], c = await client({ setInterval: tick => ticks.push(tick) }), shown = { dataset: {} };
+  c.context.document.querySelectorAll = name => name === '.tcd' ? [shown] : [];
+  const tick = ticks.find(tick => String(tick).includes('.tcd')), after = ms => { shown.dataset.end = String(Date.now() + ms), tick(); return shown.textContent; };
   const days = { ru: '5 дн. ', en: '5d ', de: '5d ', fr: '5 j ', pl: '5d ', uk: '5 дн. ', 'pt-BR': '5d ', sr: '5д ', ko: '5일 ', zh: '5 天 ' };
   for (const [language, text] of Object.entries(days)) {
     c.run(`lang = ${JSON.stringify(language)}`);
-    assert.equal(c.get('tcdBare')((5 * 86400 + 5 * 3600 + 114) * 1000), `${text}05:01:54`, language);
-    assert.equal(c.get('tcdBare')(114000), '00:01:54', language);
+    assert.equal(c.get('tcdText')((5 * 86400 + 5 * 3600 + 114) * 1000), `${text}05:01:54`, language);
+    assert.equal(c.get('tcdText')(114000), '00:01:54', language);
+    assert.equal(after((5 * 86400 + 5 * 3600 + 114) * 1000 + 900), `${text}05:01:54`, language);
+  }
+  assert.deepEqual([after(0), after(-5000), c.get('tcdText')(0)], ['0', '0', '0'], 'it does not go below nought');
+});
+
+test('a timer on the pages of a tournament is only the number after the words that say what it counts to', async t => {
+  // Two of the pages added the season's "left" to it: "Starts in 5d 05:01:54 left", in Russian "До начала до конца 5 дн. …".
+  const f = await fixture(t), day = 86400e3, startAt = Math.floor(Date.now() / 6e4) * 6e4 + 5 * day, regEnd = startAt - day;
+  const { id } = await create(f, { startAt, regEnd }), local = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  const { c, dom, open } = await routed(async url => {
+    const to = new URL(url, 'https://w3battle.net');
+    if (!to.pathname.startsWith('/tournaments/')) return { ok: false, status: 503, json: async () => ({ error: 'unavailable' }) };
+    const { status, body } = await call(f.env, to.pathname + to.search, f.mod, undefined, { now: Date.now() });
+    return { ok: status === 200, status, json: async () => body };
+  });
+  dom.one('[name=startAt]').value = local(startAt);
+  const places = [['/tournaments', '#tlist', ['tour.regEndsIn', 'tour.u_startsIn']],
+    ['/tournament/' + id, '#tbody', ['tour.u_startsIn', 'tour.team.regClosesIn']], [`/tournament/${id}/manage`, '#tprev', ['tour.u_startsIn']]];
+  for (const language of ['ru', 'en', 'de', 'fr', 'pl', 'uk', 'pt-BR', 'sr', 'ko', 'zh']) for (const [path, box, said] of places) {
+    c.run(`lang = ${JSON.stringify(language)}`), open(path), await settle();
+    const shown = dom.one(box).innerHTML.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    const timers = [...shown.matchAll(/(\S+) ?:? (\d+) ?(d|дн\.|j|д|일|天) \d\d:\d\d:\d\d(?= |$)/g)];
+    assert.equal(timers.length, said.length, `${language} ${path}: ${shown.slice(0, 600)}`);
+    timers.forEach(([, word], i) => assert.ok(c.get('t')(said[i]).endsWith(word.replace(/:$/, '')), `${language} ${path}: ${word}`));
+    const season = c.get('t')('season.left').replace(/\{\w\}[^{]*(?=\{)|\{\w\}/g, '').trim();
+    assert.ok(season && !shown.includes(season), `${language} ${path}: ${season}`);
   }
 });

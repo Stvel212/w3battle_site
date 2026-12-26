@@ -53,17 +53,17 @@ const TERR = (e) => {
   return f === "swiss" ? `${tfmtName(x)} · ${t("tour.toursN", { n: x.swissRounds })} · ${t("tour.lobbyK", { k })}${x.finalTop ? " · " + t("tour.finalTopK", { k }) : ""}` : f === "groups" ? `${tfmtName(x)} · ${t("tour.groupsOf", { k })} · ${t("tour.gamesN", { n: x.groupGames })} · ${t("tour.qualN", { n: x.groupAdvance })}` : `${tfmtName(x)} · ${t("tour.lobbyK", { k })} · ${t("tour.advN", { n: x.advance })}`;
 }, GL = (i) => String.fromCharCode(65 + i);
 
-// A timer to a moment: ticks every second while it is on the page.
-// With `bare` the timer is only the number ("5d 05:01:54"), no word after it.
-const tcdBare = (ms) => {
+// A timer to a moment: ticks every second while it is on the page. It is only the number ("5d 05:01:54"): the words before
+// it say what it counts to, so the season's "… left" (countdown) is not for it.
+const tcdText = (ms) => {
+  if (ms <= 0) return "0";
   const s = Math.floor(ms / 1e3), d = Math.floor(s / 86400), z = (n) => String(n).padStart(2, "0");
   const time = `${z(Math.floor(s % 86400 / 3600))}:${z(Math.floor(s % 3600 / 60))}:${z(s % 60)}`;
   return d ? t("tour.timerDays", { d, time }) : time;
 };
-const tcd = (ms, bare) => ms ? `<span class="tcd"${bare ? " data-bare=\"1\"" : ""} data-end="${ms}">${ms > Date.now() ? (bare ? tcdBare(ms - Date.now()) : countdown(ms - Date.now())) : "0"}</span>` : "";
+const tcd = (ms) => ms ? `<span class="tcd" data-end="${ms}">${tcdText(ms - Date.now())}</span>` : "";
 setInterval(() => document.querySelectorAll(".tcd").forEach((el) => {
-  const left = +el.dataset.end - Date.now();
-  el.textContent = left > 0 ? (el.dataset.bare ? tcdBare(left) : countdown(left)) : "0";
+  el.textContent = tcdText(+el.dataset.end - Date.now());
 }), 1e3);
 // Players by BattleTag from the site: a field with suggestions among the registered; onPick gets the tag.
 function tourPicker(host, { taken = () => [], onPick }) {

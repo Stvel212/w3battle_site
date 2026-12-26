@@ -353,7 +353,7 @@ export default {
       // The replays of reports decided three months ago (src/web-moderation-replay.js).
       await sweepReportReplays(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_report_replay_sweep_failed"));
       // Last: the largest read of the hour, once a day.
-      await backupDatabase(primary(env), env.REPLAYS);
+      await backupDatabase(primary(env), env, Date.now());
     }
   },
 };

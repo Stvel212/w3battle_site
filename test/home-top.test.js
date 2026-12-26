@@ -49,5 +49,5 @@ test('the widest number holds its place unseen and without a height, and the row
   assert.match(css, /@media \(max-width: 380px\) \{ html\.d2 \.d2hero \.d2intro > \.facts span \{ letter-spacing: 0; \} \}/);
   assert.match(css, /@media \(max-width: 340px\) \{ html\.d2 \.d2hero \.d2intro > \.facts span \{ font-size: \.82rem; \} \}/);
   // The words under the streamers' list have one line or two there: room for two.
-  assert.match(css, /@media \(max-width: 550px\) \{ \.d2hero \.strjoin \{ min-height: 2lh;/);
+  assert.match(css, /@media \(max-width: 550px\) \{ \.d2hero \.strjoin \{ min-height: 2lh; \} \}/);
 });

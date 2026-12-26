@@ -1421,7 +1421,7 @@ html.d2 .d2hero .d2intro > p.lead { margin-top: auto; }
 .d2hero .strpanel { flex: none; height: auto; min-height: 0; overflow-y: auto; }
 /* The words under the list have one line on some phones and two on others, by the language and the font, and one less when
    the main font takes its stand-in's place. There is room for two wherever they can have two. */
-@media (max-width: 550px) { .d2hero .strjoin { min-height: 2lh; align-content: center; } }
+@media (max-width: 550px) { .d2hero .strjoin { min-height: 2lh; } }
 /* Computer screens: the hero is 540 px high (it was 770: the background ran far below its content). The
    streamers panel scrolls inside the hero's height rather than make it grow when its list arrives, which would
    push the page down after it was shown (wrap padding 8 + 28 px, of which the panel may take 12: six streamers

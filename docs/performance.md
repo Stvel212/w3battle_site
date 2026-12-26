@@ -193,14 +193,18 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
     list up to 550 px (`.strjoin` in `web/styles/integration.css`). Another size only moves the widths at which the fonts
     disagree;
   - a heading of a few words can have a size at which both fonts break it alike at the phones' widths: 20.6 px for the
-    tree's banner, right in all of 190 looks; at 20.5 px two were wrong, at 21 nine (`web/styles/community.css`);
+    tree's banner, right in all of 190 looks; at 20.5 px two were wrong, at 21 nine (`web/styles/community.css`). Between
+    the phones it only holds for most: at 480 px three languages still lose a line;
   - short words under a number are small enough to stay in one line with room to spare (`.facts` in
     `web/styles/integration.css`).
 
-  Measured at nineteen phones' widths in ten languages with Arial and with Roboto, Android's, in the main font's place: the
-  top of the home page is now the same in all 190 looks of the new design. In the old one 11 of 190 still change, by a line
+  Measured at nineteen phones' widths in ten languages with Arial and with Roboto, Android's, in the main font's place (of
+  Roboto only the regular cut was at hand, so bold text on Android is not proved): the top of the home page is now the
+  same in all 190 looks of the new design. In the old one 11 of 190 still change, by a line
   of a text or by a row of the buttons under the title, all at 353-402 px. The new design's chat title has two lines in the
-  stand-in and one in the main font at 360 px in Polish and at 430 in French.
+  stand-in and one in the main font at 360 px in Polish and at 430 in French. That came with the place for the count beside
+  it: such a place moves the widths where the fonts disagree, and is still worth it, because the count came late on every
+  visit and the font does so on the first only.
 - **All files of the main font are waited for and named at once.** Each weight is a file of its own, and a Cyrillic
   line needs two of them: the letters come in one, the spaces, digits and signs in the other (a Polish line two as
   well, for ą and ł). With only one here the ladder's first line in Russian was too long for a 390 px phone and broke

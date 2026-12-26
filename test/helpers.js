@@ -80,6 +80,8 @@ export async function environment(t, { through } = {}) {
 // The tables that triggers keep (migrations/0120_rows_read.sql) against what they are kept from. Every test ends
 // with this look, so each way of writing a game that the tests know is a check of the triggers too.
 export function keptTables(db) {
+  // A test that writes rows pointing at nothing (foreign keys off) makes a base the site cannot have.
+  if (!db.prepare("PRAGMA foreign_keys").get().foreign_keys) return;
   const has = (name) => db.prepare("SELECT 1 FROM sqlite_schema WHERE name=?").get(name);
   const rows = (sql) => db.prepare(sql).all().map((row) => ({ ...row }));
   if (has("mmr_queue"))

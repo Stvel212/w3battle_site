@@ -9,10 +9,10 @@ async function tourManage(x, box) {
   const v = x || { title: "", size: 16, advance: 1, format: "se", lobbySize: 4, points: [3, 2, 1, 0], swissRounds: 3, finalTop: !0, groupGames: 2, groupAdvance: 2, seeding: "mmr", map: "Survival Chaos Reborn 1.59a", prizes: [], sponsors: [], prizeFund: "", desc: "", rules: "", startAt: null, organizer: "", mode: "standard", regEnd: null }, locked = x && !["upcoming", "registration"].includes(x.status), dtl = (ms) => {
     if (!ms) return "";
     return ownLocal(ms);
-  }, st = x ? x.status : null, btn = (a, label, cls = "ghost2") => `<button type="button" class="btn ${cls} sm" data-ta="${a}">${label}</button>`;
+  }, st = x ? x.status : null, reg = st === "registration", over = reg && !tourRegOpen(x), btn = (a, label, cls = "ghost2") => `<button type="button" class="btn ${cls} sm" data-ta="${a}">${label}</button>`;
   const chosen = [], spons = (v.sponsors || []).slice(), simg = { id: v.settingsImage || "", blob: null };
-  box.innerHTML = `${x ? `<section class="panel tbox tctl"><h3>${t("tour.state")}: ${tstatus(st)}</h3><div class="tctlb">
-      ${st === "upcoming" || st === "cancelled" ? btn("open", t("tour.a.open")) : ""}${st === "registration" ? btn("close", t("tour.a.close")) : ""}
+  box.innerHTML = `${x ? `<section class="panel tbox tctl"><h3>${t("tour.state")}: ${tstatus(st)}</h3>${reg ? `<p class="small">${over ? t("tour.team.regOver", { d: tdate(x.regEnd) }) : t("tour.team.regEnd") + ": " + tdate(x.regEnd)}</p>` : ""}<div class="tctlb">
+      ${st === "upcoming" || st === "cancelled" || over ? btn("open", t("tour.a.open")) : ""}${reg && !over ? btn("close", t("tour.a.close")) : ""}
       ${st === "upcoming" || st === "registration" ? btn("start", t("tour.a.start", { n: x.players.length }), "primary") : ""}
       ${st === "running" && !x.rounds.some((r) => r.lobbies.some((l) => l.done)) ? btn("unstart", t("tour.a.unstart")) : ""}
       ${st === "running" && x.format === "custom" && x.rounds.length && x.rounds[x.rounds.length - 1].lobbies.every((l) => l.done) ? btn("finish", t("tour.u_finishT"), "primary") : ""}

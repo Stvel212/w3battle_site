@@ -66,11 +66,11 @@ function tourInfo(x, box) {
       <div class="tlobbymini">${cur.lobbies.map((l2) => `<div class="tlm${l2.done ? " done" : ""}"><b>${l2.group != null ? t("tour.groupL", { g: GL(l2.group) }) + " · " : ""}${t("tour.gameN", { n: l2.id })}</b>${l2.players.map((p) => `<span>${p.place ? `<i class="tplc p${p.place}">${p.place}</i>` : ""}${playerLabel(p.bt)}</span>`).join("")}</div>`).join("")}</div>
       <a class="btn ghost2" href="/tournament/${x.id}/bracket">${t("tour.openBracket")} →</a></section>`;
   } else {
-    const left = (x.startAt || 0) - Date.now();
-    hero = `<section class="panel tnow"><span class="eyebrow">${x.status === "registration" ? t("tour.regOpen") : t("tour.st." + tshown(x))}</span>
+    const left = (x.startAt || 0) - Date.now(), open = tourRegOpen(x);
+    hero = `<section class="panel tnow"><span class="eyebrow">${open ? t("tour.regOpen") : t("tour.st." + tshown(x))}</span>
       <h2>${x.startAt ? t("tour.startsAt", { d: tdate(x.startAt) }) : t("tour.noDate")}</h2>${left > 0 ? `<p class="tbigcd"><span class="muted">${t("tour.u_startsIn")}</span> ${tcd(x.startAt)}</p>` : ""}
       <div class="tprog"><span class="track big"><i style="width:${x.mode === "team" ? 100 : Math.min(100, Math.round(x.selected / x.size * 100))}%"></i></span><span><b>${x.count}</b> ${t("tour.registered")}${x.mode === "team" ? "" : ` · ${t("tour.selectedN", { a: x.selected, b: x.size })}`}</span></div>
-      ${x.regEnd ? `<p class="small">${tourRegOpen(x) ? t("tour.team.regClosesIn") + ": " + tcd(x.regEnd) : t("tour.team.regOver", { d: tdate(x.regEnd) })}</p>` : ""}
+      ${x.regEnd && (open || Date.now() >= x.regEnd) ? `<p class="small">${open ? t("tour.team.regClosesIn") + ": " + tcd(x.regEnd) : t("tour.team.regOver", { d: tdate(x.regEnd) })}</p>` : ""}
       <div class="treg">${!tourRegOpen(x) ? "" : me_.battletag ? me_.registered ? `<span class="pill ok">✓ ${t("tour.youIn")}</span><button class="btn ghost2" type="button" data-leave>${t("tour.leave")}</button>` : `<button class="btn primary" type="button" data-join>${t("tour.join")}</button>` : `${bnetButton()}<span class="muted small">${t("tour.loginToJoin")}</span>`}<span class="terr" role="alert"></span></div>
       ${x.players.length ? `<h3>${t("tour.participants")}</h3><div class="tchips">${x.players.map((p) => `<a class="tchip" href="${href("player", p.bt)}">${tdot(p.bt)}${playerLabel(p.bt)}${regBadge(p.bt)}${x.mode !== "team" && p.sel ? `<span class="tcap" title="${esc(t("tour.selected"))}">✓</span>` : ""}</a>`).join("")}</div>` : ""}</section>`;
   }

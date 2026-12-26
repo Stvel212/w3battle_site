@@ -11,3 +11,5 @@ In short:
 - pictures at the size shown, with `width` and `height`; preloads that match what the page uses;
 - one style sheet in the head, not split; animations by `transform` and `opacity` only;
 - after a deploy, PageSpeed for phone and computer against the baseline in that file.
+
+The database is spoiled or lost: [docs/restore.md](docs/restore.md) (Time Travel, or the daily copy and `tools/restore-backup.mjs`).

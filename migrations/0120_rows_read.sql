@@ -52,3 +52,125 @@ CREATE TRIGGER mmr_queue_custom_game_delete AFTER DELETE ON custom_games WHEN OL
 END;
 INSERT INTO mmr_queue(match_id) SELECT match_id FROM mmr_due
   WHERE NOT EXISTS(SELECT 1 FROM mmr_queue q WHERE q.match_id=mmr_due.match_id);
+
+-- 2. The games of the match history: which it shows, when each began, and how many a day. Its
+-- rules (src/match-history.js) look into nine tables, so a page of twenty games, the count of all
+-- of them, or one day went through every game there has been. The two views below follow the same
+-- rules. What a game looks like is still read from its own tables, under those same rules.
+CREATE TABLE history_games (
+  id TEXT,       -- the match, or a lobby that has none
+  game_id TEXT,  -- the hosted lobby
+  match_id TEXT,
+  map_name TEXT, -- the lobby's: it shows while that is a ranked map. '' for a match without a lobby
+  at REAL,       -- its start as julianday() gives it, or its registration when no start is known
+  day TEXT       -- the date of the same moment
+);
+CREATE INDEX history_games_at ON history_games(at DESC,id DESC,map_name);
+CREATE INDEX history_games_day ON history_games(day);
+CREATE INDEX history_games_lobby ON history_games(game_id) WHERE game_id IS NOT NULL;
+CREATE INDEX history_games_match ON history_games(match_id) WHERE match_id IS NOT NULL;
+CREATE VIEW history_lobbies AS
+  SELECT COALESCE(g.ladder_match_id,g.id) AS id,g.id AS game_id,g.ladder_match_id AS match_id,g.map_name,
+    julianday(g.started_at) AS at,date(g.started_at) AS day
+  FROM bot_games g WHERE g.is_test=0;
+CREATE VIEW history_matches AS
+  SELECT id,NULL AS game_id,id AS match_id,'' AS map_name,julianday(began) AS at,date(began) AS day FROM (
+    SELECT m.id,COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ',c.first_valid_at/1000.0,'unixepoch'),w.started_at,
+      (SELECT MIN(r.received_at) FROM ladder_receipts r JOIN ladder_sessions s ON s.ticket=r.ticket
+        WHERE s.match_id=m.id AND r.event='s'),m.created_at) AS began
+    FROM matches m LEFT JOIN custom_games c ON c.id=m.id AND c.status='admitted'
+      LEFT JOIN w3c_imports w ON w.match_id=m.id
+    WHERE m.ranked=1 AND NOT EXISTS(SELECT 1 FROM bot_games g WHERE g.ladder_match_id=m.id)
+      AND (c.id IS NOT NULL OR w.match_id IS NOT NULL OR m.status='validated'
+        OR EXISTS(SELECT 1 FROM reports WHERE match_id=m.id)
+        OR EXISTS(SELECT 1 FROM ladder_receipts r JOIN ladder_sessions s ON s.ticket=r.ticket
+          WHERE s.match_id=m.id AND r.event='s')));
+
+-- How many games a day has, by map: the index of the days and the count of the whole list.
+CREATE TABLE history_days (day TEXT,map_name TEXT,games INTEGER,PRIMARY KEY(day,map_name));
+CREATE TRIGGER history_days_more AFTER INSERT ON history_games BEGIN
+  INSERT INTO history_days(day,map_name,games) SELECT NEW.day,NEW.map_name,0
+    WHERE NOT EXISTS(SELECT 1 FROM history_days WHERE day IS NEW.day AND map_name IS NEW.map_name);
+  UPDATE history_days SET games=games+1 WHERE day IS NEW.day AND map_name IS NEW.map_name;
+END;
+CREATE TRIGGER history_days_less AFTER DELETE ON history_games BEGIN
+  UPDATE history_days SET games=games-1 WHERE day IS OLD.day AND map_name IS OLD.map_name;
+END;
+
+-- A match without a lobby is in the history, or not, for one of many reasons, so whatever may
+-- change that only names the match here, and its row is made anew from the view if it differs.
+CREATE VIEW history_refresh AS SELECT NULL AS match_id;
+CREATE TRIGGER history_refresh_match INSTEAD OF INSERT ON history_refresh BEGIN
+  DELETE FROM history_games WHERE match_id=NEW.match_id AND game_id IS NULL AND NOT EXISTS(
+    SELECT 1 FROM history_matches h WHERE h.match_id=NEW.match_id AND h.at IS history_games.at AND h.day IS history_games.day);
+  INSERT INTO history_games(id,game_id,match_id,map_name,at,day)
+    SELECT id,game_id,match_id,map_name,at,day FROM history_matches WHERE match_id=NEW.match_id
+      AND NOT EXISTS(SELECT 1 FROM history_games WHERE match_id=NEW.match_id AND game_id IS NULL);
+END;
+CREATE TRIGGER history_match_insert AFTER INSERT ON matches BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(NEW.id);
+END;
+CREATE TRIGGER history_match_update AFTER UPDATE OF status,ranked,created_at ON matches BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(NEW.id);
+END;
+CREATE TRIGGER history_match_delete AFTER DELETE ON matches BEGIN
+  DELETE FROM history_games WHERE match_id=OLD.id AND game_id IS NULL;
+END;
+CREATE TRIGGER history_custom_game_insert AFTER INSERT ON custom_games WHEN NEW.status='admitted' BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(NEW.id);
+END;
+CREATE TRIGGER history_custom_game_update AFTER UPDATE OF status,first_valid_at ON custom_games
+WHEN NEW.status='admitted' OR OLD.status='admitted' BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(NEW.id);
+END;
+CREATE TRIGGER history_custom_game_delete AFTER DELETE ON custom_games WHEN OLD.status='admitted' BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(OLD.id);
+END;
+CREATE TRIGGER history_import_insert AFTER INSERT ON w3c_imports BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(NEW.match_id);
+END;
+CREATE TRIGGER history_import_update AFTER UPDATE OF match_id,started_at ON w3c_imports BEGIN
+  INSERT INTO history_refresh(match_id) SELECT id FROM matches WHERE id IN (OLD.match_id,NEW.match_id);
+END;
+CREATE TRIGGER history_import_delete AFTER DELETE ON w3c_imports BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(OLD.match_id);
+END;
+CREATE TRIGGER history_report_insert AFTER INSERT ON reports
+WHEN NOT EXISTS(SELECT 1 FROM history_games WHERE match_id=NEW.match_id) BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(NEW.match_id);
+END;
+CREATE TRIGGER history_report_delete AFTER DELETE ON reports BEGIN
+  INSERT INTO history_refresh(match_id) VALUES(OLD.match_id);
+END;
+CREATE TRIGGER history_start_insert AFTER INSERT ON ladder_receipts WHEN NEW.event='s' BEGIN
+  INSERT INTO history_refresh(match_id) SELECT match_id FROM ladder_sessions WHERE ticket=NEW.ticket;
+END;
+CREATE TRIGGER history_start_update AFTER UPDATE OF ticket,event,received_at ON ladder_receipts BEGIN
+  INSERT INTO history_refresh(match_id) SELECT match_id FROM ladder_sessions WHERE ticket IN (OLD.ticket,NEW.ticket);
+END;
+CREATE TRIGGER history_start_delete AFTER DELETE ON ladder_receipts BEGIN
+  INSERT INTO history_refresh(match_id) SELECT match_id FROM ladder_sessions WHERE ticket=OLD.ticket;
+END;
+-- A hosted lobby has a row of its own, which takes the place of its match's.
+CREATE TRIGGER history_lobby_insert AFTER INSERT ON bot_games BEGIN
+  INSERT INTO history_games(id,game_id,match_id,map_name,at,day)
+    SELECT id,game_id,match_id,map_name,at,day FROM history_lobbies WHERE game_id=NEW.id;
+  INSERT INTO history_refresh(match_id) SELECT NEW.ladder_match_id WHERE NEW.ladder_match_id IS NOT NULL;
+END;
+CREATE TRIGGER history_lobby_update AFTER UPDATE OF ladder_match_id,map_name,started_at,is_test ON bot_games BEGIN
+  DELETE FROM history_games WHERE game_id=NEW.id;
+  INSERT INTO history_games(id,game_id,match_id,map_name,at,day)
+    SELECT id,game_id,match_id,map_name,at,day FROM history_lobbies WHERE game_id=NEW.id;
+  INSERT INTO history_refresh(match_id) SELECT OLD.ladder_match_id WHERE OLD.ladder_match_id IS NOT NULL;
+  INSERT INTO history_refresh(match_id) SELECT NEW.ladder_match_id WHERE NEW.ladder_match_id IS NOT NULL;
+END;
+CREATE TRIGGER history_lobby_delete AFTER DELETE ON bot_games BEGIN
+  DELETE FROM history_games WHERE game_id=OLD.id;
+  INSERT INTO history_refresh(match_id) SELECT OLD.ladder_match_id WHERE OLD.ladder_match_id IS NOT NULL;
+END;
+INSERT INTO history_games(id,game_id,match_id,map_name,at,day)
+  SELECT id,game_id,match_id,map_name,at,day FROM history_lobbies l
+  WHERE NOT EXISTS(SELECT 1 FROM history_games h WHERE h.game_id=l.game_id);
+INSERT INTO history_games(id,game_id,match_id,map_name,at,day)
+  SELECT id,game_id,match_id,map_name,at,day FROM history_matches m
+  WHERE NOT EXISTS(SELECT 1 FROM history_games h WHERE h.match_id=m.match_id);

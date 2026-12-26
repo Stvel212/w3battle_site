@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { digest } from "../src/http.js";
+import { visibleMatches } from "../src/match-history.js";
 import worker from "../src/worker.js";
 
 export const token = "test_collector_key_abcdefghijklmnopqrstuvwxyz0123456789";
@@ -84,6 +85,20 @@ export function keptTables(db) {
   if (has("mmr_queue"))
     assert.deepEqual(rows("SELECT match_id FROM mmr_due WHERE match_id NOT IN (SELECT match_id FROM mmr_queue)"), [],
       "a match waits for its rating and is not in mmr_queue");
+  if (has("history_games")) {
+    // The history as the site's own rules give it (src/match-history.js), the maps the ranked list leaves out too.
+    const every = visibleMatches.replaceAll("g.map_name IN (SELECT name FROM ranked_maps)", "TRUE");
+    assert.notEqual(every, visibleMatches);
+    const shown = rows(`${every} SELECT h.id,h.game_id,h.match_id,COALESCE(g.map_name,'') AS map_name,
+      julianday(COALESCE(h.started_at,h.created_at)) AS at,date(COALESCE(h.started_at,h.created_at)) AS day
+      FROM history h LEFT JOIN bot_games g ON g.id=h.game_id ORDER BY h.id,h.game_id`);
+    assert.deepEqual(rows("SELECT id,game_id,match_id,map_name,at,day FROM history_games ORDER BY id,game_id"), shown,
+      "history_games is not the history");
+    const days = Object.groupBy(shown, (g) => g.day + " " + g.map_name);
+    assert.deepEqual(rows("SELECT day,map_name,games FROM history_days WHERE games<>0 ORDER BY day,map_name")
+      .map((d) => [d.day + " " + d.map_name, d.games]), Object.keys(days).sort().map((key) => [key, days[key].length]),
+      "history_days does not count the history's games");
+  }
 }
 export function request(path, method = "GET", data, authenticated = false) {
   return new Request("https://w3battle.net" + path, {

@@ -1,5 +1,5 @@
 import { ApiError, digest, json, security } from "./http.js";
-import { visibleMatches, w3cRating } from "./match-history.js";
+import { historyOf, listedGames, w3cRating } from "./match-history.js";
 import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
 import { standIn, withScreborn } from "./screborn.js";
@@ -11,7 +11,8 @@ import { homeFactsCount } from "./home-facts.js";
 import { favouriteRacesCount } from "./favourite-races.js";
 import { shared } from "./edge-cache.js";
 
-const history = `${visibleMatches}, export_history AS (
+// One day's games.
+const gamesOfDay = `${historyOf("SELECT game_id,match_id FROM history_games WHERE day=?1")}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
   FROM history h WHERE h.match_id IS NULL OR EXISTS(
     SELECT 1 FROM matches m WHERE m.id=h.match_id AND m.ranked=1)
@@ -29,9 +30,9 @@ const iso = (value) => value == null ? null :
 const decode = (value) => JSON.parse(value);
 
 async function index(db) {
-  const state = await db.prepare(`${history}, days AS (
-    SELECT day,COUNT(*) AS matches FROM export_history
-    GROUP BY day ORDER BY day DESC
+  const state = await db.prepare(`WITH days AS (
+    SELECT day,SUM(games) AS matches FROM history_days WHERE ${listedGames}
+    GROUP BY day HAVING SUM(games)>0 ORDER BY day DESC
   ) SELECT revision,(SELECT json_group_array(json_object('day',day,'matches',matches))
       FROM (SELECT * FROM days ORDER BY day DESC)) AS days_json
     FROM export_revision WHERE id=1`)
@@ -45,8 +46,8 @@ async function index(db) {
 async function daily(db, day) {
   if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
   // A single SQL statement exports the entire day from one consistent snapshot.
-  const { results } = await db.prepare(`${history}, selected AS (
-    SELECT * FROM export_history WHERE day=? ORDER BY id
+  const { results } = await db.prepare(`${gamesOfDay}, selected AS (
+    SELECT * FROM export_history WHERE day=?1 ORDER BY id
   ) SELECT h.*,
     COALESCE((SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id),
       (SELECT method FROM corroborated_result_recoveries WHERE match_id=h.match_id)) AS recovery_method,

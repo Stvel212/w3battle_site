@@ -21,7 +21,10 @@ test('the tree\'s banner under 1000 px: the text takes the line beside the tree 
   assert.deepEqual(numbers(tablet, /\.tree-join\{margin-left:(\d+)px\}/), [tree + gap], 'the button begins where the text does');
 });
 
-test('the tree\'s banner keeps the place of its line of numbers while they are read', () => {
-  const [border, padding] = numbers(css, /\.tree-banner-meta>span\{border:(\d+)px [^}]*padding:(\d+)px /);
-  assert.deepEqual(numbers(css, /\.tree-banner-meta\{[^}]*min-height:calc\(1lh \+ (\d+)px\)/), [2 * (border + padding)], 'as tall as one of them');
+// With the last names in it as wide as they are, the line took one row or two by the names alone, at nearly every width.
+test('the last names have a place of one width and one line in the banner, with nobody in it too', () => {
+  const [border, padding] = numbers(css, /\.tree-banner-meta>span:not\(\.tree-last\),\.tree-last>span\{border:(\d+)px [^}]*padding:(\d+)px [^}]*white-space:nowrap\}/);
+  assert.match(css, /\.tree-banner-meta\{display:flex;[^}]*flex-wrap:wrap[;}]/);
+  assert.deepEqual(numbers(css, /\.tree-last\{flex:1 1 (?:\d+)px;min-width:0;display:flex;min-height:calc\(1lh \+ (\d+)px\)\}/), [2 * (border + padding)], 'as tall as a name');
+  assert.match(css, /\.tree-last>span\{overflow:hidden;text-overflow:ellipsis\}/);
 });

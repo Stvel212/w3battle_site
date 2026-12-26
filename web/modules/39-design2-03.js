@@ -12,7 +12,7 @@ function d2ModernHomeShell() {
           <div class="d2brand"><h1 class="d2title">${d2Title()}</h1></div>
           <p class="lead">${t("d2.heroLead")}</p>
           <div class="cta"><a class="btn primary" href="/guide">${t("nav.guide")}</a><a class="btn ghost" href="/ladder">${t("nav.ladder")}</a><a class="btn ghost" href="/lab/stats">${t("nav.labstats")}</a></div>
-          <div class="facts" id="facts"><div><b>—</b><span>${t("hero.f.patch")}</span></div><div><b>—</b><span>${t("hero.f.players")}</span></div><div><b>—</b><span>${t("hero.f.patchGames")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div></div>
+          <div class="facts" id="facts">${homeFactsHtml()}</div>
           ${window.W3_NEW_DESIGN?'<img class="newyear-hero-character" src="/assets/home/newyear-archer-972-v1.webp" srcset="/assets/home/newyear-archer-450-v1.webp 450w,/assets/home/newyear-archer-648-v1.webp 648w,/assets/home/newyear-archer-972-v1.webp 972w" sizes="(max-width:760px) 324px,(max-width:1150px) 39vw,447px" alt="" width="972" height="810" decoding="async">':''}
         </div>
         ${communityTreeBanner()}

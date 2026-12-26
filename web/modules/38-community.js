@@ -108,9 +108,24 @@ function communityTreeArt(){
   const gift=(x,y,w,h,color)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${color}"/><path d="M${x+w*.65} ${y}h${w*.35}v${h}h-${w*.35}z" fill="#101326" opacity=".18"/><rect x="${x-2}" y="${y-3}" width="${w+4}" height="7" rx="2" fill="${color}"/><path d="M${x+w*.45} ${y-3}h6v${h+3}h-6z" fill="#ffe49b"/><path d="M${x+w*.5} ${y-3}c-18-15-18 4 0 0c18-15 18 4 0 0" fill="none" stroke="#ffe49b" stroke-width="2.5"/></g>`;
   return `<svg class="community-tree-art" viewBox="0 0 400 500" aria-hidden="true"><defs><linearGradient id="${id}-fir" x1="0" y1="0" x2="1" y2=".65"><stop stop-color="#287c54"/><stop offset=".36" stop-color="#278859"/><stop offset=".7" stop-color="#146443"/><stop offset="1" stop-color="#093f2e"/></linearGradient><linearGradient id="${id}-trunk"><stop stop-color="#42291b"/><stop offset=".45" stop-color="#976637"/><stop offset="1" stop-color="#42291b"/></linearGradient><linearGradient id="${id}-snow" x2="0" y2="1"><stop stop-color="#eff6ff"/><stop offset="1" stop-color="#a6b7cf"/></linearGradient><linearGradient id="${id}-star" x2=".7" y2="1"><stop stop-color="#fff2a5"/><stop offset=".55" stop-color="#ffda62"/><stop offset="1" stop-color="#efa82c"/></linearGradient></defs><path d="M13 474Q78 445 161 455Q272 435 387 474v10H13Z" fill="url(#${id}-snow)"/><path d="M15 474Q176 447 385 474" fill="none" stroke="#f4f8ff" stroke-width="3"/><ellipse cx="200" cy="466" rx="83" ry="10" fill="#566c8d" opacity=".2"/><rect x="185" y="407" width="31" height="61" rx="5" fill="url(#${id}-trunk)"/>${branches}${lights}<path class="tree-star" d="m200 22 10 23 25 2-19 17 6 25-22-14-22 14 6-25-19-17 25-2z" fill="url(#${id}-star)" stroke="#d69e24" stroke-width="2"/><path d="m200 32 5 12" stroke="#fff9df" stroke-width="3" stroke-linecap="round"/>${gift(111,442,47,36,'#ed3a57')}${gift(159,461,26,18,'#2ebd84')}${gift(234,449,36,29,'#3699ee')}${gift(272,459,38,20,'#9852ea')}</svg>`;
 }
+// What the banner says of the season: decorate the tree or, from January on, look at it.
+const treeWords=d=>d.open
+  ?[communityText('ВМЕСТЕ · УКРАШАЕМ ДО 31 ДЕКАБРЯ','TOGETHER · DECORATE UNTIL DECEMBER 31'),`${communityText('Украсить ёлку','Decorate the tree')} <span aria-hidden="true">→</span>`]
+  :[communityText('НОВОГОДНЯЯ ЁЛКА · ','NEW YEAR TREE · ')+d.year,communityText('Посмотреть ёлку →','View the tree →')];
+// The banner's line: how many ornaments, the days left, who came last. It breaks into the same rows before the answer, with
+// any number and any names, with nobody yet and when no answer comes (`failed`): the three places are always there, the
+// number's is as wide as three digits, and that of the names does not depend on them (.tree-last, web/styles/community.css).
+function treeLine(d,failed){
+  const last=communityText('Недавно: ','Recent: ');
+  const names=failed?communityText('Счётчик временно недоступен','Count temporarily unavailable')
+    :!d.items?last+toCome('Player, Player, Player'):d.items.length?last+d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', '):'';
+  return `<span><b data-widest="888">${failed?'—':d.items?fmtInt(d.total):toCome(88)}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span><span class="tree-last">${names&&`<span>${names}</span>`}</span>`;
+}
 function communityTreeBanner(){
   if(!window.W3_NEW_DESIGN)return '';
-  return `<section class="community-tree-banner" aria-label="${t('nav.tree')}"><div class="tree-banner-art">${communityTreeArt()}</div><div class="tree-banner-copy"><span class="tree-kicker">${communityText('ВМЕСТЕ · УКРАШАЕМ ДО 31 ДЕКАБРЯ','TOGETHER · DECORATE UNTIL DECEMBER 31')}</span><h2>${communityText('ОБЩАЯ ЁЛКА W3BATTLE','W3BATTLE COMMUNITY TREE')}</h2><p>${communityText('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет вместе со всеми участниками.','Hang your ornament and leave a wish. Our tree lights up with the community on New Year’s Eve.')}</p><div class="tree-banner-meta" data-tree-meta aria-live="polite">${communityText('Загрузка ёлки…','Loading tree…')}</div></div><a class="btn tree-join" href="/tree">${communityText('Украсить ёлку','Decorate the tree')} <span aria-hidden="true">→</span></a></section>`;
+  // The page knows the season without asking, so all but the numbers is right from the first frame.
+  const season=treeSeason(Date.now()),[kicker,join]=treeWords(season);
+  return `<section class="community-tree-banner" data-open="${season.open}" aria-label="${t('nav.tree')}"><div class="tree-banner-art">${communityTreeArt()}</div><div class="tree-banner-copy"><span class="tree-kicker">${kicker}</span><h2>${communityText('ОБЩАЯ ЁЛКА W3BATTLE','W3BATTLE COMMUNITY TREE')}</h2><p>${communityText('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет вместе со всеми участниками.','Hang your ornament and leave a wish. Our tree lights up with the community on New Year’s Eve.')}</p><div class="tree-banner-meta" data-tree-meta aria-live="polite">${treeLine(season)}</div></div><a class="btn tree-join" href="/tree">${join}</a></section>`;
 }
 function communityLiveRefresh(root,refresh,every=3000,first=every){
   let timer=null,running=false,stopped=false,delay=first;
@@ -144,13 +159,20 @@ async function communityTreeBannerLoad(){
   box.stopTreeRefresh?.();let loaded=false;
   const write=d=>{
     if(!box.isConnected)return;loaded=true;
-    const html=`<span><b>${fmtInt(d.total)}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span>${d.items.length?`<span>${communityText('Недавно: ','Recent: ')}${d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', ')}</span>`:''}`;
+    // The season is not the one the banner was drawn for: the year has turned on an open page, or the visitor's clock is
+    // wrong. The other words may take a line less; what stands below keeps its place.
+    const banner=box.closest('.community-tree-banner'),open=String(d.open);
+    if(banner.dataset.open!==open){
+      const [kicker,join]=treeWords(d);
+      banner.style.minHeight=getComputedStyle(banner).height;banner.dataset.open=open;
+      banner.querySelector('.tree-kicker').textContent=kicker;banner.querySelector('.tree-join').innerHTML=join;
+    }
+    const html=treeLine(d);
     if(box.innerHTML!==html)box.innerHTML=html;
-    if(!d.open){const banner=box.closest('.community-tree-banner');banner.querySelector('.tree-kicker').textContent=communityText('НОВОГОДНЯЯ ЁЛКА · ','NEW YEAR TREE · ')+d.year;banner.querySelector('.tree-join').textContent=communityText('Посмотреть ёлку →','View the tree →');}
   };
   async function update(){
     try{write(await heldCopy(TREE_NEWS.held,TREE_NEWS.at,readTreeNews,write));return true;}
-    catch{if(box.isConnected&&!loaded)box.textContent=communityText('Счётчик временно недоступен','Count temporarily unavailable');return false;}
+    catch{if(box.isConnected&&!loaded)box.innerHTML=treeLine(treeSeason(Date.now()),true);return false;}
   }
   const answered=await update();
   // A second more than the numbers are held for, so that every turn of the timer finds them old. A closed tree does not change.

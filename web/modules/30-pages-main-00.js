@@ -10,12 +10,17 @@ const readHomeFacts = () => HOME_FACTS.loading ||= getJSON("/v1/home-facts").the
   HOME_FACTS.at = Date.now();
   return HOME_FACTS.held = facts;
 }).finally(() => { HOME_FACTS.loading = null; });
+// The four of them, with a dash each before they are known: the same words from the first frame, and each number in a place
+// as wide as the widest there can be. The minutes were named only with the number, and a longer word took a line more.
+const homeFactsHtml = (facts) => [
+  ["8.88m", facts?.patch, t("hero.f.patch")],
+  [fmtInt(88888), facts && fmtInt(facts.players), t("hero.f.players")],
+  [fmtInt(88888), facts && fmtInt(facts.games), t("hero.f.patchGames")],
+  [88, facts?.average_ms && Math.round(facts.average_ms / 6e4), `${t("hero.f.avg")}, ${t("common.min")}`]
+].map(([widest, now, word]) => `<div><b data-widest="${widest}">${esc(now || "—")}</b><span>${word}</span></div>`).join("");
 function homeFactsWrite(answer) {
-  const facts = answer[isStaff() ? "staff" : "visitors"], f = $("#facts");
-  f && (f.innerHTML = `
-      <div><b>${esc(facts.patch)}</b><span>${t("hero.f.patch")}</span></div>
-      <div><b>${fmtInt(facts.players)}</b><span>${t("hero.f.players")}</span></div>
-      <div><b>${fmtInt(facts.games)}</b><span>${t("hero.f.patchGames")}</span></div><div><b>${facts.average_ms ? Math.round(facts.average_ms / 6e4) : "—"}</b><span>${t("hero.f.avg")}, ${t("common.min")}</span></div>`);
+  const f = $("#facts");
+  f && (f.innerHTML = homeFactsHtml(answer[isStaff() ? "staff" : "visitors"]));
 }
 // The page is drawn again when the sign-in is known: the numbers held are written at once, with no second reading.
 // An answer that does not come leaves the dashes, or the numbers there.

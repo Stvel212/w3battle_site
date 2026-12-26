@@ -714,6 +714,9 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .tocome, .tocome > i { font-style: normal; }
 .tocome { font-size: .75em; line-height: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .tocome > i { font-size: 1.3333em; visibility: hidden; }
+/* A number in a place as wide as the widest there can be (data-widest), which lies under it unseen and takes no height. */
+[data-widest] { display: inline-grid; }
+[data-widest]::after { content: attr(data-widest); display: block; height: 0; overflow: hidden; visibility: hidden; }
 /* A chart: its own frame without the numbers of the axis, the loading sign over it. */
 .chartsoon { position: relative; }
 .chartsoon .chart text[text-anchor=end] { visibility: hidden; }
@@ -1379,11 +1382,6 @@ html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr); }
 html.d2 .brandrow #lang { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; }
 html.d2 .brandrow #lang img { display: block; border-radius: 50%; box-shadow: 0 0 0 1px var(--ember); background: var(--ember-soft); padding: 0; }
 
-/* Home hero: the three figures sit close together under the buttons, not across the whole width */
-html.d2 .d2hero .facts { display: flex; grid-template-columns: none; width: fit-content; max-width: 100%; gap: 0; flex-wrap: wrap; }
-html.d2 .d2hero .facts div { padding-right: 28px; }
-html.d2 .d2hero .facts div:not(:first-child) { padding-left: 28px; }
-html.d2 .d2hero .facts div:last-child { padding-right: 0; }
 /* Home: the streamers in the hero, to the right of the title */
 html.d2 .d2hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, clamp(340px, 24%, 640px)); }
 .d2hero .d2streams { min-width: 0; align-self: center; }
@@ -1654,10 +1652,18 @@ html.d2:not(.red) .dota-profile .pmain .btn.ghost2, html.d2:not(.red) .dota-prof
 /* Auras take a quarter of the width, ultimates three quarters */
 @media (min-width: 701px) { .labstats .labsubs { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); } }
 
-/* The home figures: right under the buttons, in the middle */
-html.d2 .d2hero .d2intro > .facts { margin-top: 28px; margin-bottom: auto; align-self: center; justify-content: center; text-align: center; }
-/* Computer screens: the text and the four figures share one width (600 px). Each figure is its own width plus an
-   equal share of the room left, centred in it, so every separator stands midway between its two neighbours. */
+/* The home figures: right under the buttons, in the middle, all four in one row of 600 px, the width of the text on
+   computer screens. Each figure is its own width plus an equal share of the room left, centred in it, so every separator
+   stands midway between its two neighbours. */
+html.d2 .d2hero .d2intro > .facts { display: flex; flex-wrap: nowrap; width: min(100%, 600px); margin-top: 28px; margin-bottom: auto; align-self: center; text-align: center; }
+html.d2 .d2hero .d2intro > .facts > div { flex: 1 1 auto; margin: 0; padding-inline: 0; }
+html.d2 .d2hero .d2intro > .facts > div:nth-child(2) { border-right: 1px solid var(--line); }
+/* Where the row does not fit they stand two by two. They were as wide as their words and numbers asked, and on a narrow
+   window took two rows, three or four, by the language and the numbers, and one more when the numbers came. */
+@media (max-width: 600px) {
+  html.d2 .d2hero .d2intro > .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; width: min(100%, 400px); }
+  html.d2 .d2hero .d2intro > .facts > div:nth-child(2) { border-right: 0; }
+}
 @media (min-width: 1001px) {
   /* The whole column (title, text, buttons, figures) stands at the left of the hero, centred within itself. */
   html.d2 .d2hero .d2intro { align-items: flex-start; }
@@ -1665,8 +1671,6 @@ html.d2 .d2hero .d2intro > .facts { margin-top: 28px; margin-bottom: auto; align
   html.d2 .d2hero .d2intro > :is(.d2brand, .cta) { width: min(100%, 600px); }
   html.d2 .d2hero .d2intro > .cta { justify-content: center; }
   html.d2 .d2hero .d2intro > p.lead { width: min(100%, 600px); max-width: none; }
-  html.d2 .d2hero .d2intro > .facts { display: flex; flex-wrap: nowrap; width: min(100%, 600px); gap: 0; }
-  html.d2 .d2hero .d2intro > .facts > div, html.d2 .d2hero .d2intro > .facts > div:not(:first-child), html.d2 .d2hero .d2intro > .facts > div:last-child { flex: 1 1 auto; margin: 0; padding-inline: 0; text-align: center; }
 }
 
 .profile-owner-label{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:5px 9px;border:1px solid #b99043;border-radius:5px;background:linear-gradient(135deg,#4b3521,#231b14);color:#ffe2a0;font:700 12px/1.2 system-ui;letter-spacing:.04em;box-shadow:0 0 12px #d8a84930;text-shadow:0 0 8px #d8a84955}.profile-owner-label>span{font-size:18px;color:#ffcf64}

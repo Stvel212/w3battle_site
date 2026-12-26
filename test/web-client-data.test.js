@@ -300,7 +300,7 @@ test('the home page takes its numbers from the server\'s count and never reads t
   c.run('chatStart=()=>{}; newsHome=()=>{}; streamsPanel=async()=>{}; communityTreeBannerLoad=()=>{}; window.histories=0; loadMatches=async()=>{window.histories++;return []};');
   await c.get('pages.home')();
   for (let i = 0; i < 20; i++) await new Promise(setImmediate);
-  const shown = () => [...facts.innerHTML.matchAll(/<b>(.*?)<\/b>/g)].map(m => m[1].replace(/\D(?=\d{3}$)/, ''));
+  const shown = () => [...facts.innerHTML.matchAll(/<b [^>]*>(.*?)<\/b>/g)].map(m => m[1].replace(/\D(?=\d{3}$)/, ''));
   assert.deepEqual(shown(), ['1.59c', '3330', '11610', '50']);
   const readings = asked.filter(url => url.includes('/v1/home-facts')).length;
   assert.equal(readings, 1);

@@ -47,6 +47,25 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   bars for the two numbers, and the widest numbers there can be lie under them unseen for good (`.race .stat` in
   `web/styles/style-1.css`). A guess at the numbers alone would not do: at some width in some language `4,876` breaks where
   `951` does not. The same is done for the numbers of a build (`.bdvs`).
+- **What comes later must not decide where a row breaks.** Two rows at the top of the home page were made of parts as wide
+  as what was in them. The old design's four numbers took two rows, three or four on a phone, and one or two at 540-740 px,
+  by the language and the numbers: one more when the numbers came (51 px), and their words moved sideways at every width. The
+  line of the tree's banner, in the new design, got the names of the last three players with the answer: 37-75 px on a phone
+  with the short names of that day, and up to 121 px, at nearly every width, with names of twelve letters (until December
+  2026). Now each part has its place without the answer:
+  - its words are the same before and after. The unit of the last number was named only with it ("average game, min") and
+    took a second line of the new design's card (`homeFactsHtml()` in `web/modules/30-pages-main-00.js`);
+  - a number's place is as wide as the widest there can be, which lies under it unseen: `data-widest` on the number (the
+    rule is in `web/styles/integration.css`);
+  - a list of names has no widest. It gets a place of its own width and one line, and is cut when it is longer
+    (`.tree-last` in `web/styles/community.css`). The place is there with nobody in it, and holds the words that no answer
+    came;
+  - parts that do not fit into one row stand in set columns, not as many in a row as happen to fit;
+  - what the page knows without asking is said in the first frame: the days until the New Year, and from January on the
+    words of the closed tree (`treeSeason()` in `web/modules/38-community.js`). When the year turns on an open page, the
+    banner keeps its height.
+
+  Measure with the longest names and the largest numbers, not with today's: with today's the banner grew on phones only.
 - **The page says who has opened it, and all of it is right from its first frame.** The server looks the session up for
   every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or `data-account` with what
   `/auth/me` would say, which is then not asked. `AUTH.user` is there before the first drawing (`checkAuth()` in

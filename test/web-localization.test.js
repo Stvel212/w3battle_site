@@ -18,6 +18,8 @@ test('every supported interface locale has complete copy and preserves template 
       assert.ok(translated.trim(), `${locale}: ${source}`);
       assert.deepEqual(variables(translated), variables(source), `${locale}: ${source}`);
       assert.deepEqual(markup(translated), markup(source), `${locale}: ${source}`);
+      // A list in one row, and the three forms of a phrase with a number (uiForm, web/modules/20-ui-00.js).
+      assert.equal(translated.split('|').length, source.split('|').length, `${locale}: ${source}`);
     });
   }
 });
@@ -114,6 +116,14 @@ test('a language pack answers every phrase as the catalogue did, also after the 
   assert.ok(Object.keys(packs.en).length < 200);
   assert.ok(Object.keys(packs.en).every(source => /[А-Яа-яЁё]/.test(source)));
   assert.ok(Object.keys(packs.de).length > 2000);
+});
+
+test('a phrase with a number is in the forms of the language that is shown, in the English ones until that language has come', async () => {
+  const eager = await client(), late = await client({languagePacks: {en: languagePacks.en}}), word = ['игрушка|игрушки|игрушек', 'ornament|ornaments|ornaments'];
+  const forms = (page, lang) => (page.run(`lang = ${JSON.stringify(lang)}`), [21, 22, 25, 1, undefined].map(n => page.get('uiForm')(n, ...word)));
+  assert.deepEqual(forms(eager, 'uk'), ['іграшка', 'іграшки', 'іграшок', 'іграшка', 'іграшок']);
+  assert.deepEqual(forms(late, 'uk'), ['ornaments', 'ornaments', 'ornaments', 'ornament', 'ornaments'], 'not "21 ornament", which is the Ukrainian rule');
+  assert.deepEqual(forms(late, 'ru'), ['игрушка', 'игрушки', 'игрушек', 'игрушка', 'игрушек'], 'the Russian texts are in the code');
 });
 
 test('a language without its pack is English until the pack is adopted, and what the code changed stays', () => {

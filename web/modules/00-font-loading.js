@@ -8,7 +8,7 @@ const FONT_HELD = 'w3battle:main-font';
 function mainFont() {
   if (mainFont.asked) return;
   mainFont.asked = true;
-  const root = document.documentElement, ready = () => { delete root.dataset.fonts; };
+  const root = document.documentElement, ready = () => { root.dataset.fonts && keepSight(() => { delete root.dataset.fonts; }); };
   if (!document.fonts?.load) return ready();
   // The weights every page has. 500 is one of them in the classic design's menu, which a phone keeps closed; where
   // else a text has it, its file comes by itself.
@@ -20,6 +20,23 @@ function mainFont() {
   Promise.all(files).then(() => { ready(); store.set(FONT_HELD, '1'); }, ready);
   // On a very slow line the page takes what has come.
   setTimeout(ready, 3000);
+}
+// In the other font a text has a line more or less, and whoever had scrolled down saw the page move by all such lines above
+// the window. Not every browser makes up for that by itself, and none when a width counted in letters (`ch`) changes in the
+// same frame. So the block in the middle of the window is put back where it stood: the largest one that begins in the
+// window, for a box that scrolls by itself, like the chat, moves its lines on its own.
+function keepSight(change) {
+  const top = (part) => part.getBoundingClientRect().top;
+  let part = null;
+  for (const at of scrollY > 0 ? [.5, .35, .65, .2] : []) {
+    part = document.elementFromPoint(innerWidth / 2, innerHeight * at);
+    if (part && top(part) > 0) break;
+    part = null;
+  }
+  while (part?.parentElement && top(part.parentElement) > 0) part = part.parentElement;
+  const stood = part && top(part);
+  change();
+  part && scrollBy({ top: top(part) - stood, behavior: 'instant' });
 }
 // Who has been here holds the files, and they are read before the first drawing. Asked for after it, they would leave
 // the stand-in on the screen for a moment at every opening.

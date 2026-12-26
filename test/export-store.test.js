@@ -128,12 +128,14 @@ test("a copy the refresh has not reached for six hours is read again by the requ
 });
 
 test("the minute's sweep refreshes one older day", async (t) => {
-  const { e, stored } = await kept(t);
+  const { e, stored } = await kept(t), documents = () => stored().filter((key) => key.startsWith("exports/daily/")).length;
   game(e, "2026-11-01", 1); game(e, "2026-11-02", 2);
   await worker.scheduled({}, e);
-  assert.equal(stored().length, 1);
+  assert.equal(documents(), 1);
+  // The builds are counted in the same sweep, from the site's view of the day, which is kept beside the document from then on.
+  assert.equal(stored().filter((key) => key.startsWith("exports/site/")).length, 1);
   await worker.scheduled({}, e);
-  assert.equal(stored().length, 2);
+  assert.equal(documents(), 2);
 });
 
 test("the site's view of a day carries the fields the pages read and nothing else", async (t) => {
@@ -197,6 +199,75 @@ test("no view is stored for a day without games, and a day that lost its games l
   e.db.exec("DELETE FROM w3c_imports WHERE match_id='w1'; DELETE FROM matches WHERE id='w1'");
   assert.equal(await refreshExports(e.DB, e.REPLAYS), "2026-11-01");
   assert.deepEqual(stored(), []);
+});
+
+// The page of one game asks for that game alone (loadGame, web/modules/10-data-03.js).
+const alone = (id) => `/exports/daily/match/${id}.json?view=site`;
+
+test("one game is answered out of its day's document, without the day being read again", async (t) => {
+  const { e, read, stored } = await kept(t);
+  game(e, "2026-11-01", 1); game(e, "2026-11-01", 2); game(e, "2026-11-20", 3);
+  // The first to ask for an older day has it stored, as with the day itself.
+  const first = await read(alone("w1"));
+  assert.deepEqual(first.numbers, [1]);
+  assert.equal(first.body.date, "2026-11-01");
+  assert.equal(first.body.total_matches, 1);
+  assert.deepEqual(stored(), ["exports/daily/2026-11-01.json", "exports/site/2026-11-01.json"]);
+  const second = await read(alone("w2"));
+  assert.deepEqual(second.numbers, [2]);
+  assert.equal(second.statements, 1, "one look for the day the game is of");
+  const day = await read(path("2026-11-01") + "?view=site");
+  assert.deepEqual([first.body.matches[0], second.body.matches[0]], day.body.matches, "the game as its day gives it");
+  // Without the site's view the game comes whole, from the whole document.
+  const whole = await read(alone("w1").replace("?view=site", ""));
+  assert.deepEqual(whole.body.matches[0], (await read(path("2026-11-01"))).body.matches.find((m) => m.id === "w1"));
+  assert.ok("mmd" in whole.body.matches[0]);
+  // The answer has a name of its own, by which it is not sent again.
+  const again = await read(alone("w2"), { "If-None-Match": second.response.headers.get("ETag") });
+  assert.equal(again.response.status, 304);
+  assert.notEqual(second.response.headers.get("ETag"), first.response.headers.get("ETag"));
+});
+
+test("one game follows its day: today's every write, an older day's the stored document, or the day as it is now", async (t) => {
+  const { e, read } = await kept(t), status = async (address) => (await read(address)).body.matches[0].status;
+  game(e, "2026-11-01", 1); game(e, "2026-11-20", 3);
+  const annul = (id) => e.db.exec(`UPDATE matches SET status='void' WHERE id='${id}'`);
+  assert.deepEqual([await status(alone("w1")), await status(alone("w3"))], ["pending", "pending"]);
+  annul("w1"), annul("w3");
+  assert.equal(await status(alone("w3")), "void");
+  assert.equal(await status(alone("w1")), "pending");
+  // The page of the moderator who has just corrected the game names the revision, and the correction is stored for everyone.
+  assert.equal(await status(alone("w1") + "&revision=9"), "void");
+  assert.equal(await status(alone("w1")), "void");
+});
+
+test("a bot's game without a match is found by its own id, and an id of no game by none", async (t) => {
+  const { e, read } = await kept(t);
+  e.db.exec(`INSERT INTO bots(id,name,collector_id) VALUES('b','Bot','test');
+    INSERT INTO bot_games(id,bot_id,game_name,game_number,map_name,map_version,started_at,payload_hash)
+      VALUES('fell-apart','b','Survival Chaos #7',7,'Survival Chaos Reborn','1.59a','2026-11-20T09:00:00.000Z',hex(zeroblob(32)))`);
+  const found = await read(alone("fell-apart"));
+  assert.equal(found.body.matches[0].status, "untracked");
+  assert.deepEqual(found.numbers, [7]);
+  for (const id of ["none", "2026-11-20", "a%20b", "x".repeat(81)]) {
+    const { response } = await read(alone(id));
+    assert.equal(response.status, 404, id);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), "*");
+  }
+  assert.equal((await read(alone("fell-apart").replace("site", "card"))).response.status, 400);
+});
+
+test("no table is read through to find the day of a game", async (t) => {
+  const { e, read } = await kept(t), prepare = e.DB.prepare, asked = [];
+  e.DB.prepare = (sql) => { asked.push(sql); return prepare(sql); };
+  await read(alone("none"));
+  e.DB.prepare = prepare;
+  assert.equal(asked.length, 2);
+  for (const sql of asked) {
+    const { results } = await prepare("EXPLAIN QUERY PLAN " + sql).bind("none").all();
+    assert.deepEqual(results.map((r) => r.detail).filter((step) => step.startsWith("SCAN")), []);
+  }
 });
 
 test("the count of games in progress is left in the bucket by the minute's sweep and read from there", async (t) => {

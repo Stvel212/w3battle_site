@@ -37,7 +37,7 @@ function notifyText(n) {
 function notifyPaint() {
   const b = $("#bellbtn"), d = NT.d;
   if (!b) return;
-  b.hidden = !visitor();
+  b.hidden = !AUTH.user;
   const n = d ? d.unseen : 0;
   b.querySelector(".bellc").textContent = n > 9 ? "9+" : n || "", b.classList.toggle("on", n > 0), b.setAttribute("aria-expanded", NT.open);
   b.title = n ? t("bell.new", { n }) : t("bell.title");
@@ -84,7 +84,8 @@ function notifyBell(uc) {
   if (!b) return;
   notifyPaint();
   if (AUTH.user) {
-    NT.d || notifyLoad();
+    // The header is drawn before the page: the page asks for its own data first.
+    NT.d || Promise.resolve().then(notifyLoad);
     NT.timer || (NT.timer = setInterval(() => document.hidden || notifyLoad(), 3e5));
   } else NT.d = null, NT.open = !1, notifyPaint();
 }

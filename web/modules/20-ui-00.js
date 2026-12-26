@@ -15,6 +15,17 @@ const pageWaits = () => !app.firstElementChild || [...app.querySelectorAll("[dat
 // A value still on its way: the place of one like it (`like`, never shown) as a faint bar. The bar has the value's own
 // width, so the lines and the columns around it break where they will with the value in its place.
 const toCome = (like) => `<i class="tocome" aria-hidden="true"><i>${esc(like)}</i></i>`;
+// A phrase with a number, in the form the number asks for. A row of the catalogue holds three of them, for one, for a few
+// and for the rest: 'day|days|days'. The browser knows which numbers of a language take which; a language with fewer forms
+// repeats the last, and a number not known yet takes it too. Until a language's pack has come its text is English, and so
+// are its forms.
+const uiForm = (n, russian, english) => {
+  const text = uiText(russian, english), kind = new Intl.PluralRules(text === english ? "en" : lang).select(n);
+  return text.split("|")[{ one: 0, few: 1 }[kind] ?? 2];
+};
+// All of them, a line each, with `widest` for the number: under `white-space: pre-line` that is a place as wide as the widest
+// of the forms in whatever font the visitor has (data-widest, web/styles/integration.css).
+const uiForms = (russian, english, widest) => esc(uiText(russian, english).replaceAll("{n}", widest).replaceAll("|", "\n"));
 function snapNote() {
   return "";
 }

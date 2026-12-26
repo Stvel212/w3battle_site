@@ -88,7 +88,7 @@ async function tourManage(x, box) {
   };
   fm.addEventListener("input", syncForm), fm.addEventListener("change", syncForm), syncForm(), $("#tform").onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.target, err = f.querySelector(".terr"), here = pageHere();
+    const f = e.target, err = f.querySelector(".terr"), here = addressHere();
     err.textContent = "";
     const val = (n) => f.elements[n] ? f.elements[n].value : "", fields = {
       title: val("title"),
@@ -147,7 +147,7 @@ async function tourManage(x, box) {
       const r = await TAPI("save", Object.assign({ fields }, x ? { id: x.id } : {}));
       adminToast(t("tour.saved")), here() ? go(r.id) : tback(r.id, "manage", here);
     } catch (er) {
-      here() ? err.textContent = TERR(er) : adminToast(TERR(er));
+      here() && err.isConnected ? err.textContent = TERR(er) : adminToast(TERR(er));
     }
   }, box.querySelectorAll("[data-ta]").forEach((b) => b.onclick = async () => {
     const a = b.dataset.ta;

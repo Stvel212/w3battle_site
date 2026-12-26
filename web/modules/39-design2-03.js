@@ -12,26 +12,31 @@ function d2ModernHomeShell() {
           <div class="d2brand"><h1 class="d2title">${d2Title()}</h1></div>
           <p class="lead">${t("d2.heroLead")}</p>
           <div class="cta"><a class="btn primary" href="/guide">${t("nav.guide")}</a><a class="btn ghost" href="/ladder">${t("nav.ladder")}</a><a class="btn ghost" href="/lab/stats">${t("nav.labstats")}</a></div>
-          <div class="facts" id="facts"><div><b>—</b><span>${t("hero.f.patch")}</span></div><div><b>—</b><span>${t("hero.f.players")}</span></div><div><b>—</b><span>${t("hero.f.patchGames")}</span></div><div><b>—</b><span>${t("hero.f.avg")}</span></div></div>
+          <div class="facts" id="facts">${homeFactsHtml()}</div>
           ${window.W3_NEW_DESIGN?'<img class="newyear-hero-character" src="/assets/home/newyear-archer-972-v1.webp" srcset="/assets/home/newyear-archer-450-v1.webp 450w,/assets/home/newyear-archer-648-v1.webp 648w,/assets/home/newyear-archer-972-v1.webp 972w" sizes="(max-width:760px) 324px,(max-width:1150px) 39vw,447px" alt="" width="972" height="810" decoding="async">':''}
         </div>
         ${communityTreeBanner()}
-        <section class="d2streams" aria-label="${t("str.title")}"><div class="panel strpanel" id="h-streams">${loadingBox()}</div></section>
+        <section class="d2streams" aria-label="${t("str.title")}"><div class="panel strpanel" id="h-streams">${strPanel()}</div></section>
       </div>
     </section>
     <div class="wrap"><main class="page d2home">
       ${snapNote()}
       <div id="h-me"></div>
-      <div class="d2chat">${chatPanel()}</div>
+      <div class="d2chat"${d2ChatHeight ? ` style="--home-chat-h:${d2ChatHeight}px"` : ""}>${chatPanel()}</div>
     </main></div>`;
 }
 
 function d2HomeShell(){return d2ModernHomeShell();}
+// The chat takes what the window has left, measured where the page will stand: as it opens it comes up by a few pixels
+// (`rise`). The next drawing has the chat at the last height at once: at the style's own until the frame, it counted as
+// moved when the main font came before that frame (0.02), though nobody saw it.
+let d2ChatHeight = 0;
 function d2FitChat() {
   const box = document.querySelector(".d2home .d2chat .chatbox");
   if (!box || route.current !== "home") return;
-  const h = Math.max(300, Math.floor((innerHeight - (box.getBoundingClientRect().top + scrollY)) / pageZoom() - 20));
-  box.style.height = h + "px", box.closest(".d2chat").style.setProperty("--home-chat-h", h + "px");
+  const lift = parseFloat(getComputedStyle(box.closest("main")).transform.split(",")[5]) || 0;
+  d2ChatHeight = Math.max(300, Math.floor((innerHeight - (box.getBoundingClientRect().top + scrollY)) / pageZoom() + lift - 20));
+  box.closest(".d2chat").style.setProperty("--home-chat-h", d2ChatHeight + "px");
 }
 let d2FitWired = !1;
 async function d2HomeExtras(poolOnly = false) {
@@ -43,10 +48,7 @@ async function d2HomeExtras(poolOnly = false) {
   }
  if(!poolOnly){
   communityTreeBannerLoad();
-  app.querySelectorAll("[data-pal]").forEach((b) => b.onclick = () => palette()), streamsPanel($("#h-streams")).catch(() => {
-    const b = $("#h-streams");
-    b && (b.innerHTML = errorBox());
-  });
+  app.querySelectorAll("[data-pal]").forEach((b) => b.onclick = () => palette()), streamsPanel($("#h-streams"));
   }
   try {
     await loadLadder().catch(() => null), await loadLadderPool().catch(() => null);

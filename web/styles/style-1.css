@@ -253,11 +253,19 @@
   font-size: .82rem;
   color: var(--muted);
 }
+/* The numbers come after the card. The widest ones lie under them unseen, so the line is as high as it can become. */
 .race .stat {
+  display: grid;
   font-size: .82rem;
   margin-top: 4px;
+}
+.race .stat > div {
   display: flex;
   gap: 10px;
+  grid-area: 1 / 1;
+}
+.race .stat > [aria-hidden] {
+  visibility: hidden;
 }
 .seg {
   display: flex;
@@ -471,8 +479,10 @@
     flex-wrap: wrap;
   }
 }
+/* 70 digits of the main font. In `ch` the guide was 7% narrower in the font's stand-in, and most of its paragraphs were
+   broken into lines anew when the font came. */
 .prose {
-  max-width: 70ch;
+  max-width: 37.8em;
 }
 .prose h2 {
   font: 700 1.55rem/1.15 var(--f-display);

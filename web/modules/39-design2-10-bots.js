@@ -272,9 +272,22 @@ async function hostCopy(button){
     label.textContent=botText('Скопируйте выделенный текст','Copy the selected text');
   }
 }
-function hostPanelRoute(page){
+// The open list in another language. The list and its button stay, so it does not come in once more and keeps its scroll:
+// only what is in them is written anew. What had the focus gets it back.
+function hostPanelAnew(){
+  const p=HOST_PANEL,anew=document.createElement('div'),active=document.activeElement;
+  const own=['.host-dismiss','[data-host-refresh]','.host-guide','.host-map'].find(name=>active&&active===$(name,p.root));
+  const copy=active&&p.root.contains(active)?active.dataset.hostCopy:null;
+  anew.innerHTML=hostPanelMarkup();
+  for(const name of ['.host-trigger','#host-list'])$(name,p.root).replaceChildren(...$(name,anew).childNodes);
+  p.html=null;drawHostPanel();
+  const next=own?$(own,p.root):copy?[...p.root.querySelectorAll('[data-host-copy]')].find(el=>el.dataset.hostCopy===copy):null;
+  next?.focus({preventScroll:true});
+}
+// `again`: the page was drawn once more and not gone to, so the list stays as the visitor has it.
+function hostPanelRoute(page,again){
   const p=HOST_PANEL;
-  closeHostPanel();
+  if(!again)closeHostPanel();
   if(!p.root){
     const root=p.root=document.createElement('div');
     root.className='host-panel';document.body.append(root);
@@ -296,7 +309,10 @@ function hostPanelRoute(page){
       }else refreshHostPanel();
     });
   }
-  if(p.language!==lang){p.root.innerHTML=hostPanelMarkup();p.language=lang;p.html=null;}
+  if(p.language!==lang){
+    p.language=lang;
+    if(p.visible)hostPanelAnew();else{p.root.innerHTML=hostPanelMarkup();p.html=null;}
+  }
   p.pinned=['home','ladder','matches','map','guide'].includes(page);
-  p.root.hidden=!p.pinned;
+  p.root.hidden=!p.pinned&&!p.visible;
 }

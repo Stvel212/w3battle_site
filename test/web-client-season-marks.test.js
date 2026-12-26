@@ -18,7 +18,7 @@ async function season({ newDesign = false } = {}) {
   c.context.window.W3_NEW_DESIGN = newDesign;
   c.context.table = { start: 1500, matches: 40, players: ['First#1', 'Second#2', 'Third#3', 'Fourth#4'].map((tag, i) => ({ tag, rank: i + 1, pts: 1800 - i * 25, games: 10, wins: 7, losses: 3 })) };
   c.run('SV.no = 1; seasonStandings = async () => table; loadLadderPool = async () => []; loadRegistered(); loadSeasonPrizes()');
-  const part = (selector) => parts.get(selector) ?? parts.set(selector, { innerHTML: '', textContent: '' }).get(selector);
+  const part = (selector) => parts.get(selector) ?? parts.set(selector, { innerHTML: '', textContent: '', removeAttribute() { } }).get(selector);
   c.get('seasonView')({ innerHTML: '', isConnected: true, querySelector: part, querySelectorAll: () => [] });
   await settle();
   return { waits, table: () => part('.sbody-ladder').innerHTML,

@@ -2,7 +2,7 @@ import { ApiError, assertMutation, gameFrom, json, rateLimit, readJson, requireP
   requireStaff, textField } from './web-common.js';
 import { expectedRevision, readEventSettings, saveEventSettings } from './web-tournament-store.js';
 import { refreshIdentity } from './web-auth-identity.js';
-import { streamStatus } from './web-stream-status.js';
+import { forgetStreamsForPage, streamStatus } from './web-stream-status.js';
 
 const platforms = Object.freeze({ twitch: ['twitch.tv', 'www.twitch.tv'],
   youtube: ['youtube.com', 'www.youtube.com'], kick: ['kick.com', 'www.kick.com'] });
@@ -77,5 +77,6 @@ export async function streamsRoute(context) {
   const list = cleanStreams(body.list);
   await rateLimit(ctx, 'streamers');
   const next = await saveEventSettings(ctx, 'web_stream_lists', list, revision, 'streamers');
+  await forgetStreamsForPage(ctx.game);
   return json({ ok: true, list: editorList(list), revision: next });
 }

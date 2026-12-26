@@ -45,6 +45,7 @@ import { exportRoute, refreshExports, refreshFacts } from "./daily-exports.js";
 import { countedAnswer } from "./day-counts.js";
 import { homeFactsCount } from "./home-facts.js";
 import { favouriteRacesCount } from "./favourite-races.js";
+import { raceNumbersCount } from "./race-numbers.js";
 import { settleMmr } from "./mmr.js";
 import { advanceSeason } from "./mmr-season.js";
 import { SEASONS, seasonAt } from "./seasons.js";
@@ -103,7 +104,7 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/launcher" || url.pathname.startsWith("/launcher/"))
     return launcherRoute(request, env, primary(env), url);
   if (!url.hostname.startsWith("api.") && ["GET", "HEAD"].includes(request.method) && isPageRequest(request, url))
-    return webPage(request, env);
+    return webPage(request, env, ctx);
   // Reads after a mutation must observe the primary's committed state.
   const db = primary(env);
   // Requests at the boundary must see the reset even before the minute cron.
@@ -135,9 +136,9 @@ export async function handle(request, env, ctx) {
   }
   if (url.pathname === "/v1/activity" && reading)
     return jsonText(await activityAnswer(db, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=15" });
-  // The numbers at the top of the home page and each player's favourite races, counted by the minute's sweep: no
-  // database read.
-  const count = reading && [homeFactsCount, favouriteRacesCount].find(({ path }) => path === url.pathname);
+  // The numbers at the top of the home page, each player's favourite races and the numbers of the races, counted by the
+  // minute's sweep: no database read.
+  const count = reading && [homeFactsCount, favouriteRacesCount, raceNumbersCount].find(({ path }) => path === url.pathname);
   if (count) return jsonText(await countedAnswer(count, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=60" });
   // The ladder is asked for page by page by every visitor: the whole ranking of a rating is read once and
   // kept for the seconds its answer was public already, and every page and region is cut from it.
@@ -341,7 +342,8 @@ export default {
     await refreshActivity(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_activity_refresh_failed"));
     // One older day's export document a minute, so no visitor's request has to read it.
     await refreshExports(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_export_refresh_failed"));
-    // The home page's numbers and the favourite races, once in ten minutes, from the documents just looked after.
+    // The home page's numbers, the favourite races and the builds' numbers, once in ten minutes, from the documents just
+    // looked after.
     await refreshFacts(primary(env), env.REPLAYS).catch((e) => console.error("w3ladder_day_counts_failed", String(e && e.message || e).slice(0, 300)));
     if (controller.cron === w3cImportCron) {
       await importW3Champions(primary(env));
@@ -353,7 +355,7 @@ export default {
       // The replays of reports decided three months ago (src/web-moderation-replay.js).
       await sweepReportReplays(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_report_replay_sweep_failed"));
       // Last: the largest read of the hour, once a day.
-      await backupDatabase(primary(env), env.REPLAYS);
+      await backupDatabase(primary(env), env, Date.now());
     }
   },
 };

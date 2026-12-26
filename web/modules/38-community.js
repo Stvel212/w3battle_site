@@ -108,9 +108,38 @@ function communityTreeArt(){
   const gift=(x,y,w,h,color)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${color}"/><path d="M${x+w*.65} ${y}h${w*.35}v${h}h-${w*.35}z" fill="#101326" opacity=".18"/><rect x="${x-2}" y="${y-3}" width="${w+4}" height="7" rx="2" fill="${color}"/><path d="M${x+w*.45} ${y-3}h6v${h+3}h-6z" fill="#ffe49b"/><path d="M${x+w*.5} ${y-3}c-18-15-18 4 0 0c18-15 18 4 0 0" fill="none" stroke="#ffe49b" stroke-width="2.5"/></g>`;
   return `<svg class="community-tree-art" viewBox="0 0 400 500" aria-hidden="true"><defs><linearGradient id="${id}-fir" x1="0" y1="0" x2="1" y2=".65"><stop stop-color="#287c54"/><stop offset=".36" stop-color="#278859"/><stop offset=".7" stop-color="#146443"/><stop offset="1" stop-color="#093f2e"/></linearGradient><linearGradient id="${id}-trunk"><stop stop-color="#42291b"/><stop offset=".45" stop-color="#976637"/><stop offset="1" stop-color="#42291b"/></linearGradient><linearGradient id="${id}-snow" x2="0" y2="1"><stop stop-color="#eff6ff"/><stop offset="1" stop-color="#a6b7cf"/></linearGradient><linearGradient id="${id}-star" x2=".7" y2="1"><stop stop-color="#fff2a5"/><stop offset=".55" stop-color="#ffda62"/><stop offset="1" stop-color="#efa82c"/></linearGradient></defs><path d="M13 474Q78 445 161 455Q272 435 387 474v10H13Z" fill="url(#${id}-snow)"/><path d="M15 474Q176 447 385 474" fill="none" stroke="#f4f8ff" stroke-width="3"/><ellipse cx="200" cy="466" rx="83" ry="10" fill="#566c8d" opacity=".2"/><rect x="185" y="407" width="31" height="61" rx="5" fill="url(#${id}-trunk)"/>${branches}${lights}<path class="tree-star" d="m200 22 10 23 25 2-19 17 6 25-22-14-22 14 6-25-19-17 25-2z" fill="url(#${id}-star)" stroke="#d69e24" stroke-width="2"/><path d="m200 32 5 12" stroke="#fff9df" stroke-width="3" stroke-linecap="round"/>${gift(111,442,47,36,'#ed3a57')}${gift(159,461,26,18,'#2ebd84')}${gift(234,449,36,29,'#3699ee')}${gift(272,459,38,20,'#9852ea')}</svg>`;
 }
+// What the banner says of the season: decorate the tree or, from January on, look at it.
+const treeWords=d=>d.open
+  ?[communityText('ВМЕСТЕ · УКРАШАЕМ ДО 31 ДЕКАБРЯ','TOGETHER · DECORATE UNTIL DECEMBER 31'),communityText('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет вместе со всеми участниками.','Hang your ornament and leave a wish. Our tree lights up with the community on New Year’s Eve.'),`${communityText('Украсить ёлку','Decorate the tree')} <span aria-hidden="true">→</span>`]
+  :[communityText('НОВОГОДНЯЯ ЁЛКА · ','NEW YEAR TREE · ')+d.year,communityText('Спасибо всем за игрушки и пожелания. Новая ёлка откроется 1 ноября.','Thanks to everyone for the ornaments and wishes. The next tree opens on November 1.'),communityText('Посмотреть ёлку →','View the tree →')];
+// And its page: above the title, under it and under the tree.
+const treePageWords=d=>d.open
+  ?[communityText('Украшаем до 31 декабря','Decorate until December 31'),communityText('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет со всем сообществом.','Hang an ornament and leave a wish. Our tree lights up with the whole community on New Year’s Eve.'),communityText('Нажмите на ветку, чтобы выбрать место','Select a branch to place your ornament')]
+  :[communityText('Новогодняя ёлка · ','New Year tree · ')+d.year,communityText('Спасибо всем за игрушки и пожелания. Ёлка сияет для всего сообщества.','Thanks to everyone for the ornaments and wishes. Our tree shines for the whole community.'),communityText('Выберите игрушку и прочтите пожелание','Select an ornament to read its wish')];
+const treeDays=d=>Math.max(0,Math.ceil((d.closes-Date.now())/86400000));
+// A phrase with a number in it, and its place: the phrase in all its forms with the widest number (uiForms), and whatever may
+// come instead of it, a line each.
+const treeCount=(words,place)=>`<span data-widest="${place}"><span>${words}</span></span>`;
+const TREE_HUNG=['{n} игрушка|{n} игрушки|{n} игрушек','{n} ornament|{n} ornaments|{n} ornaments'],TREE_LEFT=['{n} день до Нового года|{n} дня до Нового года|{n} дней до Нового года','{n} day until New Year|{n} days until New Year|{n} days until New Year'];
+// The banner's line: how many ornaments, the days left, who came last. It breaks into the same rows before the answer, with
+// any number and any names, with nobody yet and when no answer comes (`failed`): the three places are always there, the
+// first two are as wide as three digits and two with the widest of their words, and that of the names does not depend on
+// them (.tree-last, web/styles/community.css). The greeting that comes instead of the days is wider than they are in Polish
+// and Korean: with no place under them it took one row more when the year turned on an open page.
+function treeLine(d,failed){
+  const last=communityText('Недавно: ','Recent: ');
+  const names=failed?communityText('Счётчик временно недоступен','Count temporarily unavailable')
+    :!d.items?last+toCome('Player, Player, Player'):d.items.length?last+d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', '):'';
+  const number=`<b data-widest="444">${failed?'—':d.items?fmtInt(d.total):`<span>${toCome(44)}</span>`}</b>`,days=treeDays(d),greeting=communityText('С Новым годом!','Happy New Year!');
+  const hung=treeCount(uiForm(d.total,...TREE_HUNG).replace('{n}',()=>number),uiForms(...TREE_HUNG,444));
+  const left=d.open?treeCount(uiForm(days,...TREE_LEFT).replace('{n}',days),uiForms(...TREE_LEFT,44)+'\n'+esc(greeting)):`<span>${greeting}</span>`;
+  return `${hung}${left}<span class="tree-last">${names&&`<span>${names}</span>`}</span>`;
+}
 function communityTreeBanner(){
   if(!window.W3_NEW_DESIGN)return '';
-  return `<section class="community-tree-banner" aria-label="${t('nav.tree')}"><div class="tree-banner-art">${communityTreeArt()}</div><div class="tree-banner-copy"><span class="tree-kicker">${communityText('ВМЕСТЕ · УКРАШАЕМ ДО 31 ДЕКАБРЯ','TOGETHER · DECORATE UNTIL DECEMBER 31')}</span><h2>${communityText('ОБЩАЯ ЁЛКА W3BATTLE','W3BATTLE COMMUNITY TREE')}</h2><p>${communityText('Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет вместе со всеми участниками.','Hang your ornament and leave a wish. Our tree lights up with the community on New Year’s Eve.')}</p><div class="tree-banner-meta" data-tree-meta aria-live="polite">${communityText('Загрузка ёлки…','Loading tree…')}</div></div><a class="btn tree-join" href="/tree">${communityText('Украсить ёлку','Decorate the tree')} <span aria-hidden="true">→</span></a></section>`;
+  // The page knows the season without asking, so all but the numbers is right from the first frame.
+  const season=treeSeason(Date.now()),[kicker,text,join]=treeWords(season);
+  return `<section class="community-tree-banner" data-open="${season.open}" aria-label="${t('nav.tree')}"><div class="tree-banner-art">${communityTreeArt()}</div><div class="tree-banner-copy"><span class="tree-kicker">${kicker}</span><h2>${communityText('ОБЩАЯ ЁЛКА W3BATTLE','W3BATTLE COMMUNITY TREE')}</h2><p>${text}</p><div class="tree-banner-meta" data-tree-meta aria-live="polite">${treeLine(season)}</div></div><a class="btn tree-join" href="/tree">${join}</a></section>`;
 }
 function communityLiveRefresh(root,refresh,every=3000,first=every){
   let timer=null,running=false,stopped=false,delay=first;
@@ -144,13 +173,20 @@ async function communityTreeBannerLoad(){
   box.stopTreeRefresh?.();let loaded=false;
   const write=d=>{
     if(!box.isConnected)return;loaded=true;
-    const html=`<span><b>${fmtInt(d.total)}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span>${d.items.length?`<span>${communityText('Недавно: ','Recent: ')}${d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', ')}</span>`:''}`;
+    // The season is not the one the banner was drawn for: the year has turned on an open page, or the visitor's clock is
+    // wrong. The other words may take a line less; what stands below keeps its place.
+    const banner=box.closest('.community-tree-banner'),open=String(d.open);
+    if(banner.dataset.open!==open){
+      const [kicker,text,join]=treeWords(d);
+      banner.style.minHeight=getComputedStyle(banner).height;banner.dataset.open=open;
+      banner.querySelector('.tree-kicker').textContent=kicker;banner.querySelector('.tree-banner-copy p').textContent=text;banner.querySelector('.tree-join').innerHTML=join;
+    }
+    const html=treeLine(d);
     if(box.innerHTML!==html)box.innerHTML=html;
-    if(!d.open){const banner=box.closest('.community-tree-banner');banner.querySelector('.tree-kicker').textContent=communityText('НОВОГОДНЯЯ ЁЛКА · ','NEW YEAR TREE · ')+d.year;banner.querySelector('.tree-join').textContent=communityText('Посмотреть ёлку →','View the tree →');}
   };
   async function update(){
     try{write(await heldCopy(TREE_NEWS.held,TREE_NEWS.at,readTreeNews,write));return true;}
-    catch{if(box.isConnected&&!loaded)box.textContent=communityText('Счётчик временно недоступен','Count temporarily unavailable');return false;}
+    catch{if(box.isConnected&&!loaded)box.innerHTML=treeLine(treeSeason(Date.now()),true);return false;}
   }
   const answered=await update();
   // A second more than the numbers are held for, so that every turn of the timer finds them old. A closed tree does not change.
@@ -163,16 +199,18 @@ const treeSeason=now=>{const date=new Date(now+3*3600000),year=date.getUTCFullYe
 // the page is drawn twice (web/modules/99-boot-00.js): the second drawing takes up what the first has read or asked for.
 const TREE_PAGE={who:'',held:null,at:0,asked:null};
 pages.tree=async function(){
-  const text=communityText,who=visitor()?.battletag??'';
+  const text=communityText,who=AUTH.user?.battletag??'',hungWords=['игрушка|игрушки|игрушек','ornament|ornaments|ornaments'];
   if(TREE_PAGE.who!==who)Object.assign(TREE_PAGE,{who,held:null,asked:null});
-  app.innerHTML=`<div class="wrap"><main class="page community-page tree-page"><header class="tree-page-header"><div><span class="eyebrow">${text("Украшаем до 31 декабря",'Decorate until December 31')}</span><h1>${text("Общая ёлка W3Battle",'W3Battle community tree')}</h1><p>${text("Повесь свою игрушку и оставь пожелание. В новогоднюю ночь ёлка засияет со всем сообществом.",'Hang an ornament and leave a wish. Our tree lights up with the whole community on New Year’s Eve.')}</p></div><div class="tree-header-stats"><div><b data-tree-total>…</b><small>${text("игрушек",'ornaments')}</small></div><div><b data-tree-days>…</b><small data-tree-deadline>${text("дней — украшаем",'days to decorate')}</small></div></div></header><div class="tree-layout"><section class="tree-stage"><span class="tree-moon" aria-hidden="true"></span><div class="tree-scene" tabindex="0" role="group" aria-label="${text("Выберите место для игрушки. Стрелки — перемещение, Enter — выбор.",'Choose an ornament position. Arrow keys to move, Enter to select.')}">${communityTreeArt()}<div class="tree-ornaments"></div><div class="tree-ghost" hidden aria-hidden="true"></div></div><div class="tree-tooltip" hidden></div><p class="tree-stage-hint">${text("Нажмите на ветку, чтобы выбрать место",'Select a branch to place your ornament')}</p></section><aside class="tree-side"><section class="tree-editor panel pad"></section><section class="tree-recent panel pad"><h2>${text("Последние украсили",'Recently decorated')}</h2><div class="tree-recent-list"></div></section></aside></div><p role="status" data-tree-status></p></main></div>`;
-  const root=app.querySelector('.tree-page'),editor=root.querySelector('.tree-editor'),status=root.querySelector('[data-tree-status]'),scene=root.querySelector('.tree-scene'),stage=root.querySelector('.tree-stage'),ghost=root.querySelector('.tree-ghost'),tip=root.querySelector('.tree-tooltip'),recent=root.querySelector('.tree-recent-list');
+  app.innerHTML=`<div class="wrap"><main class="page community-page tree-page"><header class="tree-page-header"><div><span class="eyebrow"></span><h1>${text("Общая ёлка W3Battle",'W3Battle community tree')}</h1><p></p></div><div class="tree-header-stats"><div><b data-tree-total data-widest="444">…</b><small data-tree-word data-widest="${uiForms(...hungWords)}"></small></div><div><b data-tree-days>…</b><small data-tree-deadline></small></div></div></header><div class="tree-layout"><section class="tree-stage"><span class="tree-moon" aria-hidden="true"></span><div class="tree-scene">${communityTreeArt()}<div class="tree-ornaments"></div><div class="tree-ghost" hidden aria-hidden="true"></div></div><div class="tree-tooltip" hidden></div><p class="tree-stage-hint"></p></section><aside class="tree-side"><section class="tree-editor panel pad"></section><section class="tree-recent panel pad"><h2>${text("Последние украсили",'Recently decorated')}</h2><div class="tree-recent-list"></div></section></aside></div><p role="status" data-tree-status></p></main></div>`;
+  const root=app.querySelector('.tree-page'),editor=root.querySelector('.tree-editor'),status=root.querySelector('[data-tree-status]'),scene=root.querySelector('.tree-scene'),stage=root.querySelector('.tree-stage'),ghost=root.querySelector('.tree-ghost'),tip=root.querySelector('.tree-tooltip'),recent=root.querySelector('.tree-recent-list'),header=root.querySelector('.tree-page-header'),said=['.eyebrow','.tree-page-header p','.tree-stage-hint'].map(place=>root.querySelector(place));
   // Until the tree has come, `data` is what is known without it: the season, and the number the home page has left.
   let data=TREE_PAGE.held&&Date.now()-TREE_PAGE.at<HELD_KEPT?TREE_PAGE.held:{...treeSeason(Date.now()),total:TREE_NEWS.held?.total};
   let shape='ball',color='red',position=null,dirty=false,busy=false,tipTimer,selectedId=null,loadGeneration=0,treeState='',formState='';
-  // The form waits for the visitor's own ornament, and for the page to be given its account: it is drawn anew with each.
-  const asleep=()=>!data.ornaments||!AUTH.user;
-  const treeKey=()=>JSON.stringify([data.year,data.open,data.total,data.ornaments,data.items,data.mine?.id]),formKey=()=>JSON.stringify(!data.open?'closed':!visitor()?'guest':[asleep(),data.mine]);
+  // The form waits for the visitor's own ornament.
+  const asleep=()=>!data.ornaments;
+  const treeKey=()=>JSON.stringify([data.year,data.open,data.total,data.ornaments,data.items,data.mine?.id]),formKey=()=>JSON.stringify(!data.open?'closed':!AUTH.user?'guest':[asleep(),data.mine]);
+  // The page's second drawing would lose what is chosen here: a page that was used has none (web/modules/99-boot-00.js).
+  const used=()=>{dirty=true;route.touched=route.generation;};
   const changed=()=>{dirty=false;position=null;formState='';TREE_PAGE.held=TREE_PAGE.asked=null;};
   const noWish=()=>text("Без пожелания",'No wish');
   const inside=(x,y)=>y>=20&&y<=86&&Math.abs(x-50)<=(y-12)*.46;
@@ -188,10 +226,10 @@ pages.tree=async function(){
   function choose(x,y){
     tip.hidden=true;
     if(!data.open||busy)return;
-    if(!visitor()){status.textContent=text("Войдите, чтобы повесить игрушку.",'Sign in to hang an ornament.');editor.scrollIntoView({block:'nearest'});return;}
+    if(!AUTH.user){status.textContent=text("Войдите, чтобы повесить игрушку.",'Sign in to hang an ornament.');editor.scrollIntoView({block:'nearest'});return;}
     if(asleep())return;
     if(!inside(x,y)){status.textContent=text("Выберите место ближе к веткам ёлки.",'Choose a place closer to the branches.');return;}
-    position={x:+x.toFixed(2),y:+y.toFixed(2)};dirty=true;status.textContent='';preview();
+    position={x:+x.toFixed(2),y:+y.toFixed(2)};used();status.textContent='';preview();
   }
   scene.onclick=e=>{if(e.target.closest('.tree-toy'))return;const r=scene.getBoundingClientRect();choose((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100);};
   scene.onkeydown=e=>{if(e.target!==scene)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key)){e.preventDefault();const p=position||{x:50,y:55};choose(p.x+(e.key==='ArrowRight'?2:e.key==='ArrowLeft'?-2:0),p.y+(e.key==='ArrowDown'?2:e.key==='ArrowUp'?-2:0));}};
@@ -211,9 +249,17 @@ pages.tree=async function(){
   root.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true;});
   function renderTree(){
     treeState=treeKey();
-    root.querySelector('[data-tree-total]').textContent=data.total===undefined?'…':fmtInt(data.total);root.querySelector('[data-tree-days]').textContent=data.open?Math.max(0,Math.ceil((data.closes-Date.now())/86400000)):'🎉';
-    root.querySelector('[data-tree-deadline]').textContent=data.open?text("дней — украшаем",'days to decorate'):text("С Новым годом!",'Happy New Year!');stage.classList.toggle('tree-lit',!data.open);
-    for(const [name,value] of [['role','group'],['tabindex','0']])if(data.open)scene.setAttribute(name,value);else scene.removeAttribute(name);
+    // The words of the season. They are others when the year turns on an open page, or when the visitor's clock is wrong: the
+    // header keeps its height then, as the banner of the home page does.
+    const words=treePageWords(data);
+    if(words.some((word,i)=>said[i].textContent!==word)){
+      if(said[0].textContent)header.style.minHeight=getComputedStyle(header).height;
+      words.forEach((word,i)=>{said[i].textContent=word;});
+    }
+    root.querySelector('[data-tree-total]').textContent=data.total===undefined?'…':fmtInt(data.total);root.querySelector('[data-tree-word]').textContent=uiForm(data.total,...hungWords);
+    root.querySelector('[data-tree-days]').textContent=data.open?treeDays(data):'🎉';
+    root.querySelector('[data-tree-deadline]').textContent=data.open?uiForm(treeDays(data),'день — украшаем|дня — украшаем|дней — украшаем','day to decorate|days to decorate|days to decorate'):text("С Новым годом!",'Happy New Year!');stage.classList.toggle('tree-lit',!data.open);root.dataset.open=data.open;
+    for(const [name,value] of [['role','group'],['tabindex','0'],['aria-label',text("Выберите место для игрушки. Стрелки — перемещение, Enter — выбор.",'Choose an ornament position. Arrow keys to move, Enter to select.')]])if(data.open)scene.setAttribute(name,value);else scene.removeAttribute(name);
     if(!data.ornaments){recent.innerHTML=`<div class="tree-recent-item" aria-hidden="true"><i><svg viewBox="0 0 32 34"></svg></i><span><b>${toCome('Stormbringer')}</b><small>${toCome('Good luck and many victories')}</small></span></div>`.repeat(5);return;}
     const toys=root.querySelector('.tree-ornaments'),existing=new Map([...toys.children].map(toy=>[Number(toy.dataset.toyId),toy])),tipOpen=!tip.hidden;
     data.ornaments.forEach(item=>{const y=Number.isFinite(item.y)?item.y:27+Math.sqrt(((item.id*7919)%1000)/1000)*57,x=Number.isFinite(item.x)?item.x:50+(((item.id*.61803398875)%1)-.5)*(y-12)*.8;
@@ -221,7 +267,7 @@ pages.tree=async function(){
     });
     existing.forEach(toy=>toy.remove());
     if(tipOpen){const item=data.ornaments.find(item=>item.id===selectedId),toy=item&&toys.querySelector(`[data-toy-id="${item.id}"]`);if(toy)showTip(item,toy);else tip.hidden=true;}
-    recent.innerHTML=data.items.slice(0,8).map(item=>`<button type="button" class="tree-recent-item" data-recent="${item.id}"><i>${treeToy(item.shape,item.color)}</i><span><b>${esc(item.tag.split('#')[0])}</b><small>${esc(item.wish||noWish())}</small></span></button>`).join('')||`<p class="muted">${text("Пока никого — будьте первым!",'No ornaments yet — be the first!')}</p>`;
+    recent.innerHTML=data.items.slice(0,8).map(item=>`<button type="button" class="tree-recent-item" data-recent="${item.id}"><i>${treeToy(item.shape,item.color)}</i><span><b>${esc(item.tag.split('#')[0])}</b><small>${esc(item.wish||noWish())}</small></span></button>`).join('')||(data.open?`<p class="muted">${text("Пока никого — будьте первым!",'No ornaments yet — be the first!')}</p>`:'');
     recent.querySelectorAll('button').forEach(b=>b.onclick=()=>{const toy=toys.querySelector(`[data-toy-id="${b.dataset.recent}"]`);if(toy){toy.scrollIntoView({block:'center',behavior:reducedMotion()?'instant':'smooth'});toy.focus({preventScroll:true});}});
   }
   // Drawn at once, in the height it will have: of all this only what is chosen in the form waits for the tree. Until then
@@ -229,12 +275,12 @@ pages.tree=async function(){
   function form(){
     formState=formKey();editor.style.minHeight='';
     if(!data.open){editor.innerHTML=`<h2>${text("Ёлка украшена!",'Our tree is decorated!')}</h2><p>${text("Наведи на игрушку, чтобы прочитать пожелание. Новая ёлка откроется 1 ноября.",'Hover over an ornament to read a wish. The next tree opens on November 1.')}</p>`;return;}
-    if(!visitor()){editor.innerHTML=`<h2>${text("Ваша игрушка",'Your ornament')}</h2><p>${text("Войди через Battle.net, чтобы украсить общую ёлку и оставить пожелание.",'Sign in with Battle.net to decorate our tree and leave a wish.')}</p><a class="btn tree-join" href="${esc(loginUrl())}">${text("Войти и украсить",'Sign in to decorate')}</a>`;return;}
+    if(!AUTH.user){editor.innerHTML=`<h2>${text("Ваша игрушка",'Your ornament')}</h2><p>${text("Войди через Battle.net, чтобы украсить общую ёлку и оставить пожелание.",'Sign in with Battle.net to decorate our tree and leave a wish.')}</p><a class="btn tree-join" href="${esc(loginUrl())}">${text("Войти и украсить",'Sign in to decorate')}</a>`;return;}
     shape=data.mine?.shape||'ball';color=data.mine?.color||'red';
     const labels=text("Красный|Золотой|Голубой|Зелёный|Фиолетовый|Серебряный|Розовый",'Red|Gold|Blue|Green|Purple|Silver|Pink').split('|'),shapes=text("Шар|Звезда|Колокольчик|Сосулька|Леденец|Подарок|Пикачу",'Bauble|Star|Bell|Icicle|Candy cane|Gift|Pikachu').split('|');
     editor.innerHTML=`<h2>${text("Ваша игрушка",'Your ornament')}</h2><form${asleep()?' inert':''}><fieldset><legend>${text("Что повесить",'Choose a decoration')}</legend><div class="tree-shape-picker">${Object.keys(TREE_SHAPES).map((k,i)=>`<button type="button" data-shape="${k}" aria-pressed="${k===shape}">${treeToy(k,color)}<span>${shapes[i]}</span></button>`).join('')}</div></fieldset><fieldset><legend>${text("Цвет",'Color')}</legend><div class="tree-color-picker">${Object.entries(TREE_COLORS).map(([k,v],i)=>`<button type="button" data-color="${k}" style="--toy:${v}" aria-label="${labels[i]}" title="${labels[i]}" aria-pressed="${k===color}"></button>`).join('')}</div></fieldset><label class="tree-wish-label" for="tree-wish">${text("Пожелание",'Wish')}<small data-wish-count>0 / 60</small></label><input id="tree-wish" type="text" maxlength="60" autocomplete="off"${asleep()?' disabled':''} value="${esc((data.mine?.wish||'').slice(0,60))}" placeholder="${text("Например: всем побед в новом году!",'May the new year bring you victories!')}"><p class="tree-step"></p><div class="tree-form-actions"><button type="submit" class="btn tree-join" disabled>${data.mine?text("Перевесить игрушку",'Move ornament'):text("Повесить игрушку",'Hang ornament')}</button>${data.mine?`<button type="button" class="tree-remove-own" title="${text("Снять мою игрушку",'Remove my ornament')}">${text("Снять",'Remove')}</button>`:''}</div><p role="status" class="tree-form-status"></p></form>`;
-    const wish=editor.querySelector('input');const counter=()=>{editor.querySelector('[data-wish-count]').textContent=wish.value.length+' / 60';};counter();wish.oninput=()=>{dirty=true;counter();};
-    editor.querySelectorAll('[data-shape],[data-color]').forEach(b=>b.onclick=()=>{if(b.dataset.shape)shape=b.dataset.shape;else color=b.dataset.color;dirty=true;preview();});
+    const wish=editor.querySelector('input');const counter=()=>{editor.querySelector('[data-wish-count]').textContent=wish.value.length+' / 60';};counter();wish.oninput=()=>{used();counter();};
+    editor.querySelectorAll('[data-shape],[data-color]').forEach(b=>b.onclick=()=>{if(b.dataset.shape)shape=b.dataset.shape;else color=b.dataset.color;used();preview();});
     editor.querySelector('.tree-remove-own')?.addEventListener('click',()=>remove(data.mine.id));
     editor.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy||!hasPosition())return;busy=true;loadGeneration++;preview();const message=editor.querySelector('.tree-form-status');message.textContent=text("Сохраняем…",'Saving…');try{await communityApi('/community/tree',{shape,color,wish:wish.value,...position});changed();await load(false);status.textContent=text("Игрушка на общей ёлке! Её можно перевесить в любой момент.",'Your ornament is on the tree! You can move it whenever you like.');}catch(err){message.textContent=err.message;}finally{busy=false;preview();}};
     preview();

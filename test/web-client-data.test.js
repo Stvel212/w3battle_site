@@ -300,7 +300,7 @@ test('the home page takes its numbers from the server\'s count and never reads t
   c.run('chatStart=()=>{}; newsHome=()=>{}; streamsPanel=async()=>{}; communityTreeBannerLoad=()=>{}; window.histories=0; loadMatches=async()=>{window.histories++;return []};');
   await c.get('pages.home')();
   for (let i = 0; i < 20; i++) await new Promise(setImmediate);
-  const shown = () => [...facts.innerHTML.matchAll(/<b>(.*?)<\/b>/g)].map(m => m[1].replace(/\D(?=\d{3}$)/, ''));
+  const shown = () => [...facts.innerHTML.matchAll(/<b [^>]*>(.*?)<\/b>/g)].map(m => m[1].replace(/\D(?=\d{3}$)/, ''));
   assert.deepEqual(shown(), ['1.59c', '3330', '11610', '50']);
   const readings = asked.filter(url => url.includes('/v1/home-facts')).length;
   assert.equal(readings, 1);
@@ -421,23 +421,16 @@ test('a visitor the page says is not signed in is not asked about again', async 
   assert.equal(member.user.battletag, 'A#1');
 });
 
-test('the account the page names is there for the header at once, and for the pages when it is handed over', async () => {
+test('the account the page names is there at once, and is taken from it one time', async () => {
   const dataset = {account:JSON.stringify({battletag:'A#1', role:'admin'})};
   const c = await modules(['20-ui-05.js'], {document:{documentElement:{dataset}}, fetch:async()=>assert.fail('nobody is asked')});
-  const AUTH = c.get('AUTH'), visitor = c.get('visitor'), checkAuth = c.get('checkAuth'), authFromPage = c.get('authFromPage');
-  // Without waiting: the header is drawn in the same run of the code.
-  const checked = checkAuth();
-  assert.equal(visitor().battletag, 'A#1');
-  assert.deepEqual([AUTH.user, AUTH.checked, AUTH.available], [null, false, false], 'a page keeps the places of what depends on the account');
-  assert.ok(!('account' in dataset), 'the page\'s word is taken once: it may be out of date later');
+  const AUTH = c.get('AUTH');
+  // Without waiting: the header and the page are drawn in the same run of the code.
+  const checked = c.get('checkAuth')();
+  assert.deepEqual([AUTH.user.role, AUTH.checked, AUTH.available, c.get('me')()], ['admin', true, true, 'A#1']);
+  assert.ok(!('account' in dataset), 'it may be out of date later');
   await checked;
-  assert.equal(AUTH.user, null);
-  authFromPage();
-  assert.deepEqual([AUTH.user.role, AUTH.checked, AUTH.available, AUTH.page], ['admin', true, true, null]);
-  // Signed out: nobody, and handing over again changes nothing.
-  AUTH.user = null;
-  authFromPage();
-  assert.equal(visitor(), null);
+  assert.equal(AUTH.user.battletag, 'A#1');
 });
 
 test('favourite races are counted once for a list of games, and again for another list', async () => {
@@ -531,10 +524,11 @@ test('date formatters are made once for a language, a zone and a set of fields',
 test("a season's tables that fail say so once, and nothing goes on waiting under the error", async () => {
   const c = await client({ fetcher: async () => ({ ok: false, status: 503, json: async () => ({ error: 'unavailable' }) }) });
   const gone = [], body = { innerHTML: '' }, waiting = ['w3c', 'ladder'].map(pool => ({ remove() { gone.push(pool); } }));
-  const box = { innerHTML: '', isConnected: true, querySelector: selector => selector === '#sbody' ? body : null, querySelectorAll: selector => selector === '.loading' ? waiting : [] };
+  const both = { removeAttribute: name => gone.push(name) };
+  const box = { innerHTML: '', isConnected: true, querySelector: selector => ({ '#sbody': body, '.scols': both })[selector] ?? null, querySelectorAll: selector => selector.split(',').includes('.loading') ? waiting : [] };
   const drawing = c.get('seasonView')(box);
   assert.equal(box.innerHTML.match(/class="loading"/g).length, 2, 'a box for each ladder while the tables are read');
   await drawing;
   assert.match(body.innerHTML, /class="empty err"/);
-  assert.deepEqual(gone, ['w3c', 'ladder']);
+  assert.deepEqual(gone, ['w3c', 'ladder', 'data-waits']);
 });

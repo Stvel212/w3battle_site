@@ -168,56 +168,93 @@ pages.matches = async function() {
     route.current === "matches" && (fillVersions(), setupRange(), render());
   }, fillVersions(), setupRange(), render();
 }, pages.match = async function(id) {
-  const here = pageHere();
-  app.innerHTML = `<div class="wrap"><main class="page">${loadingBox()}</main></div>`;
+  // All that the page shows is asked for at once: the game itself (loadGame, web/modules/10-data-03.js), what it changed in
+  // the ratings, and the ladders, which have its players' flags and MMR.
+  const here = pageHere(), held = gameAtHand(id), w3c = /^w3c-/.test(id), asked = loadGame(id);
+  const rating = held && held.status !== "validated" ? null : loadRating(id).catch(() => null), annulled = canAnnul() && !w3c ? AAPI("annulments").catch(() => null) : null;
+  const ladders = Promise.allSettled([loadLadder(), w3c && loadLadderPool("w3c")]), enough = new Promise((resolve) => setTimeout(resolve, GAME_LADDER_WAIT));
+  // This game's page stands as it is until it is drawn once more.
+  if (app.querySelector(".page")?.dataset.matchPage !== id) app.innerHTML = `<div class="wrap"><main class="page">${loadingBox()}</main></div>`;
+  let m;
   try {
-    await loadMatches(), await loadLadder().catch(() => null);
+    m = await asked;
   } catch {
     here() && (app.innerHTML = `<div class="wrap"><main class="page">${errorBox()}</main></div>`);
     return;
   }
-  let m = MS.list.find((x) => x.id === id);
-  if (!m && !MS.done && (await loadMatches(!0), m = MS.list.find((x) => x.id === id)), !here()) return;
+  if (!here()) return;
   if (!m) {
     app.innerHTML = `<div class="wrap"><main class="page"><a href="/matches" class="back">${t("match.back")}</a><div class="panel empty">${t("match.notFound")}</div></main></div>`;
     return;
   }
-  matchPool(m) === "w3c" && await loadLadderPool("w3c").catch(() => null);
-  const mmr = lobbyMmr(m), rc = m.status === "validated" ? await loadRating(m.id) : null, lifeMax = Math.max(...m.players.map((p) => p.alive || 0), m.dur || 0), life = m.hasStats && lifeMax ? `<section><div class="sec-h"><h2>${t("match.life")}</h2></div><div class="panel life">${m.players.map((p) => `
+  // A flag that comes later pushes the name aside. The ladder has its players' flags; a player it does not have - one game
+  // in eight has such a player, of a month ago every second one - is asked for alone, as soon as the game is here. That
+  // answer is waited for only when the ladder, come meanwhile or not, leaves somebody without a flag.
+  const strangers = () => m.players.map((p) => p.tag).filter((tag) => !countries.lookup(tag) && !(poolLb(m) || []).some((x) => sameTag(x.tag, tag)));
+  const unknown = strangers(), flags = unknown.length && Promise.race([countries.ask(unknown), new Promise((resolve) => setTimeout(resolve, GAME_FLAGS_WAIT))]);
+  await Promise.race([ladders, enough]), strangers().length && await flags;
+  // Whether the staff annulled a void game is known before it is shown: only then its panel stands above the table.
+  m.status === "void" && await annulled;
+  // The rating is not waited for: until it has come (undefined) its numbers keep their places.
+  const rc = m.status === "validated" ? await Promise.race([rating, undefined]) : null, lifeMax = Math.max(...m.players.map((p) => p.alive || 0), m.dur || 0), life = m.hasStats && lifeMax ? `<section><div class="sec-h"><h2>${t("match.life")}</h2></div><div class="panel life">${m.players.map((p) => `
     <div class="lrow"><span class="lname">${placeBadge(p.place)}${p.race ? icon(p.race, 24) : ""}<b>${playerLabel(p.tag)}</b></span>
       <span class="ltrack"><i style="width:${(p.alive || 0) / lifeMax * 100}%"></i></span><span class="num muted">${fmtDur(p.alive)}</span></div>`).join("")}</div></section>` : "";
   if (!here()) return;
-  app.innerHTML = `<div class="wrap"><main class="page">
+  const soon = !poolLb(m);
+  app.innerHTML = `<div class="wrap"><main class="page" data-match-page="${esc(m.id)}">
     <a href="/matches" class="back">${t("match.back")}</a>
     <header class="mhead"><h1>${esc(m.name || "#" + m.num)}</h1>${replayBtn(m, !0)}</header>
     <div class="panel kv k5">
       <div><b class="sm">${fmtDate(m.start)}</b><span>${t("match.started")}</span></div>
       <div><b>${fmtDur(m.dur, m.durApprox)}</b><span>${t("match.duration")}</span></div>
-      <div><b>${mmr || "—"}</b><span>${t("matches.lobby")}</span></div>
+      <div><b id="mlobby">${lobbyText(m, soon)}</b><span>${t("matches.lobby")}</span></div>
       <div><b class="sm">v${esc(verLabel(m.ver))}</b><span>${t("match.version")}</span></div>
       <div><b class="sm">${statusPill(m.status)}</b><span>${t("match.status")}</span></div>
     </div>
     <div id="mannul"></div>
     ${m.hasStats ? "" : `<p class="note">${t("match.noStats")}</p>`}
-    ${matchPlayersTable(m, rc)}
+    ${matchPlayersTable(m, rc, soon)}
     ${life}
-  </main></div>`, matchAnnulPanel(m);
+  </main></div>`, matchAnnulPanel(m, annulled);
+  // What was late is written where its place was kept, unless the page was left or drawn once more.
+  const page = app.querySelector(".page"), late = (name, text) => {
+    const places = page.isConnected ? page.querySelectorAll(`[data-late="${name}"]`) : [];
+    m.players.forEach((p, i) => { places[i] && (places[i].innerHTML = text(p)); });
+  };
+  rc === undefined && rating.then((change) => late("change", (p) => ratingChange(m, p, change || {})));
+  soon && ladders.then(() => {
+    // A player the ladder does not have leaves the place kept for the number, unseen.
+    late("mmr", (p) => rosterMmr(m, p) || `<span style="visibility:hidden">${rosterMmr(m, p, true)}</span>`), page.isConnected && ($("#mlobby", page).innerHTML = lobbyText(m));
+  });
 };
+// How long a game waits for the ladders, from the page's opening (they come with it as a rule), and for flags, from its own coming.
+const GAME_LADDER_WAIT = 800, GAME_FLAGS_WAIT = 500;
+// Numbers of the game's page that may come after it. `soon`: the ladder they are from is still on its way.
+const lobbyText = (m, soon) => lobbyMmr(m) || (soon && !isW3c(m) ? toCome("1500") : "—");
+function rosterMmr(m, p, soon) {
+  const r = (poolLb(m) || []).find((x) => sameTag(x.tag, p.tag));
+  return r ? ` · MMR ${r.mmr}` : soon ? ` · MMR ${toCome("1500")}` : "";
+}
+// What the game did to a player's rating; `rc` is undefined while that is on its way. The widest numbers lie under it unseen
+// and keep its place: a width written down was too small for them, and all columns moved when they came.
+const changeText = (v) => `<span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}`;
+function ratingChange(m, p, rc) {
+  if (rc === null) return `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`;
+  const v = rc && rc[p.slot];
+  return `<span class="mmrcell"><span aria-hidden="true">${changeText([8000, 888])}</span><span>${v ? changeText(v) : `<span class="num muted">${rc ? "—" : toCome("1500 → 1520 +20")}</span>`}</span></span>`;
+}
 // The players of a game in a table: place, race, bonuses, aura, ultimate, time alive, result and the rating's change.
 // On the game's page and under a report in the moderation queue (web/modules/47-moderation-01.js).
-function matchPlayersTable(m, rc) {
-  const rcCell = (p) => {
-    const v = rc && rc[p.slot];
-    return v ? `<span class="mmrcell"><span class="num muted">${Math.round(v[0])} → <b>${Math.round(v[0] + v[1])}</b></span>${deltaBadge(v)}</span>` : `<span class="muted small">${m.status === "pending" ? t("match.rcPending") : "—"}</span>`;
-  }, rows = m.players.map((p) => `<tr data-go="${href("player", p.tag)}" tabindex="0">
+function matchPlayersTable(m, rc, soon) {
+  const rows = m.players.map((p) => `<tr data-go="${href("player", p.tag)}" tabindex="0">
     <td data-label="${esc(t("match.place"))}">${placeBadge(p.place)}</td>
-    <td data-label="${esc(t("match.player"))}"><span class="who"><b>${playerLabel(p.tag)}</b><span class="tag">${tagNum(p.tag)}</span></span><div class="muted small">${esc(t("regions." + regionKey(p.region)))}${poolLb(m) ? ((r) => r ? ` · MMR ${r.mmr}` : "")(poolLb(m).find((x) => sameTag(x.tag, p.tag))) : ""}</div></td>
+    <td data-label="${esc(t("match.player"))}"><span class="who"><b>${playerLabel(p.tag)}</b><span class="tag">${tagNum(p.tag)}</span></span><div class="muted small">${esc(t("regions." + regionKey(p.region)))}<span data-late="mmr">${rosterMmr(m, p, soon)}</span></div></td>
     <td data-label="${esc(t("match.race"))}">${p.race ? `<span class="who">${icon(p.race, 32)}<span>${esc(codeName(p.race))}${p.rerolls ? `<div class="muted small">${t("match.from", { r: esc(codeName(p.initRace)) })}</div>` : ""}</span></span>` : "—"}</td>
     <td data-label="${esc(t("match.bonus"))}"><div class="named">${p.bonus.length ? p.bonus.map((b, i) => b ? `<span class="nm">${icon(b, 32, bonusTitle(b, i))}<span>${esc(codeName(b))}<div class="muted small">${bonusHow(i)}</div></span></span>` : "").join("") : "—"}</div></td>
     <td data-label="${esc(t("match.aura"))}">${p.aura ? `<span class="nm">${icon(p.aura, 32)}<span>${esc(codeName(p.aura))}</span></span>` : "—"}</td>
     <td data-label="${esc(t("match.ult"))}">${p.ult ? `<span class="nm">${icon(p.ult, 32)}<span>${esc(codeName(p.ult))}</span></span>` : `<span class="muted small">${t("lo.noUlt")}</span>`}</td>
     <td class="n num hide-sm" data-label="${esc(t("match.alive"))}">${p.alive ? fmtDur(p.alive) : "—"}</td>
-    <td data-label="${esc(t("match.result"))}"><div class="rescell">${p.result === "WIN" ? `<span class="res-w">${t("match.win")}</span>` : p.result === "LOSS" ? `<span class="res-l">${t("match.loss")}</span>` : "—"}${rcCell(p)}${w3cBadge(p.w3c)}</div></td>
+    <td data-label="${esc(t("match.result"))}"><div class="rescell">${p.result === "WIN" ? `<span class="res-w">${t("match.win")}</span>` : p.result === "LOSS" ? `<span class="res-l">${t("match.loss")}</span>` : "—"}<span data-late="change">${ratingChange(m, p, rc)}</span>${w3cBadge(p.w3c)}</div></td>
   </tr>`).join("");
   return `<div class="panel tablewrap match-players"><table class="mtable"><thead><tr>
       <th>${t("match.place")}</th><th>${t("match.player")}</th><th>${t("match.race")}</th><th>${t("match.bonus")}</th><th>${t("match.aura")}</th><th>${t("match.ult")}</th>

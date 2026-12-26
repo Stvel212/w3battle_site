@@ -43,7 +43,7 @@ const NAV_BETA = ["builds"];
 // Staff: the admin panel for every staff role, the map changelog's tools for admins.
 // The store is still being built: admins only for now (the server holds its catalog to them too).
 const NAV_ADMIN = ["races", "stats", "mapadmin", "store"], navShown = (k) => {
-  const { role, balance } = visitor() || {}, rank = ROLE_RANK[role] || 0;
+  const { role, balance } = AUTH.user || {}, rank = ROLE_RANK[role] || 0;
   if (["balance", "gametime", "prices"].includes(k)) return !!balance;
   if (["devboard", "datadiff"].includes(k)) return balance === "developer";
   return k === "admin" ? rank > 0 : !NAV_ADMIN.includes(k) || rank >= 2;

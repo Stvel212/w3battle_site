@@ -31,13 +31,22 @@ function chatMedia(m) {
     return `<span class="cmedia cgif"><img src="https://i.giphy.com/media/${md.id}/giphy.webp" alt="GIF" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${box}></span>`;
   return "";
 }
+// Who is here. Without `on`, while the answer is on its way, only the title and a place for the number: beside the chat it
+// is not shown yet, and above it, on a phone, the list has its whole height from the first frame (.chside, integration.css).
+function chatHere(on) {
+  const roles = CH.roles || {};
+  return `<h3 class="chside-h">${t("chat.here")} <span class="num">${on ? on.users.length : toCome(8)}</span></h3>
+    <ul class="chside-list">${(on ? on.users : []).map((u) => `<li><a class="chside-n${roles[u] ? " role-" + roles[u] : ""}" href="${href("player", u)}">${styledName(u)}</a>${nameTags(u)}${CH.me && CH.me.admin ? `<button type="button" class="cfx" data-fx="${esc(u)}" title="${esc(t("chat.fx.edit"))}">✨</button>` : ""}</li>`).join("")}</ul>
+    ${on?.guests ? `<p class="muted small chside-g">+ ${t("chat.guests", { n: on.guests })}</p>` : ""}`;
+}
 function chatOnlineSide(on) {
   const box = $("#chusers");
-  if (!box || !on) return;
-  const roles = CH.roles || {};
-  if (!chatDraw(box, `<h3 class="chside-h">${t("chat.here")} <span class="num">${on.users.length}</span></h3>
-    <ul class="chside-list">${on.users.map((u) => `<li><a class="chside-n${roles[u] ? " role-" + roles[u] : ""}" href="${href("player", u)}">${styledName(u)}</a>${nameTags(u)}${CH.me && CH.me.admin ? `<button type="button" class="cfx" data-fx="${esc(u)}" title="${esc(t("chat.fx.edit"))}">✨</button>` : ""}</li>`).join("")}</ul>
-    ${on.guests ? `<p class="muted small chside-g">+ ${t("chat.guests", { n: on.guests })}</p>` : ""}`)) return;
+  if (!box || !on || !chatDraw(box, chatHere(on))) return;
+  box.removeAttribute("aria-busy");
+  // On a phone the names are one row that goes sideways: it stays where it was moved to when somebody comes or leaves.
+  const names = box.querySelector(".chside-list");
+  names.onscroll = () => { box.namesAt = names.scrollLeft; };
+  if (box.namesAt) names.scrollLeft = box.namesAt;
   box.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => nameFxEditor(b.dataset.fx, b));
 }
 async function nameFxEditor(tag, anchor) {

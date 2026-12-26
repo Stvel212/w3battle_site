@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
-import { GAMES, gameFromSearch, createGameFetch } from '../web/game-context.js';
+import { GAMES, gameFromSearch, createGameFetch, createStartAnswers } from '../web/game-context.js';
 import { createCountryHydrator, playerLabelHtml } from '../web/player-countries.js';
 import { applyCatalogBuild } from '../web/catalog-build.js';
+import { buildBonuses, countBuild } from '../web/build-numbers.js';
+import { countRaces } from '../web/race-numbers.js';
 import { timelineDisplayCode } from '../web/catalog-display.js';
 import {catalogPacks, createLanguages, createLocalizer} from '../web/localization.js';
 const interfaceCatalog=JSON.parse(await fs.readFile(new URL('../web/translations/interface.json',import.meta.url)));
@@ -26,7 +28,7 @@ async function data(directory) {
 export async function client(extra = {}) {
   // This minimal DOM harness exercises the classic client; modern bootstrap has dedicated tests.
   const node = { innerHTML: '', hidden: false, dataset: {designDefault:'classic'}, style: {}, isConnected: true,
-    setAttribute() {}, removeAttribute() {}, classList: {toggle() {}, add() {}, remove() {}},
+    setAttribute() {}, removeAttribute() {}, classList: {toggle() {}, add() {}, remove() {}, contains: () => false},
     querySelectorAll: () => [], addEventListener() {} };
   const document = { querySelector: () => node, querySelectorAll: () => [], addEventListener() {},
     documentElement: node, body: node, hidden: false };
@@ -51,7 +53,7 @@ export async function client(extra = {}) {
     location: {origin:'https://w3battle.net', search:'', hostname:'w3battle.net', hash:'#/', protocol:'https:'},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: () => 0, matchMedia: () => ({matches: false, addEventListener() {}}),
-    GAMES, gameFromSearch, createGameFetch, createCountryHydrator, playerLabelHtml, applyCatalogBuild, timelineDisplayCode,
+    GAMES, gameFromSearch, createGameFetch, createStartAnswers, createCountryHydrator, playerLabelHtml, applyCatalogBuild, buildBonuses, countBuild, countRaces, timelineDisplayCode,
     route: Object.assign(() => {}, {current:'home'}), ...extra });
 }
 export const plain = value => JSON.parse(JSON.stringify(value));

@@ -62,6 +62,9 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
     (`.tree-last` in `web/styles/community.css`). The place is there with nobody in it, and holds the words that no answer
     came;
   - parts that do not fit into one row stand in set columns, not as many in a row as happen to fit;
+  - what comes later beside a title has its place there from the start, or under it where both do not fit. How many are on
+    the site took a line of its own under the chat's title when it came, at 320-480 px in six languages of ten, and the
+    chat went down by 22-32 px (`#chon` in `web/modules/21-chat-00.js`);
   - what the page knows without asking is said in the first frame: the days until the New Year, and from January on the
     words of the closed tree (`treeSeason()` in `web/modules/38-community.js`). When the year turns on an open page, the
     banner keeps its height.
@@ -182,6 +185,22 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   Windows. Now the title and the rewards have a half each, as the season's two cards below them (`.lhead` in
   `web/styles/integration.css`), and even letters a quarter wider move nothing. A look with a font of another width in
   the stand-in's place shows such a block at once.
+- **A text at the edge of a line has a line more or less in the main font.** The stand-ins' letters are 1-3% wider, in bold
+  capitals up to 4%, so at some width in some language the last word changes its line when the font comes, and everything
+  below moves by a line: the top of the home page by 17-23 px at 320 px in Serbian and Ukrainian, at 411-414 in English
+  (until December 2026). What helps is not the stand-in's scale but the place of the text:
+  - where it has one line or two, by the window and the language, there is room for two: the words under the streamers'
+    list up to 550 px (`.strjoin` in `web/styles/integration.css`). Another size only moves the widths at which the fonts
+    disagree;
+  - a heading of a few words can have a size at which both fonts break it alike at the phones' widths: 20.6 px for the
+    tree's banner, right in all of 190 looks; at 20.5 px two were wrong, at 21 nine (`web/styles/community.css`);
+  - short words under a number are small enough to stay in one line with room to spare (`.facts` in
+    `web/styles/integration.css`).
+
+  Measured at nineteen phones' widths in ten languages with Arial and with Roboto, Android's, in the main font's place: the
+  top of the home page is now the same in all 190 looks of the new design. In the old one 11 of 190 still change, by a line
+  of a text or by a row of the buttons under the title, all at 353-402 px. The new design's chat title has two lines in the
+  stand-in and one in the main font at 360 px in Polish and at 430 in French.
 - **All files of the main font are waited for and named at once.** Each weight is a file of its own, and a Cyrillic
   line needs two of them: the letters come in one, the spaces, digits and signs in the other (a Polish line two as
   well, for ą and ł). With only one here the ladder's first line in Russian was too long for a 390 px phone and broke

@@ -1,7 +1,9 @@
 const CH = { last: 0, msgs: [], me: null, online: null, avail: null, timer: null, busy: !1, polling: false, presenceAt: 0, features: {}, styles: {}, roles: {}, attach: null };
-// The line beside the title has its height before its words come (&nbsp;): the title's row grew by 1-4 px with them.
+// How many are here stands beside the title, or under it where both do not fit. Which of the two is settled before the count
+// comes: its place is as wide as the widest there is likely to be (data-widest) and as high as its line (&nbsp;). It took a
+// line of its own when it came, on phones in six languages of ten, and the chat went down by 22-32 px.
 function chatPanel() {
-  return `<section class="chat"><div class="sec-h"><h2>${t("chat.title")}</h2><span class="muted small" id="chon">&nbsp;</span></div>
+  return `<section class="chat"><div class="sec-h"><h2>${t("chat.title")}</h2><span class="muted small" id="chon" data-widest="${esc(t("chat.online", { u: 44, g: 444 }))}">&nbsp;</span></div>
     <div class="chwrap">
       <div class="panel chatbox">
         <div class="chlist" id="chlist" aria-live="polite">${loadingBox()}</div>

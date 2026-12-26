@@ -21,6 +21,13 @@ test('the tree\'s banner under 1000 px: the text takes the line beside the tree 
   assert.deepEqual(numbers(tablet, /\.tree-join\{margin-left:(\d+)px\}/), [tree + gap], 'the button begins where the text does');
 });
 
+// The heading at the edge of a line has another number of lines in the main font than in the one that stands in for it.
+test('on a phone the heading of the banner has the size at which both fonts break it alike', () => {
+  assert.deepEqual(numbers(upTo(650), /\.community-tree-banner h2\{font-size:([\d.]+)px!important\}/), [20.6]);
+  assert.match(css, /\}\.community-tree-banner h2\{[^}]*font:850 clamp\(21px,/, 'the size of the other windows is set as important too');
+  assert.ok(css.indexOf('font:850 clamp(21px,') < css.indexOf('font-size:20.6px!important'), 'and before the phones\' one');
+});
+
 // With the last names in it as wide as they are, the line took one row or two by the names alone, at nearly every width.
 test('the last names have a place of one width and one line in the banner, with nobody in it too', () => {
   const [border, padding] = numbers(css, /\.tree-banner-meta>span:not\(\.tree-last\),\.tree-last>span\{border:(\d+)px [^}]*padding:(\d+)px [^}]*white-space:nowrap\}/);

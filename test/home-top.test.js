@@ -45,4 +45,9 @@ test('the widest number holds its place unseen and without a height, and the row
   assert.match(rules[0], /display: flex; flex-wrap: nowrap;/);
   assert.match(css.slice(css.indexOf(rules[0])), /^[^@]*@media \(max-width: 600px\) \{\s*html\.d2 \.d2hero \.d2intro > \.facts \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.doesNotMatch(css, /\.facts \{[^}]*flex-wrap: wrap/);
+  // The longest words fit into half of a narrow phone, in the main font and in its stand-in: a line more came with the font.
+  assert.match(css, /@media \(max-width: 380px\) \{ html\.d2 \.d2hero \.d2intro > \.facts span \{ letter-spacing: 0; \} \}/);
+  assert.match(css, /@media \(max-width: 340px\) \{ html\.d2 \.d2hero \.d2intro > \.facts span \{ font-size: \.82rem; \} \}/);
+  // The words under the streamers' list have one line or two there: room for two.
+  assert.match(css, /@media \(max-width: 550px\) \{ \.d2hero \.strjoin \{ min-height: 2lh;/);
 });

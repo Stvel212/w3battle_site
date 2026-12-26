@@ -91,9 +91,17 @@ test('a site without the chat keeps no place for who is here', async () => {
   assert.equal(s.page.querySelectorAll('#chlist .empty').length, 1);
 });
 
-test('the words beside the title of the chat have their height before they come', async () => {
-  const s = await whoIsHere();
-  assert.notEqual(s.page.querySelector('#chon').innerHTML, '');
+test('the words beside the title of the chat have their height and the width of the longest before they come', async () => {
+  const s = await whoIsHere(), place = s.page.querySelector('#chon'), app = s.page.querySelector('#app');
+  assert.notEqual(place.innerHTML, '');
+  for (const lang of ['en', 'ru', 'ko', 'zh', 'de', 'pl', 'uk', 'pt-BR', 'fr', 'sr']) {
+    app.innerHTML = s.c.run(`lang = '${lang}'; chatPanel()`);
+    const count = app.querySelector('#chon'), widest = count.getAttribute('data-widest');
+    s.c.run('CH.online = { users: Array(37).fill("Name#1000"), guests: 128 }; chatOnlineDraw()');
+    assert.equal(widest.replace(/\d/g, ''), count.textContent.replace(/\d/g, ''), `${lang}: the same words`);
+    assert.deepEqual([widest.match(/\d+/g).map(n => n.length), count.textContent.match(/\d+/g)], [[2, 3], ['37', '128']], lang);
+    assert.equal(count.getAttribute('data-widest'), widest, `${lang}: and it keeps the place`);
+  }
 });
 
 test('the home page drawn again has the chat at the height it was fitted to', async () => {

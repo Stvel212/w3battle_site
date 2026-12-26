@@ -1419,6 +1419,9 @@ html.d2 .d2hero .d2intro > p.lead { margin-top: auto; }
 /* The streamers panel is as high as its content, at the top of the hero. */
 .d2hero .d2streams { align-self: start; display: flex; flex-direction: column; min-height: 0; }
 .d2hero .strpanel { flex: none; height: auto; min-height: 0; overflow-y: auto; }
+/* The words under the list have one line on some phones and two on others, by the language and the font, and one less when
+   the main font takes its stand-in's place. There is room for two wherever they can have two. */
+@media (max-width: 550px) { .d2hero .strjoin { min-height: 2lh; align-content: center; } }
 /* Computer screens: the hero is 540 px high (it was 770: the background ran far below its content). The
    streamers panel scrolls inside the hero's height rather than make it grow when its list arrives, which would
    push the page down after it was shown (wrap padding 8 + 28 px, of which the panel may take 12: six streamers
@@ -1665,6 +1668,9 @@ html.d2 .d2hero .d2intro > .facts > div:nth-child(2) { border-right: 1px solid v
   html.d2 .d2hero .d2intro > .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; width: min(100%, 400px); }
   html.d2 .d2hero .d2intro > .facts > div:nth-child(2) { border-right: 0; }
 }
+/* The words of the longest languages have one line here as well, in the main font and in its stand-in. */
+@media (max-width: 380px) { html.d2 .d2hero .d2intro > .facts span { letter-spacing: 0; } }
+@media (max-width: 340px) { html.d2 .d2hero .d2intro > .facts span { font-size: .82rem; } }
 @media (min-width: 1001px) {
   /* The whole column (title, text, buttons, figures) stands at the left of the hero, centred within itself. */
   html.d2 .d2hero .d2intro { align-items: flex-start; }

@@ -51,8 +51,8 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   as what was in them. The old design's four numbers took two rows, three or four on a phone, and one or two at 540-740 px,
   by the language and the numbers: one more when the numbers came (51 px), and their words moved sideways at every width. The
   line of the tree's banner, in the new design, got the names of the last three players with the answer: 37-75 px on a phone
-  with the short names of that day, and up to 121 px, at nearly every width, with names of twelve letters (until December
-  2026). Now each part has its place without the answer:
+  with names of four or five letters, and up to 121 px, at nearly every width, with names of twelve (until December 2026).
+  Now each part has its place without the answer:
   - its words are the same before and after. The unit of the last number was named only with it ("average game, min") and
     took a second line of the new design's card (`homeFactsHtml()` in `web/modules/30-pages-main-00.js`);
   - a number's place is as wide as the widest there can be, which lies under it unseen: `data-widest` on the number (the
@@ -66,7 +66,7 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
     words of the closed tree (`treeSeason()` in `web/modules/38-community.js`). When the year turns on an open page, the
     banner keeps its height.
 
-  Measure with the longest names and the largest numbers, not with today's: with today's the banner grew on phones only.
+  Measure with the longest names and the largest numbers, not with today's: with short names the banner grew on phones only.
 - **The page says who has opened it, and all of it is right from its first frame.** The server looks the session up for
   every page anyway and writes the answer into it (`src/web-page.js`): `data-signed-out`, or `data-account` with what
   `/auth/me` would say, which is then not asked. `AUTH.user` is there before the first drawing (`checkAuth()` in

@@ -43,7 +43,7 @@ export const games = 150000, rebuilds = 30;
 // As a thread with little memory (backups.test.js): a made-up database many times that size is
 // copied. Its rows are SQLite's own memory and the bucket's parts are buffers, so the thread's
 // limit is for the copying alone; what it holds in buffers itself is measured as each part leaves,
-// and how many pages are read while a slow one is on its way (workerd holds what comes of them).
+// and how many pages are read while a slow one is on its way.
 if (parentPort) {
   setFlagsFromString("--expose-gc");
   const gc = runInNewContext("gc"), env = await environment(), store = env.REPLAYS = bucket();
@@ -71,6 +71,16 @@ if (parentPort) {
       return send(n, bytes);
     };
     return upload;
+  };
+  // Node's gzip takes no more until what it has made is read. The Workers' one takes every page
+  // at once and holds what comes of it, however much: so does this one.
+  const Gzip = CompressionStream;
+  globalThis.CompressionStream = class {
+    constructor(format) {
+      const { writable, readable } = new Gzip(format);
+      this.writable = writable;
+      this.readable = readable.pipeThrough(new TransformStream(undefined, undefined, { highWaterMark: Infinity }));
+    }
   };
   await backupDatabase(env.DB, env, Date.parse("2026-12-26T00:00:35Z"));
   const names = env.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name);

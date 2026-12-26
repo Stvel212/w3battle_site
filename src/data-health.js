@@ -70,7 +70,7 @@ async function readState(db) {
   return row ? JSON.parse(row.value) : {};
 }
 
-const fmt = ms => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+export const fmt = ms => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 const NAMES = { w3c: 'W3Champions', bot: 'the bot lobbies' };
 
 // The people who get the warnings as Discord direct messages: chosen by the admins (by their

@@ -4,8 +4,8 @@
 -- is covered; the answers still come from the tables they were read from before.
 --
 -- A trigger here must never refuse a game, so the tables have no keys to other tables and no
--- checks. Each part goes: table, triggers, then the rows there are already. A game written
--- between two of these steps is caught by the triggers, and the filling skips what it finds.
+-- checks. Each part goes: table, triggers, then the rows there are already. Wrangler sends the
+-- file whole and D1 runs it as one transaction, so no game is written in the middle of it.
 -- test/helpers.js compares the tables with the whole history at the end of every test.
 
 -- 1. The matches waiting for their rating. The search for one read every validated match,

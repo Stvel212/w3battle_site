@@ -25,8 +25,9 @@ async function checkKeptTables(db) {
   if (!wrong.length) return;
   console.error("w3ladder_kept_tables_differ", wrong.join());
   await db.batch([
-    // The days are counted by the triggers of history_games as it fills.
-    ...(found.history_games || found.history_days ? ["DELETE FROM history_games", "DELETE FROM history_days", `INSERT INTO history_games(${games}) ${history}`] : []),
+    // The days are counted by the triggers of history_games as it fills. The answers made of them are kept by the revision.
+    ...(found.history_games || found.history_days ? ["DELETE FROM history_games", "DELETE FROM history_days", `INSERT INTO history_games(${games}) ${history}`,
+      "UPDATE export_revision SET revision=revision+1 WHERE id=1"] : []),
     ...(found.player_regions ? ["DELETE FROM player_regions", `INSERT INTO player_regions(${regions}) ${lastRegions}`] : []),
   ].map((sql) => db.prepare(sql)));
 }

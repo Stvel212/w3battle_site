@@ -133,6 +133,7 @@ test("once a day the kept tables are compared with the history, and one that dif
   e.db.exec("UPDATE matches SET status='void'; INSERT INTO reports(match_id,player_id,result) VALUES('match-2','p0','LOSS')");
   e.db.exec("INSERT INTO bot_game_players(game_id,player_id,slot,display_name,role,battle_net_region) VALUES('lobby-1','p0',0,'P','player','eu')");
   const rows = () => JSON.stringify(e.db.prepare("SELECT rowid,* FROM history_games ORDER BY rowid").all()), whole = rows(), log = console.error;
+  const revision = () => e.db.prepare("SELECT revision FROM export_revision WHERE id=1").get().revision;
   assert.equal(JSON.parse(whole).length, 3);
   console.error = (...words) => said.push(words.join(" "));
   t.after(() => { console.error = log; });
@@ -147,11 +148,13 @@ test("once a day the kept tables are compared with the history, and one that dif
     ["DELETE FROM player_regions; DELETE FROM history_days", "history_days,player_regions"],
   ]) {
     e.db.exec(harm);
+    const was = revision();
     await at("03:44");
     assert.throws(() => keptTables(e.db), harm);
     assert.deepEqual(said, []);
     await at("03:45");
     assert.deepEqual(said.splice(0), ["w3ladder_kept_tables_differ " + named], harm);
+    assert.equal(revision() - was, /history/.test(named) ? 1 : 0, "the kept index and days are asked for anew: " + harm);
     keptTables(e.db);
   }
 });

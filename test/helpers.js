@@ -9,6 +9,8 @@ export const token = "test_collector_key_abcdefghijklmnopqrstuvwxyz0123456789";
 export async function environment(t, { through } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys=ON");
+  // As in D1, where a write whose triggers call each other deeper than this is refused, and its game with it.
+  if (db.limits) db.limits.triggerDepth = 10;
   for (const file of readdirSync(new URL("../migrations/", import.meta.url))
     .filter((f) => f.endsWith(".sql") && (!through || f <= through))
     .sort())

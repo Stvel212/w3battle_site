@@ -415,8 +415,10 @@ so a fast connection hides what a slow one shows.
   hands them to `historyOf()` (`src/match-history.js`). What the history shows is therefore written twice, in that file and
   in the views `history_lobbies` and `history_matches`: a change of one needs a migration that changes the other and fills
   the tables anew. A migration that makes one of the games' tables anew (a new one filled, the old one dropped, as 0078
-  did) loses the triggers on it without a word: make them again in it. The tests compare the kept tables after every
-  test and after thousands of random writes (`test/kept-tables.test.js`), the site once a day (`src/kept-tables.js`).
+  did) loses the triggers on it without a word: make them again in it. D1 refuses a write whose triggers call each
+  other more than ten deep, the tests' database does too; the deepest chain is seven now. The tests compare the kept
+  tables after every test and after thousands of random writes (`test/kept-tables.test.js`), the site once a day
+  (`src/kept-tables.js`).
   The live database has no statistics of its tables, so the planner guesses: write the small table first and join the
   large one with `CROSS JOIN`, look at `EXPLAIN QUERY PLAN`, and count the rows, not the milliseconds:
   `npx wrangler d1 insights w3rank-production --sort-type sum --sort-by reads`.

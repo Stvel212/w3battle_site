@@ -1,7 +1,7 @@
 import { ApiError, assertMutation, gameFrom, integer, json, rateLimit, readJson, requirePosting,
   requireStaff, textField } from './web-common.js';
 import { rankedMapsSql } from './ranked-maps.js';
-import { visibleMatches } from './match-history.js';
+import { listed } from './match-history.js';
 import { poolFrom } from './queries.js';
 import { unratedCustom } from './mmr.js';
 import { refreshIdentity } from './web-auth-identity.js';
@@ -36,41 +36,40 @@ async function seasonStandings(ctx) {
   const pool = poolFrom(ctx.url);
   const season = bySeason ? ratingSeason(params.get('season')) : null;
   const { from, to } = season ?? seasonRange(year, quarter);
-  const at = season ? 'm.finalized_at' : 'COALESCE(h.started_at,m.created_at)';
+  // A season's matches are found by the index matches_rated, which has the text of the moment: the days first, then the moment.
+  const within = season ? `m.finalized_at>=date(?1) AND m.finalized_at<date(?2,'+1 day')
+      AND julianday(m.finalized_at)>=julianday(?1) AND julianday(m.finalized_at)<julianday(?2)`
+    : 'h.at>=julianday(?1) AND h.at<julianday(?2)';
   const cacheKey = season ? `season=${season.season}&from=${from}` : `year=${year}&quarter=${quarter}`;
-  // The season's table is the same for every visitor and the heaviest statement of the site for its
-  // size (278,000 rows a read on the live site): the visitors of a data centre share one read a minute.
+  // The season's table is the same for every visitor and still the heaviest statement of the site for
+  // its size, some twenty rows for each match of the season: the visitors of a data centre share one read a minute.
   // The site itself keeps what it was answered for a minute, so the table is never older than two.
   return jsonText(await shared(`/season/standings?game=${ctx.game}&${cacheKey}&pool=${pool}`, 60, async (alone) => {
   await alone();
   // One SQL snapshot includes the policy, complete settlements and match counts.
-  // The existing history query supplies actual start time and excludes test games.
-  const row = await ctx.db.prepare(`${visibleMatches}, eligible AS (
-    SELECT m.id,COALESCE(h.started_at,m.created_at) AS played_at
-    FROM matches m JOIN history h ON h.match_id=m.id
-    WHERE m.status='validated' AND m.ranked=1
-      AND m.map_name IN ${rankedMapsSql}
-      AND julianday(${at})>=julianday(?)
-      AND julianday(${at})<julianday(?)
-      AND m.mmr_pool=? AND NOT ${unratedCustom("m")}
-  ), settled AS (
-    SELECT e.* FROM eligible e JOIN mmr_settlements s ON s.match_id=e.id
-    WHERE s.model=(SELECT model FROM mmr_policy WHERE id=1)
-      AND (SELECT COUNT(*) FROM mmr_events WHERE match_id=e.id)=4
-      AND (SELECT COUNT(*) FROM reports WHERE match_id=e.id)=4
+  // The match history (history_games) supplies the actual start time and excludes test games.
+  // A settlement has its four events and four results, the database refuses any other.
+  const row = await ctx.db.prepare(`WITH eligible AS MATERIALIZED (
+    SELECT m.id,h.at,EXISTS(SELECT 1 FROM mmr_settlements WHERE match_id=m.id
+      AND model=(SELECT model FROM mmr_policy WHERE id=1)) AS settled
+    FROM matches m CROSS JOIN history_games h ON h.match_id=m.id
+    WHERE m.status='validated' AND m.ranked=1 AND m.mmr_pool=?3 AND ${within}
+      AND m.map_name IN ${rankedMapsSql} AND ${listed("h.map_name")} AND NOT ${unratedCustom("m")}
+  ), counted AS (SELECT COUNT(*) AS eligible,COALESCE(SUM(settled),0) AS settled FROM eligible
+  ), sums AS (
+    SELECT e.player_id,SUM(COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before)) AS delta,
+      COUNT(*) AS games,SUM(r.result='WIN') AS wins,SUM(r.result='LOSS') AS losses,MAX(g.at) AS at
+    FROM eligible g CROSS JOIN mmr_events e ON e.match_id=g.id
+      CROSS JOIN reports r ON r.match_id=e.match_id AND r.player_id=e.player_id
+    WHERE g.settled GROUP BY e.player_id
   ), totals AS (
-    SELECT p.id,p.battletag AS tag,c.country_code,
-      ROUND((SELECT initial FROM mmr_policy WHERE id=1)+SUM(COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before)),1) AS pts,
-      COUNT(*) AS games,SUM(r.result='WIN') AS wins,SUM(r.result='LOSS') AS losses,
-      ROUND((MAX(julianday(s.played_at))-2440587.5)*86400000) AS last
-    FROM settled s JOIN mmr_events e ON e.match_id=s.id
-    JOIN players p ON p.id=e.player_id JOIN reports r ON r.match_id=s.id AND r.player_id=p.id
-    LEFT JOIN player_countries c ON c.player_id=p.id GROUP BY p.id
-  ) SELECT initial,model,(SELECT COUNT(*) FROM settled) AS matches,
-    (SELECT COUNT(*) FROM eligible)-(SELECT COUNT(*) FROM settled) AS pendingMatches,
+    SELECT p.battletag AS tag,c.country_code,ROUND((SELECT initial FROM mmr_policy WHERE id=1)+s.delta,1) AS pts,
+      s.games,s.wins,s.losses,ROUND((s.at-2440587.5)*86400000) AS last
+    FROM sums s CROSS JOIN players p ON p.id=s.player_id LEFT JOIN player_countries c ON c.player_id=p.id
+  ) SELECT initial,model,settled AS matches,eligible-settled AS pendingMatches,
     (SELECT json_group_array(json_object('tag',tag,'pts',pts,'games',games,'wins',wins,
       'losses',losses,'last',last,'country_code',country_code)) FROM totals) AS players
-    FROM mmr_policy WHERE id=1`).bind(new Date(from).toISOString(), new Date(to).toISOString(), pool).first();
+    FROM mmr_policy CROSS JOIN counted WHERE id=1`).bind(new Date(from).toISOString(), new Date(to).toISOString(), pool).first();
   if (!row) throw new ApiError(503, 'mmr_policy_unavailable');
   const players = JSON.parse(row.players).sort((a, b) =>
     Number(b.games >= SEASON_POLICY.minGames) - Number(a.games >= SEASON_POLICY.minGames) ||

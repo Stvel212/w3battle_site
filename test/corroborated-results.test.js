@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {environment,send,request} from './helpers.js';
 import worker from '../src/worker.js';
-import {recoverCorroboratedResults} from '../src/corroborated-results.js';
+import {recoverCorroboratedResults,sweepCorroboratedResults} from '../src/corroborated-results.js';
 import {decodeCardC02} from '../src/card-c02.js';
 import {calculatePair} from '../src/mmr-model.js';
 import {closeStaleBotGames,staleAfter} from '../src/stale-bot-games.js';
@@ -112,8 +112,26 @@ test('an eligible game is recovered before the six-hour cleanup; old void games 
   assert.equal(e.db.prepare('SELECT COUNT(*) n FROM stale_match_closures').get().n,0);
   const second=await fixture(t,{id:'old-void-corroborated'});
   second.e.db.exec("UPDATE matches SET status='void'; INSERT INTO stale_match_closures(match_id,reason,detail) SELECT id,'missing_ballots','{}' FROM matches");
-  assert.equal(await recoverCorroboratedResults(second.e.DB),0);
+  assert.equal(await sweepCorroboratedResults(second.e.DB),0);
+  assert.equal(await recoverCorroboratedResults(second.e.DB,second.id),0);
   assert.equal(row(second.e,second.id),'void');
+});
+
+test('the minute sweep recovers and rates a pending game nobody asks for, and asks for the evidence of no other',async t=>{
+  const {e,id}=await fixture(t),{prepare}=e.DB,asked=[];
+  // The cards came by themselves, with no request after them. Beside it a hosted game without evidence.
+  assert.equal((await send(e,'/v1/ladder/sessions',{match_id:'still-played-0001',map_name:'Survival Chaos Reforged 1.59a Ranked',map_version:'1.59a',packet_version:4,players:tags.map((battletag,slot)=>({slot,battletag}))})).status,201);
+  e.db.prepare(`INSERT INTO bot_games(id,bot_id,game_name,map_name,started_at,payload_hash,ladder_match_id)
+    VALUES('still-played','bot1','SurvChaos','Survival Chaos Reforged 1.59a Ranked',?,printf('%064d',1),'still-played-0001')`).run(new Date().toISOString());
+  assert.equal(row(e,id),'pending');
+  e.DB.prepare=sql=>{asked.push(sql);return prepare(sql);};
+  await worker.scheduled({},e);
+  assert.deepEqual([row(e,id),row(e,'still-played-0001')],['validated','pending']);
+  assert.equal(e.db.prepare('SELECT COUNT(*) n FROM mmr_settlements WHERE match_id=?').get(id).n,1);
+  assert.equal(asked.filter(sql=>/INSERT INTO corroborated_result_recoveries/.test(sql)).length,1);
+  assert.equal(await sweepCorroboratedResults(e.DB),0);
+  const plan=e.db.prepare('EXPLAIN QUERY PLAN '+asked.find(sql=>/FROM bot_games g CROSS JOIN matches/.test(sql))).all().map(r=>r.detail);
+  assert.match(plan[0],/SEARCH g USING INDEX bot_games_recent \(is_test=\? AND started_at>\?\)/);
 });
 
 test('the #4585 one-off restoration preserves evidence, records and normal settlement without duplicates',async t=>{

@@ -115,7 +115,6 @@ function tourTeam(x, box) {
   if (!host || !x.team) return;
   const T = x.team, live = ["registration", "upcoming", "running"].includes(x.status), sec = document.createElement("section");
   sec.className = "panel tbox tteams";
-  const reg0 = x.regEnd ? `<p class="small ${tourRegOpen(x) ? "" : "muted"}">${tourRegOpen(x) ? t("tour.team.regClosesIn") + ": " + tcd(x.regEnd) + " (" + tdate(x.regEnd) + ")" : t("tour.team.regOver", { d: tdate(x.regEnd) })}</p>` : "";
   const cards = T.teams.map((tm, i) => {
     const mine = T.capIdx === i || T.myTeam === i;
     return `<div class="tteam${mine ? " mine" : ""}"><h4>${esc(tm.name)}${mine ? ` <span class="pill ok">${t("tour.team.yours")}</span>` : ""} <span class="muted small">${tm.members.length}/3</span></h4>

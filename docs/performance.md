@@ -406,6 +406,22 @@ so a fast connection hides what a slow one shows.
   games whose minute is over before the index of the days, comes before `shared()`: with a kept answer nothing of the
   read is run. Count what a page costs in milliseconds of the database, times the visitors of one moment:
   `npx wrangler d1 insights w3rank-production` has them by statement.
+- **A read that is made again and again begins with the few rows it needs, never with the whole history.** The database
+  is paid for by the rows it reads, 25 billion a month are in the plan, and until December 2026 it read some 90: a
+  search for one match, a page of twenty games or one day of them went through every game there had been, thousands of
+  times a day. Triggers now keep small tables that say where those rows are (`migrations/0120_rows_read.sql`):
+  `mmr_queue` (the matches waiting for their rating), `history_games` (every game the history shows, by its time and its
+  day), `history_days` (how many a day), `player_regions`. A new list, count or table of games picks its games there and
+  hands them to `historyOf()` (`src/match-history.js`). What the history shows is therefore written twice, in that file and
+  in the views `history_lobbies` and `history_matches`: a change of one needs a migration that changes the other and fills
+  the tables anew. A migration that makes one of the games' tables anew (a new one filled, the old one dropped, as 0078
+  did) loses the triggers on it without a word: make them again in it. D1 refuses a write whose triggers call each
+  other more than ten deep, the tests' database does too; the deepest chain is seven now. The tests compare the kept
+  tables after every test and after thousands of random writes (`test/kept-tables.test.js`), the site once a day
+  (`src/kept-tables.js`).
+  The live database has no statistics of its tables, so the planner guesses: write the small table first and join the
+  large one with `CROSS JOIN`, look at `EXPLAIN QUERY PLAN`, and count the rows, not the milliseconds:
+  `npx wrangler d1 insights w3rank-production --sort-type sum --sort-by reads`.
 - **A request one page makes many times must not search a whole table.** Each of the matches opened with the match
   history looked through all of them for one not yet rated: 13,500 of the 33,700 such searches a day, and those were
   the largest load the database had.

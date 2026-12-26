@@ -266,8 +266,7 @@ test("no table is read through to find the day of a game", async (t) => {
   assert.equal(asked.length, 2);
   for (const sql of asked) {
     const { results } = await prepare("EXPLAIN QUERY PLAN " + sql).bind("none").all();
-    // "SCAN h" goes through what was found by the id: one game at most.
-    assert.deepEqual(results.map((r) => r.detail).filter((step) => step.startsWith("SCAN")), ["SCAN h"]);
+    assert.deepEqual(results.map((r) => r.detail).filter((step) => step.startsWith("SCAN")), []);
   }
 });
 

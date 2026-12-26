@@ -90,7 +90,7 @@ test("one look at the ladder, every page of it, is one read of the ranking", asy
 // What the ladder and the match history ask for, alike for every visitor, with the statement that reads it.
 const today = new Date(Date.UTC(2026, 10, 28)).toISOString().slice(0, 10), heavy = [
   ["/v1/leaderboard?limit=100&page=1", /RANK\(\) OVER/],
-  ["/season/standings?game=survival-chaos&season=0", /settled AS \(/],
+  ["/season/standings?game=survival-chaos&season=0", /eligible AS MATERIALIZED/],
   ["/exports/daily/index.json", /days AS \(/],
   [`/exports/daily/${today}.json?view=site`, /selected AS \(/],
 ];

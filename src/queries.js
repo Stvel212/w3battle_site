@@ -47,16 +47,13 @@ export function ladderRequest(url) {
     throw new ApiError(400, "invalid_region");
   return { requested, pool, region };
 }
-// Every ranked player of a rating, best first.
+// Every ranked player of a rating, best first. Triggers keep the region of each player's last
+// hosted game in player_regions (migrations/0120_rows_read.sql).
 export async function ladderPlayers(db, pool) {
   const c = POOLS[pool];
   const { results } = await db.prepare(`SELECT * FROM (
         SELECT ${poolColumns(pool)},RANK() OVER(ORDER BY ${c.mmr} DESC) AS rank,
-          (SELECT gp.battle_net_region FROM bot_game_players gp
-           JOIN bot_games g ON g.id=gp.game_id
-           WHERE gp.player_id=players.id AND gp.role='player' AND g.is_test=0
-             AND gp.battle_net_region IS NOT NULL
-           ORDER BY g.started_at DESC,g.id DESC LIMIT 1) AS battle_net_region
+          (SELECT battle_net_region FROM player_regions WHERE player_id=players.id) AS battle_net_region
         FROM players WHERE ${c.games}>=${model.provisional_games}
       ) ORDER BY mmr_exact DESC,id`).all();
   return results;
@@ -105,13 +102,18 @@ export async function profile(db, url) {
     FROM match_players mp JOIN matches m ON m.id=mp.match_id
     WHERE mp.player_id=? AND m.ranked=1`).bind(player.id).first();
   const pagination = pageWindow(requested, total);
+  // The page is cut from the player's own matches first, then each of its few gets its name, number and
+  // result. In one step the database went through everybody's matches by date until the page was full.
   const { results } = await db
     .prepare(
-      `SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,m.mmr_pool,
+      `WITH page AS MATERIALIZED (
+      SELECT mp.match_id,mp.player_id FROM match_players mp CROSS JOIN matches m ON m.id=mp.match_id
+      WHERE mp.player_id=? AND m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT ? OFFSET ?)
+    SELECT m.id,m.map_name,m.map_version,m.status,m.created_at,m.finalized_at,m.mmr_pool,
     r.result,${gameColumns("m")}
-    FROM match_players mp JOIN matches m ON m.id=mp.match_id
-    LEFT JOIN reports r ON r.match_id=mp.match_id AND r.player_id=mp.player_id
-    WHERE mp.player_id=? AND m.ranked=1 ORDER BY m.created_at DESC,m.id DESC LIMIT ? OFFSET ?`,
+    FROM page CROSS JOIN matches m ON m.id=page.match_id
+    LEFT JOIN reports r ON r.match_id=page.match_id AND r.player_id=page.player_id
+    ORDER BY m.created_at DESC,m.id DESC`,
     )
     .bind(player.id, pagination.limit, pageOffset(pagination))
     .all();

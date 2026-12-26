@@ -100,3 +100,19 @@ test("pagination rejects invalid inputs and represents empty collections and ove
     assert.deepEqual(result.pagination, { page: 1, limit: 20, total: 0, total_pages: 1 });
   }
 });
+
+test("the list of matches and a profile read the rows they show, not every match there is", async (t) => {
+  const e = await environment(t), { prepare } = e.DB, asked = [];
+  for (let n = 0; n < 3; n++)
+    assert.equal((await send(e, "/v1/matches", registration("read-few-rows-" + String(n).padStart(3, "0")))).status, 201);
+  e.db.exec("UPDATE matches SET status='void'; INSERT INTO reports(match_id,player_id,result) SELECT match_id,player_id,'LOSS' FROM match_players WHERE slot=0");
+  e.DB.prepare = (sql) => { asked.push(sql); return prepare(sql); };
+  assert.equal((await read(e, "/v1/matches?limit=2")).pagination.total, 3);
+  assert.equal((await read(e, "/v1/players?battletag=Alpha%231234")).pagination.total, 3);
+  const plans = asked.filter((sql) => /^\s*(SELECT|WITH)\b/.test(sql) && /match_players|history_/.test(sql))
+    .map((sql) => [sql, e.db.prepare("EXPLAIN QUERY PLAN " + sql).all().map((row) => row.detail)]);
+  assert.ok(plans.length >= 4);
+  // m: matches, g: bot_games, h: the games picked for the page.
+  for (const [sql, plan] of plans) assert.deepEqual(plan.filter((step) => /^SCAN (m|g|mp|matches|bot_games|match_players|history_games)\b/.test(step)
+    && !/USING (COVERING )?INDEX history_games_at/.test(step) || /matches_recent/.test(step)), [], sql);
+});

@@ -32,7 +32,8 @@ import { canaryRoute } from "./canarytokens.js";
 import { createSession } from "./ladder-sessions.js";
 import { relinkBotGames, routeReceipt, settleCustomGames } from "./custom-games.js";
 import { closeStaleBotGames } from "./stale-bot-games.js";
-import { recoverCorroboratedResults } from "./corroborated-results.js";
+import { sweepCorroboratedResults } from "./corroborated-results.js";
+import { lookOverKeptTables } from "./kept-tables.js";
 import { importW3Champions } from "./w3champions.js";
 import { checkIntake } from "./data-health.js";
 import { sendDiscordNotifications } from "./discord-notify.js";
@@ -333,7 +334,8 @@ export default {
     await settleCustomGames(primary(env));
     await relinkBotGames(primary(env));
     await parsePendingReplays(primary(env), env);
-    if (await recoverCorroboratedResults(primary(env))) await settleMmr(primary(env));
+    if (await sweepCorroboratedResults(primary(env))) await settleMmr(primary(env));
+    await lookOverKeptTables(primary(env), controller.scheduledTime || Date.now());
     // At a season start (src/seasons.js) every rating goes back to the initial one.
     await advanceSeason(primary(env), Date.now()).catch((e) => console.error("w3ladder_season_reset_failed", String(e && e.message || e).slice(0, 300)));
     // The count of games in progress, so no page's request has to count.

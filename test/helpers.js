@@ -1,12 +1,16 @@
+import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { digest } from "../src/http.js";
+import { visibleMatches } from "../src/match-history.js";
 import worker from "../src/worker.js";
 
 export const token = "test_collector_key_abcdefghijklmnopqrstuvwxyz0123456789";
 export async function environment(t, { through } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys=ON");
+  // As in D1, where a write whose triggers call each other deeper than this is refused, and its game with it.
+  if (db.limits) db.limits.triggerDepth = 10;
   for (const file of readdirSync(new URL("../migrations/", import.meta.url))
     .filter((f) => f.endsWith(".sql") && (!through || f <= through))
     .sort())
@@ -70,8 +74,41 @@ export async function environment(t, { through } = {}) {
       },
     },
   };
-  t?.after(() => db.close());
+  t?.after(() => {
+    try { keptTables(db); } finally { db.close(); }
+  });
   return env;
+}
+// The tables that triggers keep (migrations/0120_rows_read.sql) against what they are kept from. Every test ends
+// with this look, so each way of writing a game that the tests know is a check of the triggers too.
+export function keptTables(db) {
+  // A test that writes rows pointing at nothing (foreign keys off) makes a base the site cannot have.
+  if (!db.prepare("PRAGMA foreign_keys").get().foreign_keys) return;
+  const has = (name) => db.prepare("SELECT 1 FROM sqlite_schema WHERE name=?").get(name);
+  const rows = (sql) => db.prepare(sql).all().map((row) => ({ ...row }));
+  if (has("mmr_queue"))
+    assert.deepEqual(rows("SELECT match_id FROM mmr_due WHERE match_id NOT IN (SELECT match_id FROM mmr_queue)"), [],
+      "a match waits for its rating and is not in mmr_queue");
+  if (has("history_games")) {
+    // The history as the site's own rules give it (src/match-history.js), the maps the ranked list leaves out too.
+    const every = visibleMatches.replaceAll("g.map_name IN (SELECT name FROM ranked_maps)", "TRUE");
+    assert.notEqual(every, visibleMatches);
+    const shown = rows(`${every} SELECT h.id,h.game_id,h.match_id,COALESCE(g.map_name,'') AS map_name,
+      julianday(COALESCE(h.started_at,h.created_at)) AS at,date(COALESCE(h.started_at,h.created_at)) AS day
+      FROM history h LEFT JOIN bot_games g ON g.id=h.game_id ORDER BY h.id,h.game_id`);
+    assert.deepEqual(rows("SELECT id,game_id,match_id,map_name,at,day FROM history_games ORDER BY id,game_id"), shown,
+      "history_games is not the history");
+    const days = Object.groupBy(shown, (g) => g.day + " " + g.map_name);
+    assert.deepEqual(rows("SELECT day,map_name,games FROM history_days WHERE games<>0 ORDER BY day,map_name")
+      .map((d) => [d.day + " " + d.map_name, d.games]), Object.keys(days).sort().map((key) => [key, days[key].length]),
+      "history_days does not count the history's games");
+  }
+  if (has("player_regions"))
+    assert.deepEqual(rows("SELECT player_id,battle_net_region,game_id FROM player_regions ORDER BY player_id"),
+      rows(`SELECT p.id AS player_id,gp.battle_net_region,gp.game_id FROM players p JOIN bot_game_players gp ON gp.player_id=p.id
+        AND gp.game_id=(SELECT g.id FROM bot_game_players o JOIN bot_games g ON g.id=o.game_id
+          WHERE o.player_id=p.id AND o.role='player' AND g.is_test=0 AND o.battle_net_region IS NOT NULL
+          ORDER BY g.started_at DESC,g.id DESC LIMIT 1) ORDER BY p.id`), "player_regions is not the region of the last hosted game");
 }
 export function request(path, method = "GET", data, authenticated = false) {
   return new Request("https://w3battle.net" + path, {
@@ -137,4 +174,10 @@ export function seasonSchema(db) {
   const records = readFileSync(new URL('../migrations/0106_season_moscow_records.sql',import.meta.url),'utf8');
   db.exec(records.slice(0,records.indexOf('DROP TRIGGER')));
   db.exec("DELETE FROM mmr_seasons");
+  // The tables triggers keep, which the reads begin with now.
+  if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='unrated_matches'").get()) {
+    const unrated = readFileSync(new URL("../migrations/0076_unrated_custom_games.sql", import.meta.url), "utf8");
+    db.exec(unrated.slice(0, unrated.indexOf("DROP TRIGGER")));
+  }
+  db.exec(readFileSync(new URL("../migrations/0120_rows_read.sql", import.meta.url), "utf8"));
 }

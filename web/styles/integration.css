@@ -714,7 +714,8 @@ html.d2 .profile>.pside{position:static!important;top:auto!important;align-self:
 .tocome, .tocome > i { font-style: normal; }
 .tocome { font-size: .75em; line-height: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .tocome > i { font-size: 1.3333em; visibility: hidden; }
-/* A number in a place as wide as the widest there can be (data-widest), which lies under it unseen and takes no height. */
+/* A number in a place as wide as the widest there can be (data-widest), which lies under it unseen and takes no height.
+   A faint bar in it stands in a span: as a part of the grid itself it would have no height. */
 [data-widest] { display: inline-grid; }
 [data-widest]::after { content: attr(data-widest); display: block; height: 0; overflow: hidden; visibility: hidden; }
 /* A chart: its own frame without the numbers of the axis, the loading sign over it. */

@@ -119,7 +119,7 @@ function treeLine(d,failed){
   const last=communityText('Недавно: ','Recent: ');
   const names=failed?communityText('Счётчик временно недоступен','Count temporarily unavailable')
     :!d.items?last+toCome('Player, Player, Player'):d.items.length?last+d.items.slice(0,3).map(x=>esc(x.tag.split('#')[0])).join(', '):'';
-  return `<span><b data-widest="888">${failed?'—':d.items?fmtInt(d.total):toCome(88)}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span><span class="tree-last">${names&&`<span>${names}</span>`}</span>`;
+  return `<span><b data-widest="444">${failed?'—':d.items?fmtInt(d.total):`<span>${toCome(44)}</span>`}</b> ${communityText('игрушек','ornaments')}</span><span>${d.open?`${Math.max(0,Math.ceil((d.closes-Date.now())/86400000))} ${communityText('дней до Нового года','days until New Year')}`:communityText('С Новым годом!','Happy New Year!')}</span><span class="tree-last">${names&&`<span>${names}</span>`}</span>`;
 }
 function communityTreeBanner(){
   if(!window.W3_NEW_DESIGN)return '';

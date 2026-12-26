@@ -22,6 +22,8 @@ test('the home page names its four numbers at once, and each has the place of th
     const waiting = read(), number = c.get('fmtInt');
     assert.deepEqual(waiting.map(({ now }) => now), ['—', '—', '—', '—'], lang);
     assert.match(waiting[3].word, /^\S.*, \S+$/, `${lang}: the unit of the last one is named without it`);
+    // The old design's font for them, Friz Quadrata, has digits of many widths, and the four is the widest.
+    assert.ok(waiting.every(({ widest }) => /4/.test(widest) && !/[0-35-9]/.test(widest)), lang);
     const today = write({ patch: '1.59c', players: 3477, games: 13150, average_ms: 2999777 });
     assert.deepEqual(today.map(({ now }) => now), ['1.59c', number(3477), number(13150), '50'], lang);
     assert.deepEqual(kept(today), kept(waiting), lang);

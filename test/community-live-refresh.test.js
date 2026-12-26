@@ -104,14 +104,14 @@ test('the banner says what it can without the tree\'s numbers, and its line brea
  const now=Date.UTC(2026,11,10,12),names=(...all)=>all.map(name=>({tag:name+'#1234'}));
  for(const lang of ['en','ru','de','fr','pl','uk','pt-BR','sr','ko','zh']){
   const page=await home(now);page.language(lang);let answer=later(page);const box=page.open(),waiting=places(box);
-  assert.match(waiting[2],/^22 \D+$/,lang+': the days left are known');assert.match(box.innerHTML,/^<span><b data-widest="888"><i class="tocome".*tocome.*<\/span>$/,lang+': a bar for the number and one for the names');
+  assert.match(waiting[2],/^22 \D+$/,lang+': the days left are known');assert.match(box.innerHTML,/^<span><b data-widest="444"><span><i class="tocome".*tocome.*<\/span>$/,lang+': a bar for the number and one for the names');
   answer(summary(7));await page.settled();assert.deepEqual(places(box),waiting,lang);assert.doesNotMatch(box.innerHTML,/tocome/);
   for(const more of [summary(999,{items:names('Longestname1','Longestname2','Longestname3')}),summary(0,{items:[]})]){
    page.server.answer=()=>more;await page.pass(61000);assert.equal(count(box),String(more.total));assert.deepEqual(places(box),waiting,lang);
   }
   assert.match(box.innerHTML,/<span class="tree-last"><\/span>$/,lang+': nobody yet, and nothing drawn in their place');
   page.leave();const without=await home(now);without.language(lang);without.server.answer=()=>null;
-  const none=without.open();await without.settled();assert.deepEqual(places(none),waiting,lang+': no answer');assert.match(none.innerHTML,/^<span><b data-widest="888">—<\/b>/);assert.doesNotMatch(none.innerHTML,/tocome/);
+  const none=without.open();await without.settled();assert.deepEqual(places(none),waiting,lang+': no answer');assert.match(none.innerHTML,/^<span><b data-widest="444">—<\/b>/);assert.doesNotMatch(none.innerHTML,/tocome/);
  }
 });
 test('the closed tree is drawn closed from the first frame, and one that closes on an open page keeps the banner\'s height',async()=>{

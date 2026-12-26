@@ -56,7 +56,8 @@ This was the site's one failing Core Web Vital, and it never showed in a quick l
   - its words are the same before and after. The unit of the last number was named only with it ("average game, min") and
     took a second line of the new design's card (`homeFactsHtml()` in `web/modules/30-pages-main-00.js`);
   - a number's place is as wide as the widest there can be, which lies under it unseen: `data-widest` on the number (the
-    rule is in `web/styles/integration.css`);
+    rule is in `web/styles/integration.css`). Look which digit is the widest in the font: in the old design's Friz Quadrata
+    it is the four, a tenth wider than the eight, in the others all are alike;
   - a list of names has no widest. It gets a place of its own width and one line, and is cut when it is longer
     (`.tree-last` in `web/styles/community.css`). The place is there with nobody in it, and holds the words that no answer
     came;

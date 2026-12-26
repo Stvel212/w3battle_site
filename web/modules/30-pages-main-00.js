@@ -11,12 +11,13 @@ const readHomeFacts = () => HOME_FACTS.loading ||= getJSON("/v1/home-facts").the
   return HOME_FACTS.held = facts;
 }).finally(() => { HOME_FACTS.loading = null; });
 // The four of them, with a dash each before they are known: the same words from the first frame, and each number in a place
-// as wide as the widest there can be. The minutes were named only with the number, and a longer word took a line more.
+// as wide as the widest there can be: of fours, the widest digit in the old design's font for numbers. The minutes were
+// named only with the number, and a longer word took a line more.
 const homeFactsHtml = (facts) => [
-  ["8.88m", facts?.patch, t("hero.f.patch")],
-  [fmtInt(88888), facts && fmtInt(facts.players), t("hero.f.players")],
-  [fmtInt(88888), facts && fmtInt(facts.games), t("hero.f.patchGames")],
-  [88, facts?.average_ms && Math.round(facts.average_ms / 6e4), `${t("hero.f.avg")}, ${t("common.min")}`]
+  ["4.44m", facts?.patch, t("hero.f.patch")],
+  [fmtInt(44444), facts && fmtInt(facts.players), t("hero.f.players")],
+  [fmtInt(44444), facts && fmtInt(facts.games), t("hero.f.patchGames")],
+  [44, facts?.average_ms && Math.round(facts.average_ms / 6e4), `${t("hero.f.avg")}, ${t("common.min")}`]
 ].map(([widest, now, word]) => `<div><b data-widest="${widest}">${esc(now || "—")}</b><span>${word}</span></div>`).join("");
 function homeFactsWrite(answer) {
   const f = $("#facts");

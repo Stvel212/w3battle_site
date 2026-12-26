@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { digest } from "../src/http.js";
@@ -70,8 +71,19 @@ export async function environment(t, { through } = {}) {
       },
     },
   };
-  t?.after(() => db.close());
+  t?.after(() => {
+    try { keptTables(db); } finally { db.close(); }
+  });
   return env;
+}
+// The tables that triggers keep (migrations/0120_rows_read.sql) against what they are kept from. Every test ends
+// with this look, so each way of writing a game that the tests know is a check of the triggers too.
+export function keptTables(db) {
+  const has = (name) => db.prepare("SELECT 1 FROM sqlite_schema WHERE name=?").get(name);
+  const rows = (sql) => db.prepare(sql).all().map((row) => ({ ...row }));
+  if (has("mmr_queue"))
+    assert.deepEqual(rows("SELECT match_id FROM mmr_due WHERE match_id NOT IN (SELECT match_id FROM mmr_queue)"), [],
+      "a match waits for its rating and is not in mmr_queue");
 }
 export function request(path, method = "GET", data, authenticated = false) {
   return new Request("https://w3battle.net" + path, {

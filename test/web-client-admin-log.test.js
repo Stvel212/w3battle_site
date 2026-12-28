@@ -73,6 +73,7 @@ test('a moderation record keeps the report, the answer and what the answer quote
   assert.equal(words(details(c, { by: 'Mod#1', action: 'appeal.denied', target: 'A#123', details: '#7' })), 'Репорт: #7');
   const say = (action, text) => words(details(c, { by: 'Mod#1', action, target: 'A#123', details: text }));
   assert.equal(say('punish.give', '#5, #6 bnet: a 3-day mute + a permanent ban, muted'), 'Репорты: #5, #6Площадка: Battle.netНаказание: мут на 3 дня + бан навсегда, с мутом на сайте');
+  assert.equal(say('punish.give', '#142 w3c: a warning + a warning'), say('punish.give', '#142 w3c: a warning'));
   assert.equal(say('punish.cancel', '#9: a warning (appeal #5)'), 'Наказание: предупреждениепо апелляции, репорт #5');
   assert.equal(say('mute', '60 minutes: спам'), 'Срок: 1 часПричина: спам');
   assert.equal(say('ban', '-1 minutes: спам'), 'Причина: спам');

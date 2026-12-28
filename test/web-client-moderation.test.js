@@ -149,6 +149,9 @@ test('a report is drawn with its text escaped; the staff\'s buttons follow its s
   assert.deepEqual([...c.run('[modTermFor(90, "insult"), modTermFor(-1, "manipulation"), modTermFor(7, "leave"), modTermFor(0, "insult"), modTermFor(30, "other")]')],
     ['3 months mute', 'permanent mute', '7 days ban', 'a warning', '1 month']);
   assert.equal(c.run('modTermFor(1, "manipulation", "ban")'), '1 day ban', 'for manipulation the moderator chose a ban');
+  // A decision of two: both are told, but two warnings are one.
+  assert.deepEqual([...c.run('[[0, 0], [1, 0], [0, 7]].map(([a, b]) => modGivenTerm({ days: a, kind: "mute", second: { days: b, kind: "ban" } }, "insult"))')],
+    ['a warning', '1 day mute + a warning', 'a warning + 7 days ban']);
   // The player's page on W3Champions, where the punishment is given.
   assert.match(c.run('modW3c("Herkamen#2642")'), /href="https:\/\/w3champions\.com\/player\/Herkamen%232642" target="_blank"/);
 });

@@ -13,13 +13,15 @@ export async function modStats(ctx) {
   const days = Number(ctx.url.searchParams.get('days') ?? 30);
   if (!STAT_PERIODS.includes(days)) throw new ApiError(400, 'bad_period');
   const since = days ? ctx.now - days * DAY : 0, game = ctx.game;
+  // Two warnings of one decision are one (src/web-moderation-history.js).
   const [decided, given, judged, totals] = await Promise.all([
     ctx.db.prepare(`SELECT r.handled_by AS id,u.battletag AS who,SUM(r.status='resolved') AS resolved,SUM(r.status='rejected') AS rejected,
       CAST(AVG(r.handled_at-r.created_at) AS INTEGER) AS wait,SUM(r.appeal_status='granted') AS overturned
       FROM web_mod_reports r JOIN web_users u ON u.id=r.handled_by WHERE r.game_id=? AND r.status IN ('resolved','rejected') AND r.handled_at>=?
       GROUP BY r.handled_by`).bind(game, since).all(),
     ctx.db.prepare(`SELECT p.by_id AS id,u.battletag AS who,COUNT(*) AS given,SUM(p.cancelled_at IS NOT NULL) AS cancelled
-      FROM web_mod_punishments p LEFT JOIN web_users u ON u.id=p.by_id WHERE p.game_id=? AND p.created_at>=? GROUP BY p.by_id`).bind(game, since).all(),
+      FROM web_mod_punishments p LEFT JOIN web_users u ON u.id=p.by_id WHERE p.game_id=? AND p.created_at>=?
+      AND NOT (p.days=0 AND p.with_id IS NOT NULL AND EXISTS(SELECT 1 FROM web_mod_punishments l WHERE l.id=p.with_id AND l.days=0)) GROUP BY p.by_id`).bind(game, since).all(),
     ctx.db.prepare(`SELECT r.appeal_by AS id,u.battletag AS who,COUNT(*) AS judged FROM web_mod_reports r JOIN web_users u ON u.id=r.appeal_by
       WHERE r.game_id=? AND r.appeal_decided_at>=? GROUP BY r.appeal_by`).bind(game, since).all(),
     ctx.db.prepare(`SELECT SUM(created_at>=?) AS filed,SUM(status IN ('new','work')) AS waiting,SUM(appeal_status='open') AS appeals,

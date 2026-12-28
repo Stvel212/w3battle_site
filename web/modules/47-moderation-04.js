@@ -19,8 +19,8 @@ const modChooses = (r) => r.platform === "w3c" && !modBoth(r) && modAll(r).some(
 // Manipulation given as a ban, in a report naming another chat offence too (§2 and §6): that one is
 // muted beside it, in the same decision.
 const modPlusMute = (r) => modChooses(r) && modAll(r).some((x) => MOD_MUTE.has(x) && !MOD_EITHER.has(x));
-// A punishment given: its term, and the second of a decision that gave two.
-const modGivenTerm = (p, reason) => modTermFor(p.days, reason, p.kind) + (p.second ? " + " + modTermFor(p.second.days, "", p.second.kind) : "");
+// A punishment given: its term, and the second of a decision that gave two. Two warnings are one to the player.
+const modGivenTerm = (p, reason) => modTermFor(p.days, reason, p.kind) + (p.second && (p.days || p.second.days) ? " + " + modTermFor(p.second.days, "", p.second.kind) : "");
 // The term's place in the phrase is each language's own: "3 days mute", "Sperre: 3 Tage".
 const MOD_KIND_TERM = { mute: [["мут навсегда", "permanent mute"], ["мут на {t}", "{t} mute"]], ban: [["бан навсегда", "permanent ban"], ["бан на {t}", "{t} ban"]] };
 function modTermFor(days, reason, kind) {

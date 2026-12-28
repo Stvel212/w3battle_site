@@ -38,9 +38,11 @@ export const choosesKind = (platform, reasons) => platform === 'w3c' && !bothKin
 // Manipulation given as a ban, in a report naming another chat offence too (§2 and §6): that one is
 // muted beside the ban, in the same decision, as a report naming both kinds.
 export const muteBeside = (reasons, chosen) => chosen === 'ban' && reasons.some(x => CHAT_OFFENCES.has(x) && !EITHER_KIND.has(x));
-// The offences a punishment of this kind answers, of those the report names (all of them, if none fits).
-export const reasonsFor = (reasons, kind) => {
-  const fit = kind ? reasons.filter(x => CHAT_OFFENCES.has(x) === (kind === 'mute')) : [];
+// The offences a punishment of this kind answers, of those the report names (all of them, if none fits). `beside`: it is
+// one of a decision's two. With no game offence there, the ban beside the mute is for §2, and the mute for the rest.
+export const reasonsFor = (reasons, kind, beside = false) => {
+  const fit = kind ? reasons.filter(x => CHAT_OFFENCES.has(x) === (kind === 'mute')
+    && !(beside && kind === 'mute' && EITHER_KIND.has(x) && muteBeside(reasons, 'ban') && !bothKinds(reasons))) : [];
   // A ban with no game offence: the manipulation it was given for (§2 beside §6).
   const either = kind === 'ban' ? reasons.filter(x => EITHER_KIND.has(x)) : [];
   return fit.length ? fit : either.length ? either : reasons;
@@ -182,7 +184,7 @@ export async function punish(ctx, body, reach, read) {
   const until = row.platform === 'bnet' && !longer ? muteOf(ctx, target, days, rank) : 0;
   const until2 = row.platform === 'bnet' && longer ? muteOf(ctx, target, days2, rank) : 0;
   const k = key(), k2 = key(), inWrite = reach(ctx, 'web_mod_reports'), guard = authority(ctx);
-  const said = term(days, reasons[0], kind)[1] + (both ? ' + ' + term(days2, 'leave', 'ban')[1] : '');
+  const said = term(days, reasons[0], kind)[1] + (both && (days || days2) ? ' + ' + term(days2, 'leave', 'ban')[1] : '');
   const [made] = await ctx.db.batch([
     ctx.db.prepare(`INSERT INTO web_mod_punishments(key,game_id,platform,target,step,days,by_id,until,created_at,kind)
       SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM web_mod_reports WHERE id=? AND game_id=? AND updated_at=? AND punishment_id IS NULL

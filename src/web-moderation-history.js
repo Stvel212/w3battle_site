@@ -68,17 +68,22 @@ export const siteText = (days, reasons, kind) => {
 const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
 // By BattleTag in lower case, newest first; tags: those players alone, or null for every one.
 async function sitePunishments(ctx, tags, platform = 'w3c') {
-  const { results } = await ctx.db.prepare(`SELECT p.target,p.days,p.kind,p.created_at,u.battletag AS by_tag,r.reason,r.reasons,r.text,r.created_at AS reported,ru.battletag AS reporter
+  const { results } = await ctx.db.prepare(`SELECT p.id,p.with_id,p.target,p.days,p.kind,p.created_at,u.battletag AS by_tag,r.reason,r.reasons,r.text,r.created_at AS reported,ru.battletag AS reporter
     FROM web_mod_punishments p LEFT JOIN web_users u ON u.id=p.by_id
     LEFT JOIN web_mod_reports r ON r.id=(SELECT MIN(id) FROM web_mod_reports WHERE punishment_id=COALESCE(p.with_id,p.id))
     LEFT JOIN web_users ru ON ru.id=r.reporter_id
     WHERE p.game_id=? AND p.platform=? AND p.cancelled_at IS NULL${tags ? ' AND p.target IN (SELECT value FROM json_each(?))' : ''}
     ORDER BY p.created_at DESC,p.id DESC`).bind(ctx.game, platform, ...(tags ? [JSON.stringify(tags)] : [])).all();
+  // A decision's two punishments, each on its own scale. When both are a warning, the player was warned once: one line
+  // names it, with the offences of both.
+  const lead = new Map(results.map(p => [p.id, p])), beside = new Map(results.filter(p => p.with_id).map(p => [p.with_id, p]));
   const out = new Map();
   for (const p of results) {
+    const pair = p.with_id ? lead.get(p.with_id) : beside.get(p.id), once = !!pair && !p.days && !pair.days;
+    if (once && p.with_id) continue;
     const k = p.target.toLowerCase();
     out.has(k) || out.set(k, { battletag: p.target, punishments: [] });
-    out.get(k).punishments.push({ date: isoDay(p.created_at), text: siteText(p.days, reasonsFor(reasonsOf(p), p.kind), p.kind), by: String(p.by_tag || '').split('#')[0], site: true,
+    out.get(k).punishments.push({ date: isoDay(p.created_at), text: siteText(p.days, once ? reasonsOf(p) : reasonsFor(reasonsOf(p), p.kind, !!pair), p.kind), by: String(p.by_tag || '').split('#')[0], site: true,
       report: p.text == null ? null : { date: isoDay(p.reported), by: String(p.reporter || '').split('#')[0], text: String(p.text).slice(0, 1200), files: [] } });
   }
   return out;

@@ -142,7 +142,25 @@ test('for manipulation with toxicity, a ban for the manipulation brings a mute f
   assert.deepEqual([p(b).kind, p(b).days, p(b).second], ['ban', 7, undefined]);
   assert.deepEqual([p(c).kind, p(c).days, p(c).second], ['mute', 1, undefined]);
   const all = Object.fromEntries((await get(env, 'moderator', 'history')).players.map(x => [x.battletag, x.punishments.map(y => y.text).sort()]));
-  assert.deepEqual(all['bob#1234'], ['3 days mute — §2 Manipulation, §6 Toxicity', '7 days ban — §2 Manipulation']);
+  assert.deepEqual(all['bob#1234'], ['3 days mute — §6 Toxicity', '7 days ban — §2 Manipulation']);
+});
+
+test('two warnings of one decision are one to the player, and each scale still counts its own', async t => {
+  const env = await fixture(t);
+  const file = async reasons => (await (await post(env, 'alice', 'report', { battletag: 'bob#1234', platform: 'w3c', reasons, text: 'Pushed the team to give up, insulting them.' })).json()).report;
+  const texts = async () => (await get(env, 'moderator', 'history')).players.map(p => p.punishments.map(x => x.text));
+  const a = await file(['manipulation', 'insult']);
+  assert.equal((await post(env, 'owner', 'punish', { id: a.id, days: 0, days2: 0, kind: 'ban' })).status, 200);
+  assert.deepEqual(await texts(), [['Warning — §2 Manipulation, §6 Toxicity']]);
+  assert.match(env.db.prepare("SELECT details FROM web_audit WHERE action='punish.give'").get().details, /: a warning$/);
+  const { punishment, history } = (await get(env, 'owner', 'queue')).reports.find(r => r.id === a.id);
+  assert.deepEqual([punishment.days, punishment.second.days, history.punishments.length], [0, 0, 1]);
+  assert.deepEqual((await get(env, 'owner', 'stats')).staff.map(s => s.given), [1]);
+  const next = await file(['insult', 'leave']), { scales } = (await get(env, 'owner', 'queue')).reports.find(r => r.id === next.id).rec;
+  assert.deepEqual([scales.mute.count, scales.ban.count], [1, 1]);
+  // A warning beside a term is told: they are not the same.
+  assert.equal((await post(env, 'owner', 'punish', { id: next.id, days: 1, days2: 0 })).status, 200);
+  assert.deepEqual((await texts())[0].sort(), ['1 day mute — §6 Toxicity', 'Warning — §2 Manipulation, §6 Toxicity', 'Warning — §5 Leaving']);
 });
 
 test('a report names one offence or several; one naming a chat and a game offence is answered with a mute and a ban, each on its own scale', async t => {

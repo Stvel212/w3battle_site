@@ -66,8 +66,9 @@ function logAnswer(text, target) {
     return q ? `<q class="lgq"><b>${esc(q[1])}</b>: ${esc(q[2])}</q>` : `<span>${esc(line)}</span>`;
   }).join("")}</span>`;
 }
-// "a 3-day mute + a permanent ban", as src/web-moderation-punish.js writes terms.
-const logTerm = (text) => text.split(" + ").map((x) => {
+// "a 3-day mute + a permanent ban", as src/web-moderation-punish.js writes terms. Until December 28, 2026 it wrote two
+// warnings of one decision both.
+const logTerm = (text) => (text === "a warning + a warning" ? "a warning" : text).split(" + ").map((x) => {
   if (x === "a warning") return modTerm(0);
   const m = /^a (?:(\d+)-day|permanent) (mute|ban)$/.exec(x);
   return m ? modTermFor(m[1] ? +m[1] : -1, "", m[2]) : esc(x);

@@ -5,7 +5,8 @@ import { SERVER_EMOJI, raceEmoji, raceName } from './web-map-emoji.js';
 // secret DISCORD_CHANGELOG_WEBHOOK): a first message with the version, the date and
 // the download link, then each section as a coloured embed. An embed's text holds
 // 4096 characters, a message 10 embeds and 6000 characters of them; a longer section
-// goes on in the next embed, marked as continued.
+// goes on in the next embed, marked as continued. The testers' channel has a webhook of its own
+// (the secret DISCORD_CHANGELOG_TEST_WEBHOOK).
 const HOOK = /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/;
 const EMBED_TEXT = 4000, MESSAGE_TEXT = 5800, MESSAGE_EMBEDS = 10;
 const SECTIONS = [['global', '🌐', 0x6fa8dc], ['buffs', '⬆️', 0x57b26a], ['nerfs', '⬇️', 0xd9534f],
@@ -56,8 +57,8 @@ const RACE_COLORS = { BloodElf: 0xd9383a, Demon: 0x3fae49, Draconid: 0xf28c28, D
   Venthyr: 0xb22234, Arakkoa: 0x8e5bd0 };
 const raceColor = race => RACE_COLORS[String(race || '').replace(/[^A-Za-z0-9]/g, '')] ?? RACE_COLOR;
 
-export function webhookUrl(env) {
-  const hook = String(env.DISCORD_CHANGELOG_WEBHOOK || '').trim();
+export function webhookUrl(env, channel = 'main') {
+  const hook = String((channel === 'test' ? env.DISCORD_CHANGELOG_TEST_WEBHOOK : env.DISCORD_CHANGELOG_WEBHOOK) || '').trim();
   return HOOK.test(hook) ? hook : null;
 }
 
@@ -176,7 +177,6 @@ async function send(hook, body, roles = []) {
   }
 }
 
-// Posts the changelog; a version already posted goes again only when asked to.
 // The messages a changelog makes, for the webhook (2000 characters a message) or to
 // copy by hand (4000 with Nitro).
 export function previewMessages(c, { lang, format = 'plain', role = '', emojis = {}, limit = 2000, tech = false }) {
@@ -188,13 +188,14 @@ export function previewMessages(c, { lang, format = 'plain', role = '', emojis =
   return messages;
 }
 
-export async function postChangelog(ctx, c, { lang, again, format = 'plain', role = '', emojis = {}, tech = false }) {
+// Posts the changelog to the channel chosen; a version already posted there goes again only when asked to.
+export async function postChangelog(ctx, c, { channel = 'main', lang, again, format = 'plain', role = '', emojis = {}, tech = false }) {
   // The webhook gets the embeds without the preview's own marks.
   const messages = previewMessages(c, { lang, format, role, emojis, tech }).map(m => m.embeds ? { ...m, embeds: m.embeds.map(({ race, emoji, ...e }) => e) } : m);
-  const hook = webhookUrl(ctx.env);
+  const hook = webhookUrl(ctx.env, channel), action = channel === 'test' ? 'changelog.discord_test' : 'changelog.discord';
   if (!hook) throw new ApiError(503, 'no_webhook');
-  const posted = await ctx.db.prepare(`SELECT details FROM web_audit WHERE game_id=? AND action='changelog.discord' AND target=?
-    ORDER BY id DESC LIMIT 1`).bind(ctx.game, c.version).first();
+  const posted = await ctx.db.prepare(`SELECT details FROM web_audit WHERE game_id=? AND action=? AND target=?
+    ORDER BY id DESC LIMIT 1`).bind(ctx.game, action, c.version).first();
   if (posted && !again) throw new ApiError(409, 'already_posted');
   let first = null;
   for (const message of messages) {
@@ -205,6 +206,6 @@ export async function postChangelog(ctx, c, { lang, again, format = 'plain', rol
   const info = await fetch(hook).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const link = info.guild_id && first?.channel_id && first?.id
     ? `https://discord.com/channels/${info.guild_id}/${first.channel_id}/${first.id}` : '';
-  await audit(ctx, 'changelog.discord', c.version, link);
+  await audit(ctx, action, c.version, link);
   return { ok: true, link };
 }

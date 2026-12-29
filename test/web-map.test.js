@@ -94,6 +94,32 @@ test('a published changelog goes to Discord through the webhook, once unless ask
   assert.equal((await post({ id: draft.id })).status, 200, 'a draft can be posted before it is published');
 });
 
+test('a draft goes to the testers\' channel by a webhook of its own, counted apart from the main one', async t => {
+  const env = await fixture(t), sent = [], real = globalThis.fetch, hook = n => `https://discord.com/api/webhooks/12345678${n}/abcdefghijklmnopqrstuvwxyz`;
+  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async (url, init = {}) => (init.method === 'POST' && sent.push([String(url).split('?')[0], JSON.parse(init.body).content]),
+    new Response(JSON.stringify({ id: '1', channel_id: '2', guild_id: '3' })));
+  const { changelog } = await (await save(env, 'admin', { ...log, version: '1.6 test1', download: '', published: false })).json();
+  env.db.prepare(`INSERT INTO web_map_files(changelog_id,platform,name,size,r2_key,upload_id,user_id,created_at,done_at) VALUES(?,'w3c','a.w3x',5,'k','u','102',1,1)`).run(changelog.id);
+  const post = body => call(env, '/map/discord', { method: 'POST', user: 'admin', body: { id: changelog.id, ...body } });
+  env.DISCORD_CHANGELOG_WEBHOOK = hook(1);
+  assert.equal((await post({ channel: 'test' })).status, 503, 'never the main channel in its place');
+  assert.equal((await post({ channel: 'other' })).status, 400);
+  assert.deepEqual([(await list(env, 'admin')).canPostTest, sent.length], [false, 0]);
+  env.DISCORD_CHANGELOG_TEST_WEBHOOK = hook(2);
+  assert.equal((await post({ channel: 'test' })).status, 200);
+  assert.equal((await post({ channel: 'test' })).status, 409);
+  assert.equal((await post({})).status, 200, 'the main channel has not had it yet');
+  assert.deepEqual(sent.map(s => s[0]), [hook(2), hook(1)]);
+  assert.ok(sent.every(s => !s[1].includes('/map/file/')), 'a draft\'s files open for admins alone');
+  const { canPostTest, changelogs } = await list(env, 'admin'), seen = await list(env);
+  assert.deepEqual([canPostTest, changelogs[0].published, seen.changelogs.length, 'canPostTest' in seen], [true, false, 0, false]);
+  assert.deepEqual(env.db.prepare("SELECT action FROM web_audit WHERE action LIKE 'changelog.discord%' ORDER BY id").all().map(a => a.action), ['changelog.discord_test', 'changelog.discord']);
+  await save(env, 'admin', { ...log, version: '1.6 test1', id: changelog.id, download: '' });
+  await post({ channel: 'test', again: true });
+  assert.match(sent.at(-1)[1], /\/map\/file\//, 'published, its files are named');
+});
+
 test('the usual Discord layout goes by race, with the race emoji and the role pinged', async t => {
   const env = await fixture(t), sent = [], real = globalThis.fetch;
   t.after(() => { globalThis.fetch = real; });

@@ -323,6 +323,7 @@
       "changelog_publish": "опубликовал список изменений",
       "changelog_delete": "удалил список изменений",
       "changelog_discord": "отправил список изменений в Discord",
+      "changelog_discord_test": "отправил список изменений в тестовый канал Discord",
       "changelog_file": "загрузил файл карты",
       "changelog_file_delete": "удалил файл карты",
       "match_corroborated_result": "подтвердила результат игры",

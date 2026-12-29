@@ -69,7 +69,7 @@ async function list(ctx) {
   const { results } = await ctx.db.prepare(`${SELECT} WHERE c.game_id=? AND c.deleted_at IS NULL ${staff ? '' : 'AND c.published=1'}
     ORDER BY c.released_at DESC, c.id DESC LIMIT 200`).bind(ctx.game).all();
   const files = await filesOf(ctx, results.map(r => r.id));
-  return { changelogs: results.map(r => ({ ...view(r), files: files.get(r.id) || {} })), canEdit: staff, ...(staff ? { canPost: !!webhookUrl(ctx.env) } : {}) };
+  return { changelogs: results.map(r => ({ ...view(r), files: files.get(r.id) || {} })), canEdit: staff, ...(staff ? { canPost: !!webhookUrl(ctx.env), canPostTest: !!webhookUrl(ctx.env, 'test') } : {}) };
 }
 
 async function record(ctx, id) {
@@ -161,15 +161,18 @@ export async function mapRoute(context) {
     requireStaff(ctx, 'admin');
     requirePosting(ctx);
     const body = await readJson(ctx.request);
+    if (body?.channel != null && !['main', 'test'].includes(body.channel)) throw new ApiError(400, 'bad_channel');
     const row = await record(ctx, integer(body?.id, 1, Number.MAX_SAFE_INTEGER));
-    return json(await postChangelog(ctx, { ...view(row), links: await links(ctx, row.id) }, { ...discordOptions(body), again: body.again === true }));
+    return json(await postChangelog(ctx, { ...view(row), links: await links(ctx, row.id) }, { ...discordOptions(body), channel: body.channel || 'main', again: body.again === true }));
   }
   throw new ApiError(404, 'not_found');
 }
 
 const PLATFORM_NAME = { w3c: 'W3Champions', bnet: 'Battle.net', bot: 'Bot (Deadnoobs)' };
+// A draft's files open for admins alone: its post and preview name no links to them.
 async function links(ctx, id) {
-  const files = id ? (await filesOf(ctx, [id])).get(id) || {} : {};
+  const open = id && await ctx.db.prepare('SELECT 1 FROM web_map_changelogs WHERE id=? AND published=1').bind(id).first();
+  const files = open ? (await filesOf(ctx, [id])).get(id) || {} : {};
   return Object.entries(PLATFORM_NAME).filter(([k]) => files[k]).map(([k, label]) => [label, ctx.url.origin + files[k].url]);
 }
 

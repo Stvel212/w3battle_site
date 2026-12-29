@@ -323,6 +323,7 @@
       "changelog_publish": "published the changelog",
       "changelog_delete": "deleted the changelog",
       "changelog_discord": "posted the changelog to Discord",
+      "changelog_discord_test": "posted the changelog to the test channel in Discord",
       "changelog_file": "uploaded a map file",
       "changelog_file_delete": "deleted a map file",
       "match_corroborated_result": "confirmed the result of game",

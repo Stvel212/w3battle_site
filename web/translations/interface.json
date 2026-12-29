@@ -3375,7 +3375,14 @@
     "Everything else",
     "Navigation",
     "These games are still being counted. The numbers will be here in a few minutes.",
-    "{d}d {time}"
+    "{d}d {time}",
+    "Main",
+    "Test versions",
+    "The webhook of the test channel is not set up (secret DISCORD_CHANGELOG_TEST_WEBHOOK).",
+    "This is a draft: the post has no links to the map files on the site, players cannot open them yet.",
+    "Post the changelog of {v} to the test channel in Discord?",
+    "{v} was already posted to the test channel. Post it again?",
+    "posted the changelog to the test channel in Discord"
   ],
   "locales": {
     "en": [
@@ -6754,7 +6761,14 @@
       "Everything else",
       "Navigation",
       "These games are still being counted. The numbers will be here in a few minutes.",
-      "{d}d {time}"
+      "{d}d {time}",
+      "Main",
+      "Test versions",
+      "The webhook of the test channel is not set up (secret DISCORD_CHANGELOG_TEST_WEBHOOK).",
+      "This is a draft: the post has no links to the map files on the site, players cannot open them yet.",
+      "Post the changelog of {v} to the test channel in Discord?",
+      "{v} was already posted to the test channel. Post it again?",
+      "posted the changelog to the test channel in Discord"
     ],
     "de": [
       "Startseite",
@@ -10132,7 +10146,14 @@
       "Alles andere",
       "Navigation",
       "Diese Spiele werden noch gezählt. Die Zahlen sind in ein paar Minuten hier.",
-      "{d}d {time}"
+      "{d}d {time}",
+      "Hauptkanal",
+      "Testversionen",
+      "Der Webhook des Testkanals ist nicht eingerichtet (Secret DISCORD_CHANGELOG_TEST_WEBHOOK).",
+      "Dies ist ein Entwurf: Der Beitrag enthält keine Links zu den Kartendateien der Website, Spieler können sie noch nicht öffnen.",
+      "Das Changelog von {v} im Testkanal auf Discord posten?",
+      "{v} wurde bereits im Testkanal gepostet. Erneut posten?",
+      "postete das Changelog im Testkanal auf Discord"
     ],
     "fr": [
       "Accueil",
@@ -13510,7 +13531,14 @@
       "Tout le reste",
       "Navigation",
       "Ces parties sont encore en cours de comptage. Les chiffres seront là dans quelques minutes.",
-      "{d} j {time}"
+      "{d} j {time}",
+      "Principal",
+      "Versions de test",
+      "Le webhook du salon de test n'est pas configuré (secret DISCORD_CHANGELOG_TEST_WEBHOOK).",
+      "C'est un brouillon : le message ne contient pas de liens vers les fichiers de la carte du site, les joueurs ne peuvent pas encore les ouvrir.",
+      "Publier le journal des modifications de {v} dans le salon de test Discord ?",
+      "{v} a déjà été publiée dans le salon de test. La publier à nouveau ?",
+      "a envoyé le journal des modifications dans le salon de test Discord"
     ],
     "pl": [
       "Główna",
@@ -16888,7 +16916,14 @@
       "Wszystko inne",
       "Nawigacja",
       "Te gry są jeszcze liczone. Liczby pojawią się tu za kilka minut.",
-      "{d}d {time}"
+      "{d}d {time}",
+      "Główny",
+      "Wersje testowe",
+      "Webhook kanału testowego nie jest skonfigurowany (sekret DISCORD_CHANGELOG_TEST_WEBHOOK).",
+      "To szkic: wpis nie zawiera linków do plików mapy na stronie, gracze nie mogą ich jeszcze otworzyć.",
+      "Opublikować dziennik zmian {v} na kanale testowym Discorda?",
+      "{v} już wysłano na kanał testowy. Wysłać ponownie?",
+      "wysyła dziennik zmian na kanał testowy Discorda"
     ],
     "uk": [
       "Головна",
@@ -20266,7 +20301,14 @@
       "Усе інше",
       "Навігація",
       "Ці ігри ще рахуються. Числа з’являться тут за кілька хвилин.",
-      "{d} дн. {time}"
+      "{d} дн. {time}",
+      "Основний",
+      "Тестові версії",
+      "Вебхук тестового каналу не налаштовано (секрет DISCORD_CHANGELOG_TEST_WEBHOOK).",
+      "Це чернетка: посилань на файли карти із сайту в дописі не буде, гравцям вони ще не відкриваються.",
+      "Опублікувати журнал змін {v} у тестовому каналі Discord?",
+      "Версію {v} вже надсилали в тестовий канал. Надіслати ще раз?",
+      "надсилає журнал змін у тестовий канал Discord"
     ],
     "pt-BR": [
       "Página inicial",
@@ -23644,7 +23686,14 @@
       "Todo o resto",
       "Navegação",
       "Estes jogos ainda estão sendo contados. Os números aparecem aqui em alguns minutos.",
-      "{d}d {time}"
+      "{d}d {time}",
+      "Principal",
+      "Versões de teste",
+      "O webhook do canal de teste não está configurado (segredo DISCORD_CHANGELOG_TEST_WEBHOOK).",
+      "Isto é um rascunho: a mensagem não traz links para os arquivos do mapa no site, os jogadores ainda não podem abri-los.",
+      "Postar o changelog de {v} no canal de teste do Discord?",
+      "{v} já foi publicada no canal de teste. Publicar de novo?",
+      "enviou o changelog ao canal de teste do Discord"
     ],
     "sr": [
       "Почетна",
@@ -27022,7 +27071,14 @@
       "Све остало",
       "Навигација",
       "Ове игре се још броје. Бројеви ће бити овде за неколико минута.",
-      "{d}д {time}"
+      "{d}д {time}",
+      "Главни",
+      "Тест верзије",
+      "Вебхук тест канала није подешен (тајна DISCORD_CHANGELOG_TEST_WEBHOOK).",
+      "Ово је нацрт: објава нема везе ка датотекама мапе на сајту, играчи их још не могу отворити.",
+      "Објавити дневник промена {v} у тест каналу на Discord-у?",
+      "{v} је већ објављена у тест каналу. Објавити поново?",
+      "шаље дневник промена у тест канал на Discord-у"
     ],
     "ko": [
       "홈",
@@ -30400,7 +30456,14 @@
       "그 밖의 모든 이야기",
       "탐색",
       "이 게임들은 아직 집계 중입니다. 몇 분 뒤에 수치가 여기에 표시됩니다.",
-      "{d}일 {time}"
+      "{d}일 {time}",
+      "메인",
+      "테스트 버전",
+      "테스트 채널 웹훅이 설정되지 않았습니다(비밀 DISCORD_CHANGELOG_TEST_WEBHOOK).",
+      "초안입니다. 플레이어가 아직 열 수 없으므로 게시물에 사이트의 맵 파일 링크가 포함되지 않습니다.",
+      "{v}의 변경 로그를 Discord 테스트 채널에 게시하시겠습니까?",
+      "{v}은(는) 이미 테스트 채널에 게시되었습니다. 다시 게시할까요?",
+      "Discord 테스트 채널에 변경 로그 게시"
     ],
     "zh": [
       "首页",
@@ -33778,7 +33841,14 @@
       "其他一切话题",
       "导航",
       "这些比赛还在统计中。数据将在几分钟后显示在这里。",
-      "{d} 天 {time}"
+      "{d} 天 {time}",
+      "主频道",
+      "测试版本",
+      "测试频道的 webhook 未设置（密钥 DISCORD_CHANGELOG_TEST_WEBHOOK）。",
+      "这是草稿：帖子中不会包含网站上地图文件的链接，玩家暂时无法打开它们。",
+      "将{v}的变更日志发布到 Discord 测试频道？",
+      "{v} 已发布到测试频道。要再次发布吗？",
+      "将变更日志发布到了 Discord 测试频道"
     ]
   }
 }

@@ -5,13 +5,16 @@ async function adMapEdit(box, c) {
     return [n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()];
   })()), sections: {}, download: "", published: !1 };
   const x = JSON.parse(JSON.stringify(c || blank)), S = { limit: +(store.get("mplimit") || 2000), lang: store.get("mplang") || lang,
-    fmt: store.get("mpfmt") || "race", view: store.get("mpview") === "text" ? "text" : "dc", tech: store.get("mptech") === "1", role: store.get("mprole") || "", emojis: (() => {
+    fmt: store.get("mpfmt") || "race", view: store.get("mpview") === "text" ? "text" : "dc", tech: store.get("mptech") === "1", role: "", emojis: (() => {
       try {
         return JSON.parse(store.get("mpemoji") || "{}") || {};
       } catch {
         return {};
       }
     })() };
+  // The Discord channel to post to: the players' or the testers' (a draft starts at the testers'), each with a role of its own.
+  const can = { main: !!(MP.data && MP.data.canPost), test: !!(MP.data && MP.data.canPostTest) }, roleKey = () => S.to === "test" ? "mproletest" : "mprole";
+  S.to = c && !c.published && can.test ? "test" : "main", S.role = store.get(roleKey()) || "";
   const vers = await kbFetch("versions").catch(() => ({ changelogs: [] }));
   const secField = (k) => `<label class="tf mpsecf mps-${k}"><span>${(MP_SECTIONS.find((s) => s[0] === k) || [])[1]} ${t("mp.sec." + k)} <i class="muted small" data-n="${k}"></i></span><textarea data-s="${k}" rows="${k === "other" ? 3 : 5}" maxlength="20000">${esc(x.sections[k] || "")}</textarea></label>`;
   box.innerHTML = `<div class="sec-h"><h2>${c ? t("mp.adm.edit", { v: esc(c.version) }) : t("mp.new")}</h2><a href="/admin/map" class="back">${t("mp.adm.back")}</a></div>
@@ -69,8 +72,9 @@ async function adMapEdit(box, c) {
         <span class="muted small mpgrow">${t("mp.adm.roleHint")}</span></div>
       <label class="mpcheck mptech"><input type="checkbox" id="mptech"${S.tech ? " checked" : ""}> 🧰 ${t("mp.adm.techDc")}</label>
       <details class="mptools mpemo"><summary>${t("mp.adm.emoji")}</summary><p class="muted small">${t("mp.adm.emojiHint")}</p><div class="mpemos" id="mpemos"></div></details>
-      ${c ? `<div class="mprow mphook"><button type="button" class="btn primary" id="mphook"${MP.data && MP.data.canPost ? "" : " disabled"}>${t("mp.adm.hook")}</button>
-        <span class="muted small" id="mphookn">${MP.data && MP.data.canPost ? t("mp.adm.hookHint") : t("mp.adm.hookNone")}</span></div>` : ""}
+      ${c ? `<div class="mprow mphook"><label class="tf"><span>${t("mp.adm.hookTo")}</span><select id="mpchan">${["main", "test"].map((k) => `<option value="${k}"${k === S.to ? " selected" : ""}>${t("mp.adm.hookTo_" + k)}</option>`).join("")}</select></label>
+        <button type="button" class="btn primary" id="mphook">${t("mp.adm.hook")}</button>
+        <span class="muted small mpgrow" id="mphookn" role="status"></span></div>` : ""}
     </section>
     <div class="mpprevs">
       <section class="panel mgbox"><h3>${t("mp.adm.preview")}</h3><div id="mpprev"></div></section>
@@ -181,34 +185,41 @@ async function adMapEdit(box, c) {
     return msgs;
   };
   const allText = async () => (await messages()).map(mpDcPlain).join("\n\n");
-  box.querySelectorAll("input,textarea,select").forEach((el) => !["mpimp", "mpkb", "mpbr", "mpfrom", "mpto", "mpracenew"].includes(el.id) && el.addEventListener("input", update));
+  box.querySelectorAll("input,textarea,select").forEach((el) => !["mpimp", "mpkb", "mpbr", "mpfrom", "mpto", "mpracenew", "mpchan"].includes(el.id) && el.addEventListener("input", update));
   $$("#mplimit").onchange = (e) => (S.limit = +e.target.value, store.set("mplimit", String(S.limit)), update());
   $$("#mplang").onchange = (e) => (S.lang = e.target.value, store.set("mplang", S.lang), update());
   $$("#mpfmt").onchange = (e) => (S.fmt = e.target.value, store.set("mpfmt", S.fmt), update());
-  $$("#mprole").oninput = (e) => (S.role = e.target.value.trim(), store.set("mprole", S.role), e.target.classList.toggle("bad", !!S.role && !/^\d{5,25}$/.test(S.role)), update());
+  $$("#mprole").oninput = (e) => (S.role = e.target.value.trim(), store.set(roleKey(), S.role), e.target.classList.toggle("bad", !!S.role && !/^\d{5,25}$/.test(S.role)), update());
   $$("#mptech").onchange = (e) => (S.tech = e.target.checked, store.set("mptech", S.tech ? "1" : ""), update());
   $$("#mpcopyall").onclick = async (e) => copy(await allText(), e.target);
   box.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => {
     S.view = b.dataset.view, store.set("mpview", S.view), box.querySelectorAll("[data-view]").forEach((o) => o.setAttribute("aria-pressed", String(o === b))), draw();
   });
-  // The webhook posts the saved, published version, its headings in the language chosen.
+  // The webhook posts the saved version, its headings in the language chosen.
+  const hookState = () => {
+    $$("#mphook").disabled = !can[S.to];
+    $$("#mphookn").textContent = !can[S.to] ? t(S.to === "test" ? "mp.adm.hookNoneTest" : "mp.adm.hookNone") : t("mp.adm.hookHint") + (c.published ? "" : " " + t("mp.adm.hookDraft"));
+  };
+  $$("#mpchan") && (hookState(), $$("#mpchan").onchange = (e) => {
+    S.to = e.target.value, S.role = $$("#mprole").value = store.get(roleKey()) || "", $$("#mprole").classList.toggle("bad", !!S.role && !/^\d{5,25}$/.test(S.role)), hookState(), update();
+  });
   $$("#mphook") && ($$("#mphook").onclick = async (e) => {
-    const note = $$("#mphookn"), post = (again) => MPAPI("discord", { id: c.id, again, ...opts() });
-    if (!confirm(t("mp.adm.hookSure", { v: c.version }))) return;
-    e.target.disabled = !0, note.textContent = t("mp.adm.hookSending");
+    const note = $$("#mphookn"), to = S.to, test = to === "test" ? "Test" : "", post = (again) => MPAPI("discord", { id: c.id, channel: to, again, ...opts() });
+    if (!confirm(t("mp.adm.hookSure" + test, { v: c.version }))) return;
+    e.target.disabled = $$("#mpchan").disabled = !0, note.textContent = t("mp.adm.hookSending");
     try {
       let r;
       try {
         r = await post(!1);
       } catch (ex) {
-        if (ex.message !== "already_posted" || !confirm(t("mp.adm.hookAgain", { v: c.version }))) throw ex;
+        if (ex.message !== "already_posted" || !confirm(t("mp.adm.hookAgain" + test, { v: c.version }))) throw ex;
         r = await post(!0);
       }
       note.innerHTML = r.link ? `${t("mp.adm.hookDone")} <a href="${esc(r.link)}" target="_blank" rel="noopener">${t("mp.adm.hookOpen")}</a>` : esc(t("mp.adm.hookDone"));
     } catch (ex) {
       note.textContent = MPERR(ex.message);
     }
-    e.target.disabled = !1;
+    e.target.disabled = $$("#mpchan").disabled = !1;
   });
   $$("#mpmd").onclick = async () => {
     const a = document.createElement("a");

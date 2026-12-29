@@ -171,6 +171,7 @@ const LOG_READ = {
     return m && logPart("platform", logPlatform(m[1])) + logPart("file", `${esc(m[2])}, ${logT("size", { n: (m[3] / 1048576).toFixed(1) })}`);
   },
   "changelog.file_delete": (e, s) => logPart("platform", logPlatform(s)),
+  "changelog.discord_test": (e, s) => LOG_READ["changelog.discord"](e, s),
   "changelog.discord": (e, s) => /^https:\/\/(?:\w+\.)?discord\.com\/[\w/]+$/.test(s) && logPlain(`<a href="${esc(s)}" target="_blank" rel="noopener">${logT("post")}</a>`),
   "mmr.rebuild": logRecount, "mmr.model": logRecount,
   "match.annul": logReason, "match.restore": logReason,

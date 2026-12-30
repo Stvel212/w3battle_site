@@ -15,6 +15,8 @@ export const SERVER_EMOJIS = {
   Venthyr: '<:Venthyr:1557848549733965974>', Orc: '<:Orc:1557848570625917020>', Naga: '<:Naga:1557848566741860392>',
   Human: '<:Human:1557848865510526987>', KulTiras: '<:KulTiras:1557848560890806312>', Pandaren: '<:Pandaren:1557848572056051842>',
   Vulpera: '<:Vulpera:1557848551311155290>',
+  // The new name of the Undead in 1.6: the server has no emoji of its own for it.
+  Scourge: '<:Undead:1557848547762905178>',
 };
 
 // Blocks that are not a race get no emoji (the name without spaces: Ultimates).

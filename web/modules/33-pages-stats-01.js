@@ -12,7 +12,7 @@ function activity(sums) {
   const now = Date.now(), src = ["ladder", "w3c"], first = sums && src.map((p) => sums[p].first).filter(Boolean).sort()[0],
     span = first ? Math.max(1, Math.min(30, Math.round((Date.parse(mskDay(now)) - Date.parse(first)) / DAY) + 1)) : sums ? 1 : 30,
     days = Array.from({ length: span }, (_, i) => mskDay(now - (span - 1 - i) * DAY)), of = (p, d) => sums && sums[p].days[d] || 0;
-  const counts = (p) => sums ? ["today", "d7", "d30", "players"].map((k) => fmtInt(sums[p][k])) : [888, 8888, 8888, 8888].map((n) => toCome(fmtInt(n))),
+  const counts = (p) => sums ? [of(p, days[days.length - 1]), sums[p].d7, sums[p].d30, sums[p].players].map((n) => fmtInt(n)) : [888, 8888, 8888, 8888].map((n) => toCome(fmtInt(n))),
     row = (p) => `<tr><th><i class="actdot ${p}"></i>${t("pool." + p)}</th>${counts(p).map((n) => `<td class="n">${n}</td>`).join("")}</tr>`;
   return `<div class="sec-h"><h2>${t("stats.act.title")}</h2><span class="muted small">${t("stats.act.hint")}</span></div>
     <div class="panel tablewrap"><table class="rtable"><thead><tr><th></th><th class="n">${t("stats.act.today")}</th><th class="n">${t("stats.act.d7")}</th><th class="n">${t("stats.act.d30")}</th><th class="n">${t("stats.act.players")}</th></tr></thead>
@@ -36,7 +36,8 @@ function statsCounted(version = "") {
 }
 pages.stats = async function() {
   // `first`: the server's answer for the newest patch. `games`: the history, read only for what the server does not count, a
-  // period or a rating, for the page after its own correction, and where no answer came.
+  // period or a rating, for a while after the page's own correction (the server counts an older day again within half an hour or
+  // so), and where no answer came.
   const here = pageHere();
   let first = null, games = null, vers = [], ready = !1, turn = 0, ref = 0;
   const history = async () => {
@@ -54,7 +55,7 @@ pages.stats = async function() {
   // The filters stand there from the start and keep what is chosen in them; the versions come with the numbers.
   controls();
   try {
-    first = MS.exact ? null : await statsCounted().catch(() => null);
+    first = MS.exact || Date.now() - (MS.correctedAt || 0) < 40 * 60000 ? null : await statsCounted().catch(() => null);
     const all = first ? null : await history();
     if (!here()) return;
     $("#sact").innerHTML = activity(first ? first.activity : activityOf(all));

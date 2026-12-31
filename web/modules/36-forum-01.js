@@ -13,7 +13,7 @@ function bb(src, later) {
     // A bare #N right after a source word ("Custom game (#12)") is never a bot lobby.
     const ref = gameRefOf(label), named = ref?.src === "bot" && /\b(?:w3c|w3champions?|custom)(?:\s+game)?\W*$/i.test(all.slice(0, at) + pre);
     const g = !named && MS.list && MS.list.find((x) => isGame(x, ref));
-    return g ? `${pre}<a href="${href("match", g.id)}" class="fgame">${label}</a>` : named || MS.done || !later ? m : `${pre}<span class="fgame" data-game="${label}">${label}</span>`;
+    return g ? `${pre}<a href="${href("match", g.id)}" class="fgame">${label}</a>` : named || !later || historyFresh() ? m : `${pre}<span class="fgame" data-game="${label}">${label}</span>`;
   }), s = s.replace(/\n/g, "<br>").replace(/(<\/(?:blockquote|details)>)(?:<br>){1,2}/g, "$1"), s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<pre class="fcode">${codes[+i]}</pre>`);
 }
 // The names of games that the match history alone can turn into links: those in a text, and a tournament's games that are

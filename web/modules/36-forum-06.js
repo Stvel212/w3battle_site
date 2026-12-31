@@ -7,7 +7,6 @@ function topicAvatar(bt) {
 function topicRaces(here) {
   const write = () => here() && app.querySelectorAll("[data-author]").forEach((el) => { el.outerHTML = topicAvatar(el.dataset.author); });
   if (!app.querySelectorAll("[data-author]").length) return;
-  RACES.failed = false;
   heldCopy(RACES.held, RACES.at, readRaces).then(write, () => { RACES.failed = true, write(); });
 }
 async function forumTopic(id, pageArg) {
@@ -44,6 +43,8 @@ async function forumTopic(id, pageArg) {
     return acts ? `<footer class="fpf">${acts}</footer>` : "";
   })()}</div></article>`, mk = (p) => href("forum", "t", tp.id, p), secs = admin ? (await FAPI("index").catch(() => ({ cats: [] }))).cats.flatMap((c) => c.sections) : [];
   if (!here()) return;
+  // Where the races did not come once, they are asked for again: a picture without them has no place left for them.
+  RACES.failed = false;
   $("main").innerHTML = `${fcrumbs([d.section.title, href("forum", "s", d.section.id)], [tp.title])}
     <header class="fhead ftop"><h1>${tp.pinned ? '<span class="fst pin" title="' + t("forum.pinned") + '">📌</span> ' : ""}${tp.locked ? '<span class="fst lock" title="' + t("forum.locked") + '">🔒</span> ' : ""}${esc(tp.title)}</h1>
       <span class="muted small">${t("forum.nPosts", { n: d.total })}</span></header>

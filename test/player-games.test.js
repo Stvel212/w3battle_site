@@ -7,12 +7,14 @@ import { environment } from './helpers.js';
 const get = async (e, path) => { const r = await worker.fetch(new Request('https://w3battle.net' + path), e); return { status: r.status, etag: r.headers.get('ETag'), body: await r.json() }; };
 const player = tag => `/exports/daily/player/${encodeURIComponent(tag)}.json`;
 
+// The database compares names without regard to case for the letters A-Z alone.
+const names = ['Name#1000', 'Name#1001', 'Name#1002', 'Name#1003', 'Name#1004', 'Name#1005', 'Name#1006', 'Вася#1007', 'ÉlanŁ#1008'];
 // Hosted lobbies, with a match and without, W3Champions games, a match of the map's own reports, an annulled one, a collector's
 // test, and a lobby on a map that is not ranked.
 function fill(e) {
   let seed = 3;
   const pick = n => Math.floor((seed = seed * 48271 % 2147483647) / 2147483647 * n);
-  for (let i = 0; i < 9; i++) e.db.exec(`INSERT INTO players(id,battletag) VALUES('p${i}','Name#100${i}')`);
+  for (let i = 0; i < 9; i++) e.db.exec(`INSERT INTO players(id,battletag) VALUES('p${i}','${names[i]}')`);
   e.db.exec("INSERT INTO bots(id,name,collector_id) VALUES('bot','Bot','test')");
   for (let n = 0; n < 60; n++) {
     const id = 'some-match-' + String(n).padStart(4, '0'), day = `2026-12-0${1 + n % 4}`, kind = n % 6, four = [];
@@ -40,7 +42,7 @@ test("a player's games are those of the days that have the player in them, and a
   assert.ok(days.length === 4 && all.length === 40 && all.some(m => m.status === 'void') && all.some(m => m.status === 'untracked') && all.some(m => m.source === 'w3c'));
   const byId = (a, b) => a.id < b.id ? -1 : 1;
   for (let i = 0; i < 9; i++) {
-    const tag = 'Name#100' + i, { status, body } = await get(e, player(i % 2 ? tag : tag.toUpperCase()));
+    const tag = names[i], { status, body } = await get(e, player(i % 2 || i > 6 ? tag : tag.toUpperCase()));
     assert.equal(status, 200);
     assert.deepEqual(body.matches.sort(byId), all.filter(m => m.players.some(p => p.battletag === tag)).sort(byId), tag);
     assert.ok(body.total_matches === body.matches.length && body.matches.length > 5);
@@ -51,9 +53,20 @@ test("a player's games are those of the days that have the player in them, and a
   await get(e, player('Name#1001'));
   const read = sql.filter(text => /FROM players p CROSS JOIN match_players|selected h ORDER BY/.test(text));
   assert.equal(read.length, 2);
+  // Asked for again, the games come from the edge while they stand as they did, whatever happens in anybody else's.
+  const edge = new Map(), key = r => r.url;
+  globalThis.caches = { default: { match: async r => edge.get(key(r))?.clone(), put: async (r, answer) => { edge.set(key(r), answer.clone()); }, delete: async r => edge.delete(key(r)) } };
+  t.after(() => { delete globalThis.caches; });
+  const heavy = async () => { sql.length = 0; const { body } = await get(e, player('Вася#1007')); return [body.total_matches, sql.filter(text => /selected h ORDER BY/.test(text)).length]; };
+  const [games, times] = await heavy();
+  assert.equal(times, 1);
+  e.db.exec("UPDATE export_revision SET revision=revision+1");
+  assert.deepEqual(await heavy(), [games, 0]);
+  e.db.exec("UPDATE matches SET status='void' WHERE id=(SELECT match_id FROM match_players WHERE player_id='p7' LIMIT 1)");
+  assert.deepEqual(await heavy(), [games, 1]);
   for (const text of read) {
     const plan = e.db.prepare('EXPLAIN QUERY PLAN ' + text).all().map(r => r.detail);
-    assert.deepEqual(plan.filter(step => /^SCAN (?!json_each|picked|selected|h$|h |export_history|history|\(|value|CONSTANT|r\b|c\b)/.test(step)), [], plan.join('\n'));
+    assert.deepEqual(plan.filter(step => /^SCAN (?!json_each|picked|selected|h$|h |export_history|history|\(|l$|value|CONSTANT|r\b|c\b)/.test(step)), [], plan.join('\n'));
     assert.ok(!plan.some(step => /^SCAN (matches|m|bot_games|g|history_games|mp|gp|p)\b/.test(step)), plan.join('\n'));
   }
 });
@@ -78,4 +91,21 @@ test("the player's page asks for that player's games, once, and for the history 
   const none = await open(false);
   none.c.run(held);
   assert.deepEqual([plain(await none.games('Me#1')), none.c.run('histories')], [['kept'], 1]);
+});
+
+test('the newest games of a kind are read from the newest days, and from the whole history only when those have too few', async () => {
+  const days = ['2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01'], asked = [];
+  const c = await client({ fetcher: async url => { const path = String(url).replace('https://w3battle.net', ''), date = /\d{4}-\d\d-\d\d/.exec(path)?.[0]; asked.push(date ?? 'index');
+    return { ok: true, status: 200, json: async () => date ? { matches: [{ id: date, status: 'validated', created_at: date + 'T00:00:00Z', map_version: '1.59c', statistics: null, players: [{ slot: 0, battletag: 'Me#1' }] }] } : { days: days.map(d => ({ date: d, url: '/exports/daily/' + d + '.json' })) } }; } });
+  c.run("histories = 0; loadMatches = async () => { histories++; return [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: 'whole' + n, status: 'validated', t: n, players: [] })); }");
+  const newest = async count => (await c.get('newestGames')(count, () => true)).map(m => m.id);
+  assert.deepEqual(plain(await newest(3)), days.slice(0, 3));
+  assert.deepEqual([asked, c.run('histories')], [['index', ...days.slice(0, 3)], 0]);
+  assert.deepEqual([plain(await newest(6)), c.run('histories')], [['whole7', 'whole6', 'whole5', 'whole4', 'whole3', 'whole2'], 1]);
+  // What is in memory counts while it was lately checked, and after the page's own correction it is read anew.
+  c.run("MS.list = []; MS.done = true; MS.stale = false; MS.checkedAt = Date.now() - 3600000"), asked.length = 0;
+  await newest(1);
+  assert.equal(asked.length, 2);
+  c.run('MS.exact = true'), await newest(1);
+  assert.equal(c.run('histories'), 2);
 });

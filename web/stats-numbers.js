@@ -91,15 +91,15 @@ export function sumStats(parts) {
   return { ...sum, players: Object.keys(tags).length };
 }
 
-// The block on top of the page, for the parts of one source: the games of today, of the last 7 and 30 days (each 24 hours, back
+// The block on top of the page, for the parts of one source: the games of the last 7 and 30 days (each 24 hours, back
 // from now), the players of the last 30, and the games of each day.
 export function sumActivity(parts, now) {
-  const days = {}, players = new Set(), after = (n) => (now - n * DAY) / 1000, activity = { today: 0, d7: 0, d30: 0, players: 0, days };
+  const days = {}, players = new Set(), after = (n) => (now - n * DAY) / 1000, activity = { d7: 0, d30: 0, players: 0, days };
   for (const part of parts) {
     for (const [day, n] of Object.entries(part.days)) more(days, day, n);
     for (const at of part.times) at > after(7) && activity.d7++, at > after(30) && activity.d30++;
     for (const [tag, last] of Object.entries(part.tags)) last > after(30) && players.add(tag);
   }
-  activity.today = days[dayOf(now / 1000)] || 0, activity.players = players.size;
+  activity.players = players.size;
   return activity;
 }

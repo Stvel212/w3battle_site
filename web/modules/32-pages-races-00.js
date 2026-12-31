@@ -71,7 +71,7 @@ pages.races = async function(sec) {
     </div>` : ""}
     ${tab === "stats" ? `<div class="grid2" id="rpop">${loadingBox()}</div>
     <section id="rmu"></section>
-    <section><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec">${loadingBox()}</div></section>` : `<div id="kb">${loadingBox(t("kb.loading"))}</div>`}
+    <section hidden><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec">${loadingBox()}</div></section>` : `<div id="kb">${loadingBox(t("kb.loading"))}</div>`}
   </main></div>`;
   tab !== "stats" && kbRace(code).then((pack) => {
     here() && ($("#kb").innerHTML = kbRaceTab(pack, tab));
@@ -98,6 +98,8 @@ pages.races = async function(sec) {
   } catch {
     here() && ($("#rpop").innerHTML = errorBox());
   }
+  // Under the numbers from the start, it was pushed out of the window by them.
+  if (here()) $("#rrec").parentNode.hidden = false;
   const games = await newestGames(6, (m) => m.players.some((p) => p.race === code)).catch(() => []);
   here() && ($("#rrec").innerHTML = games.map(matchCard).join("") || '<div class="panel empty">—</div>');
 };

@@ -62,11 +62,13 @@ async function daily(db, day) {
 // All the games of one player, each as its day's document has it. They are found by the player's own rows, and read by some
 // hundred at a time: no statement grows with the years somebody has played.
 const gamesAtOnce = 200;
-async function gamesOfPlayer(db, tag) {
-  const { results } = await db.prepare(`SELECT h.game_id,h.match_id FROM players p CROSS JOIN match_players mp ON mp.player_id=p.id
+const listOfPlayer = async (db, tag) => (await db.prepare(`SELECT l.*,m.status,m.finalized_at FROM (
+    SELECT h.game_id,h.match_id FROM players p CROSS JOIN match_players mp ON mp.player_id=p.id
       CROSS JOIN history_games h ON h.match_id=mp.match_id WHERE p.battletag=?1
     UNION SELECT h.game_id,h.match_id FROM players p CROSS JOIN bot_game_players gp ON gp.player_id=p.id AND gp.role='player'
-      CROSS JOIN history_games h ON h.game_id=gp.game_id WHERE p.battletag=?1`).bind(tag).all();
+      CROSS JOIN history_games h ON h.game_id=gp.game_id WHERE p.battletag=?1) l LEFT JOIN matches m ON m.id=l.match_id
+  ORDER BY l.game_id,l.match_id`).bind(tag).all()).results;
+async function gamesOfPlayer(db, tag, results) {
   const matches = [];
   for (let i = 0; i < results.length; i += gamesAtOnce)
     matches.push(...await documents(db, gamesListed, JSON.stringify(results.slice(i, i + gamesAtOnce).map((r) => [r.game_id, r.match_id]))));
@@ -166,7 +168,9 @@ async function dayOf(db, id) {
 function playerNamed(url) {
   const named = /^\/exports\/daily\/player\/([^/]{1,300})\.json$/.exec(url.pathname)?.[1] ?? "";
   let tag = null;
-  try { tag = decodeURIComponent(named).toLowerCase(); } catch {}
+  // As the database compares names: it knows no small letter for one outside of A-Z, and looked for in small letters
+  // a name written in Cyrillic is not found.
+  try { tag = decodeURIComponent(named).replace(/[A-Z]+/g, (letters) => letters.toLowerCase()); } catch {}
   if (!isBattleTag(tag)) throw new ApiError(400, "full_battletag_required");
   return tag;
 }
@@ -236,11 +240,14 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
     else if (url.pathname.startsWith("/exports/daily/player/")) {
       const tag = playerNamed(url);
       await settle();
-      // In the site's view alone: with everything about every game the answer would be several times as long.
-      body = await cached(db, new URL(exportRoot + "player/" + encodeURIComponent(tag) + ".json"), async (alone) => {
+      // In the site's view alone: with everything about every game the answer would be several times as long. It is kept
+      // under the player's own games and how they stand, not under the revision, which every game of anybody's changes: the
+      // list is some rows, the games themselves up to a second of the database for the busiest players.
+      const list = await listOfPlayer(db, tag);
+      body = await shared("/exports/daily/player/" + encodeURIComponent(tag) + ".json?games=" + (await digest(JSON.stringify(list))).slice(0, 32), 300, async (alone) => {
         await alone();
-        return siteView(JSON.stringify(await gamesOfPlayer(db, tag)));
-      }, { ctx });
+        return siteView(JSON.stringify(await gamesOfPlayer(db, tag, list)));
+      }, ctx);
     }
     else {
       const view = url.searchParams.get("view");

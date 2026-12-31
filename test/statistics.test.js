@@ -18,7 +18,7 @@ const PAGE = `(ms, all, pool, now) => {
   return { stats: { games: ms.length, reported: withS.length, short: durs.filter((d) => d < 3e5).length, players: new Set(ms.flatMap((m) => m.players.map((p) => p.tag))).size, dur: [durs.reduce((a, b) => a + b, 0), durs.length],
     rerolled: won(sp.filter((p) => p.rerolls > 0)), kept: won(sp.filter((p) => !p.rerolls)), days: Object.fromEntries(counter(ms.map((m) => mskDay(m.start)))), hours, buckets, status: Object.fromEntries(counter(ms.map((m) => m.status))), races: countRaces(ms), vs,
     bonus: took((p) => p.bonus), aura: took((p) => [p.aura]), ult: took((p) => [p.ult]), pairs: took((p) => { const b = [...new Set(p.bonus)].sort(); return b.flatMap((x, i) => b.slice(i + 1).map((y) => x + "|" + y)); }) },
-    activity: { today: days[mskDay(now)] || 0, d7: within(7).length, d30: within(30).length, players: new Set(within(30).flatMap((m) => m.players.map((p) => p.tag))).size, first: Object.keys(days).sort()[0], days } };
+    activity: { d7: within(7).length, d30: within(30).length, players: new Set(within(30).flatMap((m) => m.players.map((p) => p.tag))).size, first: Object.keys(days).sort()[0], days } };
 }`;
 let seed = 11;
 const pick = n => Math.floor((seed = seed * 48271 % 2147483647) / 2147483647 * n);

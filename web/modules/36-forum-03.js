@@ -39,7 +39,7 @@ function bindEditor(root, onSend, onCancel) {
   const pb = root.querySelector("[data-prev]");
   pb.onclick = () => {
     const on = pb.getAttribute("aria-pressed") !== "true";
-    pb.setAttribute("aria-pressed", on), pv.hidden = !on, ta.hidden = on, on && (pv.innerHTML = ta.value.trim() ? bb(ta.value) : `<span class="muted">${t("forum.empty")}</span>`);
+    pb.setAttribute("aria-pressed", on), pv.hidden = !on, ta.hidden = on, on && (pv.innerHTML = ta.value.trim() ? bb(ta.value, !0) : `<span class="muted">${t("forum.empty")}</span>`, gameLinks());
   };
   const send = root.querySelector("[data-send]");
   send.onclick = async () => {

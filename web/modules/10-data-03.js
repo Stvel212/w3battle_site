@@ -147,7 +147,7 @@ function loadMatches(full) {
       MS.deferred = deferred;
       if (!failed) MS.checkedAt=Date.now();
       // The days were read as they are now: the correction that asked for it is served.
-      if (!failed && exact) MS.exact = false;
+      if (!failed && exact) MS.exact = false, MS.correctedAt = Date.now();
       // A day that could not be asked for keeps the record it had, so the next try asks for that day alone and
       // not for all of them again; the index's own revision moves only when every day was settled.
       idxKept = { revision: failed ? cachedIdx && cachedIdx.revision : idx.revision, checkedAt: failed ? cachedIdx && cachedIdx.checkedAt : MS.checkedAt,
@@ -199,17 +199,20 @@ async function loadGame(id) {
   return inHistory() || (MS.done ? undefined : (await loadMatches(!0), inHistory()));
 }
 
+// Whether the history in memory is all there and lately checked.
+const historyFresh = () => MS.done && !MS.stale && Date.now() - MS.checkedAt < GAME_KEPT;
 // The newest `count` games of a kind, for a page that shows no others: the days are read from the newest back until there
-// are so many, a handful of them at most. With the history in memory nothing is asked for.
+// are so many, a handful of them. Only for what is so rarely played that they do not have it is the whole history read.
 async function newestGames(count, wanted) {
   const from = (games) => games.filter((m) => (staffDays() || shownToAll(m)) && wanted(m)).sort((a, b) => b.t - a.t).slice(0, count);
-  if (MS.done && !MS.stale) return from(MS.list);
+  if (MS.exact || historyFresh()) return from(await loadMatches(!0));
   const { days } = await (await getJSON("/exports/daily/index.json", { cache: "no-cache" })).json(), games = new Map();
   for (const { date, url } of [...days].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5)) {
     dayGames(date, null, await (await getJSON(url + "?view=site", { cache: "no-cache" })).json(), games);
     if (from([...games.values()]).length === count) break;
   }
-  return from([...games.values()]);
+  const found = from([...games.values()]);
+  return found.length < count ? loadMatches(!0).then(from, () => found) : found;
 }
 
 // The games of one player, for their page: it waited for every game anybody had played, 4 MB and some 24,000 of them in
@@ -218,7 +221,7 @@ async function newestGames(count, wanted) {
 const OWN_GAMES = { tag: null, at: 0, asked: null };
 async function playerGames(tag) {
   const own = (games) => games.filter((m) => (staffDays() || shownToAll(m)) && m.players.some((p) => sameTag(p.tag, tag)));
-  if (MS.exact || MS.done && !MS.stale && Date.now() - MS.checkedAt < GAME_KEPT) return own(await loadMatches(!0));
+  if (MS.exact || historyFresh()) return own(await loadMatches(!0));
   if (!sameTag(OWN_GAMES.tag, tag) || Date.now() - OWN_GAMES.at >= GAME_KEPT) {
     const asked = getJSON("/exports/daily/player/" + encodeURIComponent(tag) + ".json", { cache: "no-cache" }).then((r) => r.json())
       .then((document) => document.matches.map(normFull).sort((a, b) => b.t - a.t));

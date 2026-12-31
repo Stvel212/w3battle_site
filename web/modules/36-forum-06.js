@@ -1,10 +1,22 @@
+// The picture beside a post: the race its author picks most. Its place is empty until the races are here, which come after the
+// posts (/v1/favourite-races), and without them it has the letters of the name.
+const topicAvatar = (bt) => {
+  const [top] = racesOf(bt);
+  return top || RACES.held || RACES.failed || window.W3_NEW_DESIGN ? avatar(bt, top ? [{ c: top[0] }] : null) : `<div class="ava" data-author="${esc(bt)}"></div>`;
+};
+function topicRaces() {
+  const write = () => app.querySelectorAll("[data-author]").forEach((el) => { el.outerHTML = topicAvatar(el.dataset.author); });
+  if (!app.querySelectorAll("[data-author]").length) return;
+  RACES.failed = false;
+  heldCopy(RACES.held, RACES.at, readRaces).then(write, () => { RACES.failed = true, write(); });
+}
 async function forumTopic(id, pageArg) {
   const here = pageHere();
   app.innerHTML = `<div class="wrap"><main class="page forum">${loadingBox()}</main></div>`;
   const postId = /^p\d+$/.test(pageArg || "") ? +pageArg.slice(1) : 0, page = postId ? 1 : +pageArg || 1;
   let d;
   try {
-    [d] = await Promise.all([FAPI(`topic?id=${id}&page=${page}${postId ? "&post=" + postId : ""}`), loadLadder().catch(() => null), loadMatches(!0).then(favRaces).catch(() => null)]);
+    [d] = await Promise.all([FAPI(`topic?id=${id}&page=${page}${postId ? "&post=" + postId : ""}`), loadLadder().catch(() => null)]);
   } catch (e) {
     here() && ($("main").innerHTML = fcrumbs() + fNoService(e));
     return;
@@ -12,8 +24,8 @@ async function forumTopic(id, pageArg) {
   if (!here()) return;
   document.title = `${d.topic.title} — ${t("nav.forum")} — W3Battle`;
   const tp = d.topic, me_ = d.me, admin = me_ && me_.admin, mine = (bt) => me_ && sameTag(me_.battletag, bt), fresh = (at) => Date.now() - at < (d.editMinutes || 1440) * 6e4, author = (bt, a) => {
-    const lb = LB && LB.find((x) => sameTag(x.tag, bt)), fav = FAV && FAV.get(bt.toLowerCase()), top = fav ? Object.entries(fav).sort((x, y) => y[1].n - x[1].n)[0] : null;
-    return `<aside class="fauth">${avatar(bt, top ? [{ c: top[0] }] : null)}
+    const lb = LB && LB.find((x) => sameTag(x.tag, bt));
+    return `<aside class="fauth">${topicAvatar(bt)}
       <div class="fauth-n">${fwho(bt)}</div>
       ${a && (a.role || a.admin) ? rolePill(a.role || "moderator") : ""}
       <dl>${lb ? `<div><dt>MMR</dt><dd class="num">${lb.mmr}</dd></div><div><dt>${t("ladder.rank")}</dt><dd class="num">#${lb.rank}</dd></div>` : ""}
@@ -22,7 +34,7 @@ async function forumTopic(id, pageArg) {
   }, postHtml = (p) => `<article class="panel fpost${p.id === postId ? " fhl" : ""}" id="fp-${p.id}" data-pid="${p.id}">
       ${author(p.bt, d.authors[p.bt.toLowerCase()])}
       <div class="fmain"><header class="fph"><span class="muted small" title="${esc(fdateFull(p.at))}">${fdate(p.at)}</span>${p.edited ? `<span class="muted small">· ${t("forum.edited")}</span>` : ""}<a class="fpn muted small" href="${href("forum", "t", tp.id, "p" + p.id)}">#${p.n}</a></header>
-        <div class="post-body">${bb(p.text)}</div>
+        <div class="post-body">${bb(p.text, !0)}</div>
         ${(() => {
     const acts = [
       me_ && (!tp.locked || admin) ? `<button type="button" class="linkbtn" data-q="${p.id}">${t("forum.quote")}</button>` : "",
@@ -45,6 +57,7 @@ async function forumTopic(id, pageArg) {
     <div class="fposts">${d.posts.map(postHtml).join("")}</div>
     ${fpager(d.page, d.pages, mk)}
     <section id="freply">${tp.locked && !admin ? `<div class="panel empty">🔒 ${t("forum.lockedNote")}</div>` : me_ ? `<div class="panel"><h2 class="fr-h">${t("forum.reply")}</h2>${editor("fr", { submit: t("forum.send") })}</div>` : fLoginBox()}</section>`;
+  topicRaces(), gameLinks();
   const reload = (pid) => {
     pid ? nav(href("forum", "t", tp.id, "p" + pid)) : forumTopic(id, pageArg);
   }, ed = $("#freply [data-ed]") ? bindEditor($("#freply [data-ed]"), async (v) => {

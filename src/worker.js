@@ -47,6 +47,7 @@ import { countedAnswer } from "./day-counts.js";
 import { homeFactsCount } from "./home-facts.js";
 import { favouriteRacesCount } from "./favourite-races.js";
 import { raceNumbersCount } from "./race-numbers.js";
+import { raceStatistics } from "./race-pages.js";
 import { settleMmr } from "./mmr.js";
 import { advanceSeason } from "./mmr-season.js";
 import { SEASONS, seasonAt } from "./seasons.js";
@@ -141,6 +142,7 @@ export async function handle(request, env, ctx) {
   // minute's sweep: no database read.
   const count = reading && [homeFactsCount, favouriteRacesCount, raceNumbersCount].find(({ path }) => path === url.pathname);
   if (count) return jsonText(await countedAnswer(count, env.REPLAYS, ctx), { "Cache-Control": "public, max-age=60" });
+  if (url.pathname === "/v1/race-statistics") return json(await raceStatistics(url, env.REPLAYS, ctx), 200, { "Cache-Control": "public, max-age=60" });
   // The ladder is asked for page by page by every visitor: the whole ranking of a rating is read once and
   // kept for the seconds its answer was public already, and every page and region is cut from it.
   if (url.pathname === "/v1/leaderboard" && reading) {

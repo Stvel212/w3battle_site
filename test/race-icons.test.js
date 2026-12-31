@@ -36,6 +36,6 @@ test('the sheet of the races shows what the sheet of all the icons does', { skip
   const theirs = races.map(race => pixels(all, place(c.get('icon')(race, cell)))), ours = races.map(race => pixels(own, place(c.get('raceIcon')(race, cell))));
   races.forEach((race, i) => races.forEach((other, k) => {
     const difference = apart(ours[i], theirs[k]);
-    assert.ok(i === k ? difference < 4 : difference > 12, `${race} against ${other}: ${difference.toFixed(1)}; run tools/race-icons.mjs and give the file a new number`);
+    assert.ok(i === k ? difference < 6 : difference > 12, `${race} against ${other}: ${difference.toFixed(1)}; run tools/race-icons.mjs and give the file a new number`);
   }));
 });

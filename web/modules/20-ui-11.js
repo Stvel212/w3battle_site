@@ -1,5 +1,5 @@
 // The races each player picks, counted over all the games given, for what reads the match history anyway: the card over
-// a player (hoverCard) and the forum's topics. Counted once for a list: every page asks again, for the list the history
+// a player (hoverCard). Counted once for a list: every page asks again, for the list the history
 // keeps until a game changes (web/modules/10-data-03.js makes a new list then).
 let FAV = null, FAV_OF = null;
 function favRaces(ms) {
@@ -28,10 +28,14 @@ function ladderRaces(drawn) {
   RACES.failed = false;
   return drawn.finally(() => route.current === "ladder" && heldCopy(RACES.held, RACES.at, readRaces, write).then(write, () => { RACES.failed = true, write(); }));
 }
+// The races of one player, the one picked most first: [[race, games, wins], …], and nothing while they are not here.
+const racesOf = (tag) => {
+  const all = RACES.held, key = String(tag).toLowerCase();
+  return all && (isStaff() && all.staff[key] || all.visitors[key]) || [];
+};
 // Every cell has three places of one size, for whoever has fewer races and for the wait as well (.fav in
 // web/styles/style-4.css), so nothing in the table moves when they come.
 function favCell(tag, n = 3) {
-  const all = RACES.held, key = String(tag).toLowerCase(), wait = !all && !RACES.failed;
-  const races = all && (isStaff() && all.staff[key] || all.visitors[key]) || [];
+  const wait = !RACES.held && !RACES.failed, races = racesOf(tag);
   return `<span class="fav" data-fav="${esc(tag)}">${wait ? "<i></i>".repeat(n) : races.slice(0, n).map(([race, games, wins]) => `<span class="fv" title="${esc(codeName(race))}: ${esc(t("ladder.favTip", { n: games, w: wins }))}">${raceIcon(race, 24)}<b class="num">${games}</b></span>`).join("") || "—"}</span>`;
 }

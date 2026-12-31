@@ -71,7 +71,7 @@ pages.races = async function(sec) {
     </div>` : ""}
     ${tab === "stats" ? `<div class="grid2" id="rpop">${loadingBox()}</div>
     <section id="rmu"></section>
-    <section><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec"></div></section>` : `<div id="kb">${loadingBox(t("kb.loading"))}</div>`}
+    <section><div class="sec-h"><h2>${t("races.recent")}</h2></div><div class="matches" id="rrec">${loadingBox()}</div></section>` : `<div id="kb">${loadingBox(t("kb.loading"))}</div>`}
   </main></div>`;
   tab !== "stats" && kbRace(code).then((pack) => {
     here() && ($("#kb").innerHTML = kbRaceTab(pack, tab));
@@ -85,19 +85,19 @@ pages.races = async function(sec) {
   });
   if (tab !== "stats") return;
   try {
-    const ms = await loadMatches(!0), s = raceStats(ms).R[code];
+    const [all, numbers] = await Promise.all([getJSON("/v1/race-statistics?race=" + code).then((r) => r.json()), heldCopy(RACE_NUMBERS.held, RACE_NUMBERS.at, readRaceNumbers)]);
     if (!here()) return;
-    const ps = ms.filter((m) => m.hasStats).flatMap((m) => m.players.filter((p) => p.race === code).map((p) => ({ p, m }))), bon = counter(ps.flatMap((x) => x.p.bonus)).slice(0, 8), aur = counter(ps.map((x) => x.p.aura)).slice(0, 6), ult = counter(ps.map((x) => x.p.ult)).slice(0, 6), heroes = counter(ms.filter((m) => m.tl).flatMap((m) => {
-      const p = m.players.find((x) => x.race === code);
-      return p ? m.tl.e.filter((e) => e[0] === p.slot && e[1] === "HERO_BUY").map((e) => e[2]) : [];
-    })).slice(0, 8), box = (title, items) => `<section><div class="sec-h"><h2 style="font-size:1.3rem">${title}</h2></div><div class="panel">${items.length ? bars(items, items[0][1]) : '<div class="empty">—</div>'}</div></section>`;
-    $("#rpop").innerHTML = `<div class="stack">${box(t("races.pop.bonus"), bon)}${box(t("races.pop.hero"), heroes)}</div>
-      <div class="stack" style="align-content:start">${box(t("races.pop.aura"), aur)}${box(t("races.pop.ult"), ult)}</div>`, s.picks < 10 && $("#rpop").insertAdjacentHTML("afterend", `<p class="note">${t("races.fewData")}</p>`);
-    const { W, N } = matchupStats(ms), mu = Object.keys(G.races).filter((c) => c !== code && N[code + "|" + c]).map((c) => ({ c, n: N[code + "|" + c], w: W[code + "|" + c] || 0 })).map((x) => ({ ...x, v: pct(x.w, x.n) })), good = mu.filter((x) => x.v >= 50).sort((a, b) => b.v - a.v || b.n - a.n).slice(0, 5), bad = mu.filter((x) => x.v < 50).sort((a, b) => a.v - b.v || b.n - a.n).slice(0, 5), muList = (l) => l.length ? `<div class="bars">${l.map((x) => `<a class="bar" href="${href("race", x.c)}">${icon(x.c, 24)}<div class="name"><span>${esc(codeName(x.c))}</span><span class="track"><i style="width:${x.v}%"></i></span></div><span class="v">${x.w}/${x.n}</span></a>`).join("")}</div>` : '<div class="empty">—</div>';
+    const who = isStaff() ? "staff" : "visitors", own = all[who], s = raceSums(numbers[who][code]);
+    const box = (title, items) => `<section><div class="sec-h"><h2 style="font-size:1.3rem">${title}</h2></div><div class="panel">${items.length ? bars(items, items[0][1]) : '<div class="empty">—</div>'}</div></section>`;
+    $("#rpop").innerHTML = `<div class="stack">${box(t("races.pop.bonus"), own.bonus)}${box(t("races.pop.hero"), own.hero)}</div>
+      <div class="stack" style="align-content:start">${box(t("races.pop.aura"), own.aura)}${box(t("races.pop.ult"), own.ult)}</div>`, s.picks < 10 && $("#rpop").insertAdjacentHTML("afterend", `<p class="note">${t("races.fewData")}</p>`);
+    const mu = Object.keys(G.races).filter((c) => own.vs[c]).map((c) => ({ c, n: own.vs[c][0], w: own.vs[c][1], v: pct(own.vs[c][1], own.vs[c][0]) })), good = mu.filter((x) => x.v >= 50).sort((a, b) => b.v - a.v || b.n - a.n).slice(0, 5), bad = mu.filter((x) => x.v < 50).sort((a, b) => a.v - b.v || b.n - a.n).slice(0, 5), muList = (l) => l.length ? `<div class="bars">${l.map((x) => `<a class="bar" href="${href("race", x.c)}">${icon(x.c, 24)}<div class="name"><span>${esc(codeName(x.c))}</span><span class="track"><i style="width:${x.v}%"></i></span></div><span class="v">${x.w}/${x.n}</span></a>`).join("")}</div>` : '<div class="empty">—</div>';
     $("#rmu").innerHTML = `<div class="sec-h"><h2>${t("races.vs")}</h2><span class="muted small">${t("races.vsHint")}</span></div>
       <div class="grid2"><div><h3 class="lbl" style="margin:0 0 8px">${t("races.vsGood")}</h3><div class="panel">${muList(good)}</div></div><div><h3 class="lbl" style="margin:0 0 8px">${t("races.vsBad")}</h3><div class="panel">${muList(bad)}</div></div></div>
-      <div class="panel pad" style="margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="lbl">${t("stats.col.places")}</span>${placesBar(s.places)}<span class="muted small">${s.places.map((v, i) => `${i + 1}: ${v}`).join(" · ")}</span></div>`, $("#rrec").innerHTML = ms.filter((m) => m.players.some((p) => p.race === code)).slice(0, 6).map(matchCard).join("") || '<div class="panel empty">—</div>';
+      <div class="panel pad" style="margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="lbl">${t("stats.col.places")}</span>${placesBar(s.places)}<span class="muted small">${s.places.map((v, i) => `${i + 1}: ${v}`).join(" · ")}</span></div>`;
   } catch {
     here() && ($("#rpop").innerHTML = errorBox());
   }
+  const games = await newestGames(6, (m) => m.players.some((p) => p.race === code)).catch(() => []);
+  here() && ($("#rrec").innerHTML = games.map(matchCard).join("") || '<div class="panel empty">—</div>');
 };

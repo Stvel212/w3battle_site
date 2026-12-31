@@ -17,7 +17,7 @@ function icon(c, size = 32, title) {
   return `<span class="ic${cls}" role="img" aria-label="${tt}" title="${tt}" style="background-size:${G.cols * size}px auto;background-position:-${col * size}px -${row * size}px"></span>`;
 }
 // A race's icon out of the sheet of the races alone, 26 KB (tools/race-icons.mjs), for a page that shows no other icons of
-// the game: icon() makes the browser load the sheet of them all, 1.25 MB. A race that is not in it yet is drawn by icon().
+// the game: icon() makes the browser load the sheet of them all, 0.7 MB. A race that is not in it yet is drawn by icon().
 const RACE_ICONS = Object.keys(G.races);
 function raceIcon(c, size) {
   const at = RACE_ICONS.indexOf(c), name = esc(codeName(c));

@@ -1,9 +1,8 @@
 import { DEFAULT_GAME } from "./web-common.js";
-import { hidden, reported, startOf, winnerOf, countSoon, countedAnswer } from "./day-counts.js";
+import { hidden, reported, startOf, countSoon, countedAnswer } from "./day-counts.js";
 import { patchOf } from "./home-facts.js";
-import { applyCatalogBuild } from "../web/catalog-build.js";
 import { buildBonuses, countBuild } from "../web/build-numbers.js";
-import catalogBuilds from "../web/games/survival-chaos/catalog-builds.json" with { type: "json" };
+import { gameOf, catalogBuilds } from "./site-game.js";
 
 // How the games with a build's bonuses ended (/builds), beside all the games of its race, and the latest of them. The page
 // counted them itself: for four numbers it read the whole match history, 3.7 MB in December 2026, and they came 3-4 seconds
@@ -23,21 +22,6 @@ const keyOf = (build) => [build.race, patchOf(build.version), ...buildBonuses(bu
 export async function publishedBuilds(db) {
   const { results } = await db.prepare("SELECT race,version,bonuses FROM web_race_builds WHERE game_id=? AND deleted_at IS NULL AND bonuses<>''").bind(DEFAULT_GAME).all();
   return results.map((row) => ({ ...row, bonuses: row.bonuses.split(",") }));
-}
-
-// A game as the page reads it, as far as the numbers need it: the bonuses under the codes of the catalogue, whichever codes
-// the game's own version of the map had for them, and the winner of whom the statistics give no place in the first.
-function gameOf(m) {
-  const slots = new Map(m.statistics.players.map((s) => [s.slot, s])), winner = winnerOf(m), events = m.timeline?.events;
-  const players = m.players.map((p) => {
-    const s = slots.get(p.slot) || {};
-    return { slot: p.slot, tag: p.battletag, race: s.race || null, initRace: s.initial_race || null, bonus: s.bonus || [], aura: s.aura || null,
-      ult: s.ultimate || null, place: s.place || (p.slot === winner ? 1 : null) };
-  });
-  const game = applyCatalogBuild({ id: m.id, ver: m.map_version, start: m.started_at || m.created_at, players,
-    tl: events?.length ? { e: events.map((e) => [e.slot, e.type, e.id, e.time]) } : null }, catalogBuilds);
-  game.players.sort((a, b) => (a.place || 9) - (b.place || 9) || a.slot - b.slot);
-  return game;
 }
 
 // One day's games: own, the patches they were played on, and for each build that had any the three numbers of the games with

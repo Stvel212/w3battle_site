@@ -199,4 +199,17 @@ async function loadGame(id) {
   return inHistory() || (MS.done ? undefined : (await loadMatches(!0), inHistory()));
 }
 
+// The newest `count` games of a kind, for a page that shows no others: the days are read from the newest back until there
+// are so many, a handful of them at most. With the history in memory nothing is asked for.
+async function newestGames(count, wanted) {
+  const from = (games) => games.filter((m) => (staffDays() || shownToAll(m)) && wanted(m)).sort((a, b) => b.t - a.t).slice(0, count);
+  if (MS.done && !MS.stale) return from(MS.list);
+  const { days } = await (await getJSON("/exports/daily/index.json", { cache: "no-cache" })).json(), games = new Map();
+  for (const { date, url } of [...days].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5)) {
+    dayGames(date, null, await (await getJSON(url + "?view=site", { cache: "no-cache" })).json(), games);
+    if (from([...games.values()]).length === count) break;
+  }
+  return from([...games.values()]);
+}
+
 function refreshMatches(){if(!MS.refreshing)MS.loading=null;return loadMatches(true);}

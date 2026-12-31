@@ -45,13 +45,13 @@ test('normalization preserves actual ties and unknown loser placements', async (
 });
 
 test('ratings refresh after TTL and revision changes; three equal loss stakes remain exact', async () => {
-  let now = 1000, requests = 0, amount = -8.123, status = 'validated';
+  let now = 1000, requests = 0, asked = [], amount = -8.123, status = 'validated';
   const storage = new Map();
   const c = await modules(['10-data-09.js'], {
     MS:{revision:'r1'}, Date:class extends Date {static now(){return now;}},
     idb:{get:async k=>storage.get(k),set:async(k,v)=>storage.set(k,v)},
-    fetch:async () => {requests++; return {ok:true,json:async()=>({status,
-      players:[0,1,2,3].map(slot=>({slot,mmr_before:1500,mmr_change:slot===0?-3*amount:amount}))})};}
+    getJSON:async url => {requests++; asked.push(url); return {json:async()=>({ratings:status==='validated'?Object.fromEntries(url.split('=')[1].split(',').map(id=>[id,
+      Object.fromEntries([0,1,2,3].map(slot=>[slot,[1500,slot===0?-3*amount:amount]]))])):{}})};}
   });
   const load = c.get('loadRating');
   const first = await load('id');
@@ -66,12 +66,18 @@ test('ratings refresh after TTL and revision changes; three equal loss stakes re
   assert.equal(requests,3);
   now += 60001; status = 'void';
   assert.equal(await load('id'),null);
+  // Asked for together, they go in one request, 60 at most; those known already are not asked for.
+  status = 'validated', asked.length = 0;
+  const ids = Array.from({length:70},(_,i)=>'g'+i);
+  assert.ok((await Promise.all(['id',...ids].map(load))).slice(1).every(r=>r[1][1]===-6));
+  assert.deepEqual(asked.map(url=>url.split(',').length),[60,10]);
+  assert.match(asked[0],/^\/v1\/ratings\?matches=g0,g1,/);
 });
 
 test('failed rating fetch is retriable and does not manufacture a rating', async () => {
   let ok = false;
   const c = await modules(['10-data-09.js'], {MS:{}, idb:{get:async()=>null,set:async()=>{}},
-    fetch:async()=>({ok, status:404, json:async()=>({status:'validated',players:[{slot:0,mmr_before:1500,mmr_change:1}]})})});
+    getJSON:async()=>{if(!ok)throw new Error('HTTP 503');return {json:async()=>({ratings:{id:{0:[1500,1]}}})};}});
   assert.equal(await c.get('loadRating')('id'), null);
   ok = true;
   assert.equal((await c.get('loadRating')('id'))[0][1],1);

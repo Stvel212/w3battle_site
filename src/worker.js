@@ -11,6 +11,7 @@ import {
 } from "./http.js";
 import {
   authenticate,
+  matchRatings,
   matchView,
   registerMatch,
   reportingContract,
@@ -260,6 +261,7 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/v1/profiles") return json(await profiles(db, url));
   if (url.pathname === "/v1/matches") return json(await recentMatches(db, url));
   if (url.pathname === "/v1/summary") return json(await summary(db));
+  if (url.pathname === "/v1/ratings") return json(await matchRatings(db, (url.searchParams.get("matches") ?? "").split(",")));
   if (url.pathname.startsWith("/v1/matches/")) {
     const id = url.pathname.slice("/v1/matches/".length);
     if (!isMatchId(id)) throw new ApiError(404, "match_not_found");

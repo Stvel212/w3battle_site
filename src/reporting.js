@@ -66,6 +66,21 @@ export async function matchView(db, id, rate = () => settleMmr(db), status = "pe
   };
 }
 
+// The rating each player came into these matches with, and its change: { match: { slot: [before, change] } }. A match that is
+// not rated, or is a collector's own test, is not there. The site asks for all the games of a page at once: one by one,
+// with everything there is to know of each, the 60 of a player's page took six seconds.
+export const ratingsAtOnce = 60;
+export async function matchRatings(db, ids) {
+  if (!ids.length || ids.length > ratingsAtOnce || !ids.every(isMatchId)) throw new ApiError(400, "invalid_match_id");
+  const { results } = await db.prepare(`SELECT m.id,mp.slot,e.mmr_before AS was,COALESCE(e.delta_milli/1000.0,e.mmr_after-e.mmr_before) AS change
+    FROM json_each(?) asked CROSS JOIN matches m ON m.id=asked.value AND m.ranked=1 AND m.status='validated'
+      CROSS JOIN mmr_events e ON e.match_id=m.id CROSS JOIN match_players mp ON mp.match_id=m.id AND mp.player_id=e.player_id`)
+    .bind(JSON.stringify([...new Set(ids)])).all();
+  const ratings = {};
+  for (const { id, slot, was, change } of results) (ratings[id] ||= {})[slot] = [was, change];
+  return { ratings };
+}
+
 export function registration(data) {
   if (!isMatchId(data.match_id)) throw new ApiError(400, "invalid_match_id");
   if (

@@ -10,7 +10,7 @@ async function forumIndex() {
   };
   let d;
   try {
-    await loadLadder().catch(() => null), d = await FAPI("index");
+    [d] = await Promise.all([FAPI("index"), loadLadder().catch(() => null)]);
   } catch (e) {
     here() && ($("#fbody").innerHTML = fNoService(e));
     return;

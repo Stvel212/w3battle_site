@@ -161,7 +161,7 @@ const opened = () => { opening = !1, markWaits(); };
 new MutationObserver(markWaits).observe(app, { childList: !0, subtree: !0, attributes: !0, attributeFilter: ["aria-busy", "hidden"] });
 setTimeout(opened, 3e3);
 setInterval(() => {
-  if (loadReplays(), !document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
+  if (!document.hidden && ["home", "matches"].includes(route.current) && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) {
     // The match history is read for the matches page only: the home page shows nothing of it.
     if (route.current === "matches") {
       MS.loading && !MS.done || (MS.loading = null, loadMatches().catch(() => {}));
@@ -175,7 +175,7 @@ setInterval(() => {
     }).catch(() => {
     });
   }
-}, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadReplays(), loadSeasonPrizes(), languageHold]).then(() => {
+}, 12e4), Promise.allSettled([checkAuth(), loadRegistered(), loadSeasonPrizes(), languageHold]).then(() => {
   // The page is drawn again with what has come, from the answers its first drawing was given (web/game-context.js). A
   // page the visitor writes on, or has already used, stays as it is: what was typed, chosen or opened would be lost.
   startAnswers.give(), shell(), newsInit();

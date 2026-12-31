@@ -24,8 +24,9 @@ export async function authenticate(request, db) {
 // rate settles the ratings after a result this may have recovered. The site opens a dozen matches with the
 // match history, and each looked through every validated match for an unrated one, with nothing written since
 // the last look: a reader passes a rate that knows it (src/worker.js).
-export async function matchView(db, id, rate = () => settleMmr(db)) {
-  await recoverCorroboratedResults(db, id);
+// status: the match's own, by whoever has just read it. Only a pending match can be recovered, and the search is a write.
+export async function matchView(db, id, rate = () => settleMmr(db), status = "pending") {
+  if (status === "pending") await recoverCorroboratedResults(db, id);
   await rate();
   const match = await db
     .prepare(

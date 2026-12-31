@@ -204,7 +204,7 @@ html.d2.new-design[data-design-theme=light] .q1 { background:#d39a1c!important; 
 html.d2.new-design[data-design-theme=light] .q2 { background:#93a0b2!important; }
 html.d2.new-design[data-design-theme=light] .q3 { background:#a8622f!important; }
 html.d2.new-design[data-design-theme=light] .q4 { background:#4d5768!important; }
-html.d2.new-design[data-design-theme=light] :is(.mx,.mxlegend) { --good:#3fd84a; --bad:#ff5d4f; }
+html.d2.new-design[data-design-theme=light] :is(.mx,.mxlegend) { --good:#3fd84a; --bad:#ff5d4f; --pale:#dfe3ea; }
 html.d2.new-design[data-design-theme=light] .mx td { color:var(--fg); }
 html.d2.new-design[data-design-theme=light] .labsw::after { background:#fff; }
 

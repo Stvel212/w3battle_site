@@ -107,7 +107,7 @@ function tourRoom(x, host) {
     text && (input.value = "", tdSend({ op: "say", text }, $("#tderr")));
   };
   tdDraw();
-  TD.poll = setInterval(() => tdFetch().catch(() => {}), 2500);
+  TD.poll = setInterval(() => document.hidden || tdFetch().catch(() => {}), 2500);
 }
 
 // The info tab: the registration time, the room, the teams, the team table.

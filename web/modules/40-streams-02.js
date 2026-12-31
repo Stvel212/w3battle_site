@@ -153,11 +153,16 @@ async function streamsPanel(box, why, known) {
   const d = known || await strAnswer(why === "poll");
   if (box.isConnected === false) return;
   // A press asks for nothing, so it does not put off the next question either.
-  if (!known) clearInterval(STR.timer), STR.timer = setInterval(() => {
-    if (box.isConnected === false) return clearInterval(STR.timer);
-    STR.loading = null, streamsPanel(box, "poll").catch(() => {
-    });
-  }, 90000);
+  if (!known) {
+    clearInterval(STR.timer);
+    const poll = () => {
+      if (box.isConnected === false) return clearInterval(timer);
+      // Nobody looks: asked when the visitor is back.
+      if (document.hidden) return document.addEventListener("visibilitychange", poll, { once: true });
+      STR.loading = null, streamsPanel(box, "poll").catch(() => {
+      });
+    }, timer = STR.timer = setInterval(poll, 90000);
+  }
   const list = strList(d), cur = strChosen(list), stage = box.querySelector(".strstage"), rows = box.querySelector(".strlist");
   if (!cur) return strTell(box, d ? strEmpty() : errorBox());
   STR.sel = strKey(cur);

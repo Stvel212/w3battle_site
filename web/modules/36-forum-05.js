@@ -3,7 +3,7 @@ async function forumSection(id, page) {
   app.innerHTML = `<div class="wrap"><main class="page forum">${loadingBox()}</main></div>`;
   let d;
   try {
-    await loadLadder().catch(() => null), d = await FAPI(`section?id=${encodeURIComponent(id)}&page=${page}`);
+    [d] = await Promise.all([FAPI(`section?id=${encodeURIComponent(id)}&page=${page}`), loadLadder().catch(() => null)]);
   } catch (e) {
     here() && ($("main").innerHTML = fcrumbs() + fNoService(e));
     return;

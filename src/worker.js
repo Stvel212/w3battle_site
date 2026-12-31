@@ -264,7 +264,7 @@ export async function handle(request, env, ctx) {
     const id = url.pathname.slice("/v1/matches/".length);
     if (!isMatchId(id)) throw new ApiError(404, "match_not_found");
     const match = await db
-      .prepare("SELECT ranked,collector_id FROM matches WHERE id=?")
+      .prepare("SELECT ranked,collector_id,status FROM matches WHERE id=?")
       .bind(id)
       .first();
     if (!match) throw new ApiError(404, "match_not_found");
@@ -273,7 +273,7 @@ export async function handle(request, env, ctx) {
       if (collector !== match.collector_id)
         throw new ApiError(404, "match_not_found");
     }
-    return json(await matchView(db, id, rate));
+    return json(await matchView(db, id, rate, match.status));
   }
   if (url.pathname === "/robots.txt")
     return new Response("User-agent: *\nAllow: /\nDisallow: /v1/\n", {
@@ -308,6 +308,18 @@ export async function handle(request, env, ctx) {
     });
   return json({ error: "not_found" }, 404);
 }
+async function hourly(env) {
+  await importW3Champions(primary(env));
+  await closeStaleBotGames(primary(env)).catch(() => console.error("w3ladder_stale_close_failed"));
+  await fillW3cCountries(primary(env));
+  await fillScrebornStatistics(primary(env));
+  // After the import, so a W3Champions game it just brought in counts.
+  await checkIntake(primary(env), env, Date.now()).catch(() => console.error("w3ladder_intake_check_failed"));
+  // The replays of reports decided three months ago (src/web-moderation-replay.js).
+  await sweepReportReplays(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_report_replay_sweep_failed"));
+  // Last: the largest read of the hour, once a day.
+  await backupDatabase(primary(env), env, Date.now());
+}
 export default {
   async fetch(request, env, ctx) {
     let response;
@@ -326,6 +338,8 @@ export default {
   // Decides due custom games at T0 + 60 s even when no request arrives, and
   // retries the bot lobby links a failure left out.
   async scheduled(controller, env, ctx) {
+    // At the full hour the minute's own call comes beside this one: did both do its work, the bell's news went to Discord twice.
+    if (controller.cron === w3cImportCron) return hourly(env);
     if(env.AI&&ctx)ctx.waitUntil(backfillStoreTranslations(primary(env),env).catch(()=>console.error("store_translation_job_failed")));
     // The bell's news to those who want it in Discord, every five minutes; first, so a step
     // after it that fails does not hold it back.
@@ -345,17 +359,5 @@ export default {
     // The home page's numbers, the favourite races and the builds' numbers, once in ten minutes, from the documents just
     // looked after.
     await refreshFacts(primary(env), env.REPLAYS).catch((e) => console.error("w3ladder_day_counts_failed", String(e && e.message || e).slice(0, 300)));
-    if (controller.cron === w3cImportCron) {
-      await importW3Champions(primary(env));
-      await closeStaleBotGames(primary(env)).catch(() => console.error("w3ladder_stale_close_failed"));
-      await fillW3cCountries(primary(env));
-      await fillScrebornStatistics(primary(env));
-      // After the import, so a W3Champions game it just brought in counts.
-      await checkIntake(primary(env), env, Date.now()).catch(() => console.error("w3ladder_intake_check_failed"));
-      // The replays of reports decided three months ago (src/web-moderation-replay.js).
-      await sweepReportReplays(primary(env), env.REPLAYS).catch(() => console.error("w3ladder_report_replay_sweep_failed"));
-      // Last: the largest read of the hour, once a day.
-      await backupDatabase(primary(env), env, Date.now());
-    }
   },
 };

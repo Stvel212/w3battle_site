@@ -212,4 +212,20 @@ async function newestGames(count, wanted) {
   return from([...games.values()]);
 }
 
+// The games of one player, for their page: it waited for every game anybody had played, 4 MB and some 24,000 of them in
+// December 2026. With the history in memory they are taken from it. A page opened by its address is drawn twice, so the answer
+// is kept a minute. Where it does not come, the history is read after all.
+const OWN_GAMES = { tag: null, at: 0, asked: null };
+async function playerGames(tag) {
+  const own = (games) => games.filter((m) => (staffDays() || shownToAll(m)) && m.players.some((p) => sameTag(p.tag, tag)));
+  if (MS.exact || MS.done && !MS.stale && Date.now() - MS.checkedAt < GAME_KEPT) return own(await loadMatches(!0));
+  if (!sameTag(OWN_GAMES.tag, tag) || Date.now() - OWN_GAMES.at >= GAME_KEPT) {
+    const asked = getJSON("/exports/daily/player/" + encodeURIComponent(tag) + ".json", { cache: "no-cache" }).then((r) => r.json())
+      .then((document) => document.matches.map(normFull).sort((a, b) => b.t - a.t));
+    Object.assign(OWN_GAMES, { tag, at: Date.now(), asked });
+    asked.catch(() => { OWN_GAMES.asked === asked && (OWN_GAMES.tag = null); });
+  }
+  return own(await OWN_GAMES.asked.catch(() => loadMatches(!0)));
+}
+
 function refreshMatches(){if(!MS.refreshing)MS.loading=null;return loadMatches(true);}

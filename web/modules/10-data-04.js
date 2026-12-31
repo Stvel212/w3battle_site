@@ -51,9 +51,11 @@ function loadLadder(newer) {
   return heldCopy(LB, ladderAt, readLadder, newer);
 }
 async function loadPlayer(tag) {
+  const asked = getJSON("/v1/players?battletag=" + encodeURIComponent(tag)).then((r) => r.json());
+  asked.catch(() => {});
   const fromLb = (await loadLadder().catch(() => [])).find((p) => sameTag(p.tag, tag));
   try {
-    const p = await (await getJSON("/v1/players?battletag=" + encodeURIComponent(tag))).json();
+    const p = await asked;
     return {
       rank: p.rank,
       tag: p.battletag,

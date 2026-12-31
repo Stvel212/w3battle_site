@@ -8,7 +8,7 @@ const topic = { topic: { id: 7, title: 'Hello', sec: 's', first: 1 }, section: {
 test('a topic is shown without the match history; its game names and its authors\' races come later', async () => {
   const c = await client();
   c.context.topic = topic;
-  c.run(`FAPI = async () => topic; loadLadder = async () => LB = []; asked = 0; loadMatches = () => { asked++; return new Promise(() => {}); };
+  c.run(`FAPI = async () => topic; loadLadder = async () => LB = []; bindEditor = () => null; asked = 0; loadMatches = () => { asked++; return new Promise(() => {}); };
     races = new Promise(come => { racesCome = come; }); readRaces = null;`.replace('readRaces = null;', ''));
   c.run('RACES.loading = races; route.generation = 1;');
   c.get('forumTopic')(7, '1'), await settle();

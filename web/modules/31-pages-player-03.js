@@ -23,9 +23,7 @@ pages.player = async function(tag) {
   const card=profileCard(tag,!!(AUTH.user&&AUTH.user.discord&&sameTag(AUTH.user.battletag,tag)));
   let p, ms;
   try {
-    [p, ms] = await Promise.all([loadPlayer(tag), loadMatches(!0)]), await loadLadder().catch(() => null);
-    // W3Champions games show their lobby MMR from the W3Champions table.
-    ms.some((m) => matchPool(m) === "w3c" && m.players.some((x) => sameTag(x.tag, tag))) && await loadLadderPool("w3c").catch(() => null);
+    [p, ms] = await Promise.all([loadPlayer(tag), playerGames(tag)]);
   } catch {
     if(!active())return;
     app.innerHTML = `<div class="wrap"><main class="page">${errorBox()}</main></div>`;

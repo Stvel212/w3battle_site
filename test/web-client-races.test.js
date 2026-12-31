@@ -83,10 +83,11 @@ test('where no numbers come nothing is said, and the line keeps its height', asy
   assert.deepEqual(race.all('#rk b').map(b => b.textContent), ['—', '—', '—', '—']);
 });
 
-test('the top of a race\'s page has its numbers from the same count, and only the statistics read the history', async () => {
+test('the top of a race\'s page has its numbers from the same count, and none of its parts reads the history', async () => {
   for (const tab of ['overview', 'units', 'stats']) {
     const p = await open('race', 'A192', tab);
-    assert.equal(p.histories(), tab === 'stats' ? 1 : 0, tab);
+    assert.equal(p.histories(), 0, tab);
+    assert.equal(p.asked.filter(path => /^\/v1\/race-statistics/.test(path)).length, tab === 'stats' ? 1 : 0, tab);
     await p.answer();
     assert.deepEqual(p.all('#rk b').map(b => b.textContent), ['4876', '25.7%', '2.49', '0:01'], tab);
   }

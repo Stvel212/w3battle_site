@@ -22,7 +22,7 @@ async function open(modern, user = null) {
       return new Promise(resolve => { answer[pathname] = body => resolve({ ok: !!body, status: body ? 200 : 503, json: async () => body }); });
     } });
   c.context.draw = (...what) => drawn.push(what);
-  c.run(`window.W3_NEW_DESIGN=${modern};AUTH.user=${JSON.stringify(user)};route.generation=1;loadPlayer=async()=>({tag:"${TAG}",games:0});loadMatches=async()=>[];loadLadder=async()=>[];
+  c.run(`window.W3_NEW_DESIGN=${modern};AUTH.user=${JSON.stringify(user)};route.generation=1;loadPlayer=async()=>({tag:"${TAG}",games:0});playerGames=async()=>[];loadLadder=async()=>[];
     mountProfilePonies=()=>{};ratingHistory=async()=>[];mountPersonalIgnoreAction=()=>{};mountFavoriteRotation=()=>{};
     mountNewProfile=({card})=>draw("card",card.summary);mountAccountProfile=(tag,own,known)=>draw("words",known);
     discordWire=card=>draw("boxes",card.notify,card.alerts)`);

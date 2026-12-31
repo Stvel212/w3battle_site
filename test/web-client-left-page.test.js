@@ -95,7 +95,9 @@ for (const failing of [false, true]) test(`a page left at any moment writes noth
   })));
   c.context.hold = hold;
   c.run(`const game = { id: 'm1', name: 'The first game', num: 1, start: '2026-12-20T10:00:00Z', dur: 1800, ver: '1.59a', status: 'validated', players: [] };
-    loadMatches = () => hold().then(() => MS.list = [game]); loadLadder = () => hold([]); loadRating = () => hold(null); labArchive = () => hold([]);`);
+    loadMatches = () => hold().then(() => MS.list = [game]); loadLadder = () => hold([]); loadRating = () => hold(null); labArchive = () => hold([]);
+    // A picture beside a post is put in when the races are here, or drawn at once when they are: the same in the end.
+    topicAvatar = bt => 'The picture of ' + bt;`);
   // Each element is written into apart, so all of them are read.
   const written = () => [app.innerHTML, ...[...dom.found].map(([name, node]) => name + ' ' + node.innerHTML + (node.outerHTML || ''))].join('\n');
   const visit = path => { held.length = 0, dom.found.clear(), c.run('KB.files = {}; MS.list = []; MS.done = true;'), open(path); return settle(); };

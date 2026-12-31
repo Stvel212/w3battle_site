@@ -1,11 +1,11 @@
 // The picture beside a post: the race its author picks most. Its place is empty until the races are here, which come after the
 // posts (/v1/favourite-races), and without them it has the letters of the name.
-const topicAvatar = (bt) => {
+function topicAvatar(bt) {
   const [top] = racesOf(bt);
   return top || RACES.held || RACES.failed || window.W3_NEW_DESIGN ? avatar(bt, top ? [{ c: top[0] }] : null) : `<div class="ava" data-author="${esc(bt)}"></div>`;
-};
-function topicRaces() {
-  const write = () => app.querySelectorAll("[data-author]").forEach((el) => { el.outerHTML = topicAvatar(el.dataset.author); });
+}
+function topicRaces(here) {
+  const write = () => here() && app.querySelectorAll("[data-author]").forEach((el) => { el.outerHTML = topicAvatar(el.dataset.author); });
   if (!app.querySelectorAll("[data-author]").length) return;
   RACES.failed = false;
   heldCopy(RACES.held, RACES.at, readRaces).then(write, () => { RACES.failed = true, write(); });
@@ -57,7 +57,7 @@ async function forumTopic(id, pageArg) {
     <div class="fposts">${d.posts.map(postHtml).join("")}</div>
     ${fpager(d.page, d.pages, mk)}
     <section id="freply">${tp.locked && !admin ? `<div class="panel empty">🔒 ${t("forum.lockedNote")}</div>` : me_ ? `<div class="panel"><h2 class="fr-h">${t("forum.reply")}</h2>${editor("fr", { submit: t("forum.send") })}</div>` : fLoginBox()}</section>`;
-  topicRaces(), gameLinks();
+  topicRaces(here), gameLinks();
   const reload = (pid) => {
     pid ? nav(href("forum", "t", tp.id, "p" + pid)) : forumTopic(id, pageArg);
   }, ed = $("#freply [data-ed]") ? bindEditor($("#freply [data-ed]"), async (v) => {

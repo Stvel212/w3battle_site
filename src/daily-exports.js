@@ -1,4 +1,4 @@
-import { ApiError, digest, json, security } from "./http.js";
+import { ApiError, digest, isBattleTag, json, security } from "./http.js";
 import { historyOf, listed, w3cRating } from "./match-history.js";
 import { exportContract, exportRoot } from "./export-contract.js";
 import { statisticsView } from "./match-statistics.js";
@@ -14,12 +14,18 @@ import { racePagesCount } from "./race-pages.js";
 import { buildNumbersCount, publishedBuilds } from "./build-numbers.js";
 import { shared } from "./edge-cache.js";
 
-// One day's games.
-const gamesOfDay = `${historyOf("SELECT game_id,match_id FROM history_games WHERE day=?1")}, export_history AS (
+// One day's games, or those asked for by a list of [lobby, match].
+const exported = (picked) => `${historyOf(picked)}, export_history AS (
   SELECT h.*,date(COALESCE(h.started_at,h.created_at)) AS day
   FROM history h WHERE h.match_id IS NULL OR EXISTS(
     SELECT 1 FROM matches m WHERE m.id=h.match_id AND m.ranked=1)
 )`;
+const gamesOfDay = `${exported("SELECT game_id,match_id FROM history_games WHERE day=?1")}, selected AS (
+    SELECT * FROM export_history WHERE day=?1 ORDER BY id
+  )`;
+const gamesListed = `${exported("SELECT json_extract(value,'$[0]') AS game_id,json_extract(value,'$[1]') AS match_id FROM json_each(?1)")}, selected AS (
+    SELECT * FROM export_history ORDER BY id
+  )`;
 
 function validDate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") &&
@@ -48,10 +54,29 @@ async function index(db) {
 
 async function daily(db, day) {
   if (!validDate(day)) throw new ApiError(400, "invalid_export_date");
+  const matches = await documents(db, gamesOfDay, day);
+  return { schema_version: 1, date: day, timezone: "UTC", total_matches: matches.length, matches };
+}
+
+// All the games of one player, each as its day's document has it. They are found by the player's own rows, and read by some
+// hundred at a time: no statement grows with the years somebody has played.
+const gamesAtOnce = 200;
+async function gamesOfPlayer(db, tag) {
+  const { results } = await db.prepare(`SELECT h.game_id,h.match_id FROM players p CROSS JOIN match_players mp ON mp.player_id=p.id
+      CROSS JOIN history_games h ON h.match_id=mp.match_id WHERE p.battletag=?1
+    UNION SELECT h.game_id,h.match_id FROM players p CROSS JOIN bot_game_players gp ON gp.player_id=p.id AND gp.role='player'
+      CROSS JOIN history_games h ON h.game_id=gp.game_id WHERE p.battletag=?1`).bind(tag).all();
+  const matches = [];
+  for (let i = 0; i < results.length; i += gamesAtOnce)
+    matches.push(...await documents(db, gamesListed, JSON.stringify(results.slice(i, i + gamesAtOnce).map((r) => [r.game_id, r.match_id]))));
+  // A lobby and its match may name different players, and a game shows those of its lobby.
+  const own = matches.filter((m) => m.players.some((p) => p.battletag.toLowerCase() === tag.toLowerCase()));
+  return { schema_version: 1, player: tag, timezone: "UTC", total_matches: own.length, matches: own };
+}
+
+async function documents(db, selected, asked) {
   // A single SQL statement exports the entire day from one consistent snapshot.
-  const { results } = await db.prepare(`${gamesOfDay}, selected AS (
-    SELECT * FROM export_history WHERE day=?1 ORDER BY id
-  ) SELECT h.*,
+  const { results } = await db.prepare(`${selected} SELECT h.*,
     COALESCE((SELECT method FROM historical_result_recoveries WHERE match_id=h.match_id),
       (SELECT method FROM corroborated_result_recoveries WHERE match_id=h.match_id)) AS recovery_method,
     (SELECT json_object('reason',reason,'detail',json(detail),'closed_at',closed_at)
@@ -93,9 +118,8 @@ async function daily(db, day) {
       'received_at',received_at)) FROM (SELECT d.sender_slot,d.leaver_slot,d.received_at
         FROM ladder_departures d JOIN ladder_sessions s ON s.ticket=d.ticket
         WHERE s.match_id=h.match_id ORDER BY d.received_at,d.sender_slot,d.leaver_slot)) AS departures_json
-    FROM selected h ORDER BY h.id`).bind(day).all();
-  return { schema_version: 1, date: day, timezone: "UTC", total_matches: results.length,
-    matches: results.map(({ players_json, ballots_json, receipts_json, departures_json, statistics_json, screborn_json, stand_in_source, timeline_json,
+    FROM selected h ORDER BY h.id`).bind(asked).all();
+  return results.map(({ players_json, ballots_json, receipts_json, departures_json, statistics_json, screborn_json, stand_in_source, timeline_json,
       closure_json, day: ignoredDay, ...match }) => {
       const closure = closure_json ? JSON.parse(closure_json) : null;
       if (closure) closure.closed_at = iso(closure.closed_at);
@@ -126,7 +150,7 @@ async function daily(db, day) {
         drawn: receipts.some((r) => r.event === "v") || ballots.some((b) => b.void_reason === "draw"),
         mmd: { format: "w3mmd", version: 1, reports: ballots },
         receipts, departures: decode(departures_json).map((r) => ({ ...r, received_at: iso(r.received_at) })) };
-    }) };
+    });
 }
 
 // The day a game stands under, by the id its document gives it. A match is looked for first, then a bot's game that has
@@ -137,6 +161,13 @@ async function dayOf(db, id) {
     if (found) return found.day;
   }
   throw new ApiError(404, "match_not_found");
+}
+function playerNamed(url) {
+  const named = /^\/exports\/daily\/player\/([^/]{1,300})\.json$/.exec(url.pathname)?.[1] ?? "";
+  let tag = null;
+  try { tag = decodeURIComponent(named).toLowerCase(); } catch {}
+  if (!isBattleTag(tag)) throw new ApiError(400, "full_battletag_required");
+  return tag;
 }
 // The document of a day, or its view, with that one game in it.
 function oneGame(body, id) {
@@ -199,6 +230,15 @@ export async function exportRoute(request, db, url, settle = async () => {}, buc
       body = await cached(db, url, async (alone) => {
         await alone();
         return JSON.stringify(await index(db));
+      }, { ctx });
+    }
+    else if (url.pathname.startsWith("/exports/daily/player/")) {
+      const tag = playerNamed(url);
+      await settle();
+      // In the site's view alone: with everything about every game the answer would be several times as long.
+      body = await cached(db, new URL(exportRoot + "player/" + encodeURIComponent(tag) + ".json"), async (alone) => {
+        await alone();
+        return siteView(JSON.stringify(await gamesOfPlayer(db, tag)));
       }, { ctx });
     }
     else {

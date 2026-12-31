@@ -516,3 +516,17 @@ test("the season's table is read once a minute for the visitors of a data centre
   advance(60000);
   assert.ok((await read(path)).statements > 0);
 });
+
+test("the table of a season some days over is read once an hour, and until then once a minute", async (t) => {
+  const { read, advance } = await shared(t), path = "/season/standings?game=survival-chaos&season=0";
+  const over = Date.UTC(2026, 11, 1), now = Date.now();
+  advance(over + 2 * 86400000 - now);
+  await read(path), advance(60000);
+  assert.ok((await read(path)).statements > 0, "its last games may still be waiting");
+  advance(86400000);
+  assert.ok((await read(path)).statements > 0);
+  advance(59 * 60000);
+  assert.equal((await read(path)).statements, 0);
+  advance(60000);
+  assert.ok((await read(path)).statements > 0, "a correction shows within the hour");
+});

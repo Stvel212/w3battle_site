@@ -332,7 +332,7 @@ so a fast connection hides what a slow one shows.
   emblems are drawn 24-52 px high, and until December 2026 the ladder sent every visitor their sheet as it was made, a
   PNG of 2.6 MB: more than a third of the page. At half the width it is a WebP of 107 KB (`tools/league-art.mjs`). The
   places in it are counted in shares (`leagueBadge`), so only its proportions have to stay.
-- **A few icons are not worth the sheet of them all.** `icon()` takes them from `web/img/icons.webp`: 1,900 icons, 1.25 MB.
+- **A few icons are not worth the sheet of them all.** `icon()` takes them from `web/img/icons.webp`: 1,900 icons, 0.7 MB (1.25 MB until December 2026, at a quality nobody could tell from this one).
   A page that shows matches needs it anyway; the ladder shows the races alone, and they would have made up more than
   half of its weight. The 22 have a sheet of their own, 26 KB (`tools/race-icons.mjs`), drawn by `raceIcon()`. When a
   race or its icon changes, a test says so: run the tool and give the file a new number.

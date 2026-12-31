@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { client } from './web-client-helpers.js';
 
 // The ladder shows the icons of the races and no others of the game. They have a sheet of their own (tools/race-icons.mjs):
-// the one of all the icons, 1.25 MB, would be more than half of what the page weighs.
+// the one of all the icons, 0.7 MB, would be more than half of what the page weighs.
 let sharp = null;
 try { sharp = createRequire(import.meta.url)('sharp'); } catch {}
 const read = (name) => fs.readFile(new URL('../' + name, import.meta.url));

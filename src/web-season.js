@@ -44,7 +44,10 @@ async function seasonStandings(ctx) {
   // The season's table is the same for every visitor and still the heaviest statement of the site for
   // its size, some twenty rows for each match of the season: the visitors of a data centre share one read a minute.
   // The site itself keeps what it was answered for a minute, so the table is never older than two.
-  return jsonText(await shared(`/season/standings?game=${ctx.game}&${cacheKey}&pool=${pool}`, 60, async (alone) => {
+  // A season some days over changes only by a correction, and is read once an hour. Its last games may have been waiting for
+  // their result or their rating until then.
+  const over = to + 3 * 86400000 < ctx.now;
+  return jsonText(await shared(`/season/standings?game=${ctx.game}&${cacheKey}&pool=${pool}`, over ? 3600 : 60, async (alone) => {
   await alone();
   // One SQL snapshot includes the policy, complete settlements and match counts.
   // The match history (history_games) supplies the actual start time and excludes test games.

@@ -239,7 +239,7 @@ def generate_open(args, archives, profiles):
     atlas = Image.new('RGBA',(24*48, math.ceil(len(cells)/24)*48))
     for idx, picture in enumerate(cells):
         atlas.paste(picture, ((idx%24)*48,(idx//24)*48))
-    atlas.save(args.audit/'icons.webp', quality=92, method=6)
+    atlas.save(args.audit/'icons.webp', quality=75, method=6)
     if args.write:
         # Keep the ten existing shards and importer stable; each shard stays bounded.
         ordered = sorted(entries)

@@ -43,7 +43,7 @@ export async function fillCatalogIcons(mapRepo, textureDirs, stockDir, { dry = f
     const png = await sharp(await iconImage(src)).resize(size, size).png().toBuffer();
     tiles.push({ input: png, left: (e.i % cols) * size, top: Math.floor(e.i / cols) * size }), stats.filled.push(`${code} ${e.n}`);
   }
-  if (tiles.length && !dry) fs.writeFileSync(spritePath, await sharp(fs.readFileSync(spritePath)).composite(tiles).webp({ quality: 92, effort: 6 }).toBuffer());
+  if (tiles.length && !dry) fs.writeFileSync(spritePath, await sharp(fs.readFileSync(spritePath)).composite(tiles).webp({ quality: 75, smartSubsample: true, effort: 6 }).toBuffer());
   return stats;
 }
 

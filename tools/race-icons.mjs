@@ -1,6 +1,6 @@
 // The icons of the races alone: public/assets/races/icons-v1.webp, one row in the order of the catalogue
 // (web/games/survival-chaos/races-*.json), for a page that shows no other icons of the game (raceIcon,
-// web/modules/00-core-03.js). They are cut out of the sheet of all 1,900 icons (web/img/icons.webp, 1.25 MB) at its own
+// web/modules/00-core-03.js). They are cut out of the sheet of all 1,900 icons (web/img/icons.webp, 0.7 MB) at its own
 // size, 48 px: enough for an icon of 24 px on a screen of density 2, and what a denser one has been shown so far.
 // Browsers keep everything under /assets/ for a year: changed icons need a new number in the name, here and there. A new
 // race, or another icon of one, is told by test/race-icons.test.js.

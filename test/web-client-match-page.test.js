@@ -11,14 +11,14 @@ const who = ['Alice#1234', 'Bob#2345', 'Carl#3456', 'Dave#4567'];
 const game = (id, more = {}) => ({ id, game_number: 7, source: 'bot', game_name: 'Survival Chaos #7', map_version: '1.59c', status: 'validated', started_at: '2026-11-20T09:00:00.000Z',
   created_at: '2026-11-20T09:00:00.000Z', finalized_at: '2026-11-20T09:40:00.000Z', replay_url: null, timeline: null, statistics: { status: 'missing' },
   players: who.map((battletag, slot) => ({ slot, battletag, battle_net_region: 'eu', result: slot ? 'LOSS' : 'WIN' })), ...more });
-const rated = { status: 'validated', players: who.map((battletag, slot) => ({ slot, battletag, mmr_before: 1500 + slot, mmr_change: slot ? -4 : 12 })) };
+const rated = { ratings: { g1: Object.fromEntries(who.map((_, slot) => [slot, [1500 + slot, slot ? -4 : 12]])) } };
 const ladder = { players: who.map((battletag, i) => ({ rank: i + 1, battletag, wins: 9, losses: 3, games: 12, mmr: 1700 - 100 * i, provisional: false, country_code: null, battle_net_region: 'eu', winrate: 75 })), pagination: { total_pages: 1 } };
 const DAYS = ['2026-12-25', '2026-12-24', '2026-11-20'];
 
 // A page opened by its address. `answers`: what the server has at an address (a function is called; an address without one
 // is not found). `hold(address)`: its answer waits until `come(address)`.
 async function visit({ answers = {}, hold = () => false, as = null, history = {} } = {}) {
-  const asked = [], waiting = new Map(), all = { '/v1/leaderboard': ladder, '/v1/matches/g1': rated, '/exports/daily/match/g1.json': { matches: [game('g1')] },
+  const asked = [], waiting = new Map(), all = { '/v1/leaderboard': ladder, '/v1/ratings': rated, '/exports/daily/match/g1.json': { matches: [game('g1')] },
     '/exports/daily/index.json': { revision: 9, days: DAYS.map(date => ({ date, matches: (history[date] || []).length, url: `https://w3battle.net/exports/daily/${date}.json` })) },
     ...Object.fromEntries(DAYS.map(date => [`/exports/daily/${date}.json`, { date, matches: history[date] || [] }])), ...answers };
   const site = await routed(async url => {
@@ -37,7 +37,7 @@ async function visit({ answers = {}, hold = () => false, as = null, history = {}
   return { ...site, asked, page, late: name => places[`[data-late="${name}"]`]?.map(el => el.innerHTML), asks: part => asked.filter(x => x.includes(part)),
     come: address => (waiting.get(address)?.splice(0).forEach(ok => ok()), settle()) };
 }
-const RATING = '/v1/matches/g1', ALONE = '/exports/daily/match/', shows = app => who.every(tag => app.innerHTML.includes(tag.split('#')[0]));
+const RATING = '/v1/ratings', ALONE = '/exports/daily/match/', shows = app => who.every(tag => app.innerHTML.includes(tag.split('#')[0]));
 // What is seen of a rating's change: what stands over the widest numbers, which keep its place.
 const shown = (v, html) => { const [room, end] = [`<span class="mmrcell"><span aria-hidden="true">${v.c.get('changeText')([8000, 888])}</span><span>`, '</span></span>']; assert.ok(html.startsWith(room) && html.endsWith(end), html); return html.slice(room.length, -end.length); };
 // What stands in the places of the late numbers, by player.

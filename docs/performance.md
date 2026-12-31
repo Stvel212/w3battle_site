@@ -346,7 +346,8 @@ so a fast connection hides what a slow one shows.
 
 ## 4. Code
 
-- **The home page, the header, the ladder, the races and the tournaments do not read the match history** (`loadMatches`). It
+- **The home page, the header, the ladder, the races, the statistics, a player's page, the forum and the tournaments do not
+  read the match history** (`loadMatches`). It
   grows by some 400 games a day (7,385 on 22 November 2026, 20,013 a month later), and for the four numbers of the home
   page's top every visitor downloaded all of it: 53 files, 4.3 MB, and the count was the page's longest task. The ladder
   did so for one column, the races each player picks most: 3.7 of its 4.8 MB. `/races` did so for two numbers on a card,
@@ -355,9 +356,22 @@ so a fast connection hides what a slow one shows.
   from the days' stored documents (`src/day-counts.js`): `/v1/home-facts` (`src/home-facts.js`) answers with a few
   hundred bytes, `/v1/race-numbers` (`src/race-numbers.js`, by the rule of `web/race-numbers.js`, which the pages use for
   the games they show) with 2 KB, `/v1/favourite-races` (`src/favourite-races.js`) with 52 KB for 3,400 players. A
-  number over the history that a page needs at open is counted there the same way. The history is loaded by the pages
-  that show games (a race's page for its statistics alone), and elsewhere on the visitor's action: the first player's card
-  under the mouse (`hoverCard`), a game's number typed in the search (`palette`).
+  number over the history that a page needs at open is counted there the same way: `/v1/race-statistics`
+  (`src/race-pages.js`) is a race's part of 1 KB, `/v1/statistics` (`src/statistics.js`, by the rule of
+  `web/stats-numbers.js`) one rating and one patch of the page "Statistics", some 55 KB before it is compressed. The
+  history is loaded by the list of the games and the pages of the lab, and elsewhere on the visitor's action: a period or a
+  rating chosen in the statistics, the first player's card under the mouse (`hoverCard`), a game's number typed in the
+  search (`palette`).
+  - *A count whose days are long is kept by month* (`month` in `src/day-counts.js`). A day of the statistics is some 80 KB,
+    and a year of them, read every ten minutes, would not fit the worker's memory. A month is one summary of some 400 KB
+    beside its days, and only a month in which a day changed is read.
+  - *Where the server has counted nothing yet, the statistics read the history*, as before: for the minutes after a deploy
+    that names a count anew.
+- **A player's page asks for that player's games.** They were picked out of everybody's, 24,000 games in December 2026.
+  `/exports/daily/player/<BattleTag>.json` finds them by the player's own rows (`gamesOfPlayer()` in
+  `src/daily-exports.js`), in the form of the site's view of a day, so the page counts as it did (`playerGames()` in
+  `web/modules/10-data-03.js`). The changes of the rating of the games on a page come in one answer
+  (`/v1/ratings?matches=`), which took up to sixty.
 - **Numbers that belong to one thing come with that thing.** A build's page and the list of the builds read all of the
   history for four numbers and six games: 3.7 MB, and they came 3-4 s after the build (until December 2026). They are
   counted in the same sweep now (`src/build-numbers.js`) and sent in the build's own answer, a few hundred bytes more

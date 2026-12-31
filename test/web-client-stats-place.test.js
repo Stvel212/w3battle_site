@@ -31,9 +31,12 @@ async function statsClient() {
   // The answers of the history, one for each drawing of the page.
   const answers = [];
   c.context.history = () => new Promise((come, fail) => answers.push({ come, fail }));
-  c.run('loadMatches = () => history(); loadLadderPool = async () => []; labAspectPack = async () => null; labArchive = async () => []; labColTipWire = () => {}');
-  const settle = () => new Promise((r) => setImmediate(r));
-  return { c, app, find, open: (page) => { c.run(page).catch((e) => { throw e; }); },
+  // What the server counted: refused unless a test answers it.
+  const asked = [], counted = { answer: null };
+  c.context.count = async (path) => { asked.push(path); if (!/^\/v1\/statistics/.test(path) || !counted.answer) throw new Error('not_counted_yet'); const body = await counted.answer(path); return { json: async () => structuredClone(body) }; };
+  c.run('getJSON = (path) => count(path); loadMatches = () => history(); loadLadderPool = async () => []; labAspectPack = async () => null; labArchive = async () => []; labColTipWire = () => {}');
+  const settle = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
+  return { c, app, find, asked, counted, settle, histories: () => answers.length, open: (page) => { c.run(page).catch((e) => { throw e; }); },
     come: async (i, games) => { answers[i].come(games); await settle(); }, fail: async (i) => { answers[i].fail(new Error('no answer')); await settle(); } };
 }
 const game = (src, ago, i) => ({ id: src + i, src, status: 'validated', ver: '1.59c', hasStats: false, t: Date.now() - ago, start: new Date(Date.now() - ago).toISOString(), players: [1, 2, 3, 4].map((n) => ({ tag: `p${n}#${i}`, place: n })) });
@@ -45,7 +48,7 @@ const frame = (html) => html.replace(/<i class="tocome".*?<\/i><\/i>/g, '').repl
 test('the activity on top of the statistics has its full size before the games come', async () => {
   const { c } = await statsClient(), waiting = c.run('activity()');
   c.context.games = games;
-  const filled = c.run('activity(games)');
+  const filled = c.run('activity(activityOf(games))');
   assert.equal(frame(waiting), frame(filled));
   assert.match(filled, /<svg viewBox="0 0 720 220"[^>]*min-width:480px/, 'the chart is one of thirty days');
   assert.equal(waiting.match(/class="tocome" aria-hidden="true"/g).length, 8, 'two rows of four numbers to come');
@@ -62,6 +65,7 @@ test('the filters of the statistics stand from the start and the games fill them
   assert.match(filters, /<select id="sver" aria-label="[^"]+" disabled>/);
   // What was typed or chosen while waiting lives in these very elements: they are not drawn again.
   const from = p.find('smmin');
+  await p.settle();
   await p.come(0, games);
   assert.equal(p.find('sper').innerHTML, filters);
   assert.equal(p.find('smmin'), from);
@@ -74,7 +78,7 @@ test('the filters of the statistics stand from the start and the games fill them
 test('statistics that did not load leave no empty place, and a later answer fills the page', async () => {
   const p = await statsClient();
   // The site draws its page twice as it opens: the first drawing's answer meets the second one's page.
-  p.open('pages.stats()'), p.open('pages.stats()');
+  p.open('pages.stats()'), p.open('pages.stats()'), await p.settle();
   assert.match(p.find('sact').innerHTML, /tocome/);
   await p.fail(0);
   assert.equal(p.find('sact').innerHTML, '');
@@ -84,6 +88,45 @@ test('statistics that did not load leave no empty place, and a later answer fill
   assert.match(p.find('sact').innerHTML, /class="rtable"/);
   assert.match(p.find('sper').innerHTML, /id="sver"/);
   assert.match(p.find('sver').innerHTML, /<option value="1\.59c">/);
+  assert.match(p.find('sb').innerHTML, /id="rt"/);
+});
+
+// The history is some megabytes: the page reads it for what the server does not count alone.
+test('the statistics come from the server, and the history only for a period or a rating', async () => {
+  const p = await statsClient();
+  p.c.context.games = games;
+  const stats = (n) => ({ ...p.c.run('sumStats([countStats(games.filter(inPool))])'), games: n }), activity = p.c.run('activityOf(games)');
+  p.counted.answer = async (path) => ({ version: /all$/.test(path) ? '' : '1.59c', versions: ['1.59c', '1.59b'], activity, stats: JSON.parse(JSON.stringify(stats(/version=all$/.test(path) ? 4321 : 1234))) });
+  p.open('pages.stats()'), p.open('pages.stats()'), await p.settle();
+  assert.deepEqual([p.asked, p.histories()], [['/v1/statistics?pool=ladder'], 0], 'drawn twice, asked once');
+  assert.doesNotMatch(p.find('sact').innerHTML, /tocome|loading/);
+  const number = () => p.find('sb').innerHTML.match(/<b>(.*?)<\/b>/)[1].replace(/\D/g, '');
+  assert.equal(number(), '1234');
+  assert.deepEqual(p.find('sver').innerHTML.match(/value="[^"]*"/g), ['value=""', 'value="1.59c"', 'value="1.59b"']);
+  p.find('sver').onchange({ target: { value: '' } }), await p.settle();
+  assert.deepEqual([p.asked.at(-1), number(), p.histories()], ['/v1/statistics?pool=ladder&version=all', '4321', 0]);
+  // A rating: the page waits for the history. The visitor thinks better of it before that is there.
+  const rating = (value) => { p.find('smmin').onchange({ target: { value } }); };
+  rating('100');
+  assert.match(p.find('sb').innerHTML, /class="loading"/);
+  await p.settle();
+  assert.equal(p.histories(), 1);
+  rating(''), await p.settle();
+  assert.equal(number(), '4321');
+  await p.come(0, games);
+  assert.equal(number(), '4321', 'the late history writes nothing over it');
+  p.c.run('lobbyMmr = (m) => m.id === "bot1" ? 1500 : 900'), rating('1000'), await p.settle();
+  assert.deepEqual([number(), p.histories()], ['1', 1], 'and is there for the next choice');
+  // Staff are given the games that only they see as well.
+  p.c.run("AUTH.user = { role: 'moderator', battletag: 'M#1' }"), p.open('pages.stats()'), await p.settle();
+  assert.equal(p.asked.at(-1), '/v1/statistics?pool=ladder&games=all');
+});
+
+test('after its own correction the page counts the games themselves', async () => {
+  const p = await statsClient();
+  p.c.run('SF.mmin = ""; MS.exact = true'), p.open('pages.stats()'), await p.settle();
+  assert.deepEqual([p.asked, p.histories()], [[], 1]);
+  await p.come(0, games);
   assert.match(p.find('sb').innerHTML, /id="rt"/);
 });
 

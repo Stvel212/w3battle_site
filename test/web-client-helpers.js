@@ -5,6 +5,7 @@ import { createCountryHydrator, playerLabelHtml } from '../web/player-countries.
 import { applyCatalogBuild } from '../web/catalog-build.js';
 import { buildBonuses, countBuild } from '../web/build-numbers.js';
 import { countRaces } from '../web/race-numbers.js';
+import * as statsNumbers from '../web/stats-numbers.js';
 import { timelineDisplayCode } from '../web/catalog-display.js';
 import {catalogPacks, createLanguages, createLocalizer} from '../web/localization.js';
 const interfaceCatalog=JSON.parse(await fs.readFile(new URL('../web/translations/interface.json',import.meta.url)));
@@ -53,7 +54,7 @@ export async function client(extra = {}) {
     location: {origin:'https://w3battle.net', search:'', hostname:'w3battle.net', hash:'#/', protocol:'https:'},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: () => 0, matchMedia: () => ({matches: false, addEventListener() {}}),
-    GAMES, gameFromSearch, createGameFetch, createStartAnswers, createCountryHydrator, playerLabelHtml, applyCatalogBuild, buildBonuses, countBuild, countRaces, timelineDisplayCode,
+    GAMES, gameFromSearch, createGameFetch, createStartAnswers, createCountryHydrator, playerLabelHtml, applyCatalogBuild, buildBonuses, countBuild, countRaces, ...statsNumbers, timelineDisplayCode,
     route: Object.assign(() => {}, {current:'home'}), ...extra });
 }
 export const plain = value => JSON.parse(JSON.stringify(value));

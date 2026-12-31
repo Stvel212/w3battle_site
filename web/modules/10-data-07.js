@@ -1,12 +1,6 @@
+// By "race|other race": the games in which both are known to have ended somewhere, and those the first ended higher in.
 function matchupStats(matches) {
   const W = {}, N = {};
-  return matches.forEach((m) => {
-    if (!m.hasStats) return;
-    const ps = m.players.filter((p) => p.race && p.place);
-    for (const a of ps) for (const b of ps) {
-      if (a === b || a.race === b.race) continue;
-      const k = a.race + "|" + b.race;
-      N[k] = (N[k] || 0) + 1, a.place < b.place && (W[k] = (W[k] || 0) + 1);
-    }
-  }), { W, N };
+  for (const [k, [n, won]] of Object.entries(countMatchups(matches))) N[k] = n, won && (W[k] = won);
+  return { W, N };
 }

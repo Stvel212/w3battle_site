@@ -11,6 +11,7 @@ import { homeFactsCount } from "./home-facts.js";
 import { favouriteRacesCount } from "./favourite-races.js";
 import { raceNumbersCount } from "./race-numbers.js";
 import { racePagesCount } from "./race-pages.js";
+import { statisticsCount } from "./statistics.js";
 import { buildNumbersCount, publishedBuilds } from "./build-numbers.js";
 import { shared } from "./edge-cache.js";
 
@@ -193,11 +194,11 @@ export const refreshExports = (db, bucket) => refreshKeptDay(db, bucket,
 
 // The counts over all the games (src/day-counts.js), from the kept documents and the two newest days': the numbers at the
 // top of the home page, each player's favourite races, the numbers of the races and the
-// statistics on their pages, and those of the published builds. The last
+// statistics on their pages, the page "Statistics", and those of the published builds. The last
 // is the one that may have to read all the days again, so it comes after the others.
 export const refreshFacts = (db, bucket) => refreshDayCounts(bucket, { revision: () => revisionNow(db), index: () => index(db), builds: () => publishedBuilds(db),
   day: (day) => cached(db, new URL(exportRoot + day + ".json"), async () => JSON.stringify(await daily(db, day))) },
-  [homeFactsCount, favouriteRacesCount, raceNumbersCount, racePagesCount, buildNumbersCount]);
+  [homeFactsCount, favouriteRacesCount, raceNumbersCount, racePagesCount, statisticsCount, buildNumbersCount]);
 
 // Today's and yesterday's documents are read at the current revision. An older day's comes from the
 // bucket as the refresh last left it, with no database read; a request that names a revision

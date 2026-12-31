@@ -8,8 +8,8 @@ function raceSums([picks, ...sums] = [0, 0, 0, 0, 0, 0, 0]) {
   return { picks, wins, places, wr: picks ? pct(wins, picks) : null, place: placeN ? places.reduce((sum, n, i) => sum + n * (i + 1), 0) / placeN : null,
     alive: aliveN ? aliveSum / aliveN : null, ci: wilson(wins, picks) };
 }
-function raceStats(matches) {
-  const sums = countRaces(matches), R = {};
+function raceStats(matches, sums = countRaces(matches)) {
+  const R = {};
   for (const code of Object.keys(G.races)) R[code] = raceSums(sums[code]);
   return { R, total: Object.values(R).reduce((total, r) => total + r.picks, 0) };
 }

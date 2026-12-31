@@ -21,7 +21,7 @@ export function newestPatch(patches) {
 
 // A game's length as the site shows it (normFull and finish of web/modules/10-data-01.js): the one its statistics
 // report, else the time between its start and its end when that is a likely one.
-function duration(m) {
+export function duration(m) {
   const s = m.statistics;
   if (s && s.status !== "missing" && s.players && s.duration_ms) return s.duration_ms;
   const passed = Date.parse(m.finalized_at) - Date.parse(m.started_at || m.created_at);

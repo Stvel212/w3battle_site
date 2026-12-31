@@ -18,6 +18,9 @@ import { siteView } from "./export-site-view.js";
 // `site`: the older days are read as the site's view of them, a third as long as the whole documents.
 // `about`: what is counted is not the same for ever (src/build-numbers.js). It answers { of, day, answer }, and a day
 // summed up for something else, by `of`, is read again.
+// `month`: for a count whose days are long, some 80 KB each: a year of them would not fit the worker's memory. The days are
+// kept month by month then, beside one summary for each month, and only a month in which a day changed is read. It makes the
+// days of a month one summary of the same form, and `answer` is given the months.
 const every = 10 * 60000;
 // So many older days are read for a count in one pass, two or three requests to the bucket for each. The rest is left to the
 // next minute's: a pass that had to read years of days would end at a limit of the worker with nothing kept, every minute.
@@ -48,29 +51,46 @@ export async function refreshDayCounts(bucket, read, counts, now = Date.now()) {
     return newest.get(date);
   };
   const recount = async (count) => {
-    const { answerKey, daysKey, site } = count, { of: what, day, answer } = count.about ? await count.about(read) : count;
+    const { answerKey, daysKey, site } = count, { of: what, day, month, answer } = count.about ? await count.about(read) : count;
     const about = what === undefined ? undefined : (await digest(what)).slice(0, 16);
     const stored = await bucket.get(daysKey), before = stored ? JSON.parse(await stored.text()) : {};
-    const after = {}, kept = async (date) => (site ? await keptSiteDay(bucket, date, siteView, now) : await keptDay(bucket, date, now))?.body;
+    const kept = async (date) => (site ? await keptSiteDay(bucket, date, siteView, now) : await keptDay(bucket, date, now))?.body;
     let complete = true, left = daysAPass;
-    for (const { date } of days) {
-      const older = olderDay(date, now), etag = older ? documents.get(date)?.etag : null;
-      const of = older ? etag : "revision " + revision, counted = before[date]?.about === about ? before[date] : null;
-      if (counted && (!of || counted.of === of)) after[date] = counted;
-      else {
-        const text = !older ? await newestDay(date) : left-- > 0 ? await kept(date) : null;
-        // An older day whose document is not kept (or not refreshed) yet, a minute or so after midnight, or one too many
-        // for this pass: what was counted of it stands, and with nothing counted the answer waits for it.
-        if (text) after[date] = { of, about, ...day(JSON.parse(text)) };
-        else if (counted) after[date] = counted;
-        else complete = false;
+    const nameOf = (date) => olderDay(date, now) ? documents.get(date)?.etag : "revision " + revision;
+    const summed = async (days, before) => {
+      const after = {};
+      for (const { date } of days) {
+        const older = olderDay(date, now), of = nameOf(date), counted = before[date]?.about === about ? before[date] : null;
+        if (counted && (!of || counted.of === of)) after[date] = counted;
+        else {
+          const text = !older ? await newestDay(date) : left-- > 0 ? await kept(date) : null;
+          // An older day whose document is not kept (or not refreshed) yet, a minute or so after midnight, or one too many
+          // for this pass: what was counted of it stands, and with nothing counted the answer waits for it.
+          if (text) after[date] = { of, about, ...day(JSON.parse(text)) };
+          else if (counted) after[date] = counted;
+          else complete = false;
+        }
       }
+      return after;
+    };
+    const json = { contentType: "application/json" }, put = (key, value) => bucket.put(key, JSON.stringify(value), { httpMetadata: json });
+    let after = {};
+    if (!month) after = await summed(days, before);
+    else for (const name of new Set(days.map(({ date }) => date.slice(0, 7)))) {
+      const own = days.filter(({ date }) => date.startsWith(name)), last = before[name], key = daysKey.replace(/\.json$/, "/" + name + ".json");
+      const same = last?.about === about && Object.keys(last.days).length === own.length &&
+        own.every(({ date }) => last.days[date] && last.days[date] === (nameOf(date) || last.days[date]));
+      if (same) { after[name] = last; continue; }
+      const object = await bucket.get(key), theirs = await summed(own, object ? JSON.parse(await object.text()) : {});
+      await put(key, theirs);
+      // A day that stands as it was counted for something else keeps its month due.
+      const current = Object.values(theirs).every((one) => one.about === about);
+      after[name] = { about: current ? about : null, days: Object.fromEntries(Object.entries(theirs).map(([date, { of }]) => [date, of])), ...month(Object.values(theirs), now) };
     }
-    const json = { contentType: "application/json" };
-    await bucket.put(daysKey, JSON.stringify(after), { httpMetadata: json });
+    await put(daysKey, after);
     // Never a sum with days missing from it: the page keeps its dashes, or the last numbers. The next minute's pass goes on.
     if (!complete) return false;
-    await bucket.put(answerKey, JSON.stringify({ ...answer(Object.values(after)), updated_at: new Date(now).toISOString() }),
+    await bucket.put(answerKey, JSON.stringify({ ...answer(Object.values(after), now), updated_at: new Date(now).toISOString() }),
       { httpMetadata: json, customMetadata: { readAt: String(now) } });
     return true;
   };

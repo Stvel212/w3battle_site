@@ -319,7 +319,7 @@ async function adMapEdit(box, c) {
     // Before saving, every race heading is checked once more: the stored text is compared with the headings as they should be
     // (the emoji by the race's name or its server emoji); a race with no picture to show asks first.
     read();
-    const odd = [...box.querySelectorAll(".mprace")].map((r) => r.querySelector("[data-race]").value.trim()).filter((n) => n && !S.emojis[n] && !/^ultimates?$/i.test(n.replace(/[^A-Za-z0-9]/g, "")) && !MP_RACE_ICO.includes(n.replace(/[^A-Za-z0-9]/g, "")));
+    const odd = [...box.querySelectorAll(".mprace")].map((r) => r.querySelector("[data-race]").value.trim()).filter((n) => n && !S.emojis[n] && !/^ultimates?$/i.test(n.replace(/[^A-Za-z0-9]/g, "")) && !mpRaceImg(n.replace(/[^A-Za-z0-9]/g, "")));
     if (odd.length && !confirm(t("mp.adm.emoSure", { r: odd.join(", ") }))) return;
     err.textContent = "", e.target.disabled = !0;
     try {

@@ -6,7 +6,7 @@
 const MP_LIMITS = [2000, 4000];
 // The map's races, offered when a block is added (any other name works too).
 const MP_RACE_NAMES = ["Arakkoa", "Blood Elf", "Demon", "Draconid", "Dwarf", "Fel Orc", "Gnoll", "Gnome", "Goblin", "Human", "Kul Tiras", "Murloc", "Naga",
-  "Night Elf", "Orc", "Pandaren", "Rogue", "Satyr", "Tauren", "Troll", "Undead", "Venthyr", "Vulpera", "Item Merchant", "Items", "Ultimates"];
+  "Night Elf", "Orc", "Pandaren", "Rogue", "Satyr", "Scourge", "Tauren", "Troll", "Undead", "Venthyr", "Vulpera", "Item Merchant", "Items", "Ultimates"];
 
 // The races a changelog names (### Race headings), for their emoji fields; the server
 // (src/web-map-discord.js) lays the Discord messages out by them.
